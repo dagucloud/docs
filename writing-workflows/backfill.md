@@ -174,11 +174,11 @@ Latest backfill 3f9a1c2e: running; succeeded 12, failed 1, queued 1, pending 14 
   - The start dialog offers what to run for a range (**Fill gaps**, **Fill gaps and redo failed**, **Redo everything**), with the count each one runs. Running again slots that succeeded needs a confirmation that names how many. It also sets the runs at once and the failure behavior, and, under **Options**, the params, in the same form as the start dialog of one run. Params are sent only once one is changed, since they then apply to every slot; untouched, each run takes its schedule's params, the defaults, and its `eval` results. It shows the plan before anything runs: the slots, the first and last, an estimate, and warnings. **Start N runs** starts that plan. If the slots changed meanwhile, it shows the new plan instead of starting.
   - A user who may not run the workflow sees each slot link to its run.
 - **The workflow page** shows a notice for the latest backfill: its progress while it runs, or that it failed until a slot it failed succeeds. A failure notice can be dismissed.
-- **Missed slots.** When a workflow's slots pass without a run because it was suspended, the scheduler was paused, or no scheduler ran for longer than its `catchup_window`, the workflow page says so, such as `12 slots passed from 2026-11-01 09:00 to 2026-11-01 21:00 while this DAG was suspended`. Slots skipped because the workflow was busy raise no notice.
+- **Missed slots.** When a workflow's slots came due while it was suspended, the scheduler was paused, or no scheduler ran, and still have no run, the workflow page says so, such as `12 slots passed from 2026-11-01 09:00 to 2026-11-01 20:00 while this DAG was suspended`. Slots skipped because the workflow was busy, and slots its `catchup_window` replays after an outage, raise no notice.
   - Only a workflow that reads its slot shows the notice: one that declares `dates`, refers to `${context.run.scheduled_at}`, `interval_start`, `interval_end`, `next_scheduled_at`, or `${dates.*}` in its definition or base config, or calls a sub-DAG, which inherits the slot. The runs of any other workflow all do the same work, so backfilling it would only repeat one run.
-  - For a user who may run the workflow, **Backfill** opens the start panel on that span. Its bounds show in the zone the span was recorded in and stay editable, since a span may hold more slots than one backfill may run.
-  - Once the scheduler picks up a backfill of a range, the notice drops the slots it runs, from the span's first slot up to the first one the backfill skips: it is gone when the backfill runs them all, and otherwise counts the slots left. A backfill that names its slots or selects them `--by` a date leaves the notice as it is.
-  - Only the latest span is kept. Dismissing the notice hides that span in this browser until another is missed, also as a backfill shortens it.
+  - The notice reads the slot history, so a slot drops out of it once it has a run, whatever started it: a backfill, the run dialog, `dagu start --scheduled-time`, or catchup. The page reads it as it opens and when a backfill starts there.
+  - For a user who may run the workflow, **Backfill** opens the start panel on the first and last slot missed. The bounds stay editable, since the range may hold more slots than one backfill may run.
+  - Dagu looks at the spans of the last 30 days and the oldest 10,000 slots in them. Dismissing the notice hides it in this browser until a newer span adds missed slots.
 - **The workflow list** marks a workflow with its open backfill and its progress, such as `Backfill 12/28, 1 failed`, or in red with a backfill that ended failed, until the slots it failed succeed. The mark opens the backfill. Dismissing a failed one hides it there and on the workflow page.
 - **A backfill run's trigger** links to its backfill.
 - **The run list and a queue's page** pick every run, all but backfill runs, or backfill runs only. The run list keeps the choice in its URL (`backfill=exclude` or `only`) and in a saved run view. The API takes the same `backfill` parameter on `GET /api/v1/dag-runs` and `GET /api/v1/queues/{name}/items`.
@@ -192,6 +192,7 @@ An open backfill's page updates as its runs change, while the browser tab is vis
 | --- | --- |
 | `POST /api/v1/dags/{fileName}/backfills` | Plan and submit. `dryRun: true` returns the plan only, with `concurrency`, `queueLimit`, and `estimateSeconds`. |
 | `GET /api/v1/dags/{fileName}/slots?from=&to=` | A DAG's slots in a range with their state |
+| `GET /api/v1/dags/{fileName}/missed-slots` | The slots a DAG missed, for one that reads its slot |
 | `GET /api/v1/backfills` | List backfills, optionally of one `dag` |
 | `GET /api/v1/backfills/{id}` | A backfill's status, slot counts, and `waiting`, the reason `status` gives |
 | `GET /api/v1/backfills/{id}/slots` | A backfill's slots, paged, filtered by `state` |
@@ -199,7 +200,7 @@ An open backfill's page updates as its runs change, while the browser tab is vis
 | `POST /api/v1/backfills/{id}/resume` | Resume, with `maxConcurrency` and `onFailure` |
 | `GET /api/v1/dag-runs?backfillId={id}` | A backfill's runs, from its submission on unless `fromDate` or `toDate` is set |
 
-`GET /api/v1/dags/{fileName}` returns the DAG's latest backfill as `latestBackfill`, and, for a DAG that reads its slot, its latest missed span as `missedSlots`: `from`, `to`, `reason` (`suspended`, `paused`, or `down`), and `slots`, counted up to 10,000. `GET /api/v1/dags` gives each DAG the backfill it mentions as `backfill`, with its slot count and how many slots are done and failed. Every run carries the `backfillId` of the backfill that started it, which a retry keeps.
+`GET /api/v1/dags/{fileName}` returns the DAG's latest backfill as `latestBackfill`. `GET /api/v1/dags/{fileName}/missed-slots` returns, as `missedSlots`, how many `slots` the DAG missed, counted among the oldest 10,000, the `first` and `last`, the `reasons` (`suspended`, `paused`, or `down`), and `until`, when the newest span that holds one ended. `GET /api/v1/dags` gives each DAG the backfill it mentions as `backfill`, with its slot count and how many slots are done and failed. Every run carries the `backfillId` of the backfill that started it, which a retry keeps.
 
 A plan returns a `revision`. Send it with the submit to start exactly the plan you saw: if the slots' history changed in between, nothing starts and the response is a 409 with the new plan.
 
