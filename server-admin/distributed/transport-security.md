@@ -9,7 +9,7 @@ This page covers the `peer` configuration used by distributed execution. It is s
 :::
 
 ::: info Version
-Built-in TLS, `peer.ca_cert_file`, `peer.ca_key_file`, `dagu peer init`, `coordinator.require_tls`, the start lines, the ignored-setting warnings, startup warnings for your own certificates, plaintext connections on **System Status**, and `dagu worker --check` are in Dagu releases after 2.27.0. `peer.token` and `coordinator.require_token` require a Dagu release after 2.27.0. In 2.27.0, a client uses TLS only with `peer.insecure: false` and `peer.cert_file`, `peer.key_file`, `peer.client_ca_file`, or `peer.skip_tls_verify: true`. Unset `peer.insecure` and `peer.insecure: true` select h2c. Explicit `false` without a TLS setting fails.
+Built-in TLS, `peer.ca_cert_file`, `peer.ca_key_file`, `dagu peer init`, `coordinator.require_tls`, the start lines, the ignored-setting warnings, startup warnings for your own certificates, plaintext connections on **System Status**, worker invites with **Add worker** and `dagu worker invite`, **Remove**, and `dagu worker --check` are in Dagu releases after 2.27.0. `peer.token` and `coordinator.require_token` require a Dagu release after 2.27.0. In 2.27.0, a client uses TLS only with `peer.insecure: false` and `peer.cert_file`, `peer.key_file`, `peer.client_ca_file`, or `peer.skip_tls_verify: true`. Unset `peer.insecure` and `peer.insecure: true` select h2c. Explicit `false` without a TLS setting fails.
 :::
 
 ## Traffic Covered
@@ -31,8 +31,9 @@ The processes that call the coordinator are workers, the scheduler, the Web UI/A
 |-------|-----------|---------|
 | `start-all`, or processes that share the coordinator's data directory | Built-in TLS, under the [conditions below](#built-in-tls) | None |
 | Docker Compose services that share the coordinator's data volume and use the default peer settings | Built-in TLS, under the same conditions | None |
+| A worker on another host | Built-in TLS with its own worker certificate | `worker.invite`, from **Add worker** or `dagu worker invite`. See [Add Workers With Invites](#add-workers-with-invites) |
 | The Helm chart in distributed mode, chart 2.0.10 or later | Built-in TLS for the coordinator, scheduler, and UI pods; h2c for worker pods until they get the CA | Set `image.tag` to a Dagu release after 2.27.0. For worker pods, also set `peer.existingCASecret`. See [Kubernetes](#kubernetes) |
-| A process with a separate data directory, on another host or the same one | Built-in TLS with the coordinator's peer CA. With `peer.insecure` unset and no TLS source, the client starts on h2c | Set `peer.ca_cert_file` to select built-in TLS, with the coordinator's existing peer CA or a CA you provide. Set `peer.token` by the [peer token rule](#peer-token). Remove any `peer.insecure: true`. See [Processes on Another Host](#processes-on-another-host) |
+| Another process with a separate data directory, on another host or the same one | Built-in TLS with the coordinator's peer CA. With `peer.insecure` unset and no TLS source, the client starts on h2c | Set `peer.ca_cert_file` to select built-in TLS, with the coordinator's existing peer CA or a CA you provide. Set `peer.token` by the [peer token rule](#peer-token). Remove any `peer.insecure: true`. See [Processes on Another Host](#processes-on-another-host) |
 | A path where the connection closes or resets before the server's first TLS handshake message, or the server's first bytes are not a TLS record, as a plaintext proxy can cause | h2c, after a [fallback](#fallback-to-h2c) | None, while the client has a built-in TLS source, `peer.insecure` is unset, and the coordinator accepts h2c |
 | Server TLS with your own certificates | TLS | `peer.cert_file` and `peer.key_file` on the coordinator, and `peer.insecure: false` with `peer.client_ca_file` on clients, as in [Server TLS](#server-tls). `start-all` takes different settings, which that section gives. |
 | Mutual TLS with your own certificates | mTLS | Server TLS, plus `peer.client_ca_file` on the coordinator and `peer.cert_file` and `peer.key_file` on each client, as in [Mutual TLS](#mutual-tls) |
@@ -59,6 +60,8 @@ Peer transport: built-in TLS (from the coordinator's data directory)
 ```
 
 ### Processes on Another Host
+
+For a worker, an invite is simpler: see [Add Workers With Invites](#add-workers-with-invites). This section covers other processes, and workers that join without an invite.
 
 A process that does not share the coordinator's data directory needs a TLS source or TLS settings of its own. A client with no TLS source at startup uses h2c when `peer.insecure` is unset, and logs `Peer transport: h2c (from no TLS source)`. With `peer.insecure: false`, startup exits with code 1 when the client has neither an explicit TLS setting nor a built-in TLS source, with `TLS enabled but no certificates provided`. Set `peer.ca_cert_file` to select built-in TLS. Set `peer.token` by the [peer token rule](#peer-token).
 
@@ -98,6 +101,167 @@ The process logs `Peer transport: built-in TLS (from peer.ca_cert_file)`. It ver
 ::: warning
 Use a CA only for Dagu peers. For regular coordinator calls, built-in TLS accepts an eligible client certificate in place of the peer token.
 :::
+
+## Add Workers With Invites
+
+A worker on another host can join with an invite, one string that **Add worker** or `dagu worker invite` creates. The worker checks the coordinator against the CA the invite names, receives a worker certificate of its own, and from then on connects over built-in TLS with that certificate. It needs no `peer.ca_cert_file` and no `peer.token`.
+
+### Before You Start
+
+An invite works only with a coordinator that:
+
+- serves built-in TLS. A coordinator with `peer.cert_file` and `peer.key_file` cannot create invites.
+- listens on an address that other hosts reach. `coordinator.host` defaults to `127.0.0.1`. Set it to `0.0.0.0` or another reachable address, publish `coordinator.port` when the coordinator runs in a container, and open the port on the network path.
+
+**Add worker** and `dagu worker invite` check both first, and show the change to make for each coordinator that is not ready. Each change needs a restart of the coordinator. With the Helm chart, see [Kubernetes](#kubernetes) for workers outside the cluster.
+
+### From System Status
+
+1. As an admin, open **System Status** on the local server. **Add worker** is in the **Workers** section. It is unavailable while System Status shows a remote node.
+2. Step 1 lists each coordinator that cannot accept workers yet, with the change to make. After the restart, **Check again** reads it again.
+3. Step 2 asks for the address that workers dial, as `host:port`. It suggests the coordinator's addresses, and refuses an address that a worker on another host cannot dial, such as `localhost`, a loopback address, `0.0.0.0`, or a container ID.
+4. Step 3 has a tab for each platform. **Create invite** makes the invite and shows the command to run:
+
+   | Tab | Invite | Command |
+   |-----|--------|---------|
+   | Linux | Single use, or reusable on request | `dagu worker` with `--worker.coordinators`, `--worker.labels` when given, and `--worker.invite` |
+   | Docker | Single use, or reusable on request | `docker run` with a named volume for the worker and `DAGU_WORKER_INVITE` |
+   | Kubernetes | Reusable | A Secret with the invite and a Deployment named after the invite, whose data directory is an `emptyDir` |
+
+5. Run the command on the worker host. The dialog waits for the worker, then shows its ID and labels. When no worker arrives within 60 seconds, it lists the usual causes: a firewall or security group that closes the port, a container that does not publish it, or an address the worker cannot reach. It suggests `dagu worker --check` on the worker host, or `kubectl logs` for the Deployment on the Kubernetes tab.
+
+The invite appears only in this dialog. Closing the dialog keeps the invite.
+
+### From the CLI
+
+`dagu worker invite` creates an invite and prints the command to run on the worker host:
+
+```text
+$ dagu worker invite --address 192.168.1.20:50055
+Invite (single use, expires 2026-11-29T07:48:19Z):
+  dagu1.<pin>.<secret>
+Run on the worker host:
+  dagu worker --worker.coordinators=192.168.1.20:50055 --worker.invite=dagu1.<pin>.<secret>
+```
+
+- `--address` is required. It is the `host:port` that workers dial, and it follows the address rule of **Add worker**.
+- `--reusable` creates a reusable invite. `--expires` sets the expiry, as a duration such as `72h`.
+- It calls the coordinators in `worker.coordinators`, or the live coordinators in the service registry of its data directory. Each call carries the peer token, so run it on a host whose processes have the coordinator's peer token, such as the coordinator's host.
+- While a coordinator is not ready, it prints the change to make to standard error, creates no invite, and exits with code 1:
+
+  ```text
+  $ dagu worker invite --address 192.168.1.20:50055
+  Coordinator 127.0.0.1:50055 cannot accept workers from other hosts:
+    It listens on 127.0.0.1, so only its own machine can connect. Start it with --coordinator.host=0.0.0.0.
+    Each change needs a restart of the coordinator.
+  Error: no invite created: 1 of 1 coordinators cannot accept workers from other hosts
+  ```
+
+### Invites
+
+| Kind | Joins | Expiry when not given | Ends |
+|------|-------|-----------------------|------|
+| Single use | One worker | 24 hours after creation | At its first use, at expiry, or when deleted |
+| Reusable | Any number of workers | None | At expiry, if any, or when deleted |
+
+- An invite names no address, no label, and no worker ID. The address and labels go into the command.
+- **Invites**, below the workers list on **System Status**, lists each invite with its kind, short ID, address, creator, creation and expiry times, use count, last use, and state: `Active`, `Used`, or `Expired`. An invite that ended stays listed for 7 days.
+- **Delete** stops new workers from joining with the invite. Workers that joined with it keep their certificates. **Delete** works on the local server only.
+
+### The Worker
+
+The worker takes the invite as `worker.invite`, `--worker.invite`, or `DAGU_WORKER_INVITE`. `dagu config` masks it as it masks `peer.token`.
+
+- On its first start, it logs `Peer transport: built-in TLS (from worker.invite)`, accepts the coordinator only when the coordinator's CA matches the invite, and enrolls.
+- It keeps the certificate it receives. Later starts log `Peer transport: built-in TLS (from worker certificate)` and do not use the invite again, so a restart does not use up a single-use invite.
+- A single-use invite needs a writable data directory. A worker without one can use a reusable invite, and enrolls again at each start.
+- One worker uses one data directory. A second worker on the same data directory waits up to 30 seconds, then exits with code 1. Give each worker container its own volume.
+- It never falls back to h2c, and sends no peer token once it holds its certificate. `peer.token` beside `worker.invite` is not a conflict.
+- **System Status** shows its connection as `Certificate`.
+
+When it cannot join, the worker prints the cause and the next step:
+
+| Case | Message |
+|------|---------|
+| The address does not answer | `Cannot reach coordinator at <host>:<port>`<br>`Check that the coordinator accepts workers from other hosts, that port <port> is open on the way, and that the address is right.` |
+| The invite is not accepted | `The invite is invalid, expired, or already used`<br>`Get a new command from "Add worker". For several hosts, use a reusable invite.` |
+| The coordinator uses its own certificates | `Coordinator at <host>:<port> serves TLS with its own certificates, so this worker cannot join it with an invite`<br>`Remove peer.cert_file and peer.key_file from the coordinator's config, so it serves built-in TLS.` |
+| The coordinator does not serve built-in TLS | `Coordinator at <host>:<port> does not serve built-in TLS, so this worker cannot join it`<br>`Upgrade the coordinator, and check that its start line reads "Coordinator transport: built-in TLS".` |
+| The coordinator's CA does not match the invite | `<host>:<port> belongs to a different Dagu (its CA does not match the invite)`<br>`Check the coordinator address.` |
+| A worker with a certificate meets a coordinator whose CA did not sign it | `<host>:<port> belongs to a different Dagu than the one this worker joined`<br>`Get a new command from "Add worker" to join it.` |
+| The worker was removed | `This worker was removed from the coordinator`<br>`Get a new command from "Add worker" to add it again.` |
+| Another worker uses the data directory | `Another worker uses this data directory`<br>`Give each worker its own data directory or volume.` |
+
+A worker setting that stops the worker at start, such as an invalid label or a health check port in use, stops it before it enrolls, so it uses up no invite.
+
+### Settings Each Process Needs
+
+| Process | Settings |
+|---------|----------|
+| Coordinator | Built-in TLS, with no `peer.cert_file` and `peer.key_file`, and a `coordinator.host` that other hosts reach |
+| Scheduler, Web UI/API process, or `start-all` that shares the coordinator's data directory | None. **Add worker** and the REST API use the peer token they find there |
+| Worker that joins with an invite | `worker.coordinators` and `worker.invite` |
+| Worker that shares the coordinator's data directory | `worker.coordinators`. It uses built-in TLS and the peer token from there, and needs no invite |
+| `dagu worker invite` | The coordinator's peer token: run it on a host that shares the coordinator's data directory, or set the same `peer.token` |
+| Any other process on another host | `peer.ca_cert_file`, and `peer.token` by the [peer token rule](#peer-token), as in [Processes on Another Host](#processes-on-another-host) |
+
+### Configuration Conflicts
+
+A process whose settings contradict each other exits with code 1 at start and prints:
+
+| Settings | Message |
+|----------|---------|
+| `worker.invite` with `peer.insecure: true` | `worker.invite needs TLS: remove peer.insecure: true` |
+| `worker.invite` with `peer.cert_file`, `peer.key_file`, `peer.client_ca_file`, or `peer.skip_tls_verify: true` | `worker.invite needs the built-in CA: remove <setting> or the invite` |
+| `worker.invite` with a `peer.ca_cert_file` of another CA | `peer.ca_cert_file is not the CA that worker.invite names: remove peer.ca_cert_file or use an invite from this CA` |
+| `peer.ca_cert_file` or `peer.ca_key_file` with `peer.cert_file`, `peer.key_file`, or `peer.client_ca_file` | `use the built-in CA (peer.ca_cert_file, peer.ca_key_file) or your own certificates (peer.cert_file, peer.key_file, peer.client_ca_file), not both` |
+| `peer.ca_cert_file` with `peer.skip_tls_verify: true` | `peer.skip_tls_verify turns off the check that peer.ca_cert_file makes: remove one` |
+| `peer.ca_key_file` without `peer.ca_cert_file` on a coordinator | `peer.ca_key_file needs peer.ca_cert_file` |
+| `peer.ca_cert_file` without `peer.ca_key_file` on a coordinator | `peer.ca_cert_file needs peer.ca_key_file on a coordinator` |
+| A single-use invite with a data directory the worker cannot write | `a single-use invite needs a writable data directory: use a reusable invite, or make <path> writable` |
+
+Each conflict involves a setting that is new in releases after 2.27.0, so no configuration that starts on 2.27.0 fails.
+
+### Remove a Worker
+
+**Remove** is on each worker whose connection is `Certificate`, for admins, on the local server. It revokes the worker's certificate, and the coordinator keeps it out across restarts.
+
+- A worker that no longer sends heartbeats is removed at once.
+- A connected worker gets no new tasks, and its certificate is revoked once it holds none, but not before 30 seconds have passed. The state survives a coordinator restart.
+- For a worker with running runs, the confirmation lists them and offers two choices:
+  - **Remove after its runs finish**, the default: the runs end as usual before the certificate is revoked.
+  - **Stop its runs and remove**: sends a cancel request to each run, and removes the worker within two minutes, whether or not its runs have ended.
+- While it waits, the worker shows `Removing (<n> runs left)` and **Stop runs now**.
+- For a worker on a reusable invite that is still active, the confirmation says the invite still lets new workers join, a replacement for this one included, and offers **Also delete the invite**.
+- For a worker in Kubernetes, the confirmation says its pod keeps restarting until its Deployment is scaled down.
+- Other coordinators apply a removal within 30 seconds.
+
+A removed worker stops the runs it still holds and exits with code 1:
+
+```text
+Error: This worker was removed from the coordinator
+  Get a new command from "Add worker" to add it again.
+```
+
+In Kubernetes, the next step reads `Scale its Deployment down to stop it, or get a new command from "Add worker" to add it again.`, and `kubectl describe pod` shows the message. A restart with the same invite, or with none, exits at once with the same message. A restart with a new invite enrolls again with a new key.
+
+A worker on the peer token, whose connection is `TLS` or `Plaintext`, has no **Remove**, since it would connect again at once. Stop it on its host, or change the peer token.
+
+### REST API
+
+The same operations are available to admins, and to API keys with the admin role:
+
+| Endpoint | Effect |
+|----------|--------|
+| `GET /api/v1/workers/join-readiness` | Whether each coordinator can accept workers from other hosts, and why not |
+| `POST /api/v1/workers/invites` | Creates an invite. Body `{"reusable": false, "expiresIn": "24h", "address": "192.168.1.20:50055"}`, every field optional. Returns `201` with `id`, `invite`, and `expiresAt`. Only this response contains the invite |
+| `GET /api/v1/workers/invites` | Lists invites with `id`, `kind`, `createdBy`, `createdAt`, `expiresAt`, `useCount`, `lastUsedAt`, and `address` |
+| `DELETE /api/v1/workers/invites/{id}` | Deletes an invite. `204`, or `404` when no invite has the ID |
+| `DELETE /api/v1/workers/{workerId}/certificate?certificateId=<id>&runs=finish` | Removes a worker. `certificateId` is the one the workers list shows. `runs` is `finish`, the default, or `stop`. Returns `{"state": "removing"}` or `{"state": "removed"}` |
+
+- `POST /api/v1/workers/invites` does not check whether the coordinator listens on loopback only, since automation may reach it through a tunnel. It refuses only a coordinator without built-in TLS.
+- A refusal answers `409`, such as for a coordinator with its own certificates, a worker on the peer token, or a worker that joined again with another certificate. A coordinator that is not running, cannot be reached, or refuses the server answers `503`. Each refusal carries `details.reason`, such as `own_certificates`, `peer_token_missing`, or `no_coordinator`.
+- Each create, delete, and removal writes an audit entry: `worker_invite_create`, `worker_invite_delete`, or `worker_remove`. No audit entry holds an invite.
 
 ## Fallback to h2c
 
@@ -149,7 +313,7 @@ Before you set it, check **System Status** and each process's start line. An emp
 
 **System Status** shows which processes call the coordinator over h2c, and why:
 
-- **Workers**: each worker's `Connection` column shows `Certificate` for a worker that presents a client certificate the peer CA signed, `TLS` for other TLS connections, or `Plaintext · <reason>` with the change to make below it. `Plaintext` links to this page. A worker whose heartbeat record a coordinator from before built-in TLS wrote shows `Connection not reported`. A list too narrow for the column shows the same line under the worker ID.
+- **Workers**: each worker's `Connection` column shows `Certificate` for a worker that presents a client certificate the peer CA signed, such as one that joined with an [invite](#add-workers-with-invites), `TLS` for other TLS connections, or `Plaintext · <reason>` with the change to make below it. `Plaintext` links to this page. A worker whose heartbeat record a coordinator from before built-in TLS wrote shows `Connection not reported`. A list too narrow for the column shows the same line under the worker ID.
 - **Coordinator Service**: under each coordinator, **Plaintext calls in the last 10 minutes** lists the hosts that called it over h2c in that time, other than health checks and a worker's own calls, with the reason and the time of the last call. The calls come from a scheduler, a Web UI/API process, a CLI command, or `dagu worker --check`.
 
 | Shown | Cause | Change |
@@ -439,6 +603,7 @@ The peer TLS and token settings can also be configured with environment variable
 | `peer.ca_key_file` | `DAGU_PEER_CA_KEY_FILE` |
 | `peer.skip_tls_verify` | `DAGU_PEER_SKIP_TLS_VERIFY` |
 | `peer.token` | `DAGU_PEER_TOKEN` |
+| `worker.invite` | `DAGU_WORKER_INVITE` |
 | `coordinator.require_token` | `DAGU_COORDINATOR_REQUIRE_TOKEN` |
 | `coordinator.require_tls` | `DAGU_COORDINATOR_REQUIRE_TLS` |
 
