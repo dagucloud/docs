@@ -601,6 +601,43 @@ coordinator:
 
 Chart 2.0.10 removes `peer.insecure: true` from its distributed defaults. It still defaults to Dagu 2.27.0. Set `image.tag` to a Dagu release after 2.27.0 to use built-in TLS. The coordinator, scheduler, and Web UI/API pods share the data volume, so they use built-in TLS with no setting. Worker pods do not share it, so they use h2c until you store a peer CA in a Secret with both keys `ca.crt` and `ca.key` and name it in `peer.existingCASecret`. The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) covers this, the peer token, and workers outside the cluster. Chart 2.0.9 still sets `peer.insecure: true` in distributed mode, even with a newer Dagu image.
 
+### Worker Pods on TLS
+
+Make a CA with `dagu peer init`, store it in a Secret with the keys `ca.crt` and `ca.key`, and name the Secret in the chart's values:
+
+```bash
+dagu peer init --out /path/to/peer
+kubectl --namespace dagu create secret generic dagu-peer-ca \
+  --from-file=ca.crt=<CA certificate path it printed> \
+  --from-file=ca.key=<CA key path it printed>
+```
+
+```yaml
+peer:
+  existingCASecret: dagu-peer-ca
+```
+
+The coordinator pods then use this CA as their peer CA, and the scheduler, UI, and worker pods use its certificate as `peer.ca_cert_file`. Until the coordinator restarts with the Secret's CA, pods that already use it fail their coordinator calls.
+
+### Workers Outside the Cluster
+
+Workers outside the cluster need the coordinator's port. Set the coordinator Service to type `LoadBalancer` or `NodePort`:
+
+```yaml
+coordinator:
+  service:
+    type: LoadBalancer
+    annotations: {}
+```
+
+The UI Ingress does not carry this traffic. Clients check a fixed certificate name, so the load balancer passes TCP through and needs no certificate.
+
+Then add each outside worker from **Add worker**, with the address of the load balancer or node port. The worker joins with an invite and needs no CA file or peer token.
+
+A worker outside the cluster that does not use an invite needs the same peer token and CA as the pods. Set `coordinator.require_token: true` through `extraEnv` as `DAGU_COORDINATOR_REQUIRE_TOKEN` before you expose the port, and give every pod the same `DAGU_PEER_TOKEN` from your own Secret. On the outside worker, set the same `peer.token`, `peer.ca_cert_file` to a copy of the CA certificate, and `peer.insecure: false`, so it uses TLS and never falls back to h2c.
+
+### Your Own Certificates in Kubernetes
+
 To switch to your own certificates, clear `peer.existingCASecret`. The chart refuses to render certificate settings in `extraEnv` while it is set. Then provide the files through Kubernetes Secrets and set the corresponding `peer` config or `DAGU_PEER_*` environment variables for each component.
 
 For mTLS:
