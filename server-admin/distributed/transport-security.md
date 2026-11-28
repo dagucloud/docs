@@ -383,6 +383,26 @@ Coordinator 127.0.0.1:50055
 Error: 1 of 1 coordinators did not pass the check
 ```
 
+A worker with `worker.invite` or a worker certificate also gets an `Invite pin` line, whether the coordinator's CA matches the invite. Its `Credential` line names its worker certificate and the invite it joined with. The check uses the credential the worker would start with, and runs beside a running worker. Before the worker enrolls, it checks the health of the coordinator only, and answers `serving; the worker enrolls with its invite when it starts`. A removed worker:
+
+```text
+$ dagu worker --check --worker.coordinators=coord.example.com:50055 --worker.invite=dagu1.<pin>.<secret>
+Peer transport: built-in TLS (from worker certificate)
+Coordinator coord.example.com:50055
+  Transport: built-in TLS (from worker certificate)
+  Reachable: yes
+  Handshake: TLS
+    Certificate covers: DNS:coordinator.dagu.invalid
+    Certificate chains to: Dagu peer CA
+  Invite pin: matches the coordinator's CA
+  Credential: worker certificate 6c1f..., from invite 3f0c...; no peer token
+  Coordinator answered: This worker was removed from the coordinator
+  Get a new command from "Add worker" to add it again.
+Error: 1 of 1 coordinators did not pass the check
+```
+
+A worker the coordinator accepts gets `serving, and it accepted the worker certificate`. A coordinator whose CA does not match the invite fails the handshake with `the coordinator belongs to a different Dagu: its CA does not match the invite`.
+
 If the worker cannot open a connection, it prints `Cannot reach coordinator at <host>:<port>` and what to check. If the connection opens but the gRPC health check times out, `Coordinator answered` reports the timeout. A call that `coordinator.require_tls` refuses gets the line for its reason from [Require TLS](#require-tls).
 
 ## Start Lines and Warnings
@@ -616,6 +636,10 @@ Run [`dagu worker --check`](#check-worker-connections) on the client host. It na
 Check the coordinator's `Coordinator transport:` line at start. The coordinator serves TLS from your certificates only when both `peer.cert_file` and `peer.key_file` are set, and then serves no h2c. Without them it serves built-in TLS, and h2c unless `coordinator.require_tls: true`. On clients, `peer.client_ca_file` adds trusted CA certificates to the system roots. For built-in TLS, configure the coordinator's peer CA first. Remove the client's own-certificate settings and `peer.skip_tls_verify: true`, then set [`peer.ca_cert_file`](#processes-on-another-host), and `peer.token` by the [peer token rule](#peer-token). Remove any `peer.insecure: true` setting. If you already have the coordinator's peer CA certificate, reuse it.
 
 A coordinator with `coordinator.require_tls: false` that cannot create or read its generated CA logs a warning and serves h2c only.
+
+### A Worker Does Not Join
+
+Run [`dagu worker --check`](#check-worker-connections) on the worker host with the same invite. The worker's own message names the cause and the next step, as the table in [The Worker](#the-worker) lists. A single-use invite that a worker used is used up; get a new command from **Add worker**, or use a reusable invite for several hosts.
 
 ### Clients Fall Back to Plaintext
 
