@@ -1820,7 +1820,7 @@ dagu worker \
 ```
 
 Workers connect to the configured coordinators, send regular heartbeats, and poll for tasks matching their labels. They report status, logs, artifacts, and state operations over gRPC.
-Each worker also exposes `GET /health` on `--worker.health-port` for per-instance liveness checks.
+Each worker also exposes `GET /health` on `--worker.health-port` for per-instance liveness checks, and `GET /ready`, which answers `503` until the worker's first heartbeat reaches a coordinator.
 
 `--check` prints the start line and any ignored-setting warnings, then for each coordinator the lines `Transport`, `Reachable`, `Handshake`, `Credential`, and `Coordinator answered`. A worker with `worker.invite` or a worker certificate also gets `Invite pin`. It registers no worker, takes no task, and exits with code 0 when every coordinator passes, and with code 1 otherwise. See [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections) for sample output.
 
@@ -1833,7 +1833,7 @@ dagu worker invite --address <host:port> [--reusable] [--expires <duration>]
 ```
 
 **Options:**
-- `--address` - Required. The `host:port` that workers dial. It is stored with the invite and used in the printed command. It must be one `host:port` that a worker on another host can dial: not `localhost`, a loopback, unspecified, link-local, multicast, or broadcast address, or a container ID
+- `--address` - Required. The `host:port` that workers dial. It is stored with the invite and used in the printed start command. The host is a hostname, a dotted IPv4 address, or a bracketed IPv6 address without a zone, and the port is a plain decimal number from 1 to 65535. It refuses an address that a worker on another host cannot reach: `localhost`, a container ID, or an unspecified, loopback, link-local, multicast, or broadcast address
 - `--reusable` - Create a reusable invite, which any number of workers can join with. Without it, the invite is single use
 - `--expires` - Expiry as a positive duration, such as `72h`. A single-use invite expires after 24 hours when not given; a reusable one does not expire
 
