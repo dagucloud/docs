@@ -1810,7 +1810,7 @@ dagu worker \
 # Join with an invite
 dagu worker \
   --worker.coordinators=192.168.1.20:50055 \
-  --worker.invite=dagu1.<pin>.<secret>
+  --worker.invite='REPLACE_WITH_INVITE'
 
 # Temporarily skip certificate verification
 dagu worker \
@@ -1820,20 +1820,20 @@ dagu worker \
 ```
 
 Workers connect to the configured coordinators, send regular heartbeats, and poll for tasks matching their labels. They report status, logs, artifacts, and state operations over gRPC.
-Each worker also exposes `GET /health` on `--worker.health-port` for per-instance liveness checks, and `GET /ready`, which answers `503` until the worker's first heartbeat reaches a coordinator.
+Each worker also exposes `GET /health` on `--worker.health-port` for per-instance liveness checks, and `GET /ready`, which answers `503` until the worker receives its first successful heartbeat response from a coordinator.
 
-`--check` prints the start line and any ignored-setting warnings, then for each coordinator the lines `Transport`, `Reachable`, `Handshake`, `Credential`, and `Coordinator answered`. A worker with `worker.invite` or a worker certificate also gets `Invite pin`. It registers no worker, takes no task, and exits with code 0 when every coordinator passes, and with code 1 otherwise. See [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections) for sample output.
+`--check` prints any ignored-setting warnings and the start line. A completed coordinator check shows `Transport`, `Reachable`, `Handshake`, `Credential`, and `Coordinator answered`. With `worker.invite` set, a successful TLS handshake also shows `Invite pin`. It registers no worker, takes no task, and exits with code 0 when every coordinator passes, and with code 1 otherwise. See [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections) for sample output.
 
 ### `worker invite`
 
 Create an invite for a worker on another host, and print the command to run there.
 
-```bash
+```text
 dagu worker invite --address <host:port> [--reusable] [--expires <duration>]
 ```
 
 **Options:**
-- `--address` - Required. The `host:port` that workers dial. It is stored with the invite and used in the printed start command. The host is a hostname, a dotted IPv4 address, or a bracketed IPv6 address without a zone, and the port is a plain decimal number from 1 to 65535. It refuses an address that a worker on another host cannot reach: `localhost`, a container ID, or an unspecified, loopback, link-local, multicast, or broadcast address
+- `--address` - Required. The `host:port` workers dial. It appears in the start command. See [The Address Rule](/server-admin/distributed/transport-security#the-address-rule).
 - `--reusable` - Create a reusable invite, which any number of workers can join with. Without it, the invite is single use
 - `--expires` - Expiry as a positive duration, such as `72h`. A single-use invite expires after 24 hours when not given; a reusable one does not expire
 
@@ -1847,8 +1847,8 @@ Run on the worker host:
 
 - It calls the coordinators in `worker.coordinators` when set, else the live coordinators in the service registry of its data directory, with the peer token. Run it on a host whose processes have the coordinator's peer token.
 - It first checks that each coordinator can accept workers from other hosts. While one cannot, it prints the change to make to standard error, creates no invite, and exits with code 1.
-- A refusal for the peer token says to set the same `peer.token` on the calling host. Other failures suggest `dagu worker --check` on the calling host.
-- The invite appears only in this output. When the output cannot be written, it deletes the invite it created and exits with code 1.
+- A refusal for the peer token says to set the same `peer.token` on the calling host. For a connection failure, run `dagu worker --check` on the calling host.
+- The invite appears only in this output. When it cannot write the output, it exits with code 1 and reports whether it deleted the invite. If deletion failed, delete the invite using the reported ID.
 - `--reusable` prints `Invite (reusable, no expiry):`, or `Invite (reusable, expires <time>):` with `--expires`. An IPv6 address is quoted in the printed command.
 
 See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
@@ -1857,12 +1857,12 @@ See [Add Workers With Invites](/server-admin/distributed/transport-security#add-
 
 Generate a peer CA and a peer token, for coordinators that should share one CA, such as in Kubernetes.
 
-```bash
+```text
 dagu peer init --out <dir>
 ```
 
-- It writes a CA certificate, its key, and a peer token into `<dir>`, each readable by its user only, creates `<dir>` when it is missing, and prints the three paths in that order.
-- Give the coordinator the CA certificate as `peer.ca_cert_file`, the key as `peer.ca_key_file`, and the token as `peer.token`. Give other processes the CA certificate and the token.
+- It prints the CA certificate, CA key, and peer token paths, in that order.
+- Set `peer.ca_cert_file` and `peer.ca_key_file` on the coordinator to the certificate and key paths. Set `peer.token` to the token value. For other peer processes, set `peer.ca_cert_file` and the same `peer.token`.
 - It reads no config file and needs no running Dagu.
 - When any of the three files exists, it writes none, names the file, and exits with code 1.
 

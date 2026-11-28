@@ -119,17 +119,17 @@ An invite works only with a coordinator that:
 
 1. As an admin, open **System Status** on the local server. **Add worker** is in the **Workers** section. It is unavailable while System Status shows a remote node.
 2. Step 1 checks whether each coordinator can accept workers, and lists the change to make for each one that cannot, naming the setting that wins: a flag over an environment variable, and a variable over the config file. After the restart, **Check again** reads it again. The dialog also checks again each time you return to its window.
-3. Step 2 asks for the address that workers dial, as `host:port`. It suggests the coordinator's addresses. In Kubernetes, it first asks whether the workers run inside or outside the cluster: inside, a pod reaches the coordinator Service; outside, the address is the load balancer's, or a node's address and the assigned node port.
+3. Step 2 asks for the address that workers dial, as `host:port`. It suggests addresses reported by coordinators running directly on a host. In Kubernetes, it first asks whether the workers run inside or outside the cluster: inside, enter a reachable coordinator Service address, using its namespace-qualified name for workers in another namespace; outside, the address is the load balancer's, or a node's address and the assigned node port.
 4. Step 3 has a tab for each platform. **Create invite** makes the invite and shows the command to run:
 
    | Tab | Invite | Command |
    |-----|--------|---------|
    | Linux | Single use, or reusable on request | `dagu worker` with `--worker.coordinators`, `--worker.labels` when given, and `--worker.invite` |
    | Docker | Single use, or reusable on request | `docker run` with a named volume for the worker and `DAGU_WORKER_INVITE` |
-   | Kubernetes | Reusable | A Secret `dagu-worker-invite-<invite id>` with the invite, and a Deployment `dagu-worker-<invite id>`, whose data directory is an `emptyDir` |
+   | Kubernetes | Reusable | A Secret `dagu-worker-invite-<id>` with the invite, and a Deployment `dagu-worker-<id>`, whose data directory is an `emptyDir`. The `<id>` is the full lowercase invite ID. The Deployment reads the invite from the Secret through `DAGU_WORKER_INVITE`. |
 
    Each further Docker worker on one host needs its own volume name. Step 3 lists each invite created in the dialog, newest first, with its command, until the dialog closes.
-5. Run the command on the worker host. The dialog waits for the worker, then shows its ID and labels. When no worker arrives within 60 seconds, it lists the usual causes: a firewall or security group that closes the port, a container that does not publish it, or an address the worker cannot reach. It suggests `dagu worker --check` on the worker host, or `kubectl logs` for the Deployment on the Kubernetes tab.
+5. Run the command on the worker host. The dialog waits for the worker, then shows its ID and labels. After 60 seconds, if a fresh workers-list check succeeds and finds no matching worker, it lists the usual causes: a firewall or security group that closes the port, a container that does not publish it, or an address the worker cannot reach. It suggests `dagu worker --check` on the worker host, or `kubectl logs` for the Deployment on the Kubernetes tab.
 
 The invite appears only in this dialog. Closing the dialog keeps the invite.
 
@@ -162,11 +162,11 @@ Run on the worker host:
 
 **Add worker** and `dagu worker invite` take an address as `host:port`:
 
-- The host is a hostname, an IPv4 address in dotted decimal, or an IPv6 address in brackets without a zone. A hostname has dot-separated labels of letters, digits, `_`, and `-`, none starting or ending with `-`, and no trailing dot.
-- The port is a plain decimal number from 1 to 65535.
-- They refuse an address that a worker on another host cannot reach: `localhost`, a container ID, and an unspecified, loopback, link-local, multicast, or broadcast address.
+- Use a hostname, dotted IPv4 address, or bracketed IPv6 address without a zone. Hostname labels contain 1 to 63 ASCII letters, digits, underscores, or hyphens, with hyphens only inside a label. The hostname is at most 253 characters with no trailing dot.
+- Use a decimal port from 1 to 65535 without a sign or leading zero.
+- **Add worker** and `dagu worker invite` trim surrounding whitespace and reject `localhost`, container IDs, invite strings, and unspecified, loopback, link-local, multicast, or broadcast IP addresses.
 
-`POST /api/v1/workers/invites` checks only the `host:port` form, since automation may reach the coordinator through a tunnel.
+The optional REST `address` field uses the same host and port syntax. The API also accepts loopback addresses for tunneled connections.
 
 ### Invites
 
@@ -181,15 +181,15 @@ Run on the worker host:
 
 ### The Worker
 
-The worker takes the invite as `worker.invite`, `--worker.invite`, or `DAGU_WORKER_INVITE`. `dagu config` masks it as it masks `peer.token`.
+The worker takes the invite as `worker.invite`, `--worker.invite`, or `DAGU_WORKER_INVITE`. `dagu config --values` masks it as it masks `peer.token`.
 
 - On its first start, it logs `Peer transport: built-in TLS (from worker.invite)`, accepts the coordinator only when the coordinator's CA matches the invite, and enrolls.
-- It keeps the certificate it receives. Later starts log `Peer transport: built-in TLS (from worker certificate)` and do not use the invite again, so a restart does not use up a single-use invite.
-- A single-use invite needs a writable data directory. A worker without one can use a reusable invite, and enrolls again at each start.
-- One worker uses one data directory. A second worker on the same data directory waits up to 30 seconds, then exits with code 1. Give each worker container its own volume.
+- A restart that reuses its worker certificate logs `Peer transport: built-in TLS (from worker certificate)` and leaves the invite unused.
+- A single-use invite needs a writable data directory. A new worker without one can join with a reusable invite and enrolls again at each start.
+- Give each worker that reuses its certificate a separate data directory or volume. If another worker is using it, startup waits up to 30 seconds and exits with code 1 if it is still in use.
 - It never falls back to h2c, and sends no peer token once it holds its certificate. `peer.token` beside `worker.invite` is not a conflict.
 - **System Status** shows its connection as `Certificate`.
-- Beside `GET /health`, the worker serves `GET /ready` on `worker.health_port`. It answers `503` until the worker's first heartbeat reaches a coordinator, then `200`. The Helm chart still probes `/health`.
+- Beside `GET /health`, the worker serves `GET /ready` on `worker.health_port`. It answers `503` until the worker receives its first successful heartbeat response from a coordinator, then `200`. The Helm chart still probes `/health`.
 
 When it cannot join, the worker prints the cause and the next step:
 
@@ -211,10 +211,10 @@ A worker setting that stops the worker at start, such as an invalid label or a h
 | Process | Settings |
 |---------|----------|
 | Coordinator | Built-in TLS, with no `peer.cert_file` and `peer.key_file`, and a `coordinator.host` that other hosts reach |
-| Scheduler, Web UI/API process, or `start-all` that shares the coordinator's data directory | None. **Add worker** and the REST API use the peer token they find there |
+| Scheduler, Web UI/API process, or `start-all` that shares the coordinator's data directory | None with the default peer settings |
 | Worker that joins with an invite | `worker.coordinators` and `worker.invite` |
-| Worker that shares the coordinator's data directory | `worker.coordinators`. It uses built-in TLS and the peer token from there, and needs no invite |
-| `dagu worker invite` | The coordinator's peer token: run it on a host that shares the coordinator's data directory, or set the same `peer.token` |
+| Worker that shares the coordinator's data directory | `worker.coordinators` |
+| `dagu worker invite` | Run it on the coordinator host with its Dagu configuration, or configure another host as described in [Processes on Another Host](#processes-on-another-host) |
 | Any other process on another host | `peer.ca_cert_file`, and `peer.token` by the [peer token rule](#peer-token), as in [Processes on Another Host](#processes-on-another-host) |
 
 ### Configuration Conflicts
@@ -236,16 +236,15 @@ Each conflict involves a setting that is new in releases after 2.27.0, so no con
 
 ### Remove a Worker
 
-**Remove** is on each worker whose connection is `Certificate`, for admins. It revokes the certificate the workers list shows, and the coordinator keeps that worker out across restarts. A reusable invite stays valid. On a remote node, the list offers no **Remove**; open the Dagu UI of that node to use it.
+Admins can select **Remove** for a worker with a `Certificate` connection and a certificate ID before removal begins. It revokes the certificate the workers list shows, and the coordinator keeps that worker out across restarts. A reusable invite stays valid. On a remote node, the list offers no **Remove**; open the Dagu UI of that node to use it.
 
-- A worker that no longer sends heartbeats is removed at once.
-- A connected worker gets no new tasks, and its certificate is revoked once it holds none, but not before 30 seconds have passed. The state survives a coordinator restart.
-- A run bound to the worker's node fails at once with `worker node "<node>" is being removed`. A run already queued for the worker stays queued, as for an offline worker.
+- A certificate with no worker sending fresh heartbeats is revoked immediately. A connected worker gets no new tasks. With `finish`, Dagu revokes the certificate once its runs finish and at least 30 seconds have passed in `removing`. If all heartbeats for that certificate become stale, Dagu can revoke it sooner. The removal survives a coordinator restart.
+- A new dispatch bound to a node being removed fails with `worker node "<node>" is being removed`. Runs the coordinator already accepted and queued stay queued.
 - Once its certificate is revoked, the worker leaves the workers list.
 - For a worker with running runs, the confirmation lists them and offers two choices:
   - **Remove after its runs finish**, the default: the runs end as usual before the certificate is revoked.
-  - **Stop its runs and remove**: sends a cancel request to each run, and removes the worker within two minutes, whether or not its runs have ended.
-- While it waits, the worker shows `Removing (<n> runs left)` and **Stop runs now**.
+  - **Stop its runs and remove**: requests cancellation for runs on that worker certificate. Dagu revokes the certificate when the runs finish after the 30-second minimum, when the worker goes offline, or at the two-minute deadline, whichever comes first.
+- While removal is pending, the worker shows `Removing (<n> runs left)`. On the local server, admins can select **Stop runs now** while runs remain.
 - For a worker on a reusable invite that is still active, the confirmation says the invite still lets new workers join, a replacement for this one included, and offers **Also delete the invite**.
 - For a worker in Kubernetes, the confirmation says that if a Deployment manages the pod, the pod keeps restarting until the Deployment is scaled down, and offers to delete a reusable invite, which a replacement pod could join with.
 - Other coordinators apply a removal within 30 seconds.
@@ -257,25 +256,25 @@ Error: This worker was removed from the coordinator
   Get a new command from "Add worker" to add it again.
 ```
 
-In Kubernetes, the next step reads `Scale its Deployment down to stop it, or get a new command from "Add worker" to add it again.`, and `kubectl describe pod` shows the message. A restart with the same invite, or with none, exits at once with the same message. A restart with a new invite enrolls again with a new key.
+In Kubernetes, the next step reads `Scale its Deployment down to stop it, or get a new command from "Add worker" to add it again.`, and `kubectl describe pod` shows the message. A restart that reuses the revoked certificate exits with the same message. Use a new invite to enroll that worker again. A replacement worker can still join with an active reusable invite. Delete that invite to prevent further joins.
 
 **Remove** applies only to workers that joined with an invite. A worker whose connection is `TLS` or `Plaintext`, such as a worker on the peer token or on its own certificates, has no **Remove**, since it would connect again at once. Stop it on its host, or change what the coordinator accepts from it, such as the peer token.
 
 ### REST API
 
-The same operations are available to admins, and to API keys with the admin role:
+Invite creation, listing, deletion, removal, and join readiness require the admin role, including for API keys. Developers, managers, and admins can list workers.
 
 | Endpoint | Effect |
 |----------|--------|
-| `GET /api/v1/workers/join-readiness` | Whether each coordinator can accept workers from other hosts, and why not |
-| `POST /api/v1/workers/invites` | Creates an invite. Body `{"reusable": false, "expiresIn": "24h", "address": "192.168.1.20:50055"}`, every field optional. Returns `201` with `id`, `invite`, and `expiresAt`. Only this response contains the invite |
-| `GET /api/v1/workers/invites` | Lists invites with `id`, `kind`, `createdBy`, `createdAt`, `expiresAt`, `useCount`, `lastUsedAt`, and `address` |
-| `DELETE /api/v1/workers/invites/{id}` | Deletes an invite. `204`, `400` for a value that is not an invite ID, or `404` when no invite has the ID |
-| `POST /api/v1/workers/removals` | Removes a worker. Body `{"workerId": "<worker ID>", "certificateId": "<certificate ID>", "runs": "finish"}`. `workerId` and `certificateId` are required, and `certificateId` is the one `GET /api/v1/workers` shows. `runs` is `finish`, the default, or `stop`. Returns `{"state": "removing"}` or `{"state": "removed"}` |
-| `GET /api/v1/workers` | Lists workers. Each row carries `connection`, and a worker that joined with an invite also `certificateId`, `inviteId`, `removing` while it is removed, and `environment`. A revoked worker is left out |
+| `GET /api/v1/workers/join-readiness` | Returns `200` with `coordinators` and optional `lastInviteAddress`. Each entry includes `instanceId`, `host`, and `port`, plus `report` on success or `error` and, when available, `errorReason` on failure |
+| `POST /api/v1/workers/invites` | Creates an invite. Body `{"reusable": false, "expiresIn": "24h", "address": "192.168.1.20:50055"}`, the body and every field are optional. Returns `201` with `id`, `invite`, and `expiresAt` when the invite expires. Invalid `address` or `expiresIn` returns `400`. Only this response contains the invite |
+| `GET /api/v1/workers/invites` | Returns `200` with an `invites` array. Each item can contain `id`, `kind`, `createdBy`, `createdAt`, `expiresAt`, `useCount`, `lastUsedAt`, and `address` |
+| `DELETE /api/v1/workers/invites/{inviteId}` | Deletes an invite. `204`, `400` for an invite ID that is not a UUID, or `404` when no invite has the ID |
+| `POST /api/v1/workers/removals` | Removes a worker. Body `{"workerId": "<worker ID>", "certificateId": "<certificate ID>", "runs": "finish"}`. `workerId` and `certificateId` are required, and `certificateId` is the one `GET /api/v1/workers` shows. `runs` is `finish`, the default, or `stop`. Returns `200` with `{"state": "removing"}` or `{"state": "removed"}`. Invalid input returns `400`. An unknown worker ID returns `404` |
+| `GET /api/v1/workers` | Returns `200` with `workers` and `errors`. `connection` and `environment` are present when reported. A certificate worker has `certificateId` and `inviteId`. `removing: true` appears during removal. The list omits revoked workers |
 
-- `POST /api/v1/workers/invites` does not check whether the coordinator listens on loopback only, since automation may reach it through a tunnel. It refuses only a coordinator without built-in TLS.
-- A refusal answers `409`, such as for a coordinator with its own certificates, a worker on the peer token, or a worker that joined again with another certificate. A coordinator that is not running, cannot be reached, or refuses the server answers `503`. Each refusal carries `details.reason`, a name that does not change with the message: `own_certificates`, `ca_unavailable`, `peer_token_missing`, `peer_token_mismatch`, `require_tls`, `coordinator_refused`, `coordinator_conflict`, `retry_later`, `older_coordinator`, `no_coordinator`, `peer_token_worker`, or `certificate_changed`.
+- `POST /api/v1/workers/invites` does not check whether the coordinator listens on loopback only, since automation may reach it through a tunnel. Invite creation requires built-in TLS.
+- For invites, removals, and join readiness, `409` reports a conflict or an older coordinator. `503` reports coordinator unavailability, refusal of the server's credentials or transport, or a request to retry. These responses carry a stable `details.reason` value: `own_certificates`, `ca_unavailable`, `peer_token_missing`, `peer_token_mismatch`, `require_tls`, `coordinator_refused`, `coordinator_conflict`, `retry_later`, `older_coordinator`, `no_coordinator`, `peer_token_worker`, or `certificate_changed`.
 - The server does not forward a create, delete, or removal to a remote node.
 - Each create, delete, and removal writes an audit entry: `worker_invite_create`, `worker_invite_delete`, or `worker_remove`. No audit entry holds an invite.
 
@@ -399,7 +398,7 @@ Coordinator 127.0.0.1:50055
 Error: 1 of 1 coordinators did not pass the check
 ```
 
-A worker with `worker.invite` or a worker certificate also gets an `Invite pin` line, whether the coordinator's CA matches the invite. Its `Credential` line names its worker certificate and the invite it joined with. The check uses the credential the worker would start with, and runs beside a running worker. Before the worker enrolls, its credential reads `the invite of worker.invite, which only enrollment uses; no peer token`, and the check reads the health of the coordinator only, answering `serving; the worker enrolls with its invite when it starts`. A removed worker:
+With `worker.invite` set, a successful TLS handshake shows `Invite pin: matches the coordinator's CA`. When the check uses a worker certificate, `Credential` shows its certificate ID and invite ID. The check uses the credential the worker would start with, and runs beside a running worker. Before the worker enrolls, its credential reads `the invite of worker.invite, which only enrollment uses; no peer token`, and the check reads the health of the coordinator only, answering `serving; the worker enrolls with its invite when it starts`. A check that finds a revoked certificate before the worker learns of its removal:
 
 ```text
 $ dagu worker --check --worker.coordinators=coord.example.com:50055 --worker.invite=dagu1.<pin>.<secret>
@@ -417,7 +416,7 @@ Coordinator coord.example.com:50055
 Error: 1 of 1 coordinators did not pass the check
 ```
 
-A worker the coordinator accepts gets `serving, and it accepted the worker certificate`. A removed worker that has another invite than the one it joined with passes with `this worker was removed from the coordinator; it enrolls again with worker.invite when it starts`. A coordinator of another Dagu fails the handshake, as in `Handshake: failed, coord.example.com:50055 belongs to a different Dagu (its CA does not match the invite)`.
+A worker the coordinator accepts gets `serving, and it accepted the worker certificate`. If the coordinator refuses the old certificate and the worker can enroll with a different invite, the check can pass with `this worker was removed from the coordinator; it enrolls again with worker.invite when it starts`. A coordinator of another Dagu fails the handshake, as in `Handshake: failed, coord.example.com:50055 belongs to a different Dagu (its CA does not match the invite)`.
 
 If the worker cannot open a connection, it prints `Cannot reach coordinator at <host>:<port>` and what to check. If the connection opens but the gRPC health check times out, `Coordinator answered` reports the timeout. A call that `coordinator.require_tls` refuses gets the line for its reason from [Require TLS](#require-tls).
 
@@ -619,13 +618,13 @@ Chart 2.0.10 removes `peer.insecure: true` from its distributed defaults. It sti
 
 ### Worker Pods on TLS
 
-Make a CA with `dagu peer init`, store it in a Secret with the keys `ca.crt` and `ca.key`, and name the Secret in the chart's values:
+Create a Secret with the keys `ca.crt` and `ca.key`, then name it in the chart values. Replace the example file paths with the CA certificate and key paths printed by `dagu peer init`.
 
 ```bash
 dagu peer init --out /path/to/peer
 kubectl --namespace dagu create secret generic dagu-peer-ca \
-  --from-file=ca.crt=<CA certificate path it printed> \
-  --from-file=ca.key=<CA key path it printed>
+  --from-file=ca.crt='/path/to/ca-certificate.pem' \
+  --from-file=ca.key='/path/to/ca-private-key.pem'
 ```
 
 ```yaml
@@ -637,7 +636,7 @@ The coordinator pods then use this CA as their peer CA, and the scheduler, UI, a
 
 ### Workers Outside the Cluster
 
-Workers outside the cluster need the coordinator's port. Set the coordinator Service to type `LoadBalancer` or `NodePort`:
+Before exposing the coordinator port, set `DAGU_COORDINATOR_REQUIRE_TOKEN` to `"true"` through `extraEnv` and give the chart pods the same `DAGU_PEER_TOKEN` from your Kubernetes Secret. Then set the coordinator Service to `LoadBalancer` or `NodePort`:
 
 ```yaml
 coordinator:
@@ -646,11 +645,11 @@ coordinator:
     annotations: {}
 ```
 
-The UI Ingress does not carry this traffic. Clients check a fixed certificate name, so the load balancer passes TCP through and needs no certificate.
+Route worker traffic through the coordinator Service. Configure the load balancer for TCP passthrough.
 
 Then add each outside worker from **Add worker**: answer that the workers run outside the cluster, and enter the load balancer's address, or a node's address and the assigned node port. The worker joins with an invite and needs no CA file or peer token.
 
-A worker outside the cluster that does not use an invite needs the same peer token and CA as the pods. Set `coordinator.require_token: true` through `extraEnv` as `DAGU_COORDINATOR_REQUIRE_TOKEN` before you expose the port, and give every pod the same `DAGU_PEER_TOKEN` from your own Secret. On the outside worker, set the same `peer.token`, `peer.ca_cert_file` to a copy of the CA certificate, and `peer.insecure: false`, so it uses TLS and never falls back to h2c.
+To connect an outside worker using a peer token, set `peer.token` to the same value, point `peer.ca_cert_file` to the peer CA certificate, and set `peer.insecure: false`.
 
 ### Your Own Certificates in Kubernetes
 
