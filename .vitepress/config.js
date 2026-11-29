@@ -277,6 +277,7 @@ const fullSidebar = [
           { text: "Actions & Integrations", link: "/writing-workflows/examples/actions-integrations" },
           { text: "Scheduling & Queues", link: "/writing-workflows/examples/scheduling-queues" },
           { text: "Operations", link: "/writing-workflows/examples/operations" },
+          { text: "Testing", link: "/writing-workflows/examples/testing" },
           {
             text: "AI Examples",
             link: "/writing-workflows/examples/ai",

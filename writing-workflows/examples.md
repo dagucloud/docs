@@ -19,6 +19,10 @@ Use these examples as copy-paste starting points for common Dagu workflow patter
 - [Scheduling & Queues](/writing-workflows/examples/scheduling-queues) - Schedules, time zones, watched folders, queue assignment, global queues, and notifications.
 - [Operations](/writing-workflows/examples/operations) - Retention, logs, timeouts, monitoring, tracing, execution control, and production configuration.
 
+## Testing
+
+- [Testing](/writing-workflows/examples/testing) - Workflow tests for failure handlers, retries, parameters, routing, sub-DAGs, `continue_on`, and schedule dates.
+
 ## AI
 
 - [Agent](/writing-workflows/examples/agent) - Goal-driven workflows where an LLM picks each step: judgment, failure recovery, human questions, and dispatching sub-workflows.

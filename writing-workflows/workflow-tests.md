@@ -10,7 +10,7 @@ A workflow test checks how a DAG behaves without running its commands. A test fi
 
 A missing mock never reaches a real system. When a step with side effects has no mock and is not listed as real, the case is invalid and nothing runs.
 
-This page shows how to write and run tests. [Workflow Test Reference](/writing-workflows/workflow-test-reference) lists every field, error, and report format.
+This page shows how to write and run tests. [Workflow Test Reference](/writing-workflows/workflow-test-reference) lists every field, error, and report format. [Testing Examples](/writing-workflows/examples/testing) has tests for common cases, such as retries, handlers, and sub-DAGs.
 
 ## Requirements
 
