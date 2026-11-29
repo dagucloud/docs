@@ -17,6 +17,7 @@ Dagu-owned value references are scoped:
 | `${inputs.name}` | Final path of a declared input in a build step |
 | `${outputs.name}` | Per-attempt staging path of a declared build output |
 | `${context.run.id}` | Dagu-managed metadata for the current run, attempt, step, trigger, path, profile, or push-back scope |
+| `${node.name}` | The node a bound run runs on. See [Node References](/writing-workflows/node-targeting#node-references) |
 
 These forms are validated more precisely than bare `${NAME}` text. They let Dagu identify unknown params, missing environment values, unknown step ids, unknown output names, and missing dependencies.
 
@@ -269,3 +270,4 @@ Unknown fields under the reserved `context` namespace are also preserved. Inspec
 - [Environment Variables](/writing-workflows/environment-variables)
 - [Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping)
 - [YAML Specification](/writing-workflows/yaml-specification)
+- [Node Targeting](/writing-workflows/node-targeting)

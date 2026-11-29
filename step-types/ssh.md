@@ -333,7 +333,11 @@ Instead of duplicating the SSH executor `with` block, `preconditions`, `retry_po
 
 ## Running Commands on Multiple Hosts
 
-To execute the same command across multiple hosts in parallel, use `parallel.items` with a sub-DAG. Each host gets its own DAG run with separate logs, status, and retry tracking.
+::: tip
+To keep hosts in one place and select them by label, add them to a [node inventory](/writing-workflows/node-inventory) and set [`nodes`](/writing-workflows/node-targeting) on the step. Each matched node gets its own run, and host keys are checked against the inventory.
+:::
+
+To execute the same command across a list of hosts in parallel, use `parallel.items` with a sub-DAG. Each host gets its own DAG run with separate logs, status, and retry tracking.
 
 Define both DAGs in a single file using `---` as a document separator. The second document becomes a local DAG, resolved by name when `dag.run` references it.
 
@@ -409,5 +413,6 @@ See [parallel.items](/writing-workflows/execution-control#parallel-execution) fo
 ## See Also
 
 - [SFTP](/step-types/sftp) - File transfer via SFTP
+- [Node Targeting](/writing-workflows/node-targeting) - Run a step on every host a label selector matches
 - [Docker](/step-types/docker) - Container execution
 - [Shell](/step-types/shell) - Local commands

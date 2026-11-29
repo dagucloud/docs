@@ -269,6 +269,7 @@ An object-form start entry also accepts `calendar`, which overrides the DAG-leve
 | `retry_policy` | object | Scheduler-driven retry policy for the whole DAG run. | - |
 | `run_config` | object | UI/API controls for starting DAG runs. | - |
 | `worker_selector` | object or `local` | Distributed worker label selector, or `local` to force local execution. | - |
+| `node` | string | `required` makes the DAG run only bound to one node. See [Node Targeting](/writing-workflows/node-targeting#run-a-workflow-on-each-node). | - |
 | `resources` | object | CPU and memory limits for the whole DAG run under `resources.limits`. See [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits). | - |
 
 Top-level `resources` limits CPU and memory only. For DAG-level concurrency use `max_active_steps` or `queue`. For Kubernetes resource defaults, use top-level `kubernetes.resources`, which applies only to explicit `k8s.run` or `kubernetes.run` steps.
@@ -1071,6 +1072,17 @@ steps:
 ```
 
 Inside each parallel child run, `ITEM` is set to the current item.
+
+### Nodes
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `nodes` | string, array, or object | Run the step once on every [node](/writing-workflows/node-inventory) a label selector matches, such as `web,env=prod`. |
+| `nodes.labels` | string or array | Selector, required in the object form. |
+| `nodes.max_concurrent` | integer | Nodes running at once, from `1` to `1000`. Defaults to `1`. |
+| `nodes.keep_going` | boolean | Start the remaining nodes after one fails. Defaults to `false`. |
+
+`nodes` is valid on `action: dag.run` and on command steps: `run`, `command`, or `script` without an action, `ssh.run`, `sftp.upload`, and `sftp.download`. It cannot be combined with `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`. See [Node Targeting](/writing-workflows/node-targeting).
 
 ### Foreach
 

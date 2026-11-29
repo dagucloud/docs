@@ -14,14 +14,14 @@ Use `dagu_read` for current Dagu state.
 
 | Input | Values |
 |-------|--------|
-| `target` | `references`, `reference`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `runs`, `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, or `workbook` |
-| `name` | DAG name for DAG and run targets, or reference topic for `reference` |
+| `target` | `references`, `reference`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `runs`, `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `workbook`, `nodes`, `node`, or `inventories` |
+| `name` | DAG name for DAG and run targets, reference topic for `reference`, or node name for `node` |
 | `dagRunId` | DAG-run ID for run and log targets |
 | `subRunId` | Optional child DAG-run ID for `run`, `step_log`, `foreach_items`, and `foreach_item`; `name` and `dagRunId` identify its root run |
 | `stepName` | Step name for the `step_log`, `foreach_items`, and `foreach_item` targets |
 | `item` | Foreach item path for `foreach_item`, or for `step_log` with `bodyStepName`. A top-level item is its index; a nested item is the body step's `foreachParent`, a dot, and the index. |
 | `bodyStepName` | Body step name inside a foreach item for `step_log`; requires `item` |
-| `query` | URL query string for list and log targets, such as `page=1&perPage=100` or `tail=100`. `foreach_items` accepts `parent`, `status`, `page`, and `perPage`. |
+| `query` | URL query string for list and log targets, such as `page=1&perPage=100` or `tail=100`. `foreach_items` accepts `parent`, `status`, `page`, and `perPage`. `nodes` accepts `labels`, `inventory`, `name`, `page`, and `perPage`, as [`GET /nodes`](/web-ui/api#node-endpoints) does. |
 | `workspace` | `all`, `default`, or a workspace name. Required for `wiki_page`; optional for `wiki`, `wiki_search`, and `dag_search`. |
 | `path` | Wiki page path without `.md`, required for `wiki_page`; or a workbook file path on the server, required for `workbook` |
 | `password` | Password of a protected workbook; optional for `workbook` and not recorded in the audit log |
@@ -292,6 +292,7 @@ Use `dagu_execute` for run control and for deciding steps that wait for a person
 | `noReuse` | Run eligible build steps instead of reusing prior materializations for `start` and `enqueue` |
 | `scheduleTime` | Schedule slot for `start` and `enqueue` of a stored DAG: `latest`, a date, a time in the schedule's zone, or RFC 3339. The run gets that slot's schedule time and window. A slot later than now is refused; a time that is not a fire time adds an entry to `warnings` in the result |
 | `labels` | Labels as `key=value` or key-only strings for `start` and `enqueue` |
+| `targetNodes` | Nodes to narrow a `start` or `enqueue` to. A `node: required` DAG takes exactly one node. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
 | `stepName` | Optional step name for retry; required for `approve`, `reject`, and `push_back` as the waiting step to decide |
 | `includeDownstream` | With `stepName`, retry that step and every reachable descendant |
 | `subDAGRunId` | For step decisions, the sub-DAG run of `dagRunId` that owns the waiting step |

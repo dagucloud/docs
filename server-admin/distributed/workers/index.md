@@ -44,6 +44,8 @@ dagu worker \
   --worker.id=gpu-worker-01
 ```
 
+A worker whose ID is a valid node name is also a [worker node](/writing-workflows/node-inventory#workers-as-nodes). `dagu nodes list` and the Nodes page list it with its labels, and a step with `nodes` can run on it. The default `hostname@PID` is not a valid node name.
+
 ## Transport and Storage
 
 All workers use coordinator gRPC for control-plane data:

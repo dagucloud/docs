@@ -43,6 +43,8 @@ The dispatch decision evaluates these rules in order, stopping at the first matc
 | 4 | `default_execution_mode: distributed` is set | **Dispatch**: sent to any available worker |
 | 5 | None of the above | **Local**: runs on the main instance |
 
+A run bound to a [worker node](/writing-workflows/node-inventory#workers-as-nodes) goes to that worker by its ID, whatever these rules say. With `coordinator.enabled: false`, such a run fails before it starts. See [Node Targeting](/writing-workflows/node-targeting#worker-nodes).
+
 ### Execution Paths
 
 All of the following entry points evaluate the same decision logic:

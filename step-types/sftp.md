@@ -99,4 +99,5 @@ Uploads write to a temporary file (`.dagu-tmp-{random}`) and then rename it to t
 ## See Also
 
 - [SSH](/step-types/ssh) - Remote command execution
+- [Node Targeting](/writing-workflows/node-targeting) - Transfer files to or from every host a label selector matches
 - [S3](/step-types/s3) - S3 file operations

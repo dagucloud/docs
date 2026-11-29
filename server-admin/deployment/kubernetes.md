@@ -250,6 +250,19 @@ workerPools:
 
 Non-empty `nodeSelector`, `tolerations`, and `affinity` values on a worker pool override their global counterparts for that pool.
 
+Each worker pod reports `<pod name>@<pid>` as its worker ID, which changes on every rollout, so it is not a [worker node](/writing-workflows/node-inventory#workers-as-nodes). To make a pool's worker a worker node, give the pool a stable `workerId`. The chart accepts it only on a pool with `replicas` of `0` or `1`, refuses the same ID on two pools, and gives such a pool the `Recreate` strategy:
+
+```yaml
+workerPools:
+  gpu:
+    replicas: 1
+    workerId: gpu-01
+    labels:
+      gpu: "true"
+```
+
+Chart versions before 2.0.9 set the worker ID to the pod name. Adding `workerId` to an existing pool needs its Deployment switched to `Recreate` first; see the chart's README.
+
 ### Standby schedulers
 
 The scheduler defaults to one replica in distributed mode. Set two to keep a standby ready:

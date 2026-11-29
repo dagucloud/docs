@@ -255,7 +255,7 @@ coordinator:
 
 # Worker (for distributed execution)
 worker:
-  id: ""                  # Worker ID (default: hostname@PID)
+  id: ""                  # Worker ID (default: hostname@PID). A valid node name makes the worker a worker node
   coordinators: []         # Required by dagu worker (host:port)
   invite: ""               # Invite from "Add worker" or dagu worker invite, to join over built-in TLS
   max_active_runs: 100      # Max parallel task executions
@@ -552,7 +552,7 @@ grants. Set `DAGU_AUTH_PROXY_REQUIRE_MAPPING=true` to reject them.
 - `DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` - How long the coordinator holds a dispatched run as `Queued` when no healthy worker matches its selector. The first matching worker that registers in time takes the run; after the timeout the run fails with an error that names the selector (`coordinator.worker_wait_timeout`; default: `2m`, `0` refuses the dispatch at once).
 
 ### Worker
-- `DAGU_WORKER_ID` - Worker instance ID (default: `hostname@PID`)
+- `DAGU_WORKER_ID` - Worker instance ID (default: `hostname@PID`). A worker whose ID is a valid node name is listed as a [worker node](/writing-workflows/node-inventory#workers-as-nodes)
 - `DAGU_WORKER_MAX_ACTIVE_RUNS` - Max concurrent task executions (default: `100`)
 - `DAGU_WORKER_HEALTH_PORT` - Worker HTTP health check port (default: `8092`, `0` to disable)
 - `DAGU_WORKER_SHUTDOWN_TIMEOUT` - How long a worker that stops on `SIGINT` or `SIGTERM` waits for running DAG runs to finish before it cancels them (`worker.shutdown_timeout`; default: `60s`, `0` waits without a bound). Set the supervisor's stop timeout at least 15s above this value plus `signal_handling.drain_timeout`: systemd `TimeoutStopSec` defaults to 90s, `docker stop` to 10s, and Kubernetes `terminationGracePeriodSeconds` to 30s.
@@ -579,7 +579,7 @@ grants. Set `DAGU_AUTH_PROXY_REQUIRE_MAPPING=true` to reject them.
 - `DAGU_SCHEDULER_LOCK_STALE_THRESHOLD` - Time after which a scheduler lock is considered stale (default: `30s`)
 - `DAGU_SCHEDULER_LOCK_RETRY_INTERVAL` - Interval between lock acquisition attempts (default: `5s`)
 - `DAGU_SCHEDULER_FAILOVER_RECOVERY_WINDOW` - How far back a takeover replays missed slots (default: `2m`, `0s` to disable)
-- `DAGU_SCHEDULER_ZOMBIE_DETECTION_INTERVAL` - Interval for detecting zombie DAG runs (default: `45s`, `0` to disable)
+- `DAGU_SCHEDULER_ZOMBIE_DETECTION_INTERVAL` - Interval for detecting zombie DAG runs (default: `45s`, `0` to disable). The coordinator checks at this interval for [worker nodes](/writing-workflows/node-inventory#workers-as-nodes) that went offline, and uses `45s` when it is `0`
 - `DAGU_SCHEDULER_RETRY_FAILURE_WINDOW` - Lookback window for DAG-level retry scanning (default: `24h`, `0` to disable)
 - `DAGU_SCHEDULER_FAILURE_THRESHOLD` - Consecutive stale checks before marking a run as failed (default: `3`)
 - `DAGU_SCHEDULER_WAKE_HOLD` - Longest the scheduler holds its ticks after the host wakes from sleep, paused by `scheduler` until the pause is cleared (`scheduler.wake_hold`; default: `0`, never hold). See [Wake hold](/writing-workflows/scheduling#wake-hold).

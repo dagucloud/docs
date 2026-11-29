@@ -39,6 +39,7 @@ Context-aware commands are:
 - `retry`
 - `restart`
 - `dequeue`
+- `nodes`
 
 The built-in `local` context is always available. Remote contexts are stored under `paths.contexts_dir`, and their API keys are encrypted at rest.
 
@@ -119,6 +120,7 @@ A DAG with `restart_policy: always` or `unless-stopped` has one run at a time, s
 - `--no-reuse` - Recompute eligible build steps instead of reusing prior materializations
 - `--labels` - Additional labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias)
 - `--worker-label` - Worker label (`key=value`) the run requires, replacing the DAG's `worker_selector`; repeatable
+- `--node` - Node to narrow the run to, an inventory node or a worker node; repeatable. Steps with `nodes` run only on listed nodes. A `node: required` DAG takes exactly one `--node` and runs bound to it. Not with `--only` or `--from-run-id`. See [Narrow a Run to Listed Nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes)
 - `--default-working-dir` - Working directory for DAGs without an explicit working directory
 - `--only` - Run only this step (name or ID); repeatable. Every other step is recorded as skipped
 - `--outputs-from` - Finished run of the same DAG whose work directory, and the outputs of the skipped steps that the `--only` steps depend on, feed the run
@@ -178,6 +180,9 @@ dagu start --reuse-from 20241031_235959 example-dag.yaml
 
 # Show the steps and output of each sub-DAG run in the summary
 dagu start --recursive-output pipeline.yaml
+
+# Run the steps with nodes only on two of their nodes
+dagu start --node web01 --node web03 deploy.yaml
 ```
 
 ### `stop`
@@ -253,6 +258,8 @@ Retrying a parent step does not bypass preconditions inside its child DAGs, incl
 `--bypass-preconditions` is unavailable with a remote CLI context. A local-context retry can still target a child run hosted on a worker; see [retrying child runs](/writing-workflows/sub-dags#observing-and-retrying-child-runs).
 
 Retries inherit the original run's runtime profile. `dagu retry` does not accept `--profile`.
+
+A retried step with `nodes` runs again only on the nodes that did not succeed. See [Retry Failed Nodes](/writing-workflows/node-targeting#retry-failed-nodes).
 
 ### `human-task complete`
 
@@ -1236,6 +1243,7 @@ dagu enqueue [options] DAG_NAME_OR_FILE [-- PARAMS...]
 - `--no-reuse` - Recompute eligible build steps when the queued run starts
 - `--labels` - Additional labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias)
 - `--worker-label` - Worker label (`key=value`) the run requires, replacing the DAG's `worker_selector`; repeatable
+- `--node` - Node to narrow the run to, as for `start`; repeatable. The queued run keeps the list
 - `--default-working-dir` - Working directory for DAGs without an explicit working directory
 
 ```bash
@@ -1302,6 +1310,62 @@ export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
 Each read is recorded in the [audit log](/server-admin/server#audit-logging) when audit logging is enabled. If the entry cannot be written, the value is not printed.
 
 The `secret` command is local-only. The Web UI and REST API do not return secret values.
+
+### `nodes`
+
+Work with nodes: the hosts of [node inventories](/writing-workflows/node-inventory) and the workers that set `worker.id`.
+
+```bash
+dagu nodes list [--labels <selector>] [--inventory <name|id>] [--format/-f table|json]
+dagu nodes show <name> [--format/-f table|json]
+dagu nodes add <name> --host <host> [--inventory <name|id>] [flags]
+dagu nodes remove <name>
+dagu nodes forget <name>
+dagu nodes test [<name>...] [--labels <selector>]
+dagu nodes import <file> [--replace] [--dry-run]
+dagu nodes export [--inventory <name|id>]
+```
+
+Subcommands:
+
+- `list` - Nodes the selector matches, or every node without `--labels`, in name order, with each inventory's defaults applied. Worker nodes are included, except with `--inventory`. The table has the columns `NAME`, `INVENTORY`, `KIND`, `HOST`, `LABELS`, and `STATUS`.
+- `show <name>` - One node with its inventory, labels, and connection settings. The name is compared without case.
+- `add <name>` - Add a new node to an inventory. It tests the connection first and asks before it trusts an unknown host key.
+- `remove <name>` - Remove a node from the inventory that holds it, and forget its trusted host key.
+- `forget <name>` - Forget an offline worker node until its worker connects again.
+- `test` - Test the named nodes, the nodes `--labels` matches, or every node: host key, authentication, and `true`. It asks before it trusts unknown keys or replaces changed ones, and exits non-zero when any node fails.
+- `import <file>` - Import a JSON array of inventories. `--replace` replaces inventories whose name exists, keeping their IDs. `--dry-run` checks the import and stores nothing.
+- `export` - Print inventories as a JSON array in name order, without their IDs.
+
+**Options:**
+- `--labels` - Selector: label filter terms separated by commas, all of which must match, such as `site=tokyo,web,!canary`
+- `--inventory` - Inventory, by name or ID. For `add`, it may be left out when there is one inventory
+- `--format, -f` - `table` (default) or `json`, for `list` and `show`
+
+**`add` options:**
+- `--host` - Host name or IP address (required)
+- `--port` - SSH port (default: the inventory's, or `22`)
+- `--user` - SSH user (default: the inventory's)
+- `--key` - Path of the SSH private key. A relative path is stored as an absolute path
+- `--key-secret` - Secret ref of the SSH private key, in place of `--key`
+- `--password-secret` - Secret ref of the SSH password
+- `--passphrase-secret` - Secret ref of the key's passphrase
+- `--bastion` - Node of the same inventory to connect through
+- `--labels` - Labels of the node, comma-separated: `key` or `key=value`
+- `--description` - Description of the node
+- `--no-test` - Add the node without testing its connection
+
+```bash
+dagu nodes import inventories.json --dry-run
+dagu nodes import inventories.json
+dagu nodes list --labels 'site=tokyo,web,!canary'
+dagu nodes show tokyo-db01 --format json
+dagu nodes add tokyo-web03 --inventory "Tokyo production" --host 10.0.1.13 --labels web
+dagu nodes test --labels web
+dagu nodes export > inventories.json
+```
+
+Every subcommand also runs against a [remote context](#remote-contexts), with the same output. `add` and `test` then connect from the server, and a remote `add` needs a `--key` path the server can read: absolute, or starting with `~` or `$`. Forgetting a worker node on a remote server needs the admin role.
 
 ### `dequeue`
 

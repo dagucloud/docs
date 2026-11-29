@@ -729,6 +729,7 @@ Creates and starts a DAG run with optional parameters.
 | profile | string | Runtime profile for this run. Omit to use the DAG default profile; an empty string runs without a profile | No |
 | labels | string[] | Labels added to this run (`key=value` or `key`), merged with the DAG labels | No |
 | workerSelector | object | Worker labels this run requires. Replaces the DAG `worker_selector` for this run and its retries | No |
+| targetNodes | string[] | Nodes to narrow the run to: its steps with nodes, and those of its child runs, run only on listed nodes. A `node: required` DAG takes exactly one node and runs bound to it. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) | No |
 | singleton | boolean | If true, prevent starting if DAG is already running (returns 409) | No |
 | noReuse | boolean | If true, recompute eligible build steps instead of reusing prior materializations | No |
 | steps | string[] | Run only these steps, by step name or ID. Every other step is recorded as skipped and does not run. Not supported for agent DAGs | No |
@@ -824,6 +825,7 @@ Creates and starts a DAG run, waits for it to complete (or timeout), and returns
 | profile | string | Runtime profile for this run. Omit to use the DAG default profile; an empty string runs without a profile | No |
 | labels | string[] | Labels added to this run, merged with the DAG labels | No |
 | workerSelector | object | Worker labels this run requires | No |
+| targetNodes | string[] | Nodes to narrow the run to: its steps with nodes, and those of its child runs, run only on listed nodes. A `node: required` DAG takes exactly one node and runs bound to it. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) | No |
 | singleton | boolean | If true, prevent starting if DAG is already running (returns 409) | No |
 | noReuse | boolean | If true, recompute eligible build steps instead of reusing prior materializations | No |
 
@@ -902,6 +904,7 @@ Adds a DAG run to the queue for later execution.
 | queue | string | Queue name override | No |
 | labels | string[] | Labels added to this run, merged with the DAG labels | No |
 | workerSelector | object | Worker labels this run requires | No |
+| targetNodes | string[] | Nodes to narrow the run to: its steps with nodes, and those of its child runs, run only on listed nodes. A `node: required` DAG takes exactly one node and runs bound to it. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) | No |
 | singleton | boolean | If true, prevent enqueuing if the DAG is already running or queued (returns 409) | No |
 | noReuse | boolean | If true, recompute eligible build steps when the queued run starts | No |
 
@@ -1289,6 +1292,7 @@ Inline specifications have no source directory, so they cannot supply [file depe
 | profile | string | Runtime profile for this run. Omit it or send an empty string to run without a profile | No |
 | labels | string[] | Labels added to this run | No |
 | workerSelector | object | Worker labels this run requires | No |
+| targetNodes | string[] | Nodes to narrow the run to: its steps with nodes, and those of its child runs, run only on listed nodes. A `node: required` DAG takes exactly one node and runs bound to it. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) | No |
 | singleton | boolean | When true, aborts with `409` if the DAG already has active or queued runs | No |
 | noReuse | boolean | If true, recompute eligible build steps instead of reusing prior materializations | No |
 | steps | string[] | Run only these steps, by step name or ID; every other step is recorded as skipped. See [Start DAG](#start-dag) | No |
@@ -1369,6 +1373,7 @@ Inline specifications have no source directory, so they cannot supply [file depe
 | queue | string | Queue name override for this run only | No |
 | labels | string[] | Labels added to this run | No |
 | workerSelector | object | Worker labels this run requires | No |
+| targetNodes | string[] | Nodes to narrow the run to: its steps with nodes, and those of its child runs, run only on listed nodes. A `node: required` DAG takes exactly one node and runs bound to it. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) | No |
 | noReuse | boolean | If true, recompute eligible build steps when the queued run starts | No |
 
 **Response (200)**:
@@ -4355,6 +4360,47 @@ When no coordinator is configured, the response is `200` with an empty `workers`
   "message": "Coordinator service unavailable"
 }
 ```
+
+## Node Endpoints
+
+Node endpoints manage this server's [node inventories](/writing-workflows/node-inventory) and list its worker nodes. They take no `remoteNode`, and a request for a remote node is refused with `403`. Credentials appear as key paths and secret refs, never as values. Changes, tests, trusted keys, and forgotten workers are written to the audit log. In the Role column, Any means every signed-in user.
+
+| Method | Endpoint | Description | Role |
+| --- | --- | --- | --- |
+| `GET` | `/api/v1/nodes` | List nodes in name order, inventory nodes with their defaults applied and worker nodes. Filter with `labels` (a selector), `inventory` (ID or name), and `name` (contained text), and page with `page` and `perPage`. The response carries `nodeCount`, the count of every node, and `workerConflicts`, the workers that are not nodes because an inventory node has their name. | Any |
+| `GET` | `/api/v1/nodes/{nodeName}` | Read one node. The name is compared without case. | Any |
+| `DELETE` | `/api/v1/nodes/{nodeName}` | Forget an offline worker node. Returns `409` while the worker is online, `400` for an inventory node, and `404` when no node has the name. | Admin |
+| `GET` | `/api/v1/node-labels` | List the labels of all nodes, for completion. | Any |
+| `GET` | `/api/v1/inventories` | List inventories in name order, with their node counts. | Any |
+| `POST` | `/api/v1/inventories` | Create an inventory from its record. | Developer |
+| `GET` | `/api/v1/inventories/{inventoryId}` | Read an inventory as stored, with the `version` a change names. | Any |
+| `PUT` | `/api/v1/inventories/{inventoryId}?version=` | Replace an inventory. | Developer |
+| `DELETE` | `/api/v1/inventories/{inventoryId}?version=` | Delete an inventory. | Developer |
+| `POST` | `/api/v1/inventories/{inventoryId}/node-tests` | Test a node that is not stored yet, with the inventory's defaults. `accept` lists host keys accepted for this test only. Stores and trusts nothing. | Developer |
+| `POST` | `/api/v1/inventories/{inventoryId}/nodes?version=` | Add a node, refusing a name the inventory holds, then trust the host keys in `trust`. | Developer |
+| `PUT` | `/api/v1/inventories/{inventoryId}/nodes/{nodeName}?version=` | Add (`201`) or replace (`200`) a node. | Developer |
+| `DELETE` | `/api/v1/inventories/{inventoryId}/nodes/{nodeName}?version=` | Remove a node. | Developer |
+| `POST` | `/api/v1/inventory-imports` | Import a JSON array of inventories, as `dagu nodes export` prints it. `replace=true` replaces inventories whose name exists; `dryRun=true` stores nothing. | Developer |
+| `POST` | `/api/v1/node-connection-tests` | Test named nodes (`nodes`) or the nodes a selector matches (`labels`). | Operator |
+| `POST` | `/api/v1/node-host-keys` | Trust host keys, one entry per node with the `fingerprint` the user saw. `replace` names the fingerprint of a trusted key the entry replaces. | Developer |
+| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/node-runs` | List a run's node runs, one row per node, failed first. `failedOnly=true` keeps the failed rows; `page` and `perPage` page them. | Any |
+| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/node-runs` | The same, for a sub DAG-run. | Any |
+
+A change to an inventory names the `version` it is based on. A change based on an older version returns `409` with the current inventory. A change that breaks a rule returns `400` with every broken rule, and stores nothing. Removing, renaming, or adding a node forgets the host key trusted for that name.
+
+Tests and trusts answer with a server-sent event stream: a `result` event per node, then a `done` event with the counts. A test never trusts a key. When a hop presents a key that is unknown or has changed, the test stops before any credential reaches that hop, and the result names the hop and the presented fingerprint.
+
+```bash
+curl -N -X POST "http://localhost:8080/api/v1/node-connection-tests" \
+  -H "Content-Type: application/json" \
+  -d '{"labels":"web,env=prod"}'
+
+curl -N -X POST "http://localhost:8080/api/v1/node-host-keys" \
+  -H "Content-Type: application/json" \
+  -d '{"keys":[{"node":"web01","fingerprint":"SHA256:..."}]}'
+```
+
+`GET /api/v1/dags/{fileName}` carries `nodeRequired: true` for a `node: required` DAG. Run details carry `targetNodes`, the node list of a narrowed run, and `boundNode`, the node a child run of a step with nodes is bound to. Each step with nodes carries `nodeRuns`, the counts of its node runs by status.
 
 ## Wiki Endpoints
 

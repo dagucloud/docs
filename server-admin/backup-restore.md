@@ -13,6 +13,7 @@ The paths below are relative to `DAGU_HOME`. Without `DAGU_HOME`, configuration 
 | `data/auth/` | The encryption key and the sign-in token secret | Required. Handle it as a secret. |
 | `data/secrets/` | Encrypted secrets | Required |
 | `data/users/`, `data/apikeys/`, `data/webhooks/`, `data/workspaces/` | People, API keys, webhooks, workspaces | Required |
+| `data/inventories/`, `data/host-keys/` | [Node inventories](/writing-workflows/node-inventory) and trusted host keys | Required |
 | `data/license/` | Server ID and license | Required. Without it, the server registers as new and takes another license slot. |
 | `data/scheduler/` | Schedule state, excluding `locks/` | Required for catch-up |
 | The rest of `data/` | Run history, queues, artifacts, notification settings | Recommended |
