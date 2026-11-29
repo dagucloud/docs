@@ -1,5 +1,5 @@
 ---
-description: Choose the supported Dagu installation method for macOS, Linux, Windows, Docker, Kubernetes, npm, or a source build.
+description: Choose the supported Dagu installation method for macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or a source build.
 ---
 
 # Installation
@@ -12,6 +12,7 @@ Pick the guide for your platform.
 - [**Windows**](/getting-started/installation/windows): Graphical or PowerShell script installer with optional Windows service, or Scoop
 - [**Docker**](/getting-started/installation/docker): `docker run`, Compose, and mounting the host Docker socket
 - [**Kubernetes**](/getting-started/installation/kubernetes): Official Helm chart
+- [**GitHub Actions**](/getting-started/installation/github-actions): The setup-dagu action, DAGs run as jobs, and workflow tests on pull requests
 - [**Build from source**](/getting-started/installation/source): Go + Node toolchain
 
 ## Which one should I use?
@@ -22,7 +23,7 @@ Pick the guide for your platform.
 | Running a shared server | **Script installer** with `--service yes` |
 | Running in a container | **Docker** |
 | Running on a cluster | **Kubernetes (Helm)** |
-| GitHub Actions | The [**setup-dagu**](https://github.com/dagucloud/setup-dagu) action |
+| GitHub Actions | The [**setup-dagu**](/getting-started/installation/github-actions) action |
 | CI / reproducible setups | **npm**, **manual binary download**, or **Docker** |
 | Developing on Dagu itself | **Build from source** |
 

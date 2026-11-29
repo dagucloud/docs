@@ -190,6 +190,7 @@ const fullSidebar = [
           { text: "Windows", link: "/getting-started/installation/windows" },
           { text: "Docker", link: "/getting-started/installation/docker" },
           { text: "Kubernetes", link: "/getting-started/installation/kubernetes" },
+          { text: "GitHub Actions", link: "/getting-started/installation/github-actions" },
           { text: "Build from source", link: "/getting-started/installation/source" },
           { text: "Uninstall", link: "/getting-started/installation/uninstall" },
         ],

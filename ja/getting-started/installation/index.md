@@ -1,5 +1,5 @@
 ---
-description: macOS、Linux、Windows、Docker、Kubernetes、npm、ソースビルドから、サポートされている Dagu のインストール方法を選びます。
+description: macOS、Linux、Windows、Docker、Kubernetes、GitHub Actions、npm、ソースビルドから、サポートされている Dagu のインストール方法を選びます。
 ---
 
 # インストール {#installation}
@@ -12,6 +12,7 @@ description: macOS、Linux、Windows、Docker、Kubernetes、npm、ソースビ�
 - [**Windows**](/ja/getting-started/installation/windows): Windows サービスを任意で登録できるグラフィカルインストーラまたは PowerShell スクリプトインストーラ、もしくは Scoop
 - [**Docker**](/ja/getting-started/installation/docker): `docker run`、Compose、ホストの Docker ソケットのマウント
 - [**Kubernetes**](/getting-started/installation/kubernetes): 公式 Helm チャート
+- [**GitHub Actions**](/getting-started/installation/github-actions): setup-dagu アクション、ジョブとしての DAG の実行、プルリクエストでのワークフローテスト
 - [**ソースからビルド**](/getting-started/installation/source): Go と Node のツールチェーン
 
 ## どの方法を選ぶか {#which-one-should-i-use}
@@ -22,7 +23,7 @@ description: macOS、Linux、Windows、Docker、Kubernetes、npm、ソースビ�
 | 共有サーバーで運用する | `--service yes` を指定した**スクリプトインストーラ** |
 | コンテナで運用する | **Docker** |
 | クラスタで運用する | **Kubernetes (Helm)** |
-| GitHub Actions | [**setup-dagu**](https://github.com/dagucloud/setup-dagu) アクション |
+| GitHub Actions | [**setup-dagu**](/getting-started/installation/github-actions) アクション |
 | CI または再現可能なセットアップ | **npm**、**バイナリの手動ダウンロード**、または **Docker** |
 | Dagu 自体を開発する | **ソースからビルド** |
 

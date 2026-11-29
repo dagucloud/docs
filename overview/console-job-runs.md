@@ -21,7 +21,7 @@ Job runs need Dagu v2.28 or later.
    DAGU_CLOUD_RUN_KEY=drk_... dagu start etl.yaml
    ```
 
-   On Kubernetes, keep it in a Secret; in CI, in a secret named `DAGU_CLOUD_RUN_KEY`. [Examples](#examples) has a complete Kubernetes CronJob and GitHub Actions workflow.
+   On Kubernetes, keep it in a Secret; in CI, in a secret named `DAGU_CLOUD_RUN_KEY`. [Examples](#examples) has a complete Kubernetes CronJob, and [GitHub Actions](/getting-started/installation/github-actions#run-dags-as-jobs) has a workflow.
 3. Run a DAG. The process prints `Reporting this run to Dagu Console`, and the run shows on Console's **Runs** page under the key's name.
 
 - A value that does not start with `drk_` is ignored with a warning, and the run goes on without reporting.
@@ -93,27 +93,7 @@ spec:
 
 ### GitHub Actions
 
-Save as `.github/workflows/nightly-etl.yml`, with the DAG at `dags/nightly-etl.yaml` in the repository, and add the run key as a repository secret named `DAGU_CLOUD_RUN_KEY` under **Settings** > **Secrets and variables** > **Actions**:
-
-```yaml
-name: nightly-etl
-on:
-  schedule:
-    - cron: "0 2 * * *"
-  workflow_dispatch:
-jobs:
-  etl:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dagucloud/setup-dagu@v1
-      - name: Run the DAG
-        run: dagu start dags/nightly-etl.yaml
-        env:
-          DAGU_CLOUD_RUN_KEY: ${{ secrets.DAGU_CLOUD_RUN_KEY }}
-```
-
-[setup-dagu](https://github.com/dagucloud/setup-dagu) installs Dagu. The run's page in Console links to the workflow run on GitHub, where its log is.
+See [Run DAGs as Jobs](/getting-started/installation/github-actions#run-dags-as-jobs) for a scheduled workflow that reports each run with the key.
 
 ## When It Reports
 
