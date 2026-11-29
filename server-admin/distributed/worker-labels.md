@@ -16,7 +16,7 @@ export DAGU_WORKER_COORDINATORS=coordinator-1:50055
 dagu worker --worker.labels gpu=true,memory=64G,region=us-east-1
 ```
 
-Labels are comma-separated `key=value` pairs. Keys and values are trimmed of whitespace.
+Labels are comma-separated `key=value` pairs, or `key` for a label with no value. Labels follow the [DAG label rules](/writing-workflows/labels#label-format), and their keys and values are lowercased. A worker with an invalid label, or with two keys that differ only in case, does not start, and the error names the labels.
 
 ### Configuration File
 
@@ -44,7 +44,7 @@ dagu worker
 The coordinator's `matchesSelector()` function evaluates whether a worker is eligible for a task:
 
 1. **Empty selector matches any worker**: a task without `worker_selector` (or with an empty map) can run on any available worker.
-2. **All selector key-value pairs must match exactly**: every key in the selector must exist in the worker's labels with an identical value. Matching is case-sensitive.
+2. **All selector key-value pairs must match**: every key in the selector must match a worker label with the same value. Keys and values are compared without case, so `gpu: "True"` matches a worker labeled `gpu=true`.
 3. **Workers can have extra labels**: a worker with `gpu=true,memory=64G,region=us-east-1` matches a selector of `gpu: "true"` because the worker satisfies all required keys. The extra `memory` and `region` labels are ignored.
 
 ## DAG-Level `worker_selector`
