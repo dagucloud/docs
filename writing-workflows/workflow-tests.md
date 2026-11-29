@@ -1,10 +1,10 @@
 ---
-description: Test how a DAG behaves with dagu test. A test file beside the DAG mocks its step actions and asserts run and step statuses, outputs, logs, and notifications, without running commands.
+description: Test how a DAG behaves with dagu test. A test file beside the DAG runs the steps it lists for real, mocks the rest, and asserts run and step statuses, outputs, logs, and notifications.
 ---
 
 # Workflow Tests
 
-A workflow test checks how a DAG behaves without running its commands. A test file sits beside the DAG it tests. It replaces step actions with scripted results and states what each case must end with: the run status, step statuses, attempts, outputs, logs, and the notifications the run would send.
+A workflow test runs a DAG and checks how the run ends. A test file sits beside the DAG it tests. Steps listed under `real` run their real commands, such as a script or a check. Every other step with side effects, such as a deploy, an API call, or a notification, is replaced by a mock that returns a scripted result. Each case states what the run must end with: the run status, step statuses, attempts, outputs, logs, the values a step was called with, and the notifications the run would send.
 
 `dagu test` runs each case through the same runner as `dagu start`. Dependencies, preconditions, routing, retries, repeats, `continue_on`, handlers, and status propagation behave as in a real run. Only the mocked actions differ. The DAG needs no change to be testable.
 
@@ -28,13 +28,17 @@ steps:
     outputs:
       - name: image_tag
 
+  - id: check
+    run: echo "${steps.build.outputs.image_tag}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+
   - id: deploy
-    depends: build
+    depends: check
     run: ./deploy.sh "${steps.build.outputs.image_tag}"
 ```
 
 ```yaml
 # workflows/release.test.yaml
+real: [check]
 mocks:
   build:
     outputs:
@@ -44,14 +48,19 @@ cases:
   - name: deploys the built image
     expect:
       status: succeeded
-  - name: a failed build stops the deploy
+      steps:
+        deploy:
+          called_with:
+            run: ./deploy.sh "v1.2.3"
+  - name: a tag that is not a version stops the deploy
     mocks:
       build:
-        exit_code: 1
+        outputs:
+          image_tag: latest
     expect:
       status: failed
       steps:
-        build: failed
+        check: failed
         deploy: aborted
 ```
 
@@ -62,12 +71,15 @@ dagu test workflows/
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.17s)
-PASS workflows/release.test.yaml: a failed build stops the deploy (0.14s)
+PASS workflows/release.test.yaml: deploys the built image (0.24s)
+PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.18s)
 2 cases: 2 passed, 0 failed
 ```
 
-Neither `build.sh` nor `deploy.sh` runs. `build` publishes `image_tag` from its mock, and `deploy: {}` succeeds with no output. The second case replaces the file's `build` mock with a failing one. `deploy` then ends `aborted`, not `skipped`, because Dagu aborts the steps that depend on a failed step.
+`check` is listed under `real`, so its `grep` runs. `build` and `deploy` are mocked, so neither `build.sh` nor `deploy.sh` runs.
+
+- In the first case, `build` publishes `v1.2.3` from its mock, and the real `check` accepts it. `called_with` checks the command `deploy` would have run.
+- In the second case, `build` publishes `latest`. The real `check` rejects it and fails. `deploy` then ends `aborted`, not `skipped`, because Dagu aborts the steps that depend on a failed step.
 
 ## Where Test Files Live
 
@@ -139,11 +151,11 @@ See the [CLI Reference](/getting-started/cli#test) for every flag.
 
 Each case starts with one line: `PASS`, `FAIL`, or `INVALID`, the test file, the case name, and, for a case that ran, its duration. Lines indented under it give the details, and a summary line ends the report.
 
-When the second case of the quick start expects `deploy: skipped` and is named `a failed build skips the deploy`, the report reads:
+When the second case of the quick start expects `deploy: skipped` and is named `a tag that is not a version skips the deploy`, the report reads:
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.21s)
-FAIL workflows/release.test.yaml: a failed build skips the deploy (0.19s)
+PASS workflows/release.test.yaml: deploys the built image (0.18s)
+FAIL workflows/release.test.yaml: a tag that is not a version skips the deploy (0.16s)
   step deploy: expected skipped, got aborted
 2 cases: 1 passed, 1 failed
 ```
@@ -159,6 +171,32 @@ Fields at the top of a test file apply to every case: `params`, `env`, `secrets`
 - A case's `real` adds to the file's.
 
 `mocks`, `real`, and `expect.steps` name a step by its `id` or `name`, and a lifecycle handler as `handler_on.<event>`, such as `handler_on.failure`. A key that names no step or handler makes the case invalid. See [Workflow Test Reference](/writing-workflows/workflow-test-reference#the-test-file) for every field.
+
+## Steps That Run for Real
+
+A step listed under `real` runs its real action, as in `dagu start`. List the steps whose own logic a case should check, such as a script that validates or transforms a value. Mock the steps that reach a system outside the test, such as a deploy, an API call, or a notification. The quick start runs `check` and mocks `build` and `deploy`:
+
+```yaml
+real: [check]
+```
+
+- A case's `real` adds to the file's.
+- Only a line in `real` runs a step with side effects.
+- A [`js.run`](/step-types/js) step also needs a line in `real`. Its script runs in Dagu's sandbox, which has no network, filesystem, or environment access, so a real `js.run` step tests the script on the case's inputs and reaches no other system. See [Run a Step for Real](/writing-workflows/examples/testing#run-a-step-for-real).
+- A real step runs as in a real run: in the DAG's `working_dir`, or, when the DAG sets none, in a new run work directory inside the case directory. It reads the host, such as the tools on the `PATH`.
+- A real step's outputs, `stdout`, and `stderr` are the ones it produces, so assertions on them check the step's own work.
+- A mock on a real step may set step fields, such as `precondition` or `review`, but no result field.
+- A case with a real step needs a value for every DAG secret. See [Secrets](#secrets).
+- A real `dag.run` or `parallel` step runs its child DAG in the case, and the child takes no mocks, so a child step with side effects makes the case invalid. Mock the parent step instead.
+
+Four actions read only their inputs and write only their stdout, stderr, and outputs. They run for real without a line in `real`:
+
+- `router.route`, including a router written with the `value` and `routes` step fields
+- `outputs.write`
+- `log.write`
+- `noop`
+
+A test therefore exercises the routing and outputs the DAG defines, from the outputs of earlier steps. Every other action has side effects, including command steps, `decision.evaluate`, which calls a model provider, and `wait.duration`.
 
 ## Mocks
 
@@ -207,25 +245,6 @@ A mock sets either `results` or inline result fields, not both. Step fields sit 
 
 A step that declares outputs, through `outputs`, `output_schema`, object-form `output`, `stdout.outputs`, or its action, has known outputs. A mock with exit code 0 sets every known output and no other name. A missing or extra name makes the case invalid, as a real run would fail the step. A `type: json` output takes any YAML value. See [Mocked outputs](/writing-workflows/workflow-test-reference#mocked-outputs) for the rules.
 
-### Steps That Run for Real
-
-Four actions read only their inputs and write only their stdout, stderr, and outputs. They run for real without a mock:
-
-- `router.route`, including a router written with the `value` and `routes` step fields
-- `outputs.write`
-- `log.write`
-- `noop`
-
-A test therefore exercises the routing and outputs the DAG defines, from the mocked outputs of earlier steps. Every other action has side effects, including command steps, `decision.evaluate`, which calls a model provider, and `wait.duration`.
-
-To run a step with side effects for real, list it under `real`:
-
-```yaml
-real: [lint]
-```
-
-Only a line in `real` runs such a step. A mock on a real step may set step fields, such as `precondition` or `review`, but no result field. A real `dag.run` or `parallel` step runs its child DAG in the case, and the child takes no mocks, so a child step with side effects makes the case invalid. Mock the parent step instead.
-
 ### The Default Mock
 
 `default_mock` covers every step that needs a mock and that `mocks` and `real` do not name. It never runs an action with side effects, so a test keeps the fail-closed guarantee without a line per step.
@@ -240,8 +259,8 @@ cases:
 ```
 
 ```text
-PASS workflows/release.test.yaml: every step succeeds by default (0.16s)
-  default mock: build, deploy
+PASS workflows/release.test.yaml: every step succeeds by default (0.17s)
+  default mock: build, check, deploy
 1 case: 1 passed, 0 failed
 ```
 
@@ -418,6 +437,7 @@ An output assertion on a mocked step checks only what the test supplied. It is m
 
 ```yaml
 # workflows/release.test.yaml
+real: [check]
 mocks:
   build:
     outputs:
@@ -443,8 +463,8 @@ cases:
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built tag (0.16s)
-FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.15s)
+PASS workflows/release.test.yaml: deploys the built tag (0.18s)
+FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.18s)
   step deploy called_with.run: expected "./deploy.sh \"v1.2.3\"", got "./deploy.sh \"v1.2.4\""
 2 cases: 1 passed, 1 failed
 ```
@@ -592,6 +612,7 @@ mocks:
   build:
     outputs:
       image_tag: ""
+  check: {}
   deploy: {}
 cases:
   - name: initial
@@ -599,6 +620,7 @@ cases:
       status: succeeded
       steps:
         build: succeeded
+        check: succeeded
         deploy: succeeded
 ```
 
@@ -607,7 +629,7 @@ cases:
 - It never replaces a test file. With one beside the DAG, it writes nothing and exits 2.
 - `--timeout` bounds the run. `--update`, `--run`, `--keep`, and `--format json` or `junit` are rejected with it.
 
-The written case records what the neutral mocks did, not what the DAG should do. On the [agent pipeline](#example-an-agent-pipeline), `risk: ""` matches no route, so `initial` expects `review` and `merge` to be `skipped`. Set the values each scenario needs, add cases, and remove the step entries a case does not care about.
+It mocks every step, `check` included. Move the steps a case should run for real from `mocks` to `real`. The written case records what the neutral mocks did, not what the DAG should do. On the [agent pipeline](#example-an-agent-pipeline), `risk: ""` matches no route, so `initial` expects `review` and `merge` to be `skipped`. Set the values each scenario needs, add cases, and remove the step entries a case does not care about.
 
 When the case is still invalid, such as a form value marked `# replace with a value the form accepts`, the file expects `status: succeeded`, the case's report follows the path, and `dagu test --init` exits 2.
 
@@ -615,22 +637,20 @@ When the case is still invalid, such as a form value marked `# replace with a va
 
 When a change to the DAG changes its behavior on purpose, `dagu test --update` runs the cases and rewrites each `expect` from its run. Review the rewritten file as a diff before committing it.
 
-Add `continue_on` to `build` in the [quick start](#quick-start) DAG, so a failed build no longer stops the deploy:
+Add `continue_on` to `check` in the [quick start](#quick-start) DAG, so a tag that is not a version no longer stops the deploy:
 
 ```diff
-   - id: build
-     run: ./build.sh
+   - id: check
+     run: echo "${steps.build.outputs.image_tag}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
 +    continue_on:
 +      failure: true
-     outputs:
-       - name: image_tag
 ```
 
 The second case now fails:
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.14s)
-FAIL workflows/release.test.yaml: a failed build stops the deploy (0.14s)
+PASS workflows/release.test.yaml: deploys the built image (0.18s)
+FAIL workflows/release.test.yaml: a tag that is not a version stops the deploy (0.18s)
   status: expected failed, got partially_succeeded
   step deploy: expected aborted, got succeeded
 2 cases: 1 passed, 1 failed
@@ -643,9 +663,9 @@ dagu test --update workflows/release.test.yaml
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.14s)
+PASS workflows/release.test.yaml: deploys the built image (0.19s)
   expect updated
-PASS workflows/release.test.yaml: a failed build stops the deploy (0.14s)
+PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.19s)
   expect updated
 2 cases: 2 passed, 0 failed
 ```
@@ -653,23 +673,24 @@ PASS workflows/release.test.yaml: a failed build stops the deploy (0.14s)
 The diff of the test file:
 
 ```diff
-   - name: deploys the built image
-     expect:
-       status: succeeded
-+      steps:
+         deploy:
+           called_with:
+             run: ./deploy.sh "v1.2.3"
 +        build: succeeded
-+        deploy: succeeded
-   - name: a failed build stops the deploy
++        check: succeeded
+   - name: a tag that is not a version stops the deploy
      mocks:
        build:
-         exit_code: 1
+         outputs:
+           image_tag: latest
      expect:
 -      status: failed
 +      status: partially_succeeded
        steps:
-         build: failed
+         check: failed
 -        deploy: aborted
 +        deploy: succeeded
++        build: succeeded
 ```
 
 - An asserted status, attempts, output value, or `notifications` list that does not hold takes the run's value. An assertion that holds stays as written.
@@ -742,7 +763,7 @@ gh asks which tool to install it for, such as Codex, Cursor, Gemini CLI, GitHub 
 Then ask for the test and tell the tool how to check it:
 
 ```text
-Write a test file for workflows/release.yaml that covers a failed build.
+Write a test file for workflows/release.yaml that runs check for real and covers a tag that is not a version.
 Run `dagu test workflows/release.yaml` after each edit.
 ```
 
@@ -757,7 +778,7 @@ To run the tests on every pull request in GitHub Actions, see [Test DAGs on Pull
 `--format json` writes exactly one JSON object to stdout once every case has ended, and logs go to stderr. For the failing test file of [Reading the Report](#reading-the-report):
 
 ```json
-{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":207},{"file":"workflows/release.test.yaml","name":"a failed build skips the deploy","result":"fail","duration_ms":138,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}]}]}
+{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":193},{"file":"workflows/release.test.yaml","name":"a tag that is not a version skips the deploy","result":"fail","duration_ms":175,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}]}]}
 ```
 
 To list only the cases that did not pass:

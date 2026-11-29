@@ -367,10 +367,10 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites tests="2" failures="1" errors="0" time="0.276">
-  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.276">
-    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.153"></testcase>
-    <testcase name="a failed build skips the deploy" classname="workflows/release.test.yaml" time="0.123">
+<testsuites tests="2" failures="1" errors="0" time="0.346">
+  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.346">
+    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.183"></testcase>
+    <testcase name="a tag that is not a version skips the deploy" classname="workflows/release.test.yaml" time="0.162">
       <failure message="step deploy: expected skipped, got aborted">  step deploy: expected skipped, got aborted&#xA;</failure>
     </testcase>
   </testsuite>

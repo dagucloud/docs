@@ -1,12 +1,73 @@
 ---
-description: Workflow test examples for dagu test, covering failure handlers, retries, parameters, routing, sub-DAGs, continue_on, and schedule dates.
+description: Workflow test examples for dagu test, covering real steps, failure handlers, retries, parameters, routing, sub-DAGs, continue_on, and schedule dates.
 ---
 
 # Testing Examples
 
-Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Mocked steps run no commands, so the scripts they name do not have to exist. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
+Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Steps under `real` run their commands. Mocked steps run no commands, so the scripts they name do not have to exist. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
 
 <div class="examples-grid">
+
+<div class="example-card">
+
+### Run a Step for Real
+
+```yaml
+# workflows/sales.yaml
+steps:
+  - id: fetch
+    run: curl -fsS https://api.example.com/orders/today
+    output: ORDERS
+  - id: total
+    depends: fetch
+    action: js.run
+    with:
+      input: ${ORDERS}
+      script: |
+        return input.reduce((sum, order) => sum + order.amount, 0);
+    output: TOTAL
+  - id: post
+    depends: total
+    action: http.request
+    with:
+      method: POST
+      url: https://hooks.example.com/sales
+      body: '{"total": ${TOTAL}}'
+```
+
+```yaml
+# workflows/sales.test.yaml
+real: [total]
+mocks:
+  fetch:
+    stdout: '[{"amount": 120}, {"amount": 80}]'
+  post: {}
+cases:
+  - name: posts the day's total
+    expect:
+      steps:
+        post:
+          called_with:
+            with:
+              body: '{"total": 200}'
+  - name: a day without orders posts zero
+    mocks:
+      fetch:
+        stdout: '[]'
+    expect:
+      status: succeeded
+      steps:
+        post:
+          called_with:
+            with:
+              body: '{"total": 0}'
+```
+
+`total` runs its real script on the mocked orders. `fetch` and `post` are mocked, so no request is sent. The mocked `stdout` of `fetch` becomes `ORDERS`. Without the initial value `0`, both cases fail: the first posts `{"total": [object Object]80}`, and in the second, `reduce` throws on the empty array.
+
+<a href="/writing-workflows/workflow-tests#steps-that-run-for-real" class="learn-more">Learn more →</a>
+
+</div>
 
 <div class="example-card">
 

@@ -62,7 +62,7 @@ dagu test workflow.yaml
 dagu schema dag handler_on
 ```
 
-`validate` builds the DAG and reports the same errors the server would, without running anything. `schema` prints the JSON Schema at a dot-separated path (`dagu schema dag defaults.continue_on`), so an agent can look up a shape instead of guessing it. `test` runs the DAG's [workflow tests](/writing-workflows/workflow-tests) with mocked steps, so the tool sees whether the DAG still behaves as its tests say. Telling a coding tool to run `dagu validate` and `dagu test` after every edit turns a plausible-looking file into a verified one.
+`validate` builds the DAG and reports the same errors the server would, without running anything. `schema` prints the JSON Schema at a dot-separated path (`dagu schema dag defaults.continue_on`), so an agent can look up a shape instead of guessing it. `test` runs the DAG's [workflow tests](/writing-workflows/workflow-tests), so the tool sees whether the DAG still behaves as its tests say. Telling a coding tool to run `dagu validate` and `dagu test` after every edit turns a plausible-looking file into a verified one.
 
 ## When to use MCP instead
 

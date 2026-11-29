@@ -833,7 +833,7 @@ With `--init`, the one argument is a DAG file, and Dagu writes its test file bes
 dagu test workflows/
 dagu test workflows/release.yaml
 dagu test release
-dagu test --run 'failed build' --timeout 30s workflows/release.test.yaml
+dagu test --run 'not a version' --timeout 30s workflows/release.test.yaml
 dagu test --format json --keep workflows/
 dagu test --init workflows/release.yaml
 dagu test --update workflows/release.test.yaml

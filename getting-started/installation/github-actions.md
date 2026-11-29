@@ -85,7 +85,7 @@ jobs:
       - run: dagu test workflows/
 ```
 
-`dagu test` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`. See [Workflow Tests](/writing-workflows/workflow-tests).
+`dagu test` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`. A step under `real` runs its command in the job, so the tools it calls must be on the runner. See [Workflow Tests](/writing-workflows/workflow-tests).
 
 ### Show Results on the Pull Request
 
