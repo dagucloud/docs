@@ -368,6 +368,14 @@ const fullSidebar = [
         ],
       },
       {
+        text: "Nodes",
+        collapsed: true,
+        items: [
+          { text: "Node Inventory", link: "/writing-workflows/node-inventory" },
+          { text: "Node Targeting", link: "/writing-workflows/node-targeting" },
+        ],
+      },
+      {
         text: "Secrets",
         link: "/writing-workflows/secrets",
         collapsed: true,
