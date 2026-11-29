@@ -15,7 +15,7 @@ Rundeck のジョブ定義を移行するツールや、お使いの Rundeck の
 | エラーハンドラ | `handler_on.failure`、またはステップの `retry_policy` と `continue_on` |
 | スケジュール | [`schedule`](/writing-workflows/scheduling)(タイムゾーンは `CRON_TZ=` で指定) |
 | ノードとリソースモデル | `dagu nodes import` で取り込む[ノードインベントリ](/writing-workflows/node-inventory) |
-| ノードフィルター | ステップの [`nodes`](/writing-workflows/node-targeting) に書くラベルセレクタ |
+| ノードフィルタ | ステップの [`nodes`](/writing-workflows/node-targeting) に書くラベルセレクタ |
 | SSH によるノードへのディスパッチ | `nodes` を指定したステップ(一致したノードごとに 1 回実行) |
 | 固定の 1 台のホスト | [`ssh`](/step-types/ssh)(DAG 単位またはステップ単位) |
 | ノード上のエージェント | `worker.id` を設定した[ワーカー](/server-admin/distributed/)。[ワーカーノード](/writing-workflows/node-inventory#workers-as-nodes)として一覧に表示されます |
@@ -69,7 +69,7 @@ handler_on:
 
 ### ノード {#nodes}
 
-リソースモデルのノードは、インベントリとして記述します。インベントリは `dagu nodes import` が読み込む JSON 配列です。
+リソースモデルのノードは、インベントリの JSON 配列として記述し、`dagu nodes import` で読み込みます。
 
 | Rundeck のノード | インベントリのノード |
 | --- | --- |
@@ -112,16 +112,16 @@ dagu nodes list --labels 'web,!canary'
 - インベントリはシークレットの値を保持しません。`password` や `passphrase` を文字列で指定するとエラーになります。
 - 元のデータからインベントリを更新するには、JSON を書き直して `dagu nodes import --replace` を実行します。名前が変わらないノードは、信頼済みのホスト鍵を保持します。
 
-### ノードフィルター {#node-filters}
+### ノードフィルタ {#node-filters}
 
-| Rundeck のノードフィルター | Dagu のセレクタ |
+| Rundeck のノードフィルタ | Dagu のセレクタ |
 | --- | --- |
 | タグ(`tags: a+b`) | `nodes: a,b` |
 | 属性(`env: prod`) | `env=prod` |
 | 除外するタグや属性(`!tags: dev`、`!env: dev`) | `'!dev'`、`'!env=dev'` |
-| 名前、正規表現、OR(`tags: a,b`)、全ノード | 対応するセレクタの項はありません。フィルターが一致していたノードに、インベントリでラベルを追加してください |
+| 名前、正規表現、OR(`tags: a,b`)、全ノード | 対応するセレクタの項はありません。フィルタが一致していたノードに、インベントリでラベルを追加してください |
 
-- Dagu のセレクタではカンマは AND を意味します。Rundeck のタグフィルターでは OR です。
+- Dagu のセレクタではカンマは AND を意味します。Rundeck のタグフィルタでは OR です。
 - キーと値には正規表現ではなく、`*` と `?` のグロブを使用できます(例: `region=us-*`)。
 - セレクタはラベルに一致し、ノード名には一致しません。特定の名前のノードで 1 回だけ実行するには、`--node` で実行対象を絞り込みます。
 
@@ -182,13 +182,13 @@ steps:
       max_concurrent: 5
 ```
 
-ノードに束縛された実行では、アクションのないステップ、`ssh.run`、`sftp.*` がノード上で実行されます。`http.request` など、その他のアクションは実行自体が動いている場所で実行されます。
+SSH ノードにバインドされた実行では、アクションのないステップ、`ssh.run`、`sftp.*` がノード上で実行されます。`http.request` など、その他のアクションは実行が動いているホストで処理されます。ワーカーノードにバインドされた実行では、すべてのステップがそのワーカー上で実行されます。
 
-Dagu は `${params.*}` をエスケープせず、シェルのテキストとして `run:` に埋め込みます。信頼できる値だけを渡すか、`pattern` でパラメーターの値を制限してください。
+Dagu は `${params.*}` をエスケープせず、シェルのテキストとして `run:` に埋め込みます。信頼できる値だけを渡すか、`pattern` でパラメータの値を制限してください。
 
 ### ノードの参照 {#node-references}
 
-| Rundeck | Dagu(ノードに束縛された実行) |
+| Rundeck | Dagu(ノードにバインドされた実行) |
 | --- | --- |
 | `${node.name}` | `${node.name}` |
 | `${node.hostname}` | `${node.host}`。ポートは `${node.port}` |
@@ -205,7 +205,7 @@ Dagu は `${params.*}` をエスケープせず、シェルのテキストとし
 | ジョブ実行時の対象ノードの変更 | `dagu start --node web01 --node web03 deploy`、または API の `targetNodes` |
 | 実行のノードごとの出力 | 実行画面の **Nodes** タブ |
 | 失敗したノードの再試行 | `dagu retry`、または Web UI の **Retry failed nodes**。成功したノードは結果を保持します |
-| ローカルでの実行 | `nodes` のないステップ。実行自体が動いている場所で実行されます |
+| ローカルでの実行 | `nodes` のないステップ。実行が動いているホストで処理されます |
 
 `worker.id` を設定したワーカーもノードとして扱われ、ワーカーのラベルを持ちます。`nodes` を指定したステップがこのワーカーに一致すると、子実行はそのワーカー上で実行されます。ノードごとに実行を分けずに、指定したラベルを持つ任意のワーカーへ DAG 全体を送るには、`worker_selector` を使用します。
 

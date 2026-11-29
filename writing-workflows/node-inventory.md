@@ -1,6 +1,6 @@
 # Node Inventory
 
-A node inventory is a named list of SSH hosts with labels. Workflows select hosts by label instead of naming them, and Dagu connects to each host over SSH. Workers that set an ID are nodes too.
+A node inventory is a named list of SSH hosts with labels. Workflows select hosts by label instead of naming them, and Dagu connects to each host over SSH. Workers whose ID is a valid node name are nodes too.
 
 This page covers how nodes are defined and managed. To run steps on them, see [Node Targeting](/writing-workflows/node-targeting).
 
@@ -93,7 +93,7 @@ An inventory never holds a secret value.
 
 The CLI, the API, the Nodes page, and exports show credentials as key paths and secret refs, never as values.
 
-A run resolves a node's credentials once, before its first step that connects to the node. The values join the run's [masking](/writing-workflows/secrets#masking). A run whose steps never connect resolves none. A ref that does not resolve fails the run before any step, naming the field and the ref.
+A run resolves its node's credentials once, before its first step, when any of its steps connects to the node. The values join the run's [masking](/writing-workflows/secrets#masking). A run whose steps never connect resolves none. A ref that does not resolve fails the run before any step, naming the field and the ref.
 
 ## Host Keys
 
@@ -101,14 +101,14 @@ With `strict_host_key` on, the default, a node accepts only the key in its `host
 
 - Dagu trusts at most one key per node, kept by node name.
 - Trusted keys are not part of an inventory, so they are never exported or imported.
-- A run never trusts a key. Trust keys with [`dagu nodes test`](#test-connections), the Nodes page, or the API.
+- A run never trusts a key. Trust keys with [`dagu nodes test`](#test-connections), [`dagu nodes add`](#add-and-remove), the Nodes page, or the API.
 - A key that is unknown or has changed stops the connection before any credential reaches that host.
 
 A trusted key belongs to a node name. Removing or renaming a node forgets the key trusted for that name, and a new node starts with none. A node that keeps its name keeps its key, even when its host changes. Imports and edits follow the same rule.
 
 ### Test Connections
 
-A test checks the host key of each hop, authenticates with the node's credentials, and runs `true`. It never trusts a key.
+A test checks the host key of each hop, authenticates with the node's credentials, and runs `true`. The test itself never trusts a key.
 
 ```bash
 dagu nodes test --labels web
@@ -193,7 +193,7 @@ A worker that sets `worker.id` to a valid node name is a node of kind `worker`.
 - Its name is the worker ID, and its host is the host it reports.
 - Its labels are its [`worker.labels`](/server-admin/distributed/worker-labels), plus the `os` and `arch` labels every worker has.
 - A worker without `worker.id` reports `hostname@pid`, a new ID at every start, which is not a valid node name. Such a worker is not a node.
-- A worker whose `worker.id` is not a valid node name logs a warning when it starts.
+- A worker whose `worker.id` is not a valid node name logs a warning when it starts. `local` names runs on the Dagu host, so a worker with `worker.id: local` is never a node.
 
 ```bash
 dagu worker --worker.coordinators=coordinator.internal:50055 \
@@ -225,7 +225,7 @@ The **Nodes** page, under **Configure** in the Web UI, lists the nodes of the se
 | Test connections | Check nodes, then test them, or test every matched node | Operator |
 | Trust or replace host keys | The test panel: **Trust key**, **Trust N unknown keys**, **Replace key** | Developer |
 | Add a node | **Add node**. The server tests the connection first; **Add without testing** skips the test | Developer |
-| Edit, disable, or remove a node | The node drawer | Developer |
+| Edit a node's labels, disable, or remove it | The node drawer. Other node fields are edited on the **Inventories** tab | Developer |
 | Create, edit, or delete inventories | **Inventories** tab, as a form or as JSON | Developer |
 | Export inventories | **Export** on the **Inventories** tab | Any signed-in user |
 | Import inventories | **Import** on the **Inventories** tab. The import is checked before it is stored | Developer |

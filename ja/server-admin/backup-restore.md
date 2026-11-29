@@ -13,6 +13,7 @@ Dagu はすべての状態をファイルに保存します。そのため、バ
 | `data/auth/` | 暗号鍵とサインイントークンのシークレット | 必須。シークレットとして扱ってください。 |
 | `data/secrets/` | 暗号化されたシークレット | 必須 |
 | `data/users/`、`data/apikeys/`、`data/webhooks/`、`data/workspaces/` | ユーザー、API キー、Webhook、ワークスペース | 必須 |
+| `data/inventories/`、`data/host-keys/` | [ノードインベントリ](/writing-workflows/node-inventory)と信頼済みのホスト鍵 | 必須 |
 | `data/license/` | サーバー ID とライセンス | 必須。これがないと、サーバーは新規として登録され、ライセンス枠をもう 1 つ使用します。 |
 | `data/scheduler/` | スケジュールの状態(`locks/` を除く) | キャッチアップに必須 |
 | `data/` のその他のファイル | 実行履歴、キュー、アーティファクト、通知設定 | 推奨 |

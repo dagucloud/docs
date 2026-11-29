@@ -115,7 +115,7 @@ Nodes start in name order, at most `max_concurrent` at a time. `defaults.max_con
 
 ### Aggregate Output
 
-The step writes an aggregate to its standard output, as [`parallel`](/writing-workflows/sub-dags) does, with one entry per matched node in name order. Each entry adds `node`.
+The step writes an aggregate to its standard output, as [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel) does, with one entry per matched node in name order. Each entry adds `node`.
 
 ```json
 {
@@ -186,7 +186,7 @@ A run bound to an SSH node reaches the node as a run with DAG-level [`ssh`](/ste
 - A step that sets `with.host` or `with.ip` connects to that host, as it would outside a bound run.
 - `with.known_host_file`, `with.strict_host_key`, and `with.bastion` are errors. The node's inventory decides which host keys it accepts and which bastion it uses.
 
-The node's credentials resolve once per run, before the first step that connects to the node, and join the run's masking. Each hop accepts only its own node's `host_key` or trusted key, unless the node sets `strict_host_key: false`. A refused key fails the step, naming the hop, before any credential is sent.
+A run resolves its node's credentials once, before its first step, when any of its steps connects to the node. They join the run's masking. Each hop accepts only its own node's `host_key` or trusted key, unless the node sets `strict_host_key: false`. A refused key fails the step, naming the hop, before any credential is sent.
 
 A child bound to an SSH node runs on the host that runs its parent, even when the default execution mode is distributed.
 
@@ -270,7 +270,7 @@ A step with `nodes` matches [worker nodes](/writing-workflows/node-inventory#wor
 
 ### Runs Started Bound to a Worker Node
 
-A `node: required` DAG started with `--node` or `targetNodes` naming a worker node runs on that worker. This holds for `dagu start`, `dagu enqueue`, `dagu retry`, `dagu restart`, the API start, retry, and edit-and-retry requests, the resume of a waiting run, and queued runs, whatever the default execution mode. It never runs on the Dagu host or on another worker.
+A `node: required` DAG started with `--node` or `targetNodes` naming a worker node runs on that worker. This holds for `dagu start`, `dagu enqueue`, `dagu retry`, `dagu restart`, the API start, start-sync, enqueue, retry, and edit-and-retry requests, the resume of a waiting run, and queued runs, whatever the default execution mode. It never runs on the Dagu host or on another worker.
 
 - The run reaches its worker through a coordinator. With `coordinator.enabled: false`, it fails before it starts, and a request gets `503`.
 - The run records the worker node it is bound to as `boundWorker`. Retries, restarts, resumes, and edit-and-retry runs keep it.
@@ -309,15 +309,14 @@ In the Web UI, a step with nodes offers **Retry failed nodes**, with the number 
 
 ## View Node Runs
 
-The run view of a root run has a **Nodes** tab: one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first. **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show the step's node counts by status.
+When a run has node runs, its run view, and the view of a sub-run, has a **Nodes** tab: one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first. **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show the step's node counts by status.
 
 Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows, and `failedOnly=true` keeps the failed ones. See [Node Endpoints](/web-ui/api#node-endpoints). Run details carry each step's counts as `nodeRuns`, and a bound run's node as `boundNode`.
 
 ## Limits
 
-- A step runs on at most 1,000 nodes.
-- A DAG with a `workspace` label cannot use `nodes` or `node: required`. Inventories belong to the whole installation.
-- A child DAG whose name holds a reference, such as `dag: deploy-${params.app}`, run on the worker that runs its parent, reads no nodes and no registry secrets: neither a `secrets:` entry that uses `ref` nor an SSH `{ secret: ... }` credential. Such a child that needs either fails. It also fails when it names a workspace other than that of a DAG on the run's path that runs a child with a reference in its name. Use a literal child name, or run the parent on the Dagu host. A child dispatched to a worker, such as one with `worker_selector` or bound to a worker node, is not affected.
+- [Matching](#matching) and [Steps That Take Nodes](#steps-that-take-nodes) list the 1,000-node limit and the `workspace` label rule.
+- A child DAG whose name holds a reference, such as `dag: deploy-${params.app}`, cannot read nodes or registry secrets when it runs on a worker with its parent. Use a literal child name, or run the parent on the Dagu host. A child dispatched to a worker, such as one with `worker_selector` or bound to a worker node, is not affected.
 
 ## See Also
 

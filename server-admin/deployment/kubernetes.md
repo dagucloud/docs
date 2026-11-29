@@ -250,7 +250,7 @@ workerPools:
 
 Non-empty `nodeSelector`, `tolerations`, and `affinity` values on a worker pool override their global counterparts for that pool.
 
-Each worker pod reports `<pod name>@<pid>` as its worker ID, which changes on every rollout, so it is not a [worker node](/writing-workflows/node-inventory#workers-as-nodes). To make a pool's worker a worker node, give the pool a stable `workerId`. The chart accepts it only on a pool with `replicas` of `0` or `1`, refuses the same ID on two pools, and gives such a pool the `Recreate` strategy:
+Each worker pod reports `<pod name>@<pid>` as its worker ID, which changes on every rollout, so it is not a [worker node](/writing-workflows/node-inventory#workers-as-nodes). To make a pool's worker a worker node, give the pool a stable `workerId`. This needs chart 2.0.9 or later and a Dagu 2.28.0 or later image; while the chart's `appVersion` is older, set `image.tag`. The chart accepts it only on a pool with `replicas` of `0` or `1`, refuses the same ID on two pools, and gives such a pool the `Recreate` strategy:
 
 ```yaml
 workerPools:

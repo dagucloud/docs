@@ -182,7 +182,7 @@ steps:
       max_concurrent: 5
 ```
 
-In a run bound to a node, steps with no action, `ssh.run`, and `sftp.*` run on the node. Other actions, such as `http.request`, run where the run runs.
+In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run on the node. Other actions, such as `http.request`, run where the run runs. In a run bound to a worker node, every step runs on that worker.
 
 Dagu inserts `${params.*}` into `run:` as shell text, without escaping. Pass only trusted values, or limit a param with `pattern`.
 

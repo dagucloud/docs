@@ -4363,7 +4363,7 @@ When no coordinator is configured, the response is `200` with an empty `workers`
 
 ## Node Endpoints
 
-Node endpoints manage this server's [node inventories](/writing-workflows/node-inventory) and list its worker nodes. They take no `remoteNode`, and a request for a remote node is refused with `403`. Credentials appear as key paths and secret refs, never as values. Changes, tests, trusted keys, and forgotten workers are written to the audit log. In the Role column, Any means every signed-in user.
+Node endpoints manage this server's [node inventories](/writing-workflows/node-inventory), the SSH hosts and workers that steps run on, and list its worker nodes. These nodes are not the [remote nodes](#remote-node-support) that one Dagu server uses to reach another. The node and inventory endpoints take no `remoteNode`, and a request for a remote node is refused with `403`. Credentials appear as key paths and secret refs, never as values. Changes, tests, trusted keys, and forgotten workers are written to the audit log. In the Role column, Any means every signed-in user.
 
 | Method | Endpoint | Description | Role |
 | --- | --- | --- | --- |
@@ -4383,10 +4383,15 @@ Node endpoints manage this server's [node inventories](/writing-workflows/node-i
 | `POST` | `/api/v1/inventory-imports` | Import a JSON array of inventories, as `dagu nodes export` prints it. `replace=true` replaces inventories whose name exists; `dryRun=true` stores nothing. | Developer |
 | `POST` | `/api/v1/node-connection-tests` | Test named nodes (`nodes`) or the nodes a selector matches (`labels`). | Operator |
 | `POST` | `/api/v1/node-host-keys` | Trust host keys, one entry per node with the `fingerprint` the user saw. `replace` names the fingerprint of a trusted key the entry replaces. | Developer |
-| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/node-runs` | List a run's node runs, one row per node, failed first. `failedOnly=true` keeps the failed rows; `page` and `perPage` page them. | Any |
-| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/node-runs` | The same, for a sub DAG-run. | Any |
 
 A change to an inventory names the `version` it is based on. A change based on an older version returns `409` with the current inventory. A change that breaks a rule returns `400` with every broken rule, and stores nothing. Removing, renaming, or adding a node forgets the host key trusted for that name.
+
+The node runs of a DAG-run are read like its other details. Both endpoints take `remoteNode` and need access to the run's workspace:
+
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/node-runs` | List a run's node runs, one row per node, failed first. `failedOnly=true` keeps the failed rows; `page` and `perPage` page them. |
+| `GET` | `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/node-runs` | The same, for a sub DAG-run. |
 
 Tests and trusts answer with a server-sent event stream: a `result` event per node, then a `done` event with the counts. A test never trusts a key. When a hop presents a key that is unknown or has changed, the test stops before any credential reaches that hop, and the result names the hop and the presented fingerprint.
 
