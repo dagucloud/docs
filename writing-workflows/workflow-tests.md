@@ -14,7 +14,7 @@ This page shows how to write and run tests. [Workflow Test Reference](/writing-w
 
 ## Requirements
 
-- A Dagu release after v2.27.0.
+- Dagu v2.28.0 or later.
 
 ## Quick Start
 

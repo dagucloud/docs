@@ -804,7 +804,7 @@ dagu dry --no-reuse report-pipeline.yaml
 
 ### `test`
 
-Run [workflow tests](/writing-workflows/workflow-tests). Each case of a test file runs the DAG beside it, or the one its `dag` field names, through the same runner as `start`, with step actions replaced by mocks, in a temporary directory. A step the case lists under `real` runs its real action. Requires a Dagu release after v2.27.0.
+Run [workflow tests](/writing-workflows/workflow-tests). Each case of a test file runs the DAG beside it, or the one its `dag` field names, through the same runner as `start`, with step actions replaced by mocks, in a temporary directory. A step the case lists under `real` runs its real action. Requires Dagu v2.28.0 or later.
 
 ```bash
 dagu test [options] [TEST_FILE_DAG_FILE_DAG_NAME_OR_DIRECTORY...]

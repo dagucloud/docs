@@ -10,7 +10,7 @@ Use these actions when a separately deployed agent does the work and the workflo
 
 ## Requirements
 
-- A Dagu release after v2.27.0.
+- Dagu v2.28.0 or later.
 - An agent that serves an A2A 1.0 Agent Card with a JSON-RPC interface over HTTPS.
 
 ## Basic Usage
