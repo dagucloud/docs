@@ -309,13 +309,13 @@ In the Web UI, a step with nodes offers **Retry failed nodes**, with the number 
 
 ## View Node Runs
 
-When a run has node runs, its run view, and the view of a sub-run, has a **Nodes** tab: one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first. **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show the step's node counts by status.
+The view of a run or sub-run that has node runs has a **Nodes** tab: one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first. **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show the step's node counts by status.
 
 Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows, and `failedOnly=true` keeps the failed ones. See [Node Endpoints](/web-ui/api#node-endpoints). Run details carry each step's counts as `nodeRuns`, and a bound run's node as `boundNode`.
 
 ## Limits
 
-- [Matching](#matching) and [Steps That Take Nodes](#steps-that-take-nodes) list the 1,000-node limit and the `workspace` label rule.
+- A step runs on at most 1,000 nodes, and a DAG with a `workspace` label cannot use `nodes` or `node: required`.
 - A child DAG whose name holds a reference, such as `dag: deploy-${params.app}`, cannot read nodes or registry secrets when it runs on a worker with its parent. Use a literal child name, or run the parent on the Dagu host. A child dispatched to a worker, such as one with `worker_selector` or bound to a worker node, is not affected.
 
 ## See Also

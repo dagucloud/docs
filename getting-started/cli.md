@@ -1868,7 +1868,7 @@ dagu worker [options]
 - `--worker.id` - Worker instance ID (default: `hostname@PID`)
 - `--worker.max-active-runs` - Maximum number of active runs (default: `100`)
 - `--worker.health-port` - HTTP health check port (default: `8092`, `0` disables)
-- `--worker.labels, -l` - Worker labels for capability matching (format: `key1=value1,key2=value2`)
+- `--worker.labels, -l` - Worker labels for capability matching (format: `key1=value1,key2=value2`); keys and values are lowercased, and an invalid label stops the worker
 - `--worker.shutdown-timeout` - How long a stopping worker drains running DAG runs before it cancels them (default: `60s`, `0` waits without a bound)
 - `--worker.invite` - Invite from **Add worker** or `dagu worker invite`, to join over built-in TLS; see [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites)
 - `--check` - Check the connection to each coordinator and exit, without taking tasks; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections)

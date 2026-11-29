@@ -556,7 +556,7 @@ grants. Set `DAGU_AUTH_PROXY_REQUIRE_MAPPING=true` to reject them.
 - `DAGU_WORKER_MAX_ACTIVE_RUNS` - Max concurrent task executions (default: `100`)
 - `DAGU_WORKER_HEALTH_PORT` - Worker HTTP health check port (default: `8092`, `0` to disable)
 - `DAGU_WORKER_SHUTDOWN_TIMEOUT` - How long a worker that stops on `SIGINT` or `SIGTERM` waits for running DAG runs to finish before it cancels them (`worker.shutdown_timeout`; default: `60s`, `0` waits without a bound). Set the supervisor's stop timeout at least 15s above this value plus `signal_handling.drain_timeout`: systemd `TimeoutStopSec` defaults to 90s, `docker stop` to 10s, and Kubernetes `terminationGracePeriodSeconds` to 30s.
-- `DAGU_WORKER_LABELS` - Worker labels (format: `key1=value1,key2=value2`)
+- `DAGU_WORKER_LABELS` - Worker labels (format: `key1=value1,key2=value2`); keys and values are lowercased, and an invalid label stops the worker
 - `DAGU_WORKER_COORDINATORS` - Coordinator addresses required by `dagu worker` (`host:port,...`)
 - `DAGU_WORKER_INVITE` - Invite from **Add worker** or `dagu worker invite`, with which the worker joins over built-in TLS and receives its own certificate (`worker.invite`; default: empty). `dagu config --values` masks it. Requires a Dagu release after 2.27.0; see [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 - `DAGU_WORKER_POSTGRES_POOL_MAX_OPEN_CONNS` - PostgreSQL max open connections across all DSNs (default: `25`)

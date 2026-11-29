@@ -41,10 +41,10 @@ dagu worker
 
 ## Matching Algorithm
 
-The coordinator's `matchesSelector()` function evaluates whether a worker is eligible for a task:
+The coordinator matches a worker against a task's selector as follows:
 
 1. **Empty selector matches any worker**: a task without `worker_selector` (or with an empty map) can run on any available worker.
-2. **All selector key-value pairs must match**: every key in the selector must match a worker label with the same value. Keys and values are compared without case, so `gpu: "True"` matches a worker labeled `gpu=true`.
+2. **All selector key-value pairs must match**: every key in the selector must match a worker label with the same value. Keys and values are compared without case, so `gpu: "True"` matches a worker labeled `gpu=true`. An entry with an empty value, such as `gpu: ""`, also matches a worker without that key.
 3. **Workers can have extra labels**: a worker with `gpu=true,memory=64G,region=us-east-1` matches a selector of `gpu: "true"` because the worker satisfies all required keys. The extra `memory` and `region` labels are ignored.
 
 ## DAG-Level `worker_selector`
