@@ -30,15 +30,15 @@ flowchart LR
 
 ## Install the skill
 
-The [script installers](/getting-started/installation/#what-the-script-installers-do) offer to install the skill for the AI coding tools they detect. To install it yourself with the GitHub CLI, name the tool and install at user scope:
+The [script installers](/getting-started/installation/#what-the-script-installers-do) offer to install the skill for the AI coding tools they detect. To install it yourself with the GitHub CLI:
 
 ```bash
-gh skill install dagucloud/dagu dagu --agent claude-code --scope user
+gh skill install dagucloud/dagu dagu --scope user
 ```
 
-Without `--scope user`, gh installs into the project in the current directory. Without `--agent`, it asks for a tool, or installs for GitHub Copilot when it cannot ask. Use another `--agent` value such as `codex`, `cursor`, `gemini-cli`, or `opencode` for other tools, and add `--force` to update an existing install.
+gh asks which tool to install it for. To skip the question, as in a script, add `--agent` with your tool, such as `codex`, `cursor`, `gemini-cli`, `github-copilot`, or `opencode`. Without `--scope user`, gh installs into the project in the current directory. Add `--force` to update an existing install.
 
-It carries the authoring rules that are easy to get wrong from general knowledge: when to reach for `type: graph` over `type: agent`, why `id` belongs on every step, when `action: template.render` beats a shell heredoc, and which `file.*` action replaces shelling out to `cp` or `mkdir`. It loads task-specific references on demand rather than all at once, covering step types, the CLI, Dagu Actions, harnesses, and build DAGs.
+It carries the authoring rules that are easy to get wrong from general knowledge: when to reach for `type: graph` over `type: agent`, why `id` belongs on every step, when `action: template.render` beats a shell heredoc, and which `file.*` action replaces shelling out to `cp` or `mkdir`. It loads task-specific references on demand rather than all at once, covering step types, the CLI, workflow tests, Dagu Actions, harnesses, and build DAGs.
 
 Run `gh skill install --help` for the full list of `--agent` values.
 
@@ -54,14 +54,15 @@ It is generated from the skill sources, so the two never drift. Paste the URL in
 
 ## Let the tool check its own work
 
-Neither a skill nor a reference file guarantees correct YAML. Two commands close the loop, and both are worth putting in front of an agent explicitly:
+Neither a skill nor a reference file guarantees correct YAML. These commands close the loop, and all are worth putting in front of an agent explicitly:
 
 ```bash
 dagu validate workflow.yaml
+dagu test workflow.yaml
 dagu schema dag handler_on
 ```
 
-`validate` builds the DAG and reports the same errors the server would, without running anything. `schema` prints the JSON Schema at a dot-separated path (`dagu schema dag defaults.continue_on`), so an agent can look up a shape instead of guessing it. Telling a coding tool to run `dagu validate` after every edit turns a plausible-looking file into a verified one, and the same command is what checks every YAML example in this documentation.
+`validate` builds the DAG and reports the same errors the server would, without running anything. `schema` prints the JSON Schema at a dot-separated path (`dagu schema dag defaults.continue_on`), so an agent can look up a shape instead of guessing it. `test` runs the DAG's [workflow tests](/writing-workflows/workflow-tests) with mocked steps, so the tool sees whether the DAG still behaves as its tests say. Telling a coding tool to run `dagu validate` and `dagu test` after every edit turns a plausible-looking file into a verified one.
 
 ## When to use MCP instead
 

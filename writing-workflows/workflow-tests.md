@@ -728,6 +728,25 @@ Or map every test file to it in VS Code `settings.json`, with the YAML extension
 
 The schema rejects unknown fields and wrong types. `dagu test` stays the authority: it also checks what only the DAG can tell, such as a mock for a step the DAG lacks.
 
+### With an AI Coding Tool
+
+The [Dagu skill](/ai/skills) teaches an AI coding tool how to write test files, including `--init` and `--update`. Install it with the GitHub CLI:
+
+```bash
+gh skill install dagucloud/dagu dagu --scope user
+```
+
+gh asks which tool to install it for, such as Codex, Cursor, Gemini CLI, GitHub Copilot, or OpenCode. A tool that cannot install skills can read [`llms.txt`](/ai/skills#point-a-tool-at-llms-txt) instead.
+
+Then ask for the test and tell the tool how to check it:
+
+```text
+Write a test file for workflows/release.yaml that covers a failed build.
+Run `dagu test workflows/release.yaml` after each edit.
+```
+
+`dagu test` shows the tool what is wrong: each failed assertion with the expected and actual values, and a fix ready to paste for an invalid case. Review the cases it writes. A passing case shows what the DAG does, not what it should do.
+
 ## Running Tests in CI
 
 `dagu test` runs headless. It exits 0 when every selected case passed, 1 when a case failed, and 2 when a test file, a case, or the arguments are invalid. The highest status that applies wins.
