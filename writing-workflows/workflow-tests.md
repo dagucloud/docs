@@ -130,6 +130,7 @@ dagu test --run 'failed build' workflows/     # Cases whose name matches an RE2 
 dagu test --timeout 30s workflows/            # Fail a case that runs longer than 30s (default 5m)
 dagu test --keep workflows/                   # Keep each case directory and print its path
 dagu test --format json workflows/            # One JSON object for CI
+dagu test --format junit workflows/           # JUnit XML for CI test reports
 ```
 
 See the [CLI Reference](/getting-started/cli#test) for every flag.
@@ -604,7 +605,7 @@ cases:
 - The mocks and `params` are the ones the [fix](#the-fix-ready-to-paste) would print, plus a value for each required param without a default.
 - The `initial` case expects what a run with those mocks did: the run status, every step's and handler's status, attempts above 1, and any notifications.
 - It never replaces a test file. With one beside the DAG, it writes nothing and exits 2.
-- `--timeout` bounds the run. `--update`, `--run`, `--keep`, and `--format json` are rejected with it.
+- `--timeout` bounds the run. `--update`, `--run`, `--keep`, and `--format json` or `junit` are rejected with it.
 
 The written case records what the neutral mocks did, not what the DAG should do. On the [agent pipeline](#example-an-agent-pipeline), `risk: ""` matches no route, so `initial` expects `review` and `merge` to be `skipped`. Set the values each scenario needs, add cases, and remove the step entries a case does not care about.
 
@@ -766,6 +767,8 @@ dagu test --format json workflows/ | jq '.cases[] | select(.result != "pass")'
 ```
 
 See [JSON report](/writing-workflows/workflow-test-reference#json-report) for every field.
+
+`--format junit` writes a JUnit XML report instead, which CI systems such as GitHub Actions and GitLab show as test results. See [JUnit report](/writing-workflows/workflow-test-reference#junit-report).
 
 ## Example: An Agent Pipeline
 

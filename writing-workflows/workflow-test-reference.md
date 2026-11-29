@@ -361,6 +361,28 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 | `expected` | The expected value, with secrets and host values masked. For `timeout`, the limit in milliseconds. Absent for `called_with` on a step with no execution. |
 | `actual` | The actual value, with secrets and host values masked, when there is one. Absent for a `called_with` input or variable the call lacks. |
 
+### JUnit Report
+
+`--format junit` writes exactly one JUnit XML document to stdout once every case has ended, so a CI system shows each case as a test result. For the failing test file of [Reading the Report](/writing-workflows/workflow-tests#reading-the-report):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites tests="2" failures="1" errors="0" time="0.276">
+  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.276">
+    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.153"></testcase>
+    <testcase name="a failed build skips the deploy" classname="workflows/release.test.yaml" time="0.123">
+      <failure message="step deploy: expected skipped, got aborted">  step deploy: expected skipped, got aborted&#xA;</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
+```
+
+- Each test file is a `testsuite` named by its path, and each case a `testcase` with the file as `classname`.
+- A failed case has a `failure`, and an invalid case an `error`. Its `message` is the first line of the text report under the case, and its text is all of those lines, including the fix of an invalid case.
+- An invalid test file is a suite with one `testcase` named by the file, holding the file's errors.
+- `time` is in seconds, and `0.000` for an invalid case.
+- Invalid arguments write no XML.
+
 ### Exit Status
 
 | Status | Meaning |
@@ -369,4 +391,4 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 | `1` | At least one case failed. |
 | `2` | At least one test file or case is invalid, or the arguments are invalid. |
 
-The highest status that applies wins. Invalid arguments are an argument that is neither an existing path nor a DAG name in the DAGs directory, a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file, a DAG file or DAG name with no test file beside it, an invalid `--run` expression, `--format` other than `text` or `json`, a `--timeout` that is not a positive duration, an unknown flag, and `--init` with other than one DAG file or with `--update`, `--run`, `--keep`, or `--format json`. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating expectations](#updating-expectations) describes.
+The highest status that applies wins. Invalid arguments are an argument that is neither an existing path nor a DAG name in the DAGs directory, a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file, a DAG file or DAG name with no test file beside it, an invalid `--run` expression, `--format` other than `text`, `json`, or `junit`, a `--timeout` that is not a positive duration, an unknown flag, and `--init` with other than one DAG file or with `--update`, `--run`, `--keep`, `--format json`, or `--format junit`. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating expectations](#updating-expectations) describes.

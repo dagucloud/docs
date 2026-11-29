@@ -87,6 +87,30 @@ jobs:
 
 `dagu test` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`. See [Workflow Tests](/writing-workflows/workflow-tests).
 
+### Show Results on the Pull Request
+
+To see each case as a test result on the pull request, write a JUnit report and pass it to a JUnit reporter, such as [action-junit-report](https://github.com/mikepenz/action-junit-report):
+
+```yaml
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dagucloud/setup-dagu@v1
+      - run: dagu test --format junit workflows/ > dagu-test.xml
+      - uses: mikepenz/action-junit-report@v6
+        if: always()
+        with:
+          report_paths: dagu-test.xml
+```
+
+`if: always()` publishes the report when a case fails. See [JUnit report](/writing-workflows/workflow-test-reference#junit-report) for the format.
+
 ## Deploy After Merge
 
 Make the test job a required check on `main`. After a pull request merges, your Dagu servers pick up the change with [Git Sync](/server-admin/git-sync).
