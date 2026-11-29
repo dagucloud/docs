@@ -12,7 +12,7 @@ Pick the guide for your platform.
 - [**Windows**](/getting-started/installation/windows): Graphical or PowerShell script installer with optional Windows service, or Scoop
 - [**Docker**](/getting-started/installation/docker): `docker run`, Compose, and mounting the host Docker socket
 - [**Kubernetes**](/getting-started/installation/kubernetes): Official Helm chart
-- [**GitHub Actions**](/getting-started/installation/github-actions): The setup-dagu action, DAGs run as jobs, and workflow tests on pull requests
+- [**GitHub Actions**](/getting-started/installation/github-actions): The setup-dagu action, scheduled DAGs, and workflow tests on pull requests
 - [**Build from source**](/getting-started/installation/source): Go + Node toolchain
 
 ## Which one should I use?

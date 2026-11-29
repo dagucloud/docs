@@ -732,7 +732,7 @@ The schema rejects unknown fields and wrong types. `dagu test` stays the authori
 
 `dagu test` runs headless. It exits 0 when every selected case passed, 1 when a case failed, and 2 when a test file, a case, or the arguments are invalid. The highest status that applies wins.
 
-To run the tests on every pull request in GitHub Actions, with the failed cases in the job summary and as annotations on the test files, see [Test DAGs on Pull Requests](/getting-started/installation/github-actions#test-dags-on-pull-requests).
+To run the tests on every pull request in GitHub Actions, see [Test DAGs on Pull Requests](/getting-started/installation/github-actions#test-dags-on-pull-requests).
 
 `--format json` writes exactly one JSON object to stdout once every case has ended, and logs go to stderr. For the failing test file of [Reading the Report](#reading-the-report):
 

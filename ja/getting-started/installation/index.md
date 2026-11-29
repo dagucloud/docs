@@ -12,7 +12,7 @@ description: macOS、Linux、Windows、Docker、Kubernetes、GitHub Actions、np
 - [**Windows**](/ja/getting-started/installation/windows): Windows サービスを任意で登録できるグラフィカルインストーラまたは PowerShell スクリプトインストーラ、もしくは Scoop
 - [**Docker**](/ja/getting-started/installation/docker): `docker run`、Compose、ホストの Docker ソケットのマウント
 - [**Kubernetes**](/getting-started/installation/kubernetes): 公式 Helm チャート
-- [**GitHub Actions**](/getting-started/installation/github-actions): setup-dagu アクション、ジョブとしての DAG の実行、プルリクエストでのワークフローテスト
+- [**GitHub Actions**](/getting-started/installation/github-actions): setup-dagu アクション、DAG の定期実行、プルリクエストでのワークフローテスト
 - [**ソースからビルド**](/getting-started/installation/source): Go と Node のツールチェーン
 
 ## どの方法を選ぶか {#which-one-should-i-use}

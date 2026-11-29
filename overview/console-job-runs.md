@@ -21,7 +21,7 @@ Job runs need Dagu v2.28 or later.
    DAGU_CLOUD_RUN_KEY=drk_... dagu start etl.yaml
    ```
 
-   On Kubernetes, keep it in a Secret; in CI, in a secret named `DAGU_CLOUD_RUN_KEY`. [Examples](#examples) has a complete Kubernetes CronJob, and [GitHub Actions](/getting-started/installation/github-actions#run-dags-as-jobs) has a workflow.
+   On Kubernetes, keep it in a Secret; in CI, in a secret named `DAGU_CLOUD_RUN_KEY`. [Examples](#examples) has a complete Kubernetes CronJob, and [GitHub Actions](/getting-started/installation/github-actions#monitor-runs-in-dagu-console) has a workflow.
 3. Run a DAG. The process prints `Reporting this run to Dagu Console`, and the run shows on Console's **Runs** page under the key's name.
 
 - A value that does not start with `drk_` is ignored with a warning, and the run goes on without reporting.
@@ -93,7 +93,7 @@ spec:
 
 ### GitHub Actions
 
-See [Run DAGs as Jobs](/getting-started/installation/github-actions#run-dags-as-jobs) for a scheduled workflow that reports each run with the key.
+See [GitHub Actions](/getting-started/installation/github-actions#monitor-runs-in-dagu-console) for a scheduled workflow that reports each run with the key.
 
 ## When It Reports
 
