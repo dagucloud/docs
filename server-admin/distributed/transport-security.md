@@ -49,6 +49,7 @@ A coordinator without `peer.cert_file` and `peer.key_file` runs a peer CA. That 
 - The coordinator serves built-in TLS and h2c on one port, `coordinator.port`. Older clients can keep using h2c with the default coordinator settings. Upgrade clients past 2.27.0 before requiring a peer token, and move every client to TLS before enabling [`coordinator.require_tls`](#require-tls).
 - Processes that share the coordinator's data directory use built-in TLS with no setting: `start-all`, a scheduler or Web UI/API process beside the coordinator, and workers on a shared filesystem. This holds for a connection while the process can read the coordinator's CA certificate, and the service registry allows it. For an address listed in the live registry, its own entry must advertise built-in TLS. For an unlisted address, any live entry advertising built-in TLS lets the client try it. Otherwise the connection uses h2c with `peer.insecure` unset, and fails with `peer.insecure: false`.
 - Clients check the name `coordinator.dagu.invalid`, not the dialed address. Any address works: an IP address, a DNS name, or a load balancer that passes TCP through.
+- Clients send the host they dial as the TLS server name (SNI), so a proxy that passes TLS through can route connections for several coordinators by host name. A client that dials an IP address sends no server name.
 - Built-in TLS needs TLS 1.3.
 - A coordinator with `coordinator.require_tls: false` that cannot create or read its generated CA logs a warning and serves h2c only.
 
@@ -186,6 +187,8 @@ The worker takes the invite as `worker.invite`, `--worker.invite`, or `DAGU_WORK
 - On its first start, it logs `Peer transport: built-in TLS (from worker.invite)`, accepts the coordinator only when the coordinator's CA matches the invite, and enrolls.
 - A restart that reuses its worker certificate logs `Peer transport: built-in TLS (from worker certificate)` and leaves the invite unused.
 - A single-use invite needs a writable data directory. A new worker without one can join with a reusable invite and enrolls again at each start.
+- Its worker certificate is valid for 90 days. While the worker runs, it renews the certificate well before it expires, with no invite and no action from you, and a restart uses the renewed certificate.
+- A worker that was stopped for longer than 90 days starts with an expired certificate. With `worker.invite`, it enrolls again with that invite. A single-use invite is used up by the first enrollment, so give such a worker a new invite, or use a reusable one. Without `worker.invite`, it exits with the message below.
 - Give each worker that reuses its certificate a separate data directory or volume. If another worker is using it, startup waits up to 30 seconds and exits with code 1 if it is still in use.
 - It never falls back to h2c, and sends no peer token once it holds its certificate. `peer.token` beside `worker.invite` is not a conflict.
 - **System Status** shows its connection as `Certificate`.
@@ -202,6 +205,7 @@ When it cannot join, the worker prints the cause and the next step:
 | The coordinator's CA does not match the invite | `<host>:<port> belongs to a different Dagu (its CA does not match the invite)`<br>`Check the coordinator address.` |
 | A worker with a certificate meets a coordinator whose CA did not sign it | `<host>:<port> belongs to a different Dagu than the one this worker joined`<br>`Get a new command from "Add worker" to join it.` |
 | The worker was removed | `This worker was removed from the coordinator`<br>`Get a new command from "Add worker" to add it again.` |
+| The worker's certificate expired, and the worker has no `worker.invite` | `This worker's certificate expired`<br>`Get a new command from "Add worker" to add it again.` |
 | Another worker uses the data directory | `Another worker uses this data directory`<br>`Give each worker its own data directory or volume.` |
 
 A worker setting that stops the worker at start, such as an invalid label or a health check port in use, stops it before it enrolls, so it uses up no invite.
@@ -416,7 +420,7 @@ Coordinator coord.example.com:50055
 Error: 1 of 1 coordinators did not pass the check
 ```
 
-A worker the coordinator accepts gets `serving, and it accepted the worker certificate`. If the coordinator refuses the old certificate and the worker can enroll with a different invite, the check can pass with `this worker was removed from the coordinator; it enrolls again with worker.invite when it starts`. A coordinator of another Dagu fails the handshake, as in `Handshake: failed, coord.example.com:50055 belongs to a different Dagu (its CA does not match the invite)`.
+A worker the coordinator accepts gets `serving, and it accepted the worker certificate`. If the coordinator refuses the old certificate and the worker can enroll with a different invite, the check can pass with `this worker was removed from the coordinator; it enrolls again with worker.invite when it starts`. A coordinator of another Dagu fails the handshake, as in `Handshake: failed, coord.example.com:50055 belongs to a different Dagu (its CA does not match the invite)`. For a worker whose certificate expired, the check uses `worker.invite`, as for a worker that has not enrolled yet. Without `worker.invite`, it exits with code 1 and `This worker's certificate expired` before it calls a coordinator.
 
 If the worker cannot open a connection, it prints `Cannot reach coordinator at <host>:<port>` and what to check. If the connection opens but the gRPC health check times out, `Coordinator answered` reports the timeout. A call that `coordinator.require_tls` refuses gets the line for its reason from [Require TLS](#require-tls).
 
