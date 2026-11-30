@@ -826,8 +826,8 @@ With `--init`, the one argument is a DAG file, and Dagu writes its test file bes
 - `--timeout` - Longest a case may run, such as `30s` (default: `5m`)
 - `--format, -f` - Report format: `text` (default), `json`, or `junit`
 - `--keep` - Keep each case directory and print its path
-- `--init` - Write the test file of the DAG file given as the one argument, with a mock for every step that needs one and one case that expects the result of a run with those mocks. It never replaces a test file and takes no `--update`, `--run`, `--keep`, or `--format json`
-- `--update` - Run the selected cases and rewrite each case's `expect` from its run, for review as a diff. It never removes an assertion. It combines with `--run`, `--timeout`, `--keep`, and `--format`, and not with `--init`. See [Update Expectations After a Change](/writing-workflows/workflow-tests#update-expectations-after-a-change)
+- `--init` - Write the test file of the DAG file given as the one argument, with a mock for every step that needs one and one case that expects the result of a run with those mocks. It never replaces a test file and takes no `--update`, `--run`, `--keep`, or `--format json` or `junit`
+- `--update` - After you change a DAG on purpose, rerun the selected cases and replace the expected results in the test file with what the DAG does now. Check the change with `git diff`. It never removes an expectation. It combines with `--run`, `--timeout`, `--keep`, and `--format`, and not with `--init`. See [Update Expectations After a Change](/writing-workflows/workflow-tests#update-expectations-after-a-change)
 
 ```bash
 dagu test workflows/

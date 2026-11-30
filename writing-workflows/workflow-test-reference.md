@@ -258,7 +258,7 @@ A case runs beside the live runs of the same DAG. Neither sees the other, and th
 
 ## Updating Expectations
 
-`dagu test --update` selects test files and cases as `dagu test` does, runs each selected case, and rewrites its `expect` from the run.
+`dagu test --update` reruns the selected cases and replaces each case's expected results, its `expect`, with what the run did. It selects test files and cases as `dagu test` does.
 
 - An asserted run `status` or `attempts`, step `status` or `attempts`, or `notifications` list that does not hold takes the run's value. An assertion that holds stays exactly as written, such as `total: 7.0` against a published `"7"`.
 - An asserted output takes its published value. For an object, each key it lists takes its published value, recursively, and no key is added. No output assertion is added.
