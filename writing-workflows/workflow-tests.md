@@ -786,6 +786,8 @@ Run `dagu test workflows/release.yaml` after each edit.
 
 `dagu test` runs headless. It exits 0 when every selected case passed, 1 when a case failed, and 2 when a test file, a case, or the arguments are invalid. The highest status that applies wins.
 
+`dagu test` also checks each DAG it tests: a DAG that does not load, such as one with a misspelled field, makes its test file invalid and fails the job with the error `dagu validate` prints. A DAG without a test file is not checked, so give each DAG a test file or run `dagu validate` on it.
+
 To run the tests on every pull request in GitHub Actions, see [Test DAGs on Pull Requests](/getting-started/installation/github-actions#test-dags-on-pull-requests).
 
 `--format json` writes exactly one JSON object to stdout once every case has ended, and logs go to stderr. For the failing test file of [Reading the Report](#reading-the-report):

@@ -87,6 +87,8 @@ jobs:
 
 `dagu test` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`. A step under `real` runs its command in the job, so the tools it calls must be on the runner. See [Workflow Tests](/writing-workflows/workflow-tests).
 
+`dagu test` also checks each DAG it tests: a DAG that does not load, such as one with a misspelled field, makes its test file invalid and fails the job with the error `dagu validate` prints. A DAG without a test file is not checked, so give each DAG a test file or run `dagu validate` on it.
+
 ### Show Results on the Pull Request
 
 To see the results on the pull request, write a JUnit report and pass it to a JUnit reporter, such as [action-junit-report](https://github.com/mikepenz/action-junit-report). It adds a check that counts the cases and shows why each failed case failed:
