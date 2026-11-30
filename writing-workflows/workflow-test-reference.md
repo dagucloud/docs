@@ -177,28 +177,30 @@ These make the case invalid, each with an error under its field:
 
 A case is invalid, and none of its steps runs, while the DAG has a source in this table that the case does not handle. The rule covers every step and handler, reached or not.
 
-| Error label | Source | Handled by |
-|-------------|--------|------------|
-| `param <name>` | A `params[].eval` with command substitution | A value under `params` |
-| `secret <name>` | A DAG `secrets` entry or an SSH credential ref, in a case with a real step | A value under the test file's `secrets` |
-| `precondition` | A DAG-level precondition with a command check or a substituting `eval` | The case's `precondition` |
-| `step <step>` | A step action with side effects | A mock, `{}` and the default mock included, or the step under `real` |
-| `step <step>` | A step precondition with a command check or a substituting `eval` | `precondition` in the step's mock, or the step under `real` |
-| `step <step>` | A command-check `repeat_policy.condition` | `condition` in every result of the step's mock, or the step under `real` |
-| `step <step>` | An object-form `output` entry with `from: file` | A mock that replaces the action, or the step under `real` |
-| `step <step>` | A side-effect-free step that repeats without a `limit` | A mock that sets a result field, or the step under `real` |
-| `step <step>, body step <body>` | A `foreach` body step with any source above | A mock of the `foreach` step |
-| `step <step>` | A wait that needs values | `review` in the step's mock, also for a real step |
-| `handler_on.<event>` | A source above on a lifecycle handler | The same, keyed by `handler_on.<event>` |
-| `step <step>, child <dag>, ...` | A source above in the child DAG of a real step | Nothing. Mock the parent step |
+| Source | Error line | Handled by |
+|--------|------------|------------|
+| A `params[].eval` with command substitution | `Param "<name>" is computed by a command.` | A value under `params` |
+| A DAG `secrets` entry, in a case with a real step | `Secret "<name>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
+| An SSH credential ref, in a case with a real step | `SSH credential "<ref>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
+| A DAG-level precondition with a command check or a substituting `eval` | `The DAG has a precondition that runs a command.` | The case's `precondition` |
+| A step action with side effects | `Step "<step>" runs <action> but has no mock.` | A mock, `{}` and the default mock included, or the step under `real` |
+| A step precondition with a command check or a substituting `eval` | `Step "<step>" has a precondition that runs a command.` | `precondition` in the step's mock or in `default_mock`, or the step under `real` |
+| A command-check `repeat_policy.condition` | `Step "<step>" repeats on a condition that runs a command.` | `condition` in every result of the step's mock, or the step under `real` |
+| An object-form `output` entry with `from: file` | `Step "<step>" reads its outputs from a file but has no mock.` | A mock that replaces the action, or the step under `real` |
+| A side-effect-free step that repeats without a `limit` | `Step "<step>" repeats without a limit but has no mock.` | A mock that sets a result field, or the step under `real` |
+| A `foreach` body step with any source above | `Body step "<body>" of step "<step>" runs a command, so step "<step>" needs a mock.`, or what else the body step does | A mock of the `foreach` step |
+| A wait that needs values | `Step "<step>" waits for values the test does not give.` | `review` in the step's mock, also for a real step |
+| A source above on a lifecycle handler | The same, with `handler_on.<event>` as `<step>` | The same, keyed by `handler_on.<event>` |
+| A source above in the child DAG of a real step | `In child DAG "<dag>", which step "<step>" runs for real, ...; mock step "<step>" instead.` | Nothing. Mock the parent step |
 
-- `<step>` and `<body>` are the step's `id`, or its `name` when it has none.
+- `<step>` and `<body>` are the step's `id`, or its `name` when it has none. `<action>` is the action's name, such as `ssh.run`, or `a command` for a command step.
 - The errors list params, secrets, DAG-level preconditions, steps in DAG order, then handlers.
 - A wait needs values when completing it with none would fail: a `human.task` whose form has a `required` property without a `default`, or an `approval` with `required` inputs.
+- The [JSON report](#json-report) gives each error the label of its source as `source`: `param <name>`, `secret <name>`, `precondition`, `step <step>`, `handler_on.<event>`, `step <step>, body step <body>`, or, in a child DAG, `step <step>, child <dag>, ` followed by the label in the child.
 
 ### The Fix
 
-An invalid case ends with `fix, ready to paste:` and the case fields that handle every listed source, in the order `params`, `precondition`, `mocks`. Missing secrets follow under `fix for the test file, ready to paste:`. Each source adds:
+An invalid case ends with `Add this to the case:` and the case fields that handle every listed source, in the order `params`, `precondition`, `mocks`. Missing secrets follow under `Add this to the test file:`. Each source adds:
 
 | Source | Entry |
 |--------|-------|
@@ -224,7 +226,7 @@ A case is also invalid when:
 - `trigger`, `scheduled_at`, `precondition`, `condition`, or `decision` has a value this page does not list;
 - `expect` breaks a rule of [Assertions](#assertions) or [Called With](#called-with), or a `notifications` item has an unknown `kind` or sets `step` without `mail_on_error`.
 
-The error line names the field, such as `mocks.build.outputs` or `expect.steps.deploy`. The other cases of the file still run.
+The error line names the field by its path in the case, such as `mocks.build.outputs` or `expect.steps.deploy`. The other cases of the file still run.
 
 ### Invalid Test Files
 
@@ -234,7 +236,7 @@ A test file is invalid, and none of its cases runs, when:
 - it has a field this page does not define, or a field of the wrong type;
 - `cases` is missing or empty, a case has no `name` or `expect`, or two cases share a `name`;
 - its first document has top-level `steps` and no `cases`, which reads as a DAG. The error suggests a name, such as `smoke-test.yaml` for `smoke.test.yaml`;
-- the tested DAG file does not exist, `dag` names a test file, or the DAG fails to load as `dagu start` loads it;
+- the tested DAG file does not exist, `dag` names a test file, or the DAG fails to load as `dagu start` loads it. Each load error is a line that starts with `The tested DAG does not load:`;
 - the tested DAG is a `type: build` DAG.
 
 The other test files still run.
@@ -247,7 +249,7 @@ The other test files still run.
 | `timeout_sec` | Applies as in a real run. A replaced action returns at once. |
 | A DAG-level `retry_policy` | `dagu test` retries the run in the same case directory, without waiting, with the trigger type `retry`. |
 | Run history, logs, artifacts, and `state` | Kept in a new case directory, removed when the case ends unless `--keep` is set. The configured data directory is not read or written, and `state` starts empty. |
-| `mail_on` and `mail_on_error` | Not sent. The report lists each notification the run would have sent. |
+| `mail_on` and `mail_on_error` | Not sent. With `-v`, the text report lists each notification the run would have sent. The JSON report always does. |
 | OpenTelemetry export | Off. |
 | `stdout` and `stderr` redirect files | Written inside the case directory, for every step that is not real. |
 | The DAG's `working_dir`, DAG-level `container` and `ssh`, `tools`, and native resource limits | Set up only when the case has a real step. |
@@ -274,9 +276,9 @@ The last line under each case says what happened to its `expect`, whether or not
 
 | Text report | JSON `update` | Meaning |
 |-------------|---------------|---------|
-| `expect updated` | `updated` | The run changed its text. |
-| `expect unchanged` | `unchanged` | The run left its text as it was. |
-| `expect kept: <reason>` | `kept` | It stays as written whatever the run did. |
+| `Expect updated.` | `updated` | The run changed its text. |
+| `Expect unchanged.` | `unchanged` | The run left its text as it was. |
+| `Expect kept because <reason>.` | `kept` | It stays as written whatever the run did. |
 
 The reasons are:
 
@@ -300,7 +302,7 @@ Each string and number inside a JSON host value is a host value too, and a numbe
 
 - `--update` writes no value that holds a host value: an output, a `called_with` `run`, a `with` input, or a variable stays as written, and so does a `notifications` list when a recipient of the sent ones holds one. A `called_with` variable that the step takes straight from the host, with no DAG, step, or case `env` entry in its place, stays as written too, `HOME` included. In an object assertion, each listed key decides on its own, so the other changed keys are written.
 - Each kept value still fails. The text and JSON reports mask host values as `*******` in the values of a failed output or `called_with` assertion. Notification recipients are written as the run resolved them.
-- Before the case's last line, one line per kept value reads `<label>: kept, it holds the value of host variable <names>; set <variables> under env`, with `the values of host variables` for more than one. `<label>` starts the assertion's failure line, such as `step sync called_with.env.TOKEN` or `notifications`. `; set <variables> under env` is left out when no variable of the step's call holds the value, and always for `notifications`.
+- Before the case's last line, one line per kept value reads `<label> kept as written because it holds the value of host variable <names>; set <variables> under env.`, with `the values of host variables` for more than one. `<label>` names the assertion: `Step "<key>" output "<name>"`, `Step "<key>" command`, `Step "<key>" input "<name>"`, `Step "<key>" variable "<name>"`, or `Notifications`. `; set <variables> under env` is left out when no variable of the step's call holds the value, and always for `notifications`.
 - In JSON, the case's `update_kept` lists the same, each with `step` for a step assertion, `field`, `variables`, the host variables, and `env`, the variables to set, when there are any.
 - A case that sets an entry under `env` takes no host value for it. A DAG `env` entry built from another, such as `AUTH: Bearer ${TOKEN}`, keeps the value it took while the DAG loaded, so set each entry the line names.
 - The match is by value and best effort. A value derived from a host value in another form, such as the part `${HOST_TOKEN#Bearer }` takes, or a re-encoding, is not matched. Keep credentials in DAG `secrets` and pin other values under the case's `env`.
@@ -311,22 +313,40 @@ The report goes to stdout. A test file appears by its path relative to the curre
 
 ### Text Report
 
-- `PASS <file>: <case> (<duration>)`, `FAIL <file>: <case> (<duration>)`, or `INVALID <file>: <case>` starts each case, in run order.
-- `INVALID <file>` starts an invalid test file, whose cases do not appear.
-- Under a case that ran, in this order: one line per failed assertion, `default mock: <steps>`, `approved automatically: <steps>`, one `notification <kind>: <recipients>` line per notification, `case directory <path>` with `--keep`, and, with `--update`, the [update outcome](#updating-expectations).
-- Under an invalid case or file: one `<label>: <message>` line per error, then the fix of an invalid case.
-- The last line is the summary: `<n> cases: <passed> passed, <failed> failed`, followed by `, <invalid> invalid` and `, <files> invalid files` when there are any.
+```text
+PASS   workflows/release.test.yaml: deploys the built image  0.24s
+FAIL   workflows/release.test.yaml: a tag that is not a version skips the deploy  0.17s
+       Step "deploy": expected status skipped, got aborted.
+ERROR  workflows/ship.test.yaml: ships
+       Step "deploy" runs ssh.run but has no mock.
+       Add this to the case:
+         mocks:
+           deploy: {}
+ERROR  workflows/cleanup.yaml: DAG does not load
+       Step "prune": unknown field "depnds". Did you mean "depends"?
 
-A failed assertion reads, for example, `status: expected succeeded, got failed`, `step deploy: expected skipped, got aborted`, `step deploy attempts: expected 3, got 1`, or `step count output files: expected "3", got "2"`. A case that runs longer than `--timeout` fails with `timeout: did not finish within <timeout>`, and its assertions are not evaluated.
+Cases: 1 passed, 1 failed, 1 error
+DAGs: 1 does not load, 1 has no tests
+```
+
+- Each case starts with a line, in run order: `PASS   <file>: <case>  <duration>`, `FAIL   <file>: <case>  <duration>`, or `ERROR  <file>: <case>` for an invalid case.
+- An invalid test file has the one line `ERROR  <file>: test file is invalid`, and its cases do not appear. A [DAG without tests](/writing-workflows/workflow-tests#dags-without-tests) that fails to load has the line `ERROR  <file>: DAG does not load`, after every test file. One that loads has no line.
+- The lines under a case or file are indented to align with `<file>`. Each is a sentence.
+- Under a case that ran, in this order: one line per failed assertion; with `-v`, `Default mock: <steps>.`, `Approved automatically: <steps>.`, and one `Would send <kind> to <recipients>.` line per notification; `Kept the case directory "<path>".` with `--keep`; and, with `--update`, the [update outcome](#updating-expectations).
+- Under an invalid case or file: one line per error, then the fix of an invalid case.
+- A blank line and the summary end the report: `Cases: <passed> passed`, with `, <failed> failed` and `, <errors> errors` when there are any; `Test files: <n> are invalid` when a test file is invalid; and `DAGs: <n> do not load, <n> have no tests` for the DAGs without tests, each part only when its count is not zero.
+- `PASS` is green, and `FAIL` and `ERROR` are red, only on a terminal, or when `FORCE_COLOR` or `CLICOLOR_FORCE` is set. `NO_COLOR` turns color off. Color changes no text.
+
+A failed assertion reads, for example, `Run: expected status succeeded, got failed.`, `Step "deploy": expected status skipped, got aborted.`, `Step "deploy": expected 3 attempts, got 1.`, or `Step "count": output "files" is "2", expected "3".` A case that runs longer than `--timeout` fails with `Did not finish within <timeout>.`, and its assertions are not evaluated.
 
 A failed `called_with` part reads:
 
-- `step <key> called_with.run: expected <text>, got <text>`;
-- `step <key> called_with.run: expected to contain <text>, got <text>`, or `expected to match <regexp>`;
-- `step <key> called_with.with.<name>: expected <value>, got <value>`, and `called_with.env.<name>` for a variable, with `got nothing` when the call lacks it;
-- `step <key> called_with: expected a call, got none`, for a step with no execution.
+- `Step "<key>": called with <text>, expected <text>.`;
+- `Step "<key>": called with <text>, expected it to contain <text>.`, or `expected it to match <regexp>.`;
+- `Step "<key>": input "<name>" is <value>, expected <value>.`, and `variable "<name>"` for a variable, with `is not set` when the call lacks it;
+- `Step "<key>": expected a call, got none.`, for a step with no execution.
 
-Values are written as JSON, with secrets and [host values](#values-from-the-host) masked as `*******`, such as `step notify called_with.with.headers: expected {"Authorization":"Bearer other"}, got {"Authorization":"Bearer *******"}`.
+Values other than a command are written as JSON, with secrets and [host values](#values-from-the-host) masked as `*******`, such as `Step "notify": input "headers" is {"Authorization":"Bearer *******"}, expected {"Authorization":"Bearer other"}.`
 
 ### JSON Report
 
@@ -335,7 +355,8 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 | Top-level field | Present | Meaning |
 |-----------------|---------|---------|
 | `cases` | Always | One object per case that ran or was invalid, in run order. |
-| `invalid_files` | When a test file is invalid | One object per invalid test file, with `file` and `errors`. |
+| `invalid_files` | When a test file, or a DAG without tests, is invalid | One object per invalid test file, then one per DAG without tests that fails to load, each with `file` and `errors`. |
+| `untested_dags` | When a DAG without tests loads | The file of each DAG without tests that loads. |
 
 | Case field | Present | Meaning |
 |------------|---------|---------|
@@ -344,7 +365,7 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 | `result` | Always | `pass`, `fail`, or `invalid`. |
 | `duration_ms` | When the case ran | Wall-clock time in milliseconds. |
 | `failures` | When `result` is `fail` | Failure objects, run assertions first, then steps in `expect.steps` order, then `notifications`. Within a step, `called_with` comes after the streams: its `run`, `contains`, and `matches`, then its `with` inputs and its variables in the order listed. |
-| `errors` | When `result` is `invalid` | Error objects: `source`, the label, when there is one, and `message`. |
+| `errors` | When `result` is `invalid` | Error objects: `source`, the [label](#fail-closed-sources), when there is one, and `message`, the error line of the text report. |
 | `fix` | When an invalid case has a fix | The fix for the case, as YAML text. |
 | `file_fix` | When the fix has `secrets` | The fix for the test file, as YAML text. |
 | `default_mocked` | When the default mock applied | Step labels. |
@@ -367,21 +388,21 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites tests="2" failures="1" errors="0" time="0.354">
-  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.354">
-    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.185">
-      <system-out>  default mock: deploy&#xA;</system-out>
+<testsuites tests="2" failures="1" errors="0" time="0.655">
+  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.655">
+    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.326">
+      <system-out>       Default mock: deploy.&#xA;</system-out>
     </testcase>
-    <testcase name="a tag that is not a version skips the deploy" classname="workflows/release.test.yaml" time="0.169">
-      <failure message="step deploy: expected skipped, got aborted">  step deploy: expected skipped, got aborted&#xA;  default mock: deploy&#xA;</failure>
+    <testcase name="a tag that is not a version skips the deploy" classname="workflows/release.test.yaml" time="0.330">
+      <failure message="Step &#34;deploy&#34;: expected status skipped, got aborted.">       Step &#34;deploy&#34;: expected status skipped, got aborted.&#xA;       Default mock: deploy.&#xA;</failure>
     </testcase>
   </testsuite>
 </testsuites>
 ```
 
 - Each test file is a `testsuite` named by its path, and each case a `testcase` with the file as `classname`.
-- A failed case has a `failure`, and an invalid case an `error`. Its `message` is the first line of the text report under the case, and its text is all of those lines, including the fix of an invalid case. A passing case with report lines, such as `default mock:`, holds them in `system-out`.
-- An invalid test file is a suite with one `testcase` named by the file, holding the file's errors.
+- A failed case has a `failure`, and an invalid case an `error`. Its `message` is the first line of the text report under the case, and its text is all of those lines as `-v` prints them, including the fix of an invalid case. A passing case with report lines, such as `Default mock:`, holds them in `system-out`.
+- An invalid test file is a suite with one `testcase` named by the file, holding the file's errors. So is a DAG without tests that fails to load.
 - `time` is in seconds, and `0.000` for an invalid case.
 - Invalid arguments write no XML.
 
@@ -389,8 +410,8 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 
 | Status | Meaning |
 |--------|---------|
-| `0` | Every selected case passed, or no case was selected. |
+| `0` | Every selected case passed, or no case was selected, and every DAG without tests loads. |
 | `1` | At least one case failed. |
-| `2` | At least one test file or case is invalid, or the arguments are invalid. |
+| `2` | At least one test file, case, or DAG without tests is invalid, or the arguments are invalid. |
 
-The highest status that applies wins. Invalid arguments are an argument that is neither an existing path nor a DAG name in the DAGs directory, a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file, a DAG file or DAG name with no test file beside it, an invalid `--run` expression, `--format` other than `text`, `json`, or `junit`, a `--timeout` that is not a positive duration, an unknown flag, and `--init` with other than one DAG file or with `--update`, `--run`, `--keep`, `--format json`, or `--format junit`. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating expectations](#updating-expectations) describes.
+The highest status that applies wins. Invalid arguments are an argument that is neither an existing path nor a DAG name in the DAGs directory, a directory argument that holds no test file and no DAG file, a directory that DAG discovery cannot read, a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file, a DAG file or DAG name with no test file beside it, an invalid `--run` expression, `--format` other than `text`, `json`, or `junit`, a `--timeout` that is not a positive duration, an unknown flag, and `--init` with other than one DAG file or with `--update`, `--run`, `--keep`, `--format json`, or `--format junit`. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating expectations](#updating-expectations) describes.

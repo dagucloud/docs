@@ -140,7 +140,7 @@ steps:
     run: ./deploy.sh "${steps.build.outputs.image}"
 ```
 
-`deploy` runs after `build` and the reference resolves. `dagu validate` reports the edge as `inferred: build -> deploy (steps[1].run)`, the API lists it in the step's `inferredDepends` field, and the UI graph draws it with a dashed line.
+`deploy` runs after `build` and the reference resolves. `dagu validate -v` reports the edge as `build -> deploy is inferred from steps[1].run.`, the API lists it in the step's `inferredDepends` field, and the UI graph draws it with a dashed line.
 
 Rules:
 

@@ -14,7 +14,7 @@ This page shows how to write and run tests. [Workflow Test Reference](/writing-w
 
 ## Requirements
 
-- Dagu v2.28.0 or later.
+- Dagu v2.28.1 or later. v2.28.0 runs the same test files, but prints an older report and does not check DAGs without tests.
 
 ## Quick Start
 
@@ -71,14 +71,13 @@ dagu test workflows/
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.21s)
-  default mock: deploy
-PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.17s)
-  default mock: deploy
-2 cases: 2 passed, 0 failed
+PASS   workflows/release.test.yaml: deploys the built image  0.42s
+PASS   workflows/release.test.yaml: a tag that is not a version stops the deploy  0.36s
+
+Cases: 2 passed
 ```
 
-`check` is listed under `real`, so its `grep` runs. `build` is mocked with the tag it publishes. [`default_mock: {}`](#the-default-mock) mocks every other step, here `deploy`, and the report lists it under each case. Neither `build.sh` nor `deploy.sh` runs.
+`check` is listed under `real`, so its `grep` runs. `build` is mocked with the tag it publishes. [`default_mock: {}`](#the-default-mock) mocks every other step, here `deploy`, and `dagu test -v` lists it under each case. Neither `build.sh` nor `deploy.sh` runs.
 
 - In the first case, `build` publishes `v1.2.3` from its mock, and the real `check` accepts it. `called_with` checks the command `deploy` would have run.
 - In the second case, `build` publishes `latest`. The real `check` rejects it and fails. `deploy` then ends `aborted`, not `skipped`, because Dagu aborts the steps that depend on a failed step.
@@ -110,9 +109,11 @@ A DAG that already has such a name becomes a test file after the upgrade and sto
 `dagu scheduler`, `dagu server`, and `dagu start-all` log a warning at startup for each such file whose first document has top-level `steps` and no `cases`. `dagu test` reports the file as an invalid test file with the same hint:
 
 ```text
-INVALID workflows/smoke.test.yaml
-  reads as a DAG, with steps and no cases, but Dagu treats it as a test file and does not run it as a DAG; rename it, for example to smoke-test.yaml
-0 cases: 0 passed, 0 failed, 1 invalid file
+ERROR  workflows/smoke.test.yaml: test file is invalid
+       The file reads as a DAG, with steps and no cases, but Dagu treats it as a test file and does not run it as a DAG; rename it, for example to smoke-test.yaml.
+
+Cases: 0 passed
+Test files: 1 is invalid
 ```
 
 ## Running Tests
@@ -130,8 +131,10 @@ dagu test [flags] [<test file, DAG file, DAG name, or directory>...]
   Error: workflows/plain.yaml has no test file; write one with: dagu test --init workflows/plain.yaml
   ```
 
-- A directory argument runs every test file under it, at any depth. Directories whose names start with `.` are skipped, and symbolic links are not followed.
-- Without an argument, `dagu test` runs every test file under the DAGs directory of the loaded configuration.
+- A directory argument runs every test file under it, at any depth. Directories whose names start with `.` are skipped, and so are `skills` and `workspaces` directly under it. Symbolic links under it are not followed.
+- A directory argument also checks the DAGs in it that have no test file. See [DAGs Without Tests](#dags-without-tests).
+- Without an argument, `dagu test` uses the DAGs directory of the loaded configuration the same way.
+- A directory argument that holds no test file and no DAG file is an error: `Error: empty/ has no test file or DAG file`.
 - Test files run one at a time, in path order. The cases of a file run one at a time, in file order.
 - A test file that more than one argument selects runs once. An invalid test file or case does not stop the others.
 - Each case runs in its own temporary directory, which holds its run history and logs. The configured data directory is not read or written. See [What changes under test](/writing-workflows/workflow-test-reference#what-changes-under-test).
@@ -142,6 +145,7 @@ dagu test workflows/release.yaml              # The test files beside a DAG
 dagu test release                             # The same, by DAG name in the DAGs directory
 dagu test --run 'failed build' workflows/     # Cases whose name matches an RE2 expression
 dagu test --timeout 30s workflows/            # Fail a case that runs longer than 30s (default 5m)
+dagu test -v workflows/                       # Also list default mocks, approvals, and notifications
 dagu test --keep workflows/                   # Keep each case directory and print its path
 dagu test --format json workflows/            # One JSON object for CI
 dagu test --format junit workflows/           # JUnit XML for CI test reports
@@ -149,22 +153,41 @@ dagu test --format junit workflows/           # JUnit XML for CI test reports
 
 See the [CLI Reference](/getting-started/cli#test) for every flag.
 
+### DAGs Without Tests
+
+`dagu test workflows/` also loads each DAG in `workflows/` that no test file tests, as `dagu start` would load it, and runs none of its steps. A DAG that fails to load, such as one with a misspelled field, is an error, so one command in CI checks every DAG. The quick start directory with two more DAGs, `report.yaml` and a `cleanup.yaml` that misspells `depends`:
+
+```text
+PASS   workflows/release.test.yaml: deploys the built image  0.55s
+PASS   workflows/release.test.yaml: a tag that is not a version stops the deploy  0.35s
+ERROR  workflows/cleanup.yaml: DAG does not load
+       Step "prune": unknown field "depnds". Did you mean "depends"?
+
+Cases: 2 passed
+DAGs: 1 does not load, 1 has no tests
+```
+
+- The DAGs are the files the server loads from the directory, by the `dag_discovery` settings of the configuration: the `.yaml` and `.yml` files at its top, and with `dag_discovery.recursive`, the ones below it too. Test files are not DAGs. A file the server would not load, such as a Kubernetes manifest in `workflows/k8s/`, is not checked.
+- The child DAGs that a DAG calls by a fixed name, through `dag.run`, `dag.enqueue`, or `parallel`, are checked too, wherever they are.
+- A DAG file argument or a DAG name checks no DAG without tests. It runs only the test files beside the DAG.
+
 ### Reading the Report
 
-Each case starts with one line: `PASS`, `FAIL`, or `INVALID`, the test file, the case name, and, for a case that ran, its duration. Lines indented under it give the details, and a summary line ends the report.
+Each case starts with one line: `PASS`, `FAIL`, or `ERROR` for an invalid case, then the test file and the case name, and, for a case that ran, its duration. The lines under it give the details. A blank line and the summary end the report.
 
 When the second case of the quick start expects `deploy: skipped` and is named `a tag that is not a version skips the deploy`, the report reads:
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.18s)
-  default mock: deploy
-FAIL workflows/release.test.yaml: a tag that is not a version skips the deploy (0.23s)
-  step deploy: expected skipped, got aborted
-  default mock: deploy
-2 cases: 1 passed, 1 failed
+PASS   workflows/release.test.yaml: deploys the built image  0.42s
+FAIL   workflows/release.test.yaml: a tag that is not a version skips the deploy  0.28s
+       Step "deploy": expected status skipped, got aborted.
+
+Cases: 1 passed, 1 failed
 ```
 
-A failed case lists every failed assertion, not only the first. Under each case that ran, the report also lists the steps that took the [default mock](#the-default-mock), the waits [approved automatically](#steps-that-wait-for-a-person), and the notifications the run would have sent. An invalid case lists its errors and ends with the [fix](#the-fix-ready-to-paste).
+A failed case lists every failed assertion, not only the first. An invalid case lists its errors and ends with the [fix](#the-fix-ready-to-paste). With `-v`, the report also lists, under each case that ran, the steps that took the [default mock](#the-default-mock), the waits [approved automatically](#steps-that-wait-for-a-person), and the notifications the run would have sent.
+
+The labels are colored on a terminal. Output to a pipe or a file, CI logs included, has no color unless `FORCE_COLOR` or `CLICOLOR_FORCE` is set, and `NO_COLOR` turns it off.
 
 ## Writing a Test File
 
@@ -263,12 +286,16 @@ cases:
 ```
 
 ```text
-PASS workflows/release.test.yaml: every step succeeds by default (0.17s)
-  default mock: build, check, deploy
-1 case: 1 passed, 0 failed
+$ dagu test -v workflows/
+PASS   workflows/release.test.yaml: every step succeeds by default  0.22s
+       Default mock: build, check, deploy.
+
+Cases: 1 passed
 ```
 
-The report lists the steps it applied to, so the steps a test never scripted stay visible. It sets no `outputs`: `build` publishes `image_tag` as an empty string. A step named under `mocks` takes its own mock instead. The default mock does not handle DAG-level preconditions, `params[].eval`, or secrets.
+`-v` lists the steps it applied to, so the steps a test never scripted stay visible. It sets no `outputs`: `build` publishes `image_tag` as an empty string. A step named under `mocks` takes its own mock instead.
+
+`{}` replaces actions only. A step precondition that runs a command still needs `precondition` in the step's mock, or in `default_mock`, and the default mock never handles DAG-level preconditions, `params[].eval`, or secrets. Until they are handled, the case is invalid and prints the [fix](#the-fix-ready-to-paste).
 
 ### Preconditions
 
@@ -318,7 +345,7 @@ cases:
 
 A `human.task` step or a step with `approval` waits as in a real run: the run reaches `waiting`, and `handler_on.wait` runs. The test then settles each wait and the run resumes. Nothing waits for a person.
 
-- A wait that needs no values is approved automatically, and the report lists it under `approved automatically`.
+- A wait that needs no values is approved automatically, and `dagu test -v` lists it under `Approved automatically`.
 - A wait that needs values takes `review` in the step's mock: a `human.task` whose form has a `required` property without a `default`, or an `approval` with `required` inputs.
 
 ```yaml
@@ -364,7 +391,7 @@ cases:
         announce: not_started
 ```
 
-In the first case, the gate of `release` needs no values, so it is approved automatically, and the report lists `approved automatically: release`. The gate of `announce` takes its `review`. `reject` on an approval gate ends the step and the run `rejected`. A `human.task` takes only `approve`, and its `values` must pass its form. See [Approval Gates](/writing-workflows/approval) and [Human Tasks](/writing-workflows/human-tasks).
+In the first case, the gate of `release` needs no values, so it is approved automatically, and `dagu test -v` reports `Approved automatically: release.` The gate of `announce` takes its `review`. `reject` on an approval gate ends the step and the run `rejected`. A `human.task` takes only `approve`, and its `values` must pass its form. See [Approval Gates](/writing-workflows/approval) and [Human Tasks](/writing-workflows/human-tasks).
 
 ### Sub-DAG, Parallel, and Foreach Steps
 
@@ -467,12 +494,11 @@ cases:
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built tag (0.20s)
-  default mock: deploy
-FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.19s)
-  step deploy called_with.run: expected "./deploy.sh \"v1.2.3\"", got "./deploy.sh \"v1.2.4\""
-  default mock: deploy
-2 cases: 1 passed, 1 failed
+PASS   workflows/release.test.yaml: deploys the built tag  0.20s
+FAIL   workflows/release.test.yaml: a wrong tag reaches the deploy  0.20s
+       Step "deploy": called with ./deploy.sh "v1.2.4", expected ./deploy.sh "v1.2.3".
+
+Cases: 1 passed, 1 failed
 ```
 
 - `run` is the command or script of a step written with `run`, resolved as in a real run: `${steps.<id>.outputs.<name>}`, `${params.<name>}`, and `${env.<name>}` take their values, and `$NAME` and `${NAME}` stay for the shell, except inside a [single-quoted span](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu), where Dagu resolves them. A string matches it exactly, and a map takes `contains`, `matches`, or both.
@@ -549,20 +575,21 @@ cases:
 ```
 
 ```text
-INVALID workflows/ship.test.yaml: ships
-  param build_date: eval runs a command; give it a value under params
-  step deploy: action ssh.run has side effects; mock it or list it under real
-  handler_on.failure: action mail.send has side effects; mock it or list it under real
-  fix, ready to paste:
-    params:
-      build_date: ""
-    mocks:
-      deploy: {}
-      handler_on.failure: {}
-1 case: 0 passed, 0 failed, 1 invalid
+ERROR  workflows/ship.test.yaml: ships
+       Param "build_date" is computed by a command.
+       Step "deploy" runs ssh.run but has no mock.
+       Step "handler_on.failure" runs mail.send but has no mock.
+       Add this to the case:
+         params:
+           build_date: ""
+         mocks:
+           deploy: {}
+           handler_on.failure: {}
+
+Cases: 0 passed, 1 error
 ```
 
-`env` has no command substitution, so it needs nothing. Paste the lines under `fix, ready to paste:` into the case, merged with the fields it already has, and the case runs. A missing secret value appears under `fix for the test file, ready to paste:`, for the test file's `secrets`.
+`env` has no command substitution, so it needs nothing. Paste the lines under `Add this to the case:` into the case, merged with the fields it already has, and the case runs. A missing secret value appears under `Add this to the test file:`, for the test file's `secrets`.
 
 The fix uses neutral values: `{}` for an action, `""` for each declared output, `precondition: met`, a `condition` that stops a repeat, and `review` with `decision: approve` and a value for each required input. Edit them into the scenario the case tests.
 
@@ -604,7 +631,15 @@ cases:
             contains: lint passed
 ```
 
-The first case would pass without `secrets`: `API_TOKEN` would resolve to its placeholder. The second case runs `lint` for real, so it needs a value for `API_TOKEN`. Without one, it is invalid, and its error starts with `secret API_TOKEN:`.
+The first case would pass without `secrets`: `API_TOKEN` would resolve to its placeholder. The second case runs `lint` for real, so it needs a value for `API_TOKEN`. Without one, it is invalid:
+
+```text
+ERROR  workflows/publish.test.yaml: lint runs for real
+       Secret "API_TOKEN" needs a test value because a step runs for real.
+       Add this to the test file:
+         secrets:
+           API_TOKEN: ""
+```
 
 Test files are committed with the DAGs, so their `secrets` hold fake values. A step that needs a real credential to pass belongs under a mock, not under `real`. A committed test file holds no secret value, and a case's secrets do not depend on the host that runs it. Other values can: a DAG `env` entry such as `TOKEN: ${HOST_TOKEN}` reads the host under test too, unless the case sets `TOKEN` under `env`. A real step reads the host as it does in a real run.
 
@@ -621,12 +656,7 @@ dagu test --init workflows/release.yaml
 It prints `workflows/release.test.yaml` and writes:
 
 ```yaml
-mocks:
-  build:
-    outputs:
-      image_tag: ""
-  check: {}
-  deploy: {}
+default_mock: {}
 cases:
   - name: initial
     expect:
@@ -637,12 +667,13 @@ cases:
         deploy: succeeded
 ```
 
-- The mocks and `params` are the ones the [fix](#the-fix-ready-to-paste) would print, plus a value for each required param without a default.
+- It starts with `default_mock: {}`, even when no step needs a mock, so a step added to the DAG later needs no new entry.
+- `mocks` and `params` hold only what the default mock cannot handle, as the [fix](#the-fix-ready-to-paste) would print it, such as `precondition: met` for a step precondition that runs a command, plus a value for each required param without a default.
 - The `initial` case expects what a run with those mocks did: the run status, every step's and handler's status, attempts above 1, and any notifications.
 - It never replaces a test file. With one beside the DAG, it writes nothing and exits 2.
 - `--timeout` bounds the run. `--update`, `--run`, `--keep`, and `--format json` or `junit` are rejected with it.
 
-It mocks every step, `check` included. Move the steps a case should run for real from `mocks` to `real`. The written case records what the neutral mocks did, not what the DAG should do. On the [agent pipeline](#example-an-agent-pipeline), `risk: ""` matches no route, so `initial` expects `review` and `merge` to be `skipped`. Set the values each scenario needs, add cases, and remove the step entries a case does not care about.
+The default mock replaces every step, `check` included. List the steps a case should run for real under `real`. The written case records what the neutral mocks did, not what the DAG should do. On the [agent pipeline](#example-an-agent-pipeline), the default mock publishes `risk` as an empty string, which matches no route, so `initial` expects `review` and `merge` to be `skipped`. Mock the steps whose results a scenario needs, add cases, and remove the step entries a case does not care about.
 
 When the case is still invalid, such as a form value marked `# replace with a value the form accepts`, the file expects `status: succeeded`, the case's report follows the path, and `dagu test --init` exits 2.
 
@@ -662,13 +693,12 @@ For example, add `continue_on` to `check` in the [quick start](#quick-start) DAG
 The second case still expects the old behavior, so it fails:
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.19s)
-  default mock: deploy
-FAIL workflows/release.test.yaml: a tag that is not a version stops the deploy (0.18s)
-  status: expected failed, got partially_succeeded
-  step deploy: expected aborted, got succeeded
-  default mock: deploy
-2 cases: 1 passed, 1 failed
+PASS   workflows/release.test.yaml: deploys the built image  0.43s
+FAIL   workflows/release.test.yaml: a tag that is not a version stops the deploy  0.44s
+       Run: expected status failed, got partially_succeeded.
+       Step "deploy": expected status aborted, got succeeded.
+
+Cases: 1 passed, 1 failed
 ```
 
 Update the test file:
@@ -678,13 +708,12 @@ dagu test --update workflows/release.test.yaml
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.21s)
-  default mock: deploy
-  expect updated
-PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.19s)
-  default mock: deploy
-  expect updated
-2 cases: 2 passed, 0 failed
+PASS   workflows/release.test.yaml: deploys the built image  0.46s
+       Expect updated.
+PASS   workflows/release.test.yaml: a tag that is not a version stops the deploy  0.40s
+       Expect updated.
+
+Cases: 2 passed
 ```
 
 `git diff` shows what changed in the test file:
@@ -717,16 +746,16 @@ PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (
 - It does not copy values from your machine into the test file. When a value comes from a host environment variable, such as a token the DAG reads from `SYNC_TOKEN`, it stays as written, and the report says which variable to set under the case's `env`:
 
   ```text
-  step sync called_with.env.TOKEN: kept, it holds the value of host variable SYNC_TOKEN; set TOKEN under env
+  Step "sync" variable "TOKEN" kept as written because it holds the value of host variable SYNC_TOKEN; set TOKEN under env.
   ```
 
   See [Values from the host](/writing-workflows/workflow-test-reference#values-from-the-host).
 - `--run` updates only the cases it selects.
-- Each case's report ends with `expect updated`, `expect unchanged`, or `expect kept:` and the reason the case was left as it was, such as an invalid case. See [Updating expectations](/writing-workflows/workflow-test-reference#updating-expectations).
+- Each case's report ends with `Expect updated.`, `Expect unchanged.`, or `Expect kept because` and the reason the case was left as it was, such as an invalid case. See [Updating expectations](/writing-workflows/workflow-test-reference#updating-expectations).
 
 ### When the DAG Changes
 
-In a test file with `default_mock: {}`, a step added to the DAG takes the default mock, and the report lists it under each case. Mock it yourself when a case depends on what it returns. In a test file without `default_mock`, the new step makes every case invalid, and each case prints the [fix](#the-fix-ready-to-paste) for it.
+In a test file with `default_mock: {}`, a step added to the DAG takes the default mock, and `dagu test -v` lists it under each case. Mock it yourself when a case depends on what it returns. In a test file without `default_mock`, the new step makes every case invalid, and each case prints the [fix](#the-fix-ready-to-paste) for it.
 
 ### Editor Support
 
@@ -784,16 +813,16 @@ Run `dagu test workflows/release.yaml` after each edit.
 
 ## Running Tests in CI
 
-`dagu test` runs headless. It exits 0 when every selected case passed, 1 when a case failed, and 2 when a test file, a case, or the arguments are invalid. The highest status that applies wins.
+`dagu test` runs headless. It exits 0 when every selected case passed, 1 when a case failed, and 2 when a test file, a case, a DAG without tests, or the arguments are invalid. The highest status that applies wins.
 
-`dagu test` also checks each DAG it tests: a DAG that does not load, such as one with a misspelled field, makes its test file invalid and fails the job with the error `dagu validate` prints. A DAG without a test file is not checked, so give each DAG a test file or run `dagu validate` on it.
+`dagu test workflows/` checks every DAG the server loads from `workflows/`. A tested DAG that does not load makes its test file invalid, and a DAG without tests that does not load is an error of its own, as [DAGs Without Tests](#dags-without-tests) shows. Either fails the job, so CI needs no separate `dagu validate` step.
 
 To run the tests on every pull request in GitHub Actions, see [Test DAGs on Pull Requests](/getting-started/installation/github-actions#test-dags-on-pull-requests).
 
 `--format json` writes exactly one JSON object to stdout once every case has ended, and logs go to stderr. For the failing test file of [Reading the Report](#reading-the-report):
 
 ```json
-{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":184,"default_mocked":["deploy"]},{"file":"workflows/release.test.yaml","name":"a tag that is not a version skips the deploy","result":"fail","duration_ms":167,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}],"default_mocked":["deploy"]}]}
+{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":326,"default_mocked":["deploy"]},{"file":"workflows/release.test.yaml","name":"a tag that is not a version skips the deploy","result":"fail","duration_ms":310,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}],"default_mocked":["deploy"]}]}
 ```
 
 To list only the cases that did not pass:

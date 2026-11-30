@@ -759,28 +759,43 @@ dagu start-all --host=0.0.0.0 --port=9000 --coordinator.host=0.0.0.0
 
 ### `validate`
 
-Validate a DAG specification for structural correctness.
+Validate DAG files without running them.
 
 ```bash
-dagu validate [options] DAG_FILE
+dagu validate [options] DAG_FILE_DAG_NAME_OR_DIRECTORY...
 ```
 
-Checks structural correctness and references (e.g., step dependencies) without evaluating variables or executing the DAG. Returns validation errors in a human-readable format.
+Checks structure and references, such as step dependencies, without evaluating variables or running steps.
+
+- A file argument validates that file. An argument that is not an existing path is a DAG name, resolved in the DAGs directory.
+- A directory argument validates the DAG files the server loads from it, by the `dag_discovery` settings of the configuration: the `.yaml` and `.yml` files at its top, and with `dag_discovery.recursive`, the ones below it too. Test files are skipped. The child DAGs those files call by a fixed name are validated too, wherever they are. A directory with no DAG file is an error.
+- A test file argument is an error that names `dagu test`.
+- Every file is validated, even after one is invalid.
 
 **Options:**
+- `-v, --verbose` - Also print notes, such as the dependencies inferred from step output references
 - `--show-unresolved` - Also report references whose value only exists during a run
+- `-q, --quiet` - Print errors only
 
 ```bash
 dagu validate my-workflow.yaml
+dagu validate workflows/
+dagu validate workflows/release.yaml workflows/etl.yaml
 ```
 
-A valid DAG exits `0`. It can still print warnings and notices, such as `inferred: build -> check (steps[1].run)` for a dependency taken from a step output reference.
+Each finding is one line: `ERROR` for an error of an invalid file, `WARN` for a warning, and, with `-v`, `NOTE` for a note. With more than one file, a summary ends the output:
 
-**Output when invalid:**
+```text
+$ dagu validate workflows/
+ERROR  workflows/cleanup.yaml: Step "prune": unknown field "depnds". Did you mean "depends"?
+WARN   workflows/legacy.yaml: Step "fetch": command is deprecated. Use run.
+
+DAGs: 2 valid, 1 invalid, 1 with warnings
 ```
-Error: Validation failed for my-workflow.yaml
-- field 'depends': step process depends on non-existent step missing_step (value: missing_step)
-```
+
+A valid DAG with nothing to report prints nothing. `-v` prints a note such as `NOTE   workflows/release.yaml: build -> check is inferred from steps[1].run.` for a dependency taken from a step output reference. The output goes to stderr, colored only on a terminal.
+
+Exits `0` when every file is valid, `1` when a file is invalid, and `2` when the arguments are invalid.
 
 ### `dry`
 
@@ -817,7 +832,7 @@ Run [workflow tests](/writing-workflows/workflow-tests). Each case of a test fil
 dagu test [options] [TEST_FILE_DAG_FILE_DAG_NAME_OR_DIRECTORY...]
 ```
 
-A test file argument ends in `.test.yaml` or `.test.yml`. A DAG file argument, a `.yaml` or `.yml` file that is not a test file, runs the test files beside it: `release.yaml` runs `release.test.yaml` and `release.test.yml`, whichever exist. An argument that is not an existing path is a DAG name, resolved in the DAGs directory as `start` resolves one. A DAG with no test file exits `2` with an error that names `dagu test --init`. A directory argument runs every test file under it, skipping directories whose names start with `.` and not following symbolic links. Without an argument, every test file under the DAGs directory runs. Selecting no test file is not an error and exits `0`.
+A test file argument ends in `.test.yaml` or `.test.yml`. A DAG file argument, a `.yaml` or `.yml` file that is not a test file, runs the test files beside it: `release.yaml` runs `release.test.yaml` and `release.test.yml`, whichever exist. An argument that is not an existing path is a DAG name, resolved in the DAGs directory as `start` resolves one. A DAG with no test file exits `2` with an error that names `dagu test --init`. A directory argument runs every test file under it, skipping directories whose names start with `.` and not following symbolic links, and loads each DAG the server loads from it that no test file tests, so a DAG that fails to load exits `2`. See [DAGs Without Tests](/writing-workflows/workflow-tests#dags-without-tests). Without an argument, the DAGs directory is used the same way. A directory argument that holds no test file and no DAG file exits `2`.
 
 With `--init`, the one argument is a DAG file, and Dagu writes its test file beside it instead of running tests. See [Generate a Test File](/writing-workflows/workflow-tests#generate-a-test-file).
 
@@ -826,7 +841,8 @@ With `--init`, the one argument is a DAG file, and Dagu writes its test file bes
 - `--timeout` - Longest a case may run, such as `30s` (default: `5m`)
 - `--format, -f` - Report format: `text` (default), `json`, or `junit`
 - `--keep` - Keep each case directory and print its path
-- `--init` - Write the test file of the DAG file given as the one argument, with a mock for every step that needs one and one case that expects the result of a run with those mocks. It never replaces a test file and takes no `--update`, `--run`, `--keep`, or `--format json` or `junit`
+- `-v, --verbose` - Also print the steps the default mock replaced, the waits approved automatically, and the notifications each case would have sent
+- `--init` - Write the test file of the DAG file given as the one argument, with `default_mock: {}`, a mock for each step the default mock cannot handle, and one case that expects the result of a run with those mocks. It never replaces a test file and takes no `--update`, `--run`, `--keep`, or `--format json` or `junit`
 - `--update` - After you change a DAG on purpose, rerun the selected cases and replace the expected results in the test file with what the DAG does now. Check the change with `git diff`. It never removes an expectation. It combines with `--run`, `--timeout`, `--keep`, and `--format`, and not with `--init`. See [Update Expectations After a Change](/writing-workflows/workflow-tests#update-expectations-after-a-change)
 
 ```bash
@@ -839,7 +855,7 @@ dagu test --init workflows/release.yaml
 dagu test --update workflows/release.test.yaml
 ```
 
-Exits `0` when every case passed, `1` when a case failed, and `2` when a test file, a case, or the arguments are invalid. With `--update`, a test file edited during the run is left unwritten, and the command exits `1` even when every case passed, or `2` when a test file or case is invalid. See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
+Exits `0` when every case passed, `1` when a case failed, and `2` when a test file, a case, a DAG without tests, or the arguments are invalid. With `--update`, a test file edited during the run is left unwritten, and the command exits `1` even when every case passed, or `2` when a test file or case is invalid. See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
 
 ### `browser cache clear`
 
