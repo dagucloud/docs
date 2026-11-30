@@ -89,7 +89,7 @@ jobs:
 
 ### Show Results on the Pull Request
 
-To see each case as a test result on the pull request, write a JUnit report and pass it to a JUnit reporter, such as [action-junit-report](https://github.com/mikepenz/action-junit-report):
+To see the results on the pull request, write a JUnit report and pass it to a JUnit reporter, such as [action-junit-report](https://github.com/mikepenz/action-junit-report). It adds a check that counts the cases and shows why each failed case failed:
 
 ```yaml
 permissions:
