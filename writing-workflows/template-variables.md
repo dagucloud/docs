@@ -103,6 +103,8 @@ Common references include:
 | `${context.dag.name}` | Current DAG name |
 | `${context.run.id}` | Current DAG-run ID |
 | `${context.run.status}` | Current status in lifecycle handlers and status-aware surfaces |
+| `${context.run.root_name}` | Root DAG name in a sub-DAG run |
+| `${context.run.root_id}` | Root DAG-run ID in a sub-DAG run |
 | `${context.attempt.id}` | Current DAG-run attempt ID |
 | `${context.attempt.started_at}` | UTC timestamp for the current attempt start |
 | `${context.step.name}` | Current step or handler name |

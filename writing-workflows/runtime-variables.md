@@ -21,8 +21,8 @@ Use `${context.*}` references in value-resolved fields such as `run`, `with`, `e
 | `${context.run.interval_end}` | Runs with a slot | None |
 | `${context.run.next_scheduled_at}` | Runs with a slot, when the DAG has a recurring schedule | None |
 | `${context.run.timezone}` | Runs with a slot | None |
-| `${context.run.root_name}` | Sub-DAG runs only | None |
-| `${context.run.root_id}` | Sub-DAG runs only | None |
+| `${context.run.root_name}` | Sub-DAG runs only; see [Root Run](#root-run) | None |
+| `${context.run.root_id}` | Sub-DAG runs only; see [Root Run](#root-run) | None |
 | `${context.attempt.id}` | Run-attempt-aware scopes | None |
 | `${context.attempt.started_at}` | After the run attempt starts | None |
 | `${context.step.id}` | Current executable step when it has an `id` | None |
@@ -66,6 +66,12 @@ steps:
 - A DAG with no recurring schedule has no `interval_start` or `next_scheduled_at`.
 - To load a date such as the day before the slot, declare it once in [`dates`](/writing-workflows/schedule-dates) and read `${dates.NAME}`.
 
+### Root Run
+
+A sub-DAG run is stored under the root run at the top of its chain. The CLI, the REST API, and Web UI links address it by the root's name and ID plus its own run ID. `${context.run.root_name}` and `${context.run.root_id}` name that root at any depth, and `${context.run.id}` stays the sub-DAG run's own ID.
+
+Neither root reference has an environment variable projection. Map them in step `env` for a script or container that reads the process environment. In a root run both are unavailable, and the reference text stays as written. See [Root Run Identity](/writing-workflows/sub-dags#root-run-identity) for an example that builds a Web UI link to a sub-DAG run.
+
 ## Availability
 
 - **Step execution**: Every step receives the run-level variables plus a step-specific name and log file paths while it executes.
@@ -105,6 +111,8 @@ Values are refreshed for each step, so `DAG_RUN_STEP_NAME`, `DAG_RUN_STEP_STDOUT
 | `WEBHOOK_HEADERS` | Webhook-triggered runs only | JSON object containing the allow-listed request headers configured by `webhook.forward_headers`. Header names are lowercase and values are arrays of strings. | `{"x-github-event":["push"]}` |
 | `WATCH_FILE` | Runs started by a [watched folder](/writing-workflows/watched-folders) only | Absolute path of the file that arrived. Also a run parameter, readable as `${WATCH_FILE}`. The name comes from whoever put the file there; quote it in shell commands. | `/home/user/Downloads/invoices/march.pdf` |
 | `WATCH_NAME` | Runs started by a watched folder only | Name of the file that arrived. | `march.pdf` |
+
+Some run context has no environment variable, such as the root run of a sub-DAG run. Map a `${context.*}` reference in step `env` to pass it to a process. See [Root Run](#root-run).
 
 ## Per-Run Work Directory (`DAG_RUN_WORK_DIR`)
 

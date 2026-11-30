@@ -536,6 +536,33 @@ The REST API exposes child runs under the root run:
 /api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...
 ```
 
+## Root Run Identity
+
+A child run is stored under its root run. The CLI, the REST API, and Web UI links address it by the root run's name and ID plus the child's own run ID, never by the child's name and ID alone. A step in a child run reads the root with `${context.run.root_name}` and `${context.run.root_id}`, and its own run ID with `${context.run.id}`. At any depth, the root is the top of the chain, not the parent.
+
+These references have no environment variable projection. Map them in step `env` when a script or container needs them, for example to record a link to the run that produced a result:
+
+```yaml
+steps:
+  - id: build_report
+    action: dag.run
+    with:
+      dag: report-builder
+---
+name: report-builder
+steps:
+  - id: publish
+    env:
+      - ROOT_DAG_NAME: ${context.run.root_name}
+      - ROOT_RUN_ID: ${context.run.root_id}
+      - RUN_URL: "https://dagu.example.com/dag-runs/${context.run.root_name}/${context.run.root_id}?subDAGRunId=${context.run.id}&dagRunId=${context.run.root_id}&dagRunName=${context.run.root_name}"
+    run: ./publish.sh
+```
+
+`RUN_URL` opens the child run inside its root run in the Web UI. It is the path notifications use for a child run, after the server's [`public_url`](/web-ui/notifications#dag-run-links).
+
+In a root run, `${context.run.root_name}` and `${context.run.root_id}` are unavailable, and the reference text stays as written. Use them only in a DAG that runs as a child.
+
 ## Distributed Execution
 
 `worker_selector` on a `dag.run` step routes the child run to a matching worker:
