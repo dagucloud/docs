@@ -429,7 +429,7 @@ cases:
 
 `summary` runs its real `log.write` action with the mocked count, so the stream assertion checks the message the DAG builds. `notifications: []` asserts that the first case would send no mail. The second case asserts the failure mail. No mail is sent under test.
 
-An output assertion on a mocked step checks only what the test supplied. It is most useful on side-effect-free steps, which run for real. See [Assertions](/writing-workflows/workflow-test-reference#assertions) for status values and matching rules.
+An output or stream assertion on a mocked step checks only what the test supplied. Both are most useful on steps that run for real. See [Assertions](/writing-workflows/workflow-test-reference#assertions) for status values and matching rules.
 
 ### What a Step Was Called With
 
@@ -470,12 +470,22 @@ FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.18s)
 ```
 
 - `run` is the command or script of a step written with `run`, resolved as in a real run: `${steps.<id>.outputs.<name>}`, `${params.<name>}`, and `${env.<name>}` take their values, and `$NAME` and `${NAME}` stay for the shell, except inside a [single-quoted span](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu), where Dagu resolves them. A string matches it exactly, and a map takes `contains`, `matches`, or both.
-- `with` holds the resolved inputs of a step written with `action`, such as the `headers` of an `http.request` step. Only the listed inputs, and the listed keys of an object, are checked.
+- `with` holds the resolved inputs of a step written with `action`, such as the `headers` of an `http.request` step. Only the listed inputs, and the listed keys of an object, are checked, including an object written as JSON text, such as a request `body`.
 - `env` holds the variables the step's action receives: the DAG's and the step's `env`, secrets, and the host variables Dagu passes to steps. Only the listed names are checked.
 - A secret compares as the step saw it: `<secret:NAME>` in a case without a real step.
 - The assertion reads the step's last execution. A step that never ran, such as a skipped step, fails it.
 
 See [Called with](/writing-workflows/workflow-test-reference#called-with) for every rule and error.
+
+### Keep Assertions Stable
+
+Check the part of a value that the case is about. A test that compares a whole command fails when the command gains a flag, even though the value under test is still right.
+
+- `run`, `stdout`, and `stderr` take `contains`, `matches`, or both. `run: { contains: 2026-02-28 }` checks only the date a step gets.
+- A map under `with`, or for a `type: json` output, checks only the keys it lists. `body: { total: 200 }` checks one field of a JSON request body.
+- Compare the whole value when all of it matters: `contains: prod` also passes `./deploy.sh preprod`.
+
+[Testing Examples](/writing-workflows/examples/testing) shows each of these in a complete test.
 
 ## The Fail-Closed Rule
 
@@ -886,14 +896,10 @@ cases:
     mocks:
       test:
         exit_code: 2
-        stderr: FAIL ./uploader
     expect:
       status: failed
       steps:
-        test:
-          status: failed
-          stderr:
-            contains: FAIL ./uploader
+        test: failed
         route: aborted
         handler_on.failure: succeeded
 ```

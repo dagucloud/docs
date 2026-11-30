@@ -1,10 +1,12 @@
 ---
-description: Workflow test examples for dagu test, covering real steps, failure handlers, retries, parameters, routing, sub-DAGs, continue_on, and schedule dates.
+description: Workflow test examples for dagu test, covering real steps, stdout, failure handlers, retries, parameters, routing, sub-DAGs, continue_on, and schedule dates.
 ---
 
 # Testing Examples
 
 Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Steps under `real` run their commands. Mocked steps run no commands, so the scripts they name do not have to exist. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
+
+Most of these tests check only the part of a command, request body, or log that the case is about, so they keep passing when the other parts change.
 
 <div class="examples-grid">
 
@@ -49,7 +51,8 @@ cases:
         post:
           called_with:
             with:
-              body: '{"total": 200}'
+              body:
+                total: 200
   - name: a day without orders posts zero
     mocks:
       fetch:
@@ -60,12 +63,51 @@ cases:
         post:
           called_with:
             with:
-              body: '{"total": 0}'
+              body:
+                total: 0
 ```
 
-`total` runs its real script on the mocked orders. `fetch` and `post` are mocked, so no request is sent. The mocked `stdout` of `fetch` becomes `ORDERS`. Without the initial value `0`, both cases fail: the first posts `{"total": [object Object]80}`, and in the second, `reduce` throws on the empty array.
+`total` runs its real script on the mocked orders. `fetch` and `post` are mocked, so no request is sent. The mocked `stdout` of `fetch` becomes `ORDERS`. A map under `body` reads the body as JSON and checks only the keys it lists, so the test keeps passing when the body gains a field. Without the initial value `0`, both cases fail: the first posts `{"total": [object Object]80}`, and in the second, `reduce` throws on the empty array.
 
 <a href="/writing-workflows/workflow-tests#steps-that-run-for-real" class="learn-more">Learn more →</a>
+
+</div>
+
+<div class="example-card">
+
+### Check What a Step Prints
+
+```yaml
+# workflows/summary.yaml
+steps:
+  - id: count
+    run: ./count.sh
+    outputs:
+      - name: files
+  - id: summary
+    depends: count
+    run: echo "${steps.count.outputs.files} files changed"
+```
+
+```yaml
+# workflows/summary.test.yaml
+real: [summary]
+mocks:
+  count:
+    outputs:
+      files: "3"
+cases:
+  - name: the summary reports the count
+    expect:
+      steps:
+        summary:
+          stdout:
+            contains: 3 files changed
+```
+
+`summary` runs for real on the mocked count. `stdout` takes `contains`, `matches`, or both, so the test keeps passing when the step prints more lines. A mocked step prints only the `stdout` of its mock, so check the stdout of steps that run for real.
+
+<a href="/writing-workflows/workflow-test-reference#assertions" class="learn-more">Learn more →</a>
 
 </div>
 
@@ -197,7 +239,7 @@ cases:
         tag_release: succeeded
 ```
 
-A case sets its own `params`. The precondition compares values, so it is checked as in a real run. `called_with` checks the command `deploy` would have run.
+A case sets its own `params`. The precondition compares values, so it is checked as in a real run. `called_with` compares the whole command `deploy` would have run, because all of it matters here: `contains: prod` would also pass `./deploy.sh preprod`.
 
 <a href="/writing-workflows/workflow-tests#what-a-step-was-called-with" class="learn-more">Learn more →</a>
 
@@ -376,10 +418,11 @@ cases:
       steps:
         load:
           called_with:
-            run: ./load.sh 2026-02-28
+            run:
+              contains: 2026-02-28
 ```
 
-`scheduled_at` runs the case as the run of the March 1 slot. Add a case for each date the schedule must get right, such as the first day of a month or a year.
+`scheduled_at` runs the case as the run of the March 1 slot. `contains` checks only the date, so the test keeps passing when `load.sh` gains a flag. Add a case for each date the schedule must get right, such as the first day of a month or a year.
 
 <a href="/writing-workflows/workflow-test-reference#cases" class="learn-more">Learn more →</a>
 
