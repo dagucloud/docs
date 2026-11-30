@@ -774,7 +774,7 @@ Checks structural correctness and references (e.g., step dependencies) without e
 dagu validate my-workflow.yaml
 ```
 
-A valid DAG prints nothing and exits `0`.
+A valid DAG exits `0`. It can still print warnings and notices, such as `inferred: build -> check (steps[1].run)` for a dependency taken from a step output reference.
 
 **Output when invalid:**
 ```
