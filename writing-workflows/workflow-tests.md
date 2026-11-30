@@ -39,11 +39,11 @@ steps:
 ```yaml
 # workflows/release.test.yaml
 real: [check]
+default_mock: {}
 mocks:
   build:
     outputs:
       image_tag: v1.2.3
-  deploy: {}
 cases:
   - name: deploys the built image
     expect:
@@ -71,12 +71,14 @@ dagu test workflows/
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.24s)
-PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.18s)
+PASS workflows/release.test.yaml: deploys the built image (0.21s)
+  default mock: deploy
+PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.17s)
+  default mock: deploy
 2 cases: 2 passed, 0 failed
 ```
 
-`check` is listed under `real`, so its `grep` runs. `build` and `deploy` are mocked, so neither `build.sh` nor `deploy.sh` runs.
+`check` is listed under `real`, so its `grep` runs. `build` is mocked with the tag it publishes. [`default_mock: {}`](#the-default-mock) mocks every other step, here `deploy`, and the report lists it under each case. Neither `build.sh` nor `deploy.sh` runs.
 
 - In the first case, `build` publishes `v1.2.3` from its mock, and the real `check` accepts it. `called_with` checks the command `deploy` would have run.
 - In the second case, `build` publishes `latest`. The real `check` rejects it and fails. `deploy` then ends `aborted`, not `skipped`, because Dagu aborts the steps that depend on a failed step.
@@ -155,8 +157,10 @@ When the second case of the quick start expects `deploy: skipped` and is named `
 
 ```text
 PASS workflows/release.test.yaml: deploys the built image (0.18s)
-FAIL workflows/release.test.yaml: a tag that is not a version skips the deploy (0.16s)
+  default mock: deploy
+FAIL workflows/release.test.yaml: a tag that is not a version skips the deploy (0.23s)
   step deploy: expected skipped, got aborted
+  default mock: deploy
 2 cases: 1 passed, 1 failed
 ```
 
@@ -247,7 +251,7 @@ A step that declares outputs, through `outputs`, `output_schema`, object-form `o
 
 ### The Default Mock
 
-`default_mock` covers every step that needs a mock and that `mocks` and `real` do not name. It never runs an action with side effects, so a test keeps the fail-closed guarantee without a line per step.
+Start every test file with `default_mock: {}`. It mocks every step that needs a mock and that `mocks` and `real` do not name, so a step added to the DAG later takes it instead of making every case invalid. It never runs an action with side effects, so the test still reaches no real system. Mock a step yourself only when a case depends on what it returns.
 
 ```yaml
 # workflows/release.test.yaml
@@ -287,10 +291,10 @@ steps:
 
 ```yaml
 # workflows/migrate.test.yaml
+default_mock: {}
 mocks:
   migrate:
     precondition: not_met
-  notify: {}
 cases:
   - name: nothing pending skips the migration
     precondition: met
@@ -335,8 +339,8 @@ steps:
 
 ```yaml
 # workflows/gate.test.yaml
+default_mock: {}
 mocks:
-  release: {}
   announce:
     review:
       decision: approve
@@ -398,6 +402,7 @@ steps:
 
 ```yaml
 # workflows/report.test.yaml
+default_mock: {}
 mocks:
   count:
     outputs:
@@ -405,7 +410,6 @@ mocks:
       stats:
         files: 3
         lines: 40
-  check: {}
 cases:
   - name: the summary reports the count
     expect:
@@ -438,11 +442,11 @@ An output or stream assertion on a mocked step checks only what the test supplie
 ```yaml
 # workflows/release.test.yaml
 real: [check]
+default_mock: {}
 mocks:
   build:
     outputs:
       image_tag: v1.2.3
-  deploy: {}
 cases:
   - name: deploys the built tag
     expect:
@@ -463,9 +467,11 @@ cases:
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built tag (0.18s)
-FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.18s)
+PASS workflows/release.test.yaml: deploys the built tag (0.20s)
+  default mock: deploy
+FAIL workflows/release.test.yaml: a wrong tag reaches the deploy (0.19s)
   step deploy called_with.run: expected "./deploy.sh \"v1.2.3\"", got "./deploy.sh \"v1.2.4\""
+  default mock: deploy
 2 cases: 1 passed, 1 failed
 ```
 
@@ -584,12 +590,9 @@ steps:
 # workflows/publish.test.yaml
 secrets:
   API_TOKEN: fake-token
-mocks:
-  publish: {}
+default_mock: {}
 cases:
   - name: publishes with every step mocked
-    mocks:
-      lint: {}
     expect:
       status: succeeded
   - name: lint runs for real
@@ -659,10 +662,12 @@ For example, add `continue_on` to `check` in the [quick start](#quick-start) DAG
 The second case still expects the old behavior, so it fails:
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.18s)
+PASS workflows/release.test.yaml: deploys the built image (0.19s)
+  default mock: deploy
 FAIL workflows/release.test.yaml: a tag that is not a version stops the deploy (0.18s)
   status: expected failed, got partially_succeeded
   step deploy: expected aborted, got succeeded
+  default mock: deploy
 2 cases: 1 passed, 1 failed
 ```
 
@@ -673,9 +678,11 @@ dagu test --update workflows/release.test.yaml
 ```
 
 ```text
-PASS workflows/release.test.yaml: deploys the built image (0.19s)
+PASS workflows/release.test.yaml: deploys the built image (0.21s)
+  default mock: deploy
   expect updated
 PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (0.19s)
+  default mock: deploy
   expect updated
 2 cases: 2 passed, 0 failed
 ```
@@ -719,7 +726,7 @@ PASS workflows/release.test.yaml: a tag that is not a version stops the deploy (
 
 ### When the DAG Changes
 
-A step with side effects added to the DAG makes every case invalid until the test handles it, and each case prints the [fix](#the-fix-ready-to-paste) for it. Paste the fix into the file's `mocks`, or set `default_mock: {}` to cover new steps without a line each. The report then lists the steps that took the default mock.
+In a test file with `default_mock: {}`, a step added to the DAG takes the default mock, and the report lists it under each case. Mock it yourself when a case depends on what it returns. In a test file without `default_mock`, the new step makes every case invalid, and each case prints the [fix](#the-fix-ready-to-paste) for it.
 
 ### Editor Support
 
@@ -737,8 +744,7 @@ Name the schema in the first line of a test file:
 
 ```yaml
 # yaml-language-server: $schema=./workflow-test.schema.json
-mocks:
-  deploy: {}
+default_mock: {}
 cases:
   - name: deploys
     expect:
@@ -785,7 +791,7 @@ To run the tests on every pull request in GitHub Actions, see [Test DAGs on Pull
 `--format json` writes exactly one JSON object to stdout once every case has ended, and logs go to stderr. For the failing test file of [Reading the Report](#reading-the-report):
 
 ```json
-{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":193},{"file":"workflows/release.test.yaml","name":"a tag that is not a version skips the deploy","result":"fail","duration_ms":175,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}]}]}
+{"cases":[{"file":"workflows/release.test.yaml","name":"deploys the built image","result":"pass","duration_ms":184,"default_mocked":["deploy"]},{"file":"workflows/release.test.yaml","name":"a tag that is not a version skips the deploy","result":"fail","duration_ms":167,"failures":[{"step":"deploy","field":"status","expected":"skipped","actual":"aborted"}],"default_mocked":["deploy"]}]}
 ```
 
 To list only the cases that did not pass:
@@ -848,15 +854,11 @@ handler_on:
 # workflows/change.test.yaml
 params:
   task: Add retries to the uploader
+default_mock: {}
 mocks:
   plan:
     outputs:
       risk: low
-  implement: {}
-  test: {}
-  review: {}
-  merge: {}
-  handler_on.failure: {}
 cases:
   - name: low risk merges without review
     expect:
@@ -901,7 +903,7 @@ cases:
         handler_on.failure: succeeded
 ```
 
-`route` runs its real `router.route` action, so the cases test the routing the DAG defines. No agent, `make`, or `gh` command runs, and the flaky case finishes without waiting for either 60-second retry interval. Removing the `handler_on.failure` mock makes every case invalid before any step runs.
+`route` runs its real `router.route` action, so the cases test the routing the DAG defines. No agent, `make`, or `gh` command runs, and the flaky case finishes without waiting for either 60-second retry interval. `default_mock: {}` covers `implement`, `test`, `review`, `merge`, and the failure handler, so only `plan`, whose risk the routing reads, needs a mock of its own.
 
 ## Limits
 

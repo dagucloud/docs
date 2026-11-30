@@ -367,18 +367,20 @@ Values are written as JSON, with secrets and [host values](#values-from-the-host
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuites tests="2" failures="1" errors="0" time="0.346">
-  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.346">
-    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.183"></testcase>
-    <testcase name="a tag that is not a version skips the deploy" classname="workflows/release.test.yaml" time="0.162">
-      <failure message="step deploy: expected skipped, got aborted">  step deploy: expected skipped, got aborted&#xA;</failure>
+<testsuites tests="2" failures="1" errors="0" time="0.354">
+  <testsuite name="workflows/release.test.yaml" tests="2" failures="1" errors="0" time="0.354">
+    <testcase name="deploys the built image" classname="workflows/release.test.yaml" time="0.185">
+      <system-out>  default mock: deploy&#xA;</system-out>
+    </testcase>
+    <testcase name="a tag that is not a version skips the deploy" classname="workflows/release.test.yaml" time="0.169">
+      <failure message="step deploy: expected skipped, got aborted">  step deploy: expected skipped, got aborted&#xA;  default mock: deploy&#xA;</failure>
     </testcase>
   </testsuite>
 </testsuites>
 ```
 
 - Each test file is a `testsuite` named by its path, and each case a `testcase` with the file as `classname`.
-- A failed case has a `failure`, and an invalid case an `error`. Its `message` is the first line of the text report under the case, and its text is all of those lines, including the fix of an invalid case.
+- A failed case has a `failure`, and an invalid case an `error`. Its `message` is the first line of the text report under the case, and its text is all of those lines, including the fix of an invalid case. A passing case with report lines, such as `default mock:`, holds them in `system-out`.
 - An invalid test file is a suite with one `testcase` named by the file, holding the file's errors.
 - `time` is in seconds, and `0.000` for an invalid case.
 - Invalid arguments write no XML.

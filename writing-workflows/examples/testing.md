@@ -4,7 +4,7 @@ description: Workflow test examples for dagu test, covering real steps, stdout, 
 
 # Testing Examples
 
-Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Steps under `real` run their commands. Mocked steps run no commands, so the scripts they name do not have to exist. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
+Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Steps under `real` run their commands. Mocked steps run no commands, so the scripts they name do not have to exist. Every test file starts with `default_mock: {}`, which mocks the steps a case does not name, so a step added to a DAG later does not break its tests. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
 
 Most of these tests check only the part of a command, request body, or log that the case is about, so they keep passing when the other parts change.
 
@@ -40,10 +40,10 @@ steps:
 ```yaml
 # workflows/sales.test.yaml
 real: [total]
+default_mock: {}
 mocks:
   fetch:
     stdout: '[{"amount": 120}, {"amount": 80}]'
-  post: {}
 cases:
   - name: posts the day's total
     expect:
@@ -92,6 +92,7 @@ steps:
 ```yaml
 # workflows/summary.test.yaml
 real: [summary]
+default_mock: {}
 mocks:
   count:
     outputs:
@@ -127,9 +128,7 @@ handler_on:
 
 ```yaml
 # workflows/build.test.yaml
-mocks:
-  build: {}
-  handler_on.failure: {}
+default_mock: {}
 cases:
   - name: a passing build sends no alert
     expect:
@@ -146,7 +145,7 @@ cases:
         handler_on.failure: succeeded
 ```
 
-A test mocks and checks a handler by its key, `handler_on.failure`. `not_started` means the handler never ran.
+`default_mock: {}` mocks the build and the failure handler. A case checks the handler by its key, `handler_on.failure`, and `not_started` means it never ran.
 
 <a href="/writing-workflows/workflow-test-reference#step-keys" class="learn-more">Learn more →</a>
 
@@ -168,6 +167,7 @@ steps:
 
 ```yaml
 # workflows/fetch.test.yaml
+default_mock: {}
 cases:
   - name: succeeds on the third try
     mocks:
@@ -220,9 +220,7 @@ steps:
 
 ```yaml
 # workflows/deploy.test.yaml
-mocks:
-  deploy: {}
-  tag_release: {}
+default_mock: {}
 cases:
   - name: staging skips the release tag
     expect:
@@ -272,9 +270,7 @@ steps:
 
 ```yaml
 # workflows/triage.test.yaml
-mocks:
-  page_oncall: {}
-  open_ticket: {}
+default_mock: {}
 cases:
   - name: high severity pages on-call
     mocks:
@@ -327,9 +323,7 @@ steps:
 # workflows/nightly.test.yaml
 params:
   date: 2026-12-01
-mocks:
-  etl: {}
-  report: {}
+default_mock: {}
 cases:
   - name: passes the date to the ETL run
     expect:
@@ -350,7 +344,7 @@ cases:
         report: aborted
 ```
 
-The mock replaces the child run, so the `etl` DAG does not run and does not have to exist. `called_with` checks the params the child would have received.
+The default mock replaces the child run, so the `etl` DAG does not run and does not have to exist. `called_with` checks the params the child would have received.
 
 <a href="/writing-workflows/workflow-tests#sub-dag-parallel-and-foreach-steps" class="learn-more">Learn more →</a>
 
@@ -373,8 +367,7 @@ steps:
 
 ```yaml
 # workflows/cleanup.test.yaml
-mocks:
-  backup: {}
+default_mock: {}
 cases:
   - name: a failed cache clear does not stop the backup
     mocks:
@@ -409,8 +402,7 @@ steps:
 
 ```yaml
 # workflows/daily-load.test.yaml
-mocks:
-  load: {}
+default_mock: {}
 cases:
   - name: the March 1 run loads February 28
     scheduled_at: 2026-03-01
