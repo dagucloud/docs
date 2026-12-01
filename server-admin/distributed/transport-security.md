@@ -159,13 +159,17 @@ Run on the worker host:
   Error: no invite created: 1 of 1 coordinators cannot accept workers from other hosts
   ```
 
+### From an MCP Client
+
+An agent on the server's MCP endpoint, signed in as an admin or with an admin API key, adds a worker with `dagu_execute` `action: add_worker`. It reads the same readiness first and creates the invite only once every coordinator is ready. See [MCP Tools](/mcp/tools#adding-a-worker).
+
 ### The Address Rule
 
-**Add worker** and `dagu worker invite` take an address as `host:port`:
+**Add worker**, `dagu worker invite`, and `add_worker` take an address as `host:port`:
 
 - Use a hostname, dotted IPv4 address, or bracketed IPv6 address without a zone. Hostname labels contain 1 to 63 ASCII letters, digits, underscores, or hyphens, with hyphens only inside a label. The hostname is at most 253 characters with no trailing dot.
 - Use a decimal port from 1 to 65535 without a sign or leading zero.
-- **Add worker** and `dagu worker invite` trim surrounding whitespace and reject `localhost`, container IDs, invite strings, and unspecified, loopback, link-local, multicast, or broadcast IP addresses.
+- They trim surrounding whitespace and reject `localhost`, container IDs, invite strings, and unspecified, loopback, link-local, multicast, or broadcast IP addresses.
 
 The optional REST `address` field uses the same host and port syntax. The API also accepts loopback addresses for tunneled connections.
 

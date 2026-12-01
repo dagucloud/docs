@@ -281,9 +281,9 @@ Use `dagu_execute` for run control and for deciding steps that wait for a person
 
 | Input | Values |
 |-------|--------|
-| `action` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, `push_back`, `backfill`, `backfill_resume`, or `backfill_cancel` |
+| `action` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, `push_back`, `backfill`, `backfill_resume`, `backfill_cancel`, or `add_worker` |
 | `targetType` | `dag`, `inline_spec`, or `run`; inferred when omitted |
-| `name` | Required DAG name, including the identity used for an inline spec run |
+| `name` | DAG name, including the identity used for an inline spec run. Required by every action except `add_worker` |
 | `spec` | Inline DAG YAML for `start` or `enqueue` with `targetType=inline_spec` |
 | `dagRunId` | Run ID override for start/enqueue, or target run for the other actions |
 | `params` | Runtime parameters as a JSON object or JSON-encoded string |
@@ -291,7 +291,7 @@ Use `dagu_execute` for run control and for deciding steps that wait for a person
 | `singleton` | Prevent duplicate running or queued runs for `start` and `enqueue`. A DAG with a `restart_policy` has [one run at a time](/writing-workflows/services#one-run-at-a-time) without it, and `retry` is refused the same way |
 | `noReuse` | Run eligible build steps instead of reusing prior materializations for `start` and `enqueue` |
 | `scheduleTime` | Schedule slot for `start` and `enqueue` of a stored DAG: `latest`, a date, a time in the schedule's zone, or RFC 3339. The run gets that slot's schedule time and window. A slot later than now is refused; a time that is not a fire time adds an entry to `warnings` in the result |
-| `labels` | Labels as `key=value` or key-only strings for `start` and `enqueue` |
+| `labels` | Labels as `key=value` or key-only strings for `start` and `enqueue`, and the worker's labels for `add_worker` |
 | `targetNodes` | Nodes to narrow a `start` or `enqueue` to. A `node: required` DAG takes exactly one node. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
 | `stepName` | Optional step name for retry; required for `approve`, `reject`, and `push_back` as the waiting step to decide |
 | `includeDownstream` | With `stepName`, retry that step and every reachable descendant |
@@ -306,6 +306,7 @@ Use `dagu_execute` for run control and for deciding steps that wait for a person
 | `maxConcurrency`, `onFailure` | For `backfill` and `backfill_resume`: runs at once, and `stop` or `continue` after a failed slot |
 | `dryRun`, `revision` | For `backfill` and `backfill_resume`: return the plan only; refuse a plan that changed since `revision` |
 | `stopRunning` | For `backfill_cancel`: also stop running runs |
+| `address`, `reusable`, `expiresIn` | For `add_worker`: the `host:port` workers dial, a reusable invite, and when a single-use invite expires, as a duration such as `24h` |
 
 Start a stored DAG:
 
@@ -391,6 +392,27 @@ When `dagu_read` with `target=run` lists a step as waiting with `approval` or `h
 - The result holds the `plan` and, once submitted, `backfillId`. `existing: true` means a backfill with the same options was already open.
 - If the slots' history changed since the dry run, the call fails with `conflict`, starts nothing, and returns the new plan in `details.plan`.
 - `backfill_resume` runs again the backfill's slots that have neither succeeded nor been skipped; `backfill_cancel` cancels it. Both need `name` to be the backfill's DAG and fail with `invalid_tool_input` otherwise.
+
+### Adding a Worker
+
+`add_worker` does what [**Add worker**](/server-admin/distributed/transport-security#add-workers-with-invites) on System Status does. Only an admin can call it, on the server's own MCP endpoint. Call it without `address` first:
+
+```json
+{"action": "add_worker"}
+```
+
+- `ready` says whether every coordinator accepts workers from other hosts. While one does not, its `changes` say what to change, each followed by a restart of that coordinator, and no invite is created.
+- `addressOptions.initial` and `addressOptions.suggestions` are addresses workers may dial. Ask which one the workers use.
+
+Then call it with that address:
+
+```json
+{"action": "add_worker", "address": "192.168.1.20:50055", "reusable": true, "labels": ["gpu=true"]}
+```
+
+- The result holds `inviteId`, `invite`, and `commands`: `linux`, `docker`, and, for a reusable invite, `kubernetes`. No other result contains the invite.
+- An address that breaks [the address rule](/server-admin/distributed/transport-security#the-address-rule), and a label the worker would refuse at start, fail with `invalid_tool_input` before any coordinator is asked.
+- A server built without a published image, such as a development build, gets only `linux`, and `imageUnavailable` says why.
 
 ## Through Dagu Cloud
 
