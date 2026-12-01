@@ -44,7 +44,7 @@ steps:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `url` | Yes, without `connection` | Absolute `http` or `https` endpoint of the server. Accepts references such as `${MCP_URL}`. User info such as `https://user:pass@host` is rejected. With `connection`, it must be HTTPS on the connection's bound hosts. |
+| `url` | Yes, unless `connection` names an `mcp` connection | Absolute `http` or `https` endpoint of the server. Accepts references such as `${MCP_URL}`. User info such as `https://user:pass@host` is rejected. With `connection`, it must be HTTPS on the connection's bound hosts. |
 | `tool` | Yes | Name of the tool to call. |
 | `arguments` | No | Tool arguments as an object, or a `${...}` reference that resolves to a JSON object. |
 | `headers` | No | Request headers sent with every request of the session. Use `${...}` references to [secrets](/writing-workflows/secrets) for credentials. With `connection`, `Authorization` is not allowed. |
@@ -190,7 +190,7 @@ Redirects are not followed. Configure the final URL of the endpoint.
 Connections need `experimental_connections: true` in `config.yaml`. While they are off, a run that names a connection fails before its first step.
 :::
 
-For a server that uses OAuth, sign in once as a [connection](/features/connections/) and name it in place of `url` and the `Authorization` header:
+For an MCP server that uses OAuth, sign in once as an [`mcp` connection](/features/connections/mcp-servers) and name it in place of `url` and the `Authorization` header:
 
 ```yaml
 steps:
@@ -201,7 +201,9 @@ steps:
       tool: list_issues
 ```
 
-Dagu sends the connection's token only over HTTPS to its bound hosts, refreshes it once when the server refuses it, and masks it in the step's logs and output. An `auth` error then carries `connection`, and `detail: reconnect_required` or `detail: insufficient_scope` with the missing `scope`. See [Use Connections in Steps](/features/connections/steps#mcp-call).
+An `oauth2` connection still needs `url`, an MCP server on one of its bound hosts, as [the `oauth2` example](/features/connections/steps#mcp-call) shows.
+
+Dagu sends the connection's token only over HTTPS to its bound hosts, refreshes it once when the server answers HTTP 401, and masks it in the step's logs and output. An `auth` error then carries `connection`, and `detail: reconnect_required` or `detail: insufficient_scope` with the missing `scope`. See [Use Connections in Steps](/features/connections/steps#mcp-call).
 
 ## Credentials
 
@@ -239,7 +241,7 @@ The action sets no timeout of its own, and a tool may run as long as the server 
 
 - Local stdio servers and the legacy HTTP+SSE transport.
 - MCP resources, prompts, and tasks.
-- Sampling, and elicitation without a connection.
+- Sampling and elicitation. With a connection, `mcp.call` declines a confirmation request and fails with `confirmation_required`.
 - OAuth sign-in flows outside [connections](/features/connections/). Without a connection, send a token the server accepts in `headers`.
 - Connection pooling. Each run opens and closes its own session.
 

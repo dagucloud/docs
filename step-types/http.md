@@ -116,7 +116,7 @@ steps:
       format: json
 ```
 
-A literal `url` off the bound hosts fails the run before its first step. A redirect is followed only to HTTPS on the same host and port. A 401 refreshes the token once and sends the request again, unless the request followed a redirect. `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, or an `Authorization` or `Host` header. See [Use Connections in Steps](/features/connections/steps#http-request).
+A literal `url` off the bound hosts, or not HTTPS, fails the run before its first step. A redirect is followed only to HTTPS on the same host and port. A 401 refreshes the token once and sends the request again, unless the request followed a redirect. `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, an `Authorization` or `Host` header, or a `command` or `args`. See [Use Connections in Steps](/features/connections/steps#http-request).
 
 ### Query Parameters
 
