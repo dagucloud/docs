@@ -53,11 +53,11 @@ When the authorization server's metadata says it sends `iss` in its redirect (RF
 
 | Client | Picked when | Who can use it |
 | --- | --- | --- |
-| Client ID Metadata Document (CIMD) | The authorization server supports CIMD, and this server has a public HTTPS URL | A manager |
-| Dynamic client registration (DCR) | The authorization server offers registration (RFC 7591) | A manager |
-| An MCP app an admin added | The authorization server takes neither | A manager names it. An admin adds it |
+| Client ID Metadata Document (CIMD) | The authorization server's metadata advertises CIMD, and this server has a public HTTPS URL | A manager |
+| Dynamic client registration (DCR) | Otherwise, when the metadata names a registration endpoint (RFC 7591) | A manager |
+| An MCP app an admin added | Only when you name it | A manager names it. An admin adds it |
 
-Unless you choose, Dagu takes the first that works, in this order.
+Unless you choose, Dagu takes the first the authorization server advertises: CIMD, then DCR. It picks by the metadata, not by what works, and does not fall back: when the authorization server later fails to fetch the CIMD document at consent, the sign-in fails, and you add the connection again with DCR. When the metadata advertises neither, the create fails and asks for an admin's app.
 
 **CIMD.** The client ID is the URL of this server's client metadata document, `<public URL>/oauth/client-metadata.json`, a public route that describes Dagu as a public client whose redirect URI is the server callback. The authorization server fetches it, so:
 
@@ -68,7 +68,7 @@ One CIMD client serves every `mcp` connection to the same authorization server, 
 
 **DCR.** Dagu registers a client for this connection alone. It is a public client with PKCE and no secret, unless the authorization server takes no public client. Its redirect URI is the server callback when the server has a usable public URL, and the paste redirect otherwise. Removing the connection deletes its client in Dagu, as a best effort. The client stays registered at the authorization server.
 
-**An MCP app an admin added.** For an authorization server that takes neither, an admin registers a client there and adds it to Dagu as an `mcp` app. A connection on that app skips discovery, so give the scopes the server needs. When discovery finds no client it can use, the error names the redirect URI and endpoints to register.
+**An MCP app an admin added.** For an authorization server that takes neither, an admin registers a client there and adds it to Dagu as an `mcp` app. A connection on that app skips discovery, so give the scopes the server needs. When discovery finds no client it can use, the error names the redirect URI and endpoints to register. A `web` app signs in only on a server with a usable public URL. Without one, the error names the paste URI, `http://127.0.0.1:1/oauth/callback`, which needs a `desktop` app.
 
 An admin adds an `mcp` app through the REST API:
 
@@ -98,7 +98,8 @@ Discovery and registration fetch only HTTPS URLs:
 
 - Discovery follows at most five redirects, each to HTTPS. Registration and token requests follow none.
 - Each request takes at most 10 seconds, a whole discovery at most 30, and each response is read up to 1 MiB.
-- Unless every address of the MCP server's host is private, loopback, or link-local, no discovery or registration request reaches such an address, and the token and revocation endpoints may not resolve to one. An internal MCP server is reached directly, never through a configured proxy.
+- Unless every address of the MCP server's host is private, loopback, or link-local, no discovery or registration request reaches such an address, and the token and revocation endpoints may not resolve to one when discovery checks them. Later token requests are not checked again.
+- With a proxy configured, only the dial to the proxy skips that check, and the proxy resolves and reaches the target on its own, so the check does not cover requests through it. An internal MCP server is reached directly, never through the proxy.
 
 ## From the Web UI
 
@@ -108,7 +109,7 @@ Discovery and registration fetch only HTTPS URLs:
 4. Optionally, open **Advanced settings** and choose the **OAuth client**: **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. Add scopes if the server needs others than it names.
 5. Create the connection, consent in the popup, and confirm the account.
 
-When the authorization server refuses the CIMD client, the dialog offers **Try again with DCR**, or, after a failed sign-in, **Add again with DCR**, which removes the connection that never signed in and adds it again with a DCR client.
+When you chose CIMD and the create fails, the dialog offers **Try again with DCR**. When the authorization server refuses the CIMD client at sign-in, under any choice, the dialog offers **Add again with DCR**, which removes the connection that never signed in and adds it again with a DCR client.
 
 The connection page shows the server URL, the client kind, the scopes, and the granted scopes.
 
@@ -149,4 +150,4 @@ dagu connection call tracker --workspace ops --tool list_issues --args '{"state"
 ## Next Steps
 
 - [Use Connections in Steps](/features/connections/steps) covers `mcp.call` with `connection`, its errors, and the Tools panel.
-- `dagu example connection-mcp-call --connection tracker` prints a starter DAG for the connection.
+- The [starter DAG](/features/connections/steps#starter-dag) calls one tool of the connection.

@@ -19,8 +19,10 @@ Setting up takes two parts:
 
 Create an OAuth client in the provider's developer console. Register the redirect URI that fits your server:
 
-- **Web client**, for a server with a public URL: `<public URL>/oauth/callback`, such as `https://dagu.example.com/oauth/callback`. The browser that consents must reach this URL.
-- **Desktop client**, for a server without one: sign-in ends on a loopback address, `http://127.0.0.1`. The CLI listens there on a random port, or you paste the address the browser lands on. The provider must accept that loopback redirect.
+- **Web client**, for a server with a [usable public URL](/features/connections/#redirect-modes): `<public URL>/oauth/callback`, such as `https://dagu.example.com/oauth/callback`. The browser that consents must reach this URL. A server reached at `localhost` without a proxy counts, so the UI at `http://localhost:8080` and the CLI on the `local` context use `http://localhost:8080/oauth/callback`.
+- **Desktop client**, for a server without one. Register both loopback URIs:
+  - `http://127.0.0.1:<port>/oauth/callback`, where the CLI listens on a random port. The provider must accept any port on a loopback redirect (RFC 8252, section 7.3).
+  - `http://127.0.0.1:1/oauth/callback`, the paste URI. It fails to load, and you paste the address the browser lands on into the UI or the CLI.
 
 The UI and the CLI show the exact redirect URI before consent. Note the authorization URL, token URL, client ID, and client secret, if the provider issues one.
 
@@ -94,7 +96,7 @@ The connection acts as the client itself, with no account and no refresh token:
 
 1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
 2. Pick **Custom OAuth2**.
-3. Pick an app that fits this server. An admin can click **Register an OAuth2 app** and fill in the [app fields](#oauth-app-fields). A manager who finds none sees what to ask an admin for.
+3. Pick an app that fits this server. When none exists, an admin sees the **Register an OAuth2 app** form at once. When apps exist, an admin clicks **Register another app**. Fill in the [app fields](#oauth-app-fields) and click **Register app**. A manager who finds no app sees what to ask an admin for.
 4. Enter the name, scopes, and bound hosts. An admin also picks the grant.
 5. With the authorization code grant, click **Create and sign in**, consent in the popup, and confirm the account. With client credentials, click **Create**: the connection page opens with the token already fetched.
 
@@ -102,7 +104,7 @@ On the connection page, **Edit scopes and hosts** changes the scopes and bound h
 
 ## From the CLI
 
-Register a new app and sign in, as an admin:
+Register a new app and sign in, as an admin, on a terminal:
 
 ```bash
 dagu connection add oauth2 work-api --workspace ops \
@@ -111,10 +113,10 @@ dagu connection add oauth2 work-api --workspace ops \
   --authorize-url https://auth.example.com/authorize \
   --token-url https://auth.example.com/token \
   --revoke-url https://auth.example.com/revoke \
-  --client-id dagu --client-secret-stdin < client-secret.txt
+  --client-id dagu
 ```
 
-`--client-secret-stdin` reads the secret from the first line of stdin. On a terminal without it, the CLI asks for the secret without echo. Without a secret, the client is public.
+On a terminal, the CLI always asks for the client secret, without echo. Leave it empty for a public client. A sign-in then reads your answers from the terminal: the account confirmation, and in paste mode the pasted address. So do not redirect stdin for the authorization code grant.
 
 Use an app an admin already registered, as a manager:
 
@@ -130,17 +132,27 @@ dagu connection add oauth2 reports --workspace ops --grant client_credentials \
   --app example --scopes reports.read --bound-host reports.example.com
 ```
 
+A client credentials connection asks no question after it is created, so it can run without a terminal. To register its app there too, read the secret from stdin:
+
+```bash
+dagu connection add oauth2 reports --workspace ops --grant client_credentials \
+  --token-url https://auth.example.com/token --client-id reports-bot \
+  --scopes reports.read --bound-host reports.example.com \
+  --client-secret-stdin < client-secret.txt
+```
+
 | Flag | Meaning |
 | --- | --- |
+| `--workspace` | The workspace that owns the connection. Default: `global` |
 | `--scopes` | Scopes, comma-separated. Required |
-| `--bound-host` | A host that may receive the token. Repeat for each. Required |
+| `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--grant` | `authorization_code` (default) or `client_credentials` |
-| `--app` | An existing `oauth2` app, by ID or name. `dagu connection apps list` lists them |
+| `--app` | An existing `oauth2` app, by ID or name. `dagu connection apps list` lists them. Cannot be combined with the flags below that register a new app |
 | `--authorize-url`, `--token-url`, `--revoke-url`, `--client-id` | Register a new app, named after the connection. Needs admin |
-| `--client-secret-stdin` | Read the new app's client secret from stdin |
-| `--client-type` | `web` or `desktop`. Default: `web` for client credentials, or when the server has a public URL; otherwise `desktop` |
-| `--no-pkce` | Turn PKCE off for a server that rejects it |
-| `--token-auth` | `basic` (default) or `post` |
+| `--client-secret-stdin` | Without a terminal, read the new app's client secret from the first line of stdin. On a terminal, the CLI asks for it either way |
+| `--client-type` | For a new app: `web` or `desktop`. Default: `web` for client credentials, or when the server has a usable public URL, including `localhost` on the `local` context; otherwise `desktop` |
+| `--no-pkce` | For a new app: turn PKCE off for a server that rejects it |
+| `--token-auth` | For a new app: `basic` (default) or `post` |
 | `--no-browser` | Print the sign-in URL instead of opening a browser |
 
 The CLI prints the redirect URI and the client ID before consent, waits for the sign-in, asks you to confirm the account, and prints the result. Ctrl-C before the confirm cancels the session and discards its tokens.

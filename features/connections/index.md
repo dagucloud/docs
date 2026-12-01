@@ -23,7 +23,7 @@ steps:
       arguments: { state: open }
 ```
 
-Dagu stores the tokens encrypted, refreshes an access token when a step needs one, saves a rotated refresh token, and sends a token only over HTTPS to the hosts the connection is bound to. When a sign-in expires or is revoked, Dagu reports it once per notification channel and offers Reconnect.
+Dagu stores the tokens encrypted, refreshes an access token when a step needs one, saves a rotated refresh token, and, over HTTP, sends a token only over HTTPS to the hosts the connection is bound to. An [exported token](/features/connections/oauth2#token-export) and the tokens a coordinator hands to workers travel outside that rule, as [Security and Workers](/features/connections/security#what-connections-guarantee) explains. When a sign-in expires or is revoked, Dagu reports it once per notification channel and offers Reconnect.
 
 These pages cover connections to any server:
 
@@ -98,7 +98,7 @@ In the Web UI, open **Connections**, click **New connection**, and pick a tile:
 
 From the CLI, run `dagu connection add oauth2` or `dagu connection add mcp`. Both run the same connect flow as the UI, through the server's REST API.
 
-The connection belongs to the workspace selected in the UI, or to the one `--workspace` names in the CLI. On a server that runs DAGs itself, rather than on workers, the wizard warns that DAG authors can read the connection's tokens. See [Security and Workers](/features/connections/security#local-mode).
+The connection belongs to the workspace selected in the UI, or to the one `--workspace` names in the CLI. Every wizard warns that DAGs that run on the server, rather than on a worker, run as Dagu's user, so their authors can read the connection's tokens. See [Security and Workers](/features/connections/security#local-mode).
 
 ## Sign In
 
@@ -117,12 +117,12 @@ Before consent, the UI and the CLI show the exact redirect URI to register in th
 | Mode | Used when | Redirect URI | Client type |
 | --- | --- | --- | --- |
 | Server callback | The server has a usable public URL | `<public URL>/oauth/callback` | `web` |
-| Loopback | The CLI runs where a browser can open | `http://127.0.0.1` on a random port the CLI listens on | `desktop` |
-| Paste | Neither of the above | A loopback URL that fails to load. You copy the address the browser lands on and paste it into the UI or the CLI | `desktop` |
+| Loopback | A `desktop` client, and the CLI runs where a browser can open | `http://127.0.0.1:<port>/oauth/callback`, on a random port the CLI listens on | `desktop` |
+| Paste | A `desktop` client, without the CLI's listener | `http://127.0.0.1:1/oauth/callback`, which fails to load. You copy the address the browser lands on and paste it into the UI or the CLI | `desktop` |
 
-The UI and the CLI pick the first mode that works for the server and the app's client type. Loopback needs the CLI. The UI uses server callback or paste.
+The UI and the CLI pick the first mode that works for the server and the app's client type. Loopback needs the CLI. The UI uses server callback or paste. A `web` client on a server without a usable public URL has no mode, and cannot sign in. Loopback works only with a provider that accepts any port on a loopback redirect (RFC 8252, section 7.3).
 
-The usable public URL is `public_url` from `config.yaml`, else the [tunnel](/server-admin/tunnel) URL, else the UI's own origin when the browser reaches Dagu at `localhost` or a loopback address. A request through a proxy does not count, so a server behind a reverse proxy needs `public_url`.
+The usable public URL is `public_url` from `config.yaml`, else the [tunnel](/server-admin/tunnel) URL, else the origin of the request when it reaches Dagu at `localhost` or a loopback address, without a proxy. So the UI opened at `http://localhost:8080`, and the CLI on the `local` context, get a server callback on that origin, such as `http://localhost:8080/oauth/callback`, and a `web` client. A request through a proxy does not count, so a server behind a reverse proxy needs `public_url`.
 
 In server callback mode, **Copy sign-in link** gives the authorization URL to the account's owner. The owner consents in their own browser without a Dagu login, and you confirm the account.
 
@@ -153,11 +153,11 @@ Click **Reconnect** on the connection page, or run:
 dagu connection reconnect tracker --workspace ops
 ```
 
-A reconnect runs the same sign-in on the existing connection. The previous tokens stay live until you confirm. The CLI expects the account the connection holds, so the same account is confirmed without asking. A different account always asks first.
+A reconnect runs the same sign-in on the existing connection. The previous tokens stay live until you confirm. The CLI expects the account the connection holds. It confirms without asking only when the provider vouches for that account's email, in an ID token with `email_verified`, and the account ID matches. Without `openid`, or without a verified email, the CLI asks even for the same account. A different account always asks first.
 
 Reconnect after the connection needs it, and after adding scopes, which take effect only at the next sign-in. A client credentials connection fetches a new token instead of signing in.
 
-**Test** on the connection page, or `dagu connection test`, probes the connection with its live token.
+**Test** on the connection page, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one, as [Try It](/features/connections/steps#try-it-and-copy-as-step) shows.
 
 ## Badge and Notifications
 
@@ -186,7 +186,7 @@ Reconnect before the date to avoid the failure.
 
 ## Remove
 
-Click **Remove connection** on the connection page, or run:
+Click **Remove** on the connection page and confirm, or run:
 
 ```bash
 dagu connection remove tracker --workspace ops
@@ -202,7 +202,7 @@ Remove deletes the connection, its tokens, and its tool lists. Then Dagu revokes
 
 ## Audit
 
-With the [audit log](/server-admin/server#audit-logging) on, Dagu records app and connection changes, sign-ins, reconnects, removals, status changes, and tool calls from Try it. Token issuance is not audited, and no entry holds a secret.
+With the [audit log](/server-admin/server#audit-logging) on, Dagu records app and connection changes, sign-ins, reconnects, removals, status changes, tool calls from Try it, a client credentials token fetched through the API, and a revocation. The tokens handed to steps are not audited, and no entry holds a secret.
 
 ## CLI Reference
 
@@ -225,7 +225,7 @@ dagu connection apps list
 dagu connection apps remove APP
 ```
 
-- Every command takes `--workspace`. The default is `global`, the connections of DAGs without a `workspace` label.
+- Every command except `providers` and `apps` takes `--workspace`. The default is `global`, the connections of DAGs without a `workspace` label.
 - `add` and `reconnect` take `--no-browser`, which prints the sign-in URL instead of opening a browser, such as over SSH.
 - `add` without enough flags asks for what is missing on a terminal, and reads secrets without echo. Without a terminal it fails, naming what is missing.
 - Every command calls the server's REST API. With a [remote context](/getting-started/cli#remote-contexts) it acts on that server. With the `local` context it calls the server that this host's configuration describes, which must be running. With builtin or OIDC authentication, the `local` context has no credential: add a context with an API key.

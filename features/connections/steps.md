@@ -8,7 +8,7 @@ description: Name a connection in mcp.call and http.request steps. Covers admiss
 Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, a run that names a connection fails before its first step. See [Turn Connections On](/features/connections/#turn-connections-on).
 :::
 
-A step names a connection in place of an `Authorization` header. Dagu takes a token that stays valid for at least 5 minutes, sends it only over HTTPS to the connection's bound hosts, refreshes it once when the server refuses it, and masks it in the step's logs, run status, and outputs. The run page shows the connection and account each step used.
+A step names a connection in place of an `Authorization` header. Dagu takes a token that stays valid for at least 5 minutes, or for half its lifetime when the provider issues tokens that live under 10 minutes; a token without an expiry always serves. Dagu sends it only over HTTPS to the connection's bound hosts, refreshes it once when the server answers HTTP 401, never on a 403, and masks it in the step's logs, run status, and outputs. The run page shows the connection and account each step used.
 
 Three places take a connection:
 
@@ -100,7 +100,7 @@ Before its first step, and before its secrets resolve, a run checks every connec
 
 A failed check fails the run before its first step, naming the connection. The run reports every failed check together.
 
-These checks read no tokens, so a `pending` or `needs_reconnect` connection passes them. Each step that uses it then fails, and the run's other steps run. A `provider: connection` secret is the exception: secrets resolve once, before the first step, so such a connection fails the whole run.
+These checks read no tokens, so a `pending` or `needs_reconnect` connection passes them. Each step that uses it then fails. Steps that depend on that step do not run and are marked `aborted`. Steps that do not depend on it keep running. A `provider: connection` secret is the exception: secrets resolve once, before the first step, so such a connection fails the whole run.
 
 ## Errors
 
@@ -161,7 +161,16 @@ Tool lists are cached for 10 minutes per connection on each host, so the panel, 
 
 ## Starter DAG
 
-`dagu example connection-mcp-call --connection tracker` prints a starter DAG, and the connect dialog offers it after a sign-in. It takes the URL, tool, and arguments as parameters:
+After a sign-in, the connect dialog offers a starter DAG under **Start from a template**, and **Create DAG** saves it. The CLI prints it too: run `dagu example` to list the examples, find `connection-mcp-call` and its number, and pass that number with the connection's name:
+
+```bash
+dagu example                                  # find the number of connection-mcp-call
+dagu example <number> --connection tracker
+```
+
+`dagu example` lists the starter DAG only when `experimental_connections` is on in the configuration it reads. Its number follows the built-in examples, so it changes when one is added.
+
+The DAG takes the URL, tool, and arguments as parameters. For an `mcp` connection, `URL` is the MCP server's own URL, the one the connection was created with:
 
 ```yaml
 type: graph
