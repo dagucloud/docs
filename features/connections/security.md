@@ -31,7 +31,9 @@ A worker isolates tokens from DAG authors only when all of these hold:
 - It has its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
 - The coordinator can tell workers apart, which needs [per-worker certificates](/server-admin/distributed/transport-security#add-workers-with-invites). See [Runs on Workers](#runs-on-workers).
 
-Such a worker never reads the server's connection records, and receives from the coordinator only the access tokens of the connections its run's DAG names. If DAG authors must not reach every connection, run their DAGs on such workers.
+Such a worker never reads the server's connection records, and receives from the coordinator only the access tokens of the connections named by the DAGs it runs. If DAG authors must not reach every connection, run their DAGs on such workers.
+
+This holds per worker, not per run. Runs on one worker share its OS user, so a step can read the credential of a worker added with an invite, `<data_dir>/worker/credential.json`, and act as that worker for any attempt dispatched to it, and can read the exported tokens in other runs' environments. Keep DAG authors who must not reach each other's connections on separate workers, routed with [worker labels](/server-admin/distributed/worker-labels).
 
 Every connection wizard shows this warning, whatever the server's mode. The warning itself names the condition: DAGs that run on the server, rather than on a worker.
 

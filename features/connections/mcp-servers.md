@@ -109,7 +109,7 @@ Discovery and registration fetch only HTTPS URLs:
 4. Optionally, open **Advanced settings** and choose the **OAuth client**: **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. Add scopes if the server needs others than it names.
 5. Create the connection, consent in the popup, and confirm the account.
 
-When you chose CIMD and the create fails, the dialog offers **Try again with DCR**. When the authorization server refuses the CIMD client at sign-in, under any choice, the dialog offers **Add again with DCR**, which removes the connection that never signed in and adds it again with a DCR client.
+When you chose CIMD and the create is refused, because the authorization server does not take CIMD or this server has no public HTTPS URL, the dialog offers **Try again with DCR**. A failed discovery offers no retry. When the authorization server refuses the CIMD client at sign-in, under any choice, the dialog offers **Add again with DCR**, which removes the connection that never signed in and adds it again with a DCR client.
 
 The connection page shows the server URL, the client kind, the scopes, and the granted scopes.
 
