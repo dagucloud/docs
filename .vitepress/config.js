@@ -394,6 +394,18 @@ const fullSidebar = [
         ],
       },
       {
+        text: "Connections (Experimental)",
+        link: "/features/connections/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/features/connections/" },
+          { text: "OAuth 2.0 Servers", link: "/features/connections/oauth2" },
+          { text: "MCP Servers", link: "/features/connections/mcp-servers" },
+          { text: "Use in Steps", link: "/features/connections/steps" },
+          { text: "Security and Workers", link: "/features/connections/security" },
+        ],
+      },
+      {
         text: "Reference",
         collapsed: true,
         items: [
