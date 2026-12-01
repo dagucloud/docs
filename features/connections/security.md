@@ -10,13 +10,13 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 ## What Connections Guarantee
 
-- A refresh token or client secret is stored only encrypted, with the server's key: `DAGU_ENCRYPTION_KEY`, or `auth/encryption_key` in the data directory. The connection directories are readable only by Dagu's user. No API response, CLI command, or MCP tool returns a token or secret, and neither reaches a worker.
-- An access token goes only to the connection's bound hosts, over HTTPS. It never follows a redirect to another host or to plain HTTP.
+- A refresh token or client secret is stored only encrypted, with the server's key: `DAGU_ENCRYPTION_KEY`, or `auth/encryption_key` in the data directory. The connection directories are readable only by Dagu's user. No API response, CLI command, or MCP tool returns a token or secret, and the coordinator never sends a worker the key, a refresh token, or a client secret.
+- Over HTTP, Dagu sends an access token only to the connection's bound hosts, over HTTPS, and never follows a redirect to another host or to plain HTTP. Two paths fall outside this: an [exported token](#exported-tokens) goes wherever the script sends it, and a worker receives its tokens from the coordinator over gRPC, which is plaintext unless [transport security](/server-admin/distributed/transport-security) is set up.
 - A run gets a token only for a connection its DAG names, and only from its own workspace.
-- A sign-in is never copied between connections. Each sign-in gets its own refresh token.
+- Dagu never copies a sign-in between connections. Each connection signs in on its own.
 - A token that a step uses is masked in its logs, run status, and outputs, also on a worker.
 - A refresh never overwrites a newer reconnect, and a rotated refresh token is never lost.
-- Dagu never answers an MCP server's confirmation request on its own.
+- Dagu never accepts an MCP server's confirmation request on its own. `mcp.call` declines every one.
 - On one host, many runs that reach an expired token together cause one refresh request to the provider.
 
 ## What Connections Do Not Protect Against
@@ -25,9 +25,15 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Workspaces, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author on the server's host.
 
-Workers are the isolation boundary. A worker never holds the encryption key, and receives only the tokens of the connections its DAG names. If DAG authors must not reach every connection, run their DAGs on [workers](/server-admin/distributed/workers/).
+A worker isolates tokens from DAG authors only when all of these hold:
 
-The connection wizard says this when it creates a connection on a server that runs DAGs itself.
+- The worker has its own data directory, as a [shared-nothing worker](/server-admin/distributed/workers/shared-nothing) does, not the server's data directory on a [shared filesystem](/server-admin/distributed/workers/shared-filesystem).
+- It has its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
+- The coordinator can tell workers apart, which needs [per-worker certificates](/server-admin/distributed/transport-security#add-workers-with-invites). See [Runs on Workers](#runs-on-workers).
+
+Such a worker never reads the server's connection records, and receives from the coordinator only the access tokens of the connections its run's DAG names. If DAG authors must not reach every connection, run their DAGs on such workers.
+
+Every connection wizard shows this warning, whatever the server's mode. The warning itself names the condition: DAGs that run on the server, rather than on a worker.
 
 ### Exported Tokens
 
@@ -39,12 +45,12 @@ Hosts that share the data directory, such as over NFS, can read a token record o
 
 ## Runs on Workers
 
-A worker never reads connection records, never holds the encryption key, and never refreshes. It asks its coordinator for each token:
+Worker code never opens the connection records and never refreshes. A run on a worker asks its coordinator for each token:
 
 ```text
 worker run                      coordinator                    provider
    | token for "tracker"?          |                              |
-   |------------------------------>| dispatched to this worker?   |
+   |------------------------------>| an attempt it dispatched?    |
    |                               | DAG names the connection?    |
    |                               | name in the run's workspace? |
    |                               |-- refresh, when needed ----->|
@@ -52,7 +58,8 @@ worker run                      coordinator                    provider
    | enforce the bound hosts       |                              |
 ```
 
-- The coordinator answers only for an attempt it dispatched to that worker, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
+- The coordinator answers only for a running attempt it dispatched, named by the worker ID, attempt ID, and attempt key the request carries, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
+- The coordinator checks that the caller is the worker it dispatched to only when the call carries a per-worker certificate, as [workers added with invites](/server-admin/distributed/transport-security#add-workers-with-invites) have. With the shared [peer token](/server-admin/distributed/transport-security#peer-token), or without coordinator authentication, any peer that knows a running attempt's IDs and key can get that attempt's tokens.
 - The answer holds the token, its lifetime in seconds, so the worker's clock does not matter, and the binding: bound hosts, resource, and whether export is allowed. The worker enforces the binding as a local run does.
 - Before the first step, a worker checks each connection with a request that returns no token.
 - A run asks again only when its token runs low, and reports a refused token through the coordinator, which refreshes once.
@@ -67,7 +74,8 @@ A child DAG whose file name holds a reference, such as `dag: sync-${params.team}
 Workers and coordinators of different versions handle connections like this:
 
 - The coordinator dispatches a DAG that names a connection only to workers that report they make token requests. A run that only older workers match waits or fails, saying the matching workers must be upgraded.
-- A worker under an older coordinator, which cannot hand out tokens, fails each step that uses a connection, saying the coordinator must be upgraded. The run's other steps run.
+- Workers of v2.28.0 and v2.28.1 already report that they make token requests, but their `http.request` has no `connection` field. A DAG with `http.request` and `connection` that reaches one fails validation there, without the upgrade message. Mixed versions are not safe for it.
+- A worker under an older coordinator, which cannot hand out tokens, fails each step that uses a connection, saying the coordinator must be upgraded. Steps that do not depend on those steps still run.
 
 So upgrade in this order:
 
@@ -78,11 +86,11 @@ So upgrade in this order:
 
 A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each workspace that lacks the connection.
 
-An older binary rejects the `connection` fields as unknown, so a DAG that uses one fails validation there. Before a downgrade, remove connections from the base config.
+Binaries before v2.28.0 reject the `connection` fields as unknown, so a DAG that uses one fails validation there. v2.28.x accepts `connection` in `mcp.call` and `provider: connection` secrets, but not in `http.request`. Before a downgrade, remove connections from the base config.
 
 ## Refresh Token Limits
 
-Each sign-in gets a new refresh token from the provider: each connection, each reconnect, and each server that connects the same account. Some providers keep only a fixed number of refresh tokens per account and client, and silently revoke the oldest past it. A connection whose token was revoked that way becomes `needs_reconnect` at its next refresh.
+Each sign-in asks the provider for a refresh token: each connection, each reconnect, and each server that connects the same account. Most providers issue a new one each time. Some return the same refresh token to every consent of one account and client, so two connections can hold one token. Some providers keep only a fixed number of refresh tokens per account and client, and silently revoke the oldest past it. A connection whose token was revoked that way becomes `needs_reconnect` at its next refresh.
 
 For the `oauth2` and `mcp` providers, Dagu cannot tell whether revoking one refresh token ends the account's whole grant to the client. So it does not revoke the refresh token that a reconnect replaces, or that a sign-in left unconfirmed. Those tokens stay unused at the provider until they expire. Only [Remove](/features/connections/#remove) revokes, when no other connection on the server holds the same account and client.
 
