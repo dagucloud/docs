@@ -52,9 +52,10 @@ Each **Machine** chart draws a dashed line, named **Alerts at** a percent, where
 
 ### Workers
 
-On a paid plan or trial, **Workers** shows how many [distributed workers](/server-admin/distributed/) the last report counts live and lists each one: its ID and host, its labels, **Running**, the runs it runs of how many it may, its last heartbeat, and its machine's CPU, memory, and disk use. A figure at or over the percent where its [alert](/overview/console-monitoring-alerts#alerts-of-workers-machines) opens is marked.
+On a paid plan or trial, **Workers** shows how many [distributed workers](/server-admin/distributed/) the last report counts live and lists each one: its ID and host, its labels, **Running**, the runs it runs of how many it may, its last heartbeat, **Connection**, and its machine's CPU, memory, and disk use. A figure at or over the percent where its [alert](/overview/console-monitoring-alerts#alerts-of-workers-machines) opens is marked.
 
 - Workers show with Dagu v2.25.7 or later, while the server runs a coordinator.
+- **Connection** shows `Certificate`, `TLS`, or `Plaintext` with Dagu v2.28.0 or later. A plaintext worker shows its reason and the change that moves it to TLS, as [System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status) does. Without a reported connection, the cell shows a dash.
 - At `health`, the server sends only the count, and the page says so.
 - A report lists up to 256 workers. When it lists fewer than are live, a note under the table says so.
 
