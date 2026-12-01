@@ -82,6 +82,7 @@ The current built-in direct provider registry contains:
 | `gcp` | A secret value from Google Secret Manager |
 | `azure` | A secret value from Azure Key Vault |
 | `alibaba` | A secret value from Alibaba Cloud KMS |
+| `connection` | Experimental. The access token of a [connection](/features/connections/), when an admin allows its export. See [Token Export](/features/connections/oauth2#token-export) |
 
 Existing DAGs that use `provider` and `key` continue to work. Direct provider refs do not require the Web UI secret registry.
 
