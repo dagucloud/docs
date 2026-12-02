@@ -44,10 +44,12 @@ steps:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `url` | Yes | Absolute `http` or `https` endpoint of the server. Accepts references such as `${MCP_URL}`. User info such as `https://user:pass@host` is rejected. |
+| `url` | Yes, unless `connection` names an `mcp` connection | Absolute `http` or `https` endpoint of the server. Accepts references such as `${MCP_URL}`. User info such as `https://user:pass@host` is rejected. With `connection`, it must be HTTPS on the connection's bound hosts. |
 | `tool` | Yes | Name of the tool to call. |
 | `arguments` | No | Tool arguments as an object, or a `${...}` reference that resolves to a JSON object. |
-| `headers` | No | Request headers sent with every request of the session. Use `${...}` references to [secrets](/writing-workflows/secrets) for credentials. |
+| `headers` | No | Request headers sent with every request of the session. Use `${...}` references to [secrets](/writing-workflows/secrets) for credentials. With `connection`, `Authorization` is not allowed. |
+| `connection` | No | Experimental. A [connection](/features/connections/) whose token the call sends, by its literal name. See [Connections](#connections). |
+| `server` | No | Experimental. A service of a connection whose provider has service presets. Not allowed with an `mcp` or `oauth2` connection. |
 | `include_raw` | No | When `true`, also writes the full MCP result under `raw`. Default `false`. |
 | `save_binary` | No | When `true`, saves image, audio, and blob resource data as run artifacts instead of writing it as base64. Default `false`. See [Binary Content](#binary-content). |
 
@@ -172,13 +174,36 @@ The step error starts with `mcp.call: <kind> error:`. When the step's own `timeo
 | Kind | Meaning |
 |------|---------|
 | `tool` | The tool ran and reported `isError: true`. The normal output is still written. |
-| `auth` | The server answered HTTP 401 or 403. |
+| `auth` | The server answered HTTP 401 or 403, or a connection could not give the call a token. |
 | `protocol` | A JSON-RPC error such as an unknown tool, a lost session, an invalid response, or an HTTP 3xx redirect. |
-| `transport` | A network failure, such as a refused connection or a connection lost mid-response, or HTTP 429, 500, 502, 503, or 504. |
+| `transport` | A network failure, such as a refused connection or a connection lost mid-response, or HTTP 500, 502, 503, or 504. |
+| `rate_limited` | The server answered HTTP 429. The error carries the server's message, and `retry_after` when the server sent `Retry-After`. |
+| `confirmation_required` | Through a connection, the server asked a person to confirm the action. See [Confirmation Requests](/features/connections/steps#confirmation-requests). |
 | `timeout` | The step or DAG timeout elapsed. |
 | `canceled` | The run was stopped. |
 
 Redirects are not followed. Configure the final URL of the endpoint.
+
+## Connections
+
+::: warning Experimental
+Connections need `experimental_connections: true` in `config.yaml`. While they are off, a run that names a connection fails before its first step.
+:::
+
+For an MCP server that uses OAuth, sign in once as an [`mcp` connection](/features/connections/mcp-servers) and name it in place of `url` and the `Authorization` header:
+
+```yaml
+steps:
+  - id: open_issues
+    action: mcp.call
+    with:
+      connection: tracker
+      tool: list_issues
+```
+
+An `oauth2` connection still needs `url`, an MCP server on one of its bound hosts, as [the `oauth2` example](/features/connections/steps#mcp-call) shows.
+
+Dagu sends the connection's token only over HTTPS to its bound hosts, refreshes it once when the server answers HTTP 401, and masks it in the step's logs and output. An `auth` error then carries `connection`, and `detail: reconnect_required` or `detail: insufficient_scope` with the missing `scope`. See [Use Connections in Steps](/features/connections/steps#mcp-call).
 
 ## Credentials
 
@@ -216,8 +241,8 @@ The action sets no timeout of its own, and a tool may run as long as the server 
 
 - Local stdio servers and the legacy HTTP+SSE transport.
 - MCP resources, prompts, and tasks.
-- Server-initiated requests such as sampling and elicitation.
-- OAuth sign-in flows. Send a token the server accepts in `headers`.
+- Sampling and elicitation. With a connection, `mcp.call` declines a confirmation request and fails with `confirmation_required`.
+- OAuth sign-in flows outside [connections](/features/connections/). Without a connection, send a token the server accepts in `headers`.
 - Connection pooling. Each run opens and closes its own session.
 
 Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).

@@ -31,6 +31,7 @@ steps:
 | `output` | File path to write the response body to instead of stdout. | `"${context.paths.artifacts_dir}/data.bin"` |
 | `skip_tls_verify` | Skip TLS certificate verification | `true` |
 | `status_exit_codes` | Map a non-2xx status code or class to the step exit code (0-255). See [Exit Codes](#exit-codes). | `"5xx": 75` |
+| `connection` | Experimental. A [connection](/features/connections/) whose token the request sends. See [Connection](#connection). | `work-api` |
 
 ## Examples
 
@@ -95,6 +96,27 @@ steps:
       headers:
         Authorization: "Bearer ${env.API_TOKEN}"
 ```
+
+### Connection
+
+::: warning Experimental
+Connections need `experimental_connections: true` in `config.yaml`. While they are off, a run that names a connection fails before its first step.
+:::
+
+Name a [connection](/features/connections/) in place of the `Authorization` header. The request carries its token as `Authorization: Bearer <token>`, only over HTTPS to the connection's bound hosts:
+
+```yaml
+steps:
+  - id: me
+    action: http.request
+    with:
+      connection: work-api
+      method: GET
+      url: https://api.example.com/v1/me
+      format: json
+```
+
+A literal `url` off the bound hosts, or not HTTPS, fails the run before its first step. A redirect is followed only to HTTPS on the same host and port. A 401 refreshes the token once and sends the request again, unless the request followed a redirect. `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, an `Authorization` or `Host` header, or a `command` or `args`. See [Use Connections in Steps](/features/connections/steps#http-request).
 
 ### Query Parameters
 

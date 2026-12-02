@@ -46,6 +46,8 @@ The Web UI lets you route these DAG-run events:
 
 New rules default to the operational events: **Failed**, **Aborted**, **Rejected**, and **Waiting**. **Partially succeeded** and **Succeeded** are opt-in to avoid noisy channels.
 
+With the experimental [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**, which report a connection that needs a reconnect and its recovery. New rules select both. See [Badge and Notifications](/features/connections/#badge-and-notifications).
+
 When a DAG has DAG-level auto retry remaining, Dagu does not send the **Failed** notification for the intermediate failed attempt. The failure notification is sent only after the retry budget is exhausted and the DAG run is finally failed.
 
 ## Channels
