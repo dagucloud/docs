@@ -76,7 +76,7 @@ SMTP inheritance behavior.
 
 ### Connection
 
-With the experimental [connections](/features/connections/) turned on, `smtp.connection` signs in with a connection's token instead of `password` or `oauth`. It needs `host` and `username`. `port` defaults to 587, and the port picks the transport: TLS on 465, STARTTLS on any other. The token goes only to a host on the connection's bound hosts, with a verified certificate.
+With `experimental_connections: true` (see [Turn Connections On](/features/connections/#turn-connections-on)), `smtp.connection` signs in with a connection's token instead of `password` or `oauth`. It needs `host` and `username`. `port` defaults to 587, and the port picks the transport: TLS on 465, STARTTLS on any other. The token goes only to a host on the connection's bound hosts, with a verified certificate.
 
 ```yaml
 labels:

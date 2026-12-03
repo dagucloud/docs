@@ -31,7 +31,7 @@ The UI and the CLI show the exact redirect URI before consent. Note the authoriz
 | Field | Required | Meaning |
 | --- | --- | --- |
 | Name | Yes | Shown in pickers |
-| Authorization URL | To sign in an account | The authorization endpoint. Leave it empty for an app used only with client credentials |
+| Authorization URL | For the authorization code grant | The authorization endpoint. Leave it empty for an app used only with the client credentials or device code grant |
 | Token URL | Yes | The token endpoint |
 | Revocation URL | No | The revocation endpoint (RFC 7009), where a removed connection's refresh token is revoked. Without it, Dagu revokes nothing |
 | Device authorization URL | For the device code grant | The device authorization endpoint (RFC 8628) |
@@ -87,7 +87,7 @@ The connection signs in one account with a code that its owner enters on any dev
 
 - The app has a `public` client, with no client secret, and a device authorization URL. The Web UI does not register one; `--device-code` with the endpoint flags does.
 - Only the CLI signs in: `dagu connection add oauth2 --device-code` and `dagu connection reconnect`. The Web UI cannot start a device code sign-in, and its **Reconnect** fails, naming the `dagu connection reconnect` command.
-- The CLI prints the verification URL and the code, and, when the server gives one, a URL that holds the code. The Dagu server polls the token URL at the provider's interval, at least every 5 seconds, until you sign in.
+- The CLI prints the verification URL and the code, and, when the server gives one, a URL that holds the code. The Dagu server polls the token URL until you sign in. It waits the provider's interval between polls, and at least 5 seconds, and 5 seconds more after each `slow_down`.
 - The session ends after 10 minutes, or when the device code expires, if sooner. The account is confirmed as in other sign-ins.
 - A Dagu process polls at most 16 device code sessions at once. Another start fails with `rate_limited`.
 

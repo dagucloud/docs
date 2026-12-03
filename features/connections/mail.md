@@ -102,7 +102,7 @@ steps:
 A run does not check mail connections before its first step. A step or an email that uses one checks it when it signs in:
 
 - The name resolves in the run's workspace. A DAG that never sends mail through the account or `smtp` runs as before, even when its workspace lacks the connection.
-- A `pending` or `needs_reconnect` connection, or one whose app is `invalid`, fails the step with `reconnect required: connection "<name>": <reason>`, without calling the provider. Other steps keep running.
+- A `pending` or `needs_reconnect` connection, or one whose app is `invalid`, fails the step with `reconnect required: connection "<name>": <reason>`, without calling the provider. Steps that depend on it do not run and are marked `aborted`, unless [`continue_on`](/writing-workflows/continue-on) says otherwise. Steps that do not depend on it keep running.
 - A server off the bound hosts, or one without a verified certificate, fails the step before the token is sent.
 - An IMAP or SMTP server that refuses the token is handled as an HTTP 401: Dagu refreshes once, when the refused token is still the stored one, and signs in again. A second refusal fails the step.
 
@@ -166,4 +166,4 @@ The REST API serves it at `/notification-settings/connection`, with `authorizati
 
 ## Move From `oauth` Blocks
 
-A mail account's or `smtp`'s `oauth` block keeps working, and the editor marks it deprecated. [Move From `oauth` Blocks](/features/connections/import) moves its refresh token into a connection without a new consent.
+A mail account's or `smtp`'s `oauth` block keeps working. While connections are on, the editor marks it deprecated, except a `google_service_account` block, which no connection replaces yet. [Move From `oauth` Blocks](/features/connections/import) moves its refresh token into a connection without a new consent.

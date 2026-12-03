@@ -206,7 +206,7 @@ Dagu uses the configured refresh token and does not store a new one that the pro
 
 ### Connection
 
-With the experimental [connections](/features/connections/) turned on, an account can sign in with a connection's token instead of a password or an `oauth` block. Dagu refreshes the token and saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, over TLS with a verified certificate:
+With `experimental_connections: true` (see [Turn Connections On](/features/connections/#turn-connections-on)), an account can sign in with a connection's token instead of a password or an `oauth` block. Dagu refreshes the token and saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, over TLS with a verified certificate:
 
 ```yaml
 labels:

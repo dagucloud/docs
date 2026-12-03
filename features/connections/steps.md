@@ -5,7 +5,7 @@ description: Name a connection in mcp.call and http.request steps. Covers admiss
 # Use Connections in Steps
 
 ::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, a run that names a connection fails before its first step. See [Turn Connections On](/features/connections/#turn-connections-on).
+Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, a run that names a connection fails before its first step, except one that only mail accounts or `smtp` name, which fails only the step or email that uses it. See [Turn Connections On](/features/connections/#turn-connections-on).
 :::
 
 A step names a connection in place of an `Authorization` header. Dagu takes a token that stays valid for at least 5 minutes, or for half its lifetime when the provider issues tokens that live under 10 minutes; a token without an expiry always serves. Dagu sends it only over HTTPS to the connection's bound hosts, refreshes it once when the server answers HTTP 401, never on a 403, and masks it in the step's logs, run status, and outputs. The run page shows the connection and account each step used.
@@ -18,6 +18,8 @@ Four places take a connection:
 | [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. The editor warns on an `mcp` one, whose token is only for its MCP server |
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
 | [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | Any, when an admin allows export |
+
+Mail sends the token over IMAP and SMTP with TLS, and checks its connection when it signs in, not before the run; see [Use Connections for Mail](/features/connections/mail#checks-at-use).
 
 A connection name is a literal. `connection: ${CONN}` fails validation, since Dagu checks connections before the run starts and reads no connection record while it validates. The DAG editor completes the names and warns on problems; see [Author DAGs With Connections](/features/connections/authoring).
 
@@ -93,7 +95,7 @@ The other fields are those of [HTTP](/step-types/http).
 
 ## Checks Before the Run
 
-Before its first step, and before its secrets resolve, a run checks every connection its DAG names:
+Before its first step, and before its secrets resolve, a run checks every connection its DAG names, except a connection that only mail accounts or `smtp` name:
 
 - The name resolves in the run's workspace.
 - A `server` is one of the connection's services. An `mcp` connection takes none.

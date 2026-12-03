@@ -16,7 +16,7 @@ The DAG editor in the Web UI completes connection fields from the connections of
 | --- | --- |
 | `connection` in `mcp.call` | Every connection |
 | `connection` in `http.request`, a mail account, and `smtp` | Every connection except `mcp` ones, whose token is only for their MCP server |
-| `server`, `tool`, and the keys of `arguments` in `mcp.call` | The tools of the connection the step names, with their input schemas |
+| `tool` and the keys of `arguments` in `mcp.call` | The tools of the `mcp` connection the step names, with their input schemas |
 
 - The editor reads the connection list once per editing session, and the tools of each connection it names once. A keystroke reads nothing.
 - Tools come from the connection's saved tool list, which needs `developer` or above in the workspace.
