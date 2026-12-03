@@ -89,6 +89,21 @@ Versions are required. Use a version tag or commit SHA for production workflows.
 
 Dagu rejects unsafe Git ref syntax such as whitespace, `..`, `@{`, shell metacharacters, hidden path segments, and `.lock` suffixes.
 
+## Resolution and Cache
+
+Every reference except a local `source:` path names a Git repository. Dagu checks out the commit it names into the action cache, `{paths.tools_dir}/actions`, and reuses that checkout in later runs. In distributed mode, each worker keeps its own cache.
+
+- A commit SHA resolves from the cache. Dagu contacts the repository only to fetch a commit that is not cached yet.
+- A tag or branch is looked up in the repository on every run, so a moved tag takes effect at the next run. Dagu records the commit that each version resolved to.
+
+When the repository cannot be read for a tag or branch, for example because the network is down, the credentials are rejected, or the lookup gets no answer within 30 seconds, Dagu runs the commit that the version resolved to last time in that cache. The step's stderr shows:
+
+```text
+action: cannot read the version from the repository of the action; running commit <sha>, which it resolved to last time
+```
+
+A version that has not run with that cache before needs the repository. For a network with no access to it, see [Closed Networks](/server-admin/deployment/closed-network).
+
 ## Inputs
 
 The caller passes input through `with:`:
