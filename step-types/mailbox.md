@@ -79,8 +79,9 @@ steps:
 | `imap` | object | For an `imap` account | Provider default | IMAP server: `host`, `port`, `security`, `skip_tls_verify`, and `tls_cert_sha256`. |
 | `smtp` | object | To send through an `imap` account | Provider default | SMTP server, with the same fields as `imap`. |
 | `username` | string | No | The address | Login name for a password, and the user an OAuth token signs in as. Not used by a [Gmail API](#gmail-api) account. |
-| `password` | string | One of `password` or `oauth` | - | Password or app password. |
-| `oauth` | object | One of `password` or `oauth` | - | OAuth refresh-token credentials; see [OAuth](#oauth). |
+| `password` | string | One of `password`, `oauth`, or `connection` | - | Password or app password. |
+| `oauth` | object | One of `password`, `oauth`, or `connection` | - | OAuth refresh-token credentials; see [OAuth](#oauth). Deprecated while connections are on. |
+| `connection` | string | One of `password`, `oauth`, or `connection` | - | Experimental. The literal name of a connection whose token signs in; see [Connection](#connection). |
 
 Account fields resolve at run start like other DAG fields, so a password or token usually comes from a [secret](/writing-workflows/secrets). Resolved secret values are masked in logs.
 
@@ -202,6 +203,32 @@ A Microsoft 365 shared mailbox signs in as its own address with the token of a m
 ::: warning Keeping a refresh token current
 Dagu uses the configured refresh token and does not store a new one that the provider returns. Getting the token in the first place, with the provider's consent screen, happens outside Dagu. Some providers end a refresh token after a while even when it is used; Microsoft does after 90 days. Replace the secret with a fresh token before then.
 :::
+
+### Connection
+
+With the experimental [connections](/features/connections/) turned on, an account can sign in with a connection's token instead of a password or an `oauth` block. Dagu refreshes the token and saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, over TLS with a verified certificate:
+
+```yaml
+labels:
+  - workspace=ops
+
+mail_accounts:
+  support@example.com:
+    imap:
+      host: mail.example.com
+    smtp:
+      host: mail.example.com
+    connection: support-mail
+
+steps:
+  - id: find
+    action: mail.search
+    with:
+      mailbox: support@example.com
+      unread: true
+```
+
+`connection` cannot be combined with `skip_tls_verify` or `tls_cert_sha256`. A `google` account with `connection` uses IMAP and SMTP, not the Gmail API. See [Use Connections for Mail](/features/connections/mail), and [Move From `oauth` Blocks](/features/connections/import) to move an `oauth` block's refresh token into a connection.
 
 ### Gmail API
 

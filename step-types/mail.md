@@ -74,6 +74,30 @@ and `google_refresh`. A mail account takes `google_refresh` or
 for the required fields, Google examples, provider authorization steps, and
 SMTP inheritance behavior.
 
+### Connection
+
+With the experimental [connections](/features/connections/) turned on, `smtp.connection` signs in with a connection's token instead of `password` or `oauth`. It needs `host` and `username`. `port` defaults to 587, and the port picks the transport: TLS on 465, STARTTLS on any other. The token goes only to a host on the connection's bound hosts, with a verified certificate.
+
+```yaml
+labels:
+  - workspace=ops
+
+smtp:
+  host: smtp.example.com
+  username: alerts@example.com
+  connection: alerts-mail
+
+steps:
+  - action: mail.send
+    with:
+      to: team@example.com
+      from: alerts@example.com
+      subject: Workflow Completed
+      message: The workflow has completed.
+```
+
+See [Use Connections for Mail](/features/connections/mail#a-dag-s-smtp).
+
 ### Variable Expansion
 
 Scoped references in `smtp` fields expand DAG-scoped values. OS environment variables are **not** expanded directly. If your SMTP credentials come from the OS environment, import them in the `env:` block:
