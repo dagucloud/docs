@@ -10,15 +10,16 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 A step names a connection in place of an `Authorization` header. Dagu takes a token that stays valid for at least 5 minutes, or for half its lifetime when the provider issues tokens that live under 10 minutes; a token without an expiry always serves. Dagu sends it only over HTTPS to the connection's bound hosts, refreshes it once when the server answers HTTP 401, never on a 403, and masks it in the step's logs, run status, and outputs. The run page shows the connection and account each step used.
 
-Three places take a connection:
+Four places take a connection:
 
 | Where | Field | Connection |
 | --- | --- | --- |
 | [`mcp.call`](#mcp-call) | `with.connection` | `mcp`, or another with a `url` on its bound hosts |
-| [`http.request`](#http-request) | `with.connection` | Any, with a `url` on its bound hosts |
+| [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. The editor warns on an `mcp` one, whose token is only for its MCP server |
+| [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
 | [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | Any, when an admin allows export |
 
-A connection name is a literal. `connection: ${CONN}` fails validation, since Dagu checks connections before the run starts and reads no connection record while it validates.
+A connection name is a literal. `connection: ${CONN}` fails validation, since Dagu checks connections before the run starts and reads no connection record while it validates. The DAG editor completes the names and warns on problems; see [Author DAGs With Connections](/features/connections/authoring).
 
 ## mcp.call
 
@@ -129,74 +130,11 @@ An MCP server may ask a person to confirm a sensitive action, such as sending a 
 
 `mcp.call` has no person to ask. It declines the request at once and fails with kind `confirmation_required`. To let the action through:
 
-- **Approve it once with Try it** on the connection page, or with `dagu connection call` on a terminal. Both show the server's form and send your answer. Where the form offers to remember the approval, save it, so later calls pass.
+- **Approve it once with [Try it](/features/connections/authoring#try-it-and-copy-as-step)** on the connection page, or with `dagu connection call` on a terminal. Both show the server's form and send your answer. Where the form offers to remember the approval, save it, so later calls pass.
 - **Ask the MCP server's admin** to change its confirmation rules.
 - **Call the provider's REST API** with `http.request` and an `oauth2` connection, when the provider offers one. Confirmation requests belong to the MCP server.
 
 Try it and `dagu connection call` call the tool anew. They do not resume the failed step, so check that call's result before you retry the run, or the action may happen twice.
-
-## Try It and Copy as Step
-
-The **Tools** panel of the connection page lists each tool of an MCP connection, with its input schema. Developers of the workspace can:
-
-- **Try it**: fill in a form built from the tool's input schema and call the tool once. A tool not marked read-only asks first. A confirmation request from the server is shown inline, and only the user who started the call can answer it.
-- **Copy as step**: copy the tool as an `mcp.call` step that names the connection.
-
-The CLI does the same:
-
-```bash
-dagu connection tools tracker --workspace ops
-dagu connection call tracker --workspace ops --tool create_issue --args '{"title": "Disk full"}'
-```
-
-`dagu connection call` prints the step's output as JSON. A tool not marked read-only is called only after a yes, or with `--yes`. `--yes` never answers the server's own form. Without a terminal, the command declines each form and fails with `confirmation_required`.
-
-Limits of Try it and `dagu connection call`:
-
-- Each request waits at most 50 seconds for the output or the next form. A slower tool fails with kind `timeout`.
-- A call waiting for an answer is held for up to 10 minutes, by the server that took it. Behind several frontend replicas, an answer that reaches another replica fails with `call_not_found`, and the page offers **Call again**.
-- A server holds at most 8 calls at once, 4 per user. Arguments or an answer over 64 KiB are refused. Output over 128 KiB, or responses over 192 KiB, fail with kind `too_large`.
-
-Tool lists are cached for 10 minutes per connection on each host, so the panel, `dagu connection tools`, and repeated reads cost the MCP server at most one listing per 10 minutes.
-
-## Starter DAG
-
-After a sign-in, the connect dialog offers a starter DAG under **Start from a template**, and **Create DAG** saves it. The CLI prints it too: run `dagu example` to list the examples, find `connection-mcp-call` and its number, and pass that number with the connection's name:
-
-```bash
-dagu example                                  # find the number of connection-mcp-call
-dagu example <number> --connection tracker
-```
-
-`dagu example` lists the starter DAG only when `experimental_connections` is on in the configuration it reads. Its number follows the built-in examples, so it changes when one is added.
-
-The DAG takes the URL, tool, and arguments as parameters. For an `mcp` connection, `URL` is the MCP server's own URL, the one the connection was created with:
-
-```yaml
-type: graph
-params:
-  - name: URL
-    type: string
-    description: The MCP server's URL, on one of the connection's bound hosts
-    required: true
-  - name: TOOL
-    type: string
-    description: The tool to call. The connection page and dagu connection tools list them
-    required: true
-  - name: ARGUMENTS
-    type: string
-    description: The tool's arguments, as a JSON object
-    required: true
-    default: "{}"
-steps:
-  - id: call
-    action: mcp.call
-    with:
-      connection: "tracker"
-      url: ${params.URL}
-      tool: ${params.TOOL}
-      arguments: ${params.ARGUMENTS}
-```
 
 ## Rate Limits and Quotas
 

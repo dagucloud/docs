@@ -149,5 +149,5 @@ dagu connection call tracker --workspace ops --tool list_issues --args '{"state"
 
 ## Next Steps
 
-- [Use Connections in Steps](/features/connections/steps) covers `mcp.call` with `connection`, its errors, and the Tools panel.
-- The [starter DAG](/features/connections/steps#starter-dag) calls one tool of the connection.
+- [Use Connections in Steps](/features/connections/steps) covers `mcp.call` with `connection` and its errors.
+- [Author DAGs With Connections](/features/connections/authoring) covers the Tools panel and the [starter DAG](/features/connections/authoring#starter-dag), which calls one tool of the connection.
