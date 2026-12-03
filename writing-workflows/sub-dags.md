@@ -416,6 +416,8 @@ steps:
 
 `with.queue` overrides the queue for that run. Without it, Dagu uses the child DAG's own `queue`, the base-config default, or the child's local queue. A single enqueue returns `{name, dagRunId, params, queue, status}`; a `parallel` enqueue returns `{summary: {total, queued}, runs: [...]}`. The step fails with `queues are disabled in configuration` when `queues.enabled` is `false`. Queues are enabled by default.
 
+A `dag.enqueue` step also fails when its parent runs on a distributed worker, because a worker has no queue to put the child run in. Run such a parent locally with `worker_selector: local`; the child still goes to a worker through its own `worker_selector`.
+
 See [Queue Assignment](/writing-workflows/queues).
 
 ## Schedule Slot
