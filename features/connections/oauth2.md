@@ -1,5 +1,5 @@
 ---
-description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the authorization code or client credentials grant, and bind its token to the hosts you name. Experimental.
+description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the authorization code, device code, or client credentials grant, and bind its token to the hosts you name. Experimental.
 ---
 
 # Connect an OAuth 2.0 Server
@@ -8,7 +8,7 @@ description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the a
 Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
 :::
 
-The `oauth2` provider connects any OAuth 2.0 server by its endpoints. You name the scopes to ask for and the hosts that may receive the token. Steps then call the server's API with [`http.request`](/features/connections/steps#http-request), or an MCP server on a bound host with [`mcp.call`](/features/connections/steps#mcp-call), and scripts can [export the token](#token-export).
+The `oauth2` provider connects any OAuth 2.0 server by its endpoints. You name the scopes to ask for and the hosts that may receive the token. Steps then call the server's API with [`http.request`](/features/connections/steps#http-request), or an MCP server on a bound host with [`mcp.call`](/features/connections/steps#mcp-call), mail accounts and `smtp` [sign in to mail servers](/features/connections/mail), and scripts can [export the token](#token-export).
 
 Setting up takes two parts:
 
@@ -34,10 +34,10 @@ The UI and the CLI show the exact redirect URI before consent. Note the authoriz
 | Authorization URL | To sign in an account | The authorization endpoint. Leave it empty for an app used only with client credentials |
 | Token URL | Yes | The token endpoint |
 | Revocation URL | No | The revocation endpoint (RFC 7009), where a removed connection's refresh token is revoked. Without it, Dagu revokes nothing |
-| Device authorization URL | No | Stored, not used yet |
+| Device authorization URL | For the device code grant | The device authorization endpoint (RFC 8628) |
 | Client ID | Yes | The client's ID at the provider |
 | Client secret | No | Leave it empty for a public client. Dagu stores it encrypted and never shows it again. The client credentials grant needs one |
-| Client type | Yes | `web` for the server callback, or `desktop` for a loopback or paste sign-in |
+| Client type | Yes | `web` for the server callback, `desktop` for a loopback or paste sign-in, or `public` for the device code grant. The Web UI does not register a `public` client; the CLI does |
 | PKCE | On by default | Sends a PKCE challenge (`S256`) with every authorization request. Turn it off only for a server that rejects PKCE |
 | Token auth | `client_secret_basic` by default | How the client sends its secret to the token and revocation endpoints: HTTP Basic, or `client_secret_post` in the form. Dagu never tries the other way, so set it as the provider expects |
 
@@ -51,7 +51,7 @@ Every URL is HTTPS, or plain HTTP to a loopback address for local testing. A URL
 | App | Yes | The `oauth2` app to sign in through |
 | Scopes | Yes | The scopes to ask for |
 | Bound hosts | Yes | The hosts that may receive the token |
-| Grant | `authorization_code` by default | `authorization_code` signs in an account. `client_credentials` uses the client's own token, and needs an admin |
+| Grant | `authorization_code` by default | `authorization_code` signs in an account. `device_code` signs in an account with a code entered on another device, from the CLI only. `client_credentials` uses the client's own token, and needs an admin |
 
 ### Scopes
 
@@ -80,6 +80,27 @@ No step field, parameter, or tool argument changes a connection's bound hosts. A
 ### Authorization Code
 
 The connection signs in one account, as [Sign In](/features/connections/#sign-in) describes. Steps act as that account. A manager of the workspace creates, reconnects, and changes it.
+
+### Device Code
+
+The connection signs in one account with a code that its owner enters on any device (RFC 8628). It suits a CLI over SSH, with no browser on its host and no public URL on the server:
+
+- The app has a `public` client, with no client secret, and a device authorization URL. The Web UI does not register one; `--device-code` with the endpoint flags does.
+- Only the CLI signs in: `dagu connection add oauth2 --device-code` and `dagu connection reconnect`. The Web UI cannot start a device code sign-in, and its **Reconnect** fails, naming the `dagu connection reconnect` command.
+- The CLI prints the verification URL and the code, and, when the server gives one, a URL that holds the code. The Dagu server polls the token URL at the provider's interval, at least every 5 seconds, until you sign in.
+- The session ends after 10 minutes, or when the device code expires, if sooner. The account is confirmed as in other sign-ins.
+- A Dagu process polls at most 16 device code sessions at once. Another start fails with `rate_limited`.
+
+```bash
+dagu connection add oauth2 lab-api --workspace ops --device-code \
+  --scopes openid,offline_access,read --bound-host api.example.com \
+  --device-url https://auth.example.com/device \
+  --token-url https://auth.example.com/token --client-id dagu-cli
+```
+
+```text
+On any device, open https://auth.example.com/activate and enter the code WDJB-MJHT
+```
 
 ### Client Credentials
 
@@ -146,9 +167,10 @@ dagu connection add oauth2 reports --workspace ops --grant client_credentials \
 | `--workspace` | The workspace that owns the connection. Default: `global` |
 | `--scopes` | Scopes, comma-separated. Required |
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
-| `--grant` | `authorization_code` (default) or `client_credentials` |
+| `--grant` | `authorization_code` (default), `device_code`, or `client_credentials` |
+| `--device-code` | The same as `--grant device_code`. With the endpoint flags, registers a `public` client, which takes no `--client-type` or client secret |
 | `--app` | An existing `oauth2` app, by ID or name. `dagu connection apps list` lists them. Cannot be combined with the flags below that register a new app |
-| `--authorize-url`, `--token-url`, `--revoke-url`, `--client-id` | Register a new app, named after the connection. Needs admin |
+| `--authorize-url`, `--token-url`, `--revoke-url`, `--device-url`, `--client-id` | Register a new app, named after the connection. Needs admin. `--device-url` is the device authorization endpoint, which the device code grant needs |
 | `--client-secret-stdin` | Without a terminal, read the new app's client secret from the first line of stdin. On a terminal, the CLI asks for it either way |
 | `--client-type` | For a new app: `web` or `desktop`. Default: `web` for client credentials, or when the server has a usable public URL, including `localhost` on the `local` context; otherwise `desktop` |
 | `--no-pkce` | For a new app: turn PKCE off for a server that rejects it |
@@ -183,7 +205,7 @@ steps:
 - The value is masked in logs like any secret. Masking hides the exact value, nothing more: the script can send the token to any host, and the bound hosts do not apply.
 - Like other secrets, it resolves before the first step, so a connection that needs reconnecting fails the whole run. In a [base config](/server-admin/base-config), it would fail the runs of every workspace without the connection, so keep it in the DAG.
 
-Token export has no switch in the UI or the CLI yet. An admin turns it on through the REST API:
+Token export has no switch in the UI or the CLI yet. `dagu connection show` prints whether it is on. An admin turns it on through the REST API:
 
 ```bash
 curl -X PATCH "https://dagu.example.com/api/v1/connections/work-api?workspace=ops" \
