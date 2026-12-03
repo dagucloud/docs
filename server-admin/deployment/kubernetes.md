@@ -223,6 +223,8 @@ helm upgrade --install dagu dagu/dagu \
 
 The UI server, scheduler, and coordinator share the RWX PVC. Workers use ephemeral pod storage and communicate with the coordinator through its `ClusterIP` Service; they do not mount the shared PVC.
 
+The UI server and scheduler reach the coordinator over built-in TLS with no setting. Worker pods use plaintext gRPC until they get an invite through `worker.inviteSecret` (chart 2.0.12 or later) or a peer CA through `peer.existingCASecret`; see [Worker Pods on TLS](/server-admin/distributed/transport-security#worker-pods-on-tls).
+
 Each `workerPools` entry creates an independent worker Deployment. Labels are Dagu worker-selection capabilities, while scheduling fields control Kubernetes placement:
 
 ```yaml

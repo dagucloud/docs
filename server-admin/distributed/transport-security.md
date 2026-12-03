@@ -32,7 +32,7 @@ The processes that call the coordinator are workers, the scheduler, the Web UI/A
 | `start-all`, or processes that share the coordinator's data directory | Built-in TLS, under the [conditions below](#built-in-tls) | None |
 | Docker Compose services that share the coordinator's data volume and use the default peer settings | Built-in TLS, under the same conditions | None |
 | A worker on another host | Built-in TLS with its own worker certificate | `worker.invite`, from **Add worker** or `dagu worker invite`. See [Add Workers With Invites](#add-workers-with-invites) |
-| The Helm chart in distributed mode, chart 2.0.10 or later | Built-in TLS for the coordinator, scheduler, and UI pods; h2c for worker pods until they get the CA | Set `image.tag` to a Dagu release after 2.27.0. For worker pods, also set `peer.existingCASecret`. See [Kubernetes](#kubernetes) |
+| The Helm chart in distributed mode, chart 2.0.10 or later | Built-in TLS for the coordinator, scheduler, and UI pods; h2c for worker pods until they get an invite or the CA | For worker pods, set `worker.inviteSecret` (chart 2.0.12 or later) or `peer.existingCASecret`. Chart 2.0.10 also needs `image.tag` set to a Dagu release after 2.27.0. See [Kubernetes](#kubernetes) |
 | Another process with a separate data directory, on another host or the same one | Built-in TLS with the coordinator's peer CA. With `peer.insecure` unset and no TLS source, the client starts on h2c | Set `peer.ca_cert_file` to select built-in TLS, with the coordinator's existing peer CA or a CA you provide. Set `peer.token` by the [peer token rule](#peer-token). Remove any `peer.insecure: true`. See [Processes on Another Host](#processes-on-another-host) |
 | A path where the connection closes or resets before the server's first TLS handshake message, or the server's first bytes are not a TLS record, as a plaintext proxy can cause | h2c, after a [fallback](#fallback-to-h2c) | None, while the client has a built-in TLS source, `peer.insecure` is unset, and the coordinator accepts h2c |
 | Server TLS with your own certificates | TLS | `peer.cert_file` and `peer.key_file` on the coordinator, and `peer.insecure: false` with `peer.client_ca_file` on clients, as in [Server TLS](#server-tls). `start-all` takes different settings, which that section gives. |
@@ -342,7 +342,7 @@ Before you set it, check **System Status** and each process's start line. An emp
 | Shown | Cause | Change |
 |-------|-------|--------|
 | `Plaintext · peer.insecure: true in its config` | The process sets `peer.insecure: true`. | Remove `peer.insecure: true`. |
-| `Plaintext · no TLS source` | The client has no usable CA for this coordinator address. | Set [`peer.ca_cert_file`](#processes-on-another-host). |
+| `Plaintext · no TLS source` | The client has no usable CA for this coordinator address. | For a worker, restart it with an [invite](#add-workers-with-invites). For another process, set [`peer.ca_cert_file`](#processes-on-another-host). |
 | `Plaintext · TLS failed on the network path` | Its handshake failed on the network path, and it [fell back](#fallback-to-h2c). | Let the path pass TLS, such as a proxy that passes TCP through. |
 | `Plaintext · older version` | The call reported no recognized h2c reason. | Upgrade the client if it predates built-in TLS. |
 
@@ -622,11 +622,33 @@ coordinator:
 
 ## Kubernetes
 
-Chart 2.0.10 removes `peer.insecure: true` from its distributed defaults. It still defaults to Dagu 2.27.0. Set `image.tag` to a Dagu release after 2.27.0 to use built-in TLS. The coordinator, scheduler, and Web UI/API pods share the data volume, so they use built-in TLS with no setting. Worker pods do not share it, so they use h2c until you store a peer CA in a Secret with both keys `ca.crt` and `ca.key` and name it in `peer.existingCASecret`. The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) covers this, the peer token, and workers outside the cluster. Chart 2.0.9 still sets `peer.insecure: true` in distributed mode, even with a newer Dagu image.
+Chart 2.0.10 removes `peer.insecure: true` from its distributed defaults, and chart 2.0.11 defaults to Dagu 2.28.1. With chart 2.0.10, set `image.tag` to a Dagu release after 2.27.0 to use built-in TLS. The coordinator, scheduler, and Web UI/API pods share the data volume, so they use built-in TLS with no setting. Worker pods do not share it, so they use h2c until they get an invite through `worker.inviteSecret` or a peer CA through `peer.existingCASecret`. The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) covers this, the peer token, and workers outside the cluster. Chart 2.0.9 still sets `peer.insecure: true` in distributed mode, even with a newer Dagu image.
 
 ### Worker Pods on TLS
 
-Create a Secret with the keys `ca.crt` and `ca.key`, then name it in the chart values. Replace the example file paths with the CA certificate and key paths printed by `dagu peer init`.
+With chart 2.0.12 or later, give the worker pods a reusable invite. The coordinator keeps its CA, and each worker pod gets its own worker certificate. Create the invite in the Web UI/API pod, which shares the coordinator's data volume. These commands assume the release name `dagu`:
+
+```bash
+kubectl --namespace dagu exec deploy/dagu-ui -- \
+  dagu worker invite --config /etc/dagu/dagu.yaml --reusable \
+  --address dagu-coordinator:50055
+```
+
+The invite is the line after `Invite (reusable, ...)`. Store it in a Secret under the key `invite`, then name the Secret in the chart values:
+
+```bash
+kubectl --namespace dagu create secret generic dagu-worker-invite \
+  --from-literal=invite='<the invite>'
+```
+
+```yaml
+worker:
+  inviteSecret: dagu-worker-invite
+```
+
+Every worker pool uses the invite. A new worker pod starts with an empty data volume, so it enrolls with the invite at each start; a single-use invite works for one pod only. Workers on an invite never fall back to h2c, so a sidecar proxy in their path must pass TLS through. **Delete** under [Invites](#invites) stops new pods from joining, and pods that joined keep their certificates. The chart refuses `worker.inviteSecret` when `extraEnv` sets your own certificate files or `DAGU_WORKER_INVITE`, or sets `DAGU_PEER_INSECURE` or `DAGU_PEER_SKIP_TLS_VERIFY` to true.
+
+To use a CA you provide instead, create a Secret with the keys `ca.crt` and `ca.key`, then name it in the chart values. Replace the example file paths with the CA certificate and key paths printed by `dagu peer init`.
 
 ```bash
 dagu peer init --out /path/to/peer
