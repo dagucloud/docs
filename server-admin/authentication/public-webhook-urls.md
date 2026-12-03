@@ -78,13 +78,13 @@ GitHub's `ping`, sent when a webhook is created, never starts a run.
 
 | Variable | Contents |
 |----------|----------|
-| `WEBHOOK_PAYLOAD` | The request body exactly as the sender sent it, whatever its content type. Unlike the [local endpoint](/server-admin/authentication/webhooks#payload-handling), it is not read as a `{"payload": ...}` wrapper. Left out when the body does not fit in one environment variable. |
+| `WEBHOOK_PAYLOAD` | The request body exactly as the sender sent it, whatever its content type. Unlike the [local endpoint](/server-admin/authentication/webhooks#payload-handling), it is not read as a `{"payload": ...}` wrapper. Left out when the body does not fit in one environment variable or holds a NUL byte. |
 | `WEBHOOK_PAYLOAD_FILE` | The path of a private file holding the body. Always set. The file is removed when the run ends. |
 | `WEBHOOK_HEADERS` | The request headers named in the DAG's `webhook.forward_headers`, as for local requests. |
 
 - The run's trigger type is `webhook`, and it uses the DAG's default [runtime profile](/writing-workflows/runtime-profiles).
 - The run ID is the delivery ID. A request Dagu Cloud sends again starts no second run; a request the sender sends again is a new delivery.
-- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large. One environment variable holds less than 128 KiB on Linux and macOS and 32,767 characters on Windows. A larger body is left out of `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON`.
+- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or binary. One environment variable holds less than 128 KiB on Linux and macOS and 32,767 characters on Windows, and no NUL byte. A body it cannot hold is left out of `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON`.
 
 ```yaml
 webhook:
