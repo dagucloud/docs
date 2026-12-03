@@ -1,6 +1,6 @@
 # Git Sync
 
-Git Sync keeps workflows and their supporting files synchronized with a Git repository. Pulling changes places DAG definitions, scripts, templates, binaries, Wiki pages, Wiki attachments, and business calendars into their respective Dagu storage directories.
+Git Sync keeps workflows and their supporting files synchronized with a Git repository. Pulling changes places DAG definitions, scripts, templates, binaries, Wiki pages, Wiki attachments, and business calendars into their respective Dagu storage directories. It can also keep the server's [node inventories](#node-inventories) matching a file in the repository.
 
 ## Repository layout
 
@@ -111,6 +111,46 @@ steps:
 
 The worker still requires the runtime that executes the file (for example, synchronizing a Python script does not install Python). See [File Dependencies](/writing-workflows/file-dependencies) for directories, globs, limits, and worker behavior.
 
+## Node inventories
+
+Set `git_sync.inventory_path` to keep the server's [node inventories](/writing-workflows/node-inventory) in a file in the repository. The path starts at the repository root, not at `git_sync.path`. The file holds a JSON array of inventories in the format that `dagu nodes export` prints.
+
+```text
+repository
+|-- workflows/                     # git_sync.path
+|   `-- deploy.yaml
+`-- inventories/
+    |-- staging.json               # inventory_path on the staging server
+    `-- production.json            # inventory_path on the production server
+```
+
+```yaml
+git_sync:
+  enabled: true
+  repository: github.com/acme/workflows
+  path: workflows
+  inventory_path: inventories/production.json
+```
+
+Each server names its own file, so staging and production run the same workflows against different hosts.
+
+After each pull, Dagu makes the inventories match the file:
+
+- An inventory in the file replaces the inventory with the same name, compared without case, and keeps its ID. An inventory with a new name is created.
+- Every inventory that the file does not hold is deleted.
+- The file is checked as a whole first, as `dagu nodes import` checks a file. When the file breaks a rule, or the repository lacks it, the pull fails and no inventory changes. `dagu sync status` and the Web UI show the error.
+- Dagu compares the inventories with the file even when the repository has not changed, so the next pull undoes edits made on the Nodes page or with `dagu nodes`. Edit the file instead. When the inventories already match, the pull writes nothing.
+- Dagu never writes the file. It is not a sync item and is not copied into `paths.dags_dir`, even when it lies under `git_sync.path`.
+- Trusted host keys are not part of an inventory. Pin each node's key with `host_key` in the file, so no server has to trust it first. A node that keeps its name keeps any key already trusted for it.
+
+`dagu sync pull` prints `Node inventories updated` when a pull changed the inventories. To start, export the current inventories into the file and commit it:
+
+```bash
+dagu nodes export > inventories/production.json
+```
+
+Without `inventory_path`, Git Sync leaves the inventories alone.
+
 ## Configuration
 
 ```yaml
@@ -119,6 +159,7 @@ git_sync:
   repository: github.com/your-org/automation
   branch: main
   path: workflows
+  # inventory_path: inventories/production.json  # See Node inventories
   push_enabled: true
 
   auth:
@@ -298,6 +339,7 @@ For staging and production environments, use read-only Git Sync and promote revi
 ## Related pages
 
 - [File Dependencies](/writing-workflows/file-dependencies)
+- [Node Inventory](/writing-workflows/node-inventory)
 - [Wiki](/web-ui/wiki)
 - [Configuration](/server-admin/configuration)
 - [Multi-Environment Deployments](/server-admin/deployment/multi-environment)

@@ -324,6 +324,7 @@ git_sync:
   repository: "github.com/your-org/dags"
   branch: "main"
   path: ""                 # Subdirectory in repo (empty = root)
+  inventory_path: ""       # Node inventory file, from the repo root (empty = none)
   push_enabled: true
 
   auth:
@@ -657,6 +658,7 @@ See [Git Sync](/server-admin/git-sync) for repository layout, supporting-file be
 - `DAGU_GITSYNC_REPOSITORY` - Remote repository URL. For SSH servers that require a username other than `git`, include it in the URL, for example `deploy@git.example.com:org/dags.git`.
 - `DAGU_GITSYNC_BRANCH` - Branch to sync (default: `main`)
 - `DAGU_GITSYNC_PATH` - Repository subdirectory to sync, mapped relative to the local DAG and Wiki roots (default: `""`)
+- `DAGU_GITSYNC_INVENTORY_PATH` - Node inventory file, from the repository root, that each pull applies (default: `""`, none). See [Git Sync](/server-admin/git-sync#node-inventories)
 - `DAGU_GITSYNC_PUSH_ENABLED` - Enable push operations (default: `true`)
 - `DAGU_GITSYNC_AUTH_TYPE` - Auth type: `token` or `ssh` (default: `token`)
 - `DAGU_GITSYNC_AUTH_TOKEN` - Personal access token for HTTPS auth

@@ -100,11 +100,11 @@ A run resolves its node's credentials once, before its first step, when any of i
 With `strict_host_key` on, the default, a node accepts only the key in its `host_key` or the key trusted for it. `known_hosts` files do not apply to inventory nodes. With `strict_host_key: false`, a node accepts any key.
 
 - Dagu trusts at most one key per node, kept by node name.
-- Trusted keys are not part of an inventory, so they are never exported or imported.
+- Trusted keys are not part of an inventory, so they are never exported or imported. To keep a key with its inventory, pin it with `host_key`.
 - A run never trusts a key. Trust keys with [`dagu nodes test`](#test-connections), [`dagu nodes add`](#add-and-remove), the Nodes page, or the API.
 - A key that is unknown or has changed stops the connection before any credential reaches that host.
 
-A trusted key belongs to a node name. Removing or renaming a node forgets the key trusted for that name, and a new node starts with none. A node that keeps its name keeps its key, even when its host changes. Imports and edits follow the same rule.
+A trusted key belongs to a node name. Removing or renaming a node forgets the key trusted for that name, and a new node starts with none. A node that keeps its name keeps its key, even when its host changes. Imports, [Git Sync](/server-admin/git-sync#node-inventories), and edits follow the same rule.
 
 ### Test Connections
 
@@ -148,6 +148,10 @@ dagu nodes import inventories.json --replace    # apply edits made to the file
 Error: nothing imported:
 inventory "Bad": node "x1": password: takes only {"secret": <ref>}
 ```
+
+### Keep Inventories in Git
+
+To manage inventories from version control, set [`git_sync.inventory_path`](/server-admin/git-sync#node-inventories) to a file in the Git Sync repository, in the same JSON format. Each pull then makes the inventories match the file, deleting the inventories it does not hold. Each server can name its own file, so staging and production read different hosts. Edits made on the Nodes page or with `dagu nodes` last only until the next pull.
 
 ### List and Show
 
@@ -237,7 +241,7 @@ Each change names the version of the inventory it was based on. When someone els
 
 ## Storage
 
-Inventories are stored in `data/inventories/`, trusted host keys in `data/host-keys/`, and worker nodes in `data/worker-nodes/`. See [Backup and Restore](/server-admin/backup-restore). `dagu nodes export` prints the inventories, but not the trusted keys.
+Inventories are stored in `data/inventories/`, trusted host keys in `data/host-keys/`, and worker nodes in `data/worker-nodes/`. See [Backup and Restore](/server-admin/backup-restore). `dagu nodes export` prints the inventories, but not the trusted keys. To keep inventories in Git, see [Keep Inventories in Git](#keep-inventories-in-git).
 
 ## See Also
 

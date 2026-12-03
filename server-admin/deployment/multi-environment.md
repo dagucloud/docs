@@ -82,6 +82,8 @@ git_sync:
 
 Use separate, least-privilege repository credentials for each deployment. A read-only deploy credential is sufficient when `push_enabled` is `false`.
 
+To keep each environment's hosts in the same repository, give each deployment its own [node inventory file](/server-admin/git-sync#node-inventories), such as `inventory_path: inventories/staging.json` on staging and `inventory_path: inventories/production.json` on production. Workflows select nodes by label, so the same workflow reaches each environment's hosts.
+
 Tracking the same moving branch from staging and production removes the promotion boundary: both deployments can receive a change during the same synchronization window. Use distinct promotion branches when changes must soak in staging before production.
 
 ## Keep Runtime Configuration Deployment-Local
