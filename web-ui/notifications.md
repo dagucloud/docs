@@ -107,12 +107,15 @@ Email has two layers:
 
 Configure SMTP once on the Channels page, then reuse email channels from Global, workspace, or DAG rules.
 
-Email Delivery supports two authentication modes:
+Email Delivery supports these authentication modes:
 
 | Authentication | Configuration |
 | --- | --- |
 | **Password** | SMTP host, port, username, password, and default sender |
 | **OAuth 2.0** | Provider, sender mailbox, provider credentials, and default sender |
+| **Notification connection** | Experimental. SMTP host, port, username, and default sender. The [notification connection](/features/connections/mail#notification-smtp-settings) signs in, and Dagu refreshes its token |
+
+**Notification connection** appears while `experimental_connections: true` is set (see [Turn Connections On](/features/connections/#turn-connections-on)). After you save it, the **Notification connection** panel creates, connects, reconnects, and removes the connection, and shows its status.
 
 OAuth 2.0 supports these providers:
 

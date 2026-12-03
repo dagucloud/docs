@@ -25,6 +25,14 @@ The `smtp` block opens a plain connection and upgrades it with STARTTLS when the
 server offers it. It does not support implicit TLS (SMTPS, usually port `465`).
 Use the provider's submission port, usually `587`.
 
+With `experimental_connections: true` (see
+[Turn Connections On](/features/connections/#turn-connections-on)), `smtp`
+can also name a connection with `connection:` in place of `password` or
+`oauth`. Dagu then refreshes the token and sends it only to a bound host, over
+TLS on port `465` or STARTTLS on any other port. The `oauth` block keeps
+working, and the editor marks it deprecated. See
+[Use Connections for Mail](/features/connections/mail#a-dag-s-smtp).
+
 ### Base Configuration
 
 Set up SMTP defaults in the base configuration inherited by DAGs:

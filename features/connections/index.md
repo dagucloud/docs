@@ -1,5 +1,5 @@
 ---
-description: Sign in to an OAuth 2.0 or MCP server once, then name the connection in steps. Dagu keeps, refreshes, and binds the tokens. Experimental.
+description: Sign in to an OAuth 2.0 or MCP server once, then name the connection in steps, mail accounts, and smtp. Dagu keeps, refreshes, and binds the tokens. Experimental.
 ---
 
 # Connections
@@ -8,7 +8,7 @@ description: Sign in to an OAuth 2.0 or MCP server once, then name the connectio
 Connections are experimental and off by default. Names, fields, and behavior may change in any release. [Turn them on](#turn-connections-on) with `experimental_connections: true`.
 :::
 
-A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server. You sign in once, from the Web UI or the CLI, and steps then name the connection. The DAG holds no secret:
+A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server. You sign in once, from the Web UI or the CLI, and steps, mail accounts, and `smtp` then name the connection. The DAG holds no secret:
 
 ```yaml
 labels:
@@ -27,9 +27,12 @@ Dagu stores the tokens encrypted, refreshes an access token when a step needs on
 
 These pages cover connections to any server:
 
-- [Connect an OAuth 2.0 Server](/features/connections/oauth2): the `oauth2` provider, with the authorization code or client credentials grant.
+- [Connect an OAuth 2.0 Server](/features/connections/oauth2): the `oauth2` provider, with the authorization code, device code, or client credentials grant, and token export.
 - [Connect Any MCP Server](/features/connections/mcp-servers): the `mcp` provider, for a remote MCP server that follows the MCP authorization spec.
-- [Use Connections in Steps](/features/connections/steps): `mcp.call`, `http.request`, token export, errors, and rate limits.
+- [Use Connections in Steps](/features/connections/steps): `mcp.call`, `http.request`, errors, and rate limits.
+- [Use Connections for Mail](/features/connections/mail): mail accounts, a DAG's `smtp`, and the notification SMTP settings.
+- [Move From `oauth` Blocks](/features/connections/import): `dagu connection import` and the deprecated mail `oauth` blocks.
+- [Author DAGs With Connections](/features/connections/authoring): editor completion and warnings, Try it, Copy as step, and the starter DAG.
 - [Security and Workers](/features/connections/security): what connections protect against, runs on workers, and the upgrade order.
 
 ## Turn Connections On
@@ -52,7 +55,8 @@ While the switch is off:
 
 - The Connections page, the connection API endpoints, the `dagu_read` connection targets, and the connection starter DAG do not exist.
 - `dagu connection` fails, saying the server does not serve connections.
-- A DAG that names a connection still loads, but its run fails before its first step: `connections are not enabled; set experimental_connections: true to use them`.
+- A DAG that names a connection still loads, but its run fails before its first step: `connections are not enabled; set experimental_connections: true to use them`. A mail account or `smtp` that names one fails only the step or email that uses it.
+- The notification SMTP settings do not offer the notification connection, and the editor neither completes nor checks connections.
 - Stored connections are kept. Turning the switch on again restores them.
 
 ## OAuth Apps and Connections
@@ -85,6 +89,9 @@ Register the client at the provider once, as an admin. Each connection then sign
 | Register, change, or delete an OAuth app | `admin` |
 | Add a client credentials connection, or change its scopes or bound hosts | `admin` |
 | Allow token export on a connection | `admin` |
+| Import a refresh token into a new connection | `manager` or above in the workspace |
+| Create, connect, reconnect, or remove the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above |
+| Add a client credentials notification connection, or fetch its token again | `admin` |
 | Name a connection in a DAG | Whoever may edit the DAG |
 
 No role sees a token or client secret. Responses report only whether a secret or refresh token is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.
@@ -96,7 +103,7 @@ In the Web UI, open **Connections**, click **New connection**, and pick a tile:
 - **Custom OAuth2** for [any OAuth 2.0 server](/features/connections/oauth2).
 - **Any MCP server** for [a remote MCP server](/features/connections/mcp-servers).
 
-From the CLI, run `dagu connection add oauth2` or `dagu connection add mcp`. Both run the same connect flow as the UI, through the server's REST API.
+From the CLI, run `dagu connection add oauth2` or `dagu connection add mcp`. Both run the same connect flow as the UI, through the server's REST API. `dagu connection import` creates a connection from a refresh token that a mail `oauth` block holds; see [Move From `oauth` Blocks](/features/connections/import).
 
 The connection belongs to the workspace selected in the UI, or to the one `--workspace` names in the CLI. Every wizard warns that DAGs that run on the server, rather than on a worker, run as Dagu's user, so their authors can read the connection's tokens. See [Security and Workers](/features/connections/security#local-mode).
 
@@ -121,6 +128,8 @@ Before consent, the UI and the CLI show the exact redirect URI to register in th
 | Paste | A `desktop` client, without the CLI's listener | `http://127.0.0.1:1/oauth/callback`, which fails to load. You copy the address the browser lands on and paste it into the UI or the CLI | `desktop` |
 
 The UI and the CLI pick the first mode that works for the server and the app's client type. Loopback needs the CLI. The UI uses server callback or paste. A `web` client on a server without a usable public URL has no mode, and cannot sign in. Loopback works only with a provider that accepts any port on a loopback redirect (RFC 8252, section 7.3).
+
+A connection with the device code grant has no redirect. It signs in from the CLI with a code entered on another device; see [Device Code](/features/connections/oauth2#device-code).
 
 The usable public URL is `public_url` from `config.yaml`, else the [tunnel](/server-admin/tunnel) URL, else the origin of the request when it reaches Dagu at `localhost` or a loopback address, without a proxy. So the UI opened at `http://localhost:8080`, and the CLI on the `local` context, get a server callback on that origin, such as `http://localhost:8080/oauth/callback`, and a `web` client. A request through a proxy does not count, so a server behind a reverse proxy needs `public_url`.
 
@@ -157,7 +166,7 @@ A reconnect runs the same sign-in on the existing connection. The previous token
 
 Reconnect after the connection needs it, and after adding scopes, which take effect only at the next sign-in. A client credentials connection fetches a new token instead of signing in.
 
-**Test** on the connection page, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one, as [Try It](/features/connections/steps#try-it-and-copy-as-step) shows.
+**Test** on the connection page, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one, as [Try It](/features/connections/authoring#try-it-and-copy-as-step) shows.
 
 ## Badge and Notifications
 
@@ -210,10 +219,11 @@ With the [audit log](/server-admin/server#audit-logging) on, Dagu records app an
 
 ```bash
 dagu connection providers
-dagu connection add oauth2 [NAME] --scopes a,b --bound-host HOST [--grant client_credentials] \
-    [--app APP | --token-url URL [--authorize-url URL] [--revoke-url URL] --client-id ID \
+dagu connection add oauth2 [NAME] --scopes a,b --bound-host HOST [--grant client_credentials | --device-code] \
+    [--app APP | --token-url URL [--authorize-url URL] [--revoke-url URL] [--device-url URL] --client-id ID \
     [--client-secret-stdin] [--client-type web|desktop] [--no-pkce] [--token-auth basic|post]]
 dagu connection add mcp [NAME] --url URL [--app APP | --client cimd|dcr] [--scopes a,b]
+dagu connection import NAME --app APP --scopes a,b --bound-host HOST [--device-code] [--refresh-token-stdin]
 dagu connection list
 dagu connection show NAME
 dagu connection test NAME
