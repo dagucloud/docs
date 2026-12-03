@@ -144,6 +144,8 @@ docker compose down -v
 docker compose up -d --scale dagu-worker=3
 ```
 
+Scaling workers needs a `dagu-worker` service, such as the one in [Migrating Shared-Filesystem Workers](/server-admin/distributed/workers/shared-filesystem#docker-compose).
+
 ## Access
 
 Open http://localhost:8525 in your browser.

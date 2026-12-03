@@ -63,7 +63,7 @@ description: Dagu の代表的な構成である単一ノード、アクティ�
  | Dagu server                |
  |   scheduler, coordinator   |
  +-------------+--------------+
-               ^  gRPC (mTLS)
+               ^  gRPC (TLS)
        +-------+--------+
        |                |
  +-----+------+   +-----+------+
@@ -76,7 +76,7 @@ description: Dagu の代表的な構成である単一ノード、アクティ�
 
 | 項目 | 内容 |
 | --- | --- |
-| 必要なもの | サーバー 1 台以上、ワーカー、証明書 (mTLS の場合) |
+| 必要なもの | サーバー 1 台以上、ワーカー。ワーカーは招待で参加し、自身の証明書で TLS 接続します (Dagu 2.28.0 以降)。証明書は自前で用意することもできます |
 | ライセンス | Dagu サーバーの台数分。ワーカーは数えません。 |
 | ワーカー障害時の影響 | そのワーカーで実行中のジョブが影響を受けます。[Dagu Console](/overview/console-monitoring-alerts#too-few-workers-alerts) は、稼働中のワーカーが不足したときにアラートを出します。 |
 | 手順 | [Distributed Execution](/server-admin/distributed/) (英語) |

@@ -127,7 +127,7 @@ persistence:
   storageClass: nfs-client
 ```
 
-Workers use ephemeral local storage and report results through the coordinator. See [Kubernetes deployment](/server-admin/deployment/kubernetes#distributed-mode) for worker pools and operational details.
+Workers use ephemeral local storage and report results through the coordinator. Worker pods connect over TLS once they get an invite through `worker.inviteSecret`; see [Worker Pods on TLS](/server-admin/distributed/transport-security#worker-pods-on-tls). See [Kubernetes deployment](/server-admin/deployment/kubernetes#distributed-mode) for worker pools and operational details.
 
 ## Upgrade
 

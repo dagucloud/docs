@@ -130,8 +130,11 @@ dagu coordinator \
 # Connect to specific coordinators (no service registry)
 dagu worker \
   --worker.coordinators=coordinator-1:50055,coordinator-2:50055 \
+  --worker.invite=<invite> \
   --worker.labels=gpu=true,region=us-east-1
 ```
+
+The invite comes from **Add worker** on System Status or `dagu worker invite`. The worker enrolls with it at its first start and then connects over TLS with its own certificate. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 
 ### Configuration File
 
@@ -172,6 +175,7 @@ export DAGU_DAG_STATE_DIR=/var/lib/dagu/data/dag-state
 
 # Worker
 export DAGU_WORKER_COORDINATORS="coordinator-1:50055,coordinator-2:50055"
+export DAGU_WORKER_INVITE="dagu1.<pin>.<secret>"
 export DAGU_WORKER_ID=worker-01
 export DAGU_WORKER_LABELS="gpu=true,region=us-east-1"
 
@@ -255,7 +259,8 @@ spec:
               mountPath: /etc/dagu/dags
       volumes:
         - name: data
-          emptyDir: {}  # Local ephemeral storage
+          persistentVolumeClaim:
+            claimName: dagu-data
         - name: dags
           configMap:
             name: dagu-dags
@@ -295,8 +300,18 @@ spec:
             - "worker"
             - "--worker.coordinators=dagu-coordinator.default.svc.cluster.local:50055"
             - "--worker.labels=region=us-east-1"
+          env:
+            - name: DAGU_WORKER_INVITE
+              valueFrom:
+                secretKeyRef:
+                  name: dagu-worker-invite
+                  key: invite
           # No Dagu server volume: control-plane state uses gRPC
 ```
+
+The `dagu-worker-invite` Secret holds a reusable invite under the key `invite`. Create it from **Add worker**, whose Kubernetes tab gives a Secret and a Deployment, or from `dagu worker invite --reusable` run in the server pod. Each new worker pod starts with an empty data directory and enrolls with the invite. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
+
+Keep the server's data on persistent storage, as the `dagu-data` claim above does. A coordinator that starts with an empty data directory makes a new CA, and workers that joined before must join again with a new invite.
 
 For Helm-based Kubernetes deployment, see [Kubernetes (Helm)](/server-admin/deployment/kubernetes).
 
@@ -337,11 +352,19 @@ spec:
             - "worker"
             - "--worker.coordinators=coordinator.cluster-a.example.com:50055"
             - "--worker.labels=region=us-west-2,cluster=cluster-b"
+          env:
+            - name: DAGU_WORKER_INVITE
+              valueFrom:
+                secretKeyRef:
+                  name: dagu-worker-invite
+                  key: invite
 ```
+
+Create the invite with the address the workers in cluster B dial, here `coordinator.cluster-a.example.com:50055`. A load balancer in front of the coordinator must pass TCP through, since the workers check the coordinator's certificate themselves.
 
 ## TLS Configuration
 
-For TLS, mTLS, and certificate requirements for coordinator gRPC traffic, see [Distributed Transport Security](/server-admin/distributed/transport-security).
+A worker that joins with an invite connects over TLS with its own certificate, and an admin can remove it from System Status. For invites, your own certificates, mTLS, and certificate requirements, see [Distributed Transport Security](/server-admin/distributed/transport-security).
 
 ## Technical Details
 

@@ -202,10 +202,11 @@ Dagu supports distributed execution through a coordinator-worker model. DAG defi
 - Long Polling: Workers poll for tasks using efficient long-polling mechanism
 - Health Monitoring: Tracks worker heartbeats and health status
 - Failure Detection: Marks tasks failed when workers become unresponsive
-- Authentication: Supports mutual TLS
+- Authentication: worker certificates from invites, the peer token, or mutual TLS with your own certificates
 
 #### 2. Worker Service
 - Coordinator Discovery: Workers connect to configured coordinator addresses
+- Enrollment: A worker on another host joins with an invite and receives its own certificate
 - Task Polling: Multiple concurrent pollers per worker
 - Label-Based Routing: Workers advertise capabilities via labels
 - Task Execution: Runs DAGs using the same execution engine
@@ -254,10 +255,10 @@ Worker health is determined by heartbeat recency:
 
 ### Security Features
 
-1. TLS Support
-   - Server certificates for encrypted communication
-   - Client certificates for mutual TLS authentication
-   - CA certificate validation
+1. TLS
+   - Built-in TLS: the coordinator runs its own CA, so processes that share its data directory connect over TLS with no certificates to manage
+   - Worker invites: a worker joins with an invite, receives its own certificate, and an admin can remove it
+   - Your own certificates: server TLS and mutual TLS
 
 2. Network Security
    - Configurable bind addresses
@@ -270,9 +271,9 @@ Worker health is determined by heartbeat recency:
 # Start coordinator on main server
 dagu coordinator --coordinator.host=0.0.0.0 --coordinator.advertise=coordinator.internal
 
-# Start workers on compute nodes
-dagu worker --worker.coordinators=coordinator.internal:50055 --worker.labels gpu=true
-dagu worker --worker.coordinators=coordinator.internal:50055 --worker.labels region=us-east-1
+# Start workers on compute nodes, each with an invite from Add worker or dagu worker invite
+dagu worker --worker.coordinators=coordinator.internal:50055 --worker.invite=<invite> --worker.labels gpu=true
+dagu worker --worker.coordinators=coordinator.internal:50055 --worker.invite=<invite> --worker.labels region=us-east-1
 ```
 
 To keep the coordinator available when one fails or is replaced, run several coordinators on the same server state and list each one in `--worker.coordinators`. Each coordinator needs a distinct hostname or port, because the service registry identifies it by the two together.

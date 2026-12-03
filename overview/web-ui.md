@@ -381,10 +381,12 @@ System Status shows the health of the scheduler, coordinator, and the current ma
 This page helps you verify:
 
 - scheduler and coordinator availability
-- connected workers, all of their labels, and how many run an older Dagu version than the server
+- connected workers, all of their labels, how each connects to the coordinator, and how many run an older Dagu version than the server
 - current CPU, memory, disk, and load trends
 
 If you use distributed execution, this is the first place to look when workers appear missing or overloaded. The [Workers page](/server-admin/distributed/workers/#web-ui-workers-page) shows each worker's Dagu version and marks a worker older or newer than the server.
+
+Administrators add workers here with **Add worker**, see the invites they created, and remove a worker that joined with an invite. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 
 Administrators can also pause the scheduler here, which stops scheduled runs for every DAG without stopping the process. While it is paused, a banner appears on every page showing who paused it and why, so anyone can see why nothing is starting. See [Pausing the Scheduler](/writing-workflows/scheduling#pausing-the-scheduler).
 

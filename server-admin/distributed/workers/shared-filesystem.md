@@ -27,17 +27,18 @@ Server-side processes may still share persistent storage when deployed separatel
    ```
 
 3. Drain and stop existing workers.
-4. Configure each worker with one or more coordinator addresses:
+4. Configure each worker with one or more coordinator addresses and an [invite](/server-admin/distributed/transport-security#add-workers-with-invites) from **Add worker** or `dagu worker invite`. Once a worker no longer shares the server's data directory, the invite is what gives it TLS:
 
    ```bash
    dagu worker \
      --worker.coordinators=coordinator.internal:50055 \
+     --worker.invite=<invite> \
      --worker.labels=region=us-east-1
    ```
 
 5. Remove server data and DAG-directory mounts from worker containers or pods.
 6. Keep coordinator-owned state on persistent storage when it must survive coordinator replacement.
-7. Configure [peer TLS or mTLS](/server-admin/distributed/transport-security) when coordinator traffic crosses an untrusted network.
+7. To use your own certificates instead of invites, see [Distributed Transport Security](/server-admin/distributed/transport-security).
 
 ## Docker Compose
 
@@ -52,14 +53,20 @@ services:
       - DAGU_COORDINATOR_HOST=0.0.0.0
       - DAGU_COORDINATOR_ADVERTISE=dagu-coordinator
       - DAGU_COORDINATOR_PORT=50055
+    volumes:
+      - dagu-data:/var/lib/dagu
 
   dagu-worker:
     image: ghcr.io/dagucloud/dagu:latest
     command: ["dagu", "worker"]
     environment:
       - DAGU_WORKER_COORDINATORS=dagu-coordinator:50055
+      - DAGU_WORKER_INVITE=${DAGU_WORKER_INVITE}
     depends_on:
       - dagu-coordinator
+
+volumes:
+  dagu-data: {}
 ```
 
-No worker volume is required. External workers also require publishing port `50055` and an advertise address they can resolve.
+Set `DAGU_WORKER_INVITE` to a reusable invite, such as one from `docker compose exec dagu-coordinator dagu worker invite --reusable --address dagu-coordinator:50055`. No worker volume is required: a worker without one enrolls with the invite at each start. The coordinator keeps its data on a volume, since a coordinator that starts with an empty data directory makes a new CA and the invite no longer matches it. External workers also require publishing port `50055` and an advertise address they can resolve.

@@ -51,6 +51,7 @@ A worker whose ID is a valid node name is also a [worker node](/writing-workflow
 All workers use coordinator gRPC for control-plane data:
 
 - Workers connect to explicit `worker.coordinators` addresses.
+- A worker on another host joins with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites) and connects over TLS with its own worker certificate.
 - The coordinator dispatches tasks and receives status, logs, artifacts, and persistent-state requests.
 - Workers use local or ephemeral storage for execution work and caches.
 - [`dependencies`](/writing-workflows/file-dependencies) transfer required DAG-local files with each task.
@@ -66,8 +67,11 @@ The Workers page in the Web UI shows:
 - Connected workers and their labels
 - Worker health status
 - Each worker's Dagu version, marked when it is older or newer than the server
+- How each worker connects: `Certificate`, `TLS`, or `Plaintext` with the reason and the change that moves it to TLS. See [Plaintext Connections on System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status)
 - Currently running tasks on each worker
 - Task hierarchy (root/parent/sub DAGs)
+
+Administrators also add workers there with **Add worker**, see the **Invites** list, and remove a worker that joined with an invite. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites) and [Remove a Worker](/server-admin/distributed/transport-security#remove-a-worker).
 
 ### Health Status
 
@@ -98,14 +102,20 @@ Response:
     {
       "id": "worker-gpu-01",
       "labels": {"gpu": "true", "memory": "64G"},
-      "health_status": "HEALTHY",
-      "last_heartbeat": "2024-02-11T12:00:00Z",
-      "running_tasks": [
+      "totalPollers": 100,
+      "busyPollers": 1,
+      "healthStatus": "healthy",
+      "lastHeartbeatAt": "2024-02-11T12:00:00Z",
+      "version": "2.28.1",
+      "versionDrift": "none",
+      "connection": "certificate",
+      "environment": "host",
+      "runningTasks": [
         {
-          "dag_name": "ml-pipeline",
-          "dag_run_id": "20240211_120000",
-          "root_dag_run_name": "ml-pipeline",
-          "started_at": "2024-02-11T12:00:00Z"
+          "dagName": "ml-pipeline",
+          "dagRunId": "20240211_120000",
+          "rootDagRunName": "ml-pipeline",
+          "startedAt": "2024-02-11T12:00:00Z"
         }
       ]
     }
@@ -113,11 +123,14 @@ Response:
 }
 ```
 
-Each worker also has `version`, the Dagu version it runs, and `versionDrift`: `none`, `behind`, `ahead`, or `unknown`, compared with the server that answers. A worker of an earlier release reports no version.
+- `version` is the Dagu version the worker runs, and `versionDrift` is `none`, `behind`, `ahead`, or `unknown`, compared with the server that answers. A worker of an earlier release reports no version.
+- `connection` is `certificate`, `tls`, or `plaintext`. A `plaintext` worker has `plaintextReason`: `peer.insecure`, `no TLS source`, `tls failed on the network path`, or `older version`. A worker whose coordinator does not report it has no `connection`.
+- A `certificate` worker has `certificateId` and `inviteId`, and `removing` while its removal waits for its runs to end.
+- `environment` is `host`, `container`, or `kubernetes`.
 
 ### Dagu Console
 
-With [monitoring](/overview/console-monitoring) on a Team or Pro plan, or in a trial, the server reports its workers to [Dagu Console](https://console.dagu.sh). The console lists each worker with its labels, running runs, last heartbeat, and machine CPU, memory, and disk use, and alerts when fewer workers are live than its rules want, or when a worker's disk is almost full or its memory or CPU use stays high. This needs Dagu v2.25.7 or later. See [Workers](/overview/console-monitoring-pages#workers), [Too Few Workers Alerts](/overview/console-monitoring-alerts#too-few-workers-alerts), and [Alerts of Workers' Machines](/overview/console-monitoring-alerts#alerts-of-workers-machines).
+With [monitoring](/overview/console-monitoring) on a Team or Pro plan, or in a trial, the server reports its workers to [Dagu Console](https://console.dagu.sh). The console lists each worker with its labels, running runs, last heartbeat, connection (Dagu v2.28.0 or later), and machine CPU, memory, and disk use, and alerts when fewer workers are live than its rules want, or when a worker's disk is almost full or its memory or CPU use stays high. This needs Dagu v2.25.7 or later. See [Workers](/overview/console-monitoring-pages#workers), [Too Few Workers Alerts](/overview/console-monitoring-alerts#too-few-workers-alerts), and [Alerts of Workers' Machines](/overview/console-monitoring-alerts#alerts-of-workers-machines).
 
 ## Configuration Reference
 
@@ -129,6 +142,7 @@ worker:
   id: "worker-gpu-01"        # Defaults to hostname@PID
   coordinators:
     - "coordinator.internal:50055"
+  invite: "dagu1.<pin>.<secret>"  # From Add worker or dagu worker invite
   max_active_runs: 100        # Number of concurrent pollers
   labels:
     gpu: "true"
@@ -160,6 +174,7 @@ See [Worker Deployment - PostgreSQL Connection Pool Management](/server-admin/di
 ```bash
 export DAGU_WORKER_ID=worker-01
 export DAGU_WORKER_COORDINATORS=coordinator.internal:50055
+export DAGU_WORKER_INVITE="dagu1.<pin>.<secret>"
 export DAGU_WORKER_LABELS="gpu=true,region=us-east-1"
 export DAGU_WORKER_MAX_ACTIVE_RUNS=50
 

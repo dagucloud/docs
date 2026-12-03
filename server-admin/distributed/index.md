@@ -68,14 +68,16 @@ Each sub-DAG independently evaluates the dispatch decision. A DAG running locall
 
 ## Transport Security
 
-The default peer transport is convenient for local evaluation, but it is not the right choice for untrusted networks.
+With Dagu 2.28.0 or later, coordinator traffic uses built-in TLS wherever a process can get the coordinator's CA:
 
-- If coordinator and workers communicate only on a single private host or an isolated development network, the default peer transport may be acceptable.
-- If coordinator and workers communicate across machines, clusters, VPN boundaries, or any network segment you do not fully trust, configure peer TLS or mTLS.
-- Treat worker connectivity as a control plane. Anyone who can intercept or impersonate that channel can affect workflow execution.
+- Processes that share the coordinator's data directory, such as `dagu start-all` or a scheduler beside the coordinator, use it with no setting.
+- A worker on another host joins with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites) and connects with its own worker certificate.
+- A worker with neither connects over plaintext gRPC. [System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status) shows it with the change that moves it to TLS.
+
+Treat worker connectivity as a control plane. Anyone who can intercept or impersonate that channel can affect workflow execution.
 
 For Kubernetes, private network, VPN, overlay network, and SSH forwarding examples, see [Distributed Networking](/server-admin/distributed/networking).
-For peer certificates and mTLS setup, see [Distributed Transport Security](/server-admin/distributed/transport-security).
+For invites, your own certificates, and mTLS, see [Distributed Transport Security](/server-admin/distributed/transport-security).
 
 ## Setting Up Distributed Execution
 
@@ -121,21 +123,31 @@ If you need an independent coordinator health probe, run `dagu coordinator` as a
 
 ### Step 2: Deploy Workers
 
-Start workers on your compute nodes with appropriate labels:
+Add each worker with **Add worker** in the Workers section of System Status, or create an invite on the server host with `dagu worker invite`. Both print the command to run on the worker host:
+
+```bash
+dagu worker invite --address <coordinator-address>:50055
+```
+
+Start each worker on your compute nodes with its invite and labels:
 
 ```bash
 # GPU-enabled worker
 dagu worker \
   --worker.coordinators=<coordinator-address>:50055 \
+  --worker.invite=<invite> \
   --worker.labels gpu=true,cuda=11.8,memory=64G \
   --worker.health-port=8092
 
 # CPU-optimized worker
 dagu worker \
   --worker.coordinators=<coordinator-address>:50055 \
+  --worker.invite=<invite> \
   --worker.labels cpu-arch=amd64,cpu-cores=32,region=us-east-1 \
   --worker.health-port=8092
 ```
+
+A single-use invite enrolls one worker; `dagu worker invite --reusable` creates one for several. A restart reuses the worker's certificate while its data directory is kept, so it needs no new invite. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 
 Each worker exposes `GET /health` on its configured `worker.health_port`, which is intended for container-orchestrator liveness and readiness probes for that specific worker process.
 
