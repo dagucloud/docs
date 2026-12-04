@@ -84,8 +84,9 @@ GitHub's `ping`, sent when a webhook is created, never starts a run.
 
 - The run's trigger type is `webhook`, and it uses the DAG's default [runtime profile](/writing-workflows/runtime-profiles).
 - The run ID is the delivery ID. A request Dagu Cloud sends again starts no second run; a request the sender sends again is a new delivery.
-- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or contain a NUL byte. The body is passed only as the file when `WEBHOOK_PAYLOAD=` and the body together take 128 KiB or more on Linux and macOS, or 32,767 bytes or more on Windows. In a Dagu release after 2.28.1, a body that contains a NUL byte is passed only as the file too, since no environment variable can hold one; in 2.28.1 and earlier, such a body stops the run's steps from starting.
+- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or contain a NUL byte. The body is passed only as the file when `WEBHOOK_PAYLOAD=` and the body together take 128 KiB or more on Linux and macOS, or 32,767 bytes or more on Windows. In a Dagu release after 2.28.1, a body that contains a NUL byte is passed only as the file too, since no environment variable can hold one; in 2.28.1 and earlier, such a body can stop the run's steps from starting.
 - A body passed only as the file is left out of `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON`. In a Dagu release after 2.28.1, it is withheld from every reference to the params as well: `${params.WEBHOOK_PAYLOAD}` is empty in steps, in a param's `eval`, and in the DAG's `env`, and `${params}` leaves the body out.
+- Each machine withholds the body by its own limit when it resolves a reference. The DAG's `env` can be resolved on the machine that queues the run rather than on the worker that runs the steps. So when a Linux or macOS machine queues the run and a Windows worker runs it, a body that only Windows withholds can stay in a DAG `env` entry that refers to it, and stop the steps from starting.
 
 ```yaml
 webhook:
