@@ -18,6 +18,19 @@ Three places send mail, and each can sign in with a connection's token in place 
 
 Dagu signs in with `XOAUTH2`. The connection refreshes the token, saves a rotated refresh token, and reports a revoked sign-in once, so mail has one refresh path instead of a refresh token copied into each DAG.
 
+```mermaid
+flowchart LR
+    MA["mail_accounts"] --> C["oauth2 connection"]
+    SM["smtp"] --> C
+    NC["Notification settings"] --> N["Notification connection"]
+    C -->|XOAUTH2 over TLS| M["Mail server on a bound host"]
+    N -->|XOAUTH2 over TLS| M
+
+    style C stroke:#f59e0b,stroke-width:1.6px
+    style N stroke:#f59e0b,stroke-width:1.6px
+    style M stroke:#22c55e,stroke-width:1.6px
+```
+
 ## What the Connection Needs
 
 Mail takes an [`oauth2` connection](/features/connections/oauth2). Its tokens must be accepted by the mail server, and its bound hosts must name the servers:
@@ -104,7 +117,7 @@ A run does not check mail connections before its first step. A step or an email 
 - The name resolves in the run's workspace. A DAG that never sends mail through the account or `smtp` runs as before, even when its workspace lacks the connection.
 - A `pending` or `needs_reconnect` connection, or one whose app is `invalid`, fails the step with `reconnect required: connection "<name>": <reason>`, without calling the provider. Steps that depend on it do not run and are marked `aborted`, unless [`continue_on`](/writing-workflows/continue-on) says otherwise. Steps that do not depend on it keep running.
 - A server off the bound hosts, or one without a verified certificate, fails the step before the token is sent.
-- An IMAP or SMTP server that refuses the token is handled as an HTTP 401: Dagu refreshes once, when the refused token is still the stored one, and signs in again. A second refusal fails the step.
+- An IMAP or SMTP server that refuses the token is handled as an HTTP 401: Dagu refreshes once, when the refused token is still the stored one and over a minute old, and signs in again. A second refusal fails the step.
 
 A `mail_on` email resolves the connection when it is sent, so a run that sends none reads no connection. A failed email is logged as `Mail notification failed`, and the run's status does not change.
 
@@ -135,20 +148,20 @@ steps:
       within: 24h
 ```
 
-`provider: google` supplies `imap.gmail.com:993` and `smtp.gmail.com:465`. A Google connection preset, with Gmail's scopes and hosts filled in, is not available yet.
+`provider: google` supplies `imap.gmail.com:993` and `smtp.gmail.com:465`. The Google Workspace connection's `gmail` service is for the Gmail API and Gmail's MCP server: it asks for neither `https://mail.google.com/` nor the IMAP and SMTP hosts. So Gmail's IMAP and SMTP need this generic `oauth2` connection.
 
 ## Notification SMTP Settings
 
-The Web UI's email channels send through **Email Delivery** on the Notifications page. Email Delivery can sign in through the notification connection:
+The Web UI's email channels send through the **Email delivery** settings on the Notifications page, which can sign in through the notification connection:
 
 - The notification connection is one `oauth2` connection that belongs to no workspace. No DAG can name it.
-- Whoever may change the notification settings manages it: `developer` or above.
+- Whoever may change the notification settings manages it: `developer` or above, or `admin` when projects are on.
 - It takes the authorization code grant or, added by an admin, the client credentials grant. It does not take the device code grant.
 
 To set it up:
 
-1. On **Notifications**, open **Email Delivery** and pick **Notification connection** under **SMTP authentication**.
-2. Enter the SMTP host, port, username, and default sender, and save. `host`, `port`, and `username` are required, and the host must be one of the connection's bound hosts. The port picks TLS or STARTTLS as [a DAG's `smtp`](#a-dag-s-smtp) does.
+1. On **Notifications**, click **Configure** on the **Email delivery** card, and pick **Notification connection** under **SMTP authentication**.
+2. Enter the SMTP host, port, username, and default sender, all required, and save. The host must be one of the connection's bound hosts. The port picks TLS or STARTTLS as [a DAG's `smtp`](#a-dag-s-smtp) does.
 3. The **Notification connection** panel appears. Pick an `oauth2` app, enter the scopes and the bound hosts, which include the SMTP host, and click **Create**. An admin also picks the grant.
 4. Click **Connect** and sign in as [Sign In](/features/connections/#sign-in) describes. A client credentials connection fetches its token on create instead.
 

@@ -1,12 +1,29 @@
-# AI Examples
+---
+description: Copyable chat.completion and decision.evaluate workflows for API-key setup, local models, typed extraction from files, sessions, reasoning, DAGs as tools, model fallback, and routing on confidence.
+---
 
-Chat completions with OpenRouter and a secret-managed key, DAG-level defaults with a custom endpoint, response reuse, typed answers, sessions, extended thinking, workflows as tools, model fallback, and typed decisions that route on confidence. Every example runs as-is with an `OPENROUTER_API_KEY` exported. Cards that omit `secrets` and `llm` assume the setup block from the first card.
+# Chat and LLM Examples
 
-<div class="examples-grid">
+Complete workflows that call a model from a step. [LLM Completion](/step-types/llm/) explains `chat.completion`. For a model that chooses the steps, see [Agent DAG Examples](/writing-workflows/examples/agent). For a coding agent CLI as a step, see [Harness Run Examples](/writing-workflows/examples/harness-run).
 
-<div class="example-card">
+::: info Requirements
+Every example except [Use a Local Model](#endpoint-and-defaults-at-dag-level) calls OpenRouter and needs `OPENROUTER_API_KEY` in the environment of the Dagu process. Examples without a `secrets` block need the one from [the first example](#provider-setup-with-a-secret). To use another provider, see [Providers & Endpoints](/step-types/llm/providers).
+:::
 
-### Provider Setup with a Secret
+| Example | Field |
+| --- | --- |
+| [Ask a model and use the answer](#provider-setup-with-a-secret) | `secrets`, `llm`, `output` |
+| [Use a local model](#endpoint-and-defaults-at-dag-level) | `provider: ollama` |
+| [Extract invoice fields from a PDF](#typed-answer-as-step-outputs) | `files`, `output_schema` |
+| [Continue a conversation](#multi-turn-session) | `depends` between chat steps |
+| [Reason before answering](#extended-thinking) | `thinking` |
+| [Let the model call a workflow](#workflows-as-tools) | `dags` |
+| [Fall back to another model](#model-fallback) | `model` list |
+| [Route on a typed decision](#route-on-a-typed-decision) | `decision.evaluate` |
+
+## Ask a Model and Use the Answer {#provider-setup-with-a-secret}
+
+Pass the API key to the run, ask a question, and use the answer in a shell step.
 
 ```yaml
 secrets:
@@ -22,170 +39,103 @@ steps:
   - id: ask
     action: chat.completion
     with:
-      prompt: |
-        What is 2+2? Reply with just the number.
-```
-
-The `secrets` entry resolves the key at run time and masks it in logs. The DAG-level `llm` block is inherited by every chat step that sets no LLM fields of its own.
-
-```mermaid
-flowchart LR
-    K["OPENROUTER_API_KEY"] --> L["llm · deepseek-v4-flash"]
-    L --> A["ask · chat.completion"]
-    style K stroke:lightblue,stroke-width:1.6px,color:#333
-    style L stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/llm/providers" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Endpoint and Defaults at DAG Level
-
-```yaml
-llm:
-  provider: openrouter
-  model: deepseek/deepseek-v4-flash
-  base_url: https://openrouter.ai/api/v1
-  api_key_name: OPENROUTER_API_KEY
-  system: |
-    Answer in one short sentence.
-  temperature: 0.2
-  max_tokens: 200
-
-steps:
-  - id: ask
-    action: chat.completion
-    with:
-      prompt: What does a DAG scheduler do?
-```
-
-`base_url` points at any [OpenAI-compatible endpoint](/step-types/llm/providers#openai-compatible-endpoints) (shown with OpenRouter's own URL made explicit; the same field targets [vLLM, Ollama, or LM Studio](/step-types/llm/local-models) or a corporate proxy), `api_key_name` picks the environment variable holding the key, and `system` plus the sampling fields become defaults for every chat step. The [full field list](/step-types/llm/#configuration) has the rest.
-
-```mermaid
-flowchart LR
-    L["llm · base_url + system + temperature"] --> A["ask · chat.completion"]
-    style L stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/llm/providers#openai-compatible-endpoints" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Use the Response in a Later Step
-
-```yaml
-steps:
-  - id: ask
-    action: chat.completion
-    with:
-      prompt: |
-        What is 2+2? Reply with just the number.
+      prompt: What is 2+2? Reply with only the number.
     output: ANSWER
 
   - id: use_answer
+    depends: [ask]
     run: echo "The model said ${ANSWER}"
-    depends: ask
 ```
 
-`output` captures the completion text as a variable for downstream steps.
+`secrets` copies the key from the Dagu process environment into the run and masks it in logs; an exported shell variable alone does not reach the step. The DAG-level `llm` block applies to every chat step whose `with` holds only `prompt` or `messages`. See [First Completion](/step-types/llm/#first-completion).
 
-```mermaid
-flowchart LR
-    A["ask · chat.completion"] --> U["use_answer"]
-    A -. "output: ANSWER" .-> U
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style U stroke:green,stroke-width:1.6px,color:#333
-```
+## Use a Local Model {#endpoint-and-defaults-at-dag-level}
 
-<a href="/writing-workflows/outputs" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Typed Answer as Step Outputs
+Summarize text with a model served by Ollama on the Dagu host, with no API key. Requires Ollama with `llama3.2` pulled.
 
 ```yaml
+llm:
+  provider: ollama
+  model: llama3.2
+  system: Answer in plain English, in at most three sentences.
+  temperature: 0.2
+
 steps:
-  - id: classify
+  - id: summarize
     action: chat.completion
     with:
       prompt: |
-        Classify this customer note and extract the amount:
-        I was charged twice, please refund the extra 12.50 EUR.
+        Summarize this incident note:
+        The nightly export failed at 02:10 because the disk was full.
+        Old exports were deleted and the job was rerun at 03:00.
+```
+
+`ollama` is an alias of the `local` provider, which defaults to `http://localhost:11434/v1`. Set `base_url` for vLLM, llama.cpp, LM Studio, or a model server on another host. See [Local Models](/step-types/llm/local-models).
+
+## Extract Invoice Fields From a PDF {#typed-answer-as-step-outputs}
+
+Read an invoice and pass its number and total to the next step as typed values.
+
+```yaml
+working_dir: .
+
+params:
+  - name: invoice
+    default: invoices/inv-1042.pdf
+
+steps:
+  - id: read_invoice
+    action: chat.completion
+    with:
+      provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      prompt: Give the invoice number and the total amount due.
+      files: ${params.invoice}
     output_schema:
       type: object
       properties:
-        category:
+        number:
           type: string
-          enum: [refund, complaint, question]
-        amount:
+        total:
           type: number
-      required: [category]
+      required: [number, total]
 
   - id: record
-    run: echo "${steps.classify.outputs.category} ${steps.classify.outputs.amount}"
-    depends: classify
+    depends: [read_invoice]
+    env:
+      - NUMBER: ${steps.read_invoice.outputs.number}
+      - TOTAL: ${steps.read_invoice.outputs.total}
+    run: ./record-invoice.sh "$NUMBER" "$TOTAL"
 ```
 
-The model answers through a tool whose parameters are the schema. The answer is validated, and each listed property becomes a step output.
+The PDF's text goes to the model with the prompt. The answer is checked against `output_schema`, and each property becomes a step output. Passing them through `env` keeps model text out of the command line. `working_dir: .` resolves the invoice path and the script from the DAG file's folder. See [Structured Output](/step-types/llm/#structured-output) and [Files](/step-types/llm/#files).
 
-```mermaid
-flowchart LR
-    C["classify · chat.completion"] --> R["record"]
-    C -. "outputs.category, outputs.amount" .-> R
-    style C stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+## Continue a Conversation {#multi-turn-session}
 
-<a href="/step-types/llm/#structured-output" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Multi-turn Session
+Draft release notes, then shorten the draft in a second step.
 
 ```yaml
 steps:
-  - id: ask
+  - id: draft
     action: chat.completion
     with:
       prompt: |
-        What is 2+2? Reply with just the number.
+        Write release notes for these changes:
+        - Fixed a time zone bug in the scheduler
+        - Added CSV export to the reports page
 
-  - id: follow_up
+  - id: shorten
+    depends: [draft]
     action: chat.completion
     with:
-      prompt: |
-        Multiply that by 3. Reply with just the number.
-    depends: ask
+      prompt: Shorten those notes to one sentence for a chat message.
 ```
 
-Chat steps inherit the conversation from the steps they depend on, so "that" resolves to the earlier answer.
+A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Sessions](/step-types/llm/#sessions).
 
-```mermaid
-flowchart LR
-    A["ask · turn 1"] --> F["follow_up · turn 2"]
-    A -. "session" .-> F
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style F stroke:green,stroke-width:1.6px,color:#333
-```
+## Reason Before Answering {#extended-thinking}
 
-<a href="/step-types/llm/#sessions" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Extended Thinking
+Turn on the model's reasoning for a question that needs a few steps of thought.
 
 ```yaml
 steps:
@@ -198,27 +148,15 @@ steps:
         enabled: true
         effort: low
       prompt: |
-        A bat and a ball cost 1.10 in total. The bat costs
-        1.00 more than the ball. How much does the ball
-        cost? Reply with just the amount.
+        A bat and a ball cost 1.10 in total. The bat costs 1.00 more
+        than the ball. How much does the ball cost? Reply with only the amount.
 ```
 
-`thinking` maps to the provider's reasoning controls; raise `effort` for harder problems.
+`thinking` maps to each provider's reasoning setting. Raise `effort` for harder problems. See [Reasoning](/step-types/llm/reasoning-web-search#reasoning).
 
-```mermaid
-flowchart LR
-    L["llm · thinking enabled"] --> R["reason · chat.completion"]
-    style L stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+## Let the Model Call a Workflow {#workflows-as-tools}
 
-<a href="/step-types/llm/reasoning-web-search#reasoning" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Workflows as Tools
+Offer a DAG as a tool, so the model computes the answer instead of guessing it.
 
 ```yaml
 steps:
@@ -227,38 +165,32 @@ steps:
     with:
       provider: openrouter
       model: deepseek/deepseek-v4-flash
-      tools:
-        - calculator
-      prompt: |
-        What is 15 times 23? Use the calculator tool,
-        then reply with just the number.
+      prompt: What is 1234 times 5678? Use the multiply tool, then reply with only the number.
+      dags:
+        - name: multiply
 
 ---
-name: calculator
-description: Multiply two numbers.
-params: "a b"
+name: multiply
+description: Multiply two integers.
+params:
+  - name: a
+    type: integer
+    required: true
+  - name: b
+    type: integer
+    required: true
+
 steps:
-  - id: multiply
-    run: echo $(($1 * $2))
+  - id: product
+    run: expr "$a" \* "$b"
+    output: PRODUCT
 ```
 
-Each name in `tools` exposes a DAG as a callable tool; its `params` become the tool's argument schema, and each call is a real child run. The explicit `provider` and `model` are required here: setting any LLM field under `with` (such as `tools`) replaces the DAG-level `llm` block instead of merging with it.
+The DAG's `description` and `params` become the tool's description and argument schema. Each call is a child run, and its `PRODUCT` output goes back to the model. The tool reads its inputs as quoted shell variables; Dagu refuses a tool DAG that writes them as `${params.a}` in a command. Setting `dags` replaces the DAG-level `llm` block, so the step names its own `provider` and `model`. See [Tool Calling](/features/chat/tool-calling).
 
-```mermaid
-flowchart TD
-    A["ask · chat.completion"] -->|tool call| C["calculator · child DAG"]
-    C -->|result| A
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:lime,stroke-width:1.6px,color:#333
-```
+## Fall Back to Another Model {#model-fallback}
 
-<a href="/features/chat/tool-calling" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Model Fallback
+Try a second model when the first one fails after its retries.
 
 ```yaml
 steps:
@@ -270,77 +202,16 @@ steps:
           name: deepseek/deepseek-v4
         - provider: openrouter
           name: deepseek/deepseek-v4-flash
-      prompt: |
-        Reply with the single word "ready".
+      prompt: Summarize the benefits of nightly backups in two sentences.
 ```
 
-An ordered `model` list tries the next entry after retries for the current one are exhausted.
+Each entry is tried after the previous one fails its own retries. The step fails only when every entry has failed. An entry can name another provider, whose key must also be reachable. See [Model Fallback](/step-types/llm/reliability#model-fallback).
 
-```mermaid
-flowchart LR
-    M1["deepseek-v4"] --> M2["deepseek-v4-flash"]
-    M1 -. "retries exhausted" .-> M2
-    M2 --> S["summarize · chat.completion"]
-    style M1 stroke:lightblue,stroke-width:1.6px,color:#333
-    style M2 stroke:lightblue,stroke-width:1.6px,color:#333
-    style S stroke:green,stroke-width:1.6px,color:#333
-```
+## Route on a Typed Decision {#route-on-a-typed-decision}
 
-<a href="/step-types/llm/reliability#model-fallback" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Agent Workflow
+Approve clear refund requests, reject clear non-requests, and send the rest to a person.
 
 ```yaml
-type: agent
-
-llm:
-  provider: openrouter
-  model: deepseek/deepseek-v4-flash
-
-steps:
-  - name: disk
-    description: Show filesystem usage.
-    run: df -h
-  - name: load
-    description: Show uptime and load average.
-    run: uptime
-
-tasks:
-  - name: checked
-    description: Finished when both disk and load have been checked.
-```
-
-Steps become a catalog of actions and `tasks` state the goals; the model decides what runs next. Built up example by example on the [agent examples page](/writing-workflows/examples/agent).
-
-```mermaid
-flowchart LR
-    M["LLM decides"] --> D["disk"]
-    M --> L["load"]
-    D --> R["observe"]
-    L --> R
-    R --> M
-    R -->|task: checked| F["run concludes"]
-    style M stroke:lightblue,stroke-width:1.6px,color:#333
-    style D stroke:lime,stroke-width:1.6px,color:#333
-    style L stroke:lime,stroke-width:1.6px,color:#333
-    style R stroke:lightblue,stroke-width:1.6px,color:#333
-    style F stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/examples/agent" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Route on a Typed Decision
-
-```yaml
-type: graph
 steps:
   - id: classify
     action: decision.evaluate
@@ -354,13 +225,13 @@ steps:
           instructions: Is the customer asking for a refund?
 
   - id: triage
+    depends: [classify]
     action: router.route
     with:
       value: ${classify.output.answers.refund.noul}
       routes:
         "num:>=0.9": [auto_approve]
         "num:<=0.1": [auto_reject]
-    depends: classify
 
   - id: auto_approve
     run: echo "Refund approved"
@@ -369,32 +240,21 @@ steps:
     run: echo "Not a refund request"
 
   - id: human_review
+    depends: [classify]
     preconditions:
       - condition: ${classify.output.answers.refund.noul}
         expected: "num:<0.9"
       - condition: ${classify.output.answers.refund.noul}
         expected: "num:>0.1"
     run: echo "Needs a human"
-    depends: classify
 ```
-
-A `noul` question answers yes or no as a probability, so the confident ends route automatically and the middle band goes to a person. A route carries one pattern, so the middle band states both bounds as preconditions instead.
 
 ```mermaid
 flowchart LR
-    C["classify · decision.evaluate"] --> T{"noul"}
-    T -->|">= 0.9"| A["auto_approve"]
-    T -->|"<= 0.1"| R["auto_reject"]
+    C["classify"] --> T{"probability of yes"}
+    T -->|"0.9 or more"| A["auto_approve"]
+    T -->|"0.1 or less"| R["auto_reject"]
     T -->|"between"| H["human_review"]
-    style C stroke:lightblue,stroke-width:1.6px,color:#333
-    style T stroke:lime,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-    style H stroke:green,stroke-width:1.6px,color:#333
 ```
 
-<a href="/step-types/decision" class="learn-more">Learn more →</a>
-
-</div>
-
-</div>
+A `noul` answer is the probability that the answer is yes, from 0 to 1. A route takes one pattern, so the middle band is two preconditions on `human_review`. See [Act on Confidence](/step-types/decision#act-on-confidence).

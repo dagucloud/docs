@@ -1,12 +1,22 @@
+---
+description: Choose between a chat.completion step in a fixed workflow and an Agent DAG whose model picks the steps, and combine both in one run.
+---
+
 # Agent DAGs & Completions
 
-Dagu gives a model two different jobs. A `chat.completion` step generates content inside a workflow you laid out. An Agent DAG (`type: agent`) hands the model the layout itself: it decides which step runs next until stated goals are met. This page builds from one to the other, ending with both at once.
+A model can do two jobs in a workflow. A `chat.completion` step writes content at a point you chose. An Agent DAG (`type: agent`) lets the model choose which steps run, and in what order, until its tasks are done. This page shows each and how to combine them.
 
-Every example runs as-is with an `OPENROUTER_API_KEY` exported; swap the `llm` block for [any configured provider](/step-types/llm/providers).
+| | `chat.completion` | Agent DAG |
+|-|-------------------|-----------|
+| Who orders the steps | You, with `depends` | The model, each turn |
+| What the model produces | Text or typed values | Decisions: which step to run next |
+| A failed step | Fails the run unless `retry_policy` or `continue_on` handles it | Becomes an observation; the model decides what to do |
+| `depends` | Allowed | Not allowed |
+| Use it when | The order is known | The next step depends on what earlier steps found |
 
-## A model call in a fixed order
+The examples read `OPENROUTER_API_KEY` through `secrets`; see [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
 
-The starting point: the workflow decides everything, the model fills in content.
+## A Completion in a Fixed Order
 
 ```yaml
 secrets:
@@ -22,20 +32,19 @@ steps:
   - id: ask
     action: chat.completion
     with:
-      prompt: |
-        What is 2+2? Reply with just the number.
+      prompt: What is 2+2? Reply with only the number.
     output: ANSWER
 
   - id: use_answer
-    run: echo "The model said ${ANSWER}"
     depends: ask
+    run: echo "The model said ${ANSWER}"
 ```
 
-The order is yours, the retries are yours, the model never chooses anything. For many workflows this is exactly right. The [LLM overview](/step-types/llm/) covers this shape and its options.
+The workflow decides the order and the retries. The model only writes the answer. [LLM Completion](/step-types/llm/) covers this shape.
 
-## Invert control
+## Let the Model Choose the Steps
 
-Add `type: agent` and the relationship flips: steps stop being a plan and become a catalog, and `tasks` state what must be true when the run is done.
+Add `type: agent` and `tasks`. The steps become a catalog of tools, and each task states what must be true when the run ends:
 
 ```yaml
 type: agent
@@ -50,10 +59,10 @@ llm:
   model: deepseek/deepseek-v4-flash
 
 steps:
-  - name: disk
+  - id: disk
     description: Show filesystem usage.
     run: df -h
-  - name: load
+  - id: load
     description: Show uptime and load average.
     run: uptime
 
@@ -62,13 +71,16 @@ tasks:
     description: Finished when both disk and load have been checked.
 ```
 
-No `depends` anywhere, and none allowed: ordering belongs to the model now. Each turn it picks one action or a batch of independent actions, observes the ordered outputs after the batch settles, and decides again; the run records the decision timeline and full transcript. The steps themselves stay deterministic commands, which is the point: the model chooses *what runs*, never *what the commands are*. `max_active_steps` bounds batch concurrency.
+- Each step is offered as a tool named after its `id`. The model reads only its `description`.
+- Each turn the model runs one step or a batch of independent steps. `max_active_steps` bounds how many run at once.
+- The model settles each task with the built-in `set_task_status` tool. The run ends when no task is open.
+- The model chooses which commands run, never what they contain.
 
-[Agent DAGs](/writing-workflows/agent) is the full reference; the [Agent DAG examples](/writing-workflows/examples/agent) build every capability step by step, including failure recovery and asking a person.
+[Agent DAGs](/writing-workflows/agent) is the full reference.
 
-## Generate inside the loop
+## Write Text Inside the Loop
 
-The two jobs compose directly: a `chat.completion` step can sit in the agent's catalog. The model schedules it like any other action, and because finished actions are upstream of the one starting now, the completion can read their `output:` variables.
+A `chat.completion` step can sit in the catalog. Every step that finished earlier counts as upstream, so the completion reads their `output` variables:
 
 ```yaml
 type: agent
@@ -83,18 +95,18 @@ llm:
   model: deepseek/deepseek-v4-flash
 
 steps:
-  - name: disk
+  - id: disk
     description: Show filesystem usage.
     run: df -h
     output: DISK
-  - name: load
+  - id: load
     description: Show uptime and load average.
     run: uptime
     output: LOAD
-  - name: processes
+  - id: processes
     description: List processes with CPU and memory usage.
     run: ps aux | head -20
-  - name: summarize
+  - id: summarize
     description: Write the health summary. Run last, after the checks.
     action: chat.completion
     with:
@@ -106,17 +118,27 @@ steps:
 tasks:
   - name: triage
     description: >
-      Finished when the machine has been checked and a health summary has been
-      written. Inspect processes only if disk or load looks unhealthy.
+      Finished when the machine has been checked and a health summary
+      has been written. Inspect processes only if disk or load looks
+      unhealthy.
 ```
 
-One model decides the order and depth of the checks; the same model, invoked as a step, writes the summary. The chat step inherits the workflow's `llm` block, so composing the two costs no configuration.
+The `summarize` step sets only `prompt`, so it uses the DAG-level `llm` block, as the agent does.
 
-When a goal cannot be settled without a person, the agent's built-in `ask_user` tool opens a human task, the run releases its process while it waits, and the answer becomes the next observation. See [asking a person](/writing-workflows/examples/agent#asking-a-person).
+When a task needs a person, the agent calls the built-in `ask_user` tool. It opens a human task, the run waits without holding a process, and the answer becomes the next observation. See [Asking a person](/writing-workflows/examples/agent#asking-a-person).
 
-## LLM at both layers
+## A Model at Both Layers
 
-The ceiling of the pattern: the agent dispatches a sub-workflow, filling its parameters from the goal, and the sub-workflow runs its own completion. The model above schedules; the model below writes.
+The agent can start a sub-workflow with `dag.run`, and the sub-workflow can run its own completion. The agent fills the parameters the step leaves open from its task text.
+
+```mermaid
+flowchart LR
+  A[Agent model] -->|"investigate(symptom)"| P
+  subgraph C[Child run: investigate]
+    P[probe] --> F[findings: chat.completion]
+  end
+  F -->|FINDINGS| A
+```
 
 ```yaml
 type: agent
@@ -131,8 +153,8 @@ llm:
   model: deepseek/deepseek-v4-flash
 
 steps:
-  - name: investigate
-    description: Investigate a reported symptom on this machine and write findings.
+  - id: investigate
+    description: Investigate a reported symptom and write findings.
     action: dag.run
     with:
       dag: investigate
@@ -166,6 +188,7 @@ steps:
     output: EVIDENCE
 
   - id: findings
+    depends: probe
     action: chat.completion
     with:
       prompt: |
@@ -176,19 +199,38 @@ steps:
 
         Write findings in two sentences.
     output: FINDINGS
-    depends: probe
 ```
 
-The `investigate` step leaves `symptom` open, so it becomes an argument of the tool offered to the agent, which fills it from the goal text: the child run receives `symptom="disk filling up"`. Inside the child, order is fixed again (`probe` then `findings`), and the child's `FINDINGS` output is reported back to the agent as the observation it settles the task against.
+- The `investigate` step sets no `symptom`, so `symptom` becomes an argument of the tool. The child run receives `symptom="disk filling up"`.
+- Inside the child, the order is fixed again: `probe`, then `findings`.
+- The agent observes the child's status and the output variables its steps declared, here `FINDINGS`.
 
-This is the shape that scales: a library of reviewed, parameterized sub-workflows as the vocabulary, goals as the interface, and every model decision and generation persisted per run, at both layers. See [a catalog of workflows](/writing-workflows/examples/agent#a-catalog-of-workflows) for the dispatch pattern on its own.
+[A catalog of workflows](/writing-workflows/examples/agent#a-catalog-of-workflows) shows this dispatch pattern on its own.
 
-## Cost and control
+## Configuration
 
-The agent normally resends each observation on every later turn, so keep step output small and publish selectively from children with `outputs.write`. Each agent-facing observation is capped at 512 KiB by default. After the provider reports a 200,000-token prompt, older observations are compacted while the 20 most recent remain complete. Configure those values with `llm.observation_max_bytes`, `llm.max_context_tokens`, and `llm.observation_keep_recent` on the Agent DAG root. `llm.max_tool_iterations` separately bounds the run at 50 decisions by default. The [Agent DAG reference](/writing-workflows/agent#what-the-agent-sees) covers the author-facing controls, and [Agent DAG Internals](/writing-workflows/agent-internals) covers the runtime mechanics behind them, including limits, overflow recovery, and durability.
+These fields go in the `llm` block at the root of an Agent DAG. The context fields are not valid on a step.
+
+| Field | Default | Description |
+|-------|---------|-------------|
+| `max_tool_iterations` | `50` | Most decisions in one run. |
+| `observation_max_bytes` | `524288` | Largest step result the agent sees. The step's own output and logs stay complete. `0` means no limit. |
+| `max_context_tokens` | `200000` | Prompt size at which older observations are compacted. `0` turns compaction off. |
+| `observation_keep_recent` | `20` | Recent observations kept whole during compaction. `0` turns compaction and overflow recovery off. |
+
+`max_active_steps` at the DAG root bounds how many steps of a batch run at once. Each observation is resent on every later turn, so keep step output small.
+
+## Errors and Limits
+
+- An Agent DAG needs `llm`, at least one step, and at least one task. Each task needs a unique `name` and a non-empty `description`.
+- Steps cannot set `depends` or `router`. The name `__agent__` is reserved.
+- A failed step does not fail the run. The model sees the failure and decides what to do.
+- `ask_user` works only in a root run, and a run can ask at most 5 questions.
+- [Agent DAG Internals](/writing-workflows/agent-internals) covers the decision requests, overflow recovery, and durability.
 
 ## Related
 
-- [LLM Overview](/step-types/llm/) for `chat.completion` itself
-- [Agent DAG Examples](/writing-workflows/examples/agent) for the capability-by-capability tutorial
-- [When to reach for an Agent DAG](/writing-workflows/examples/agent#when-to-reach-for-an-agent-dag) for use cases and the inverse cases
+- [LLM Completion](/step-types/llm/)
+- [Agent DAGs](/writing-workflows/agent)
+- [Agent DAG Examples](/writing-workflows/examples/agent)
+- [Reliability](/step-types/llm/reliability#agent-decisions)

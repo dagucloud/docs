@@ -1,18 +1,22 @@
+---
+description: Clone or update a Git repository with git.checkout, and create or remove linked worktrees in a local repository with git.worktree.add and git.worktree.remove.
+---
+
 # Git
 
-Dagu has three built-in Git actions:
+Three built-in actions bring Git repositories into a workflow:
 
 | Action | Use it to |
-|--------|-----------|
-| `git.checkout` | Clone a repository or update an existing checkout. |
+| --- | --- |
+| `git.checkout` | Clone a repository, or update an existing checkout, to a branch, tag, or commit. |
 | `git.worktree.add` | Create or reuse a linked worktree in a local repository. |
-| `git.worktree.remove` | Remove a linked worktree and optionally delete its local branch. |
+| `git.worktree.remove` | Remove a linked worktree, and optionally its local branch. |
 
-## Clone or update a repository
+To sync the server's own DAG files with a repository, use [Git Sync](/server-admin/git-sync). For Git commands outside these actions, run `git` in a [shell step](/step-types/shell).
 
-`action: git.checkout` clones the repository when the target path does not exist, or fetches and updates an existing checkout when the target is already a Git repository.
+## Clone or Update a Repository
 
-### Basic usage
+`git.checkout` clones the repository when `path` holds no repository, or fetches `origin` and checks out again when it does:
 
 ```yaml
 steps:
@@ -22,26 +26,32 @@ steps:
       repository: https://github.com/example/app.git
       ref: main
       path: ./workspace/app
+    output: CHECKOUT
+
+  - id: print_commit
+    depends: checkout_source
+    run: echo "Checked out ${CHECKOUT.commit}"
 ```
 
-Relative `path` values resolve from the step working directory.
+The step writes one JSON object to stdout; `output: CHECKOUT` captures it:
 
-### Checkout the default branch
-
-Omit `ref` to checkout the repository default HEAD. On repeated runs against an existing checkout, Dagu fetches `origin` and updates the worktree to the current remote default HEAD.
-
-```yaml
-steps:
-  - id: checkout_docs
-    action: git.checkout
-    with:
-      repository: https://github.com/example/docs.git
-      path: ./repos/docs
+```json
+{"operation": "checkout", "path": "/srv/dagu/workspace/app", "ref": "main", "commit": "4f8e4d4a9d81c4f4a7300a2d8e1a1c4f7e3c2b10", "cloned": true, "changed": true}
 ```
 
-### Checkout a branch, tag, or commit
+| Field | Description |
+| --- | --- |
+| `path` | Absolute checkout path. |
+| `ref` | The requested `ref`. Absent when `ref` is not set. |
+| `commit` | The checked-out commit. |
+| `cloned` | `true` only on a fresh clone. |
+| `changed` | `true` when the commit differs from the one checked out before, or on a fresh clone. |
 
-`ref` can be a branch name, tag name, remote ref, or commit hash.
+`git.checkout` needs no `git` executable on the host.
+
+### Pick a Branch, Tag, or Commit
+
+`ref` takes a branch, a tag, or a full commit hash:
 
 ```yaml
 steps:
@@ -51,65 +61,40 @@ steps:
       repository: https://github.com/example/app.git
       ref: v1.4.2
       path: ./repos/app
-```
-
-```yaml
-steps:
-  - id: checkout_commit
-    action: git.checkout
-    with:
-      repository: https://github.com/example/app.git
-      ref: 4f8e4d4a9d81c4f4a7300a2d8e1a1c4f7e3c2b10
-      path: ./repos/app
-```
-
-The checkout resolves the requested ref to a commit and updates the worktree to that commit.
-
-### Shallow checkout
-
-Set `depth` to use shallow clone and fetch operations. Use `0` or omit the field for full history.
-
-```yaml
-steps:
-  - id: checkout_fast
-    action: git.checkout
-    with:
-      repository: https://github.com/example/app.git
-      ref: main
-      path: ./repos/app
       depth: 1
 ```
 
-### Authentication
+- A branch is read from `origin` on every run, so a later run picks up new commits.
+- Without `ref`, the step checks out the repository's default HEAD, resolved again on every run.
+- `depth: 1` makes a shallow clone and fetch. `0` or no `depth` fetches full history.
 
-#### HTTPS token
+### Authenticate
 
-```yaml
+Use one method: a token, a username and password, or an SSH key. Read secrets from the [secret registry](/writing-workflows/secrets):
+
+::: code-group
+
+```yaml [HTTPS token]
 secrets:
   - name: GITHUB_TOKEN
-    provider: env
-    key: GITHUB_TOKEN
+    ref: git/github-token
 
 steps:
   - id: checkout_private
     action: git.checkout
     with:
       repository: https://github.com/example/private-repo.git
-      ref: main
       path: ./repos/private-repo
       token: ${env.GITHUB_TOKEN}
 ```
 
-#### HTTPS username and password
-
-```yaml
+```yaml [Username and password]
 secrets:
   - name: GIT_PASSWORD
-    provider: env
-    key: GIT_PASSWORD
+    ref: git/password
 
 steps:
-  - id: checkout_with_password
+  - id: checkout_private
     action: git.checkout
     with:
       repository: https://git.example.com/team/repo.git
@@ -118,99 +103,62 @@ steps:
       password: ${env.GIT_PASSWORD}
 ```
 
-#### SSH key
-
-```yaml
+```yaml [SSH key]
 steps:
-  - id: checkout_over_ssh
+  - id: checkout_private
     action: git.checkout
     with:
       repository: git@github.com:example/private-repo.git
-      ref: main
       path: ./repos/private-repo
       ssh_key_path: /home/dagu/.ssh/deploy_key
 ```
 
-Use `ssh_passphrase` when the private key is encrypted.
-Use `username` when the SSH username is not embedded in the repository URL.
+:::
 
-```yaml
-steps:
-  - id: checkout_over_ssh
-    action: git.checkout
-    with:
-      repository: ssh://git.example.com/example/private-repo.git
-      path: ./repos/private-repo
-      username: deploy
-      ssh_key_path: /home/dagu/.ssh/deploy_key
+- The SSH user is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
+- The SSH server's host key must be in `~/.ssh/known_hosts`, or in the files that `SSH_KNOWN_HOSTS` lists.
+- `token` cannot be combined with `username` or `password`. `ssh_key_path` cannot be combined with `token` or `password`.
+
+### Existing Checkouts
+
+- A `path` that is a repository is fetched and checked out in place.
+- A `path` that exists but is not a repository must be an empty directory. Otherwise the step fails rather than overwrite unrelated files.
+- Uncommitted changes in the checkout fail the step with `unstaged changes`. Set `force: true` only when the workflow may discard them.
+
+### Checkout Fields
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `repository` | Yes | | Repository URL or local repository path. |
+| `path` | Yes | | Checkout directory. Relative paths resolve from the step's working directory. Missing parents are created. |
+| `ref` | No | Default HEAD | Branch, tag, or full commit hash. |
+| `depth` | No | `0` | Shallow clone and fetch depth. `0` means full history. |
+| `force` | No | `false` | Discard local changes in an existing checkout. |
+| `token` | No | | HTTPS token. |
+| `username` | No | `git` | HTTPS user for `password`, or SSH user for `ssh_key_path`. |
+| `password` | No | | HTTPS password. |
+| `ssh_key_path` | No | | Path to an SSH private key. Relative paths resolve from the step's working directory. |
+| `ssh_passphrase` | No | | Passphrase of an encrypted `ssh_key_path`. |
+
+A missing `repository` or `path`, a negative `depth`, a conflicting credential, or a field that belongs to another Git action fails validation. A `ref` that resolves to nothing fails with `not found`, and a repository that cannot be cloned fails with `clone failed`.
+
+## Linked Worktrees
+
+A linked worktree gives a branch its own directory while sharing the repository's Git data. Use one when a run needs an isolated checkout for tests, builds, or code changes without cloning again.
+
+```mermaid
+flowchart LR
+    A[git.worktree.add] -->|outputs: path, branch| B[Steps in the worktree]
+    B --> C[git.worktree.remove]
 ```
 
-### Checkout fields
+- Both actions find the repository from the step's `working_dir`: the repository root, a directory inside it, a linked worktree, or a bare repository. They have no `repository` field.
+- They run the local `git` executable, and never fetch, push, or contact a remote.
+- The default worktree directory is `<repository root>.worktrees/<branch>`, so `/work/repo` with branch `feature/auth` gets `/work/repo.worktrees/feature/auth`.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `repository` | string | Yes | - | Git repository URL or local repository path. |
-| `path` | string | Yes | - | Destination checkout path. Relative paths resolve from the step working directory. |
-| `ref` | string | No | repository default HEAD | Branch, tag, remote ref, or commit to checkout. |
-| `depth` | integer | No | `0` | Shallow clone/fetch depth. `0` means full history. |
-| `force` | boolean | No | `false` | Force checkout when the existing worktree has local changes. |
-| `token` | string | No | - | HTTPS token for repository authentication. |
-| `username` | string | No | `git` when needed | Username for HTTPS password authentication or SSH key authentication. |
-| `password` | string | No | - | HTTPS password for repository authentication. |
-| `ssh_key_path` | string | No | - | Path to an SSH private key. |
-| `ssh_passphrase` | string | No | - | Passphrase for `ssh_key_path`. |
+### Create a Worktree for This Run
 
-`token` cannot be combined with `username` or `password`. `ssh_key_path` cannot be combined with `token` or `password`.
-
-### Checkout outputs
-
-The action writes a JSON result to stdout. Capture it with `output:` and read fields from the captured value.
-
-```yaml
-steps:
-  - id: checkout_source
-    action: git.checkout
-    with:
-      repository: https://github.com/example/app.git
-      ref: main
-      path: ./repos/app
-    output: CHECKOUT
-
-  - id: print_commit
-    run: echo "Checked out ${CHECKOUT.commit}"
-    depends: checkout_source
-```
-
-Example output:
-
-```json
-{
-  "operation": "checkout",
-  "path": "/workspace/repos/app",
-  "ref": "main",
-  "commit": "4f8e4d4a9d81c4f4a7300a2d8e1a1c4f7e3c2b10",
-  "cloned": true,
-  "changed": true
-}
-```
-
-### Existing checkout paths
-
-If `path` already contains a Git repository, Dagu fetches `origin` and checks out the requested ref. If `path` exists but is not a Git repository, it must be empty; otherwise the step fails to avoid overwriting unrelated files.
-
-Use `force: true` only when the workflow may intentionally discard local worktree changes.
-
-## Linked worktrees
-
-A linked worktree gives a local branch its own working directory while sharing the repository's Git data. This is useful when a workflow needs an isolated checkout for tests, builds, or code changes but should not clone the repository again.
-
-Both worktree actions find the repository from the step's `working_dir`. Set `working_dir` to the repository root, a directory inside the repository, an existing linked worktree, or a bare repository. There is no `repository` field for these actions.
-
-Worktree actions use the local `git` executable. They inspect and change local branches and worktree registrations, but they never fetch, push, or contact a remote.
-
-### Create a worktree with a generated branch
-
-Omit `branch` when the workflow only needs an isolated branch for this run. Dagu generates a valid branch name that starts with `dagu/`. Retries of the same step in the same DAG run use the same generated branch.
+Omit `branch` and Dagu generates one that starts with `dagu/`. A retry of the same step in the same run gets the same branch:
 
 ```yaml
 working_dir: ./repo
@@ -221,25 +169,23 @@ steps:
 
   - id: test
     depends: worktree
-    working_dir: "${steps.worktree.outputs.path}"
+    working_dir: ${steps.worktree.outputs.path}
     run: go test ./...
 
   - id: remove_worktree
     depends: test
     action: git.worktree.remove
     with:
-      path: "${steps.worktree.outputs.path}"
+      path: ${steps.worktree.outputs.path}
+      branch: ${steps.worktree.outputs.branch}
+      delete_branch: true
 ```
 
-The default directory is `<repository-root>.worktrees/<branch>`. A branch such as `feature/auth` therefore gets a nested path ending in `feature/auth`.
+Worktree actions publish fixed outputs, read as `${steps.<id>.outputs.<field>}`, so the step declares no `output` or `outputs`. Passing both `path` and `branch` to the remove step makes Dagu check that they name the same worktree.
 
-The `test` step reads the absolute worktree path directly from the add action. Worktree actions have fixed outputs, so the workflow does not declare an `output`, `outputs`, or `stdout.outputs` field.
+### Create a Named Branch
 
-On Dagu releases after v2.26.0, a step `working_dir` resolves `${steps.worktree.outputs.path}`. Earlier releases keep the reference as text and run the step in a directory with that name. On those releases, set `path` from a value that resolves there, such as `${context.run.id}` or a parameter, and use the same expression in `working_dir`, as the [background loop](/ai/loops/background-loop) does.
-
-### Create an explicit branch
-
-Set `create_branch: true` when an explicitly named branch may need to be created. `base` can name a local commit, local branch, `origin` remote-tracking branch, or tag. It defaults to the repository's current `HEAD`.
+`create_branch: true` lets the action create an explicitly named branch. `base` sets its starting point: a commit, a local branch, an `origin` remote-tracking branch, or a tag. It defaults to the repository's `HEAD`:
 
 ```yaml
 working_dir: ./repo
@@ -254,95 +200,58 @@ steps:
       path: ../worktrees/feature-api
 ```
 
-Relative worktree paths resolve from the detected repository root, even when the step `working_dir` points to a nested directory. If the branch already exists, Dagu checks out that branch and ignores `base`.
+- A relative `path` resolves from the repository root, even when `working_dir` points to a subdirectory.
+- When the branch already exists, the action checks it out and ignores `base`.
+- The add action is safe to retry: a worktree already registered for the branch at the path is reused without resetting its `HEAD` or discarding changes.
 
-The add action is safe to retry. If the requested branch is already registered at the requested path, Dagu reuses the worktree without resetting its `HEAD` or discarding local changes.
+### Remove a Worktree
 
-### Add fields
+A worktree stays registered until `git.worktree.remove`, or a Git command outside Dagu, removes it. Pass `path`, `branch`, or both, as in [Create a Worktree for This Run](#create-a-worktree-for-this-run). Removing a worktree that is already gone succeeds with `worktree_removed: false`, so remove steps are safe to retry.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `branch` | string | No | generated | Local branch checked out in the worktree. |
-| `path` | string | No | `<repository-root>.worktrees/<branch>` | Worktree directory. Relative paths resolve from the repository root. |
-| `create_branch` | boolean | No | `false` | Allow creation of an explicitly named branch. Generated branches can always be created. |
-| `base` | string | No | repository `HEAD` | Local revision used when Dagu creates the branch. When `branch` is explicit, this requires `create_branch: true`. |
+`force` and `force_delete_branch` protect different data:
 
-### Remove a worktree explicitly
+- **`force: true`** removes a worktree that has uncommitted or untracked changes.
+- **`force_delete_branch: true`** deletes a branch with commits that are not merged into the repository's `HEAD`.
 
-Worktrees remain registered until `git.worktree.remove` or an external Git command removes them. Pass `path`, `branch`, or both. Passing both is safest when the values come from `git.worktree.add`, because Dagu verifies that both selectors identify the same registered worktree.
+### Add Fields
 
-```yaml
-working_dir: ./repo
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `branch` | No | Generated | Local branch checked out in the worktree. |
+| `path` | No | `<repository root>.worktrees/<branch>` | Worktree directory. Relative paths resolve from the repository root. |
+| `create_branch` | No | `false` | Allow creating an explicitly named branch. A generated branch is always created. |
+| `base` | No | Repository `HEAD` | Revision a new branch starts from. With an explicit `branch`, requires `create_branch: true`. |
 
-steps:
-  - id: worktree
-    action: git.worktree.add
-    with:
-      branch: temporary-report
-      create_branch: true
+### Remove Fields
 
-  - id: build_report
-    depends: worktree
-    working_dir: "${steps.worktree.outputs.path}"
-    run: go test ./...
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `branch` | One of `branch`, `path` | | Branch whose worktree is removed. |
+| `path` | One of `branch`, `path` | | Worktree directory to remove. |
+| `force` | No | `false` | Remove a worktree with uncommitted or untracked changes. |
+| `delete_branch` | No | `false` | Delete the local branch after removing the worktree. Requires `branch`. |
+| `force_delete_branch` | No | `false` | Delete the branch even when it is not merged. Requires `delete_branch: true`. |
 
-  - id: remove_worktree
-    depends: build_report
-    action: git.worktree.remove
-    with:
-      path: "${steps.worktree.outputs.path}"
-      branch: "${steps.worktree.outputs.branch}"
-      delete_branch: true
-```
+### Worktree Outputs
 
-Removing a missing worktree succeeds and reports `worktree_removed: false`. This makes remove steps safe to retry.
+| Action | Output | Description |
+| --- | --- | --- |
+| `git.worktree.add` | `path` | Absolute worktree path. |
+| | `branch` | Selected branch, including a generated name. |
+| | `commit` | Worktree `HEAD` commit after the action. |
+| | `worktree_created` | Whether this step registered the worktree. |
+| | `branch_created` | Whether this step created the branch. |
+| `git.worktree.remove` | `path` | Resolved worktree path, or empty when none resolves. |
+| | `branch` | Resolved branch, or the given `branch` when no worktree exists. |
+| | `worktree_removed` | Whether this step removed a registered worktree. |
+| | `branch_deleted` | Whether this step deleted the branch. |
 
-### Remove fields
+A failed step publishes no outputs.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `branch` | string | One of `branch` or `path` | - | Branch whose linked worktree should be removed. |
-| `path` | string | One of `branch` or `path` | - | Worktree directory to remove. |
-| `force` | boolean | No | `false` | Remove a worktree with uncommitted or untracked changes. |
-| `delete_branch` | boolean | No | `false` | Delete the local branch after removing the worktree. Requires `branch`. |
-| `force_delete_branch` | boolean | No | `false` | Delete the branch even when it is not merged into repository `HEAD`. Requires `delete_branch: true`. |
-
-`force` and `force_delete_branch` protect different data. `force` permits deletion of changes in the worktree. `force_delete_branch` permits deletion of commits that are not merged into the repository's current `HEAD`.
-
-### Worktree outputs
-
-Read a worktree action result with `${steps.<step-id>.outputs.<field>}`.
-
-`git.worktree.add` publishes:
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `path` | string | Absolute worktree path. |
-| `branch` | string | Selected branch, including a Dagu-generated branch name. |
-| `commit` | string | Worktree `HEAD` commit after the action. |
-| `worktree_created` | boolean | Whether this action registered the worktree. |
-| `branch_created` | boolean | Whether this action created the branch. |
-
-`git.worktree.remove` publishes:
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `path` | string | Resolved worktree path, or an empty string when no path can be resolved. |
-| `branch` | string | Resolved branch, or the supplied branch when no worktree exists. |
-| `worktree_removed` | boolean | Whether the action removed a registered worktree. |
-| `branch_deleted` | boolean | Whether the action deleted the local branch. |
-
-### Safety rules
+### Safety Rules
 
 - Dagu refuses to remove the repository's primary working tree.
-- A dirty worktree is preserved unless `force: true` is set.
-- An unmerged branch is preserved unless both `delete_branch: true` and `force_delete_branch: true` are set.
-- If both `branch` and `path` are supplied, they must identify the same registered worktree.
-- A stale registration causes `git.worktree.add` to fail. Run `git.worktree.remove` with its branch or path to unregister it before retrying the add action.
-- Dagu serializes worktree mutations that use the same repository metadata directory. Git commands run outside Dagu are not part of this coordination.
-
-## See Also
-
-- [Git Sync](/server-admin/git-sync) - Server-side synchronization for DAG definitions and managed files
-- [Outputs](/writing-workflows/outputs) - How later steps consume action outputs
-- [Shell](/step-types/shell) - Run custom Git commands when you need behavior outside `git.checkout`
+- A dirty worktree is kept unless `force: true` is set.
+- An unmerged branch is kept unless `delete_branch: true` and `force_delete_branch: true` are both set. A branch checked out in another worktree is never deleted.
+- A stale registration fails `git.worktree.add`. Run `git.worktree.remove` with its branch or path, then add again.
+- Worktree changes to the same repository run one at a time, across DAG runs. Git commands run outside Dagu are not part of this.

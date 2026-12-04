@@ -1,110 +1,90 @@
+---
+description: Install Dagu on Windows with the graphical installer, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
+---
+
 # Install on Windows
 
-Dagu ships a signed graphical installer, a PowerShell script, and a CMD launcher. All three can set Dagu up as a Windows service using a version-pinned [WinSW](https://github.com/winsw/winsw) wrapper downloaded during setup.
+Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows.
 
-## Installer (recommended)
+## Requirements
 
-Download and run the latest installer:
+- Windows on x64. The release archives also cover arm64 and 386.
+- Administrator rights for a Windows service. The installers ask to elevate when they need it.
 
-[dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe)
+## Install
 
-The installer is signed by Descarty株式会社, and the wizard asks two things:
+**Graphical installer:** download [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) and run it. The [next section](#installer-recommended) walks through its pages.
 
-- **How should Dagu run?** *As a Windows service* (recommended) starts Dagu with Windows and keeps the web UI available in your browser. *Command-line tool only* installs `dagu.exe` and leaves starting it to you. A checkbox on the same page, on by default, adds Dagu to the system `PATH`.
-- **Network ports** (service only). The web UI port defaults to 8080 and the coordinator port to 50055. The wizard refuses a port that another program already uses.
+**Script or package manager:**
 
-On the last page the wizard can open the web UI, where you create the admin account on your first visit. The service stores its data and logs under `C:\ProgramData\Dagu`, and the Start menu gets an *Open Dagu* shortcut.
+::: code-group
 
-### Silent install
+```powershell [PowerShell]
+irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
+```
+
+```cmd [CMD]
+curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd && del installer.cmd
+```
+
+```powershell [Scoop]
+scoop bucket add dagu https://github.com/dagucloud/scoop-bucket
+scoop install dagu
+```
+
+:::
+
+Scoop and the release archives on [GitHub Releases](https://github.com/dagucloud/dagu/releases) install `dagu.exe` only. Upgrade Scoop installs with `scoop update dagu`.
+
+## Installer (Recommended)
+
+The graphical installer asks two things:
+
+1. **How should Dagu run?** *As a Windows service* (recommended) starts Dagu with Windows and keeps the Web UI available in your browser. *Command-line tool only* installs `dagu.exe` and leaves starting it to you. A checkbox on the same page adds Dagu to the system `PATH`.
+2. **Network ports** (service only). The Web UI port defaults to 8080 and the coordinator port to 50055. The installer rejects a port that another program already uses.
+
+The last page can open the Web UI, where you create the admin account on the first visit. The service keeps its workflows, history, and logs in `C:\ProgramData\Dagu`, and the Start menu gets an **Open Dagu** shortcut.
+
+For an unattended install, run the installer silently:
 
 ```powershell
 .\dagu-windows-amd64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=service,path /PORT=8080 /COORDINATORPORT=50055
 ```
 
-Use `/TASKS=manual,path` for the command-line tool only, and drop `path` to leave the `PATH` alone. Uninstall from **Settings > Apps**, or silently with `& "C:\Program Files\Dagu\unins000.exe" /VERYSILENT`. Uninstalling removes the service and the `PATH` entry but keeps `C:\ProgramData\Dagu`.
+Use `/TASKS=manual,path` for the command-line tool only, and leave out `path` to keep `PATH` unchanged.
 
 ## PowerShell
 
-```powershell
-irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
-```
+The PowerShell installer runs the same guided setup as the macOS and Linux script, including the admin account:
 
-### Install a specific version or location
+| Setup | Binary | Workflows and config | Run history and logs |
+| --- | --- | --- | --- |
+| Windows service | `C:\Program Files\Dagu` | `C:\ProgramData\Dagu` | `C:\ProgramData\Dagu` |
+| No service | `%LOCALAPPDATA%\Programs\dagu` | `%USERPROFILE%\.config\dagu` | `%LOCALAPPDATA%\dagu` |
 
-```powershell
-$daguInstaller = [scriptblock]::Create(
-  (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
-)
-
-# Specific version
-& $daguInstaller -Version vX.Y.Z
-
-# Custom directory
-& $daguInstaller `
-  -Version latest `
-  -InstallDir "C:\tools\dagu"
-```
-
-### Install as a Windows service
-
-The installer will prompt to elevate automatically. For non-interactive setups, start PowerShell as Administrator and run:
+To pass flags, create the installer as a script block first:
 
 ```powershell
 $daguInstaller = [scriptblock]::Create(
   (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
 )
-& $daguInstaller `
-  -Version latest `
-  -Service yes `
-  -InstallDir "C:\Program Files\Dagu" `
-  -AdminUsername admin `
-  -AdminPassword "change-me-now"
+& $daguInstaller -Service yes -AdminUsername admin -AdminPassword "change-me-now" -NoPrompt
 ```
 
-### Common parameters
-
-| Parameter | Purpose |
-|---|---|
-| `-Version vX.Y.Z` | Install a specific release |
-| `-InstallDir <path>` | Custom install location |
-| `-Service yes` | Register a Windows service (requires elevation) |
-| `-AdminUsername <u> -AdminPassword <p>` | Bootstrap first admin |
-| `-DryRun -NoPrompt` | CI preview mode |
-
-## CMD launcher
-
-For environments where running PowerShell inline is awkward:
-
-```cmd
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd && del installer.cmd
-```
-
-With flags:
-
-```cmd
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Version vX.Y.Z && del installer.cmd
-
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Version latest -InstallDir "C:\tools\dagu" && del installer.cmd
-```
-
-## Scoop
-
-```powershell
-scoop bucket add dagu https://github.com/dagucloud/scoop-bucket
-scoop install dagu
-```
-
-Scoop installs `dagu.exe` without a service. Upgrade with `scoop update dagu`.
-
-## Manual binary
-
-Download the Windows archive from [GitHub Releases](https://github.com/dagucloud/dagu/releases), extract `dagu.exe`, and add its folder to your `PATH`.
+The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v2.28.1`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
 ## Verify
 
 ```powershell
 dagu version
-Get-Service dagu    # if installed as a Windows service
 ```
 
-Next: [Quickstart](/getting-started/quickstart).
+```text
+2.28.1
+```
+
+If you installed the service, check it with `Get-Service Dagu` and open <http://127.0.0.1:8080>.
+
+## Next Step
+
+Run a first workflow with the [Quickstart](/getting-started/quickstart). Service management and upgrades are covered in [Windows Service](/server-admin/deployment/windows).

@@ -4,18 +4,19 @@ description: Run queries, DDL, and multi-statement scripts on ClickHouse over it
 
 # ClickHouse
 
-Run SQL on ClickHouse with the built-in `clickhouse.query` action. The action talks to the ClickHouse HTTP interface, so no ClickHouse client or driver is needed on the host.
+Run SQL on ClickHouse with the built-in `clickhouse.query` action. It talks to the ClickHouse HTTP interface, so the host needs no ClickHouse client or driver.
+
+Use it for queries, DDL, and `INSERT ... SELECT` inside ClickHouse. To load files from disk, use `clickhouse-client` in a [`run:`](/step-types/shell) step.
 
 ## Basic Usage
 
 ```yaml
 secrets:
   - name: CLICKHOUSE_PASSWORD
-    provider: env
-    key: CLICKHOUSE_PASSWORD
+    ref: prod/clickhouse-password
 
 steps:
-  - id: rollup
+  - id: daily_rollup
     action: clickhouse.query
     with:
       url: https://clickhouse.example.com:8443
@@ -23,41 +24,25 @@ steps:
       password: ${env.CLICKHOUSE_PASSWORD}
       database: analytics
       query: |
-        INSERT INTO daily SELECT * FROM raw WHERE day = {day:Date};
-        SELECT count() AS rows FROM daily WHERE day = {day:Date}
-      params:
-        day: "2024-01-02"
-      settings:
-        max_execution_time: 300
+        INSERT INTO daily SELECT * FROM raw WHERE day = yesterday();
+        SELECT count() AS rows FROM daily WHERE day = yesterday();
 ```
 
-Results are written to **stdout** as they arrive. Use `output: VAR_NAME` to capture a small result for later steps.
+The statements run in order. The `SELECT` result goes to stdout as JSON lines, written as the server streams it:
 
-## Configuration
+```text
+{"rows":"48210"}
+```
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `url` | string | required | `http://` or `https://` endpoint, such as `http://localhost:8123`. It may have a path but no credentials, query string, or fragment. |
-| `user` | string | - | User name, sent in the `X-ClickHouse-User` header |
-| `password` | string | - | Password, sent in the `X-ClickHouse-Key` header and masked as `***` in errors |
-| `database` | string | - | Default database |
-| `query` | string | - | Inline SQL. Set `query` or `file`, not both. |
-| `file` | string | - | Path of a `.sql` file, relative to the step working directory |
-| `params` | map | - | Server-side query parameters |
-| `settings` | map | - | ClickHouse settings applied to every statement |
-| `output_format` | string | `jsonl` | `jsonl`, `json`, or `csv` |
-| `headers` | bool | false | Add a header row to `csv` output |
-| `timeout` | int | 60 | Step timeout in seconds; 0 means no limit |
-| `tls_ca` | string | - | PEM bundle of extra root CAs for an `https://` endpoint |
-| `tls_skip_verify` | bool | false | Skip TLS certificate verification |
+ClickHouse quotes 64-bit integers in JSON by default, so `count()` arrives as a string. Use `output: VAR_NAME` to keep a small result for later steps.
 
-Credentials never go in the URL. `dagu validate` rejects a URL with a user or password in it. The password travels in a request header, so use `https://` unless the server is on a trusted network.
+## Run SQL From a File
 
-`tls_ca` is read when the step starts, not by `dagu validate`. Redirects are not followed.
-
-## SQL From a File
+`file` replaces `query`. A relative path resolves under the step working directory; `working_dir: .` makes that the DAG file's folder.
 
 ```yaml
+working_dir: .
+
 steps:
   - id: rollup
     action: clickhouse.query
@@ -66,9 +51,9 @@ steps:
       file: sql/rollup.sql
 ```
 
-## Multiple Statements
+## Run Several Statements
 
-`query` or `file` may hold several statements separated by semicolons. They run in order in one ClickHouse session, so `SET`, `USE`, and temporary tables carry over to the statements that follow. The step stops at the first failing statement.
+`query` or `file` may hold several statements separated by semicolons. They share one ClickHouse session, so `SET`, `USE`, and temporary tables carry over. The step stops at the first failing statement.
 
 ```yaml
 steps:
@@ -79,23 +64,24 @@ steps:
       database: analytics
       query: |
         SET max_threads = 4;
-        CREATE TEMPORARY TABLE ids AS SELECT id FROM events WHERE day = today();
+        CREATE TEMPORARY TABLE ids AS
+          SELECT id FROM events WHERE day = today();
         SELECT count() AS n FROM ids;
 ```
 
-- A semicolon inside a string, a quoted identifier, a heredoc, or a comment, including nested `/* */` comments, does not end a statement.
-- `database` is selected once with `USE` at the start of the session, so a `USE` in the script changes the database for later statements.
-- When a setting is also listed in `settings`, the `settings` value wins over a `SET` in the script.
+- A semicolon inside a string, a quoted identifier, a heredoc, or a comment does not end a statement. Empty statements are skipped.
+- `database` is selected once with `USE` at the start, so a `USE` in the script changes the database for later statements.
+- A setting listed in `settings` wins over a `SET` for the same name in the script.
 - A single statement runs without a session.
-- A cluster behind a load balancer needs session stickiness for multi-statement scripts, because every statement must reach the same replica.
+- Behind a load balancer, a script needs sticky sessions, because every statement must reach the same replica.
 
-## Query Parameters
+## Bind Query Parameters
 
-Bind values with ClickHouse `{name:Type}` placeholders and `params`. Values are sent as server-side parameters and are never interpolated into the SQL.
+Bind values with ClickHouse `{name:Type}` placeholders and `params`. The values travel as server-side parameters and are never pasted into the SQL.
 
 ```yaml
 steps:
-  - id: orders
+  - id: paid_orders
     action: clickhouse.query
     with:
       url: http://localhost:8123
@@ -111,15 +97,15 @@ steps:
         min_amount: 100
 ```
 
-A string is passed as written, a number or boolean as its literal, a list as an `Array` literal, and a map as a `Map` literal. The server may echo parameter values in its error messages.
+A string is sent as written, a number or boolean as its literal, a list as an `Array` literal, and a map as a `Map` literal. Parameter names must be identifiers. The server may echo parameter values in its error messages.
 
-## Settings
+## Apply Settings
 
-`settings` passes ClickHouse settings, such as `max_execution_time` or `readonly`, to every statement:
+`settings` sends ClickHouse settings, such as `max_execution_time` or `readonly`, with every statement:
 
 ```yaml
 steps:
-  - id: report
+  - id: weekly_report
     action: clickhouse.query
     with:
       url: http://localhost:8123
@@ -129,82 +115,77 @@ steps:
         max_execution_time: 30
 ```
 
-The action manages a few settings itself, and `dagu validate` rejects them in `settings`: `query`, `database`, `user`, `password`, `default_format`, `query_id`, `session_id`, `session_check`, `session_timeout`, `compress`, `decompress`, `http_write_exception_in_output_format`, and any name starting with `param_`.
+Steps can write unless you set `readonly: 1`. The action manages some settings itself, and `dagu validate` rejects them in `settings`: `query`, `database`, `user`, `password`, `default_format`, `query_id`, `session_id`, `session_check`, `session_timeout`, `compress`, `decompress`, `http_write_exception_in_output_format`, and names starting with `param_`.
 
 ### Read-Only Users
 
-Steps are not read-only by default. Set `readonly: 1` in `settings` for a step that must not write.
-
-A user whose ClickHouse profile sets `readonly = 1` cannot change any setting, including the ones the action manages:
+A user whose ClickHouse profile sets `readonly = 1` cannot change any setting, including the ones the action sends:
 
 | ClickHouse version | `jsonl`, `csv` | `json` |
 |--------------------|----------------|--------|
 | 25.11 and later | Works | Fails |
 | Before 25.11 | Fails | Fails |
 
-Give such users a profile with `readonly = 2` instead. It still blocks writes, and it works on all versions.
+Give such users a profile with `readonly = 2`. It still blocks writes and works on every version.
 
-## Output Formats
+## Configuration
+
+| Field | Required | Default | Description |
+|-------|----------|---------|-------------|
+| `url` | Yes | - | `http://` or `https://` endpoint, such as `http://localhost:8123`. A path is allowed; credentials, a query string, or a fragment are rejected. |
+| `query` | One of `query`, `file` | - | Inline SQL. |
+| `file` | One of `query`, `file` | - | Path of a `.sql` file. |
+| `user` | No | - | User, sent in the `X-ClickHouse-User` header. |
+| `password` | No | - | Password, sent in the `X-ClickHouse-Key` header and shown as `***` in errors. Use a secret. |
+| `database` | No | - | Default database. |
+| `params` | No | - | Server-side query parameters. |
+| `settings` | No | - | ClickHouse settings for every statement. |
+| `output_format` | No | `jsonl` | `jsonl`, `json`, or `csv`. |
+| `headers` | No | `false` | Add a header row to `csv` output. |
+| `timeout` | No | `60` | Seconds for the whole step. `0` means no limit. |
+| `tls_ca` | No | - | PEM bundle of extra root CAs for `https://`. Relative to the step working directory. Read when the step starts. |
+| `tls_skip_verify` | No | `false` | Skip TLS certificate verification. |
+
+`dagu validate` rejects a misspelled field, a URL with credentials, and a reserved setting without contacting the server. Redirects are not followed. The password travels in a header, so use `https://` outside a trusted network.
+
+## Output Contract
 
 `output_format` applies to statements without their own `FORMAT` clause. A `FORMAT` clause in the SQL wins.
 
-| Value | ClickHouse format | Output |
-|-------|-------------------|--------|
+| `output_format` | ClickHouse format | stdout |
+|-----------------|-------------------|--------|
 | `jsonl` | `JSONEachRow` | One JSON object per row |
-| `json` | `JSONEachRow` as an array | A JSON array of row objects |
+| `json` | `JSONEachRow` as an array | One JSON array of row objects |
 | `csv` | `CSV`, or `CSVWithNames` with `headers: true` | CSV rows |
 
-```yaml
-steps:
-  - id: export
-    action: clickhouse.query
-    with:
-      url: http://localhost:8123
-      query: SELECT day, rows FROM daily ORDER BY day
-      output_format: csv
-      headers: true
-```
-
-## Statement Log
-
-Each statement writes one JSON line to stderr:
+Every statement's response goes to stdout as it arrives. Each statement also writes one JSON line to stderr, shown formatted here:
 
 ```json
-{"statement":1,"query_id":"...","started_at":"...","finished_at":"...","duration_ms":12,"bytes_returned":48,"status":"success"}
+{
+  "statement": 1,
+  "query_id": "dagu-6f1c0e3b9a2d4e58b7c1f0a9d3e2c4b5",
+  "started_at": "2026-12-04T06:18:08.894989Z",
+  "finished_at": "2026-12-04T06:18:08.907011Z",
+  "duration_ms": 12,
+  "bytes_returned": 48,
+  "status": "success"
+}
 ```
 
-`statement` is the statement number; 0 is the `USE` that selects `database`. A failed statement also has an `error` field.
+`statement` counts from 1; `0` is the `USE` that selects `database`. A failed statement also has an `error` field.
 
-## Errors and Cancellation
+## Errors and Limits
 
-- A non-200 response fails the step with the HTTP status and the server's error text. In a script, the error names the failing statement.
-- An error the server reports after it started streaming results also fails the step. When the server marks the report with the `X-ClickHouse-Exception-Tag` header, the report is removed from stdout and becomes the step error.
+- A non-200 response fails the step with the HTTP status and the server's error text, up to about 8 KiB. In a script, the error names the failing statement.
+- An error the server reports after it started streaming also fails the step. When the server marks the report with the `X-ClickHouse-Exception-Tag` header, the report is removed from stdout and becomes the step error.
 - A response that ends early fails the step as interrupted.
-- When the step times out, is stopped, or is cancelled, the action closes the request and asks the server to stop the statement with `KILL QUERY`. That request is best effort; if it fails, the step still fails with the original cause.
+- On timeout, stop, or cancel, the action closes the request and sends `KILL QUERY` for the running statement. That request is best effort.
+- Only the HTTP interface is supported. Inline data after `INSERT ... FORMAT` is not; use `INSERT ... VALUES` or `INSERT ... SELECT`.
+- The action does not close its session; the server expires it after its session timeout.
+- Retries use the step's [`retry_policy`](/writing-workflows/durable-execution).
 
-Retries use the normal step fields:
+## Related
 
-```yaml
-steps:
-  - id: rollup
-    action: clickhouse.query
-    with:
-      url: http://localhost:8123
-      file: sql/rollup.sql
-      timeout: 600
-    retry_policy:
-      limit: 3
-      interval_sec: 30
-```
-
-## Limitations
-
-- Only the HTTP interface is supported, not the native TCP protocol.
-- The action does not import data. Inline data after `INSERT ... FORMAT` is not supported; use `INSERT ... VALUES` or `INSERT ... SELECT`.
-- The action does not close a session; the server expires it after its session timeout.
-
-## See Also
-
-- [ETL & SQL Overview](/step-types/sql/)
+- [SQL overview](/step-types/sql/)
 - [PostgreSQL](/step-types/sql/postgresql)
 - [Secrets](/writing-workflows/secrets)

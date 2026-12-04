@@ -60,20 +60,26 @@ A Dagu loop moves that decision out of the agent:
 
 - An inner loop ends when a command exits 0, not when the agent says it has finished.
 - An outer loop ends when a person completes the task, not when the agent stops asking.
-- Every loop has a limit, and running out of attempts is an outcome the workflow handles: the run fails, or a person takes over.
+- Every loop has a limit, and running out of attempts is an outcome the workflow handles: `on_limit: fail` fails the run, or a person takes over.
 
 ## Choosing a Loop
 
-```text
-Can a command decide whether the work is right?
-├─ yes → inner loop, closed by that command
-│        Must a person still judge the work before it ships?
-│        ├─ yes → nest it in an outer loop: human.task with push_back
-│        └─ no  → ship on pass; fail or escalate when attempts run out
-└─ no  → Will a person judge the result?
-         ├─ yes, and send it back with feedback → outer loop
-         ├─ yes, but only accept it or stop    → open loop with a gate
-         └─ no                                 → open loop; keep the result as an artifact
+```mermaid
+flowchart LR
+    Q1{"Can a command judge it?"} -->|yes| IN["Inner loop"]
+    IN --> Q2{"Must a person judge it too?"}
+    Q2 -->|yes| NEST["Nest in an outer loop"]
+    Q2 -->|no| SHIP["Ship on pass"]
+    Q1 -->|no| Q3{"Will a person judge it?"}
+    Q3 -->|"yes, with feedback"| OUT["Outer loop"]
+    Q3 -->|"yes, accept or stop"| GATE["Open loop with a gate"]
+    Q3 -->|no| OPEN["Open loop"]
+
+    style IN stroke:#22c55e,stroke-width:1.6px
+    style NEST stroke:#3b82f6,stroke-width:1.6px
+    style OUT stroke:#3b82f6,stroke-width:1.6px
+    style GATE stroke:#f59e0b,stroke-width:1.6px
+    style OPEN stroke:#f59e0b,stroke-width:1.6px
 ```
 
 When the order of steps itself depends on what the agent finds, rather than a fixed check-and-retry shape, use an [Agent DAG](/writing-workflows/agent) instead: a model chooses the next action until declared goals are met.
@@ -84,7 +90,7 @@ These rules follow from published results on self-correction, verifier-driven co
 
 1. **End the loop on a command, not on the agent's claim.** Models that review their own work without outside feedback do not reliably improve it, and often make it worse ([Huang et al.](https://arxiv.org/abs/2310.01798)). The same models improve when the feedback comes from running the code ([Chen et al.](https://arxiv.org/abs/2304.05128), [Gou et al.](https://arxiv.org/abs/2305.11738)).
 2. **Keep the check out of the agent's reach.** Under pressure, agents edit tests or special-case them, and Anthropic reports that this "typically emerges after multiple failed attempts" ([Claude 3.7 Sonnet system card](https://assets.anthropic.com/m/785e231869ea8b3b/original/claude-3-7-sonnet-system-card.pdf)). Run the check as a step the agent does not write, and fail when test files change.
-3. **Send back what failed, not "try again".** Specific feedback outperforms generic feedback ([Madaan et al.](https://arxiv.org/abs/2303.17651)). Pass the failing output to the next attempt, and say in the prompt that the check decides, or an agent can read a failure outside its task and decline to fix it.
+3. **Send back what failed, not "try again".** Specific feedback outperforms generic feedback ([Madaan et al.](https://arxiv.org/abs/2303.17651)). A repeating `harness.run` step passes the failed check's output to the next attempt and says that the check decides. Do the same by hand in a child workflow, or an agent can read a failure outside its task and decline to fix it.
 4. **Allow a few attempts, then escalate.** Most of the gain arrives in the first two or three rounds ([Gou et al.](https://arxiv.org/abs/2305.11738), [Li et al.](https://arxiv.org/abs/2502.14382)), and agents "succeed quickly and fail slowly" ([Yang et al.](https://arxiv.org/abs/2405.15793)). A limit of 3 to 5 is a sound default; past it, hand the work to a person instead of raising the limit.
 5. **Start each attempt fresh and keep state in files.** Long sessions degrade. Each repeat of a `harness.run` step starts a new agent process, so the plan, progress notes, and check output belong in files the next attempt reads.
 6. **Review with a different model.** Model judges favour output from their own model ([Zheng et al.](https://arxiv.org/abs/2306.05685), [Panickssery et al.](https://arxiv.org/abs/2404.13076)). Give the reviewer a different provider, and give it the check results.

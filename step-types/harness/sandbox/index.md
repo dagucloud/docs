@@ -1,196 +1,215 @@
+---
+description: Run harness.run agent CLIs inside Docker, Podman, or Docker Sandboxes with only the files, tools, network, and credentials the step declares.
+---
+
 # Harness Sandboxed Execution
 
-`action: harness.run` can run CLI providers inside a root-level or step-level
-`container:`. The container controls the filesystem mounts, installed tools,
-environment variables, network mode, user, and working directory available to
-the provider process.
+Add `container:` to a `harness.run` step to run the agent CLI inside a container instead of on the worker. The container decides what the agent can reach: the mounted workspace, the installed tools, the environment variables, the network, and the user.
 
-Without `container:`, a CLI harness provider runs as a process on the Dagu
-worker. With `container:`, the provider binary must exist inside the configured
-container image or existing container.
+Use it when an agent edits code or runs commands and should see only what the step gives it.
 
-To run a provider in a microVM instead of a container, see
-[Docker Sandboxes (sbx)](./sbx).
+## How a Sandboxed Step Runs
 
-## Container Shapes
-
-| Shape | Behavior |
-|-------|----------|
-| Root-level `container:` | Dagu starts or attaches to one shared container for the DAG run. Command steps and CLI-based `harness.run` steps inherit that container unless the step defines its own `container:`. |
-| Step-level `container:` | The container applies only to that step. For image mode, Dagu creates a container for the harness attempt and removes it after the step unless `keep_container: true` is set. |
-
-When a root-level `container:` is configured, `harness.run` does not fall back
-to the host if the shared container cannot be used. The step fails.
-
-Step-level `container:` overrides the root-level container for that harness
-step. Without either container form, a CLI harness provider runs on the host.
-
-## Root-Level Shared Container
-
-Use root-level `container:` when command steps and harness steps should share
-the same filesystem and toolchain.
-
-```yaml
-container:
-  image: alpine:3.20
-  pull_policy: missing
-  working_dir: /workspace
-  volumes:
-    - .:/workspace
-
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: write_file
-    run: echo "from command step" > shared.txt
-
-  - id: read_file
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        cat shared.txt
-        cat /etc/alpine-release
+```mermaid
+sequenceDiagram
+  participant D as Dagu worker
+  participant R as Docker or Podman
+  participant A as Agent CLI in container
+  D->>R: create container (image, volumes, env, user, network)
+  R->>A: start agent binary with prompt and flags
+  Note over A: edits /workspace,<br/>calls the model API
+  A-->>D: stdout to output, stderr to log
+  A-->>D: exit code sets step status
+  D->>R: remove container
 ```
 
-Both steps run inside the same shared container. The file written by
-`write_file` is visible to `read_file`.
+1. Dagu builds the agent command line from `with:` as it does on the host. See [Harness](../) for the provider table and flag mapping.
+2. For a new container, the agent binary becomes the container entrypoint, so an image `ENTRYPOINT` does not run. For an existing container, Dagu execs `<binary> <args>` in it.
+3. The agent's stdout becomes the step's stdout and feeds `output:`. Stderr goes to the step log. The exit code sets the step status, so retries and `with.fallback` behave as on the host.
+4. A container that Dagu created for the step is removed when the attempt ends, unless `keep_container: true` is set.
 
-If the root-level container receives credentials through `container.env` or
-mounted files, every inherited step inside that shared container can read them.
+## Choose a Backend
 
-## Step-Level Container
+| Backend | Isolation | Selected by | Agent credentials |
+|---|---|---|---|
+| [Host process](../) | None, runs as the Dagu user | No `container:` | The Dagu user's environment and logins |
+| [Docker](./docker) | Container on the host kernel | Default runtime | Container env or mounted files |
+| [Podman](./podman) | Container, rootful or rootless | `DAGU_CONTAINER_RUNTIME=podman` | Container env or mounted files |
+| [Docker Sandboxes](./sbx) | MicroVM with its own kernel | A custom provider calling `sbx exec` | Added by a host proxy; the agent sees a placeholder |
 
-Use step-level `container:` when one harness attempt should receive its own
-container, mounts, and credentials.
+## Minimal Example
 
-```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
+Each tab runs one agent read-only against `/srv/repos/app`. Build the runner image first, as its agent page shows.
 
-steps:
-  - id: inspect
-    action: harness.run
-    container:
-      image: alpine:3.20
-      pull_policy: missing
-      working_dir: /workspace
-      volumes:
-        - .:/workspace:ro
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        pwd
-        find . -maxdepth 1 -type f | sort | head
-```
+::: code-group
 
-Only the `inspect` step runs in this container.
+```yaml [Claude Code]
+working_dir: /srv/repos/app
 
-## Existing Container
-
-Both root-level and step-level `container:` can attach to an existing running
-container:
-
-```yaml
-harnesses:
-  your_provider:
-    binary: your-provider
-    prompt_mode: arg
+secrets:
+  - name: ANTHROPIC_API_KEY
+    provider: env
+    key: ANTHROPIC_API_KEY
 
 steps:
   - id: review
     action: harness.run
     container:
-      exec: harness-sandbox
+      image: dagu-claude-runner:local
       working_dir: /workspace
+      volumes:
+        - .:/workspace:ro
     with:
-      provider: your_provider
-      prompt: |
-        Review the current patch.
+      provider: claude
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
 ```
 
-The provider binary must exist inside `harness-sandbox`.
+```yaml [Codex]
+working_dir: /srv/repos/app
 
-## Volumes
+secrets:
+  - name: CODEX_API_KEY
+    provider: env
+    key: CODEX_API_KEY
 
-Volume specs use `source:target[:ro|rw]`.
+steps:
+  - id: review
+    action: harness.run
+    container:
+      image: dagu-codex-runner:local
+      working_dir: /workspace
+      volumes:
+        - .:/workspace:ro
+    with:
+      provider: codex
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
+```
 
-- Dagu expands `$VAR` and `${VAR}` only on the source side.
-- The target path is passed to the container runtime as written.
-- The optional mode is passed as written.
-- Path-like sources become bind mounts.
-- Non-path-like sources remain named volumes.
-- A missing source-side environment variable fails the step before the
-  container runtime is called.
+```yaml [OpenCode]
+working_dir: /srv/repos/app
 
-Example:
+secrets:
+  - name: ANTHROPIC_API_KEY
+    provider: env
+    key: ANTHROPIC_API_KEY
+
+steps:
+  - id: review
+    action: harness.run
+    container:
+      image: dagu-opencode-runner:local
+      working_dir: /workspace
+      volumes:
+        - .:/workspace:ro
+    with:
+      provider: opencode
+      model: anthropic/claude-sonnet-4-5
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
+```
+
+:::
+
+- `.` resolves from the DAG `working_dir`, so the host repository is mounted at `/workspace`. Without a `working_dir`, `.` is the run's empty work directory.
+- The secret reaches the container as an environment variable and is masked in logs. See [Credentials](./credentials).
+- Set `container.working_dir`. Without it, `dagu validate` warns that the agent workspace is not chosen.
+
+## Container Shapes {#container-shapes}
+
+| Set on | Runs in it | Lifetime | Credentials visible to |
+|---|---|---|---|
+| Step, with `image` | This harness step | One container per attempt | This step |
+| DAG root | Every step without its own `container:` | One container per run | Every step in the run |
+| Step or root, with `exec` | A container you started | Managed by you | Every process in it |
+
+A step `container:` overrides the root one for that step.
+
+### Shared Run Container {#root-level-shared-container}
+
+Use a root `container:` when command steps and the agent need the same files and toolchain, for example `npm ci` before an agent fixes tests.
 
 ```yaml
 container:
-  image: dagu-provider-runner:local
+  image: dagu-agent-runner:local
+  working_dir: /workspace
   volumes:
-    - ${HOME}/.provider:/provider-home
-    - provider-cache:/cache
+    - .:/workspace
 ```
 
-If `provider-cache` is not path-like, it remains a named volume.
+- A harness step under a root container never falls back to the host. If the shared container is unavailable, the step fails.
+- The agent gets the run's variables, but Dagu leaves out those that hold host paths, such as `PWD`, `DAG_RUN_WORK_DIR`, and `DAG_RUN_ARTIFACTS_DIR`.
+- A credential in the root `container.env` is visible to every step in the run.
 
-## Supported Providers
+### Step Container {#step-level-container}
 
-Containerized harness execution is for CLI providers:
+A step `container:` gives one harness attempt its own image, mounts, and credentials, as in the [minimal example](#minimal-example). Use it to keep a credential or a writable mount away from other steps.
 
-- built-in CLI providers such as `claude`, `codex`, `copilot`, `opencode`, and
-  `pi`
-- custom providers under top-level `harnesses:`
+`container.name` is rejected for a step image container. Use `exec` to run inside a named container.
 
-The containerized path does not support stdin prompt input. Do not combine
-`container:` with:
+### Existing Container {#existing-container}
 
-- `script:`
-- `with.stdin`
-- a custom provider that sets `prompt_mode: stdin`
+```yaml
+container:
+  exec: agent-sandbox
+  working_dir: /workspace
+```
 
-Use `prompt_mode: arg` or `prompt_mode: flag` for custom providers that run in
-containers.
+Dagu waits up to 120 seconds for `agent-sandbox` to be running, then runs the agent binary inside it. The binary must already be installed there. In exec mode, only `user`, `working_dir`, `env`, `env_file`, and `shell` apply.
 
-## Runtime Selection
+## What the Agent Receives
 
-Dagu uses the same container runtime setting for root-level `container:`,
-step-level `container:`, `docker.run`, and containerized `harness.run`.
+| Input | Source |
+|---|---|
+| Files | `container.volumes` only. Nothing else from the host is visible |
+| Working directory | `container.working_dir` |
+| Environment | DAG `env:`, step `env:`, params, step outputs, `secrets:`, and Dagu run variables, then `container.env` and `env_file`, which win on a name conflict. The Dagu process environment is not copied |
+| Network | `container.network`, or the runtime's default network |
+| User | `container.user`, or the image's user |
+| CPU and memory | The DAG's [resource limits](/writing-workflows/dag-run-resource-limits) |
 
-There is no per-DAG `container.runtime` field and Dagu does not auto-detect
-Docker versus Podman for a workflow.
+Agent CLIs that call a hosted model need outbound HTTPS. Do not set `network: none` unless the agent uses a model endpoint inside the container. For tighter egress, attach the container to a network that a firewall or proxy controls.
 
-| Setting | Meaning |
-|---------|---------|
-| unset or `DAGU_CONTAINER_RUNTIME=docker` | use Docker through the normal Docker client environment |
-| `DAGU_CONTAINER_RUNTIME=podman` | use Podman's Docker-compatible API |
-| `DAGU_PODMAN_HOST=...` | override the Podman Docker-compatible API socket |
+## Volumes {#volumes}
 
-Runtime selection is read from the process environment of the Dagu server,
-scheduler, worker, or CLI process that executes the DAG run. Setting
-`DAGU_CONTAINER_RUNTIME` inside DAG YAML does not change the runtime used for
-that DAG.
+Volume entries use `source:target[:ro|rw]`. The default mode is `rw`.
 
-## Pages
+- A path source (`/abs`, `./rel`, `~/x`) becomes a bind mount. Any other source is a named volume.
+- Relative sources resolve from the DAG or step `working_dir`.
+- `$VAR` and `${VAR}` in the source resolve on the host that runs the step. An unset variable fails the step before the container starts.
 
-- [Docker](./docker)
-- [Podman](./podman)
-- [Docker Sandboxes (sbx)](./sbx)
-- [Runner images](./images)
-- [Credentials](./credentials)
-- [Codex](./codex)
-- [Claude Code](./claude-code)
-- [OpenCode](./opencode)
-- [Custom CLI provider](./custom-provider)
+```yaml
+container:
+  image: dagu-agent-runner:local
+  volumes:
+    - .:/workspace:ro
+    - ${HOME}/.agent:/agent-home
+    - agent-cache:/cache
+```
+
+The full rules are in [Container](/writing-workflows/container#mount-files).
+
+## Container Runtime {#runtime-selection}
+
+Docker is the default. Set `DAGU_CONTAINER_RUNTIME=podman` on the Dagu server, scheduler, or worker process to use Podman, and `DAGU_PODMAN_HOST` when its socket is not `unix:///run/podman/podman.sock`. The same setting applies to root and step `container:` and `docker.run`.
+
+These are process settings, not DAG fields. A DAG or step `env:` cannot change the runtime or the socket. See [Docker](./docker), [Podman](./podman), and [Configuration Reference](/server-admin/reference#execution).
+
+## Limits {#supported-providers}
+
+- **CLI providers only.** Built-in CLI providers and custom `harnesses:` CLI definitions run in containers. An [ACP](../acp) step with a container fails with `harness: ACP is not supported inside containers`. A remote ACP agent ignores a root `container:`.
+- **No stdin.** A step `container:` with `with.stdin` fails validation. Under a root container, `with.stdin` fails at run time unless the provider folds stdin into the prompt (Cursor, Aider, Goose, Droid, DeepSeek). A custom provider with `prompt_mode: stdin` always fails. Use `prompt_mode: arg` or `flag`.
+- **OpenCode.** The managed OpenCode service does not run in containers. Dagu runs `opencode run` instead, and `managed: true` fails. See [OpenCode](./opencode).
+
+## Pages in This Section {#pages}
+
+| Page | Covers |
+|---|---|
+| [Docker](./docker) | Daemon access, remote daemons, Dagu running in Docker |
+| [Podman](./podman) | Rootful, rootless, and macOS sockets |
+| [Docker Sandboxes (sbx)](./sbx) | Agents in a microVM through a custom provider |
+| [Runner Images](./images) | What an image needs, and a smoke test |
+| [Credentials](./credentials) | API keys, login directories, and who can read them |
+| [Claude Code](./claude-code), [Codex](./codex), [OpenCode](./opencode) | Runner image, authentication, and a working step for each agent |
+| [Custom Provider](./custom-provider) | Any other agent CLI in a container |

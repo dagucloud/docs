@@ -1,12 +1,25 @@
+---
+description: The workflow mental model. Steps, depends, parallel branches, scripts, working directories, and what happens to a run when a step fails.
+---
+
 # Workflow Basics
 
-Learn the fundamentals of writing Dagu workflows.
+A workflow is a list of steps. Each step runs a command or a built-in action, and `depends` names the steps that must succeed first. Dagu starts every step whose dependencies have succeeded, so steps that do not depend on each other run in parallel.
+
+```mermaid
+flowchart LR
+  extract --> transform
+  extract --> validate
+  transform --> load
+  validate --> load
+  load --> notify
+```
+
+`transform` and `validate` both wait only for `extract`, so they run at the same time. `load` waits for both. This page builds that workflow from one line of YAML.
 
 ## Your First Workflow
 
-Details: [write your first workflow](/getting-started/quickstart#_2-write-your-first-workflow) and [run it](/getting-started/quickstart#_3-run-it).
-
-Create `hello.yaml`:
+Save this as `hello.yaml`:
 
 ```yaml
 steps:
@@ -14,437 +27,312 @@ steps:
 ```
 
 Run it:
+
 ```bash
 dagu start hello.yaml
 ```
 
-## Workflow Structure
+A name, schedule, or parameter block is not required. The DAG name defaults to the file name, `hello`.
 
-Details: [typical workflow](/writing-workflows/yaml-specification#typical-workflow) and [top-level fields](/writing-workflows/yaml-specification#top-level-fields).
+## Steps {#steps}
 
-A typical workflow uses these top-level fields:
-
-```yaml
-# Metadata
-description: Process daily data
-group: Analytics
-labels: [etl, production]
-
-# Run control
-schedule: "0 2 * * *"
-working_dir: /srv/dagu/data-pipeline
-
-# Defaults for every step
-defaults:
-  retry_policy:
-    limit: 2
-    interval_sec: 30
-  timeout_sec: 600
-
-# Runtime inputs
-params:
-  - name: DATE
-    eval: "`date +%Y-%m-%d`"
-    default: "2026-03-14"
-
-# Environment
-env:
-  - RUN_DATE: ${params.DATE}
-
-# Tool versions
-tools:
-  - astral-sh/uv@0.11.14
-
-# Steps
-steps:
-  - id: process
-    run: uv run --python 3.13.9 python process.py "${params.DATE}" "${env.RUN_DATE}"
-
-# Handlers
-handler_on:
-  failure:
-    run: notify-error.sh
-```
-
-Add `defaults` when several steps share retry, timeout, environment, or precondition settings.
-
-## Steps
-
-The basic unit of execution.
-
-Details: [step fields](/writing-workflows/yaml-specification#step-fields).
-
-### Step Names
-
-Details: [step identity](/writing-workflows/yaml-specification#step-identity).
-
-Step names are optional. When omitted, Dagu automatically generates names based on the action:
+A step does one unit of work. Give it an `id` when another step depends on it or reads its output.
 
 ```yaml
 steps:
-  - run: echo "First step"                  # Auto-named: cmd_1
+  - id: extract
+    description: Pull yesterday's orders
+    run: echo "extracting orders"
 
-  - run: |                                  # Auto-named: script_2
-      echo "Multi-line"
-      echo "Script"
-
-  - id: explicit_name              # Explicit name
-    run: echo "Third step"
-
-  - action: http.request           # Auto-named: http_4
+  - id: fetch_rates
+    action: http.request
     with:
       method: GET
-      url: https://api.example.com
-
-  - action: template.render        # Auto-named: template_5
-    with:
-      template: "Hello, {{ .name }}!"
-      data:
-        name: Dagu
-
-  - action: dag.run                # Auto-named: dag_6
-    with:
-      dag: child-workflow
+      url: https://api.example.com/rates
 ```
 
-### Shell Commands
+| Field | Purpose |
+| --- | --- |
+| `id` | Name used by `depends` and `${steps.<id>.outputs.<name>}`. Letters, digits, and `_`, starting with a letter, at most 40 characters. Use `fetch_rates`, not `fetch-rates`. |
+| `run` | Shell command or script. See [Scripts and Shells](#scripts). |
+| `action` + `with` | Built-in action and its inputs, such as `http.request`, `docker.run`, or `dag.run`. See [Built-in Actions](/writing-workflows/#built-in-actions). |
+| `depends` | Step IDs that must succeed first. A string or a list. |
+| `description` | Text shown in the Web UI. |
 
-Details: [shell command steps](/step-types/shell#running-commands).
+A step without `id` gets a generated name from its kind and position, such as `cmd_1`, `script_2`, or `http_3`. Other steps cannot reliably refer to a generated name, so set `id` on every step you reference.
 
-Use `run` for shell commands and scripts:
+## Dependencies {#dependencies}
+
+### Run Steps in Order
+
+`depends` makes a step wait for another step:
 
 ```yaml
-tools:
-  - astral-sh/uv@0.11.14
+working_dir: .
 
 steps:
-  - run: echo "Hello World"
-  - run: ls -la
-  - run: uv run --python 3.13.9 python script.py
+  - id: download
+    run: ./download.sh
+
+  - id: process
+    depends: download
+    run: ./process.sh
+
+  - id: upload
+    depends: process
+    run: ./upload.sh
 ```
 
-These steps have no `depends`, so they start in parallel. Set `type: chain` to run them in the order listed:
+`working_dir: .` runs the commands from the folder that holds the YAML file, so `./download.sh` resolves next to it. See [Working Directory](#working-directory).
+
+### Fan Out and Join
+
+Steps with no path between them run in parallel. A step that lists several dependencies waits for all of them:
+
+```yaml
+steps:
+  - id: extract
+    run: echo "extracting orders"
+
+  - id: transform
+    depends: extract
+    run: echo "transforming"
+
+  - id: validate
+    depends: extract
+    run: echo "validating schema"
+
+  - id: load
+    depends: [transform, validate]
+    run: echo "loading warehouse"
+
+  - id: notify
+    depends: load
+    run: echo "done"
+```
+
+This is the graph at the top of the page. In the Web UI, the run shows each step's state as it happens: `extract` has succeeded, `transform` and `validate` are running side by side, and `load` and `notify` have not started.
+
+![A running workflow: extract succeeded, transform and validate running in parallel, load and notify waiting](/workflow-basics-running.png)
+
+There is no separate parallelism setting. Parallelism follows from the graph. To cap how many steps run at once, set `max_active_steps` at the top level (see [Maximum Active Steps](/writing-workflows/execution-control#maximum-active-steps)).
+
+A step that reads another step's output, such as `${steps.extract.outputs.count}`, waits for that step even without `depends`. Dagu infers the dependency, and `dagu validate -v` lists each inferred edge.
+
+### Run Every Step in Listed Order {#shell-commands}
+
+`type: chain` runs steps one after another in the order they are written. Chain workflows cannot use `depends`.
 
 ```yaml
 type: chain
-tools:
-  - astral-sh/uv@0.11.14
 
 steps:
-  - run: echo "Hello World"
-  - run: ls -la
-  - run: uv run --python 3.13.9 python script.py
+  - run: echo "first"
+  - run: echo "second"
+  - run: echo "third"
 ```
 
-### Multiple Commands
+Without `type`, the workflow is a `graph`: steps with no `depends` all start at once.
 
-Details: [multiple shell commands](/step-types/shell#running-commands).
+## Run Lifecycle
 
-Multiple commands share the same step configuration:
+Every start creates a **DAG run** with its own run ID, logs, and status. A run moves through these states:
+
+```mermaid
+flowchart LR
+  start(( )) --> queued
+  start --> running
+  queued --> running
+  running <-->|person responds| waiting
+  waiting --> rejected
+  running --> succeeded
+  running --> partially_succeeded
+  running --> failed
+  running --> aborted
+```
+
+| Run status | Meaning |
+| --- | --- |
+| `queued` | Accepted and waiting for a free slot in its queue. |
+| `running` | At least one step is running or ready to run. |
+| `waiting` | Paused at an approval or human task. The run resumes in place when a person responds. |
+| `succeeded` | Every step succeeded or was skipped. |
+| `partially_succeeded` | Some steps failed but were allowed to continue with `continue_on`, and the rest finished. |
+| `failed` | A step failed and was not allowed to continue. |
+| `aborted` | Stopped by a user, the workflow timeout, or a cancel request. |
+| `rejected` | A person rejected an approval step. |
+
+### When a Step Fails
+
+- Steps that depend on the failed step do not run. They end as `aborted` with the error `upstream failed`.
+- Steps on other branches keep running to completion.
+- The run ends as `failed`, and the `handler_on.failure` step runs if you defined one.
+
+Change this per step:
+
+| You want | Use |
+| --- | --- |
+| Try the step again before failing | [`retry_policy`](/writing-workflows/durable-execution) |
+| Let downstream steps run anyway | [`continue_on`](/writing-workflows/continue-on) |
+| Stop a step that runs too long | `timeout_sec` (see [Execution Control](/writing-workflows/execution-control#timeout-control)) |
+| Run cleanup or alerts at the end | [`handler_on`](/writing-workflows/lifecycle-handlers) |
+| Apply the same setting to every step | [`defaults`](/writing-workflows/step-defaults) |
 
 ```yaml
-tools:
-  - nodejs/node@v22.21.1
+defaults:
+  timeout_sec: 600
 
 steps:
-  - id: build_and_test
+  - id: fetch
+    run: curl -fsS https://api.example.com/orders -o orders.json
+    retry_policy:
+      limit: 3
+      interval_sec: 10
+
+  - id: enrich
+    depends: fetch
+    run: ./enrich.sh orders.json
+    continue_on:
+      failure: true
+
+  - id: publish
+    depends: enrich
+    run: ./publish.sh
+
+handler_on:
+  failure:
+    run: ./notify-oncall.sh
+```
+
+`fetch` gets three more attempts, ten seconds apart. If `enrich` fails, `publish` still runs and the run ends as `partially_succeeded`.
+
+## Scripts and Shells {#scripts}
+
+`run` takes three shapes:
+
+| Shape | Behavior |
+| --- | --- |
+| One line | A single shell command. |
+| Several lines (YAML `\|`) | One script. On Unix-like shells, Dagu adds `-e`, so the script stops at the first failing command. |
+| A list | Commands run in order and stop at the first failure. |
+
+```yaml
+steps:
+  - id: build
     run: |
-      npm install
+      npm ci
       npm run build
       npm test
     env:
       - NODE_ENV: production
-    working_dir: /app
-    retry_policy:
-      limit: 3
-      interval_sec: 10
 ```
 
-Instead of duplicating `env`, `working_dir`, `retry_policy`, `preconditions`, `container`, etc. across multiple steps, combine commands into one step.
+Putting several commands in one step shares its `env`, `working_dir`, and `retry_policy`. A retry starts the script from the top, so split the commands into separate steps when you need to resume from the middle.
 
-Commands run in order and stop on first failure. Retries restart from the first command.
-
-**Trade-off:** You lose the ability to retry or resume from the middle of the command list. If you need granular control over individual command retries, use separate steps.
-
-For non-shell work, use an explicit `action` and put action-specific inputs under `with`.
-
-### Multi-line Scripts
-
-Details: [script behavior](/step-types/shell#script-behavior).
+A script that starts with a shebang runs with that interpreter:
 
 ```yaml
-tools:
-  - astral-sh/uv@0.11.14
-
 steps:
   - run: |
-      #!/bin/bash
-      set -e
-
-      echo "Processing..."
-      uv run --python 3.13.9 python analyze.py data.csv
-      echo "Complete"
+      #!/usr/bin/env python3
+      import platform
+      print(platform.python_version())
 ```
 
-If you omit `shell`, Dagu uses the interpreter declared in the script's shebang (`#!`) when present.
+### Choose the Shell {#shell}
 
-### Shell Selection
-
-Details: [configure the shell](/step-types/shell#configure-the-shell).
-
-Set a default shell for every step at the DAG level, and override it per step when needed:
+Commands run through `$SHELL`, or `sh` when it is unset (PowerShell on Windows). Set `shell` at the top level for every step, or `with.shell` on one step:
 
 ```yaml
-shell: /bin/bash                  # Default shell for the whole workflow
-shell_args: ["-e", "-u"]          # Default shell args for every run step
+shell: ["/bin/bash", "-o", "pipefail"]
 
 steps:
-  - id: bash_task
-    run: echo "Runs with bash -e -u"
+  - id: count_errors
+    run: grep ERROR app.log | wc -l
 
-  - id: zsh_override
-    run: echo "Uses zsh instead"
+  - id: list_files
+    run: ls -la
     with:
-      shell: /bin/zsh              # Step-level override
+      shell: /bin/zsh
+      shell_args: ["-e"]
 ```
 
-The `shell` value accepts either a string (`"bash -e"`) or an array (`["bash", "-e"]`). Use `shell_args` when you want to keep the shell command and its default arguments separate. Arrays avoid quoting issues when you need multiple flags.
+A step-level `with.shell` turns off the automatic `-e`, so add it to `with.shell_args` when you want it. See [Shell](/step-types/shell#configure-the-shell) for platform details.
 
-When you omit a step-level `shell`, Dagu runs through the DAG shell (or system default) and automatically adds `-e` on Unix-like shells so scripts stop on first error. If you explicitly set `shell` on a step, include `-e` yourself if you want the same errexit behavior.
+`run` is shell text. Dagu replaces `${params.X}`, `${env.X}`, and `${steps.X.outputs.Y}` before the command starts and leaves `$VAR`, `$(...)`, and backticks for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping).
 
-```yaml
-tools:
-  - astral-sh/uv@0.11.14
+## Working Directory {#working-directory}
 
-steps:
-  - run: |
-      import pandas as pd
-      df = pd.read_csv('data.csv')
-      print(df.head())
-    with:
-      shell: uv run --python 3.13.9 python
-```
-
-## Dependencies
-
-Details: [execution order](/writing-workflows/execution-control#execution-order).
-
-This section covers `depends`, which controls execution order between steps. The similarly named [`dependencies`](/writing-workflows/file-dependencies) field sends DAG-local files to distributed workers.
+Without `working_dir`, each run's steps start in a fresh per-run work directory, exposed as `DAG_RUN_WORK_DIR`. Set `working_dir` when steps call scripts or read files from a project folder. A relative value resolves from the directory that holds the DAG file.
 
 ```yaml
-tools:
-  - astral-sh/uv@0.11.14
-
-steps:
-  - id: download
-    run: wget data.csv
-
-  - id: process
-    run: uv run --python 3.13.9 python process.py
-    depends: download
-
-  - id: upload
-    run: aws s3 cp output.csv s3://bucket/
-    depends: process
-```
-
-### Parallel Execution
-
-Details: [parallel execution](/writing-workflows/execution-control#parallel-execution) and [parallel with dependencies](/writing-workflows/execution-control#parallel-with-dependencies).
-
-You can run steps in parallel using explicit dependencies:
-
-```yaml
-steps:
-  - id: setup
-    run: echo "Setup"
-
-  - id: task1
-    run: echo "Task 1"
-    depends: setup
-
-  - id: task2
-    run: echo "Task 2"
-    depends: setup
-
-  - id: finish
-    run: echo "All tasks complete"
-    depends: [task1, task2]
-```
-
-## Working Directory
-
-Details: [`working_dir` field](/writing-workflows/yaml-specification#data-environment-and-files) and [quickstart example](/getting-started/quickstart#working-directory).
-
-Set `working_dir` at the DAG level when most steps run from the same project directory. Relative paths resolve from the DAG file directory.
-
-```yaml
-working_dir: /home/user/project
-
-tools:
-  - astral-sh/uv@0.11.14
+working_dir: .               # the folder that holds this YAML file
 
 steps:
   - id: process
-    run: uv run --python 3.13.9 python main.py
+    run: ./process.sh
 
   - id: inspect_input
-    working_dir: /data/input
+    working_dir: /data/input  # this step only
     run: ls -la
 ```
 
-Use step-level `working_dir` only for the steps that need a different directory.
-
-## Defaults
-
-Details: [step defaults](/writing-workflows/step-defaults#supported-fields) and [merge rules](/writing-workflows/step-defaults#merge-rules).
-
-Use `defaults` for settings that most steps should share. A step can override the default when it needs different behavior.
-
-```yaml
-defaults:
-  retry_policy:
-    limit: 3
-    interval_sec: 10
-  timeout_sec: 300
-  env:
-    LOG_LEVEL: info
-
-steps:
-  - id: fetch
-    run: ./fetch.sh
-
-  - id: publish
-    run: ./publish.sh
-    retry_policy:
-      limit: 1
-      interval_sec: 60
-    depends: fetch
-```
+To send DAG-local scripts to distributed workers, use [`dependencies`](/writing-workflows/file-dependencies). It is a different field from `depends`.
 
 ## Environment Variables
 
-Details: [DAG-level variables](/writing-workflows/environment-variables#dag-level-variables), [step-level variables](/writing-workflows/environment-variables#step-level-variables), and [variable expansion](/writing-workflows/environment-variables#variable-expansion-syntax).
-
-Define environment variables at DAG-level or step-level:
+Set variables for every step at the top level, or for one step. A step value overrides the top-level value with the same name.
 
 ```yaml
 env:
-  - API_KEY: secret123
-  - ENV: production
+  - ENVIRONMENT: production
+  - LOG_LEVEL: info
 
 steps:
-  - id: dev_test
-    run: echo "Running in $ENV"
+  - id: smoke_test
+    run: echo "Testing $ENVIRONMENT at $LOG_LEVEL"
     env:
-      - ENV: development  # Overrides DAG-level
+      - LOG_LEVEL: debug
 ```
 
-::: tip
-Dagu filters system environment variables for security. See [Environment Variables](/writing-workflows/environment-variables) for details on filtering, inheritance, and `.env` file support.
-:::
+Steps do not see the server's full environment. See [Environment Variables](/writing-workflows/environment-variables) for what is passed through, `.env` files, and secrets.
 
-## Capturing Output
+## Pass Values Between Steps
 
-Details: [output basics](/writing-workflows/outputs#basic-example), [output file format](/writing-workflows/outputs#output-file-format), and [output names](/writing-workflows/outputs#output-names).
-
-Store command output in variables:
+A step publishes named values by writing `name=value` lines to `$DAGU_OUTPUT_FILE` and declaring them under `outputs`. Later steps read them with `${steps.<id>.outputs.<name>}`:
 
 ```yaml
 steps:
   - id: get_version
-    run: |
-      printf 'version=%s\n' "$(git rev-parse --short HEAD)" >> "$DAGU_OUTPUT_FILE"
+    run: printf 'version=%s\n' "$(git rev-parse --short HEAD)" >> "$DAGU_OUTPUT_FILE"
     outputs:
       - name: version
 
   - id: build
     run: docker build -t "app:${steps.get_version.outputs.version}" .
-    depends: get_version
 ```
 
-## Basic Error Handling
+`build` waits for `get_version` because it reads its output. See [Outputs](/writing-workflows/outputs) for JSON values, files, and size limits.
 
-Details: [error handling](/writing-workflows/error-handling#continue-on-conditions).
+## Organize Workflows
 
-### Continue on Failure
-
-Details: [continue_on syntax](/writing-workflows/continue-on#syntax) and [failure behavior](/writing-workflows/continue-on#failure).
+Top-level metadata controls how a workflow appears in the Web UI and CLI:
 
 ```yaml
-steps:
-  - id: optional_step
-    run: maybe-fails.sh
-    continue_on:
-      failure: true
-
-  - id: always_runs
-    run: cleanup.sh
-    depends: optional_step
-```
-
-### Simple Retry
-
-Details: [step retry policy](/writing-workflows/durable-execution#step-retry-policy) and [retry backoff](/writing-workflows/execution-control#retry-with-backoff).
-
-```yaml
-steps:
-  - id: flaky_api
-    run: curl https://unstable-api.com
-    retry_policy:
-      limit: 3
-      interval_sec: 10
-```
-
-## Timeouts
-
-Details: [step timeouts](/writing-workflows/execution-control#step-timeout-timeout-sec) and [timeout limits](/writing-workflows/resource-limits#timeouts).
-
-Prevent steps from running forever:
-
-```yaml
-steps:
-  - id: long_task
-    run: echo "Processing data"
-    timeout_sec: 300  # 5 minutes
-```
-
-## Step Descriptions
-
-Details: [step identity fields](/writing-workflows/yaml-specification#step-identity).
-
-Document your steps:
-
-```yaml
-tools:
-  - astral-sh/uv@0.11.14
+description: Extract orders and load the warehouse
+group: Analytics
+labels: [etl, team=data]
 
 steps:
-  - id: etl_process
-    description: |
-      Extract data from API, transform to CSV,
-      and load into data warehouse
-    run: uv run --python 3.13.9 python etl.py
+  - run: echo "extracting"
 ```
 
-## Labels and Organization
+`group` groups workflows in the DAG list. `labels` filter workflows and runs. See [Labels](/writing-workflows/labels).
 
-Details: [label YAML formats](/writing-workflows/labels#yaml-formats) and [metadata fields](/writing-workflows/yaml-specification#metadata).
+## Related
 
-Group related workflows:
-
-```yaml
-labels:
-  - reports
-  - customer
-  - daily
-
-group: Analytics  # UI grouping
-```
-
-## See Also
-
-- [Control Flow](/writing-workflows/control-flow) - Conditionals and loops
-- [Data & Variables](/writing-workflows/data-variables) - Pass data between steps
-- [Error Handling](/writing-workflows/error-handling) - Advanced error recovery
-- [Parameters](/writing-workflows/parameters) - Make workflows configurable
+- [Parameters](/writing-workflows/parameters): accept typed inputs at start time.
+- [Control Flow](/writing-workflows/control-flow): conditions, loops, routing, and sub-DAGs.
+- [Data & Variables](/writing-workflows/data-variables): every way to pass data.
+- [Error Handling](/writing-workflows/error-handling): retries, continue rules, and handlers in depth.
+- [YAML Specification](/writing-workflows/yaml-specification): every field.

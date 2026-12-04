@@ -1,136 +1,87 @@
+---
+description: Run any agent CLI in a sandboxed harness.run step by defining it under harnesses and installing its binary in the runner image.
+---
+
 # Run a Custom Harness Provider in a Container
 
-Use a custom harness provider when the runner image exposes a CLI that is not
-one of Dagu's built-in harness providers, or when the image exposes a wrapper
-script around a provider CLI.
+Any agent CLI that takes its prompt as an argument can run in a container. Define it under top-level `harnesses:`, install its binary in the runner image, and select it with `with.provider`. Use this for a CLI that is not a built-in provider, or for a wrapper script around one.
 
-The image must contain the configured `binary` in `PATH`.
-
-## Shell Provider Smoke Test
-
-This DAG uses Alpine and a custom provider named `shell`. It verifies that
-`harness.run` executes inside the configured container.
+## Example
 
 ```yaml
-container:
-  image: alpine:3.20
-  pull_policy: missing
-  env:
-    - SMOKE_TOKEN=container-env-ok
+working_dir: /srv/repos/app
 
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: smoke
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        echo "HARNESS_CONTAINER_SMOKE=ok"
-        echo "SMOKE_TOKEN=$SMOKE_TOKEN"
-        echo "ALPINE_RELEASE=$(cat /etc/alpine-release)"
-```
-
-The output must include:
-
-```text
-HARNESS_CONTAINER_SMOKE=ok
-SMOKE_TOKEN=container-env-ok
-ALPINE_RELEASE=
-```
-
-The Alpine release value depends on the image tag.
-
-## Custom CLI Provider
-
-This example assumes the runner image contains `/usr/local/bin/review-agent`.
-The CLI receives its prompt as the final command-line argument.
-
-```yaml
-env:
-  - REVIEW_AGENT_TOKEN: ${REVIEW_AGENT_TOKEN}
+secrets:
+  - name: REVIEW_AGENT_TOKEN
+    provider: env
+    key: REVIEW_AGENT_TOKEN
 
 harnesses:
   review_agent:
     binary: review-agent
-    prefix_args:
-      - run
+    prefix_args: [run]
     prompt_mode: arg
+    option_flags:
+      max_turns: --max-turns
 
 steps:
   - id: review
     action: harness.run
     container:
-      image: dagu-review-agent:local
-      pull_policy: never
+      image: review-agent-runner:local
       working_dir: /workspace
       volumes:
         - .:/workspace:ro
-      env:
-        - REVIEW_AGENT_TOKEN=${env.REVIEW_AGENT_TOKEN}
     with:
       provider: review_agent
-      prompt: |
-        Review this repository.
+      max_turns: 5
+      prompt: Review this repository.
+    output: REVIEW
 ```
 
-Dagu builds this command inside the container:
+Inside the container, Dagu runs:
 
 ```text
-review-agent run "Review this repository."
+review-agent run "Review this repository." --max-turns 5
 ```
 
-## Prompt as a Flag
+- `binary` is resolved inside the image, on its `PATH`, or as an absolute path in the image. The host does not need it.
+- A custom provider keeps `with` keys as written, so `max_turns` would become `--max_turns`. `option_flags` maps it to the flag the CLI expects.
+- `REVIEW_AGENT_TOKEN` reaches the container as an environment variable. See [Credentials](./credentials).
 
-If the CLI expects a prompt flag, set `prompt_mode: flag` and `prompt_flag`.
+## Prompt Placement
 
-```yaml
-harnesses:
-  review_agent:
-    binary: review-agent
-    prefix_args:
-      - run
-    prompt_mode: flag
-    prompt_flag: --prompt
+The definition decides where the prompt goes. With the example's `prefix_args` and `max_turns`:
+
+| Definition | Command inside the container |
+|---|---|
+| `prompt_mode: arg` | `review-agent run "<prompt>" --max-turns 5` |
+| `prompt_mode: arg`, `prompt_position: after_flags` | `review-agent run --max-turns 5 "<prompt>"` |
+| `prompt_mode: flag`, `prompt_flag: --prompt` | `review-agent run --prompt "<prompt>" --max-turns 5` |
+| `prompt_mode: stdin` | Fails: a container step has no stdin |
+
+Every definition field is in [Custom Harness Definitions](../#custom-harness-definitions).
+
+## Wrap a CLI in a Script
+
+When a CLI needs setup before it starts, or takes its arguments in an order that the definition cannot express, add a script to the image and use it as `binary`:
+
+```sh
+#!/bin/sh
+# /usr/local/bin/review-agent-dagu
+set -eu
+git config --global --add safe.directory /workspace
+exec review-agent run --no-color "$@"
 ```
 
-With this provider definition, the command shape is:
+`exec` keeps the CLI's exit code as the step's exit code.
 
-```text
-review-agent run --prompt "Review this repository."
-```
+## Check the Image
 
-## Container Requirements
+Run the [runner image smoke test](./images#smoke-test) with `AGENT=review-agent`. It confirms that the binary is on `PATH` without calling a model.
 
-For the examples above, the image must contain:
+## Limits
 
-- the configured provider binary
-- any runtime required by that binary
-- any tools the provider is expected to run
-- a writable home or cache directory if the provider writes files there
-
-If the provider needs credentials, pass them with `container.env` or mount the
-credential files the provider reads.
-
-## Unsupported Prompt Input
-
-Containerized `harness.run` does not support stdin prompt mode. Do not combine
-`container:` with:
-
-- `with.stdin`
-- `script:`
-- a custom provider that sets `prompt_mode: stdin`
-
-Use `prompt_mode: arg` or `prompt_mode: flag` for containerized providers.
-
-## Links
-
-- [Harness overview](../)
-- [Harness runner images](./images)
-- [Harness container credentials](./credentials)
+- No stdin. `prompt_mode: stdin` and `with.stdin` fail in a container. Use `arg` or `flag`.
+- `container.name` is rejected on a step image container. Use `container.exec` to run in a named container.
+- The CLI's stdout is the step's stdout. Send logs and progress to stderr so `output:` captures only the result.

@@ -1,40 +1,64 @@
 ---
-description: Prepare private HTTPS access for a Dagu cloud VM with Tailscale.
+description: Prepare Tailscale once so a Dagu VM on Google Cloud, AWS, Azure, or DigitalOcean is reachable over private HTTPS with no open inbound port.
 ---
 
 # Private HTTPS for VMs
 
-Complete this once before using the Google Cloud, AWS, Azure, or DigitalOcean guide. Dagu stays on localhost and Tailscale provides private HTTPS. No inbound Dagu port or SSH session is required.
+The Google Cloud, AWS, Azure, and DigitalOcean guides keep Dagu on `localhost` and publish it to your tailnet with Tailscale Serve. Only members of your tailnet whom the policy allows can open it, and the VM needs no inbound port or SSH session. Both processes run on the VM. Complete this page once, then follow the guide for your provider.
+
+```mermaid
+flowchart LR
+  B["Your browser"] -->|HTTPS| S["tailscale serve :443"]
+  S --> D["Dagu on 127.0.0.1:8080"]
+```
 
 ## Prepare Tailscale
 
-1. Enable [MagicDNS and HTTPS](https://tailscale.com/docs/how-to/set-up-https-certificates).
-2. Merge a Dagu tag and grant into the [tailnet policy](https://tailscale.com/docs/features/access-control/grants). Replace the email address:
+1. In the Tailscale admin console, enable [MagicDNS and HTTPS certificates](https://tailscale.com/docs/how-to/set-up-https-certificates).
+2. Merge a tag and a grant into the [tailnet policy](https://tailscale.com/docs/features/access-control/grants). Replace the email address with yours:
 
-```json
-{
-  "tagOwners": {
-    "tag:dagu": ["admin@example.com"]
-  },
-  "grants": [
-    {
-      "src": ["admin@example.com"],
-      "dst": ["tag:dagu"],
-      "ip": ["tcp:443"]
-    }
-  ]
-}
-```
+   ```json
+   {
+     "tagOwners": {
+       "tag:dagu": ["admin@example.com"]
+     },
+     "grants": [
+       {
+         "src": ["admin@example.com"],
+         "dst": ["tag:dagu"],
+         "ip": ["tcp:443"]
+       }
+     ]
+   }
+   ```
 
-Grants are additive. Remove any broader rule that already gives other users access to `tag:dagu`.
+   Grants only add access. Remove any broader rule that already lets other users reach `tag:dagu`.
+3. Generate an auth key that is **not reusable**, carries `tag:dagu`, and has the shortest useful expiry. If device approval is on, make it pre-approved.
+4. Choose a unique hostname for the VM, such as `dagu-prod`.
 
-3. Generate a non-reusable auth key with `tag:dagu` and the shortest useful expiry. If device approval is enabled, make the key pre-approved.
-4. Paste that key and a unique hostname into the provider script.
+Keep the key and the hostname at hand: the provider guide pastes both into its bootstrap script.
 
-The provider stores the script in instance metadata. Never use a reusable key there. If setup fails before the VM joins the tailnet, revoke the key and create another one.
+## What the Bootstrap Script Does
 
-After deployment, open the exact HTTPS name shown on Tailscale's **Machines** page and create the first Dagu administrator. Only the identity allowed by the grant can reach the setup page.
+Each provider guide runs the same script once as root when the VM first boots:
 
-Tailscale publishes the machine and tailnet names in Certificate Transparency logs when HTTPS is enabled. Do not put sensitive information in either name.
+1. Installs Ubuntu's `docker.io` package and `curl`.
+2. Starts the container `dagu` from `ghcr.io/dagucloud/dagu:latest`, published on `127.0.0.1:8080` only, with its data in the Docker volume `dagu-data` and `--restart unless-stopped`.
+3. Waits until `GET /api/v1/health` answers.
+4. Installs Tailscale and joins the tailnet with the auth key and hostname.
+5. Runs `tailscale serve --bg --yes 8080`, which serves HTTPS on port 443 inside the tailnet and proxies it to Dagu.
+
+Running it again is safe: it starts the existing container and skips the join when Tailscale is already up. It never pulls a newer image, so pin and upgrade a [versioned image](../docker-images#tags) yourself for production.
+
+## Open the Web UI
+
+1. Find the VM on the **Machines** page of the Tailscale admin console and open its HTTPS name, such as `https://dagu-prod.<tailnet>.ts.net`.
+2. Create the first Dagu administrator. Only the identity in the grant can reach this setup page.
+
+## Keep the Key and Names Safe
+
+- The provider stores the script, and the key in it, in instance metadata. Use a non-reusable key only.
+- If setup fails before the VM joins the tailnet, revoke the key and generate a new one before you retry.
+- With HTTPS enabled, Tailscale publishes the machine and tailnet names in public Certificate Transparency logs. Keep sensitive words out of both.
 
 See Tailscale's [server setup](https://tailscale.com/docs/how-to/set-up-servers) and [Serve](https://tailscale.com/docs/reference/tailscale-cli/serve) documentation.

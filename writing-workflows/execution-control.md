@@ -1,287 +1,115 @@
+---
+description: Delay a run's start, cap how many steps run at once, and set how long a step or run may take and how long its steps get to stop cleanly.
+---
+
 # Execution Control
 
-Advanced control over how your workflows execute.
+These fields decide when a run's steps start, how many run at once, and how long a step or the whole run may take before it is stopped.
 
-## Parallel Execution
-
-Execute the same workflow with different parameters in parallel.
-
-### Basic Usage
-
-```yaml
-steps:
-  - action: dag.run
-    with:
-      dag: file-processor
-      params: "file=${ITEM}"
-    parallel:
-      items:
-        - file1.csv
-        - file2.csv
-        - file3.csv
----
-name: file-processor
-params:
-  - name: file
-    default: ""
-tools:
-  - astral-sh/uv@0.11.14
-
-steps:
-  - run: uv run --python 3.13.9 python process.py --file "${params.file}"
-```
-
-### With Concurrency Control
+| Control | Field | Default |
+| --- | --- | --- |
+| Wait before the first step | `delay_sec` | `0` |
+| Steps running at once | `max_active_steps` | Unlimited |
+| Time for one step | step `timeout_sec` | None |
+| Time for the whole run | DAG `timeout_sec` | None |
+| Time for steps to stop cleanly | `max_clean_up_time_sec` | `5` |
+| Signal a stopping step receives | `signal_on_stop` | The signal that stopped the run |
 
 ```yaml
+working_dir: .
+timeout_sec: 3600            # the whole run
+max_active_steps: 2
+max_clean_up_time_sec: 60
+
 steps:
-  - action: dag.run
-    with:
-      dag: file-processor
-      params: "file=${ITEM}"
-    parallel:
-      items: ${env.FILE_LIST}
-      max_concurrent: 2  # Process max 2 files at a time
+  - id: health_check
+    run: curl -fsS https://example.com/health
+    timeout_sec: 20          # this step only
+
+  - id: export_orders
+    run: ./export.sh orders
+    depends: health_check
+
+  - id: export_users
+    run: ./export.sh users
+    depends: health_check
+
+  - id: export_events
+    run: ./export.sh events
+    depends: health_check
 ```
 
-### Dynamic Items
-
-```yaml
-steps:
-  - id: list_files
-    run: |
-      {
-        printf 'files<<FILES\n'
-        find /data -name "*.csv" -type f
-        printf 'FILES\n'
-      } >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: files
-
-  - action: dag.run
-    with:
-      dag: file-processor
-      params: "file=${ITEM}"
-    parallel: ${steps.list_files.outputs.files}
-    depends: list_files
-```
+`health_check` fails if it takes longer than 20 seconds. Once it succeeds, the three exports become ready together, and two run while the third waits for a free slot. After an hour, whatever still runs is stopped and the run ends `failed`.
 
 ## Maximum Active Steps
 
-Control how many steps run concurrently:
+`max_active_steps` caps how many steps of one run execute at once. Steps that are ready wait for a free slot. Zero or a negative value means unlimited; use `-1` to override a positive value inherited from the [base configuration](/server-admin/base-config).
 
-```yaml
-max_active_steps: 2  # Run up to 2 steps in parallel
-
-steps:
-  - run: echo "Running task 1"
-  - run: echo "Running task 2"
-  - run: echo "Running task 3"
-  - run: echo "Running task 4"
-  # All start in parallel, limited by max_active_steps
-```
-
-## Queue Management
-
-Control concurrent workflow instances using global queues:
-
-```yaml
-# ~/.config/dagu/config.yaml
-queues:
-  enabled: true
-  config:
-    - name: "batch"
-      max_concurrency: 2  # Allow 2 concurrent instances
-```
-
-```yaml
-# In your DAG file
-queue: "batch"
-schedule: "*/5 * * * *"  # Every 5 minutes
-```
-
-When no `queue` is specified, DAGs use a local queue with FIFO processing (concurrency of 1).
-
-Manual queue control:
-```bash
-# Enqueue with custom ID
-dagu enqueue workflow.yaml --run-id=custom-id
-
-# Remove from queue
-dagu dequeue default --dag-run=workflow:custom-id
-```
+It does not limit the items of a `parallel` or `foreach` step: set `max_concurrent` on that step. To limit runs rather than steps, use a [queue](/writing-workflows/queues).
 
 ## Timeout Control
 
-Set execution time limits:
-
-### Workflow Timeout
-
-```yaml
-timeout_sec: 3600  # 1 hour timeout
-
-steps:
-  - run: echo "Processing"
+```mermaid
+flowchart LR
+    t[Timeout or stop] --> sig[Send signal_on_stop<br/>to running steps]
+    sig --> wait[Wait up to<br/>max_clean_up_time_sec]
+    wait --> kill[Kill what<br/>is still running]
+    kill --> h[Handlers run with<br/>their own timeout_sec]
 ```
 
-### Step Timeout (timeout_sec)
+### Step Timeout {#step-timeout-timeout-sec}
 
-Apply a per-step cap that overrides the workflow timeout for that specific step:
+A step `timeout_sec` stops that step when it runs too long. The step ends `failed` with exit code `124`, and its `retry_policy` does not run it again. Its dependents end `aborted` unless [`continue_on`](/writing-workflows/continue-on) lets them run.
 
-```yaml
-timeout_sec: 1800  # Overall DAG timeout (30m)
+A step stops at its own `timeout_sec` or at the run's deadline, whichever comes first: a step timeout longer than the DAG timeout does not extend the run. `0` or no value means no step timeout. Set one for every step with [`defaults.timeout_sec`](/writing-workflows/step-defaults).
 
-tools:
-  - astral-sh/uv@0.11.14
+Use step timeouts on network calls and third-party CLIs, so a hung call fails fast while other steps proceed.
 
-steps:
-  - id: fast_check
-    run: curl -sf https://example.com/health
-    timeout_sec: 20    # This step fails if still running after 20s
+### Run Timeout
 
-  - id: bulk_import
-    run: uv run --python 3.13.9 python import.py   # Inherits 30m DAG timeout
-
-  - id: guarded_external
-    run: bash -c 'long_unstable_call'
-    timeout_sec: 300   # Give 5m max even though DAG allows 30m
-```
-
-Behavior:
-- If a step defines `timeout_sec > 0`, a dedicated context deadline is used; it overrides the DAG-level `timeout_sec` only for that step.
-- On step timeout the process tree is terminated and the step is marked `failed` with exit code `124` (standard timeout code).
-- Dependent steps do not run and are marked `aborted` unless `continue_on` allows the timed-out step to be treated as non-blocking.
-- Omit or set `timeout_sec: 0` on a step to rely solely on the DAG timeout.
-- Use step timeouts for external calls (network, APIs, third-party CLIs) to fail fast while letting other steps proceed.
-
-Validation:
-- `timeout_sec` must be `>= 0`; negative values are rejected during spec validation.
-
-Tips:
-- Pair with `retry_policy` or `repeat_policy` so transient slowdowns get another attempt instead of burning the entire DAG time budget.
-- Log messages and UI will surface both the step-level and DAG-level timeout sources when they trigger.
+The DAG `timeout_sec` limits the whole run. When it expires, running steps are stopped and end `aborted`, steps not yet started do not run, and the run ends `failed`. The run's `handler_on.failure` and `handler_on.exit` still run, each within its own `timeout_sec`.
 
 ### Cleanup Timeout
 
-By default Dagu gives running step processes 5 seconds to stop cleanly before forcefully terminating them.
+When a run is stopped, by its timeout, `dagu stop`, or the Web UI, each running step receives its `signal_on_stop`, or else the signal that stopped the run. `max_clean_up_time_sec` is how long the steps get to exit before they are killed.
 
 ```yaml
-max_clean_up_time_sec: 300  # allow running processes 5 minutes to stop
+working_dir: .
+max_clean_up_time_sec: 120
 
 handler_on:
   exit:
-    run: echo "Cleaning up"
-    timeout_sec: 300          # handler execution limit
+    run: ./release-lock.sh
+    timeout_sec: 60
+
+steps:
+  - id: rebuild
+    run: ./rebuild-index.sh
+    signal_on_stop: SIGINT
 ```
 
-`max_clean_up_time_sec` controls process termination during a stop; it does not limit lifecycle handlers. Set `timeout_sec` on each handler that needs an execution limit. After Dagu's DAG-level timeout expires, terminal handlers run with their own timeout budgets. Cancellation or deadlines supplied by the caller are still inherited by handlers.
+`max_clean_up_time_sec` does not limit lifecycle handlers; give each handler its own `timeout_sec`. A deadline or cancellation from the caller, such as a parent run, still applies to handlers.
 
 ## Initial Delay
 
-Delay workflow start:
+`delay_sec` waits that many seconds before the first step starts, for example to stagger runs that start at the same minute.
 
 ```yaml
-delay_sec: 60  # Wait 60 seconds before starting
+working_dir: .
+delay_sec: 60
 
 steps:
-  - run: echo "Running task"
+  - id: report
+    run: ./report.sh
 ```
 
-## Execution Order
+## Related Controls {#parallel-execution}
 
-### Sequential Execution
-
-```yaml
-steps:
-  - id: step_1
-    run: echo "1"
-
-  - id: step_2
-    run: echo "2"
-    depends: step_1
-
-  - id: step_3
-    run: echo "3"
-    depends: step_2
-```
-
-### Parallel with Dependencies
-
-```yaml
-steps:
-  - id: setup
-    run: echo "Setting up"
-
-  - id: task_a
-    run: echo "Running task A"
-    depends: setup
-
-  - id: task_b
-    run: echo "Running task B"
-    depends: setup
-
-  - id: finalize
-    run: echo "Finalizing"
-    depends: [task_a, task_b]
-```
-
-## Retry and Repeat Control
-
-For iterating over a list of items, use [`parallel`](/writing-workflows/control-flow#dynamic-iteration) instead.
-
-### Exponential Backoff
-
-Control retry and repeat intervals with exponential backoff to avoid overwhelming systems:
-
-#### Retry with Backoff
-
-```yaml
-steps:
-  # API call with exponential backoff
-  - run: curl -fsS https://api.example.com/data
-    retry_policy:
-      limit: 6
-      interval_sec: 1
-      backoff: 2.0         # Double interval each time
-      max_interval_sec: 60   # Cap at 60 seconds
-      exit_code: [7, 22, 28] # curl: connection failed, HTTP status >= 400, timeout
-      # Intervals: 1s, 2s, 4s, 8s, 16s, 32s → 60s
-```
-
-#### Repeat with Backoff
-
-```yaml
-steps:
-  # Service health check with backoff
-  - run: echo "Health check OK"
-    env:
-      - STATUS: healthy
-    repeat_policy:
-      repeat: until
-      condition: "${env.STATUS}"
-      expected: "healthy"
-      interval_sec: 2
-      backoff: 1.5         # Gentler backoff (1.5x)
-      max_interval_sec: 120  # Cap at 2 minutes
-      limit: 50
-      # Intervals: 2s, 3s, 4.5s, 6.75s, 10.125s...
-```
-
-#### Variable References in Repeat Policy
-
-The `interval_sec`, `limit`, and `max_interval_sec` fields accept scoped value references that are resolved at runtime:
-
-```yaml
-env:
-  - REPEAT_LIMIT: 10
-  - POLL_INTERVAL: 5
-
-steps:
-  - run: echo "repeating"
-    repeat_policy:
-      repeat: true
-      limit: ${env.REPEAT_LIMIT}
-      interval_sec: ${env.POLL_INTERVAL}
-```
-
-The values must resolve to valid integers at runtime.
+| To | Use | See |
+| --- | --- | --- |
+| Run steps in order or in parallel | `depends` | [Control Flow](/writing-workflows/control-flow#dependencies) |
+| Run a child DAG per item | `parallel` with `dag.run` | [Control Flow](/writing-workflows/control-flow#dynamic-iteration) |
+| Limit concurrent runs of a DAG | `queue` | [Queues](/writing-workflows/queues) |
+| Retry a failed step with backoff | `retry_policy` | [Durable Execution](/writing-workflows/durable-execution#step-retry-policy) |
+| Repeat a step with backoff | `repeat_policy` | [Control Flow](/writing-workflows/control-flow#repeat) |
+| Cap CPU and memory of a run | `resources` | [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits) |

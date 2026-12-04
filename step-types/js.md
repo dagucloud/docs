@@ -1,69 +1,53 @@
+---
+description: Transform data between steps with js.run, a JavaScript function body in an embedded sandbox. No Node.js or other interpreter is needed on the host.
+---
+
 # JavaScript
 
-Run a JavaScript function body in an embedded sandbox. No Node.js or other interpreter is needed on the host or on workers.
+`action: js.run` runs a JavaScript function body in an embedded sandbox and writes the returned value to stdout. No Node.js or other interpreter is needed on the host or on workers.
+
+Use it to parse, filter, reshape, or compute values between steps, in place of `python -c`, Node heredocs, or `awk` and `sed` pipelines in `run:`. Keep `run:` for invoking CLIs and for work that needs the network, files, or environment variables. For a single path such as `.items[].id`, [`jq.filter`](/step-types/jq) is enough.
 
 ## Basic Usage
 
 ```yaml
 steps:
-  - id: fetch
-    action: http.request
-    with:
-      method: GET
-      url: https://example.com
-    output: HTML
-
   - id: links
-    depends: [fetch]
     action: js.run
     with:
-      input: ${HTML}
+      input:
+        html: '<a href="/docs">Docs</a> <a href="/blog">Blog</a> <a href="/docs">Docs</a>'
       script: |
         const urls = new Set();
-        for (const m of input.matchAll(/href="([^"]+)"/g)) {
+        for (const m of input.html.matchAll(/href="([^"]+)"/g)) {
           urls.add(new URL(m[1], "https://example.com").href);
         }
         return [...urls];
     output: LINKS
 ```
 
-Output of `links`:
+stdout:
 
 ```json
 [
-  "https://example.com/a",
-  "https://example.com/b"
+  "https://example.com/docs",
+  "https://example.com/blog"
 ]
 ```
 
-## When to Use
+The script is the body of an async function with one parameter, `input`. `return` publishes a value; `output: LINKS` captures it for later steps.
 
-Use `js.run` to transform data between steps: parse, filter, reshape, extract with regular expressions, or compute values. It replaces inline `python -c`, Python or Node heredocs, and `awk`/`sed`/`jq` pipelines in `run:`:
+- The script is used as written. Dagu does not resolve `${...}` inside it, so JavaScript template literals and `$` need no escaping.
+- A syntax error fails `dagu validate` and the editor before a run starts, naming the script line.
 
-- No interpreter is needed on the host or on workers.
-- The script is passed as written, so `${...}` and `$` need no escaping.
-- Syntax errors fail `dagu validate`, the editor, and MCP preview before a run starts.
-- The returned value is clean stdout, ready for `output:`.
+## Pass Input
 
-Keep `run:` for invoking CLIs and for work that needs the network, files, environment variables, or a library. A single path such as `.items[].id` is fine in [`jq.filter`](/step-types/jq).
-
-The Dagu agent skill and MCP authoring rules give coding agents the same guidance.
-
-## Configuration
-
-| Field | Description |
-|-------|-------------|
-| `script` | JavaScript function body. Required. `return` a value to publish it. |
-| `input` | Any YAML value bound to `input`. Mutually exclusive with `input_file`. |
-| `input_file` | Path of a file whose contents are bound to `input`. Mutually exclusive with `input`. |
-| `format` | How string input is interpreted. `auto` (default) parses a JSON object or array and binds any other string as-is. `text` always binds the string as-is. `json` always parses and fails on invalid JSON. Applies to `input_file` contents and to a string `input`. |
-| `timeout` | Maximum script run time, as seconds (`30`) or a duration (`2m`). Defaults to the step `timeout`, or `60s` when the step has none. |
-
-## How It Works
-
-The script is the body of a function that receives one parameter, `input`. The text is used as written: Dagu does not resolve `${...}` references inside it, so JavaScript template literals keep their meaning. Workflow values reach the script through `input`.
+Workflow values reach the script only through `input`. `with.input` takes any YAML value, and references in its strings resolve first:
 
 ```yaml
+params:
+  - NAME: Ada
+
 steps:
   - id: greet
     action: js.run
@@ -75,11 +59,19 @@ steps:
         return `Hello ${input.name}, ${input.count} times`;
 ```
 
-Objects and lists in `input` arrive as native JavaScript objects and arrays. When neither `input` nor `input_file` is set, `input` is `undefined`.
+stdout: `Hello Ada, 3 times`. Objects and lists arrive as JavaScript objects and arrays. Without `input` or `input_file`, `input` is `undefined`.
 
-## Input From Earlier Steps
+### Strings and JSON
 
-A captured `output:` is a string. When it holds a JSON object or array, the default `format: auto` parses it, so one step's returned object is the next step's `input`:
+A string `input` and the contents of `input_file` are read according to `format`:
+
+| `format` | A string that holds a JSON object or array | Any other string |
+| --- | --- | --- |
+| `auto` (default) | Parsed into an object or array | Bound as a string |
+| `text` | Bound as a string | Bound as a string |
+| `json` | Parsed | Fails the step if it is not valid JSON |
+
+Captured `output:` values are strings, so with `auto` one step's returned object is the next step's object:
 
 ```yaml
 steps:
@@ -91,7 +83,7 @@ steps:
     output: DATA
 
   - id: consume
-    depends: [produce]
+    depends: produce
     action: js.run
     with:
       input: ${DATA}
@@ -99,17 +91,21 @@ steps:
         return input.items.map((item) => item + input.count);
 ```
 
-Set `format: text` when the script should see the raw string, and `format: json` when invalid JSON should fail the step instead of arriving as a string. Only the top-level string is parsed: nested string fields inside an `input` object stay strings.
+Only a top-level string is parsed. String fields nested inside an `input` object stay strings.
 
-Use `input_file` for larger payloads, such as the stdout log of an earlier step:
+### Read a File
+
+`input_file` binds a file's contents. A relative path resolves against the step working directory. Pass an earlier step's stdout log for large payloads:
 
 ```yaml
+working_dir: .
+
 steps:
   - id: dump
     run: cat report.json
 
   - id: summarize
-    depends: [dump]
+    depends: dump
     action: js.run
     with:
       input_file: ${dump.stdout}
@@ -119,86 +115,21 @@ steps:
 
 ## Output
 
-The returned value is written to stdout, so `output:` captures it.
+| Returned value | stdout |
+| --- | --- |
+| `undefined`, or no `return` | Nothing. A notice goes to stderr. |
+| A string | The string, followed by a newline. |
+| Any other value | JSON with two-space indentation, followed by a newline. |
 
-| Returned value | Written |
-|----------------|---------|
-| `undefined` or no `return` | Nothing |
-| String | The string as-is, followed by a newline |
-| Any other value | JSON with two-space indentation, followed by a newline |
+JSON follows JavaScript rules: `toJSON` is honored, a `Date` becomes an ISO string, and function and `undefined` properties are dropped.
 
-JSON output follows JavaScript rules: `toJSON` is honored, `Date` becomes an ISO string, and function or `undefined` properties are dropped.
+`console.log`, `info`, `warn`, `error`, and `debug` write to stderr, so stdout holds only the returned value.
 
-`console.log`, `console.info`, `console.warn`, `console.error`, and `console.debug` write to the step's stderr, which keeps stdout clean for the returned value.
-
-## Sandbox
-
-### Language Level
-
-The engine implements ECMAScript 5.1 in full and the ES2015 through ES2022 language, so modern code runs as written:
-
-- Syntax: `let` and `const`, arrow functions, template literals, classes with `extends`, getters, private fields, and static blocks, destructuring, spread and rest, default parameters, generators, `async` and `await`, optional chaining `?.`, nullish coalescing `??`, logical assignment, `**`, tagged templates, computed keys
-- Builtins: `Map`, `Set`, `WeakMap`, `Symbol`, `Proxy`, `Reflect`, `BigInt`, typed arrays and `ArrayBuffer`, `Promise.all` and `Promise.any`, `Object.entries`, `Object.fromEntries`, `Object.hasOwn`, `Array.prototype.flat`, `flatMap`, `at`, `findLast`, `includes`, `toSorted`, `with`, `String.prototype.padStart`, `replaceAll`, `matchAll`, and the ES2025 `Set` methods such as `union`
-- Regular expressions: named groups, lookbehind, and the `s`, `u`, and `y` flags
-
-Not implemented:
-
-- ES modules: `import`, `export`, and dynamic `import()`
-- `Object.groupBy`, `Map.groupBy`, `Promise.withResolvers`, `Array.fromAsync`, the regular expression `v` flag, `WeakRef`, `FinalizationRegistry`
-- Host APIs that are not part of ECMAScript: `Intl`, `structuredClone`, `TextEncoder`, `TextDecoder`, `atob`, `btoa`
-
-### Available Globals
-
-- `URL` and `URLSearchParams`
-- `console`
-- `await`, for promises that resolve without an event loop. The script body is an async function, so `await Promise.all([...])` and async helper functions work. A promise that is still pending when the body returns fails the step, because nothing can resolve it.
-
-### Not Available
-
-- `require` or npm packages
-- `fetch`, the filesystem, `process`, or environment variables
-- `setTimeout` and other timers
-
-Scripts are compiled per run, so there is no shared state between steps.
-
-## Limits and Errors
-
-- A script that runs longer than `timeout` fails the step with `js: timeout after 60s; raise with.timeout to allow longer scripts`. When the step has its own `timeout` and `with.timeout` is unset, the step timeout governs. `dagu stop` also interrupts the script.
-- A thrown error or rejected promise fails the step. The error names the exception and the script line, such as `js: TypeError: Cannot read property 'x' of null (script line 3)`, and the full stack trace is written to stderr. Lines and columns match the script text.
-- A script that returns `undefined`, usually because `return` is missing, succeeds with empty stdout and a notice on stderr.
-- Memory is not capped. A script that allocates without bound can exhaust the process.
-- The interrupt takes effect between JavaScript instructions, so a single long-running builtin call such as a catastrophic regular expression cannot be stopped early.
-- `dagu validate` rejects a missing `script`, the combination of `input` and `input_file`, a `with` field the table above does not list, and a script that does not compile, naming the line of the syntax error. An unknown field's error names it and suggests the field it likely misspells, such as `did you mean "input_file" instead of "input_files"?`. The editor reports the same errors on save.
-
-## Examples
-
-### Reshape an API Response
+Fields of a returned object can be read with `${id.output.field}`:
 
 ```yaml
-steps:
-  - id: fetch
-    action: http.request
-    with:
-      method: GET
-      url: https://api.example.com/users
-    output: USERS
+working_dir: .
 
-  - id: active_emails
-    depends: [fetch]
-    action: js.run
-    with:
-      input: ${USERS}
-      script: |
-        return input
-          .filter((user) => user.active)
-          .map((user) => user.email.toLowerCase())
-          .sort();
-    output: EMAILS
-```
-
-### Compute a Date Range
-
-```yaml
 steps:
   - id: range
     action: js.run
@@ -215,38 +146,48 @@ steps:
     output: RANGE
 
   - id: report
-    depends: [range]
+    depends: range
     run: ./report --from ${range.output.start} --to ${range.output.end}
 ```
 
-### Normalize Links Before a Loop
+## Sandbox
 
-```yaml
-steps:
-  - id: links
-    action: js.run
-    with:
-      input_file: page.html
-      script: |
-        const base = "https://example.com";
-        const urls = new Set();
-        for (const m of input.matchAll(/href="([^"#]+)"/g)) {
-          const url = new URL(m[1], base);
-          if (url.hostname === "example.com") urls.add(url.href);
-        }
-        return [...urls];
-    output: LINKS
+**Available:** the ECMAScript builtins, `URL`, `URLSearchParams`, `console`, and `await` for promises that settle without timers. A promise still pending when the body returns fails the step.
 
-  - id: crawl
-    depends: [links]
-    foreach:
-      items: ${LINKS}
-      as: url
-      steps:
-        - id: fetch
-          run: curl -s ${foreach.url} -o /dev/null
-```
+**Not available:** `require` and npm packages, ES modules, `fetch`, the filesystem, `process`, environment variables, and `setTimeout` or other timers. Each run compiles the script again, so steps share no state.
 
-## Need Real Node.js?
+**Time zone:** `Date` local time uses `TZ` from the step's environment, the same value a command step receives. An empty or unknown `TZ` means UTC. Without `TZ`, the host's zone applies.
 
-Use the [`node-script@v1`](/dagu-actions/official/node-script) action when a script needs Node.js modules, network access, the filesystem, or environment variables. It runs on a Node.js runtime that the action installs.
+::: details Language level
+The engine implements ECMAScript 5.1 in full and the ES2015 through ES2022 language.
+
+- Syntax: `let` and `const`, arrow functions, template literals, classes with `extends`, getters, private fields, and static blocks, destructuring, spread and rest, default parameters, generators, `async` and `await`, optional chaining `?.`, nullish coalescing `??`, logical assignment, `**`, tagged templates, computed keys.
+- Builtins: `Map`, `Set`, `WeakMap`, `Symbol`, `Proxy`, `Reflect`, `BigInt`, typed arrays and `ArrayBuffer`, `Promise.all` and `Promise.any`, `Object.entries`, `Object.fromEntries`, `Object.hasOwn`, `Array.prototype.flat`, `flatMap`, `at`, `findLast`, `includes`, `toSorted`, `with`, `String.prototype.padStart`, `replaceAll`, `matchAll`, and the ES2025 `Set` methods such as `union`.
+- Regular expressions: named groups, lookbehind, and the `s`, `u`, and `y` flags.
+
+Not implemented: `import`, `export`, and dynamic `import()`; `Object.groupBy`, `Map.groupBy`, `Promise.withResolvers`, `Array.fromAsync`, the regular expression `v` flag, `WeakRef`, `FinalizationRegistry`; and host APIs outside ECMAScript such as `Intl`, `structuredClone`, `TextEncoder`, `TextDecoder`, `atob`, and `btoa`.
+:::
+
+When a script needs Node.js built-in modules, files, the network, or environment variables, use the [`node-script@v1`](/dagu-actions/official/node-script) action. It runs the code on a pinned Node.js and installs no npm packages.
+
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `script` | Yes | | JavaScript function body. `return` a value to publish it. |
+| `input` | No | | Any YAML value, bound to `input`. Cannot be combined with `input_file`. |
+| `input_file` | No | | File whose contents are bound to `input`. Cannot be combined with `input`. |
+| `format` | No | `auto` | How string input is read: `auto`, `text`, or `json`. |
+| `timeout` | No | Step `timeout`, else `60s` | Longest run time, as seconds (`30`) or a duration (`2m`). |
+
+## Errors and Limits
+
+Validation rejects a missing or empty `script`, both `input` and `input_file`, an unknown field (with a suggestion such as `did you mean "input_file"`), and a script that does not compile.
+
+These fail when the step runs:
+
+- An invalid `format` or `timeout`, a missing or unreadable `input_file`, invalid JSON under `format: json`, or `format: json` with an `input` that is not a string.
+- A thrown error or rejected promise. The error names the exception and the script line, such as `js: TypeError: Cannot read property 'x' of null (script line 3)`, and the stack trace goes to stderr.
+- A run longer than `timeout`: `js: timeout after 60s; raise with.timeout to allow longer scripts`. A step timeout or `dagu stop` interrupts the script too.
+
+Memory use is not capped, so a script that allocates without bound can exhaust the process. The interrupt takes effect between JavaScript instructions, so a single long builtin call, such as a catastrophic regular expression, cannot be stopped early.

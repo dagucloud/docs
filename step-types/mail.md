@@ -1,122 +1,141 @@
+---
+description: Send an email from a workflow step with mail.send, through the DAG's SMTP server or a mail account, with recipients, attachments, and replies.
+---
+
 # Mail
 
-Send emails from your workflows for notifications, alerts, and reports.
+`mail.send` sends one email from a step. It sends through the DAG's `smtp` server, or through a [mail account](/step-types/mailbox#mail-accounts) named with `mailbox`.
 
-`mail.send` sends through the DAG-level `smtp` block, or through a [mail account](/step-types/mailbox#mail-accounts) named with `mailbox`, which can also reply to email it received. See [Send Through a Mail Account](#send-through-a-mail-account).
+For emails about run status without a step, use [`mail_on` notifications](/writing-workflows/email-notifications). To read, reply to, or organize received email, see [Mailbox](/step-types/mailbox).
 
 ## Basic Usage
 
 ```yaml
-smtp:
-  host: "smtp.gmail.com"
-  port: "587"
-  username: "${env.SMTP_USER}"
-  password: "${env.SMTP_PASS}"
-
-steps:
-  - action: mail.send
-    with:
-      to: recipient@example.com
-      from: sender@example.com
-      subject: "Workflow Completed"
-      message: "The data processing workflow has completed successfully."
-```
-
-## SMTP Configuration
-
-Configure SMTP at the DAG level for all mail steps. For global configuration, see [Email Notifications](/writing-workflows/email-notifications#smtp-configuration).
-
-### Password Authentication
-
-Use password authentication only when the SMTP provider still accepts it.
-
-```yaml
-# Gmail
-smtp:
-  host: "smtp.gmail.com"
-  port: "587"
-  username: "your-email@gmail.com"
-  password: "app-specific-password"  # Not regular password
-
-# AWS SES
-smtp:
-  host: "email-smtp.us-east-1.amazonaws.com"
-  port: "587"
-  username: "${env.AWS_SES_SMTP_USER}"
-  password: "${env.AWS_SES_SMTP_PASSWORD}"
-```
-
-### OAuth 2.0
-
-OAuth uses the same DAG-level `smtp` block and therefore works for every
-`mail.send` step and mail notification in the DAG. Omit `host`, `port`, and
-`password`; Dagu selects the provider's STARTTLS endpoint and authenticates with
-XOAUTH2.
-
-```yaml
-env:
-  - SMTP_TENANT_ID: ${SMTP_TENANT_ID}
-  - SMTP_CLIENT_ID: ${SMTP_CLIENT_ID}
-  - SMTP_CLIENT_SECRET: ${SMTP_CLIENT_SECRET}
-
-smtp:
-  username: alerts@contoso.com
-  oauth:
-    provider: microsoft
-    tenant_id: "${env.SMTP_TENANT_ID}"
-    client_id: "${env.SMTP_CLIENT_ID}"
-    client_secret: "${env.SMTP_CLIENT_SECRET}"
-```
-
-Supported `smtp.oauth` provider values are `microsoft`, `google_service_account`,
-and `google_refresh`. A mail account takes `google_refresh` or
-`microsoft_refresh` instead; see [Mailbox](/step-types/mailbox#oauth). See [Email Notifications](/writing-workflows/email-notifications#smtp-providers)
-for the required fields, Google examples, provider authorization steps, and
-SMTP inheritance behavior.
-
-### Connection
-
-With `experimental_connections: true` (see [Turn Connections On](/features/connections/#turn-connections-on)), `smtp.connection` signs in with a connection's token instead of `password` or `oauth`. It needs `host` and `username`. `port` defaults to 587, and the port picks the transport: TLS on 465, STARTTLS on any other. The token goes only to a host on the connection's bound hosts, with a verified certificate.
-
-```yaml
-labels:
-  - workspace=ops
+secrets:
+  - name: SMTP_PASSWORD
+    ref: mail/smtp-password
 
 smtp:
   host: smtp.example.com
+  port: 587
   username: alerts@example.com
-  connection: alerts-mail
+  password: ${SMTP_PASSWORD}
 
 steps:
-  - action: mail.send
+  - id: notify
+    action: mail.send
     with:
-      to: team@example.com
       from: alerts@example.com
+      to: team@example.com
       subject: Workflow Completed
-      message: The workflow has completed.
+      message: The data processing workflow has completed.
 ```
 
-See [Use Connections for Mail](/features/connections/mail#a-dag-s-smtp).
+The step succeeds once the SMTP server accepts the message. Its log lists the sender, recipients, subject, and body, then a success line. `mail.send` publishes no outputs.
 
-### Variable Expansion
+## Configure SMTP
 
-Scoped references in `smtp` fields expand DAG-scoped values. OS environment variables are **not** expanded directly. If your SMTP credentials come from the OS environment, import them in the `env:` block:
+The DAG-level `smtp` block serves every `mail.send` step and every [email notification](/writing-workflows/email-notifications) of the DAG. Set it in the [base configuration](/writing-workflows/email-notifications#base-configuration) to share it across DAGs.
+
+| Field | Description |
+| --- | --- |
+| `host`, `port` | SMTP server. Use the submission port, usually `587`: the connection upgrades with STARTTLS when the server offers it, and implicit TLS (port `465`) is not used. |
+| `username`, `password` | Password sign-in. Read the password from [secrets](/writing-workflows/secrets). |
+| `oauth` | OAuth 2.0 sign-in with `provider: microsoft`, `google_service_account`, or `google_refresh`, in place of `password`. |
+| `connection` | Experimental. A connection whose token signs in, in place of `password` or `oauth`. See [Use a Connection](#use-a-connection). |
+
+`smtp` fields resolve DAG values such as `env`, `params`, and `secrets`, not OS environment variables. Import an OS variable in `env:` first, such as `- SMTP_USER: ${SMTP_USER}`.
+
+See [SMTP Providers](/writing-workflows/email-notifications#smtp-providers) for Gmail, Microsoft 365, SendGrid, and AWS SES settings, and for the fields of each `oauth` provider.
+
+## Send to Several Recipients
+
+`to` takes one address or a list:
 
 ```yaml
-env:
-  - SMTP_USER: ${SMTP_USER}  # Import from OS environment
-  - SMTP_PASS: ${SMTP_PASS}
-
-smtp:
-  host: "smtp.gmail.com"
-  port: "587"
-  username: "${env.SMTP_USER}"
-  password: "${env.SMTP_PASS}"
+steps:
+  - id: daily_report
+    action: mail.send
+    with:
+      from: reports@example.com
+      to:
+        - team@example.com
+        - manager@example.com
+      subject: Daily Report Ready
+      message: The daily report has been generated.
 ```
+
+## Attach Files
+
+```yaml
+steps:
+  - id: build_report
+    run: ./build-report.sh > ${context.paths.artifacts_dir}/report.csv
+
+  - id: send_report
+    depends: build_report
+    action: mail.send
+    with:
+      from: reports@example.com
+      to: management@example.com
+      subject: Weekly Report
+      message: The weekly report is attached.
+      attachments:
+        - ${context.paths.artifacts_dir}/report.csv
+```
+
+- Use absolute paths. A relative path is read from the Dagu process's working directory, not the step's `working_dir`.
+- A missing or unreadable file fails the step before it connects. An empty file is attached as an empty file.
+- The attachment's content type comes from its file extension, or from its content when the extension implies none.
+
+## Write the Message
+
+The body is sent as HTML. In plain text, line breaks become `<br />`. A body that starts with `<!DOCTYPE html>` is sent unchanged:
+
+```yaml
+params:
+  - ENVIRONMENT: production
+  - VERSION: v1.2.3
+
+steps:
+  - id: announce
+    action: mail.send
+    with:
+      from: deploy@example.com
+      to: devops@example.com
+      subject: Deployed ${params.VERSION} to ${params.ENVIRONMENT}
+      message: |
+        Deployment completed.
+        Environment: ${params.ENVIRONMENT}
+        Run: ${context.run.id}
+```
+
+## Notify on Failure
+
+A `mail.send` step in `handler_on` reports the run's result:
+
+```yaml
+handler_on:
+  failure:
+    action: mail.send
+    with:
+      from: alerts@example.com
+      to: oncall@example.com
+      subject: "Failed: ${context.dag.name}"
+      message: |
+        Run ${context.run.id} failed.
+        Log: ${context.paths.log_file}
+
+steps:
+  - id: main
+    run: ./nightly-job.sh
+```
+
+To retry a failed send, add `retry_policy` to the step as for any other step.
 
 ## Send Through a Mail Account
 
-With `with.mailbox`, `mail.send` uses that account's SMTP server and sign-in from [`mail_accounts`](/step-types/mailbox#mail-accounts) instead of the `smtp` block, and `from` defaults to the account's address. `with.in_reply_to` makes the message a threaded reply to an email the account received; see [Send and Reply](/step-types/mailbox#send-and-reply).
+With `mailbox`, the step sends through that account in [`mail_accounts`](/step-types/mailbox#mail-accounts) instead of `smtp`, and `from` defaults to the account's address. `in_reply_to` then makes the message a threaded reply to an email the account received; see [Send and Reply](/step-types/mailbox#send-and-reply).
 
 ```yaml
 secrets:
@@ -135,129 +154,52 @@ steps:
       mailbox: reports@example.com
       to: team@example.com
       subject: Weekly Report
-      message: The weekly report is attached.
-      attachments:
-        - report.pdf
+      message: The weekly report is ready.
 ```
 
-## Examples
+## Use a Connection
 
-### Multiple Recipients
+::: warning Experimental
+Connections need `experimental_connections: true` in `config.yaml`. While they are off, a send through `smtp.connection` fails, and the run's other steps keep running.
+:::
 
-```yaml
-steps:
-  - action: mail.send
-    with:
-      to:
-        - team@example.com
-        - manager@example.com
-        - stakeholders@example.com
-      from: noreply@example.com
-      subject: "Daily Report Ready"
-      message: "The daily report has been generated."
-
-  - action: mail.send
-    with:
-      to: admin@example.com  # Single recipient still works
-      from: system@example.com
-      subject: "System Update"
-      message: "System maintenance completed."
-```
-
-### With Variables
+`smtp.connection` signs in with a [connection's](/features/connections/) token in place of `password` or `oauth`. It needs `host` and `username`. `port` defaults to `587`, and port `465` uses TLS while any other uses STARTTLS. The token goes only to a host on the connection's bound hosts, with a verified certificate:
 
 ```yaml
-params:
-  - ENVIRONMENT: production
-  - VERSION: v1.2.3
+smtp:
+  host: smtp.example.com
+  username: alerts@example.com
+  connection: alerts-mail
 
 steps:
-  - action: mail.send
-    with:
-      to: devops@company.com
-      from: deploy@company.com
-      subject: "Deployed to ${params.ENVIRONMENT}"
-      message: |
-        Deployment completed:
-        - Environment: ${params.ENVIRONMENT}
-        - Version: ${params.VERSION}
-        - Attempt started: ${context.attempt.started_at}
-```
-
-### Success/Failure Notifications
-
-```yaml
-handler_on:
-  success:
+  - id: notify
     action: mail.send
     with:
-      to: team@company.com
-      from: dagu@company.com
-      subject: "Pipeline Success - ${context.dag.name}"
-      message: |
-        Pipeline completed successfully.
-        Run ID: ${context.run.id}
-        Logs: ${context.paths.log_file}
-
-  failure:
-    action: mail.send
-    with:
-      to: oncall@company.com
-      from: alerts@company.com
-      subject: "Pipeline Failed - ${context.dag.name}"
-      message: |
-        Pipeline failed.
-        Run ID: ${context.run.id}
-        Check logs: ${context.paths.log_file}
-
-steps:
-  - run: echo "Run your main tasks here"
+      from: alerts@example.com
+      to: team@example.com
+      subject: Workflow Completed
+      message: The workflow has completed.
 ```
 
-### Error Alerts
+See [Use Connections for Mail](/features/connections/mail#a-dag-s-smtp).
 
-```yaml
-error_mail:
-  from: alerts@company.com
-  to: oncall@company.com
-  prefix: "[CRITICAL]"
-  attach_logs: true
+## Configuration
 
-steps:
-  - run: echo "Run some critical task"
-    mail_on_error: true
-```
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `to` | Yes, unless `in_reply_to` supplies the sender | | Recipient address, or a list of addresses. |
+| `from` | No | Account address with `mailbox` | Sender address. Set it when sending through `smtp`. |
+| `subject` | No | `Re: <subject>` with `in_reply_to` | Subject line. |
+| `message` | No | | Body, sent as HTML. See [Write the Message](#write-the-message). |
+| `attachments` | No | | List of file paths to attach. Use absolute paths. |
+| `mailbox` | No | | Address of a mail account in `mail_accounts` to send through instead of `smtp`. |
+| `in_reply_to` | No | | One email ID or email object to reply to. Requires `mailbox`. |
 
-### With Attachments
+## Errors and Limits
 
-```yaml
-steps:
-  - id: generate_report
-    run: echo "Generating report..." > report.txt
-
-  - id: send_report
-    action: mail.send
-    with:
-      to: management@company.com
-      from: reports@company.com
-      subject: "Weekly Report"
-      message: "Please find the weekly report attached."
-      attachments:
-        - report.txt
-    depends: generate_report
-```
-
-### With Retry
-
-```yaml
-steps:
-  - action: mail.send
-    with:
-      to: oncall@company.com
-      from: alerts@company.com
-      subject: "Critical Alert"
-      message: "Immediate action required."
-    retry_policy:
-      limit: 3
-      interval_sec: 60
-```
+- No recipient fails the step with `no valid recipients specified`, before connecting.
+- A missing or unreadable attachment fails the step before connecting, naming the file.
+- `in_reply_to` without `mailbox`, or naming more than one email, fails the step.
+- `smtp.oauth` without `username` or beside `password`, and `smtp.connection` beside `password` or `oauth`, fail validation.
+- The SMTP session, from connecting to sending, times out after 30 seconds.
+- The body appears in the step log, so keep secrets out of `message`.

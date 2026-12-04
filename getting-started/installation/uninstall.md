@@ -1,47 +1,56 @@
+---
+description: Remove Dagu installed by a script installer, the Windows installer, Homebrew, npm, Scoop, Docker, or Helm, and decide whether to keep its data.
+---
+
 # Uninstall
 
-The script installers double as uninstallers. In interactive mode the wizard offers install/repair or uninstall on launch.
+Remove Dagu the same way you installed it. Every method below keeps your workflows and run history unless you delete them explicitly.
 
-## What uninstall removes by default
+## Script Installers
 
-- the `dagu` binary
-- the installer-managed background service (systemd, LaunchAgent, or Windows service)
-- installer-managed `PATH` changes
+The script installers also uninstall. In interactive mode, the installer first asks whether to install or uninstall. To uninstall directly, pass `--uninstall`:
 
-## What uninstall keeps by default
+::: code-group
 
-- the Dagu data directory (`~/.local/share/dagu/` or `DAGU_HOME`)
-- your workflow YAML files and run history
-
-Opt into deeper cleanup with the flags below.
-
-## macOS / Linux
-
-```bash
-# Binary + service + PATH entry
+```bash [macOS/Linux]
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
   bash -s -- --uninstall
-
-# Also delete the data directory
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- --uninstall --purge-data
 ```
 
-### Linux-specific
-
-```bash
-# Remove only the user-scope service and matching install
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- --uninstall --service-scope user
-
-# Target a custom install directory non-interactively
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- --uninstall --install-dir /usr/local/bin --no-prompt
+```powershell [PowerShell]
+$daguInstaller = [scriptblock]::Create(
+  (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
+)
+& $daguInstaller -Uninstall
 ```
 
-## Windows
+```cmd [CMD]
+curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Uninstall && del installer.cmd
+```
 
-### Graphical installer
+:::
+
+| Removed | Kept unless you ask |
+| --- | --- |
+| The `dagu` binary | The service data directory: `~/.dagu`, `/var/lib/dagu`, `%LOCALAPPDATA%\Dagu`, or `C:\ProgramData\Dagu` |
+| The background service (systemd unit, LaunchAgent, or Windows service) | The Dagu AI skill in your AI coding tools |
+| The `PATH` changes the installer made | |
+
+Add these flags to remove more:
+
+| `installer.sh` | `installer.ps1` / `installer.cmd` | Effect |
+| --- | --- | --- |
+| `--purge-data` | `-PurgeData` | Also delete the service data directory, including workflows and run history |
+| `--remove-skill` | `-RemoveSkill` | Also remove the Dagu AI skill |
+| `--service-scope user\|system` | | Linux: remove only that service and its default install |
+| `--install-dir <path>` | `-InstallDir <path>` | Choose which install to remove when more than one exists |
+| `--dry-run` | `-DryRun` | Show what would be removed |
+
+Without a terminal, the uninstaller asks nothing, keeps data, and stops if it finds more than one `dagu` binary until you pass `--install-dir`. On Windows it asks to elevate when it needs Administrator rights.
+
+`--purge-data` removes only the service data directory. Dagu's default per-user directories, `~/.config/dagu` plus `~/.local/share/dagu` (Linux) or `~/Library/Application Support/dagu` (macOS), stay until you delete them.
+
+## Windows Graphical Installer
 
 Uninstall Dagu from **Settings > Apps**, or silently:
 
@@ -49,83 +58,58 @@ Uninstall Dagu from **Settings > Apps**, or silently:
 & "C:\Program Files\Dagu\unins000.exe" /VERYSILENT
 ```
 
-This removes the binary, the Windows service, and the `PATH` entry the installer added. It keeps `C:\ProgramData\Dagu`; delete that directory to remove the data as well.
+This removes the binary, the Windows service, and the `PATH` entry the installer added. It keeps `C:\ProgramData\Dagu`; delete that directory to remove the data too.
 
-### Script installer
+## Package Managers
 
-```powershell
-$daguInstaller = [scriptblock]::Create(
-  (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
-)
+::: code-group
 
-# Binary + Windows service + PATH entry
-& $daguInstaller -Uninstall
-
-# Also delete the data directory
-& $daguInstaller -Uninstall -PurgeData
-```
-
-CMD launcher:
-
-```cmd
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Uninstall && del installer.cmd
-```
-
-## Notes
-
-- Non-interactive uninstall keeps data unless you pass `--purge-data` / `-PurgeData`.
-- If multiple Dagu installs are detected, non-interactive uninstall requires `--install-dir` / `-InstallDir` to pick one.
-- On Windows, the installer auto-elevates when uninstall needs Administrator rights.
-
-## Homebrew
-
-```bash
+```bash [Homebrew]
+brew services stop dagu   # if you started the service
 brew uninstall dagu
 ```
 
-## npm
-
-```bash
+```bash [npm]
 npm uninstall -g @dagucloud/dagu
 ```
 
-## Scoop
-
-```powershell
+```powershell [Scoop]
 scoop uninstall dagu
 ```
 
+:::
+
+These remove the binary only. Workflows and history stay in Dagu's data directories; run `dagu config` before uninstalling to see where they are.
+
 ## Docker
 
-Stop and remove the container; remove the volume to also delete data:
+Stop and remove the container. The data stays in its volume or host directory:
 
-```bash
+::: code-group
+
+```bash [docker run]
 docker rm -f dagu
-docker volume rm dagu    # destroys workflow history
 ```
+
+```bash [Docker Compose]
+docker compose down
+```
+
+:::
+
+To delete the data too, remove the named volume (`docker volume ls` lists it; Compose prefixes it with the project name), run `docker compose down --volumes`, or delete the host directory of a bind mount such as `~/.dagu`.
 
 ## Helm
 
 ```bash
-RELEASE=dagu
-NAMESPACE=dagu
-helm uninstall "$RELEASE" --namespace "$NAMESPACE"
+helm uninstall dagu --namespace dagu
 ```
 
-The official chart retains its managed PVC by default, so uninstalling Dagu does not remove workflows, run history, credentials, or other persisted state.
-
-List the PVC for the release:
+The chart keeps its PersistentVolumeClaim, so workflows, run history, and accounts survive. To delete them too, find the claim and delete it:
 
 ```bash
-kubectl --namespace "$NAMESPACE" get pvc \
-  --selector "app.kubernetes.io/instance=$RELEASE"
+kubectl --namespace dagu get pvc --selector app.kubernetes.io/instance=dagu
+kubectl --namespace dagu delete pvc <pvc-name>
 ```
 
-If the chart created the PVC, delete it only when the data is no longer needed. Set `PVC_NAME` to the name returned by the previous command:
-
-```bash
-PVC_NAME=dagu-data
-kubectl --namespace "$NAMESPACE" delete pvc "$PVC_NAME"
-```
-
-Set `RELEASE` and `NAMESPACE` to the values used during installation. A claim configured through `persistence.existingClaim` is managed outside Helm and is never deleted by the chart; do not run the manual deletion command for that claim.
+Use your release name and namespace if they differ from `dagu`. A claim set with `persistence.existingClaim` is managed outside the chart; the chart never deletes it.

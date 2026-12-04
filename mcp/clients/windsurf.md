@@ -1,14 +1,37 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to Windsurf, now Devin Desktop, through mcp_config.json or the devin CLI, and check the connection.
+---
+
 # Windsurf
 
-Windsurf Cascade reads MCP servers from `~/.codeium/windsurf/mcp_config.json`. Open it from **Settings → Cascade → MCP Servers**, or from the **MCPs** icon in the Cascade panel.
+Windsurf became Devin Desktop in June 2026. Devin Desktop and the Devin CLI read MCP servers from `mcp_config.json`. For every project it is `~/.config/devin/mcp_config.json` by default (`%APPDATA%\devin\mcp_config.json` on Windows); `.devin/mcp_config.json` in a repository applies to that project.
 
-## Configuration
+## Requirements
 
-```json
+- Devin Desktop, or Windsurf from before the rename.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
+
+## Add the Server
+
+Open **Customize** in the Agents window and select **MCPs**. In the **This computer** list, open the config file, so you edit the file the app reads. Add the entry:
+
+::: code-group
+
+```json [Dagu Cloud]
 {
   "mcpServers": {
     "dagu": {
-      "serverUrl": "http://localhost:8080/mcp",
+      "serverUrl": "https://console.dagu.sh/mcp"
+    }
+  }
+}
+```
+
+```json [Your server]
+{
+  "mcpServers": {
+    "dagu": {
+      "serverUrl": "https://dagu.example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${env:DAGU_MCP_API_KEY}"
       }
@@ -17,14 +40,25 @@ Windsurf Cascade reads MCP servers from `~/.codeium/windsurf/mcp_config.json`. O
 }
 ```
 
-Use `serverUrl` for an HTTP MCP server. Windsurf does not use the `url` field that most other clients use, so an entry copied from another client's example will not connect.
+:::
 
-`mcp_config.json` supports interpolation: `${env:VAR_NAME}` reads an environment variable, and `${file:/path/to/file}` reads file contents. Either keeps the API key out of the config file.
+`${env:NAME}` reads an environment variable and `${file:/path}` reads a file, so the config holds no secret. Devin Desktop also accepts `url` in place of `serverUrl`. Windsurf before the rename read `~/.codeium/windsurf/mcp_config.json` and needs `serverUrl`.
 
-Drop the `headers` block when the Dagu server runs with authentication disabled.
+With the Devin CLI, add the server instead with `devin mcp add -s user dagu https://console.dagu.sh/mcp`, then `devin mcp login dagu` to sign in.
+
+For Dagu Cloud, select **Authenticate** on the `dagu` server when it shows **Needs authentication**, and sign in in the browser.
 
 ## Verify
 
-Open the MCP Servers panel in Cascade and confirm `dagu` is connected with `dagu_read`, `dagu_change`, and `dagu_execute` available.
+Open **Customize** > **MCPs**. `dagu` is listed under **This computer** and turned on. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`. From the CLI, `devin mcp list` shows it.
 
-Reference: [Windsurf Cascade MCP documentation](https://docs.devin.ai/desktop/cascade/mcp).
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| **Needs authentication** | Select **Authenticate**, or run `devin mcp login dagu`. |
+| `401 Unauthorized` from your server | `DAGU_MCP_API_KEY` was not set when the app started. |
+
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+Reference: [Devin Desktop MCP documentation](https://docs.devin.ai/desktop/cascade/mcp), [Devin CLI MCP configuration](https://docs.devin.ai/cli/extensibility/mcp/configuration)

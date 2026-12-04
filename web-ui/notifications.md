@@ -1,320 +1,199 @@
+---
+description: Send run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command, with channels and rules set once for all DAGs, per workspace, or per DAG.
+---
+
 # Notifications
 
-Notifications route DAG-run events to team destinations without hard-coding Microsoft Teams or Slack webhooks, email recipients, Telegram chats, or webhook endpoints in every DAG file.
+Notifications send run events, such as a failed run or a step waiting for approval, to Slack, Microsoft Teams, email, Telegram, a webhook, or a local command. You set them up once in the Web UI instead of in every DAG file. Open **Notifications** under **Monitor**.
 
-Use notifications for ordinary message delivery: Microsoft Teams, Slack, Google Chat, email, Telegram, custom webhooks, or a local command on the Dagu server. Use [Incident Routing](/web-ui/incidents) only for systems that manage an incident lifecycle, such as PagerDuty or SolarWinds Incident Response.
+For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
-To alert on every server from one place, connect the servers to [Dagu Cloud](/overview/console-monitoring-alerts). It emails an alert when a workflow fails or a server stops reporting. On a Team or Pro plan, or in a trial, it also alerts on missed deadlines, runs far past their usual time, and disks almost full, and sends alerts to Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, and webhooks.
+![Notification rules with Global defaults selected: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
-![Notification rules](/notification-rules-light.png)
+## How Routing Works
 
-## Mental Model
+A **channel** is a destination, such as a Slack webhook or an email list. A **rule** sends chosen events to one channel. Rules exist at three levels, and the most specific level that is configured wins:
 
-Notifications have two parts:
-
-- **Channels** are reusable destinations, such as Microsoft Teams, Slack, email, Telegram, a generic webhook, or a local command.
-- **Rules** decide which DAG-run events are sent to which channels.
-
-Rules can be configured at three levels:
-
-| Level | What It Means |
-| --- | --- |
-| **Global** | Default notification rules for every DAG. |
-| **Workspace** | Optional override for DAGs in one workspace. |
-| **DAG** | Optional override for one DAG. |
-
-Dagu uses the most specific configured scope:
-
-```text
-DAG override -> workspace override -> Global default
+```mermaid
+flowchart LR
+  ev["Run event"] --> dag{"DAG override<br/>on?"}
+  dag -->|yes| dagr["DAG rules"]
+  dag -->|no| ws{"Workspace<br/>configured?"}
+  ws -->|yes| wsr["Workspace rules"]
+  ws -->|no| gr["Global rules"]
+  dagr --> ch["Matching channels"]
+  wsr --> ch
+  gr --> ch
 ```
 
-When a scope is set to inherit, Dagu checks the next broader scope. When a scope is configured, it overrides broader scopes. A configured scope with no routes sends no notifications.
+A configured level with no rules sends nothing. It does not fall back to a broader level.
+
+## Set It Up
+
+1. Open the **Channels** tab, select **Add channel**, pick a type, and fill in its destination.
+2. Select **Test** on the channel to send a sample notification.
+3. Open the **Rules** tab, keep **Applies to** on **Global defaults**, and select **Add rule**.
+4. Pick the channel under **Send to**, tick the events under **Notify on**, and select **Save changes**.
+
+Adding a channel sends nothing until a rule uses it.
+
+![Channels tab listing Incident relay, On-call email, Ops Teams, and Platform Slack, with Email delivery not configured](/notification-channels.png)
 
 ## Events
 
-The Web UI lets you route these DAG-run events:
-
-| Event | Typical Use |
+| Event | Sent when a run |
 | --- | --- |
-| **Failed** | Page the team when a run finishes in failure. |
-| **Aborted** | Notify operators when a run is stopped. |
-| **Rejected** | Surface queue, concurrency, or policy rejections. |
-| **Waiting** | Ask for approval or manual intervention. |
-| **Partially succeeded** | Report a run that finished while some steps failed. |
-| **Succeeded** | Notify only when successful completion matters. |
+| **Failed** | Fails. With DAG-level auto retry left, only the last failed attempt notifies. |
+| **Aborted** | Is stopped |
+| **Rejected** | Has a step whose [approval](/writing-workflows/approval) was rejected |
+| **Waiting** | Waits for a person: an approval or a [human task](/writing-workflows/human-tasks) |
+| **Partially succeeded** | Finishes with some steps failed but allowed to fail |
+| **Succeeded** | Succeeds |
 
-New rules default to the operational events: **Failed**, **Aborted**, **Rejected**, and **Waiting**. **Partially succeeded** and **Succeeded** are opt-in to avoid noisy channels.
+A new rule starts with **Failed**, **Aborted**, **Rejected**, and **Waiting** ticked.
 
-With the experimental [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**, which report a connection that needs a reconnect and its recovery. New rules select both. See [Badge and Notifications](/features/connections/#badge-and-notifications).
-
-When a DAG has DAG-level auto retry remaining, Dagu does not send the **Failed** notification for the intermediate failed attempt. The failure notification is sent only after the retry budget is exhausted and the DAG run is finally failed.
+With [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**. See [Badge and Notifications](/features/connections/#badge-and-notifications).
 
 ## Channels
 
-Open **Notifications > Channels** to create destinations before adding rules.
+| Type | Destination | Notes |
+| --- | --- | --- |
+| **Slack** | **Slack webhook URL** | HTTPS only |
+| **Microsoft Teams** | **Teams webhook URL** from a Teams Workflow or legacy connector | HTTPS only. Sent as a MessageCard. |
+| **Email** | Recipients, with optional Cc, Bcc, and **Attach logs** | Needs [Email Delivery](#email-delivery) |
+| **Telegram** | **Bot token**, **Chat ID**, and optional **Telegram topic ID** | The topic ID targets a forum topic. |
+| **Generic Webhook** | **Webhook endpoint URL**, with optional headers and HMAC secret | See [Webhook Payload](#generic-webhook-payload) |
+| **Local command** | A shell command on the Dagu server | Admins only. See [Local Commands](#local-commands). |
 
-| Channel Type | Use It For |
-| --- | --- |
-| **Slack** | Send messages through a Slack incoming webhook. |
-| **Microsoft Teams** | Send MessageCard notifications through a Teams Workflow or legacy incoming webhook. |
-| **Email** | Send to one or more recipients through the configured SMTP transport. |
-| **Generic Webhook** | POST a structured payload to an incident system, chat relay, or internal service. |
-| **Telegram** | Send messages through a Telegram bot token and chat ID, optionally targeting a forum topic. |
-| **Local command** | Run a shell command on the Dagu server. See [Local Commands](#local-commands). |
+For Google Chat or another service without its own type, use **Generic Webhook** with a [custom JSON body](#custom-json-body).
 
-For Google Chat or another service without a dedicated channel type, use a generic webhook and customize its JSON body to match the receiver's payload format.
+Dagu encrypts webhook URLs, tokens, HMAC secrets, and SMTP credentials at rest. After saving, the page shows only whether each is set, or a shortened preview. Editing a channel without retyping a secret keeps it.
 
-Dagu encrypts channel secrets at rest, including webhook URLs, HMAC secrets,
-SMTP passwords, OAuth client secrets, refresh tokens, service-account JSON, and
-bot tokens. The API never returns SMTP secret values; the UI shows whether each
-secret is configured after save.
-
-A local command is not a secret. Dagu stores and returns it as written, so
-anyone who can view channels can read it. Keep credentials out of the command.
+A local command is not a secret. Anyone who can view channels can read it, so keep credentials out of it.
 
 ### Microsoft Teams
 
-Dagu sends Teams notifications as MessageCards. This format works with current Teams Workflows and legacy Microsoft 365 connector URLs, and provides useful notification preview text without requiring a card-format setting in Dagu.
+1. In Microsoft Teams, open **Workflows** and create one from an incoming-webhook template for a chat or channel. See [Microsoft's guide](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks).
+2. Copy the webhook URL it generates.
+3. Add a **Microsoft Teams** channel in Dagu, paste the URL, and select **Test**.
 
-To create a Teams channel:
+The default message ends with <code v-pre>{{run.link}}</code>, which needs [`public_url`](#dag-run-links) to hold a link.
 
-1. Open **Workflows** in Microsoft Teams and choose an incoming-webhook template for a chat or channel.
-2. Select the destination and authentication options, then save the Workflow.
-3. Copy the generated webhook URL. See [Microsoft's incoming-webhook setup guide](https://support.microsoft.com/en-US/Workflows/send-messages-in-teams-using-incoming-webhooks) for the complete Teams steps.
-4. In Dagu, open **Notifications > Channels**, select **Add channel**, and choose **Microsoft Teams**.
-5. Paste the HTTPS webhook URL and optionally customize the message template.
-6. Save the channel and use **Test channel** before adding it to notification rules.
+### Webhook Safety
 
-Teams webhook URLs must use HTTPS. Dagu encrypts the URL at rest and shows only a redacted preview after it is saved. Editing a channel without entering another URL preserves the saved value.
+A **Generic Webhook** URL must use HTTPS and must not point at a loopback or private address. Turn on **Allow HTTP** or **Allow private network** on the channel to send to an internal receiver.
 
-The default Teams message includes <code v-pre>{{run.link}}</code>. Configure [`public_url`](#dag-run-links) when recipients should be able to open the DAG run from Teams.
+### Email Delivery {#email-delivery}
 
-### Telegram Forum Topics
+**Email delivery** at the bottom of the **Channels** tab sets the SMTP server and default sender that every email channel uses. Select **Configure** and choose the **SMTP authentication**:
 
-To send notifications to a specific topic in a Telegram forum group, set the optional **Topic ID** on the Telegram channel. Dagu sends this value as Telegram's `message_thread_id`.
-
-The topic ID must be a positive integer. Leave it blank for regular chats or to keep the existing Telegram delivery behavior. To find the ID, inspect a Bot API update for a message posted in the topic and use the message's [`message_thread_id`](https://core.telegram.org/bots/api#message).
-
-After saving the channel, use **Test channel** to confirm that the bot can post to the selected chat and topic.
-
-### Email Delivery
-
-Email has two layers:
-
-- **Email Delivery** configures the SMTP transport, authentication, and default sender.
-- **Email channels** configure recipients, subject/body templates, and whether to attach logs.
-
-Configure SMTP once on the Channels page, then reuse email channels from Global, workspace, or DAG rules.
-
-Email Delivery supports these authentication modes:
-
-| Authentication | Configuration |
+| Authentication | Enter |
 | --- | --- |
-| **Password** | SMTP host, port, username, password, and default sender |
-| **OAuth 2.0** | Provider, sender mailbox, provider credentials, and default sender |
-| **Notification connection** | Experimental. SMTP host, port, username, and default sender. The [notification connection](/features/connections/mail#notification-smtp-settings) signs in, and Dagu refreshes its token |
+| **Password** | **SMTP host**, **Port**, **Username**, **Password**, and **Default sender** |
+| **OAuth 2.0** | **OAuth provider**, **Sender mailbox**, the provider's credentials, and **Default sender** |
+| **Notification connection** | Experimental, with [connections](/features/connections/#turn-connections-on) on. SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in and Dagu refreshes its token. |
 
-**Notification connection** appears while `experimental_connections: true` is set (see [Turn Connections On](/features/connections/#turn-connections-on)). After you save it, the **Notification connection** panel creates, connects, reconnects, and removes the connection, and shows its status.
-
-OAuth 2.0 supports these providers:
-
-| Provider | Required credentials |
+| OAuth provider | Credentials |
 | --- | --- |
-| **Microsoft 365** | Tenant ID, client ID, and client secret |
-| **Google Workspace service account** | Service-account JSON with domain-wide delegation |
-| **Google refresh token** | OAuth client ID, client secret, and refresh token |
+| **Microsoft 365** | **Microsoft tenant ID**, **Client ID**, **Client secret**. Sends through `smtp.office365.com:587`. |
+| **Google Workspace service account** | **Service-account JSON** with domain-wide delegation. Sends through `smtp.gmail.com:587`. |
+| **Google refresh token** | **Client ID**, **Client secret**, **Refresh token**. Sends through `smtp.gmail.com:587`. |
 
-OAuth is optional for Gmail. Choose the authentication method based on how the
-sender mailbox is managed:
+OAuth sends over STARTTLS with XOAUTH2, and Dagu fills in the host and port. Changing the provider, sender mailbox, tenant ID, or client ID drops the stored credentials, so enter them again. Switching to **Password** and saving removes the OAuth settings.
 
-| Gmail setup | Authentication to choose |
-| --- | --- |
-| Personal Gmail or one manually managed mailbox | **Password**, using a Google app password |
-| Centrally managed Google Workspace automation | **OAuth 2.0 → Google Workspace service account** |
-| Existing Google OAuth client and refresh token, or a policy that prohibits app passwords | **OAuth 2.0 → Google refresh token** |
-
-For the simplest personal Gmail setup, enable 2-Step Verification, create a
-[Google app password](https://myaccount.google.com/apppasswords), then select
-**Password** in Email Delivery. Enter `smtp.gmail.com`, port `587`, the Gmail
-address as the username, and the 16-character app password as the password. Do
-not enter the account's normal password. App passwords may be unavailable for
-some work or school accounts and accounts protected by certain advanced
-security settings; see [Google's app-password documentation](https://support.google.com/accounts/answer/185833).
-
-For OAuth, Dagu selects the provider endpoint automatically and disables the
-host and port fields. Microsoft uses `smtp.office365.com:587`; Google uses
-`smtp.gmail.com:587`. OAuth delivery requires STARTTLS and XOAUTH2.
-
-Leaving a secret field blank preserves the stored value only while the OAuth
-identity is unchanged. Changing the provider, sender mailbox, Microsoft tenant
-ID, or OAuth client ID invalidates the stored credential state; enter the
-required secret for the new identity before saving. Switching to Password and
-saving removes the OAuth configuration.
-
-Finish the provider setup before testing delivery. See
-[Email Notifications](/writing-workflows/email-notifications#smtp-providers)
-for Microsoft and Google setup instructions.
+For personal Gmail, **Password** with a Google app password is the shortest path. See [Choosing Gmail Authentication](/writing-workflows/email-notifications#choosing-gmail-authentication) and [SMTP Providers](/writing-workflows/email-notifications#smtp-providers) for provider setup.
 
 ### Local Commands
 
-A **Local command** channel runs a shell command on the Dagu server each time it delivers a notification. Use it for a destination without a channel type, such as a desktop notifier, a command-line client, or a local script.
+A **Local command** channel runs a shell command on the Dagu server for each event, such as a desktop notifier or a script.
 
-Local command channels need both of these:
+- Only admins can create, edit, or test one. Developers and managers can add an existing one to rules.
+- The server must keep `permissions.write_dags` and `permissions.run_dags` on, as by default. Otherwise Dagu hides the type and fails deliveries.
 
-- **Admin role.** Only admins can create, edit, or test a local command channel. Testing a DAG's notifications also requires admin when the test would run one.
-- **DAG write and run permissions.** The server must set both `permissions.write_dags` and `permissions.run_dags` to `true`, which are the defaults. When either is `false`, Dagu hides the channel type, refuses to save or test local command channels, and fails their deliveries.
-
-Dagu runs the command as written, with `sh -c` on Unix and PowerShell on Windows (`pwsh`, or `powershell` when `pwsh` is not installed). [Message-template tokens](#message-templates) such as <code v-pre>{{run.error}}</code> are not replaced. Run values reach the command as environment variables instead:
+The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`) on Windows. Template tokens are not replaced; run values arrive as environment variables:
 
 | Variable | Value |
 | --- | --- |
-| `DAG_NAME` | DAG name |
-| `DAG_RUN_ID` | DAG run ID |
-| `STATUS` | Run status |
-| `EVENT_TYPE` | Notification event type |
-| `ERROR` | Run error, the same value as <code v-pre>{{run.error}}</code> |
+| `DAG_NAME`, `DAG_RUN_ID`, `ATTEMPT_ID` | DAG name, run ID, attempt ID |
+| `STATUS`, `EVENT_TYPE` | Run status and event type |
+| `ERROR` | Same as <code v-pre>{{run.error}}</code> |
 | `FAILED_STEPS`, `PARTIALLY_SUCCEEDED_STEPS`, `ABORTED_STEPS`, `SUCCEEDED_STEPS` | Comma-separated steps with that status |
-| `RUN_PATH` | Relative Web UI path for the DAG run |
-| `RUN_URL` | Absolute Web UI URL for the DAG run, when [`public_url`](#dag-run-links) is configured |
-| `RUN_LINK` | `Run: ...` line when an absolute run URL is available |
-| `STARTED_AT`, `FINISHED_AT` | Run start and finish times |
-| `OBSERVED_AT` | Time the event was observed |
-| `ATTEMPT_ID` | Attempt ID |
-| `WORKSPACE` | Workspace name, when present |
-| `WORKER_ID` | Worker ID, when present |
-| `EXECUTION_LOG` | Path to a temporary file with the run's logs |
-
-Quote the variables, as in `"$ERROR"`, so a value with spaces or shell characters stays one argument and never runs as a command. PowerShell reads them as `$env:ERROR`.
-
-`EXECUTION_LOG` holds up to 1 MiB of the run: the DAG log, then each step's stdout and stderr, including lifecycle handlers. A longer log ends with `# log truncated`. The variable is empty when the run has no logs, and Dagu deletes the file after the command exits.
-
-For example, on a Linux desktop:
+| `RUN_PATH`, `RUN_URL`, `RUN_LINK` | Run path, and the absolute URL and `Run: ...` line when [`public_url`](#dag-run-links) is set |
+| `STARTED_AT`, `FINISHED_AT`, `OBSERVED_AT` | Run start, finish, and event times |
+| `WORKSPACE`, `WORKER_ID` | Set when present |
+| `EXECUTION_LOG` | Temporary file with up to 1 MiB of the run's logs, ending in `# log truncated` when cut |
 
 ```bash
 notify-send "Dagu" "DAG $DAG_NAME finished with status: $STATUS"
 ```
 
-On Windows:
+Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShell reads them as `$env:ERROR`.
 
-```powershell
-Add-Content -Path C:\dagu\alerts.log -Value "$env:DAG_NAME $env:STATUS $env:ERROR"
-```
+| Rule | Behavior |
+| --- | --- |
+| Host | The Dagu server or scheduler that delivers notifications, not a worker |
+| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering). |
+| Result | A non-zero exit fails the delivery and shows the start of stderr. Stdout is discarded. |
+| Timeout | 30 seconds. Processes the command left behind are stopped too. |
+| Retries | Failed deliveries retry. A command cut off by the timeout or a shutdown can run again, so make it safe to repeat. |
 
-Local commands follow these delivery rules:
+**Test** runs the command once with a sample failed run of a DAG named `channel-test`.
 
-- The command runs on the host of the Dagu server or scheduler that delivers notifications, not on a distributed worker.
-- It starts from the same filtered environment as workflow steps, so it never sees Dagu's own credentials. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering).
-- Dagu runs the command once per event. A non-zero exit fails delivery, and the error shows the start of the command's stderr. Stdout is discarded.
-- Dagu stops the command after 30 seconds. When the shell exits, Dagu also stops any process it left running, including processes started in the background.
-- Failed deliveries are retried. An event whose command already succeeded does not run again, but a command stopped by the timeout or a server shutdown can. Write commands that are safe to repeat.
+## Rules {#rules}
 
-**Send test** runs the command once with a sample failed run of a DAG named `channel-test`.
+**Applies to** on the **Rules** tab picks the level. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
 
-## Rules
+| Level | Where | Choices |
+| --- | --- | --- |
+| Global | **Applies to**: **Global defaults** | Used by every DAG without its own rules |
+| Workspace | **Applies to**: the workspace | **Use Global rules** (the default), or **Configure workspace** to replace them |
+| DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
 
-Open **Notifications > Rules** to connect events to channels.
-
-### Global Rules
-
-Use Global rules for organization-wide defaults such as:
-
-- failed production workflows go to `#platform-alerts`
-- waiting workflows notify approvers
-- rejected runs send to an operations webhook
-
-Every DAG inherits Global rules unless a workspace or DAG override is configured.
-
-### Workspace Rules
-
-Select a named workspace in the Web UI, then open **Notifications > Rules**.
-
-Workspace rules can either:
-
-- Inherit Global rules as-is. This is the default, and **Use Global rules** returns to it.
-- **Configure workspace**: replace Global rules for DAGs in that workspace.
-
-Use workspace overrides when teams have separate channels, such as `data`, `ops`, or `production`.
-
-### DAG Overrides
-
-Open a workflow, select the **Workflow** tab of the right column (the **Workflow** button of the canvas toolbar on a phone), then use the **Notifications** tab of the Workflow panel for per-DAG exceptions.
-
-Keep DAG notifications inherited for most workflows. Configure a DAG override only when one workflow needs a different destination or event set from its workspace.
+Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its workspace.
 
 ## Message Templates
 
-Each channel can customize the message text. Templates use simple <code v-pre>{{token}}</code> replacement. Local command channels do not use templates; they receive the same values as [environment variables](#local-commands).
-
-Common tokens:
+Each channel except **Local command** has a message template, and email channels have a subject and body template. Tokens in <code v-pre>{{...}}</code> are replaced:
 
 | Token | Value |
 | --- | --- |
-| <code v-pre>{{dag.name}}</code> or <code v-pre>{{dagName}}</code> | DAG name |
-| <code v-pre>{{run.id}}</code> or <code v-pre>{{dagRunId}}</code> | DAG run ID |
-| <code v-pre>{{run.status}}</code> or <code v-pre>{{status}}</code> | Run status |
-| <code v-pre>{{run.error}}</code> or <code v-pre>{{error}}</code> | Run error. When the run has none, the failed steps' errors as `step: message`, one per line |
-| <code v-pre>{{run.failed_steps}}</code> | Comma-separated failed steps |
-| <code v-pre>{{run.partially_succeeded_steps}}</code> | Comma-separated partially succeeded steps |
-| <code v-pre>{{run.aborted_steps}}</code> | Comma-separated aborted steps |
-| <code v-pre>{{run.succeeded_steps}}</code> | Comma-separated succeeded steps |
-| <code v-pre>{{run.path}}</code> or <code v-pre>{{runPath}}</code> | Relative Web UI path for the DAG run |
-| <code v-pre>{{run.url}}</code> or <code v-pre>{{runUrl}}</code> | Absolute Web UI URL for the DAG run, when `public_url` is configured |
-| <code v-pre>{{run.link}}</code> or <code v-pre>{{runLink}}</code> | `Run: ...` line when an absolute run URL is available |
-| <code v-pre>{{run.startedAt}}</code> | Run start time |
-| <code v-pre>{{run.finishedAt}}</code> | Run finish time |
-| <code v-pre>{{run.attemptId}}</code> or <code v-pre>{{attemptId}}</code> | Attempt ID |
-| <code v-pre>{{workspace}}</code> | Workspace name, when present |
-| <code v-pre>{{worker.id}}</code> | Worker ID, when present |
-| <code v-pre>{{event.type}}</code> or <code v-pre>{{eventType}}</code> | Notification event type |
-| <code v-pre>{{event.observedAt}}</code> | Time the event was observed |
+| <code v-pre>{{dag.name}}</code> | DAG name |
+| <code v-pre>{{run.id}}</code>, <code v-pre>{{run.attemptId}}</code> | Run ID, attempt ID |
+| <code v-pre>{{run.status}}</code> | Run status |
+| <code v-pre>{{run.error}}</code> | Run error, or each failed step's error as `step: message`, one per line |
+| <code v-pre>{{run.failed_steps}}</code>, <code v-pre>{{run.partially_succeeded_steps}}</code>, <code v-pre>{{run.aborted_steps}}</code>, <code v-pre>{{run.succeeded_steps}}</code> | Comma-separated steps with that status, or empty |
+| <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
+| <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
+| <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
+| <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | Workspace and worker, when present |
+| <code v-pre>{{event.type}}</code>, <code v-pre>{{event.observedAt}}</code> | Event type and time |
 
-The step-list tokens render as an empty string when no step has that status. For fan-out steps, each entry identifies the individual item or child run, such as `process[customer-a]` or `deploy[child-workflow (ENV=production)]`.
-
-Example Microsoft Teams, Slack, or Telegram message:
+The camelCase forms <code v-pre>{{dagName}}</code>, <code v-pre>{{dagRunId}}</code>, <code v-pre>{{status}}</code>, <code v-pre>{{error}}</code>, <code v-pre>{{runPath}}</code>, <code v-pre>{{runUrl}}</code>, <code v-pre>{{runLink}}</code>, <code v-pre>{{attemptId}}</code>, and <code v-pre>{{eventType}}</code> also work. A fan-out step appears once per item, such as `process[customer-a]`.
 
 ```text
 DAG {{dag.name}} {{run.status}}
-Run: {{run.id}}
-Workspace: {{workspace}}
 Error: {{run.error}}
 Failed steps: {{run.failed_steps}}
 {{run.link}}
 ```
 
-Email channels also support separate subject and body templates.
+Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an error show as written. Markup in the template itself is kept.
 
-Email bodies and Slack messages escape token values, so an error that contains `<`, `>`, or `&` shows as written instead of being read as markup or a Slack mention. Markup written in the template itself is kept.
+## DAG Run Links {#dag-run-links}
 
-## DAG Run Links
-
-Default notification messages include a DAG-run link when Dagu can build an externally reachable Web UI URL.
-
-Set `public_url` in `config.yaml` to the absolute Web UI URL users should open from chat or email:
+Set `public_url` to the Web UI address recipients open, including any reverse-proxy subpath:
 
 ```yaml
 public_url: "https://dagu.example.com"
 ```
 
-You can also set it with `DAGU_PUBLIC_URL`. For Helm installs, use `config.publicUrl`:
-
-```yaml
-config:
-  publicUrl: "https://dagu.example.com"
-```
-
-If Dagu runs behind a reverse-proxy subpath, include that subpath in `public_url`:
-
-```yaml
-public_url: "https://dagu.example.com/workflows"
-```
-
-When `public_url` is not configured, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty. <code v-pre>{{run.path}}</code> is still available for systems that know the Dagu base URL.
+The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works.
 
 ## Generic Webhook Payload
 
-Generic webhook channels send JSON. Leave **Webhook JSON body template** blank to use Dagu's default payload. If a message template is configured, Dagu includes the rendered message alongside the structured event data.
+With **Webhook JSON body template** blank, a webhook channel POSTs a batch of events, with the rendered message template in `message`.
 
+::: details Default payload
 ```json
 {
   "version": "v1",
@@ -333,11 +212,31 @@ Generic webhook channels send JSON. Leave **Webhook JSON body template** blank t
   ]
 }
 ```
+:::
 
-### Backfill Summaries
+With **HMAC secret** set, `X-Dagu-Signature` signs the exact request body.
 
-A [backfill](/writing-workflows/backfill#summary-notification) that ends succeeded or failed sends one summary instead of a notification per run. It goes to the channels a run of the same DAG with that outcome would notify. Slack, Teams, Telegram, email, and webhook channels receive it; local command channels do not. A webhook gets:
+### Custom JSON Body
 
+Set **Webhook JSON body template** when the receiver expects another shape. Many chat webhooks take a single `text` field:
+
+```json
+{
+  "text": "{{message}}"
+}
+```
+
+The template takes every [message token](#message-templates), plus <code v-pre>{{message}}</code> for the rendered message. Values are escaped as JSON string content, so keep string tokens inside quotes.
+
+- Dagu sends one request per event, and a transient failure retries only that request.
+- Every body in a batch must render as valid JSON before the first is sent. Invalid JSON fails the delivery without retrying.
+- Headers and HMAC signing still apply.
+
+### Backfill Summaries {#backfill-summaries}
+
+A [backfill](/writing-workflows/backfill#summary-notification) that ends succeeded or failed sends one summary instead of one notification per run. It goes to the channels a run of that DAG with the same outcome would notify, except local commands.
+
+::: details Webhook payload of a backfill summary
 ```json
 {
   "type": "backfill.ended",
@@ -358,46 +257,19 @@ A [backfill](/writing-workflows/backfill#summary-notification) that ends succeed
   "message": "Backfill 3f9a1c2e of daily-report failed: 28 slots, 25 succeeded, 3 failed, in 1h40m\n..."
 }
 ```
+:::
 
-### Custom JSON Body
+## Delivery
 
-Set **Webhook JSON body template** when the receiving service expects a different JSON shape. For example, many chat webhooks accept a single `text` field:
-
-```json
-{
-  "text": "{{message}}"
-}
-```
-
-The body template supports all [message-template tokens](#message-templates), plus <code v-pre>{{message}}</code> for the rendered webhook message. Token values are escaped as JSON string content, so quotes and line breaks in names or error messages do not break a surrounding JSON string.
-
-Custom bodies have these delivery rules:
-
-- The rendered body must be valid JSON. Invalid output fails delivery without retrying it as a transient network error.
-- Dagu validates every body in the current notification batch before sending the first request, so one invalid event cannot cause a partially delivered batch.
-- Dagu sends one request per event. A transient failure retries only that request instead of resending events already accepted by the receiver.
-- Custom headers and HMAC signing still apply. `X-Dagu-Signature` signs the exact rendered request body.
-
-Keep string-valued tokens inside JSON quotes, as shown above. Leaving the body template blank restores the default batched payload.
-
-Use HMAC signing when the receiving service needs to verify that Dagu sent the webhook.
-
-## Delivery Behavior
-
-Notifications are sent by the Dagu server-side event monitor, not by a workflow step. This means notification delivery works for local runs and distributed workers as long as the server receives DAG-run events.
-
-The monitor remembers delivered events so a server restart does not replay old notifications. Use **Test channel** when validating credentials and destination access.
+The Dagu server sends notifications from the run events it records, not from a workflow step. Runs on distributed workers notify the same way. The server remembers what it delivered, so a restart does not resend old events. Failed deliveries retry with backoff.
 
 ## Permissions
 
-Users need developer, manager, or admin permission to manage notification channels and rules.
-
-Local command channels are the exception: only admins can create, edit, or test them. Developers and managers can still add an existing local command channel to rules, so its command runs for the events those rules match.
+Managing channels and rules needs the `developer` role or higher. Local command channels need `admin` to create, edit, or test.
 
 ## Related
 
-- [Workspaces](/web-ui/workspaces)
 - [Incident Routing](/web-ui/incidents)
+- [Workspaces](/web-ui/workspaces)
 - [Email Notifications](/writing-workflows/email-notifications)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
-- [User Management](/server-admin/authentication/user-management)

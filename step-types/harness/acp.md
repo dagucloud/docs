@@ -1,22 +1,38 @@
+---
+description: Connect a harness.run step to a coding agent over the Agent Client Protocol, through a local adapter process or a remote WebSocket or HTTP endpoint.
+---
+
 # ACP Agents
 
-The [Agent Client Protocol](https://agentclientprotocol.com/) (ACP) is an open protocol between clients and coding agents. A `harness.run` step can act as an ACP client instead of starting a CLI: it starts a session, sends the prompt, answers the agent's permission requests, and captures the agent's reply as step stdout.
+The [Agent Client Protocol](https://agentclientprotocol.com/) (ACP) is an open protocol between clients and coding agents. Instead of starting a CLI, a `harness.run` step can act as an ACP client: it opens a session, sends the prompt, answers the agent's permission requests, and captures the agent's reply as step stdout.
 
-Dagu connects to ACP agents in three ways:
+```mermaid
+sequenceDiagram
+  participant D as Dagu step
+  participant A as ACP agent
+  D->>A: initialize, session/new (cwd)
+  D->>A: session/prompt
+  A-->>D: session/update (message text becomes stdout)
+  A->>D: session/request_permission
+  D-->>A: allow_once or reject (acp_permission)
+  A-->>D: stop reason end_turn
+```
 
-| Transport | Agent runs | Endpoint |
-|-----------|------------|----------|
+Select ACP with `protocol: acp` in a named [custom harness definition](./#custom-harness-definitions). The agent runs in one of three places:
+
+| `transport` | Agent runs | Endpoint |
+|-------------|------------|----------|
 | `stdio` (default) | On the Dagu host, as a local adapter process | `binary` |
-| `websocket` | On another host, behind a WebSocket endpoint | `ws://` or `wss://` URL |
+| `websocket` | On another host | `ws://` or `wss://` URL |
 | `http` | On another host, behind ACP Streamable HTTP | `http://` or `https://` URL |
-
-Select ACP with `protocol: acp` in a named [custom harness definition](./#custom-harness-definitions). Definitions without `protocol`, or with `protocol: cli`, keep the CLI behavior.
 
 ## Local Adapter
 
-Install and authenticate an ACP adapter, such as `@agentclientprotocol/codex-acp`, on the host that runs the step:
+Install and authenticate an ACP adapter on the host that runs the step, such as `codex-acp` from `npm install -g @agentclientprotocol/codex-acp`:
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   coding-agent:
     protocol: acp
@@ -27,19 +43,21 @@ steps:
     action: harness.run
     with:
       provider: coding-agent
-      prompt: Review the code in this directory and summarize its modules without modifying files.
+      prompt: Summarize the modules in this repository without modifying files.
     output: REVIEW
 ```
 
-`binary`, `prefix_args`, `flag_style`, and `option_flags` configure how the adapter process starts. Other `with` keys become adapter CLI flags, using the same [`with`-to-flag mapping](./#with-to-flag-mapping) as CLI harnesses. The prompt travels over the protocol, so ACP definitions reject `prompt_mode`, `prompt_flag`, and `prompt_position`. `with.stdin` is appended to the prompt after a blank line.
-
-The adapter process inherits the step environment, working directory, and resource limits.
+- The adapter process inherits the step's environment, working directory, and resource limits. The session's working directory is the step's.
+- `binary`, `prefix_args`, `flag_style`, and `option_flags` control how the adapter starts. Other `with` keys become adapter CLI flags, as described in [Passing Options](./#with-to-flag-mapping).
+- The prompt travels over the protocol, so ACP definitions reject `prompt_mode`, `prompt_flag`, and `prompt_position`. `with.stdin` is appended to the prompt after a blank line.
 
 ## Remote Agent
 
-A remote definition connects to an agent that another host runs. It needs a `url` and a `cwd`, the absolute working directory on the **agent host**:
+A remote definition connects to an agent that another host runs. It needs a `url` and `cwd`, the absolute working directory on the **agent host**:
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   remote-agent:
     protocol: acp
@@ -59,47 +77,45 @@ steps:
     output: REVIEW
 ```
 
-Rules for remote definitions:
-
-- `binary`, `prefix_args`, `flag_style`, and `option_flags` are rejected.
-- A remote step accepts only `provider`, `fallback`, and `acp_permission` in `with`. Any other key fails the step, because a remote agent takes no CLI flags.
-- `url`, `cwd`, `headers`, and `ca_file` support workflow variables. A `url` or `cwd` that references a variable is validated after it resolves.
-- Dagu passes `cwd` to the agent unchanged. It never creates or translates the remote directory.
-- TLS certificate and hostname verification always stay on. `ca_file` adds PEM roots for this connection only, alongside the system roots; a relative path resolves from the step's working directory.
+- A remote step accepts only `provider`, `fallback`, and `acp_permission` under `with`. Any other key fails the step, because a remote agent takes no CLI flags.
+- `binary`, `prefix_args`, `flag_style`, and `option_flags` are rejected in a remote definition.
+- `url`, `cwd`, `headers`, and `ca_file` accept workflow variables. A `url` or `cwd` with a variable is validated after it resolves.
+- Dagu passes `cwd` to the agent as written. It never creates or translates the remote directory.
+- Certificate and hostname verification always stay on. `ca_file` adds PEM roots for this connection, alongside the system roots; a relative path resolves from the step's working directory.
 - Redirects are refused, and network errors omit credentials and response bodies.
-- Headers sent over `ws://` or `http://` to a host other than the local machine produce a warning in the step log.
+- Headers sent over `ws://` or `http://` to a non-loopback host produce a warning in the step log.
 
-Supply tokens through [secrets](/writing-workflows/secrets) or the workflow environment rather than literal values.
+Keep tokens in [secrets](/writing-workflows/secrets) rather than in the DAG file.
 
 ### WebSocket
 
-The WebSocket transport offers the `acp.v1` subprotocol and sends `headers` with the upgrade request. WebSocket ping frames keep idle connections alive through proxies.
+The WebSocket transport offers the `acp.v1` subprotocol, sends `headers` with the upgrade request, and uses ping frames to keep idle connections open through proxies.
 
-Bearer tokens stay in the `Authorization` header. Set `bearer_subprotocol: true` only for a bridge that requires the token as a `bearer.<token>` subprotocol. The token must then be a valid HTTP token, so tokens containing characters such as `/` or `=` cannot use it.
+Bearer tokens stay in the `Authorization` header. Set `bearer_subprotocol: true` only for a bridge that requires the token as a `bearer.<token>` subprotocol; the token must then be a valid HTTP token, so tokens containing `/` or `=` cannot use it.
 
 ### Streamable HTTP
 
-`transport: http` implements the experimental Streamable HTTP profile from the ACP TypeScript SDK. The endpoint must implement that profile: `initialize` returns JSON with an `Acp-Connection-Id` header, later POSTs return `202 Accepted`, and responses and agent requests arrive on server-sent event streams. Dagu keeps cookies for affinity and deletes the connection when the step ends. This is not the MCP Streamable HTTP transport.
+`transport: http` follows the experimental Streamable HTTP profile of the ACP TypeScript SDK. The endpoint must implement that profile: `initialize` returns JSON with an `Acp-Connection-Id` header, later POSTs return `202 Accepted`, and replies and agent requests arrive on server-sent event streams. Dagu keeps cookies for affinity and deletes the connection when the step ends. This is not the MCP Streamable HTTP transport.
 
 ## Definition Fields
 
-| Field | Applies to | Meaning |
-|-------|------------|---------|
+| Field | Applies to | Description |
+|-------|------------|-------------|
 | `protocol` | all | `acp` selects ACP; `cli` or omitted keeps CLI invocation |
 | `transport` | ACP | `stdio` (default), `websocket`, or `http` |
 | `binary` | stdio | Adapter binary name or path; required |
 | `prefix_args` | stdio | Arguments placed before generated flags |
 | `flag_style` | stdio | `gnu_long` or `single_dash` for generated flags |
-| `option_flags` | stdio | Exact flag token per `with` key |
-| `url` | remote | Endpoint; `ws://`/`wss://` for WebSocket, `http://`/`https://` for HTTP; required |
+| `option_flags` | stdio | Exact flag per `with` key |
+| `url` | remote | Endpoint: `ws://`/`wss://` for WebSocket, `http://`/`https://` for HTTP; required |
 | `cwd` | remote | Absolute working directory on the agent host; required |
 | `headers` | remote | Request headers, such as `Authorization` |
 | `ca_file` | remote | Extra PEM certificate roots for this connection |
-| `bearer_subprotocol` | WebSocket | Also send a Bearer token as a `bearer.<token>` subprotocol; defaults to `false` |
+| `bearer_subprotocol` | WebSocket | Also send the bearer token as a `bearer.<token>` subprotocol; default `false` |
 
 ## Permissions
 
-ACP agents ask the client before running tools that need approval. `with.acp_permission` sets how Dagu answers:
+ACP agents ask the client before running tools that need approval. `with.acp_permission` sets the answer:
 
 | Value | Behavior |
 |-------|----------|
@@ -109,6 +125,8 @@ ACP agents ask the client before running tools that need approval. `with.acp_per
 With `allow`, a request that offers no `allow_once` option is still rejected and fails the attempt.
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   coding-agent:
     protocol: acp
@@ -119,26 +137,28 @@ steps:
     action: harness.run
     with:
       provider: coding-agent
-      prompt: Fix the failing unit test.
       acp_permission: allow
+      prompt: Fix the failing unit test.
 ```
 
-This policy governs the protocol's permission requests only. It is not a sandbox around the agent's own tools; use [sandboxed execution](./sandbox/) or a remote host for isolation.
+This policy answers the protocol's permission requests only. It is not a sandbox around the agent's own tools; use a remote host or the agent's own sandbox settings for isolation.
 
 ## Output
 
-Assistant text becomes step stdout, so it works with `output:`, `outputs:`, and [`output_schema`](./#structured-json-output). Protocol messages, thoughts, and tool events are not included. The step succeeds only when the agent ends its turn with `end_turn`; any other stop reason, such as a refusal, fails the attempt.
+The agent's message text becomes step stdout, so it works with `output:`, `outputs:`, and [`output_schema`](./#structured-json-output). Protocol messages, thoughts, and tool events are left out. The step succeeds only when the agent ends its turn with `end_turn`; any other stop reason, such as a refusal, fails the attempt.
 
-Each execution starts a fresh ACP session. Session resume is not supported.
+Each execution opens a new session.
 
 ## DAG-Level Defaults
 
-[DAG-level `harness:` defaults](./#dag-level-defaults) apply to ACP steps with two exceptions:
+[DAG-level `harness:` defaults](./#dag-level-defaults) apply to ACP steps, with two differences:
 
-- A remote ACP step inherits only `provider` and `acp_permission`, because a remote agent takes no CLI flags. This also holds when a variable such as `${PROVIDER}` selects the provider.
+- A remote ACP step inherits only `provider` and `acp_permission`, also when a variable such as `${PROVIDER}` selects the provider.
 - `acp_permission` affects only ACP steps. CLI providers never receive it as a flag, so one DAG can set it alongside CLI steps.
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   remote-agent:
     protocol: acp
@@ -170,19 +190,21 @@ steps:
 
 | Event | Behavior | Exit code |
 |-------|----------|-----------|
-| Graceful stop | Sends `session/cancel` and waits for the agent to end its turn | `143`, or `128` + the signal number |
-| Forced stop, including once `max_clean_up_time_sec` elapses | Sends `session/cancel`, then terminates the local process tree or closes the remote connection | `137` |
+| Stop | Sends `session/cancel` and waits for the agent to end its turn | `143`, or `128` + the signal number |
+| Forced stop, including when `max_clean_up_time_sec` elapses | Sends `session/cancel`, then ends the local process tree or closes the remote connection | `137` |
 | `timeout_sec` reached | Sends `session/cancel`, then interrupts the transport | `124` |
 
-A stop skips any remaining fallback providers, including a stop that arrives while the agent is still starting. Remote agents must honor `session/cancel`; Dagu closes the connection but does not own the remote process.
+A stop skips the remaining fallback providers, even when it arrives while the agent is still starting. A remote agent must honor `session/cancel`; Dagu closes the connection but does not own the remote process.
 
-When a local adapter crashes or exits after a failed turn, the step keeps the adapter's own exit code, so [`retry_policy`](/writing-workflows/error-handling) and `continue_on` rules can match it. Recent adapter stderr is included in the error.
+When a local adapter crashes or exits after a failed turn, the step keeps the adapter's exit code, so [`retry_policy`](/writing-workflows/error-handling) and `continue_on` rules can match it. Recent adapter stderr is included in the error.
 
 ## Fallbacks
 
-ACP and CLI providers can appear in the same [fallback](./#fallbacks) list. Text from a failed attempt never reaches the output of a later successful attempt.
+ACP and CLI providers can share one [fallback](./#fallbacks) list. Text from a failed attempt never reaches the output of a later successful attempt.
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   coding-agent:
     protocol: acp
@@ -198,17 +220,18 @@ steps:
         - provider: claude
 ```
 
-## Limitations
+## Limits
 
-- Adapters must be installed and authenticated beforehand; interactive authentication is not supported.
-- Local ACP adapters cannot run inside containers. Remote steps ignore a DAG-level `container:` because no local process starts.
-- Client filesystem and terminal callbacks are not offered to the agent.
-- Session resume, automatic reconnect, and replay after a disconnect are not supported.
+- Adapters must be installed and authenticated beforehand; interactive authentication is not available.
+- ACP steps cannot run in a container. A step-level `container:` fails the step; a DAG-level `container:` fails local adapters and is ignored by remote agents.
+- The client does not offer filesystem or terminal callbacks to the agent.
+- Sessions are not resumed, and a dropped connection is not reconnected or replayed.
+- ACP agents do not report model usage; the step records the provider under `notReported`.
 
 Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).
 
-## See Also
+## Related
 
-- [Harness](./) for the shared step contract, fallbacks, and DAG-level defaults
-- [Harness Sandboxed Execution](./sandbox/) for isolating CLI agents
+- [Harness](./): step contract, fallbacks, and DAG-level defaults
+- [Hermes Agent](./hermes): also available as an ACP agent with `hermes acp`
 - [Agent Client Protocol](https://agentclientprotocol.com/)

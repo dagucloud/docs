@@ -1,227 +1,120 @@
+---
+description: Copyable workflows for retrying transient failures, alerting and cleaning up with lifecycle handlers, tolerating optional steps and known exit codes, and retrying a whole run.
+---
+
 # Reliability Examples
 
-Examples for retries, backoff, lifecycle handlers, and tolerant failure handling.
+Complete workflows that recover from transient failures and report the ones they cannot fix. [Error Handling](/writing-workflows/error-handling) and [Durable Execution](/writing-workflows/durable-execution) explain the fields. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
 
-<div class="examples-grid">
+| Example | Field |
+| --- | --- |
+| [Retry transient errors, then alert](#retry-on-failure) | `retry_policy`, `handler_on` |
+| [Keep going when an optional step fails](#continue-on-failure) | `continue_on: failed` |
+| [Accept a known exit code](#continue-on-exit-code) | `continue_on.exit_code`, `mark_success` |
+| [Retry the whole run later](#retry-the-whole-run) | root `retry_policy` |
 
-<div class="example-card">
+## Retry Transient Errors, Then Alert {#retry-on-failure}
 
-### Continue on Failure
-
-```yaml
-steps:
-  # Optional task that may fail
-  - id: optional_task
-    run: exit 1  # This will fail
-    continue_on:
-      failure: true
-  # This step always runs
-  - id: required_task
-    run: echo "This must succeed"
-    depends: optional_task
-```
-
-```mermaid
-flowchart LR
-    O["optional_task · continue_on: failure"] --> R["required_task"]
-    style O stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/error-handling#continue" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Continue on Skipped
+A nightly import that retries the fetch on HTTP errors and timeouts, alerts when the run fails, and always removes its lock file.
 
 ```yaml
+working_dir: .
+
 steps:
-  # Optional step that may be skipped
-  - id: optional_feature
-    run: echo "Enabling feature"
-    preconditions:
-      - condition: "${env.FEATURE_FLAG}"
-        expected: "enabled"
-    continue_on:
-      skipped: true
-  # This step always runs
-  - id: main_task
-    run: echo "Processing main task"
-    depends: optional_feature
-```
-
-```mermaid
-flowchart LR
-    O["optional_feature · continue_on: skipped"] --> M["main_task"]
-    style O stroke:lightblue,stroke-width:1.6px,color:#333
-    style M stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/control-flow#continue-on-skipped" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Retry on Failure
-
-```yaml
-steps:
-  - run: curl https://api.example.com
-    retry_policy:
-      limit: 3
-      interval_sec: 30
-```
-
-```mermaid
-flowchart TD
-    A["curl api.example.com"] --> B{failed?}
-    B --> |yes| R["retry 3x · 30s"] --> A
-    B --> |no| N[Next step]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:orange,stroke-width:1.6px,color:#333
-    style N stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/error-handling#retry" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Smart Retry Policies
-
-```yaml
-steps:
-  - run: curl -fsS https://api.example.com/data
+  - id: fetch
+    run: ./fetch-orders.sh
+    timeout_sec: 300
     retry_policy:
       limit: 5
-      interval_sec: 30
-      exit_code: [7, 22, 28]  # curl: connection failed, HTTP status >= 400, timeout
-```
+      interval_sec: 10
+      backoff: true
+      max_interval_sec: 120
+      exit_code: [22, 28]   # curl: HTTP error, timeout
 
-```mermaid
-flowchart TD
-    A["curl -fsS api.example.com/data"] --> B{"curl exit in 7/22/28?"}
-    B --> |yes| R["retry 5x · 30s"] --> A
-    B --> |no| N[Next step]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:orange,stroke-width:1.6px,color:#333
-    style N stroke:green,stroke-width:1.6px,color:#333
-```
+  - id: load
+    depends: [fetch]
+    run: ./load-orders.sh
 
-<a href="/writing-workflows/error-handling#retry" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Retry with Exponential Backoff
-
-```yaml
-steps:
-  - run: curl https://api.example.com/data
-    retry_policy:
-      limit: 5
-      interval_sec: 2
-      backoff: true        # 2x multiplier
-      max_interval_sec: 60   # Cap at 60s
-      # Intervals: 2s, 4s, 8s, 16s, 32s → 60s
-```
-
-```mermaid
-flowchart TD
-    A["curl api.example.com/data"] --> B{failed?}
-    B --> |yes| R["backoff · 2s → 60s"] --> A
-    B --> |no| N[Next step]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:orange,stroke-width:1.6px,color:#333
-    style N stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/error-handling#exponential-backoff" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Repeat with Backoff
-
-> Looking for iteration over a list? See [Parallel Execution](/writing-workflows/execution-control#parallel-execution).
-
-```yaml
-steps:
-  - run: nc -z localhost 8080
-    repeat_policy:
-      repeat: while
-      exit_code: [1]        # While connection fails
-      interval_sec: 1
-      backoff: 2.0
-      max_interval_sec: 30
-      limit: 20
-      # Check intervals: 1s, 2s, 4s, 8s, 16s, 30s...
-```
-
-```mermaid
-flowchart TD
-    A["nc -z localhost 8080"] --> B{"exit code == 1?"}
-    B --> |yes| W["wait · 1s → 30s backoff"] --> A
-    B --> |no| N[Next step]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style W stroke:orange,stroke-width:1.6px,color:#333
-    style N stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/control-flow#exponential-backoff-for-repeats" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Lifecycle Handlers
-
-```yaml
-steps:
-  - run: echo "Processing main task"
 handler_on:
-  success:
-    run: echo "SUCCESS - Workflow completed"
   failure:
-    run: echo "FAILURE - Cleaning up failed workflow"
+    run: ./alert.sh "orders import failed"
   exit:
-    run: echo "EXIT - Always cleanup"
+    run: rm -f /tmp/orders-import.lock
 ```
 
-```mermaid
-stateDiagram-v2
-    [*] --> Running
-    Running --> Success: Success
-    Running --> Failed: Failure
-    Success --> NotifySuccess: handler_on.success
-    Failed --> CleanupFail: handler_on.failure
-    NotifySuccess --> AlwaysCleanup: handler_on.exit
-    CleanupFail --> AlwaysCleanup: handler_on.exit
-    AlwaysCleanup --> [*]
-    
-    classDef running stroke:lime,stroke-width:1.6px,color:#333
-    classDef success stroke:green,stroke-width:1.6px,color:#333
-    classDef failed stroke:red,stroke-width:1.6px,color:#333
-    classDef handler stroke:lightblue,stroke-width:1.6px,color:#333
-    
-    class Running running
-    class Success success
-    class Failed failed
-    class NotifySuccess,CleanupFail,AlwaysCleanup handler
+In this run, `fetch` failed twice with exit code 22 and succeeded on the third attempt. `load` then failed, so `onFailure` sent the alert and `onExit` removed the lock:
+
+![Run graph: fetch succeeded after 2 retries, load failed, and the onFailure and onExit handlers ran](/examples-retry-handlers-graph.png)
+
+Retries wait 10, 20, 40, 80, then 120 seconds. Any other exit code fails `fetch` at once. An attempt still running after 300 seconds is stopped with exit code 124, which this policy does not retry. See [Step `retry_policy`](/writing-workflows/durable-execution#step-retry-policy) and [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
+
+## Keep Going When an Optional Step Fails {#continue-on-failure}
+
+Warm a cache if possible, but publish the report either way.
+
+```yaml
+working_dir: .
+
+steps:
+  - id: build_report
+    run: ./build-report.sh
+
+  - id: warm_cache
+    depends: [build_report]
+    run: ./warm-cdn-cache.sh
+    continue_on: failed
+
+  - id: publish
+    depends: [warm_cache]
+    run: ./publish-report.sh
 ```
 
-<a href="/writing-workflows/lifecycle-handlers" class="learn-more">Learn more →</a>
+If `warm_cache` fails, `publish` still runs and the run ends `partially_succeeded`. `continue_on: skipped` does the same for a step skipped by its preconditions. See [Continue On](/writing-workflows/continue-on).
 
-</div>
+## Accept a Known Exit Code {#continue-on-exit-code}
 
-</div>
+`rsync` exits with 24 when source files vanish during the copy, which is normal for a live upload directory.
+
+```yaml
+working_dir: .
+
+steps:
+  - id: sync_uploads
+    run: rsync -a /srv/uploads/ backup.example.com:/srv/uploads/
+    continue_on:
+      exit_code: [24]
+      mark_success: true
+
+  - id: verify
+    depends: [sync_uploads]
+    run: ./verify-backup.sh
+```
+
+With exit code 24, `sync_uploads` is recorded as succeeded and `verify` runs. Any other non-zero exit code fails the run. `continue_on.output` matches lines of stdout instead of exit codes. See [Continue On](/writing-workflows/continue-on).
+
+## Retry the Whole Run Later {#retry-the-whole-run}
+
+When a failure means an upstream system is down, retry the entire run instead of one step.
+
+```yaml
+working_dir: .
+
+retry_policy:
+  limit: 3
+  interval_sec: 300
+  backoff: true
+
+handler_on:
+  failure:
+    run: ./alert.sh "warehouse sync failed after 3 retries"
+
+steps:
+  - id: extract
+    run: ./extract-warehouse.sh
+
+  - id: load
+    depends: [extract]
+    run: ./load-warehouse.sh
+```
+
+After a failed attempt, the scheduler starts a new attempt of the same run about 5, 10, then 20 minutes later. The failure handler runs only on the last allowed attempt. This needs a running scheduler. See [Root `retry_policy`](/writing-workflows/durable-execution#root-retry-policy).

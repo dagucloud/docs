@@ -1,187 +1,85 @@
-# Configurations
+---
+description: Map of the Operation section for installing, configuring, securing, scaling, observing, and maintaining a self-hosted Dagu server.
+---
 
-Deploy, configure, and operate Dagu.
+# Operation
 
-## Configuration Methods
+This section is for the person who runs the server: install it, configure it, secure it, scale it out, watch it, and keep it healthy. Each table below links to the page that owns the topic.
 
-Precedence order:
-1. Command-line flags (highest)
-2. Environment variables (`DAGU_` prefix)
-3. Configuration file (lowest)
+```mermaid
+flowchart LR
+    I["Install"] --> C["Configure"] --> S["Secure"] --> X["Scale"] --> O["Observe"] --> M["Maintain"]
 
-```bash
-# Port 9000 wins
-dagu start-all --port 9000
-
-# Despite env var
-export DAGU_PORT=8080
-
-# And config file
-port: 7000
+    style I stroke:#3b82f6,stroke-width:1.6px
+    style C stroke:#3b82f6,stroke-width:1.6px
+    style S stroke:#f59e0b,stroke-width:1.6px
+    style X stroke:#f59e0b,stroke-width:1.6px
+    style O stroke:#22c55e,stroke-width:1.6px
+    style M stroke:#22c55e,stroke-width:1.6px
 ```
 
-## Quick Start
+One `dagu start-all` process runs the Web UI, the scheduler, and the coordinator, and keeps all state in files. The Scale pages add workers and a standby scheduler.
 
-### Development
-```bash
-# Zero config
-dagu start-all
-```
+## Install
 
-### Production
-```yaml
-# ~/.config/dagu/config.yaml
-host: 0.0.0.0
-port: 8080
+| Task | Page |
+| --- | --- |
+| Install the binary on macOS, Linux, Windows, or with npm | [Installation](/getting-started/installation/) |
+| Choose between a single host, containers, Kubernetes, or a cloud VM | [Deployment](/server-admin/deployment/) |
+| Run as a service | [Linux Systemd](/server-admin/deployment/systemd), [macOS Service](/server-admin/deployment/macos), [Windows Service](/server-admin/deployment/windows) |
+| Run in containers | [Docker](/server-admin/deployment/docker), [Docker Compose](/server-admin/deployment/docker-compose), [Kubernetes (Helm)](/server-admin/deployment/kubernetes) |
+| Install with no internet access | [Closed Networks](/server-admin/deployment/closed-network) |
+| Check CPU, memory, disk, and platform support | [System Requirements](/server-admin/system-requirements) |
 
-auth:
-  mode: basic
-  basic:
-    username: admin
-    password: ${ADMIN_PASSWORD}
+## Configure
 
-paths:
-  dags_dir: /opt/dagu/workflows
-  wiki_dir: /opt/dagu/workflows/wiki
-  log_dir: /var/log/dagu
-```
+| Task | Page |
+| --- | --- |
+| Learn where settings come from: `config.yaml`, `DAGU_*` variables, flags, `DAGU_HOME` | [Configuration](/server-admin/configuration) |
+| Set the listen address, public URL, reverse-proxy path, timezone, and UI | [Server Configuration](/server-admin/server) |
+| Look up any key, its environment variable, and its default | [Configuration Reference](/server-admin/reference) |
+| Share defaults such as `env`, handlers, and SMTP across all workflows | [Base Configuration](/server-admin/base-config) |
+| Limit how many runs execute at once | [Queue Configuration](/server-admin/queues) |
+| Keep workflows in a Git repository | [Git Sync](/server-admin/git-sync) |
 
-### Docker
-```bash
-docker run -d \
-  -e DAGU_HOST=0.0.0.0 \
-  -e DAGU_AUTH_MODE=basic \
-  -e DAGU_AUTH_BASIC_USERNAME=admin \
-  -e DAGU_AUTH_BASIC_PASSWORD=secret \
-  -p 8080:8080 \
-  ghcr.io/dagucloud/dagu:latest
-```
+## Secure
 
-## Topics
+| Task | Page |
+| --- | --- |
+| Pick an authentication method | [Authentication](/server-admin/authentication/) |
+| Users, roles, and API keys | [Builtin Auth (RBAC)](/server-admin/authentication/builtin), [API Keys](/server-admin/authentication/api-keys) |
+| Single sign-on | [OIDC](/server-admin/authentication/oidc), [Proxy Authentication](/server-admin/authentication/proxy) |
+| Serve HTTPS | [TLS/HTTPS](/server-admin/authentication/tls) |
+| Restrict which hosts, origins, and client IPs reach the server | [Server Configuration](/server-admin/server#restrict-network-access) |
+| Remote access without opening a port | [Tunnel (Tailscale)](/server-admin/tunnel) |
 
-**[Monitoring in Dagu Console](/overview/console-monitoring)**
-- Every server's health, runs, and trends in one place
-- Alerts by email, chat, PagerDuty, or webhook when a workflow fails, misses its deadline, or a server stops reporting
-- Opt-in, outbound HTTPS only, metadata only
+## Scale
 
-**[Configuration](/server-admin/configuration)**
-- Config file, environment variables, and precedence
-- `DAGU_HOME` and path defaults
-- Wiki and runbook storage
-- Persistent state directory configuration
+| Task | Page |
+| --- | --- |
+| Run steps on other machines | [Distributed Execution](/server-admin/distributed/) |
+| Route runs to workers with GPUs, regions, or other labels | [Worker Labels](/server-admin/distributed/worker-labels) |
+| Secure coordinator and worker traffic | [Transport Security](/server-admin/distributed/transport-security) |
+| Keep schedules running when a host fails | [High Availability](/server-admin/deployment/high-availability) |
+| Manage several servers from one UI | [Remote Nodes](/server-admin/remote-nodes) |
 
-**[Server Configuration](/server-admin/server)**
-- Host, port, authentication
-- TLS/HTTPS setup
-- UI customization
+## Observe
 
-**[Base Configuration](/server-admin/base-config)**
-- Shared DAG defaults
-- Lifecycle handlers
-- Email notifications
+| Task | Page |
+| --- | --- |
+| See every server, failure, and missed deadline in one place, with alerts | [Monitoring in Dagu Console](/overview/console-monitoring) |
+| Scrape metrics | [Prometheus Metrics](/server-admin/prometheus-metrics) |
+| Trace runs | [OpenTelemetry](/server-admin/opentelemetry) |
+| Application logs, access logs, and resource history | [Operations](/server-admin/operations#logging) |
+| Send failures to Slack, Teams, email, PagerDuty, or a webhook | [Notifications](/web-ui/notifications), [Incident Routing](/web-ui/incidents) |
+| Audit logs | [Server Configuration](/server-admin/server#audit-logging) |
 
-**[Notifications](/web-ui/notifications)**
-- Reusable Microsoft Teams, Slack, email, Telegram, webhook, and local command channels
-- Global and workspace notification rules
-- License requirements for team notification routing
+## Maintain
 
-**[Incident Routing](/web-ui/incidents)**
-- Reusable PagerDuty and SolarWinds Incident Response connections
-- Global, workspace, and DAG incident routes
-- License requirements for team incident routing
-
-**[Operations](/server-admin/operations)**
-- Running as a service
-- Monitoring and metrics
-- Logging and alerting
-
-**[Git Sync](/server-admin/git-sync)**
-- Synchronize DAGs and their supporting files
-- Review, publish, and resolve repository changes
-- Configure read-only branch promotion
-
-**[Remote Nodes](/server-admin/remote-nodes)**
-- Configure remote instances
-- Multi-node setup
-
-**[Tunnel (Tailscale)](/server-admin/tunnel)**
-- Remote access without port forwarding
-- Tailscale integration
-
-**[Distributed Execution](/server-admin/distributed/)**
-- Coordinator and worker setup
-- Service registry configuration
-- Worker labels and routing
-
-**[Configuration Reference](/server-admin/reference)**
-- All options
-- Environment variables
-- Examples
-
-## Common Configurations
-
-### Production
-```yaml
-host: 127.0.0.1
-port: 8080
-
-tls:
-  cert_file: /etc/ssl/cert.pem
-  key_file: /etc/ssl/key.pem
-
-auth:
-  mode: basic
-  basic:
-    username: admin
-    password: ${ADMIN_PASSWORD}
-
-permissions:
-  write_dags: false  # Read-only
-  run_dags: true
-
-ui:
-  navbar_color: "#FF0000"
-  navbar_title: "Production"
-```
-
-### Development
-```yaml
-host: 127.0.0.1
-port: 8080
-debug: true
-
-auth:
-  mode: none
-```
-
-## Environment Variables
-
-```bash
-# Server
-export DAGU_HOST=0.0.0.0
-export DAGU_PORT=8080
-
-# Paths
-export DAGU_DAGS_DIR=/opt/workflows
-export DAGU_WIKI_DIR=/opt/workflows/wiki
-export DAGU_LOG_DIR=/var/log/dagu
-
-# Auth
-export DAGU_AUTH_MODE=basic
-export DAGU_AUTH_BASIC_USERNAME=admin
-export DAGU_AUTH_BASIC_PASSWORD=secret
-
-dagu start-all
-```
-
-## See Also
-
-- [Set up authentication](/server-admin/server#authentication) for production
-- [Understand configuration precedence](/server-admin/configuration) before mixing flags, environment variables, and `config.yaml`
-- [Configure base defaults](/server-admin/base-config) for shared DAG settings
-- [Configure Git Sync](/server-admin/git-sync) for repository-managed DAGs and supporting files
-- [Configure Wiki](/web-ui/wiki) for Markdown runbooks and Git Sync
-- [Monitor servers from Dagu Console](/overview/console-monitoring) for one view across servers and alerts by email, chat, PagerDuty, or webhook
-- [Configure resource monitoring](/server-admin/operations#resource-monitoring) and [Prometheus metrics](/server-admin/operations#prometheus-metrics) for each server
-- [Set up distributed execution](/server-admin/distributed/) for scaling
-- [Review all options](/server-admin/reference) for fine-tuning
+| Task | Page |
+| --- | --- |
+| Back up and restore | [Backup and Restore](/server-admin/backup-restore) |
+| Upgrade a production server | [Upgrades](/server-admin/upgrades), [Self-Upgrade](/server-admin/self-upgrade) |
+| Stop and restart without losing runs | [Operations](/server-admin/operations#graceful-shutdown) |
+| Diagnose a problem | [Troubleshooting](/server-admin/troubleshooting) |
+| Check a download and the support window | [Verify Releases](/server-admin/verify-releases), [Support Policy](/server-admin/support-policy) |

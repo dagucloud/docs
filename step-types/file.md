@@ -1,12 +1,31 @@
+---
+description: Read, write, copy, move, delete, list, and inspect local files with the file.* actions, without shell commands, and get JSON results.
+---
+
 # File
 
-Read, write, copy, move, delete, create, inspect, and list local files from workflow steps without wrapping filesystem operations in shell scripts.
+The `file.*` actions read, write, copy, move, delete, and list files on the host that runs the step. They work the same on every platform and print a JSON result to stdout.
 
-Use `file.*` for arbitrary local paths on the machine running the step. Use [`artifact.*`](/step-types/artifact) when the file is a DAG-run output that should be stored, viewed, or downloaded from Dagu.
+Use them instead of `cp`, `mv`, `rm`, and `mkdir` in `run:` steps. Use [Artifact](/step-types/artifact) for files that belong to the run and should be previewed or downloaded in the Web UI.
+
+| Action | Does | Required fields |
+| --- | --- | --- |
+| `file.stat` | Print metadata for a path | `path` |
+| `file.read` | Print a file's content | `path` |
+| `file.write` | Write text to a file | `path`, `content` |
+| `file.copy` | Copy a file, link, or directory | `source`, `destination` |
+| `file.move` | Move or rename a file or directory | `source`, `destination` |
+| `file.delete` | Delete a file or directory | `path` |
+| `file.mkdir` | Create a directory and its parents | `path` |
+| `file.list` | List a directory as JSON | `path` |
+
+A relative path resolves against the step working directory, which is a fresh per-run directory unless `working_dir` is set. Absolute paths and paths starting with `~` are used as written. Unlike artifact paths, file paths can point anywhere the Dagu process can reach.
 
 ## Basic Usage
 
 ```yaml
+working_dir: /data/jobs
+
 steps:
   - id: write_report
     action: file.write
@@ -15,98 +34,121 @@ steps:
       content: "status=ok\n"
       create_dirs: true
 
-  - id: read_report
-    action: file.read
-    with:
-      path: reports/summary.txt
-    output: REPORT_TEXT
+  - id: archive_report
     depends: write_report
+    action: file.copy
+    with:
+      source: reports
+      destination: archive/2026-12-04
+      recursive: true
 ```
 
-Relative paths resolve from the step working directory. Absolute paths and `~` are also supported.
+Each step prints one JSON line with absolute paths:
 
-## Actions
+```json
+{"operation":"write","path":"/data/jobs/reports/summary.txt","bytes":10,"created":true}
+{"operation":"copy","source":"/data/jobs/reports","destination":"/data/jobs/archive/2026-12-04","files":1,"bytes":10,"copied":true}
+```
 
-| Action | Description |
-|--------|-------------|
-| `file.stat` | Write file metadata as JSON. |
-| `file.read` | Read a file to stdout, or emit JSON with metadata and content. |
-| `file.write` | Write text content to a file. |
-| `file.copy` | Copy a file, symlink, or directory. |
-| `file.move` | Move a file or directory. |
-| `file.delete` | Delete a file or directory. |
-| `file.mkdir` | Create a directory path. |
-| `file.list` | List directory entries as JSON. |
+## Check Whether a File Exists
 
-## Read
-
-By default, `file.read` writes raw file content to stdout:
+`file.stat` fails on a missing path unless `missing_ok: true`, which reports `"exists": false` instead. Publish the flag and gate later steps on it:
 
 ```yaml
+working_dir: /data/jobs
+
 steps:
-  - id: read_config
+  - id: check_cache
+    action: file.stat
+    with:
+      path: cache/result.json
+      missing_ok: true
+    output:
+      exists:
+        from: stdout
+        decode: json
+        select: .exists
+
+  - id: rebuild_cache
+    preconditions:
+      - condition: ${steps.check_cache.outputs.exists}
+        expected: "false"
+    run: ./build-cache.sh
+```
+
+For an existing path, the result adds `type`, `size`, `mode`, and `modTime`. `follow_symlinks: true` reports the target of a symbolic link instead of the link.
+
+## Read a File
+
+`file.read` copies the file's bytes to stdout. `format: json` prints metadata and content as one JSON object instead.
+
+```yaml
+working_dir: /data/jobs
+
+steps:
+  - id: read_version
     action: file.read
     with:
-      path: config/app.yaml
-    output: APP_CONFIG
+      path: VERSION
+      max_bytes: 1024
+    output: VERSION
 ```
 
-Use `format: json` to include metadata and content in one JSON object:
+`max_bytes` fails the step when the file is larger, rather than reading part of it. `0`, the default, means no limit.
+
+## Write a File
 
 ```yaml
-steps:
-  - id: read_metadata
-    action: file.read
-    with:
-      path: config/app.yaml
-      format: json
-      max_bytes: 1048576
-```
+working_dir: /data/jobs
 
-`max_bytes` rejects files larger than the configured size before reading them. The default `0` means no limit.
-
-## Write
-
-```yaml
 steps:
   - id: write_config
     action: file.write
     with:
       path: output/config.json
-      content: '{"enabled":true}'
+      content: '{"enabled": true}'
       create_dirs: true
       overwrite: true
-      mode: "0600"
+      mode: "0644"
 ```
 
-`file.write` creates new files with mode `0600` by default. Existing files are not replaced unless `overwrite: true` is set. When overwriting, `atomic: true` is the default.
+- Without `overwrite: true`, writing to an existing file fails with `file exists`.
+- With `overwrite`, the file is replaced through a temporary file. `atomic: false` writes it in place instead.
+- New files get mode `0600` unless `mode` is set; the process umask can remove further bits. `create_dirs` creates missing parents with mode `0750`.
 
-## Copy And Move
+## Copy and Move
 
 ```yaml
+working_dir: /data/jobs
+
 steps:
-  - id: copy_report
+  - id: publish
     action: file.copy
     with:
-      source: reports/latest.csv
-      destination: archive/latest.csv
-      create_dirs: true
+      source: ./build/output
+      destination: /srv/releases/latest
+      recursive: true
       overwrite: true
 
-  - id: move_archive
+  - id: rotate_log
     action: file.move
     with:
-      source: archive
-      destination: archive-ready
-      recursive: true # Required for directory moves across filesystems
-    depends: copy_report
+      source: logs/app.log
+      destination: logs/old/app.log
+      create_dirs: true
 ```
 
-Set `recursive: true` for directory copies and cross-filesystem directory moves. Directory moves within one filesystem use a rename. `file.copy` refuses to place a copied directory inside its own source path.
+- `destination` is the full target path, not a folder to copy into. Copying `build/output` to `/srv/releases/latest` puts `output`'s contents in `latest`.
+- Copying a directory requires `recursive: true` and merges into an existing destination directory. A destination inside the source is rejected.
+- Without `overwrite`, a copy fails on a file that already exists, and a move fails when the destination exists.
+- Copied files keep the source's mode. Symbolic links are copied as links; `follow_symlinks: true` copies the target of a `source` that is a link.
+- A move is a rename. Across filesystems, Dagu copies and then deletes the source; a directory then needs `recursive: true` and cannot overwrite an existing destination.
 
-## Delete And Mkdir
+## Delete and Create Directories
 
 ```yaml
+working_dir: /data/jobs
+
 steps:
   - id: make_workspace
     action: file.mkdir
@@ -114,53 +156,102 @@ steps:
       path: work/imports
       mode: "0750"
 
-  - id: cleanup_workspace
+  - id: cleanup
+    depends: make_workspace
     action: file.delete
     with:
       path: work/imports
       recursive: true
-    depends: make_workspace
+      missing_ok: true
 ```
 
-`file.mkdir` creates parent directories as needed and defaults to mode `0750`. `file.delete` requires `recursive: true` for directories and refuses to delete the filesystem root. Set `missing_ok: true` when a missing target should count as success.
+- `file.delete` needs `recursive: true` for any directory, even an empty one. It refuses to delete the filesystem root.
+- `missing_ok: true` makes a missing path succeed with `"deleted": false`.
+- `file.mkdir` creates missing parents and succeeds when the directory already exists. The default mode is `0750`.
 
-## List
+## List a Directory
 
 ```yaml
+working_dir: /data/jobs
+
 steps:
   - id: list_reports
     action: file.list
     with:
-      path: reports
+      path: archive
       recursive: true
-      pattern: "**/*.csv"
-      include_dirs: false
-    output: REPORTS
+      pattern: "**/*.txt"
 ```
 
-`pattern` uses glob syntax against slash-separated paths relative to the listed directory. `file.list` writes JSON containing matching entries and file counts.
+```json
+{"operation":"list","path":"/data/jobs/archive","files":1,"entries":[{"path":"2026-12-04/summary.txt","type":"file","size":10,"mode":"-rw-------","modTime":"2026-12-04T06:40:38.582206756Z","isDir":false,"isRegular":true,"isSymlink":false}]}
+```
 
-## Fields
+- Entry paths, and the `pattern` they are matched against, are relative to `path`. `**` crosses directories.
+- Without `recursive: true`, only direct children are listed. Directories are left out unless `include_dirs: true`.
+- Entries are sorted by path. `files` counts regular files.
 
-| Field | Actions | Type | Default | Description |
-|-------|---------|------|---------|-------------|
-| `path` | stat, read, write, delete, mkdir, list | string | - | Target file or directory path. |
-| `source` | copy, move | string | - | Source path. |
-| `destination` | copy, move | string | - | Destination path. |
-| `content` | write | string | - | Text content to write. |
-| `mode` | write, mkdir | string | `0600` for write, `0750` for mkdir | Octal file or directory mode such as `0600` or `0750`. |
-| `format` | read | string | `raw` | `raw` or `json`. |
-| `pattern` | list | string | - | Glob pattern matched against relative paths. |
-| `overwrite` | write, copy, move | boolean | `false` | Replace an existing destination. |
-| `create_dirs` | write, copy, move | boolean | `false` | Create missing parent directories. |
-| `atomic` | write | boolean | `true` | Use atomic replacement when overwriting files. |
-| `recursive` | copy, move, delete, list | boolean | `false` | Required for directory copies, cross-filesystem directory moves, and directory deletion; enables recursive listing. |
-| `missing_ok` | stat, delete | boolean | `false` | Succeed when the target path is missing. |
-| `dry_run` | write, copy, move, delete, mkdir | boolean | `false` | Report what would happen without mutating files. |
-| `include_dirs` | list | boolean | `false` | Include directories in list output. |
-| `follow_symlinks` | stat, copy | boolean | `false` | Follow the top-level source symlink. |
-| `max_bytes` | read | integer | `0` | Maximum bytes to read. Zero means no limit. |
+## Dry Run
+
+`dry_run: true` on `file.write`, `file.copy`, `file.move`, `file.delete`, or `file.mkdir` prints the result with `"dryRun": true` and the outcome flag (`created`, `copied`, `moved`, or `deleted`) set to `false`, and changes nothing.
+
+## Configuration
+
+| Field | Actions | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `path` | `stat`, `read`, `write`, `delete`, `mkdir`, `list` | Yes | | File or directory. |
+| `source` | `copy`, `move` | Yes | | Path to copy or move. |
+| `destination` | `copy`, `move` | Yes | | Full target path. Must differ from `source`. |
+| `content` | `write` | Yes | | Text to write. Must be a string. |
+| `mode` | `write`, `mkdir` | No | `0600` (`write`), `0750` (`mkdir`) | Octal mode, such as `0644`. |
+| `overwrite` | `write`, `copy`, `move` | No | `false` | Replace an existing target. |
+| `atomic` | `write` | No | `true` | Replace through a temporary file when overwriting. |
+| `create_dirs` | `write`, `copy`, `move` | No | `false` | Create missing parent directories. |
+| `recursive` | `copy`, `move`, `delete`, `list` | No | `false` | Allow directory copies, cross-filesystem directory moves, and directory deletes. Descend when listing. |
+| `missing_ok` | `stat`, `delete` | No | `false` | Succeed when the path does not exist. |
+| `follow_symlinks` | `stat`, `copy` | No | `false` | Use the target of a top-level symbolic link. |
+| `format` | `read` | No | `raw` | `raw` prints the bytes; `json` prints metadata and content. |
+| `max_bytes` | `read` | No | `0` | Largest file to read, in bytes. `0` means no limit. |
+| `pattern` | `list` | No | All entries | Glob matched against paths relative to `path`. |
+| `include_dirs` | `list` | No | `false` | Include directory entries. |
+| `dry_run` | `write`, `copy`, `move`, `delete`, `mkdir` | No | `false` | Report the result without changing anything. |
+
+Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
 
 ## Output
 
-All file actions write JSON to stdout except `file.read` with the default `format: raw`. Capture JSON output with `output:` when later steps need metadata such as paths, sizes, or counts.
+Every action except `file.read` with `format: raw` prints one JSON object on one line. `operation` names the action, and paths are absolute:
+
+| Action | Fields |
+| --- | --- |
+| `file.stat` | `path`, `exists`, `type`, `size`, `mode`, `modTime` |
+| `file.read` (`json`) | `path`, `exists`, `type`, `size`, `mode`, `modTime`, `bytes`, `content` |
+| `file.write` | `path`, `bytes`, `created` |
+| `file.copy` | `source`, `destination`, `files`, `directories`, `bytes`, `copied` |
+| `file.move` | `source`, `destination`, `moved` |
+| `file.delete` | `path`, `deleted` |
+| `file.mkdir` | `path`, `created` |
+| `file.list` | `path`, `files`, `entries` |
+
+Zero counts, empty content, and `false` values of `dryRun` are left out.
+
+## Errors
+
+Validation rejects a missing required field, an unknown field, a `format` other than `raw` or `json`, a non-octal `mode`, and a negative `max_bytes`.
+
+These fail when the step runs:
+
+| Message contains | Cause |
+| --- | --- |
+| `file exists` | `file.write` or `file.copy` onto an existing file without `overwrite`. |
+| `destination exists` | `file.move` onto an existing path without `overwrite`. |
+| `source and destination must differ` | `file.copy` or `file.move` with the same path twice. |
+| `recursive is required to copy a directory` | `file.copy` of a directory without `recursive`. |
+| `destination must not be inside source` | `file.copy` of a directory into itself. |
+| `recursive is required to delete a directory` | `file.delete` of a directory without `recursive`. |
+| `refusing to delete filesystem root` | `file.delete` of `/` or a drive root. |
+| `cannot read a directory` | `file.read` on a directory. |
+| `exceeds max_bytes` | `file.read` on a file larger than `max_bytes`. |
+| `path must be a directory` | `file.list` on a file. |
+
+A missing path fails every action except `file.write`, `file.mkdir`, and `file.stat` or `file.delete` with `missing_ok`.

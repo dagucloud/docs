@@ -1,61 +1,77 @@
-# JavaScript (`node-script@v1`)
+---
+description: Run a JavaScript snippet on a pinned Node.js with node-script@v1, with access to Node.js built-in modules, files, network, and environment variables.
+---
 
-Run JavaScript that needs Node.js modules, network access, the filesystem, or environment variables, with action-owned Node.js.
+# Node Script (`node-script@v1`)
 
-For data transforms that need none of these, use the built-in [`js.run`](/step-types/js) step. It runs in an embedded sandbox and needs no Node.js download.
+Run a JavaScript snippet on a pinned Node.js and return its result as a step output. Use it when the code needs Node.js built-in modules, files, the network, or environment variables.
 
-- Repository: [`dagucloud/node-script`](https://github.com/dagucloud/node-script)
-- Runtime owned by the action: `nodejs/node@v22.21.1` through action `tools`
+For pure data transforms, use the built-in [`js.run`](/step-types/js) step instead. It runs in an embedded sandbox and downloads nothing.
 
-Contributions are welcome. The repository is public, so improvements, bug reports, and pull requests can go to [`dagucloud/node-script`](https://github.com/dagucloud/node-script).
+Source: [`dagucloud/node-script`](https://github.com/dagucloud/node-script)
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads Node.js v22.21.1. Later runs use the cache.
+- The action installs no npm packages. Import Node.js built-in modules with `await import("node:fs")`.
+- The script runs with the permissions, files, network, and environment of the Dagu process. Run only trusted code.
 
 ## Example
 
 ```yaml
 steps:
-  - id: compute
+  - id: release_meta
     action: node-script@v1
     with:
       input:
         version: "1.2.3"
-        services: ["api", "worker"]
+        services: [api, worker]
       script: |
+        const os = await import("node:os")
         console.log("preparing release", input.version)
-
         return {
           tag: `v${input.version}`,
-          serviceCount: input.services.length
+          serviceCount: input.services.length,
+          builtOn: os.hostname(),
         }
 
   - id: print
-    run: echo "result=${steps.compute.outputs.result}"
-    depends: compute
+    depends: release_meta
+    env:
+      - RESULT: ${steps.release_meta.outputs.result}
+    run: echo "$RESULT"
 ```
 
-`script` is a JavaScript async function body. `return` publishes `result`. The action exposes `input`, `params`, `env`, and a captured `console` object.
+`script` is the body of an async function, so `await` and `return` work at the top level. The returned value becomes the `result` output, and `print` echoes it as JSON, such as `{"tag":"v1.2.3","serviceCount":2,"builtOn":"worker-1"}`.
+
+The script sees four variables:
+
+| Variable | Value |
+| --- | --- |
+| `input` | `with.input`, or `null` when omitted |
+| `params` | The whole `with:` object |
+| `env` | The process environment plus `with.env` |
+| `console` | `log`, `info`, `debug`, `dir`, `warn`, `error`. Lines go to the sub-run's log and to the `stdout` and `stderr` outputs. |
 
 ## Inputs
 
-| Field | Description |
-|-------|-------------|
-| `script` | Required. JavaScript async function body to run. |
-| `input` | JSON-compatible value exposed to the script as `input`. |
-| `env` | Extra environment variables for the script, as a string map. |
-| `timeoutSeconds` | Script timeout in seconds, from 1 to 300. Defaults to `30`. |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `script` | Yes | | JavaScript async function body. |
+| `input` | No | `null` | Any JSON value, exposed as `input`. |
+| `env` | No | | Map of extra environment variables. Values must be strings. |
+| `timeoutSeconds` | No | `30` | Script timeout, from 1 to 300 seconds. |
 
 ## Outputs
 
 | Field | Description |
-|-------|-------------|
-| `ok` | `true` when the script completed successfully. |
-| `result` | JSON-compatible value returned by the script. |
-| `stdout` | Text written through `console.log`, `console.info`, `console.debug`, or `console.dir`. |
-| `stderr` | Text written through `console.warn` or `console.error`. |
-| `durationMs` | Wrapper-measured script duration in milliseconds. |
-| `nodeVersion` | Node.js version used by the action. |
-| `error` | Error object when the script fails. |
+| --- | --- |
+| `ok` | `true` when the script completed. |
+| `result` | The value the script returned. `undefined` becomes `null`. |
+| `stdout` | Lines written with `console.log`, `info`, `debug`, or `dir`. |
+| `stderr` | Lines written with `console.warn` or `console.error`. |
+| `durationMs` | Script duration in milliseconds. |
+| `nodeVersion` | Node.js version, such as `v22.21.1`. |
+| `error` | `name`, `message`, and `stack` when the script fails. |
 
-## Related
-
-- [Official Dagu Actions](/dagu-actions/official)
-- [Action Package Execution](/dagu-actions/execution-model)
+When the script throws or times out, the step fails and publishes no outputs. The full result, including `error`, is in the log of the action's sub-run. See [Failures](/dagu-actions/execution-model#failures).

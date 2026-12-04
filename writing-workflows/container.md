@@ -1,136 +1,129 @@
-# Container Field
+---
+description: Run every step of a DAG in one Docker container, exec into a running container, or give a single step its own container with the container field.
+---
 
-Run workflow steps in Docker containers for consistent, isolated execution environments.
+# Container
 
-::: warning Docker-compatible runtime required
-The Dagu process must reach a Docker-compatible daemon. If Dagu runs in Docker,
-[mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
-:::
-
-The `container` field supports two modes:
-- **Image mode**: Create a new container from an image
-- **Exec mode**: Execute commands in an existing running container
-
-::: warning Entrypoint Not Used for Steps
-When using DAG-level `container`, steps run via `docker exec` in a long-lived container. Your image's `ENTRYPOINT`/`CMD` is **not** invoked for step commands. See [Execution Model](#execution-model-and-entrypoint-behavior) for details.
-:::
-
-## Basic Usage
-
-### Image Mode (Create New Container)
+The `container` field runs `run:` steps inside a Docker container. Set it on the DAG to run every step in one shared container, or on a step to give that step its own container. For Docker Engine options such as privileged mode, use the [`docker.run` action](/step-types/docker).
 
 ```yaml
 container:
-  image: python:3.11
+  image: python:3.13
 
 steps:
   - id: install
-    run: pip install pandas numpy  # Install dependencies
+    run: pip install pandas
+
   - id: process
-    run: python process.py          # Process data
-    depends: install
+    depends: [install]
+    run: python process.py
 ```
 
-All steps run in the same container instance, sharing the filesystem and installed packages.
+Both steps run in the same container, so `process` sees the packages `install` added. Dagu removes the container when the run ends.
 
-### Exec Mode (Use Existing Container)
+::: warning Docker daemon required
+Dagu must reach a Docker-compatible daemon. When Dagu itself runs in Docker, [mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). Remote daemons and Podman are covered in [Docker Daemon Access](/step-types/docker#docker-daemon-access).
+:::
 
-Execute commands in a container that's already running (e.g., started by Docker Compose or another process):
+## How a DAG-Level Container Runs
+
+```mermaid
+flowchart LR
+    S[Pull image and<br/>start container] --> R[Wait until ready]
+    R --> E[docker exec<br/>each step]
+    E --> X[Remove container]
+```
+
+Dagu starts one container per run, keeps it alive, and runs each step in it with `docker exec`. The image's `ENTRYPOINT` and `CMD` are not used for step commands. If the entrypoint is a dispatcher, call it in the step, such as `run: my-entrypoint send-emails`. To run the entrypoint as the container's main process, see [Startup and Readiness](#startup-modes).
+
+| Form | Behavior |
+|---|---|
+| DAG `container: {image: ...}` | One new container shared by all steps |
+| DAG `container: my-app` or `{exec: my-app}` | Steps run in an existing container |
+| Step `container: ...` | That step only; overrides the DAG-level container |
+
+## Exec Mode {#exec-mode-use-existing-container}
+
+Run steps in a container that is already running, such as one started by Docker Compose. The string form uses the container's own user, directory, and environment:
 
 ```yaml
-# Simple string form - exec with container's default settings
-container: my-running-container
+container: my-app
 
 steps:
   - id: migrate
     run: php artisan migrate
+
   - id: clear_cache
+    depends: [migrate]
     run: php artisan cache:clear
-    depends: migrate
 ```
 
-Or with overrides for user, working directory, and environment:
+The object form can override `user`, `working_dir`, `env`, `env_file`, and `shell`:
 
 ```yaml
-# Object form with exec field
 container:
-  exec: my-running-container
+  exec: my-app
   user: root
   working_dir: /app
   env:
     - DEBUG=true
 
 steps:
-  - run: chown -R app:app /data
+  - id: fix_permissions
+    run: chown -R app:app /data
 ```
 
-Exec mode is ideal for:
-- Running commands in application containers started by Docker Compose
-- Interacting with long-running service containers
-- Development workflows where containers are already running
+Dagu waits up to 120 seconds for the container to be running, then fails the step. Fields that create a container, such as `volumes` or `ports`, are not allowed with `exec`.
 
-## With Volume Mounts
+## Mount Files
 
 ```yaml
-working_dir: .  # Resolve ./src and ./data from the DAG file's directory
+working_dir: .
 
 container:
   image: node:24
   volumes:
     - ./src:/app
-    - ./data:/data
+    - ./data:/data:ro
   working_dir: /app
 
 steps:
   - id: install
-    run: npm install    # Install dependencies
-
-  - id: build
-    run: npm run build  # Build the application
-    depends: install
+    run: npm install
 
   - id: test
-    run: npm test       # Run tests
-    depends: build
+    depends: [install]
+    run: npm test
 ```
 
-Volume specs use `source:target[:ro|rw]`.
+Volumes use `source:target[:ro|rw]`.
 
-- `source` may be an absolute host path, `~`, `.`, `./...`, another relative path, or a Docker named volume.
-- Relative sources resolve from the DAG `working_dir`. Without `working_dir`, that is the per-run work directory, not the DAG file's directory, so set `working_dir: .` to mount files stored beside the DAG.
-- Dagu expands `$VAR` and `${VAR}` only on the source side, using the Dagu process environment after DAG expression interpolation.
-- `target` is the container path and is not expanded from host environment variables.
-- `ro` and `rw` are the only valid modes; the mode is not expanded.
-- Missing source-side environment variables fail before Dagu calls Docker.
+- **Relative sources** resolve from the DAG `working_dir`. Without it, they resolve from the per-run work directory, so set `working_dir: .` to mount files stored beside the DAG file.
+- **Named volumes**: a source that is not path-like, such as `cache:/cache`, is a Docker named volume.
+- **Variables**: `$VAR` and `${VAR}` expand on the source side only, from the Dagu process environment. A missing variable fails before Dagu calls Docker. The target and the mode are never expanded.
 
-Path-like sources become bind mounts. Sources that are not path-like remain
-Docker named volumes, so `${CACHE_VOLUME}:/cache` is a named volume when
-`CACHE_VOLUME=dagu-cache`, while `${HOME}/.codex:/codex-home` is a bind mount.
+## Environment Variables
 
-## With Environment Variables
+`env` sets variables inside the container:
 
 ```yaml
 container:
   image: postgres:16
   env:
-    - POSTGRES_PASSWORD=secret
     - POSTGRES_DB=myapp
+    - PGUSER=postgres
 
 steps:
-  - id: wait_for_postgres
-    run: pg_isready -U postgres
+  - id: wait_for_db
+    run: pg_isready
     retry_policy:
       limit: 10
       interval_sec: 3
-      
-  - id: load_schema
-    run: psql -U postgres myapp -f schema.sql
-    depends: wait_for_postgres
 ```
 
 ### Environment Files
 
-`env_file` loads variables from one or more dotenv files into the container:
+`env_file` loads one or more dotenv files into the container:
 
 ```yaml
 container:
@@ -142,412 +135,87 @@ container:
     - POSTGRES_DB=myapp
 
 steps:
-  - run: pg_isready -U postgres
+  - id: check
+    run: pg_isready -U postgres
 ```
 
-- `env_file` accepts one path or a list. Files are read in order, and a later file overrides an earlier one.
-- `env` entries override file variables with the same name. Step `env:` values sit below both.
-- Relative paths are searched in the working directory, then in the DAG file's directory. Absolute and `~` paths also work. References such as `${env.ENV_NAME}` in a path resolve before the file is read.
-- Files use the same dotenv syntax as top-level `dotenv`, not Docker's `--env-file` format. Surrounding quotes are removed, and `$VAR` or `${VAR}` in unquoted or double-quoted values expands from variables defined earlier in the same file. Single-quoted values stay literal. Dagu does not resolve `${env.*}`, `${params.*}`, or other Dagu references in file contents.
-- File variables are also available to Dagu references in the step, such as `${NAME}` in `run`, as `env` entries are.
-- Unlike `dotenv`, a missing or unreadable file fails the step. For a DAG-level container, it fails the run.
-- Files are read on the host that runs the step. In distributed mode, the file must exist on the worker.
+- **Precedence**: later files override earlier ones, and `env` overrides both. Step `env` values rank below them.
+- **Lookup**: relative paths are searched in the working directory, then in the DAG file's directory. `~` and absolute paths work, and `${env.NAME}` in a path resolves before reading.
+- **Syntax**: the same dotenv syntax as top-level [`dotenv`](/writing-workflows/secrets/dotenv), not Docker's `--env-file` format. Quotes are removed, `$VAR` expands from earlier lines of the same file, and single-quoted values stay literal. Dagu references such as `${params.*}` inside a file are not resolved.
+- **Errors**: a missing or unreadable file fails the step, or the run for a DAG-level container.
+- **Location**: files are read on the host that runs the step. On a distributed worker, the file must exist on the worker.
 
-Top-level `dotenv` loads variables into the DAG environment. `env_file` loads them only into the selected container.
+File variables are also available to Dagu references in the step, such as `${NAME}` in `run`. Top-level `dotenv` loads variables into the whole DAG; `env_file` loads them only into the container.
 
-## Private Registry Authentication
+## Shell Commands
 
-```yaml
-# For private images
-registry_auths:
-  ghcr.io:
-    username: ${env.GITHUB_USER}
-    password: ${env.GITHUB_TOKEN}
-
-container:
-  image: ghcr.io/myorg/private-app:latest
-
-steps:
-  - run: ./app
-```
-
-Or use `DOCKER_AUTH_CONFIG` environment variable (same format as `~/.docker/config.json`).
-
-## Shell Wrapper
-
-The `shell` field wraps step commands with a shell interpreter to enable shell operators like pipes, redirects, and command chaining. Configure the shell once at the container level instead of wrapping each command individually.
-
-### Why Use Shell Wrapper?
-
-**Without `shell` (repetitive wrapping):**
-```yaml
-container:
-  image: alpine:latest
-
-steps:
-  - run: sh -c "cat data.csv | cut -d',' -f2 | sort | uniq > unique.txt"
-  - run: sh -c "npm install && npm test"
-  - run: sh -c "npm run build || exit 1"
-```
-
-**With `shell` (configured once):**
-```yaml
-container:
-  image: alpine:latest
-  shell: ["/bin/sh", "-c"]  # Configure once
-
-steps:
-  - run: cat data.csv | cut -d',' -f2 | sort | uniq > unique.txt
-  - run: npm install && npm test
-  - run: npm run build || exit 1
-```
-
-### Supported Shell Features
-
-When `shell` is configured, your commands can use:
-
-- **Pipes**: `|` - Pass output from one command to another
-- **Command chaining**: `&&`, `||`, `;` - Execute multiple commands conditionally
-- **Redirects**: `>`, `>>`, `<` - Redirect input/output
-- **Variable expansion**: `$VAR`, `${VAR}` - Use shell variables
-- **Globbing**: `*.txt`, `**/*.js` - File pattern matching
+Without `shell`, a step command runs in Docker exec form: no pipes, `&&`, redirects, or globbing. Set `shell` once to wrap every step command:
 
 ```yaml
 container:
-  image: alpine:latest
+  image: alpine:3
   shell: ["/bin/sh", "-c"]
 
 steps:
-  # Pipes
-  - run: echo "hello world" | tr a-z A-Z
+  - id: unique_ids
+    run: cut -d',' -f2 data.csv | sort | uniq > unique.txt
 
-  # Command chaining
-  - run: mkdir -p build && cd build && cmake ..
-
-  # Redirects
-  - run: cat data.txt | grep ERROR > errors.log
-
-  # Variable expansion
-  - run: echo "User is $USER"
+  - id: build
+    run: mkdir -p build && cd build && cmake ..
 ```
 
-### Format
+`shell` is `[shell_path, ...flags]`. Dagu appends the command flag when it is missing:
 
-**Array format:** `[shell_path, ...flags, command_flag]`
+| Shell | Added flag |
+|---|---|
+| `sh`, `bash`, `zsh`, and other Unix shells | `-c` |
+| `powershell`, `pwsh` | `-Command` |
+| `cmd.exe` | `/c` |
+| `nix-shell` | `--run` |
 
-- **First element**: Path to shell executable (`/bin/sh`, `/bin/bash`, etc.)
-- **Middle elements** (optional): Shell flags (`-e`, `-o errexit`, etc.)
-- **Last element**: Command flag is **auto-added** if not present (`-c`, `-Command`, `/c`, `--run`)
+For bash strict mode, use `shell: ["/bin/bash", "-o", "errexit", "-o", "pipefail", "-c"]`. `shell` works in image and exec mode and applies to step commands only, not to the container's startup.
 
-**Examples:**
-```yaml
-# Simple - auto-adds -c
-shell: ["/bin/sh"]
+## Startup and Readiness {#startup-modes}
 
-# With flags - auto-adds -c at the end
-shell: ["/bin/bash", "-e", "-x"]
-
-# Bash strict mode - -c already present
-shell: ["/bin/bash", "-o", "errexit", "-o", "pipefail", "-c"]
-
-# PowerShell - auto-adds -Command
-shell: ["powershell"]
-
-# Windows cmd - auto-adds /c
-shell: ["cmd.exe"]
-```
-
-### Cross-Platform Support
-
-The shell field automatically detects and adds the correct command flag for different shells:
-
-| Shell Type | Auto-Added Flag | Example |
-|------------|----------------|---------|
-| Unix shells (`sh`, `bash`, `zsh`) | `-c` | `["/bin/bash"]` → `["/bin/bash", "-c"]` |
-| PowerShell (`powershell`, `pwsh`) | `-Command` | `["powershell"]` → `["powershell", "-Command"]` |
-| Windows cmd | `/c` | `["cmd.exe"]` → `["cmd.exe", "/c"]` |
-| Nix shell | `--run` | `["nix-shell"]` → `["nix-shell", "--run"]` |
-
-### Exec Mode Example
-
-Works in both image mode and exec mode:
+`startup` decides what the container runs as its main process. `wait_for` and `log_pattern` decide when steps may start.
 
 ```yaml
+secrets:
+  - name: DB_PASSWORD
+    provider: env
+    key: CI_DB_PASSWORD
+
 container:
-  exec: my-running-container
-  shell: ["/bin/bash", "-c"]
+  image: postgres:16
+  startup: entrypoint
+  env:
+    - POSTGRES_PASSWORD=${DB_PASSWORD}
+  healthcheck:
+    test: ["CMD", "pg_isready", "-U", "postgres"]
+    interval: 2s
+    retries: 10
+  wait_for: healthy
 
 steps:
-  - run: composer install && php artisan migrate
-  - run: npm run build || echo "Build failed"
+  - id: load_schema
+    run: psql -U postgres -f schema.sql
 ```
 
-### Bash Strict Mode
+| `startup` | Main process |
+|---|---|
+| `keepalive` (default) | A keepalive process, so the container stays up for exec |
+| `entrypoint` | The image's `ENTRYPOINT` and `CMD` |
+| `command` | The `command` array, such as `["sh", "-c", "my-daemon"]` |
 
-Enable error handling and debugging flags for robust shell scripts:
+- **`wait_for: running`** (default): steps start once the container is running.
+- **`wait_for: healthy`**: steps wait for the Docker healthcheck. Use `healthcheck` when the image defines none. Without any healthcheck, Dagu logs a warning and waits for `running`.
+- **`log_pattern`**: a regex that must appear in the container logs after the `wait_for` condition passes.
 
-```yaml
-container:
-  image: ubuntu:22.04
-  shell: ["/bin/bash", "-o", "errexit", "-o", "xtrace", "-o", "pipefail", "-c"]
+Readiness has 120 seconds. On timeout the run fails with the last known state, such as `status=exited, exit_code=1`.
 
-steps:
-  # Exit immediately if any command fails
-  - run: npm install && npm run build && npm test
+## Step-Level Container {#step-level-container}
 
-  # Print commands before execution (debug)
-  - run: echo "Starting deployment" && deploy.sh
-```
-
-**Flags explained:**
-- `-o errexit` (or `-e`): Exit immediately if any command fails
-- `-o xtrace` (or `-x`): Print commands before executing (useful for debugging)
-- `-o pipefail`: Return exit code of the first failed command in a pipeline
-
-### Important Notes
-
-- **Only affects step commands**: The `shell` wrapper is applied to your workflow step commands, not to container startup commands
-- **Without `shell`**: Commands execute in Docker exec form without shell interpretation (operators like `&&` won't work)
-- **Command joining**: Commands are joined with spaces, so shell operators work naturally
-- **Quoting**: If your shell command arguments contain spaces, quote them in YAML: `run: echo "hello world"`
-
-## Configuration Options
-
-The container field accepts either a string (exec mode) or an object (exec or image mode).
-
-### String Form (Exec Mode)
-
-```yaml
-container: my-running-container  # Exec into existing container with defaults
-```
-
-### Object Form
-
-```yaml
-# Image mode - create new container
-container:
-  name: my-workflow-container # Custom container name (optional)
-  image: ubuntu:22.04        # Required for image mode
-  pull_policy: missing       # always | missing | never | fallback
-  volumes:                   # Volume mounts
-    - /host:/container
-  env:                       # Environment variables
-    - KEY=value
-  env_file: .env.container   # dotenv file(s) loaded before env
-  working_dir: /app           # Working directory
-  user: "1000:1000"          # User/group
-  platform: linux/amd64      # Platform
-  ports:                     # Port mappings
-    - "8080:8080"
-  network: host              # Network mode
-  startup: keepalive         # keepalive | entrypoint | command
-  command: ["sh", "-c", "my-daemon"] # when startup: command
-  wait_for: running           # running | healthy
-  log_pattern: "Ready"        # optional regex; wait for log pattern
-  restart_policy: unless-stopped  # optional Docker restart policy (no|always|unless-stopped)
-  keep_container: true        # Keep after workflow
-  shell: ["/bin/bash", "-c"] # Shell wrapper for step commands
-```
-
-```yaml
-# Exec mode - use existing container
-container:
-  exec: my-running-container  # Required for exec mode
-  user: root                  # Optional: override user
-  working_dir: /app            # Optional: override working directory
-  env:                        # Optional: additional environment variables
-    - DEBUG=true
-  env_file: .env.exec         # Optional: dotenv file(s) loaded before env
-  shell: ["/bin/sh", "-c"]    # Shell wrapper for step commands
-```
-
-### Field Availability by Mode
-
-| Field | String Mode | Exec Mode | Image Mode |
-|-------|-------------|-----------|------------|
-| `exec` | N/A (implicit) | **Required** | Not allowed |
-| `image` | Not allowed | Not allowed | **Required** |
-| `user` | N/A | Optional | Optional |
-| `working_dir` | N/A | Optional | Optional |
-| `env` | N/A | Optional | Optional |
-| `env_file` | N/A | Optional | Optional |
-| `shell` | N/A | Optional | Optional |
-| `name` | N/A | Not allowed | Optional |
-| `pull_policy` | N/A | Not allowed | Optional |
-| `volumes` | N/A | Not allowed | Optional |
-| `ports` | N/A | Not allowed | Optional |
-| `network` | N/A | Not allowed | Optional |
-| `platform` | N/A | Not allowed | Optional |
-| `startup` | N/A | Not allowed | Optional |
-| `command` | N/A | Not allowed | Optional |
-| `wait_for` | N/A | Not allowed | Optional |
-| `log_pattern` | N/A | Not allowed | Optional |
-| `restart_policy` | N/A | Not allowed | Optional |
-| `keep_container` | N/A | Not allowed | Optional |
-
-### Pull Policy
-
-`pull_policy` defaults to `missing` in image mode.
-
-| Value | Behavior |
-|-------|----------|
-| `always` | Pull the image before starting the container. |
-| `missing` | Pull only when a compatible local image is not available. |
-| `never` | Use a compatible local image without contacting the registry. |
-| `fallback` | Try to pull first, then use a compatible local image if the pull fails. The workflow fails if neither succeeds. |
-
-### Validation and Errors
-
-**Common rules:**
-- `exec` and `image` are mutually exclusive; specifying both causes an error.
-- Either `exec` or `image` must be specified (or use string form for exec).
-
-**Image mode:**
-- `image` is required.
-- `name` is optional; if specified, must be unique. If a container with the same name already exists (running or stopped), the workflow fails.
-- `volumes` must use `source:target[:ro|rw]` format. Source-side `$VAR` and `${VAR}` values are expanded from the Dagu process environment; relative bind paths are resolved from the DAG `working_dir`; invalid formats fail.
-- `ports` accept `"80"`, `"8080:80"`, `"127.0.0.1:8080:80"`; container port may have `/tcp|udp|sctp` (default tcp); invalid formats fail.
-- `network` accepts `bridge`, `host`, `none`, `container:<name|id>`, or a custom network name.
-- `restart_policy` supports `no`, `always`, or `unless-stopped`; other values fail. It is the Docker restart policy of the container. To keep a whole DAG running, see [Services](/writing-workflows/services).
-- `startup` must be one of `keepalive` (default), `entrypoint`, `command`; invalid values fail.
-- `wait_for` must be `running` (default) or `healthy`; if `healthy` is chosen but no healthcheck exists, Dagu falls back to `running` with a warning.
-- `log_pattern` must be a valid regex; readiness waits up to 120s (including `log_pattern`), then errors with the last known state.
-
-**Exec mode:**
-- The container must exist and be running; Dagu waits up to 120 seconds for the container to be running.
-- Fields like `volumes`, `ports`, `network`, `pull_policy`, etc. cannot be used with `exec` (they're only valid when creating a new container).
-- Only `user`, `working_dir`, `env`, `env_file`, and `shell` can override the container's defaults.
-
-**Shell field:**
-- Non-empty array: first element is shell path, last element is command flag (e.g., `-c`)
-- Available in both image and exec modes
-
-## Multiple Commands
-
-Multiple commands share the same step configuration, including the container config:
-
-```yaml
-working_dir: .
-
-steps:
-  - id: build_and_test
-    container:
-      image: node:24
-      volumes:
-        - ./src:/app
-      working_dir: /app
-    run:
-      - npm install
-      - npm run build
-      - npm test
-```
-
-Instead of duplicating the `container`, `env`, `retry_policy`, `preconditions`, etc. across multiple steps, combine commands into one step. All commands run in the same container instance, sharing the filesystem state (e.g., `node_modules` from `npm install`).
-
-## Key Benefits
-
-- **Shared Environment**: All steps share the same filesystem and installed dependencies
-- **Performance**: No container startup overhead between steps
-- **Consistency**: Guaranteed same environment for all steps
-- **Simplicity**: No need to configure Docker executor for each step
-
-## Execution Model and Entrypoint Behavior
-
-- **How it runs:** When you set a DAG-level `container`, Dagu starts one
-  long-lived container for the workflow. By default (`startup: keepalive`),
-  it runs a lightweight keepalive process (or sleep) so the container stays
-  up. Each step then runs inside that container via `docker exec`.
-- **Entrypoint/CMD not used for steps:** Because steps are executed with
-  `docker exec`, your image's `ENTRYPOINT` or `CMD` are not invoked for step
-  commands. Steps run directly in the running container process context.
-- **Implication:** If your image's entrypoint is a dispatcher that expects a
-  subcommand (for example, `my-entrypoint sendConfirmationEmails` which then
-  calls `npm run sendConfirmationEmails`), the step command must invoke that
-  dispatcher explicitly.
-
-### Startup Modes
-
-Choose how the DAG-level container starts:
-
-```yaml
-container:
-  image: servercontainers/samba:latest
-  startup: entrypoint   # keepalive | entrypoint | command
-  wait_for: healthy      # running | healthy (default running)
-```
-
-```yaml
-container:
-  image: alpine:latest
-  startup: command
-  command: ["sh", "-c", "my-daemon --flag"]
-  restart_policy: unless-stopped   # optional
-```
-
-- `keepalive` (default): uses an embedded keepalive binary or a shell sleep
-  fallback.
-- `entrypoint`: honors the image's `ENTRYPOINT`/`CMD` with no overrides.
-- `command`: runs a user-provided `command` array instead of image defaults.
-
-Readiness before steps run:
-
-- `wait_for: running` (default): continue once the container is running.
-- `wait_for: healthy`: if image defines a Docker healthcheck, wait for healthy;
-  if not defined, Dagu falls back to `running` and logs a warning.
-- `log_pattern`: optional regex; when set, steps start only after this pattern
-  appears in container logs (after the selected `wait_for` condition passes).
-
-Readiness timeout and errors:
-
-- Dagu waits up to 120 seconds for readiness (`running`/`healthy` and any
-  `log_pattern`). On timeout, it fails the run and reports the mode and last
-  known state (for example, `status=exited, exit_code=1`).
-
-### Examples
-
-Image entrypoint expects a job name as its first argument:
-
-```yaml
-container:
-  image: myorg/myimage:latest
-
-steps:
-  # This will NOT pass through the image ENTRYPOINT automatically.
-  # Explicitly call the entrypoint script or the underlying command.
-  - run: my-entrypoint sendConfirmationEmails
-  # Or call the underlying command directly, if appropriate
-  - run: npm run sendConfirmationEmails
-```
-
-If your step needs a shell to interpret operators (like `&&`, redirects,
-or environment expansion), wrap it explicitly:
-
-```yaml
-steps:
-  - run: sh -c "npm run prep && npm run sendConfirmationEmails"
-```
-
-### Step-Level Container
-
-If you want each step to run in its own container (as with a fresh `docker run`
-per step), use the step-level `container` field:
-
-Step-level containers also apply to `action: harness.run`. If a DAG has a
-root-level `container:`, CLI-based `harness.run` steps inherit that shared
-container unless the step defines its own `container:`. See
-[Harness Sandboxed Execution](/step-types/harness/sandbox/) for running AI and
-coding-agent CLIs inside container sandboxes.
-
-```yaml
-steps:
-  - id: send_confirmation_emails
-    container:
-      image: myorg/myimage:latest
-    # The container is automatically created and removed after execution
-    run: sendConfirmationEmails
-```
-
-You can also use different containers for different steps:
+A step-level `container` gives one step its own container, created for the step and removed afterwards. It uses the same fields as the DAG-level form and overrides the DAG-level container for that step:
 
 ```yaml
 working_dir: .
@@ -561,63 +229,73 @@ steps:
       working_dir: /app
     run: npm run build
 
-  - id: test
-    container:
-      image: node:24
-      volumes:
-        - ./src:/app
-      working_dir: /app
-    run: npm test
-    depends: build
-
   - id: deploy
+    depends: [build]
     container:
-      image: python:3.11
+      image: python:3.13
       env:
         - AWS_DEFAULT_REGION=us-east-1
     run: python deploy.py
-    depends: test
+
+  - id: clear_cache
+    depends: [deploy]
+    container: my-app
+    run: php artisan cache:clear
 ```
 
-#### Step-Level Exec Mode
-
-Steps can also exec into existing containers using the same syntax as DAG-level:
+To run several commands in one step container, use a list:
 
 ```yaml
 steps:
-  # String form - exec with defaults
-  - id: run_migration
-    container: my-app-container
-    run: php artisan migrate
-
-  # Object form with overrides
-  - id: clear_cache
-    container:
-      exec: my-app-container
-      user: www-data
-      working_dir: /var/www
-    run: php artisan cache:clear
-    depends: run_migration
-
-  # Mix exec and image modes in the same workflow
-  - id: run_tests
+  - id: build_and_test
     container:
       image: node:24
-    run: npm test
-    depends: clear_cache
+    run:
+      - npm ci
+      - npm test
 ```
 
-::: warning
-When using step-level `container`, you cannot use the deprecated `script` field on the same step. Use `run`.
-:::
+CLI-based [`harness.run`](/step-types/harness/sandbox/) steps also use the DAG-level container unless they set their own.
 
-Note: A supported step-level `container:` overrides the DAG-level container for
-that step. Without a step-level container, command steps and CLI-based
-`harness.run` steps inherit the shared DAG-level container when one is
-configured.
+## Private Registries
 
-## See Also
+Set `registry_auths` at the DAG level to pull private images. The same credentials apply to `container` and `docker.run`; see [Registry Authentication](/step-types/docker#registry-authentication).
 
-- [Docker Executor](/step-types/docker) - Step-level container execution
-- [Registry Authentication](/step-types/docker#registry-authentication) - Private registry setup
-- [Harness Sandboxed Execution](/step-types/harness/sandbox/) - Run AI and coding-agent CLIs inside Docker or Podman sandboxes
+## Configuration Reference
+
+`container` is a string (exec mode) or an object with exactly one of `image` or `exec`.
+
+| Field | Mode | Default | Description |
+|-------|------|---------|-------------|
+| `image` | Image | | Image to create the container from. |
+| `exec` | Exec | | Name of a running container. |
+| `user` | Both | image or container default | `user` or `user:group`. |
+| `working_dir` | Both | image or container default | Directory for step commands. |
+| `env` | Both | | `KEY=value` entries or a map. |
+| `env_file` | Both | | One dotenv path or a list. See [Environment Files](#environment-files). |
+| `shell` | Both | | Shell wrapper for step commands. See [Shell Commands](#shell-commands). |
+| `name` | Image | random | Container name. A container with this name must not exist. |
+| `pull_policy` | Image | `missing` | `always`, `missing`, `never`, or `fallback` (pull, then use a local image if the pull fails). `true` means `always`, `false` means `never`. |
+| `volumes` | Image | | `source:target[:ro\|rw]`. See [Mount Files](#mount-files). |
+| `ports` | Image | | `"80"`, `"8080:80"`, or `"127.0.0.1:8080:80"`, optional `/tcp`, `/udp`, `/sctp`. |
+| `network` | Image | | `bridge`, `host`, `none`, `container:<name>`, or a network name. |
+| `platform` | Image | | Such as `linux/amd64`. |
+| `startup` | Image | `keepalive` | `keepalive`, `entrypoint`, or `command`. |
+| `command` | Image | | Main process when `startup: command`. Required then. |
+| `wait_for` | Image | `running` | `running` or `healthy`. |
+| `log_pattern` | Image | | Regex to wait for in the container logs. |
+| `healthcheck` | Image | | `test` (required), `interval`, `timeout`, `start_period`, `retries`. |
+| `restart_policy` | Image | | Docker restart policy: `no`, `always`, or `unless-stopped`. To keep a DAG running, see [Services](/writing-workflows/services). |
+| `keep_container` | Image | `false` | Keep the container after the run or step ends. |
+
+## Limits
+
+- **Multi-line scripts**: a multi-line `run: |` block fails validation in a container. Use a list of commands, or a one-line command with `shell`.
+- **Resource limits**: DAG-level [`resources.limits`](/writing-workflows/dag-run-resource-limits) apply to new containers only, not to exec mode.
+- **Node targeting**: a step with `nodes` runs on the target nodes, not in the DAG-level container.
+
+## Related
+
+- [Docker](/step-types/docker): the `docker.run` action and daemon access
+- [Harness Sandboxed Execution](/step-types/harness/sandbox/): run coding-agent CLIs in containers
+- [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits): CPU and memory caps

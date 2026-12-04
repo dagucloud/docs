@@ -1,44 +1,28 @@
 ---
-description: Run Dagu with Docker or Docker Compose and persist workflows, history, logs, and settings on a host volume.
+description: Run Dagu with Docker or Docker Compose, keep workflows and history on a volume, and give container steps access to the host Docker daemon.
 ---
 
 # Install with Docker
 
-Run Dagu in Docker and keep your workflows, history, logs, and settings on a host volume.
+The `ghcr.io/dagucloud/dagu` image runs `dagu start-all`: the Web UI, the scheduler, and the coordinator in one container. Mount a volume at `/var/lib/dagu` to keep workflows, history, and logs across restarts.
 
-::: tip Choose the required access
-The standard commands below run shell and built-in steps without exposing the
-host Docker daemon. If a workflow uses `container:`, `action: docker.run`, or a
-containerized `harness.run`, use
-[Run container steps when Dagu runs in Docker](#run-container-steps-when-dagu-runs-in-docker).
-:::
+## Requirements
 
-## One-off run
+- Docker Engine or Docker Desktop. Images are published for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`.
+- Port 8080 free on the host
 
-```bash
-docker run --rm \
+## Install
+
+::: code-group
+
+```bash [docker run]
+docker run -d --name dagu \
   -p 8080:8080 \
   -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
+  ghcr.io/dagucloud/dagu:latest
 ```
 
-Visit <http://localhost:8080>.
-
-## Detached
-
-```bash
-docker run -d \
-  --name dagu \
-  -p 8080:8080 \
-  -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
-```
-
-## Docker Compose
-
-```yaml
+```yaml [compose.yaml]
 services:
   dagu:
     image: ghcr.io/dagucloud/dagu:latest
@@ -46,40 +30,45 @@ services:
       - "8080:8080"
     environment:
       - DAGU_TZ=America/New_York
-      - DAGU_PORT=8080        # optional, default 8080
-      - PUID=1000             # optional, default 1000
-      - PGID=1000             # optional, default 1000
     volumes:
       - dagu:/var/lib/dagu
 volumes:
   dagu: {}
 ```
 
-Start with `docker compose up -d`.
+:::
 
-The image defaults `DAGU_HOME` to `/var/lib/dagu`, matching the volume mount. If `DAGU_HOME` is customized, mount the persistent volume at the same path and ensure it is writable by `PUID`/`PGID`.
+With Compose, start it with `docker compose up -d`. Open <http://localhost:8080> and create the admin account on the first visit. Put workflow files in `dags/` inside the volume (`~/.dagu/dags/` in the `docker run` example), or create them in the Web UI.
 
-Remote CLI contexts use the HTTP API exposed on port `8080`. Include the API path in the context URL:
+The image sets these defaults:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DAGU_HOME` | `/var/lib/dagu` | Workflows, history, and logs. Mount the volume here. |
+| `DAGU_HOST`, `DAGU_PORT` | `0.0.0.0`, `8080` | Web UI address inside the container |
+| `DAGU_TZ` | `Etc/UTC` | Time zone for schedules and timestamps |
+| `PUID`, `PGID` | `1000`, `1000` | User and group that own the files in `DAGU_HOME` |
+
+## Verify
 
 ```bash
-dagu context add docker \
-  --server http://docker-host:8080/api/v1 \
-  --api-key dagu_xxxxxxxxxxxxxxxxxxxx
-dagu context test docker
+docker exec dagu dagu version
 ```
 
-Coordinator port `50055` is unrelated to remote CLI contexts. Publish it only when `dagu worker` processes outside the Compose network need to connect.
+```text
+2.28.1
+```
 
-## Run container steps when Dagu runs in Docker
+Run other CLI commands as the image's `dagu` user, so files they write keep the right owner: `docker exec -u dagu dagu dagu start hello`. To control the server from your own machine instead, add it as a [remote context](/getting-started/cli#remote-contexts).
 
-Container steps need a Docker-compatible daemon. Mount the host socket into the
-Dagu container so Dagu can create sibling containers through the host engine.
+## Run Container Steps When Dagu Runs in Docker
 
-### Docker Run
+Steps with `container:`, `action: docker.run`, or a containerized `harness.run` need a Docker daemon. Mount the host socket so Dagu creates sibling containers through the host engine:
 
-```bash
-docker run -d \
-  --name dagu \
+::: code-group
+
+```bash [docker run]
+docker run -d --name dagu \
   -p 8080:8080 \
   -v dagu-data:/var/lib/dagu \
   -v /var/run/docker.sock:/var/run/docker.sock \
@@ -89,12 +78,7 @@ docker run -d \
   -g -- dagu start-all
 ```
 
-The named data volume avoids creating root-owned files in a host directory.
-Keep an existing data mount when converting an existing installation.
-
-### Docker Compose
-
-```yaml
+```yaml [compose.yaml]
 services:
   dagu:
     image: ghcr.io/dagucloud/dagu:latest
@@ -110,56 +94,26 @@ volumes:
   dagu-data: {}
 ```
 
-Both examples bypass `/entrypoint.sh` so Dagu runs as root regardless of the
-socket's group ownership. Tini remains PID 1 for signal forwarding and process
-reaping. Docker is the default runtime; `DAGU_CONTAINER_RUNTIME=docker` is not
-required.
-
-For a remote daemon, omit the socket mount and configure `DOCKER_HOST` and any
-required Docker TLS variables on the Dagu container. In distributed setups,
-configure daemon access on every worker that can receive container steps. See
-[Docker](/step-types/docker#docker-daemon-access).
-
-::: warning Security
-Mounting `/var/run/docker.sock` grants workflows control of the host Docker
-daemon, including the ability to mount host files or start privileged
-containers. Use it only for trusted workflows on an authenticated Dagu server.
 :::
 
-For AI and coding-agent CLI sandboxes, see
-[Harness Sandboxed Execution](/step-types/harness/sandbox/).
+Both skip the image's `/entrypoint.sh` and run Dagu as root, so the socket works whatever group owns it. `tini` stays PID 1 to forward signals and reap processes. The named volume avoids root-owned files in a host directory; keep your existing data mount when you convert an installation.
 
-## Image tags
+For a remote daemon, leave out the socket mount and set `DOCKER_HOST` (and any Docker TLS variables) on the container. In a distributed setup, give every worker that runs container steps its own daemon access. See [Docker](/step-types/docker#docker-daemon-access).
+
+::: warning Security
+Mounting `/var/run/docker.sock` gives workflows control of the host Docker daemon, including mounting host files and starting privileged containers. Use it only for trusted workflows on a server with authentication turned on.
+:::
+
+## Image Tags
 
 | Tag | Contents |
-|---|---|
-| `latest` | Latest stable release |
-| `<version>` | Specific release, such as `2.11.1` |
-| `alpine`, `<version>-alpine` | Alpine-based runtime image |
-| `dev`, `<version>-dev` | Development image with compilers, SDKs, common CLI tools, and Chromium for [browser steps](/step-types/browser) (amd64 and arm64; see [Docker Images](/server-admin/deployment/docker-images) for the run options) |
+| --- | --- |
+| `latest`, `<version>` | Ubuntu-based image, latest or a specific release such as `2.28.1` |
+| `alpine`, `<version>-alpine` | Alpine-based image |
+| `dev`, `<version>-dev` | Adds compilers, SDKs, common CLI tools, and Chromium for [browser steps](/step-types/browser) |
 
-Full list: [Docker Images](/server-admin/deployment/docker-images).
+See [Docker Images](/server-admin/deployment/docker-images) for every tag and its run options.
 
-## Running one-off DAG commands
+## Next Step
 
-```bash
-# Validate
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu validate hello
-
-# Start
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu start hello
-
-# History
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu history hello
-```
-
-## Verify
-
-```bash
-docker exec dagu dagu version
-```
-
-Next: [Quickstart](/getting-started/quickstart).
+Run a first workflow with the [Quickstart](/getting-started/quickstart). For production Compose files, see [Docker Compose](/server-admin/deployment/docker-compose).

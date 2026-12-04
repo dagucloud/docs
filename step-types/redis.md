@@ -1,327 +1,190 @@
+---
+description: Run Redis commands, pipelines, transactions, and Lua scripts from workflow steps with redis.<command> actions, against standalone, Sentinel, or Cluster deployments.
+---
+
 # Redis
 
-Execute Redis commands and operations against Redis servers.
+A `redis.<command>` action runs one Redis command, such as `redis.get` or `redis.hset`, and writes the result to stdout. A step can also run a pipeline, a transaction, or a Lua script.
+
+For a command not listed in [Commands](#commands), run `redis-cli` in a [shell step](/step-types/shell).
 
 ## Basic Usage
 
 ```yaml
+secrets:
+  - name: REDIS_PASSWORD
+    ref: redis/password
+
+redis:
+  host: redis.internal
+  password: ${env.REDIS_PASSWORD}
+
+steps:
+  - id: save_version
+    action: redis.set
+    with:
+      key: app:version
+      value: v1.4.2
+      ttl: 3600
+
+  - id: read_version
+    depends: save_version
+    action: redis.get
+    with:
+      key: app:version
+      output_format: raw
+    output: VERSION
+```
+
+`save_version` writes `"OK"`. `read_version` writes `v1.4.2`, which `output: VERSION` captures. Each step also writes one line of timing JSON to stderr, such as `{"command":"GET","key":"app:version",...,"duration_ms":1,"status":"success"}`.
+
+The DAG-level `redis` block gives every Redis step its connection. A step's `with` overrides it field by field.
+
+::: warning
+With a DAG-level `redis` block, a step with no `action`, such as a `run:` step, is also treated as a Redis step, and it fails. In a DAG that mixes shell and Redis steps, set the connection in each Redis step's `with` instead.
+:::
+
+## Connect
+
+::: code-group
+
+```yaml [URL]
 steps:
   - id: ping
     action: redis.ping
     with:
-      host: localhost
-      port: 6379
+      url: redis://default:${env.REDIS_PASSWORD}@redis.internal:6379/0
 ```
 
-## DAG-Level Configuration
-
-Define connection defaults at the DAG level to avoid repetition across steps:
-
-```yaml
-redis:
-  host: localhost
-  port: 6379
-  password: ${env.REDIS_PASSWORD}
-
+```yaml [TLS]
 steps:
-  - id: set_value
-    action: redis.set
+  - id: ping
+    action: redis.ping
     with:
-      key: mykey
-      value: "hello world"
-
-  - id: get_value
-    action: redis.get
-    with:
-      key: mykey
-    output: RESULT
-    depends: set_value
+      host: redis.example.com
+      port: 6380
+      tls: true
+      tls_ca: /etc/ssl/redis/ca.crt
+      tls_cert: /etc/ssl/redis/client.crt
+      tls_key: /etc/ssl/redis/client.key
 ```
 
-Steps inherit connection settings from the DAG level. Step-level `with` values override DAG-level defaults.
+```yaml [Sentinel]
+steps:
+  - id: ping
+    action: redis.ping
+    with:
+      mode: sentinel
+      sentinel_master: mymaster
+      sentinel_addrs:
+        - sentinel-1:26379
+        - sentinel-2:26379
+        - sentinel-3:26379
+```
 
-## Configuration
+```yaml [Cluster]
+steps:
+  - id: ping
+    action: redis.ping
+    with:
+      mode: cluster
+      cluster_addrs:
+        - node-1:6379
+        - node-2:6379
+        - node-3:6379
+```
 
-### Connection
+:::
 
-| Field | Description | Default |
-|-------|-------------|---------|
-| `url` | Redis URL (`redis://user:pass@host:port/db`) | - |
-| `host` | Redis host (alternative to URL) | `localhost` |
-| `port` | Redis port | `6379` |
-| `password` | Authentication password | - |
-| `username` | ACL username (Redis 6+) | - |
-| `db` | Database number (0-15) | `0` |
+- `url` replaces `host`, `port`, and `mode`. A user, password, or database number in the URL replaces `username`, `password`, or `db`. `rediss://` turns on TLS.
+- `tls_ca`, `tls_cert`, and `tls_key` go in a step's `with` only. A relative path resolves from the step's `working_dir`.
+- A step makes its own connection and closes it when it finishes. An unreachable server is retried 30 times, with a delay that grows from 0.5 to 2 seconds, so the step fails after about a minute.
 
-### TLS
+## Read the Result
 
-| Field | Description | Default |
-|-------|-------------|---------|
-| `tls` | Enable TLS connection | `false` |
-| `tls_cert` | Client certificate path (step `with` only) | - |
-| `tls_key` | Client key path (step `with` only) | - |
-| `tls_ca` | CA certificate path (step `with` only) | - |
-| `tls_skip_verify` | Skip certificate verification | `false` |
-
-### High Availability
-
-| Field | Description | Default |
-|-------|-------------|---------|
-| `mode` | Connection mode: `standalone`, `sentinel`, `cluster` | `standalone` |
-| `sentinel_master` | Sentinel master name | - |
-| `sentinel_addrs` | Sentinel addresses | - |
-| `cluster_addrs` | Cluster node addresses | - |
-
-### Command Execution
-
-| Field | Description | Default |
-|-------|-------------|---------|
-| `command` | Redis command (e.g., `GET`, `SET`, `HGET`) | - |
-| `key` | Primary key | - |
-| `keys` | Multiple keys (for commands like MGET, DEL) | - |
-| `value` | Value for SET operations | - |
-| `values` | Multiple values (for LPUSH, SADD, etc.) | - |
-| `field` | Hash field name | - |
-| `fields` | Multiple hash fields (map) | - |
-| `ttl` | Expiration in seconds (for SET, EXPIRE) | - |
-| `timeout` | Command timeout in seconds | `30` |
-| `max_retries` | Retry attempts for each command | `3` |
-
-### Additional Options
-
-| Field | Description |
-|-------|-------------|
-| `nx` | SET if key does not exist |
-| `xx` | SET if key exists |
-| `start` | Range start (for LRANGE, ZRANGE) |
-| `stop` | Range stop (for LRANGE, ZRANGE) |
-| `score` | Score for sorted set operations |
-| `with_scores` | Include scores in sorted set output |
-| `match` | Pattern for SCAN/KEYS |
-| `count` | Count for SCAN, LPOP, etc. |
-| `keep_ttl` | Keep the existing TTL on SET |
-| `position` | `BEFORE` or `AFTER` for LINSERT |
-| `pivot` | Pivot element for LINSERT |
-| `min` | Range min (for ZRANGEBYSCORE, ZCOUNT, XRANGE) |
-| `max` | Range max (for ZRANGEBYSCORE, ZCOUNT, XRANGE) |
-| `channel` | Pub/Sub channel for PUBLISH |
-| `message` | Message for PUBLISH |
-| `stream` | Stream key |
-| `stream_id` | Stream entry ID (`*` for auto) |
-| `group` | Consumer group |
-| `consumer` | Consumer name |
-| `stream_fields` | Stream entry fields (map) |
-| `max_len` | MAXLEN for XADD |
-| `block` | Block timeout in milliseconds (BLPOP, XREAD) |
-| `no_ack` | NOACK for XREADGROUP |
-| `script_sha` | SHA of a pre-loaded Lua script |
-| `watch` | Keys to WATCH before a transaction |
-
-### Output
-
-| Field | Description | Default |
-|-------|-------------|---------|
-| `output_format` | Output format: `json`, `jsonl`, `raw`, `csv` | `json` |
-| `null_value` | String representation for nil values | `null` |
-
-## Examples
-
-### String Operations
+The default `output_format`, `json`, writes indented JSON. A string comes out quoted, so use `raw` to capture a plain value. A hash becomes a JSON object, and a later step reads its fields:
 
 ```yaml
 steps:
-  - id: set_key
-    action: redis.set
-    with:
-      key: user:1:name
-      value: "John Doe"
-
-  - id: get_key
-    action: redis.get
-    with:
-      key: user:1:name
-    output: USER_NAME
-    depends: set_key
-
-  - id: increment
-    action: redis.incr
-    with:
-      key: counter
-```
-
-### Key Operations
-
-```yaml
-steps:
-  - id: check_exists
-    action: redis.exists
-    with:
-      key: mykey
-
-  - id: set_expiry
-    action: redis.expire
-    with:
-      key: session:123
-      ttl: 3600  # 1 hour in seconds
-
-  - id: get_ttl
-    action: redis.ttl
-    with:
-      key: session:123
-
-  - id: delete_key
-    action: redis.del
-    with:
-      key: temp:data
-```
-
-### Hash Operations
-
-```yaml
-steps:
-  - id: set_hash
-    action: redis.hset
-    with:
-      key: user:1
-      field: email
-      value: "john@example.com"
-
-  - id: get_hash_field
-    action: redis.hget
-    with:
-      key: user:1
-      field: email
-    output: EMAIL
-    depends: set_hash
-
-  - id: get_all_hash
+  - id: get_config
     action: redis.hgetall
     with:
-      key: user:1
-    output: USER_DATA
-    depends: set_hash
+      host: redis.internal
+      key: app:config
+    output: CONFIG
+
+  - id: use_config
+    depends: get_config
+    run: echo "Database host is ${CONFIG.host}"
 ```
 
-### List Operations
+| `output_format` | String | List or set | Hash |
+| --- | --- | --- | --- |
+| `json` | `"value"` | JSON array | JSON object |
+| `jsonl` | `"value"` | One JSON value per line | One `{"field": "value"}` per line |
+| `raw` | `value` | One item per line | `field: value` per line |
+| `csv` | `value` | One row | One `field,value` row per field |
+
+- A missing key, such as `redis.get` of a key that does not exist, writes nothing, so the captured variable is empty.
+- In `raw` and `csv`, a missing entry inside a result, such as one key of `redis.mget`, is written as `null_value`, `null` by default.
+- `with_scores` results are `{"member": ..., "score": ...}` objects. Stream entries are `{"id": ..., "values": {...}}` objects.
+- A result larger than `max_result_size`, 10 MiB by default, fails the step and writes nothing. `0` removes the limit.
+
+## Queue Work Items
 
 ```yaml
 steps:
-  - id: push_to_list
+  - id: enqueue
     action: redis.rpush
     with:
-      key: queue:tasks
+      host: redis.internal
+      key: queue:images
       values:
-        - '{"task": "process-order", "id": 123}'
+        - '{"image": "a.png"}'
+        - '{"image": "b.png"}'
 
-  - id: get_list_range
-    action: redis.lrange
-    with:
-      key: queue:tasks
-      start: 0
-      stop: -1  # all elements
-    output: TASKS
-    depends: push_to_list
-
-  - id: pop_from_list
+  - id: next_item
+    depends: enqueue
     action: redis.lpop
     with:
-      key: queue:tasks
-    output: NEXT_TASK
-    depends: get_list_range
+      host: redis.internal
+      key: queue:images
+      output_format: raw
+    output: ITEM
+
+  - id: process
+    depends: next_item
+    run: echo "Processing ${ITEM.image}"
 ```
 
-### Set Operations
+`redis.lpop` takes one item. On an empty list it writes nothing, so `ITEM` is empty.
+
+## Pipelines and Transactions
+
+`pipeline` sends several commands in one round trip. With `pipeline`, the action's own command is not run, so use `redis.command`:
 
 ```yaml
 steps:
-  - id: add_to_set
-    action: redis.sadd
-    with:
-      key: tags:article:1
-      values:
-        - "redis"
-        - "database"
-        - "cache"
-
-  - id: get_members
-    action: redis.smembers
-    with:
-      key: tags:article:1
-    output: TAGS
-    depends: add_to_set
-
-  - id: check_membership
-    action: redis.sismember
-    with:
-      key: tags:article:1
-      value: "redis"
-    depends: add_to_set
-```
-
-### Sorted Set Operations
-
-```yaml
-steps:
-  - id: add_score
-    action: redis.zadd
-    with:
-      key: leaderboard
-      score: 100
-      value: "player1"
-
-  - id: get_top_players
-    action: redis.zrange
-    with:
-      key: leaderboard
-      start: 0
-      stop: 9
-      with_scores: true
-    output: TOP_PLAYERS
-    depends: add_score
-```
-
-### Pipeline Operations
-
-Execute multiple commands in a single round-trip:
-
-```yaml
-steps:
-  - id: batch_operations
+  - id: place_order
     action: redis.command
     with:
-      pipeline:
-        - command: SET
-          key: key1
-          value: "value1"
-        - command: SET
-          key: key2
-          value: "value2"
-        - command: GET
-          key: key1
-        - command: GET
-          key: key2
-```
-
-### Transactions
-
-Execute commands atomically with MULTI/EXEC:
-
-```yaml
-steps:
-  - id: atomic_transfer
-    action: redis.command
-    with:
+      host: redis.internal
       multi: true
       pipeline:
         - command: DECR
-          key: account:1:balance
-        - command: INCR
-          key: account:2:balance
+          key: stock:sku-123
+        - command: RPUSH
+          key: orders
+          values: [sku-123]
 ```
 
-### Lua Scripts
+- **Commands:** `GET`, `SET`, `MGET`, `MSET`, `INCR`, `DECR`, `DEL`, `EXISTS`, `EXPIRE`, `TTL`, `HGET`, `HSET`, `HGETALL`, `HDEL`, `LPUSH`, `RPUSH`, `LPOP`, `RPOP`, `LRANGE`, `LLEN`, `SADD`, `SREM`, `SMEMBERS`, `SCARD`, `ZADD`, `ZREM`, `ZRANGE`, `ZCARD`, `PUBLISH`.
+- **Fields of each entry:** `command`, `key`, `keys`, `value`, `values`, `field`, `fields`, `ttl`, `nx`, `xx`, `score`. Other fields are ignored. `LRANGE` and `ZRANGE` return the whole list or set, and `PUBLISH` sends `value` to the channel named in `key`.
+- **Result:** a JSON array with one entry per command, in order.
+- **`multi: true`** wraps the commands in `MULTI`/`EXEC`, so they apply together.
+- **`watch`** lists keys to `WATCH`. The commands then run as a transaction that fails the step if another client changes a watched key first. Add a [`retry_policy`](/writing-workflows/durable-execution#step-retry-policy) to try again.
 
-Execute Lua scripts for complex operations:
+## Lua Scripts
 
 ```yaml
 params:
@@ -332,238 +195,170 @@ steps:
   - id: rate_limit
     action: redis.eval
     with:
+      host: redis.internal
       script: |
-        local key = KEYS[1]
-        local limit = tonumber(ARGV[1])
-        local window = tonumber(ARGV[2])
-        local current = redis.call('INCR', key)
+        local current = redis.call('INCR', KEYS[1])
         if current == 1 then
-          redis.call('EXPIRE', key, window)
+          redis.call('EXPIRE', KEYS[1], ARGV[2])
         end
-        if current > limit then
+        if current > tonumber(ARGV[1]) then
           return 0
         end
         return 1
       script_keys:
-        - "ratelimit:${params.USER_ID}"
+        - ratelimit:${params.USER_ID}
       script_args:
-        - "100"   # limit
-        - "60"    # window in seconds
+        - 100
+        - 60
+      output_format: raw
     output: ALLOWED
 ```
 
-Or load from a file:
+- `script_file` reads the script from a file instead. A relative path resolves from the step's `working_dir`.
+- Dagu sends `EVALSHA` first and falls back to `EVAL` when the server does not have the script cached.
+- `script_sha` runs a script already loaded on the server, but only together with `script` or `script_file` as the fallback. Alone, the step fails with `unsupported command`.
+
+## Locks
+
+`lock` takes a lock in Redis before the step's command, pipeline, or script, and releases it afterward:
 
 ```yaml
-params:
-  - name: PARAM
-    required: true
-
 steps:
-  - id: complex_operation
+  - id: rebuild_index
     action: redis.command
     with:
-      script_file: ./scripts/process.lua
-      script_keys:
-        - "input:data"
-      script_args:
-        - "${params.PARAM}"
+      host: redis.internal
+      lock: search-index
+      lock_timeout: 60
+      pipeline:
+        - command: DEL
+          key: search:index
+        - command: SADD
+          key: search:index
+          values: [doc-1, doc-2, doc-3]
 ```
 
-On Dagu v2.25.3 or later, a relative `script_file`, `tls_ca`, `tls_cert`, or `tls_key` resolves from the step working directory.
+- The lock is the key `dagu:lock:<lock>`, set only if absent, with a random value and an expiry of `lock_timeout` seconds.
+- Another step or client that uses the same key waits: Dagu tries `lock_retry` times, `lock_wait` milliseconds apart, then fails the step.
+- The lock is not extended. Keep `lock_timeout` above the time the work takes.
+- Dagu deletes the key only while it still holds the lock.
 
-### Distributed Locking
+## Commands
 
-Acquire a lock before executing critical operations:
+The action name selects the command, and the command reads these `with` fields. Names with a space, such as `XGROUP CREATE`, use an underscore: `redis.xgroup_create`.
 
-```yaml
-params:
-  - name: RESOURCE_ID
-    required: true
+| Type | Action | Fields |
+| --- | --- | --- |
+| String | `get`, `incr`, `decr`, `strlen` | `key` |
+| | `set` | `key`, `value`, `ttl` (seconds), `nx` or `xx`, `keep_ttl` |
+| | `setnx`, `setex` | `key`, `value`, `ttl` |
+| | `getset`, `append` | `key`, `value` |
+| | `incrby`, `decrby`, `incrbyfloat` | `key`, `value` (the amount) |
+| | `mget` | `keys` |
+| | `mset` | `values`: key, value, key, value, and so on |
+| Key | `del`, `exists` | `key` or `keys` |
+| | `expire` | `key`, `ttl` |
+| | `expireat` | `key`, `value` (Unix seconds) |
+| | `ttl`, `pttl`, `persist`, `type` | `key` |
+| | `rename`, `renamenx` | `key`, `keys` (the new name first) |
+| | `keys` | `match`, default `*` |
+| | `scan` | `match`, `count` (keys per page, default 100). Returns at most 100,000 keys. |
+| Hash | `hget`, `hexists` | `key`, `field` |
+| | `hset` | `key`, and `field` with `value`, or `fields` |
+| | `hsetnx` | `key`, `field`, `value` |
+| | `hmset` | `key`, `fields` |
+| | `hmget`, `hdel` | `key`, `field` or `keys` (field names) |
+| | `hincrby`, `hincrbyfloat` | `key`, `field`, `value` (the amount) |
+| | `hgetall`, `hkeys`, `hvals`, `hlen` | `key` |
+| List | `lpush`, `rpush` | `key`, `values` |
+| | `lpop`, `rpop`, `llen` | `key` |
+| | `blpop`, `brpop` | `key`, `block` (milliseconds, default `timeout`) |
+| | `lrange`, `ltrim` | `key`, `start`, `stop`. Set `stop: -1` for the end. |
+| | `lindex` | `key`, `value` (the index) |
+| | `lset` | `key`, `start` (the index), `value` |
+| | `linsert` | `key`, `position` (`BEFORE` or `AFTER`), `pivot`, `value` |
+| | `lrem` | `key`, `value` (the count), `values` (the element, first item) |
+| | `lmove` | `key` (source), `keys` (destination first), `position` (source side, default `LEFT`). The destination side is `LEFT` unless `fields` sets `destPosition: RIGHT`. |
+| Set | `sadd`, `srem` | `key`, `values` |
+| | `smembers`, `scard`, `spop` | `key` |
+| | `sismember` | `key`, `value` |
+| | `srandmember` | `key`, `count` (default 1) |
+| | `sdiff`, `sinter`, `sunion` | `keys` |
+| Sorted set | `zadd` | `key`, `value` (the member), `score` |
+| | `zrem` | `key`, `values` |
+| | `zrange`, `zrevrange` | `key`, `start`, `stop`, `with_scores` |
+| | `zrangebyscore` | `key`, `min`, `max`, `count`, `with_scores` |
+| | `zcount` | `key`, `min`, `max` |
+| | `zscore`, `zrank`, `zrevrank` | `key`, `value` (the member) |
+| | `zincrby` | `key`, `value` (the member), `score` (the amount) |
+| | `zcard` | `key` |
+| | `zpopmin`, `zpopmax` | `key`, `count` (default 1) |
+| Stream | `xadd` | `stream`, `stream_fields`, `stream_id` (default `*`), `max_len` |
+| | `xread` | `stream`, `stream_id`, `count`, `block` |
+| | `xreadgroup` | `stream`, `group`, `consumer`, `stream_id` (`>` for new entries), `count`, `block`, `no_ack` |
+| | `xack` | `stream`, `group`, `keys` (entry IDs) |
+| | `xrange`, `xrevrange` | `stream`, `min` (default `-`), `max` (default `+`) |
+| | `xlen`, `xinfo_stream`, `xinfo_groups` | `stream` |
+| | `xgroup_create` | `stream`, `group`, `stream_id` (default `$`) |
+| | `xgroup_destroy`, `xpending` | `stream`, `group` |
+| | `xgroup_delconsumer` | `stream`, `group`, `consumer` |
+| Pub/Sub | `publish` | `channel`, `message` |
+| Server | `ping`, `dbsize`, `time`, `flushdb`, `flushall`, `client_id`, `client_list` | None |
+| | `echo` | `value` |
+| | `info` | `value` (a section, optional) |
 
-steps:
-  - id: critical_section
-    action: redis.set
-    with:
-      lock: "locks:resource:${params.RESOURCE_ID}"
-      lock_timeout: 30      # Lock expires after 30 seconds
-      lock_retry: 10        # Retry 10 times to acquire lock
-      lock_wait: 100        # Wait 100ms between retries
-      key: resource:${params.RESOURCE_ID}
-      value: '{"status": "processing"}'
-```
+## Configuration
 
-### Output Capture
+### Connection Fields
 
-```yaml
-steps:
-  - id: get_config
-    action: redis.hgetall
-    with:
-      key: app:config
-    output: CONFIG
+These go in the DAG-level `redis` block or in a step's `with`, except where noted.
 
-  - id: use_config
-    run: echo "Database host is ${CONFIG.host}"
-    depends:
-      - get_config
-```
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `url` | No | | `redis://[user:password@]host:port/db`, or `rediss://` for TLS. |
+| `host` | No | `localhost` | Server host. |
+| `port` | No | `6379` | Server port. |
+| `username` | No | | ACL user. |
+| `password` | No | | Password. Read it from [secrets](/writing-workflows/secrets). |
+| `db` | No | `0` | Database number, `0` to `15`. Not used in cluster mode. |
+| `tls` | No | `false` | Connect with TLS 1.2 or later. |
+| `tls_skip_verify` | No | `false` | Accept any server certificate. Use only against a test server. |
+| `tls_ca` | No | System roots | CA certificate file. Step `with` only. |
+| `tls_cert`, `tls_key` | No | | Client certificate and key files, set together. Step `with` only. |
+| `mode` | No | `standalone` | `standalone`, `sentinel`, or `cluster`. |
+| `sentinel_master` | In sentinel mode | | Name of the monitored master. |
+| `sentinel_addrs` | In sentinel mode | | Sentinel `host:port` addresses. |
+| `cluster_addrs` | In cluster mode | | Cluster node `host:port` addresses. |
+| `max_retries` | No | `3` | Retries of a command after a retryable error, such as a dropped connection. `-1` turns retries off. |
 
-## Connection Modes
+### Step Fields
 
-### Standalone
+Command fields, such as `key` and `values`, are listed in [Commands](#commands). A step's `with` also takes:
 
-Default mode for single Redis server:
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `pipeline` | No | | Commands to send in one round trip. See [Pipelines and Transactions](#pipelines-and-transactions). |
+| `multi` | No | `false` | Run `pipeline` as a `MULTI`/`EXEC` transaction. |
+| `watch` | No | | Keys to `WATCH` before the `pipeline` transaction. |
+| `script` | No | | Lua script. |
+| `script_file` | No | | Lua script file. |
+| `script_sha` | No | | SHA1 of a loaded script. Needs `script` or `script_file`. |
+| `script_keys` | No | | `KEYS` for the script. |
+| `script_args` | No | | `ARGV` for the script. |
+| `lock` | No | | Lock name. See [Locks](#locks). |
+| `lock_timeout` | No | `30` | Lock expiry in seconds. |
+| `lock_retry` | No | `10` | Attempts to take the lock. |
+| `lock_wait` | No | `100` | Milliseconds between attempts. |
+| `output_format` | No | `json` | `json`, `jsonl`, `raw`, or `csv`. |
+| `null_value` | No | `null` | Text for a missing entry in `raw` and `csv`. |
+| `max_result_size` | No | `10485760` | Largest result in bytes. `0` means no limit. |
+| `timeout` | No | `30` | Seconds for taking the lock and running the command. `0` means no limit. |
 
-```yaml
-redis:
-  host: localhost
-  port: 6379
-```
+## Errors and Limits
 
-### Sentinel
-
-For high availability with automatic failover:
-
-```yaml
-redis:
-  mode: sentinel
-  sentinel_master: mymaster
-  sentinel_addrs:
-    - sentinel1:26379
-    - sentinel2:26379
-    - sentinel3:26379
-  password: ${env.REDIS_PASSWORD}
-```
-
-### Cluster
-
-For distributed Redis cluster:
-
-```yaml
-redis:
-  mode: cluster
-  cluster_addrs:
-    - node1:6379
-    - node2:6379
-    - node3:6379
-  password: ${env.REDIS_PASSWORD}
-```
-
-## Connections
-
-Each step creates its own connection and closes it when the step finishes. Defaults:
-- Connection setup: up to 30 attempts, with a delay that grows from 0.5 seconds to 2 seconds. An unreachable server fails the step after about a minute. `max_retries` and `timeout` do not change this window.
-- Command retries: 3 (configurable via `max_retries`)
-- Command timeout: 30 seconds (configurable via `timeout`)
-
-## Output Formats
-
-### JSON (default)
-
-```json
-{"key": "value", "count": 42}
-```
-
-### JSONL
-
-One JSON object per line:
-
-```
-{"id": 1, "name": "item1"}
-{"id": 2, "name": "item2"}
-```
-
-### Raw
-
-Plain text output, useful for simple values:
-
-```
-value
-```
-
-### CSV
-
-Comma-separated format for tabular data:
-
-```
-field1,field2,field3
-value1,value2,value3
-```
-
-## Error Handling
-
-```yaml
-steps:
-  - id: redis_operation
-    action: redis.get
-    with:
-      key: critical-data
-      max_retries: 5
-      timeout: 10
-    retry_policy:
-      limit: 3
-      interval_sec: 2
-    continue_on:
-      failure: true
-```
-
-## TLS Configuration
-
-The DAG-level `redis` block accepts `tls` and `tls_skip_verify`. Set `tls_cert`, `tls_key`, and `tls_ca` in the step `with` block:
-
-```yaml
-redis:
-  host: secure-redis.example.com
-  port: 6380
-  tls: true
-
-steps:
-  - id: ping
-    action: redis.ping
-    with:
-      tls_cert: /path/to/client.crt
-      tls_key: /path/to/client.key
-      tls_ca: /path/to/ca.crt
-```
-
-For self-signed certificates in development:
-
-```yaml
-redis:
-  host: localhost
-  port: 6379
-  tls: true
-  tls_skip_verify: true
-```
-
-## Cloud Redis Services
-
-### Redis Cloud
-
-```yaml
-redis:
-  host: redis-12345.c1.us-east-1-2.ec2.cloud.redislabs.com
-  port: 12345
-  username: default
-  password: ${env.REDIS_CLOUD_PASSWORD}
-```
-
-### AWS ElastiCache
-
-```yaml
-redis:
-  host: my-cluster.abc123.ng.0001.use1.cache.amazonaws.com
-  port: 6379
-  tls: true
-```
-
-### Azure Cache for Redis
-
-```yaml
-redis:
-  host: my-cache.redis.cache.windows.net
-  port: 6380
-  password: ${env.AZURE_REDIS_KEY}
-  tls: true
-```
+- `dagu validate` rejects an unknown field, naming a likely misspelling, a `with.command` that differs from the action name, and a value outside the allowed set or range, such as `mode` or `db`. It does not contact Redis.
+- Sentinel or cluster mode without its addresses, and `tls_cert` without `tls_key`, fail the step before it connects.
+- An action name that is not in [Commands](#commands) passes validation and fails when the step runs, with `unsupported command`.
+- `lrange`, `ltrim`, `zrange`, and `zrevrange` default to `start: 0` and `stop: 0`, which selects only the first element.
+- `xread` and `xreadgroup` without `block` wait for a new entry until `timeout` ends the step.
+- A Redis error, such as `WRONGTYPE`, fails the step with the server's message.

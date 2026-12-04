@@ -38,6 +38,19 @@ A server or authorization server that lacks either metadata, or PKCE `S256`, is 
 
 When the connection is created, before it is stored, Dagu runs discovery once:
 
+```mermaid
+sequenceDiagram
+    participant D as Server
+    participant M as MCP server
+    participant A as Auth server
+    D->>M: call without a token
+    M-->>D: 401 and resource metadata URL
+    D->>M: fetch resource metadata
+    D->>A: fetch auth server metadata
+    Note over D: check issuer, pick a client
+    D->>A: sign-in with PKCE and resource
+```
+
 1. It calls the MCP server without a token, and reads the protected resource metadata.
 2. It fetches the authorization server's metadata, and accepts it only when its `issuer` matches the URL it came from.
 3. It picks a client, as below.
@@ -50,6 +63,23 @@ An `mcp` connection has no bound hosts to set: its token goes only to its MCP se
 When the authorization server's metadata says it sends `iss` in its redirect (RFC 9207), a redirect whose `iss` is missing or names another issuer fails the sign-in before the code is exchanged.
 
 ### How Dagu Picks the Client
+
+```mermaid
+flowchart LR
+    N{"App named?"} -->|yes| APP["Admin's MCP app"]
+    N -->|no| Q1{"CIMD offered?"}
+    Q1 -->|yes| Q2{"Public HTTPS URL?"}
+    Q2 -->|yes| C1["CIMD client"]
+    Q1 -->|no| Q3{"Registration endpoint?"}
+    Q2 -->|no| Q3
+    Q3 -->|yes| C2["DCR client"]
+    Q3 -->|no| F["Create fails"]
+
+    style C1 stroke:#22c55e,stroke-width:1.6px
+    style C2 stroke:#22c55e,stroke-width:1.6px
+    style APP stroke:#3b82f6,stroke-width:1.6px
+    style F stroke:#f59e0b,stroke-width:1.6px
+```
 
 | Client | Picked when | Who can use it |
 | --- | --- | --- |
@@ -96,9 +126,10 @@ Without an app, the scopes default to those the server's challenge names, else t
 
 Discovery and registration fetch only HTTPS URLs:
 
-- Discovery follows at most five redirects, each to HTTPS. Registration and token requests follow none.
-- Each request takes at most 10 seconds, a whole discovery at most 30, and each response is read up to 1 MiB.
-- Unless every address of the MCP server's host is private, loopback, or link-local, no discovery or registration request reaches such an address, and the token and revocation endpoints may not resolve to one when discovery checks them. Later token requests are not checked again.
+- The first call to the MCP server, without a token, follows no redirect, and reads at most 64 KiB of the answer.
+- The metadata fetches follow at most five redirects, each to HTTPS. Registration and token requests follow none.
+- Each request takes at most 10 seconds, and a whole discovery at most 30. The metadata and the registration response are read up to 1 MiB.
+- Unless every address of the MCP server's host is internal, no discovery or registration request reaches an internal address, and the token and revocation endpoints may not resolve to one when discovery checks them. Later token requests are not checked again. Internal means loopback, private, shared (`100.64.0.0/10`), link-local, multicast, or unspecified, or an IPv6 transition address that carries one of these.
 - With a proxy configured, only the dial to the proxy skips that check, and the proxy resolves and reaches the target on its own, so the check does not cover requests through it. An internal MCP server is reached directly, never through the proxy.
 
 ## From the Web UI
@@ -124,7 +155,7 @@ dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mc
 | `--url` | The MCP server's HTTPS URL. Required |
 | `--client` | `cimd` or `dcr`, in place of the automatic choice |
 | `--app` | An `mcp` app an admin added, by ID or name. Skips discovery |
-| `--scopes` | Scopes, comma-separated |
+| `--scopes` | Scopes, separated by commas or spaces. Repeat it for more |
 | `--no-browser` | Print the sign-in URL instead of opening a browser |
 
 For a public URL the authorization server cannot reach:
@@ -147,7 +178,8 @@ dagu connection tools tracker --workspace ops
 dagu connection call tracker --workspace ops --tool list_issues --args '{"state": "open"}'
 ```
 
-## Next Steps
+## Related
 
-- [Use Connections in Steps](/features/connections/steps) covers `mcp.call` with `connection` and its errors.
-- [Author DAGs With Connections](/features/connections/authoring) covers the Tools panel and the [starter DAG](/features/connections/authoring#starter-dag), which calls one tool of the connection.
+- [Use Connections in Steps](/features/connections/steps): `mcp.call` with `connection` and its errors.
+- [Author DAGs With Connections](/features/connections/authoring): the Tools panel and the [starter DAG](/features/connections/authoring#starter-dag), which calls one tool of the connection.
+- [MCP Call](/step-types/mcp): every `mcp.call` field, including static `headers` credentials.

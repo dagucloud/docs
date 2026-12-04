@@ -1,40 +1,39 @@
+---
+description: Run a standby Dagu scheduler on a second host that takes over schedules and queues when the active one fails.
+---
+
 # Scheduler High Availability
 
 Run a standby scheduler on a second host. When the active scheduler fails, the standby takes over schedules and queues with no operator action.
 
-::: warning Version
-This page describes releases after 2.26.0. In 2.26.0 and earlier:
-
-- A scheduler that stalls past `scheduler.lock_stale_threshold` can dispatch once more after a standby has taken over, so one slot can run twice.
-- A scheduler that loses the lock exits with status 0.
-- Slots missed during a takeover are not replayed.
-- `/health` does not report the role.
-- Stopping the scheduler also stops the runs it started from a queue.
+::: tip Version
+This page describes 2.27.0 and later. Before you upgrade a pair from 2.26.0 or earlier, read [Upgrading From 2.26.0 or Earlier](/server-admin/upgrades#upgrading-from-2-26-0-or-earlier).
 :::
 
-## How it works
+## How It Works
 
-```text
-        Host A                                  Host B
- +----------------------+               +----------------------+
- | dagu scheduler       |               | dagu scheduler       |
- |   ACTIVE             |               |   STANDBY            |
- | dagu server          |               | dagu server          |
- +----------+-----------+               +-----------+----------+
-            |  renews the lock    watches the lock  |
-            +------------------+   +----------------+
-                               v   v
-               Shared storage, same path on both hosts
-               DAGU_HOME:  dags/  data/  logs/  config.yaml
+```mermaid
+flowchart LR
+  subgraph A["Host A"]
+    SA["dagu scheduler: active"]
+    WA["dagu server"]
+  end
+  subgraph B["Host B"]
+    SB["dagu scheduler: standby"]
+    WB["dagu server"]
+  end
+  SA -->|renews lock| N[("Shared DAGU_HOME")]
+  SB -.->|watches lock| N
+  WA --> N
+  WB --> N
 ```
 
-Schedulers that share a data directory compete for one lock. The holder is **active**, and only it schedules runs and consumes queues. Every other instance is a **standby**, which waits and watches the holder renew the lock.
+Schedulers that share a data directory compete for one lock. The holder is **active**, and only it schedules runs and consumes queues. Every other instance is a **standby**, which watches the holder renew the lock.
 
-`dagu server` is not part of this. It runs on both hosts at once, and either one can serve the UI and API because both read the same files. To serve one address, put a load balancer in front of them.
+- `dagu server` runs on both hosts at once. Both read the same files, so either can serve the UI and API. Put a load balancer in front of them to serve one address.
+- Runs execute on the host whose scheduler started them. A standby starts no scheduled work until it becomes active.
 
-Runs execute on the host whose scheduler started them. A standby starts no scheduled work until it becomes active.
-
-## What happens on failure
+## What Happens on Failure
 
 | Event | Result with default settings |
 | --- | --- |
@@ -46,7 +45,7 @@ Runs execute on the host whose scheduler started them. A standby starts no sched
 
 The 40 seconds is `scheduler.lock_stale_threshold + 2 × scheduler.lock_retry_interval`. The 23 seconds is the stale threshold minus the renewal interval, which is the smaller of 7 seconds and a quarter of the threshold.
 
-## What is guaranteed
+## What Is Guaranteed
 
 These hold when the [requirements](#requirements) are met.
 
@@ -80,7 +79,7 @@ These hold when the [requirements](#requirements) are met.
 | Clock sync | NTP or chrony, within a second across hosts. Takeover timing does not depend on it, but schedule times and the liveness of runs do. |
 | Queues enabled | `queues.enabled` stays `true`, its default, for missed slots to be replayed. |
 
-## Set up with systemd
+## Set Up With systemd
 
 Mount the shared storage on each host, here at `/srv/dagu`:
 
@@ -133,7 +132,7 @@ sudo systemctl enable --now dagu-scheduler dagu-server
 
 Use separate units instead of `dagu start-all`. `dagu start-all` does not serve the health endpoint, and it takes its web server down with it when the scheduler loses the lock.
 
-## Check the pair
+## Check the Pair
 
 Each scheduler reports its role on `scheduler.port`, 8090 by default:
 
@@ -195,6 +194,6 @@ The Helm chart runs a standby in distributed mode. See [Kubernetes](/server-admi
 
 Hosts that share a data directory share one server ID, so an active and standby pair takes one license slot.
 
-## Distributed workers
+## Distributed Workers
 
 This page covers the scheduler. To run steps on other machines, see [Distributed Execution](/server-admin/distributed/).

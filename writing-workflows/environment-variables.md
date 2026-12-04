@@ -1,469 +1,247 @@
+---
+description: Set environment variables for a workflow or one step, reference them in YAML, load .env files, and see which host variables reach steps.
+---
+
 # Environment Variables
 
-Environment variables configure the runtime environment for your workflows. Dagu supports defining variables at three levels: base configuration, DAG-level, and step-level.
+`env` sets environment variables for every step of a workflow, or for one step. Commands read them as `$NAME`, and YAML fields read them as `${env.NAME}`.
 
-For centrally managed variables selected when a run starts, use [Runtime Profiles](/writing-workflows/runtime-profiles). Profiles are useful for environment-specific values such as `dev`, `staging`, and `prod` settings without changing the DAG YAML.
-
-## Overview
-
-Variables flow from base configuration through DAG definition to individual steps:
-
+```mermaid
+flowchart LR
+  subgraph runscope["run environment"]
+    direction TB
+    host["host env, filtered"]
+    base["base config env"]
+    dag["DAG env, .env files"]
+    secrets["secrets"]
+  end
+  subgraph stepscope["added for each step"]
+    direction TB
+    outputs["earlier step outputs"]
+    stepenv["step env"]
+  end
+  runscope --> step(["step process"])
+  stepscope --> step
 ```
-Base Config (shared) → DAG-level (workflow-specific) → Step-level (step-specific)
-```
 
-Each level can reference and build upon variables from previous levels. Step-level variables override DAG-level variables with the same name.
+Each run builds one environment from the host, the base config, the DAG, and its secrets. Each step adds earlier step outputs and its own `env` on top. A later or more specific source wins; see [Precedence](#precedence).
+
+## Set Variables
 
 ```yaml
-# Example showing all three levels
-env:
-  - APP_ENV: production      # DAG-level
-  - LOG_DIR: ${HOME}/logs    # Reference system variable
-
-steps:
-  - id: deploy
-    env:
-      - APP_ENV: staging     # Overrides DAG-level for this step only
-    run: ./deploy.sh
-```
-
-## Base Configuration Inheritance
-
-Define shared environment variables in `~/.config/dagu/base.yaml` (or set `DAGU_BASE_CONFIG` to a custom path). All DAGs inherit these variables.
-
-```yaml
-# ~/.config/dagu/base.yaml
-env:
-  - ENVIRONMENT: production
-  - API_ENDPOINT: https://api.example.com
-  - NOTIFY_EMAIL: ops@example.com
-```
-
-### Merging Behavior
-
-DAG-level variables are **appended** to base configuration variables, not replaced:
-
-```yaml
-# base.yaml
-env:
-  - SHARED_VAR: base_value
-  - ENV: production
-
-# my-dag.yaml
-env:
-  - DAG_VAR: dag_value
-  - ENV: staging           # Overrides base ENV
-
-# Result at runtime:
-# SHARED_VAR=base_value (from base)
-# ENV=staging (DAG overrides base)
-# DAG_VAR=dag_value (from DAG)
-```
-
-### Inherited Fields
-
-Every DAG field set in the base configuration is inherited, and a DAG can override it. See [How Inheritance Works](/server-admin/base-config#how-inheritance-works) for the merge rules. These fields are common in environment setups:
-
-| Field | Description |
-|-------|-------------|
-| `env` | Environment variables (appended) |
-| `params` | Default parameters |
-| `log_dir` | Log directory |
-| `hist_retention_days` | History retention |
-| `handler_on` | Lifecycle handlers |
-| `smtp` | Email configuration |
-| `mail_accounts` | Mail accounts (a DAG entry replaces the base entry for the same address) |
-
-## DAG-Level Variables
-
-Define variables accessible to all steps in a workflow:
-
-```yaml
-params:
-  - name: timestamp
-    eval: "`date +%Y%m%d_%H%M%S`"
-
 env:
   - DATA_DIR: /var/data
   - OUTPUT_DIR: ${env.DATA_DIR}/output
-  - TIMESTAMP: ${params.timestamp}
-
-tools:
-  - astral-sh/uv@0.11.14
+  - LOG_LEVEL: info
 
 steps:
-  - run: uv run --python 3.13.9 python process.py --output "${env.OUTPUT_DIR}"
+  - id: process
+    run: ./process.sh --out "$OUTPUT_DIR"
+
+  - id: debug_run
+    env:
+      - LOG_LEVEL: debug
+    run: ./process.sh --verbose
 ```
 
-### Supported Formats
+`LOG_LEVEL` is `debug` in `debug_run` only. Other steps keep `info`.
 
-Dagu supports multiple formats for defining environment variables:
+All of these forms are accepted, at the top level and in a step:
 
 ```yaml
-# Format 1: Array of Maps (preserves order)
+# List of single-key maps
 env:
   - KEY1: value1
-  - KEY2: value2
-  - KEY3: ${env.KEY1}_suffix  # Can reference earlier vars
+  - KEY2: ${env.KEY1}_suffix
 
-# Format 2: Simple Map (preserves order)
+# Map
 env:
   KEY1: value1
   KEY2: value2
 
-# Format 3: Array of KEY=value strings
+# KEY=value strings, as in docker-compose
 env:
   - KEY1=value1
   - KEY2=value2
-
-# Format 4: Mixed format
-env:
-  - KEY1: value1
-  - KEY2=value2
-  - KEY3: ${env.KEY1}
 ```
 
-**Note**: Every format keeps the YAML source order, which matters when later variables reference earlier ones.
+- Entries resolve in the order written, so a later entry can use an earlier one.
+- Names match `^[A-Za-z_][A-Za-z0-9_]*$`.
+- Numbers and booleans become strings: `8080` becomes `"8080"`.
 
-### Non-String Values
+## Reference Values
 
-Non-string values (integers, booleans, floats) are automatically converted to strings:
+In an `env` value you can use:
 
-```yaml
-env:
-  - PORT: 8080           # Becomes "8080"
-  - ENABLED: true        # Becomes "true"
-  - RATIO: 0.75          # Becomes "0.75"
-```
-
-### Variable Expansion
-
-Reference other variables with the scoped `${env.NAME}` syntax. Earlier variables in the list can be referenced by later ones:
-
-```yaml
-env:
-  - BASE_PATH: /opt/app
-  - BIN_DIR: ${env.BASE_PATH}/bin      # References BASE_PATH
-  - CONFIG_FILE: ${env.BASE_PATH}/config.yaml
-```
-
-### Referencing Parameters
-
-DAG-level `env:` values can reference `params:` values using `${params.name}`:
+| Reference | Reads |
+| --- | --- |
+| `${env.NAME}` | An earlier entry, or a variable already in the environment. |
+| `${params.name}` | A [parameter](/writing-workflows/parameters). |
+| `${consts.name}` | A constant. |
+| `$NAME` or `${NAME}` | A variable in the environment. In top-level `env`, this also reads the Dagu process's environment. |
 
 ```yaml
 params:
-  data_dir: /tmp/foo
+  - name: base
+    default: /data
 
 env:
-  - FULL_PATH: "${params.data_dir}/output"
+  - DIR: ${params.base}/orders
+  - REPORT: ${env.DIR}/report.csv
 
 steps:
-  - run: echo "${env.FULL_PATH}"  # Outputs: /tmp/foo/output
+  - run: echo "$REPORT"     # /data/orders/report.csv
 ```
 
-Chained references work too. An env variable can reference a param, and a later env variable can reference that env variable:
+`env` values do not run commands: backticks and `$(...)` stay as text. Compute a value with a parameter [`eval`](/writing-workflows/parameters#dynamic-defaults-with-eval), then copy it into `env`:
 
 ```yaml
 params:
-  base: /data
-
-env:
-  - DIR: "${params.base}/subdir"
-  - FULL: "${env.DIR}/file.txt"
-
-steps:
-  - run: echo "${env.FULL}"  # Outputs: /data/subdir/file.txt
-```
-
-### Computed Values
-
-Environment entries do not execute backticks or `$()` command substitutions.
-Use an inline parameter `eval` when a value must be computed before steps start,
-then project the result into `env`:
-
-```yaml
-params:
-  - name: today
-    eval: "`date +%Y-%m-%d`"
   - name: git_commit
     eval: "`git rev-parse --short HEAD`"
-  - name: hostname
-    eval: "`hostname -f`"
 
 env:
-  - TODAY: ${params.today}
   - GIT_COMMIT: ${params.git_commit}
-  - HOSTNAME: ${params.hostname}
+
+steps:
+  - run: echo "building $GIT_COMMIT"
 ```
 
-Dynamic evaluation is limited to fields that explicitly opt in, currently inline
-parameter `eval` and precondition `eval`. Other value-resolved fields preserve
-backticks and `$()` as text. In `run`, the selected shell or script interpreter
-may execute that preserved syntax later.
+Inside `run`, Dagu resolves `${env.NAME}` before the command starts and leaves `$NAME` for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping) for how YAML, Dagu, and the shell each handle `$`.
 
-### Referencing System Variables
+### Read Host Variables {#referencing-system-variables}
 
-System environment variables are available during DAG parsing, so you can reference them in `env:` values even when they are not forwarded to the final step process environment. This is best for non-sensitive values:
+Steps receive only a filtered copy of the Dagu process's environment (see [Host Variables](#host-variables)). To use another host variable, copy it in top-level `env`, which can read the full process environment:
 
 ```yaml
 env:
   - AWS_REGION: ${AWS_REGION}
-  - AWS_PROFILE: ${AWS_PROFILE}
   - DATABASE_HOST: ${DATABASE_HOST}
+
+steps:
+  - run: ./sync.sh --region "$AWS_REGION"
 ```
 
-For credentials and other secrets, use the `secrets:` block instead of copying them through `env:`:
+Do this only for values that are not secret. For credentials, use `secrets:` so the value is masked in logs:
 
 ```yaml
 secrets:
-  - name: AWS_ACCESS_KEY_ID
-    provider: env
-    key: PROD_AWS_ACCESS_KEY_ID
-  - name: AWS_SECRET_ACCESS_KEY
-    provider: env
-    key: PROD_AWS_SECRET_ACCESS_KEY
   - name: DATABASE_URL
     provider: env
     key: PROD_DATABASE_URL
+
+steps:
+  - run: ./migrate.sh     # DATABASE_URL is set, and masked in logs
 ```
 
-See [Security Considerations](#security-considerations) for the exact filtering rules.
+See [Secrets](/writing-workflows/secrets) for Vault, Kubernetes, cloud, and file providers.
 
-## Step-Level Variables
+## Load .env Files
 
-Define variables specific to individual steps. These override DAG-level variables with the same name:
+Dagu loads a `.env` file when one exists, looking in the DAG's `working_dir` and then next to the DAG file. List more files with `dotenv`; later files override earlier ones:
 
 ```yaml
+working_dir: .
+dotenv:
+  - .env.production
+
+steps:
+  - run: ./deploy.sh
+```
+
+`.env` is still loaded first. Set `dotenv: []` to load no file. See [Dotenv Loading](/writing-workflows/secrets/dotenv) for lookup rules.
+
+## Share Variables Across Workflows
+
+`env` in the [base config](/server-admin/base-config) applies to every DAG. A DAG's own `env` is added after it, so a DAG entry with the same name wins:
+
+```yaml
+# base.yaml
 env:
-  - LOG_LEVEL: info
-
-steps:
-  - id: normal_processing
-    run: ./process.sh
-    # Uses LOG_LEVEL=info from DAG-level
-
-  - id: debug_processing
-    env:
-      - LOG_LEVEL: debug    # Overrides for this step only
-    run: ./process.sh
-
-  - id: final_step
-    run: ./cleanup.sh
-    # Uses LOG_LEVEL=info again (step-level doesn't persist)
-    depends: [normal_processing, debug_processing]
+  - API_ENDPOINT: https://api.example.com
+  - ENVIRONMENT: production
 ```
 
-Step-level variables support the same reference-resolution behavior as
-DAG-level variables:
-
 ```yaml
-params:
-  - name: hostname
-    eval: "`hostname -f`"
-  - name: timestamp
-    eval: "`date +%Y%m%d_%H%M%S`"
-
+# report.yaml
 env:
-  - DATA_DIR: /data
-  - HOSTNAME: ${params.hostname}
-
-tools:
-  - astral-sh/uv@0.11.14
+  - ENVIRONMENT: staging    # overrides the base value
 
 steps:
-  - id: process_data
-    env:
-      - INPUT_PATH: ${env.DATA_DIR}/input
-      - TIMESTAMP: ${params.timestamp}
-      - WORKER_ID: worker_${env.HOSTNAME}
-    run: uv run --python 3.13.9 python process.py
+  - run: echo "$API_ENDPOINT $ENVIRONMENT"   # https://api.example.com staging
 ```
 
-## Variable Expansion Syntax
+To pick a set of values when a run starts, such as `dev`, `staging`, or `prod`, use [Runtime Profiles](/writing-workflows/runtime-profiles).
 
-### Basic Syntax
+## Precedence
 
-Scoped Dagu references work in value-resolved fields. Shell variable syntax is still valid when a shell owns the text:
+When the same name comes from several sources, the later source wins. In short, from lowest to highest:
 
-| Pattern | Description | Example |
-|---------|-------------|---------|
-| `${env.VAR}` | Dagu-scoped environment reference | `${env.HOME}` -> `/home/user` |
-| `${context.run.id}` | Dagu-managed built-in run context reference | `${context.run.id}` -> `20241012_040000_c1f4b2` |
-| `$VAR` | Simple substitution | `$HOME` → `/home/user` |
-| `${VAR}` | Shell or unqualified environment syntax | `${HOME}` -> `/home/user` |
-| `'$VAR'` | Unqualified reference inside retained single quotes | Preserved during Dagu environment expansion |
+- **Run scope**, built once at run start: host environment, runtime profile defaults, parameters, DAG `env` (base config first) and `.env` files, the selected runtime profile, then secrets.
+- **Step scope**, added for each step: outputs of earlier steps, step `env`, then container `env` and `env_file`.
 
-**Notes:**
-- YAML quote delimiters are removed before Dagu evaluates a field. Shell-style
-  single quotes protect an unqualified `$VAR` or `${VAR}` only when the quote
-  characters remain in the parsed field text. They do not protect Dagu-owned
-  references such as `${env.VAR}`. See
-  [Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping).
-- Shell-executed commands keep native shell semantics. Use shell escaping there.
+Variables Dagu manages for a run, such as `DAG_RUN_ID` and `DAG_RUN_WORK_DIR`, cannot be replaced by `env`, `.env` files, or profiles. [Variable Precedence](/writing-workflows/template-variables#variable-precedence) has the full ordered list, and [Runtime Variables](/writing-workflows/runtime-variables) lists the managed variables.
 
-### Unknown Variable Handling
+## Host Variables
 
-What happens when a variable is not defined depends on the execution context:
+Dagu forwards only these variables from its own process environment to steps:
 
-| Context | Behavior | Example |
-|---------|----------|---------|
-| POSIX shell execution | An unset variable normally expands to empty | `$UNDEFINED` → `` |
-| Dagu-expanded action and executor fields | Unknown unqualified references remain literal | `$HOME` → `$HOME` |
-| SSH or container command text | Preserved text may be expanded by the remote shell or container process | `$HOME` is resolved remotely |
-| HTTP, mail, and other fields with no later variable-aware runtime | Preserved text remains literal content | `$HOME` → `$HOME` |
-| `template.render` `with.template` | Dagu skips variable expansion entirely | `${HOME}` → `${HOME}` |
+::: code-group
 
-General action and executor fields expand values from the current DAG or step
-environment scope. An unresolved unqualified reference is preserved, but only a
-later variable-aware runtime can expand it. Import host values through root
-`env` and use scoped `${env.NAME}` references when Dagu should resolve them.
-
-`template.render` steps are stricter: the `with.template` body is never expanded by Dagu, so `${VAR}` remains literal there. If you want expanded values in a template step, pass them through `with.data`.
-
-### POSIX Shell Expansion Syntax
-
-When `run` uses a POSIX shell, that shell can evaluate forms such as:
-
-| Pattern | Description |
-|---------|-------------|
-| `${VAR:-default}` | Use `default` if VAR is unset or empty |
-| `${VAR:=default}` | Set VAR to `default` if unset or empty |
-| `${VAR:?message}` | Error with `message` if VAR is unset or empty |
-| `${VAR:+alternate}` | Use `alternate` if VAR is set and non-empty |
-| `${VAR:offset:length}` | Substring extraction |
-
-These are shell expressions, not general Dagu value-reference forms. Whether a
-preserved expression works in SSH or container command text depends on the
-remote shell or container process. HTTP, mail, and other non-shell fields do not
-evaluate these expressions. Template bodies are left to the template engine.
-
-### Backticks in Shell Commands
-
-In `run`, Dagu leaves backticks for the selected shell or interpreter. Escape
-them according to that runtime when literal backticks are required:
-
-```yaml
-run: echo "Literal backtick: \`not a command\`"
+```text [Linux and macOS]
+PATH HOME USER SHELL TMPDIR TERM EDITOR VISUAL LANG LC_ALL LC_CTYPE TZ
+LD_LIBRARY_PATH XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
+XDG_STATE_HOME DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH
+DOCKER_API_VERSION
+Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 ```
 
-For JSON path access and step output references, see [Variables Reference](/writing-workflows/template-variables).
-
-## Built-In Run Context
-
-Environment variables are one way to read Dagu-managed runtime metadata from a script. In YAML fields where Dagu owns value resolution, prefer the structured context namespace instead:
-
-```yaml
-steps:
-  - id: notify
-    run: notify.sh "${context.dag.name}" "${context.run.id}" "${context.paths.log_file}"
+```text [Windows]
+USERPROFILE SYSTEMROOT WINDIR SYSTEMDRIVE COMSPEC PATHEXT TEMP TMP PATH
+PSMODULEPATH HOME TZ APPDATA LOCALAPPDATA USERNAME USERDOMAIN PROGRAMFILES
+PROGRAMFILES(X86) PROGRAMDATA SSH_AUTH_SOCK SSH_AGENT_PID
+DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH DOCKER_API_VERSION
+Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 ```
 
-Inside shell scripts, the environment projections remain available:
+:::
+
+- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering).
+- When the server sets `tz` or `DAGU_TZ`, steps receive that value as `TZ`. See [Timezone](/server-admin/server#timezone).
+
+To forward more host variables to every step, add them to the server config. They must already exist in Dagu's environment:
 
 ```yaml
-steps:
-  - id: notify
-    run: notify.sh "$DAG_NAME" "$DAG_RUN_ID" "$DAG_RUN_LOG_FILE"
-```
-
-See [Runtime Context and Variables](/writing-workflows/runtime-variables) for the complete mapping between `${context.*}` references and `DAG_*` projections.
-
-## Precedence Summary
-
-When the same variable is defined at multiple levels, the highest-precedence value wins:
-
-| Level | Precedence | Description |
-|-------|------------|-------------|
-| Container `env:` | Highest | The step's container, or the DAG-level container |
-| Container `env_file` | ↑ | Variables from the same container's dotenv files |
-| Step `env:` | ↑ | Step-specific variables |
-| Output variables | ↑ | From previous steps (`output:` field) |
-| Secrets | ↑ | From `secrets:` block |
-| DAG `env:` + `dotenv` | ↑ | Workflow-level variables |
-| Base config `env:` | ↑ | Shared configuration, merged before DAG `env:` |
-| Parameters | ↑ | From `params:` and CLI overrides |
-| System environment | Lowest | Filtered OS variables |
-
-For detailed precedence rules, see [Variables Reference - Precedence](/writing-workflows/template-variables#variable-precedence).
-
-## Child DAG Runs
-
-A child run started by `action: dag.run` gets its own environment: its own DAG
-`env`, plus whatever the step passed through `params`. A child dispatched to a
-worker starts with nothing else.
-
-Use the step field `pass_env` when a child needs a parent value that is not part
-of its parameter contract. It never passes secrets — the child declares those
-itself. See [Passing Environment Values](/writing-workflows/sub-dags#passing-environment-values).
-
-## Security Considerations
-
-### System Environment Filtering
-
-Dagu filters the process environment before it builds the step execution environment.
-
-Built-in forwarded variables:
-
-- Unix and macOS exact names: `PATH`, `HOME`, `USER`, `SHELL`, `TMPDIR`, `TERM`, `EDITOR`, `VISUAL`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TZ`, `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`, `DOCKER_API_VERSION`
-- Windows exact names: `USERPROFILE`, `SYSTEMROOT`, `WINDIR`, `SYSTEMDRIVE`, `COMSPEC`, `PATHEXT`, `TEMP`, `TMP`, `PATH`, `PSMODULEPATH`, `HOME`, `TZ`, `APPDATA`, `LOCALAPPDATA`, `USERNAME`, `USERDOMAIN`, `PROGRAMFILES`, `PROGRAMFILES(X86)`, `PROGRAMDATA`, `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, `DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`, `DOCKER_API_VERSION`
-- Prefixes on all platforms: `DAGU_`, `DAG_`, `LC_`, `KUBERNETES_`
-
-When `tz` or `DAGU_TZ` is set, steps receive that value as `TZ` instead of the forwarded one. See [Timezone](/server-admin/server#timezone).
-
-Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded and never expanded, even though they start with `DAGU_`. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering) for the full list and how to pass one to a step as a secret.
-
-You can add more forwarded variables with top-level config:
-
-```yaml
+# config.yaml
 env_passthrough:
   - SSL_CERT_FILE
-  - HTTP_PROXY
   - HTTPS_PROXY
   - NO_PROXY
-
 env_passthrough_prefixes:
   - AWS_
 ```
 
-Or with environment variables:
+The same settings are available as `DAGU_ENV_PASSTHROUGH` and `DAGU_ENV_PASSTHROUGH_PREFIXES`, each a comma-separated list.
 
-```bash
-export DAGU_ENV_PASSTHROUGH=SSL_CERT_FILE,HTTP_PROXY,HTTPS_PROXY,NO_PROXY
-export DAGU_ENV_PASSTHROUGH_PREFIXES=AWS_
-```
+## Unset Variables
 
-These settings only forward matching variables that already exist in Dagu's process environment. They do not define new variables.
+What happens to an undefined `$NAME` depends on who expands it:
 
-To make a non-sensitive variable available regardless of the host filter, copy it into your workflow explicitly:
+| Where | Result |
+| --- | --- |
+| `run` with a POSIX shell | The shell expands it to an empty string. `${NAME:-default}` and other shell forms work. |
+| Action inputs under `with` | Dagu keeps the text, such as `$HOME`, unchanged. |
+| SSH and container command text | Kept for the remote shell or container to expand. |
+| `template.render` `with.template` | Never expanded by Dagu. Pass values through `with.data`. |
 
-```yaml
-env:
-  - AWS_REGION: ${AWS_REGION}
-  - AWS_PROFILE: ${AWS_PROFILE}
-```
+## Child DAG Runs
 
-### Sensitive Values
+A child run started with `dag.run` gets its parameters and its own `env`. A child in the parent's process also sees the parent's environment; a child on a worker does not. To send extra values to a child on a worker, use [`pass_env`](/writing-workflows/sub-dags#passing-environment-values).
 
-For sensitive values, use the [Secrets](/writing-workflows/secrets) feature instead of `env:`:
+## Related
 
-```yaml
-secrets:
-  - name: AWS_SECRET_ACCESS_KEY
-    provider: env
-    key: PROD_AWS_SECRET_ACCESS_KEY
-
-steps:
-  - run: ./deploy.sh
-    # AWS_SECRET_ACCESS_KEY is available but masked in logs
-```
-
-For sensitive values that should be selected together with a runtime environment, use [runtime profile secrets](/writing-workflows/runtime-profiles#profile-entries). Profile secrets are injected as secrets and masked like values from the DAG `secrets:` block.
-
-## See Also
-
-- [Data & Variables](/writing-workflows/data-variables) - Complete data handling guide
-- [Variables Reference](/writing-workflows/template-variables) - Full variable syntax reference
-- [Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping) - How YAML, Dagu, and shell evaluation interact
-- [Runtime Context and Variables](/writing-workflows/runtime-variables) - Built-in `${context.*}` references and `DAG_*` projections
-- [Secrets](/writing-workflows/secrets) - Secure secret management
+- [Runtime Variables](/writing-workflows/runtime-variables): `DAG_RUN_ID`, `DAG_RUN_WORK_DIR`, and other variables Dagu sets.
+- [Secrets](/writing-workflows/secrets): masked values from external providers.
+- [Runtime Profiles](/writing-workflows/runtime-profiles): select environment values at start time.
+- [Variables Reference](/writing-workflows/template-variables): every reference form.
+- [Quoting & Escaping](/writing-workflows/quoting-and-escaping): YAML, Dagu, and shell evaluation together.

@@ -1,10 +1,27 @@
 ---
-description: Every field of a Dagu workflow test file, the fail-closed sources and fixes, the assertions, and the text and JSON reports of dagu test.
+description: Every field of a workflow test file, the fail-closed sources and their fixes, assertion matching, and the text, JSON, and JUnit reports of dagu test.
 ---
 
 # Workflow Test Reference
 
 This page lists every field of a workflow test file, the errors `dagu test` reports, and its report formats. [Workflow Tests](/writing-workflows/workflow-tests) shows how to write and run tests. `dagu schema test` prints the JSON Schema of the same fields.
+
+```text
+test file
+├── dag, params, env, secrets
+├── real, default_mock
+├── mocks.<step key>
+│   └── exit_code, stdout, stderr, outputs, condition,
+│       results[], precondition, review
+└── cases[]
+    ├── name, params, env, scheduled_at, trigger, precondition
+    ├── real, default_mock, mocks.<step key>
+    └── expect
+        ├── status, attempts, notifications[]
+        └── steps.<step key>
+            └── a status, or: status, attempts, outputs,
+                stdout, stderr, called_with
+```
 
 ## The Test File
 
@@ -136,11 +153,20 @@ A step has known outputs when its output names are known before the run: the nam
 - A step or handler that never started is `not_started`. A step whose action never ran, such as a skipped step, has 0 attempts, and so does a `human.task` step.
 - A case passes when the run reaches a terminal status and every assertion holds. The report lists every failed assertion.
 
-**Outputs.** A string output matches a YAML string when its text equals the string. A `type: json` output, or an expected value that is not a string, matches by the JSON rule: an object matches when every key it lists has a matching value, recursively, and keys it does not list are ignored. Arrays and scalars match only an equal value, and numbers compare by value. An output the step did not publish does not match. On a step with known outputs, an assertion on another name makes the case invalid.
+### Matching Rules
 
-**Streams.** `contains` holds when the stream contains its text. `matches` holds when its RE2 regular expression matches anywhere in the stream. The stream is the step's stdout or stderr of its last execution, as the step's log holds it, with secrets masked. A step with no execution fails a stream assertion. An invalid `matches` expression makes the case invalid.
+| Assertion | Matches when |
+|-----------|--------------|
+| A string output | The output's text equals the string. |
+| A `type: json` output, or an expected value that is not a string | The JSON rule: an object matches when every key it lists matches, recursively, and unlisted keys are ignored. Arrays and scalars match only an equal value, and numbers compare by value. |
+| `stdout` or `stderr` `contains` | The stream contains the text. |
+| `stdout` or `stderr` `matches` | The RE2 expression matches anywhere in the stream. |
+| `notifications` | The run would have sent exactly as many notifications as listed, and each item pairs with a different one, in any order. |
 
-**Notifications.** Each item has `kind`: `mail_on.failure`, `mail_on.success`, `mail_on.wait`, or `mail_on_error`. It may set `to`, a list of recipients compared as a set, and, with `mail_on_error` only, `step`. The list holds when the run would have sent as many notifications as it lists, and each item pairs with a different one, in any order. `notifications: []` asserts that the run would send none. Without `notifications`, notifications are not checked.
+- An output the step did not publish does not match. On a step with known outputs, an assertion on another name makes the case invalid.
+- A stream is the step's stdout or stderr of its last execution, as its log holds it, with secrets masked. A step with no execution fails a stream assertion. An invalid `matches` expression makes the case invalid.
+- A notification item has `kind`: `mail_on.failure`, `mail_on.success`, `mail_on.wait`, or `mail_on_error`. It may set `to`, a list of recipients compared as a set, and, with `mail_on_error` only, `step`.
+- `notifications: []` asserts that the run would send none. Without `notifications`, notifications are not checked.
 
 ### Called With
 
@@ -266,7 +292,11 @@ A case runs beside the live runs of the same DAG. Neither sees the other, and th
 - An asserted output takes its published value. For an object, each key it lists takes its published value, recursively, and no key is added. No output assertion is added.
 - A step or handler without an assertion gains its status, and `attempts` when above 1, after the case's last step entry, in DAG order and then handler order. A step entry keeps its form: a status stays a status, and a map keeps its fields.
 - A `called_with` value that does not hold takes the step's call: a `run` string takes the resolved text, each listed `with` input takes its resolved value, the listed keys only of an object, and each listed variable takes its text. A secret is written as the step saw it, such as `<secret:API_TOKEN>`. No `called_with` is added.
-- No assertion is removed. These stay as written and still fail when they do not hold: `stdout` and `stderr` assertions, a `called_with` `run` given as `contains` or `matches`, a `with` input or variable that the call lacks, the `called_with` of a step with no execution, an output the step did not publish, a listed key the published object lacks, an object where the published value is not one, and a number that YAML cannot write exactly, such as an integer above 18446744073709551615.
+- No assertion is removed. These stay as written and still fail when they do not hold:
+  - `stdout` and `stderr` assertions, and a `called_with` `run` given as `contains` or `matches`;
+  - a `with` input or variable that the call lacks, and the `called_with` of a step with no execution;
+  - an output the step did not publish, a listed key the published object lacks, and an object where the published value is not one;
+  - a number that YAML cannot write exactly, such as an integer above 18446744073709551615.
 - Only the changed text is rewritten. Comments, quotes, and the other cases stay. A flow-style map or list that gains an entry is rewritten in block style.
 - Each rewrite is read back before it is kept, so the file never gets invalid YAML or a value other than the run's.
 - A value that holds a host value is not written, by value and as best effort. See [Values From the Host](#values-from-the-host).
@@ -298,7 +328,13 @@ A case's run reads the host environment as a run of `dagu start` does. A host va
 - a variable that resolving the DAG and its steps reads, such as `HOST_TOKEN` in a DAG `env` entry `TOKEN: ${HOST_TOKEN}`, in `${env.HOST_TOKEN}`, or in a JSON path such as `${HOST_JSON.token}`;
 - a variable that `env_passthrough` or `env_passthrough_prefixes` passes to steps.
 
-Each string and number inside a JSON host value is a host value too, and a number counts in every form it takes, so `7.36491e5` also counts as `736491`. A host value, or a part of one, shorter than four characters, such as `us`, counts only where a value equals it, not inside text such as `us-east-1`. Booleans, empty values, and the variables Dagu passes to every step, its fixed allowlist such as `PATH` and `HOME` and the names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`, are no host values.
+Which values count:
+
+- Each string and number inside a JSON host value is a host value too. A number counts in every form it takes, so `7.36491e5` also counts as `736491`.
+- A host value, or a part of one, shorter than four characters, such as `us`, counts only where a value equals it, not inside text such as `us-east-1`.
+- Booleans, empty values, and the variables Dagu passes to every step are not host values: its fixed allowlist, such as `PATH` and `HOME`, and the names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`.
+
+How `--update` treats them:
 
 - `--update` writes no value that holds a host value: an output, a `called_with` `run`, a `with` input, or a variable stays as written, and so does a `notifications` list when a recipient of the sent ones holds one. A `called_with` variable that the step takes straight from the host, with no DAG, step, or case `env` entry in its place, stays as written too, `HOME` included. In an object assertion, each listed key decides on its own, so the other changed keys are written.
 - Each kept value still fails. The text and JSON reports mask host values as `*******` in the values of a failed output or `called_with` assertion. Notification recipients are written as the run resolved them.
@@ -414,4 +450,13 @@ Values other than a command are written as JSON, with secrets and [host values](
 | `1` | At least one case failed. |
 | `2` | At least one test file, case, or DAG without tests is invalid, or the arguments are invalid. |
 
-The highest status that applies wins. Invalid arguments are an argument that is neither an existing path nor a DAG name in the DAGs directory, a directory argument that holds no test file and no DAG file, a directory that DAG discovery cannot read, a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file, a DAG file or DAG name with no test file beside it, an invalid `--run` expression, `--format` other than `text`, `json`, or `junit`, a `--timeout` that is not a positive duration, an unknown flag, and `--init` with other than one DAG file or with `--update`, `--run`, `--keep`, `--format json`, or `--format junit`. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating expectations](#updating-expectations) describes.
+The highest status that applies wins. With `--update`, a test file edited during the run makes the command exit 1, or 2, as [Updating Expectations](#updating-expectations) describes.
+
+Invalid arguments are:
+
+- an argument that is neither an existing path nor a DAG name in the DAGs directory;
+- a directory argument that holds no test file and no DAG file, or that DAG discovery cannot read;
+- a file argument that is neither a test file nor a `.yaml` or `.yml` DAG file;
+- a DAG file or DAG name with no test file beside it;
+- an invalid `--run` expression, a `--format` other than `text`, `json`, or `junit`, a `--timeout` that is not a positive duration, or an unknown flag;
+- `--init` with other than one DAG file, or with `--update`, `--run`, `--keep`, `--format json`, or `--format junit`.

@@ -1,12 +1,24 @@
+---
+description: Every field a Dagu workflow file accepts, at the top level and on steps, with its type, default, and the page that explains it.
+---
+
 # YAML Specification
 
-This page documents the YAML fields accepted by the current Dagu workflow parser. It is a reference for the top-level DAG document and for individual step definitions.
+This page lists every field a workflow file accepts, with its type, default, and a link to the page that explains it. Feature pages own the behavior; this page is the index of names. Unknown fields are rejected.
 
-For the generated JSON Schema shipped with the Dagu binary, run:
+The same schema ships with the binary:
 
 ```bash
-dagu schema dag
-dagu schema dag steps
+dagu schema dag                   # top-level fields
+dagu schema dag steps             # step fields
+dagu schema dag steps.container   # one nested block
+```
+
+```mermaid
+flowchart LR
+    F["Workflow file"] --> T["Top-level fields<br/>run settings"]
+    F --> S["steps<br/>the work"]
+    F --> H["handler_on<br/>event steps"]
 ```
 
 ## Minimal Workflow
@@ -16,30 +28,25 @@ steps:
   - run: echo "hello"
 ```
 
-A workflow file defines one DAG. If `name` is omitted, Dagu uses the file name without its extension.
+A file defines one DAG. Without `name`, the DAG takes the file name without its extension. Separate documents with `---` to define [sub-DAGs](/writing-workflows/sub-dags) in the same file.
 
 ## Typical Workflow
 
 ```yaml
 description: Publish the weekday sales report
 labels:
-  env: prod
-  team: analytics
-
+  - team=analytics
 schedule: "0 8 * * MON-FRI"
-catchup_window: 6h
-overlap_policy: skip
 timeout_sec: 3600
 
 params:
-  - name: REGION
+  - name: region
     type: string
     default: us-east-1
     enum: [us-east-1, us-west-2]
-    description: Sales region to report on
 
 env:
-  REPORT_DIR: reports
+  - REPORT_DIR: reports
 
 defaults:
   retry_policy:
@@ -48,68 +55,163 @@ defaults:
 
 steps:
   - id: export_sales
-    run: ./bin/export-sales --region "${REGION}" --out "${REPORT_DIR}/sales.json"
+    run: ./bin/export-sales --region "${params.region}" --out "${env.REPORT_DIR}/sales.json"
 
   - id: summarize
-    action: jq.filter
     depends: export_sales
-    with:
-      input: ${REPORT_DIR}/sales.json
-      filter: "{orders: length, revenue: (map(.total) | add)}"
-    output: SUMMARY
+    run: |
+      revenue=$(jq '[.[].total] | add' "${env.REPORT_DIR}/sales.json")
+      printf 'revenue=%s\n' "$revenue" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: revenue
 
   - id: render
-    depends: summarize
-    run: ./bin/render-report --summary "$SUMMARY"
+    run: ./bin/render-report --revenue "${steps.summarize.outputs.revenue}"
     stdout:
-      artifact: ${REPORT_DIR}/daily.md
+      artifact: daily.md
 
 handler_on:
   failure:
     action: mail.send
     with:
       to: ops@example.com
-      subject: "sales-report failed"
+      subject: "${context.dag.name} failed"
       message: "See ${context.paths.log_file}"
 ```
 
-## Top-Level Fields
+`render` reads an output of `summarize`, so it runs after it without `depends`.
 
-Unknown top-level fields are rejected. The accepted top-level fields are listed below.
+## Field Index
+
+### Top-Level Fields {#top-level-index}
+
+| Field | Purpose |
+| --- | --- |
+| [`actions`](#custom-actions) | Reusable custom actions |
+| [`artifacts`](#data-environment-and-files) | Per-run artifact storage |
+| [`calendar`](#scheduling) | Business calendar for start schedules |
+| [`catchup_window`](#scheduling) | Replay missed runs after downtime |
+| [`consts`](#data-environment-and-files) | Values fixed at load time |
+| [`container`](#container) | Shared container for the run |
+| [`dates`](#scheduling) | Dates derived from the schedule slot |
+| [`defaults`](#defaults) | Default step settings |
+| [`delay_sec`](#execution-control) | Wait before the first step |
+| [`description`](#metadata) | What the DAG does |
+| [`dotenv`](#data-environment-and-files) | `.env` files to load |
+| [`env`](#data-environment-and-files) | Environment for every step |
+| [`error_mail`](#notifications) | Failure email settings |
+| [`group`](#metadata) | Group name in the UI |
+| [`handler_on`](#lifecycle-handlers) | Steps for run events |
+| [`harness`](#integrations-and-defaults) | Defaults for `harness.run` |
+| [`harnesses`](#integrations-and-defaults) | Custom coding-agent CLIs |
+| [`hist_retention_days`](#history-and-output-limits) | Days of history to keep |
+| [`hist_retention_runs`](#history-and-output-limits) | Number of runs to keep |
+| [`info_mail`](#notifications) | Success email settings |
+| [`kubernetes`](#kubernetes) | Defaults for `kubernetes.run` |
+| [`labels`](#metadata) | Labels for filtering and workspaces |
+| [`llm`](#llm) | Defaults for model steps |
+| [`log_dir`](#history-and-output-limits) | Log directory |
+| [`log_output`](#history-and-output-limits) | Separate or merged stdout and stderr logs |
+| [`mail_accounts`](#integrations-and-defaults) | Mailboxes for mail actions |
+| [`mail_on`](#notifications) | When to send email |
+| [`max_active_steps`](#execution-control) | Steps running at once |
+| [`max_clean_up_time_sec`](#execution-control) | Cleanup time before a forced stop |
+| [`max_output_size`](#history-and-output-limits) | Captured output limit per step |
+| [`name`](#metadata) | DAG name |
+| [`node`](#execution-control) | Require a bound node |
+| [`otel`](#integrations-and-defaults) | OpenTelemetry tracing |
+| [`outputs`](#dag-outputs) | Named results of the DAG |
+| [`overlap_policy`](#scheduling) | Catch-up runs while one is running |
+| [`params`](#parameters) | Run inputs |
+| [`preconditions`](#conditions-and-continuation) | Checks before any step runs |
+| [`queue`](#execution-control) | Queue the run joins |
+| [`redis`](#redis) | Defaults for `redis.*` actions |
+| [`registry_auths`](#container) | Private container registry credentials |
+| [`resources`](#execution-control) | CPU and memory limits |
+| [`restart_policy`](#scheduling) | Keep the DAG running like a service |
+| [`restart_wait_sec`](#scheduling) | Wait between service runs |
+| [`retry_policy`](#dag-retry-policy) | Retry the whole run |
+| [`run_config`](#execution-control) | Lock fields in the start dialog |
+| [`s3`](#s3) | Defaults for `s3.*` actions |
+| [`schedule`](#scheduling) | When the DAG runs |
+| [`secrets`](#data-environment-and-files) | Secrets exposed as environment variables |
+| [`shell`](#data-environment-and-files) | Default shell for `run` |
+| [`shell_args`](#data-environment-and-files) | Extra shell arguments |
+| [`skip_if_successful`](#scheduling) | Skip a slot that already succeeded |
+| [`slot_retention_days`](#history-and-output-limits) | Days to keep schedule slot records |
+| [`smtp`](#notifications) | Mail server |
+| [`ssh`](#ssh) | Default SSH connection |
+| [`steps`](#step-fields) | The work |
+| [`tasks`](#execution-mode) | Goals of an agent DAG |
+| [`timeout_sec`](#execution-control) | Time limit for the run |
+| [`tools`](#data-environment-and-files) | Pinned CLI tools |
+| [`type`](#execution-mode) | How steps are scheduled |
+| [`wait_mail`](#notifications) | Waiting email settings |
+| [`watch`](#scheduling) | Start a run per arriving file |
+| [`webhook`](#integrations-and-defaults) | Webhook header forwarding |
+| [`worker_selector`](#execution-control) | Worker labels for the run |
+| [`working_dir`](#data-environment-and-files) | Working directory |
+
+Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#deprecated-fields).
+
+### Step Fields {#step-index}
+
+| Field | Purpose |
+| --- | --- |
+| [`action`](#execution) | Built-in, custom, or remote action |
+| [`approval`](#approval) | Wait for approval after the step runs |
+| [`container`](#step-level-container) | Run the step in a container |
+| [`continue_on`](#conditions-and-continuation) | Keep going after failure or skip |
+| [`dependencies`](#execution) | Files copied into the run |
+| [`depends`](#step-identity) | Steps that must finish first |
+| [`description`](#step-identity) | What the step does |
+| [`env`](#execution) | Environment for this step |
+| [`foreach`](#foreach) | Run body steps per item |
+| [`id`](#step-identity) | Identifier for references |
+| [`inputs`](#output) | Build inputs |
+| [`log_output`](#output) | Separate or merged logs |
+| [`mail_on_error`](#execution) | Email when the step fails |
+| [`name`](#step-identity) | Step name |
+| [`nodes`](#nodes) | Run once per inventory node |
+| [`output`](#output) | Capture stdout into a variable |
+| [`output_schema`](#output) | Validate stdout JSON |
+| [`outputs`](#output) | Declared outputs |
+| [`parallel`](#parallel-child-dag-runs) | Fan out child runs |
+| [`pass_env`](#child-dag-actions) | Environment passed to a child run |
+| [`preconditions`](#conditions-and-continuation) | Checks before the step |
+| [`repeat_policy`](#retry-and-repeat) | Run the step repeatedly |
+| [`retry_policy`](#retry-and-repeat) | Retry a failed step |
+| [`run`](#execution) | Shell command or script |
+| [`secrets`](#execution) | Secrets this step receives |
+| [`signal_on_stop`](#execution) | Signal sent when stopped |
+| [`stderr`](#output) | Write stderr to a file or artifact |
+| [`stdin`](#output) | File piped to standard input |
+| [`stdout`](#output) | Write stdout to a file, artifact, or outputs |
+| [`timeout_sec`](#execution) | Time limit for the step |
+| [`untrusted`](#execution) | Isolate agent-controlled code |
+| [`with`](#execution) | Action inputs, or shell options for `run` |
+| [`worker_selector`](#child-dag-actions) | Worker labels for a child run |
+| [`working_dir`](#execution) | Step working directory |
+
+Deprecated: `call`, `command`, `config`, `exec`, `llm`, `messages`, `params`, `routes`, `script`, `shell`, `shell_args`, `shell_packages`, `type`, `value`. See [Legacy Execution Fields](#legacy-execution-fields).
+
+## Top-Level Fields
 
 ### Metadata
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `name` | string | DAG name. Must be 40 characters or fewer and match `^[a-zA-Z0-9_.-]+$`. | File name without extension |
-| `description` | string | Human-readable description. | - |
-| `group` | string | Group name used for organization. | - |
-| `labels` | string, array, or object | Labels for filtering and workspace selection. | `[]` |
-| `tags` | string, array, or object | Deprecated alias for labels. Prefer `labels`. | `[]` |
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `name` | string | File name | Up to 40 characters matching `^[a-zA-Z0-9_.-]+$`. |
+| `description` | string | | Shown in the UI and to agents. |
+| `group` | string | | Groups related DAGs in the UI. |
+| `labels` | string, list, or map | | `team=data`, `[nightly, team=data]`, or `{team: data}`. `workspace=<name>` puts the DAG in a [workspace](/web-ui/workspaces). |
 
 ### Execution Mode
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `type` | string | Step scheduling mode. Accepted values are `graph`, `chain`, `agent`, and `build`. | `graph` |
-| `tasks` | array | Goals an Agent DAG must satisfy. Required with `type: agent`, invalid otherwise. | `[]` |
-
-`graph` schedules steps from their `depends` relationships.
-
-```yaml
-steps:
-  - id: fetch_a
-    run: curl https://api.example.com/a
-
-  - id: fetch_b
-    run: curl https://api.example.com/b
-
-  - id: merge
-    run: ./merge.sh
-    depends: [fetch_a, fetch_b]
-```
-
-`chain` runs steps in definition order. In `chain` mode, `depends` is not allowed, and router steps are not allowed.
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `type` | string | `graph` | `graph` orders steps by `depends`. `chain` runs them in file order and forbids `depends` and router steps. `agent` lets a model pick steps; see [Agent DAGs](/writing-workflows/agent). `build` adds file-derived dependencies and reuse; see [Build Workflows](/writing-workflows/incremental-workflows). |
+| `tasks` | list | | Goals of a `type: agent` DAG, each with `name` and `description`. Required with `type: agent` and invalid otherwise. |
 
 ```yaml
 type: chain
@@ -119,248 +221,120 @@ steps:
   - run: echo "second"
 ```
 
-`agent` creates an Agent DAG: `steps` become a catalog of
-actions, and `tasks` states when the run is finished. See
-[Agent DAGs](/writing-workflows/agent).
-
-```yaml
-type: agent
-
-env:
-  - ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-
-llm:
-  provider: anthropic
-  model: claude-opus-5
-
-steps:
-  - name: design
-    description: Write the design note.
-    action: dag.run
-    with: { dag: design }
-
-tasks:
-  - name: designed
-    description: Finished when the design workflow succeeded.
-
----
-name: design
-steps:
-  - name: draft
-    run: echo "design drafted"
-```
-
-`build` schedules a graph from explicit dependencies and matching file paths. Eligible steps reuse a prior materialization when their recipe, declared inputs, and existing output still match. See [Build Workflows](/writing-workflows/incremental-workflows).
-
-```yaml
-type: build
-working_dir: /srv/build
-
-steps:
-  - id: compile
-    inputs:
-      - name: source
-        path: source.txt
-    outputs:
-      - name: artifact
-        path: artifact.bin
-    run: compiler "${inputs.source}" -o "${outputs.artifact}"
-```
-
 ### Scheduling
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `schedule` | string, array, or object | Cron expression or [schedule alias](/writing-workflows/scheduling#schedule-aliases), multiple schedules, one-off `at` entries, or a `start`/`stop`/`restart` schedule map. | - |
-| `calendar` | string | [Business calendar](/writing-workflows/business-calendars) of every start schedule entry that names none: a calendar file name, the built-in `weekdays`, or `none`. | - |
-| `dates` | object | [Dates derived from the run's schedule slot](/writing-workflows/schedule-dates), read as `${dates.NAME}`. | - |
-| `skip_if_successful` | boolean | Skip a scheduled run if the DAG already succeeded since the previous scheduled time. | `false` |
-| `restart_policy` | string | Keeps a run of the DAG alive: `no`, `always`, or `unless-stopped`. Cannot be combined with `schedule` or a DAG-level `retry_policy`, or set in a base configuration. See [Services](/writing-workflows/services). | `no` |
-| `restart_wait_sec` | integer | Seconds to wait before a scheduled restart. With `restart_policy`, the wait between the end of a run and the next one, which must be at least `1`. | `0` |
-| `catchup_window` | string | Duration for replaying missed cron runs after scheduler downtime. If omitted, missed runs are not replayed. | - |
-| `overlap_policy` | string | Catchup overlap behavior: `skip`, `all`, or `latest`. | `skip` |
-| `watch` | object | [Watched folder](/writing-workflows/watched-folders): `path` (required), `pattern`, and `interval`. Starts one run for each file that arrives, with `WATCH_FILE` and `WATCH_NAME`. | - |
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `schedule` | string, list, or map | | Cron expressions, aliases such as `@daily`, one-off `at` times, or a `start`/`stop`/`restart` map. See [Scheduling](/writing-workflows/scheduling). |
+| `calendar` | string | | [Business calendar](/writing-workflows/business-calendars) for start entries that name none: `weekdays`, a calendar file, or `none`. |
+| `dates` | map | | Dates derived from the schedule slot, read as `${dates.NAME}`. See [Schedule Dates](/writing-workflows/schedule-dates). |
+| `skip_if_successful` | boolean | `false` | Skip a scheduled run when the DAG already succeeded since the previous scheduled time. Manual runs always run. |
+| `catchup_window` | duration | | How far back to replay missed runs after scheduler downtime, such as `6h` or `2d12h`. Omit to replay none. |
+| `overlap_policy` | string | `skip` | A catch-up run while the DAG is running: `skip`, `all`, or `latest`. |
+| `restart_policy` | string | `no` | `always` or `unless-stopped` keeps a run alive like a service. Not with `schedule` or a DAG `retry_policy`. See [Services](/writing-workflows/services). |
+| `restart_wait_sec` | integer | `0` | With `restart_policy`, seconds between one run's end and the next start, at least `1`. |
+| `watch` | map | | Start a run for each file that arrives: `path` (required), `pattern`, and `interval` (default `10s`). See [Watched Folders](/writing-workflows/watched-folders). |
 
 ```yaml
-# Single cron schedule
-schedule: "0 2 * * *"
-
-# Schedule alias: midnight each day
-schedule: "@daily"
-
-# Multiple cron schedules
-schedule:
-  - "0 9 * * MON-FRI"
-  - "0 14 * * SAT,SUN"
-
-# Object-form cron schedules
-schedule:
-  - expression: "*/20 * * * *"
-  - expression: "30 */2 * * *"
-
-# Cron with timezone
-schedule: "CRON_TZ=America/New_York 0 9 * * *"
-
-# One-off schedule
-schedule:
-  - at: "2026-03-29T09:30:00+09:00"
-
-# Start, stop, and restart schedules
 schedule:
   start:
     - "0 8 * * MON-FRI"
-    - at: "2026-03-29T09:30:00+09:00"
+    - expression: "0 3 * * *"
+      params: { mode: full }
   stop:
     - "0 18 * * MON-FRI"
-  restart:
-    - "0 12 * * MON-FRI"
-
-# Profile-scoped schedules
-schedule:
-  - expression: "*/20 * * * *"
-    profile: prod
-  - expression: "30 */2 * * *"
-    profile: dev
-
-# Parameters per schedule entry
-schedule:
-  - expression: "0 5 * * *"
-    params: {mode: incremental}
-  - expression: "0 23 * * SUN"
-    params: {mode: full}
-
-# Business-day schedules
-calendar: jp-banking
-schedule:
-  - "0 9 * * *"
-  - expression: "0 18 * * *"
-    business_days: [3, -1]
-  - expression: "0 3 * * *"
-    calendar: none
-
-# Watched folder
-watch:
-  path: ~/Downloads/invoices
-  pattern: "*.pdf"
-  interval: 30s
 ```
 
-`at` is accepted only in a top-level `schedule` array and under `schedule.start`. `schedule.stop` and `schedule.restart` accept cron entries only. `at` timestamps must be RFC 3339 timestamps with an explicit offset or `Z`, and seconds must be `:00`.
+- Start entries accept `expression`, `at`, `params`, `profile`, `calendar`, and `business_days`. Stop and restart entries take cron only.
+- `at` is an RFC 3339 time with an offset or `Z`, and seconds of `:00`.
+- `profile` makes an entry fire only when it names the DAG's default [runtime profile](/writing-workflows/runtime-profiles#scheduled-runs).
 
-`profile` is an activation filter. A profile-scoped schedule participates in scheduling only when it matches the DAG's effective default runtime profile from the server-side DAG settings. Unscoped schedule entries are always active. If a DAG has no default runtime profile, profile-scoped entries are ignored. `profile` does not override the runtime profile used by the run.
+### Execution Control {#execution-control}
 
-A start entry, recurring or one-off, accepts `params`: literal values that override the DAG's `params` for the runs it starts. Keys it leaves out keep the DAG's defaults. See [Parameters per Schedule](/writing-workflows/scheduling#parameters-per-schedule).
+<a id="execution-control-fields"></a>
 
-An object-form start entry also accepts `calendar`, which overrides the DAG-level `calendar` or opts out with `none`, and `business_days`, a list of business days of the month from 1 to 23 or -23 to -1 (`-1` is the last). A fire on a day that is not a business day is dropped. One-off entries and stop or restart schedules take neither key. See [Business Calendars](/writing-workflows/business-calendars).
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `queue` | string | DAG name | Queue from the server configuration. See [Queues](/server-admin/queues). |
+| `max_active_steps` | integer | `0` | Steps running at once in one run. `0` or less is unlimited; `-1` clears a base-config value. |
+| `timeout_sec` | integer | `0` | Time limit for the whole run. `0` is none. |
+| `delay_sec` | integer | `0` | Seconds to wait before the first step. |
+| `max_clean_up_time_sec` | integer | `5` | Seconds to stop steps and finish logs before processes are killed. |
+| `preconditions` | string or list | | Checks before any step. See [Conditions and Continuation](#conditions-and-continuation). |
+| `retry_policy` | map | | Retries the whole run. See [DAG Retry Policy](#dag-retry-policy). |
+| `run_config` | map | | `disable_param_edit` and `disable_run_id_edit`, both `false` by default, lock those inputs in the start dialog. See [Parameters](/writing-workflows/parameters). |
+| `worker_selector` | map or `local` | | Labels a [worker](/server-admin/distributed/) must have, such as `{gpu: "true"}`, or `local` to run on the server. Values can use `${params.*}` and `${env.*}`. |
+| `node` | string | | `required` makes the DAG run only bound to one node. See [Node Targeting](/writing-workflows/node-targeting). |
+| `resources` | map | | `limits.cpu` and `limits.memory` for the whole run. See [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits). |
 
-`watch.path` is the folder read; a leading `~` is the home directory. `watch.pattern` is a glob the file name must match, such as `*.pdf`, and matches every file when omitted. `watch.interval` is a duration of at least `1s` and defaults to `10s`. A DAG with `watch` needs no `schedule`. See [Watched Folders](/writing-workflows/watched-folders).
-
-### Execution Control
-
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `queue` | string | Global queue name from `config.yaml`. If omitted, Dagu uses the DAG's local queue. | DAG name |
-| `max_active_runs` | integer | Deprecated per-DAG run concurrency field. Local queues are FIFO with concurrency 1; use global queues for concurrency control. | `1` |
-| `max_active_steps` | integer | Maximum number of concurrently running steps inside one DAG run, including action batches selected by an Agent DAG. `0` means unlimited. | `0` |
-| `timeout_sec` | integer | Whole-DAG timeout in seconds. `0` means no timeout. | `0` |
-| `delay_sec` | integer | Initial delay before execution starts, in seconds. | `0` |
-| `max_clean_up_time_sec` | integer | Maximum cleanup time after termination, in seconds. | `5` |
-| `preconditions` | string or array | DAG-level preconditions evaluated before any step starts. | - |
-| `retry_policy` | object | Scheduler-driven retry policy for the whole DAG run. | - |
-| `run_config` | object | UI/API controls for starting DAG runs. | - |
-| `worker_selector` | object or `local` | Distributed worker label selector, or `local` to force local execution. | - |
-| `node` | string | `required` makes the DAG run only bound to one node. See [Node Targeting](/writing-workflows/node-targeting#run-a-workflow-on-each-node). | - |
-| `resources` | object | CPU and memory limits for the whole DAG run under `resources.limits`. See [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits). | - |
-
-Top-level `resources` limits CPU and memory only. For DAG-level concurrency use `max_active_steps` or `queue`. For Kubernetes resource defaults, use top-level `kubernetes.resources`, which applies only to explicit `k8s.run` or `kubernetes.run` steps.
-
-### DAG Retry Policy
-
-Root `retry_policy` retries the whole DAG through the scheduler. It is separate from a step-level `retry_policy`.
-
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `limit` | integer or string | Maximum number of scheduler-issued DAG retries. `0` disables DAG-level automatic retries. | required |
-| `interval_sec` | integer or string | Base delay before retrying, in seconds. | `60` |
-| `backoff` | boolean or number | `true` means `2.0`; a number greater than `1.0` is used as the multiplier. | fixed interval |
-| `max_interval_sec` | integer | Maximum retry delay, in seconds. | `3600` |
+<a id="runconfig"></a>
 
 ```yaml
-retry_policy:
-  limit: 2
-  interval_sec: 60
-  backoff: true
-  max_interval_sec: 900
+run_config:
+  disable_param_edit: true
+  disable_run_id_edit: true
 ```
 
-### History And Output Limits
+Top-level `resources` limits the run on its host. Kubernetes pod resources go under `kubernetes.resources`.
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `hist_retention_days` | integer | Days of DAG-run history to retain. Must be `0` or greater. `0` uses the default when `hist_retention_runs` is not set. A DAG with a `restart_policy` keeps its latest 100 runs by default instead; see [Services](/writing-workflows/services#history). | `30` |
-| `hist_retention_runs` | integer | Number of DAG runs to retain. Must be greater than `0` if set. Cannot be set with `hist_retention_days`. | - |
-| `slot_retention_days` | integer | Days Dagu keeps the record of each schedule slot, which a [backfill](/writing-workflows/backfill) reads to skip slots that already ran. It outlasts the run history. An ended backfill stays listed as long. Must be greater than `0`. | `730` |
-| `max_output_size` | integer | Maximum captured output size per step, in bytes. | `1048576` |
+#### DAG Retry Policy {#dag-retry-policy}
 
-### Data, Environment, And Files
+Root `retry_policy` makes the scheduler start the whole run again after a failure. Step-level [`retry_policy`](#retry-and-repeat) is separate.
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `consts` | array | Ordered immutable values read through `${consts.name}`. Each entry has exactly one key with a string, number, or boolean value, and can reference only earlier consts. | - |
-| `params` | string, array, or object | DAG parameters. Supports legacy string/map forms, inline rich definitions, and JSON Schema mode. | `[]` |
-| `env` | array or object | DAG environment variables. | `[]` |
-| `secrets` | array | Secret references resolved at runtime and exposed as environment variables. | `[]` |
-| `dotenv` | string or array | `.env` files to load. `[]` disables dotenv loading. | `[".env"]` |
-| `tools` | array or object | Pinned external CLI tools installed before the DAG starts. | - |
-| `working_dir` | string | DAG working directory. Relative paths resolve from the DAG file directory. | See below |
-| `shell` | string or array | Default shell for `run` steps. Step `with.shell` overrides it. | System default |
-| `shell_args` | array | Additional arguments appended to the DAG-level shell for `run` steps. Step `with.shell_args` overrides them. | `[]` |
-| `log_dir` | string | Custom log directory. | System default |
-| `log_output` | string | Log output mode: `separate` or `merged`. | `separate` |
-| `artifacts` | object | Per-run artifact storage configuration. | - |
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `limit` | integer or string | Required | Retries after the first failure. `0` turns them off. |
+| `interval_sec` | integer or string | `60` | Base delay before a retry. |
+| `backoff` | boolean or number | | Multiplier per retry. `true` is `2.0`. |
+| `max_interval_sec` | integer or string | `3600` | Upper bound for the delay. |
 
-When `working_dir` is omitted from the YAML and base config, local runs use the per-run `DAG_RUN_WORK_DIR` as the process working directory. When `working_dir` is explicitly set, Dagu uses that path and still exposes `DAG_RUN_WORK_DIR` as an environment variable.
+### History and Output Limits {#history-and-output-limits}
 
-`shell` accepts a string such as `bash -e` or an array such as `["bash", "-e"]`. `shell_args` appends additional arguments to that DAG-level shell. Use step-level `with.shell` and `with.shell_args` when only one `run` step needs a different shell invocation.
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `hist_retention_days` | integer | `30` | Days of run history to keep. A DAG with `restart_policy` keeps its latest 100 runs instead. |
+| `hist_retention_runs` | integer | | Number of runs to keep. Not with `hist_retention_days`. |
+| `slot_retention_days` | integer | `730` | Days to keep each schedule slot's record, which [backfill](/writing-workflows/backfill) reads. |
+| `max_output_size` | integer | `1048576` | Bytes of stdout one step can capture. A step that captures more fails. |
+| `log_dir` | string | `paths.log_dir` | Directory for this DAG's logs. |
+| `log_output` | string | `separate` | `separate` writes `.out` and `.err` files; `merged` writes one `.log`. |
 
-`dotenv` behavior:
+### Data, Environment, and Files {#data-environment-and-files}
 
-- If `dotenv` is omitted, Dagu loads `.env`.
-- If `dotenv` is a string or array, Dagu still prepends `.env` at load time and de-duplicates entries.
-- If `dotenv: []` is set, dotenv loading is disabled.
-- Files are resolved from `working_dir`; if the DAG file directory differs, Dagu also searches there.
-- Missing dotenv files are skipped.
+<a id="data-fields"></a>
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `consts` | list | | Values fixed at load time, read as `${consts.name}`. See [Constants](/writing-workflows/template-variables#constants). |
+| `params` | string, list, or map | | Run inputs. See [Parameters](#parameters). |
+| `env` | list or map | | Environment for every step, evaluated in order. See [Environment Variables](/writing-workflows/environment-variables). |
+| `dotenv` | string or list | `.env` | Extra `.env` files, loaded after `.env`. `[]` turns loading off. See [Dotenv Files](/writing-workflows/data-variables#dotenv). |
+| `secrets` | list | | Secrets exposed as masked environment variables. Each entry has `name` and either `ref`, or `provider` with `key` and `options`. See [Secrets](/writing-workflows/secrets). |
+| `outputs` | map | | Named results of the DAG. See [DAG Outputs](#dag-outputs). |
+| `working_dir` | string | Per-run work directory | Working directory of every step. A relative path resolves from the DAG file's directory. See [Per-Run Work Directory](/writing-workflows/runtime-variables#per-run-work-directory-dag-run-work-dir). |
+| `shell` | string or list | System default | Default shell for `run`, such as `bash -e` or `["bash", "-e"]`. |
+| `shell_args` | list | | Arguments added to the DAG shell. |
+| `tools` | list or map | | Pinned CLI tools installed before the run. See [Tools](/writing-workflows/tools). |
+| `artifacts` | map | On when used | Per-run artifact storage turns on when a step writes or reads artifacts. `enabled` forces it on or off; `dir` overrides the base directory. See [Artifacts](/writing-workflows/artifacts#turn-storage-on-or-off). |
+
+#### DAG Outputs
+
+Root `outputs` names the results of a DAG. Each value is exactly one declared output of a top-level step. Results are read from a run that succeeded or partially succeeded, for example by an [A2A](/step-types/a2a) caller.
 
 ```yaml
-dotenv:
-  - .env.defaults
-  - .env.production
+outputs:
+  summary: ${steps.diagnose.outputs.summary}
+
+steps:
+  - id: diagnose
+    run: printf 'summary=%s\n' "disk at 91%" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: summary
 ```
 
-Top-level `tools` uses pinned package versions:
-
-```yaml
-tools:
-  - jqlang/jq@jq-1.7.1
-  - google/pprof@d04f2422c8a17569c14e84da0fae252d9529826b
-```
-
-Object form:
-
-```yaml
-tools:
-  provider: aqua
-  packages:
-    - package: jqlang/jq
-      version: jq-1.7.1
-      commands: [jq]
-```
-
-The default provider is `aqua`. `latest` is rejected; package versions must be pinned. `registry.type` is `standard`, `github_content`, or `local`, a registry file at an absolute path on the worker; see [Registry](/writing-workflows/tools#registry). Managed tools are scoped to the current DAG run and are not inherited by sub-DAGs.
+Root `outputs` is not resolved at run time and does not change when steps run. A result is left out when its step published nothing or the value was masked as a secret.
 
 ### Parameters
-
-Recommended rich parameter form:
 
 ```yaml
 params:
@@ -368,621 +342,283 @@ params:
     type: string
     default: us-east-1
     enum: [us-east-1, us-west-2]
-    description: Deployment region
   - name: count
     type: integer
     default: 3
     minimum: 1
-    maximum: 10
-  - name: debug
-    type: boolean
-    default: false
 ```
-
-Rich parameter fields use snake_case:
 
 | Field | Type | Description |
-|-------|------|-------------|
-| `name` | string | Parameter name. Required in rich list entries. |
+| --- | --- | --- |
+| `name` | string | Required. |
 | `type` | string | `string`, `integer`, `number`, or `boolean`. |
-| `default` | string, integer, number, or boolean | Literal default value. |
-| `eval` | string | Expression evaluated at execution time to produce the effective default. |
-| `description` | string | Help text. |
-| `required` | boolean | Requires runtime input when no default exists. |
-| `enum` | array | Allowed values. |
+| `default` | scalar | Literal default. |
+| `eval` | string | Computes the default when the run starts. See [Computed Defaults](/writing-workflows/parameters#dynamic-defaults-with-eval). |
+| `title`, `description` | string | Label and help text in the start dialog. |
+| `required` | boolean | Requires a value when there is no default. |
+| `enum` | list | Allowed values. |
 | `minimum`, `maximum` | number | Numeric bounds. |
 | `min_length`, `max_length` | integer | String length bounds. |
-| `pattern` | string | RE2 regex for string validation. |
+| `pattern` | string | RE2 regular expression for strings. |
 
-`default` values are literal. `eval` is optional and runs at execution time. Runtime precedence is: explicit override, then `eval`, then `default`. Params are evaluated from top to bottom, before DAG `env`, so later params can reference earlier params and `env` can reference params. An `eval` can read `consts`, and the run's `${dates.NAME}` and `${context.*}` values; see [Dynamic Defaults with `eval`](/writing-workflows/parameters#dynamic-defaults-with-eval).
-
-JSON Schema parameter mode is also accepted:
-
-```yaml
-params:
-  type: object
-  properties:
-    region:
-      type: string
-      default: us-east-1
-  required: [region]
-```
-
-External schema mode:
-
-```yaml
-params:
-  schema: ./params.schema.json
-  values:
-    region: us-east-1
-```
+`params` also accepts a positional string, `KEY=value` entries, an inline JSON Schema (`type: object` with `properties`), or an external `schema` with `values`. See [Parameters](/writing-workflows/parameters).
 
 ### Defaults
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `defaults` | object | Default values applied to every step, `handler_on` step, and `foreach` body step. | - |
+`defaults` applies to every step, handler, and `foreach` body step.
 
-Accepted `defaults` fields:
+| Field | Merge with the step's own value |
+| --- | --- |
+| `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `mail_on_error`, `signal_on_stop` | The step's value replaces the default. |
+| `env`, `preconditions` | Default entries come first, then the step's. |
+| `max_concurrent` | Used by `parallel` and `foreach` steps without one, from `1` to `1000`. |
 
-| Field | Type | Merge behavior |
-|-------|------|----------------|
-| `retry_policy` | object | Step value replaces default. |
-| `continue_on` | string or object | Step value replaces default. |
-| `repeat_policy` | object | Step value replaces default. |
-| `timeout_sec` | integer | Step value replaces default. |
-| `mail_on_error` | boolean | Step value replaces default. |
-| `signal_on_stop` | string | Step value replaces default. |
-| `env` | array or object | Prepended before step `env`. |
-| `preconditions` | string or array | Prepended before step `preconditions`. |
-| `max_concurrent` | integer | Used by `parallel` and `foreach` steps that omit `max_concurrent`. Must be from `1` to `1000`. |
-
-Unknown keys inside `defaults` cause a validation error.
-
-```yaml
-defaults:
-  retry_policy:
-    limit: 3
-    interval_sec: 5
-  env:
-    LOG_LEVEL: info
-
-steps:
-  - id: fetch_data
-    run: ./fetch.sh
-
-  - id: critical_step
-    run: ./critical.sh
-    retry_policy:
-      limit: 1
-      interval_sec: 60
-```
+See [Step Defaults](/writing-workflows/step-defaults).
 
 ### Custom Actions
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `actions` | object | Reusable custom action definitions for this YAML document. | - |
-| `step_types` | object | Deprecated legacy custom step type definitions. Prefer `actions`. | - |
+| Field | Type | Description |
+| --- | --- | --- |
+| `actions` | map | Actions defined in this file. Each has `type`, `input_schema`, `template`, and optionally `output_schema` and `description`. They expand to ordinary steps when the DAG loads. |
 
-Custom action definitions expand to built-in step definitions during DAG load. They are not runtime plugins.
+A step's `action` can name a built-in, a custom action from this file or the base config, or a remote package such as `owner/repo@v1`. See [Custom Actions](/dagu-actions/custom).
 
-Each `actions` entry accepts:
+### Integrations and Defaults {#integrations-and-defaults}
 
 | Field | Type | Description |
-|-------|------|-------------|
-| `type` | string | Required built-in step type or alias used by the action template. |
-| `input_schema` | object | Required inline JSON Schema object schema for `with`. |
-| `output_schema` | object | Optional inline JSON Schema object schema for stdout validation. |
-| `template` | object | Required step fragment expanded at load time. |
-| `description` | string | Optional fallback description. |
+| --- | --- | --- |
+| `container` | string or map | Shared container for the run. See [Container](#container). |
+| `registry_auths` | string or map | Credentials for private registries, as a `DOCKER_AUTH_CONFIG` JSON string or a map by registry host. See [Private Registries](/writing-workflows/container#private-registries). |
+| `ssh` | map | Runs every `run` step on a remote host, and is the default connection of `ssh.run` and `sftp.*`. See [SSH](#ssh). |
+| `s3` | map | Defaults for `s3.*` actions. See [S3](#s3). |
+| `llm` | map | Defaults for `chat.completion`, or the model of an agent DAG. See [LLM](#llm). |
+| `redis` | map | Defaults for `redis.*` actions. See [Redis](#redis). |
+| `kubernetes` | map | Defaults for `kubernetes.run`. See [Kubernetes](#kubernetes). |
+| `harness` | map | Defaults for `harness.run`: `provider`, `model`, `fallback`, and other provider options. See [Harness](/step-types/harness/). |
+| `harnesses` | map | Custom coding-agent CLIs that `harness.run` names in `with.provider`. |
+| `mail_accounts` | map | Mailboxes keyed by address, used by `mail.search`, `mail.organize`, and `mail.send`. See [Mail Accounts](/step-types/mailbox#mail-accounts). |
+| `otel` | map | Tracing: `enabled`, `endpoint`, `headers`, `insecure`, `timeout`, and `resource`. See [OpenTelemetry](/server-admin/opentelemetry). |
+| `webhook` | map | `forward_headers` lists request headers passed to webhook runs as `WEBHOOK_HEADERS`. See [Webhooks](/server-admin/authentication/webhooks). |
 
-Action names in steps can refer to built-ins, local custom actions, base-config custom actions, or remote action refs such as `action@version`, `owner/repo@version`, or `source:...@version`.
+#### Container
 
-### Integrations And Defaults
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `container` | string or object | DAG-level shared container context. Mutually exclusive with top-level `ssh`. |
-| `registry_auths` | object or string | Docker registry auth configuration as a map or Docker auth JSON string. |
-| `ssh` | object | DAG-level SSH defaults. Mutually exclusive with top-level `container`. |
-| `s3` | object | DAG-level defaults for `s3.*` actions. |
-| `llm` | object | DAG-level defaults for chat completion steps, or the decision model and context controls for an Agent DAG. |
-| `redis` | object | DAG-level defaults for `redis.<operation>` actions. |
-| `mail_accounts` | object | Mail accounts keyed by email address, used by `mail.search`, `mail.organize`, and `mail.send` with `mailbox`. See [Mailbox](/step-types/mailbox#mail-accounts). |
-| `harnesses` | object | Named harness configurations used by `harness.run`. |
-| `harness` | object | Default harness configuration used by `harness.run`. |
-| `kubernetes` | object | DAG-level defaults for explicit `k8s.run` and `kubernetes.run` steps. |
-| `otel` | object | OpenTelemetry tracing configuration. |
-| `webhook` | object | Webhook controls such as `forward_headers`. |
-
-Top-level `kubernetes` is not a global execution mode. It is only merged into steps that explicitly use `action: k8s.run` or `action: kubernetes.run`.
-
-### Container
-
-`container` has two modes. At the DAG level it creates or attaches to one
-shared container for the run. Command steps and CLI-based `harness.run` steps
-inherit that shared container unless the step defines a supported step-level
-`container:`.
-
-String form attaches to an existing running container:
-
-```yaml
-container: my-running-container
-```
-
-Object exec mode:
+A DAG-level `container` runs every command step in one shared container. A string names a running container to exec into; a map sets either `exec` or `image`.
 
 ```yaml
 container:
-  exec: my-running-container
-  user: root
-  working_dir: /app
-  env:
-    DEBUG: "true"
-  shell: ["/bin/sh", "-c"]
-```
-
-Object image mode:
-
-```yaml
-container:
-  image: python:3.11
-  name: report-runner
-  pull_policy: missing
-  env:
-    PYTHONUNBUFFERED: "1"
+  image: python:3.13-slim
   volumes:
     - ./data:/data
-  working_dir: /app
-  platform: linux/amd64
-  user: "1000:1000"
-  ports:
-    - "8080:8080"
-  network: host
-  startup: keepalive
-  wait_for: running
-  log_pattern: "Ready"
-  restart_policy: unless-stopped
-  keep_container: false
-  shell: ["/bin/bash", "-c"]
+  env:
+    - PYTHONUNBUFFERED: "1"
 ```
 
-Rules:
+| Field | Default | Description |
+| --- | --- | --- |
+| `image` | | Image to run. Not with `exec`. |
+| `exec` | | Running container to exec into. With it, only `user`, `working_dir`, `env`, `env_file`, and `shell` apply. |
+| `pull_policy` | `missing` | `always`, `missing`, `never`, `fallback`, or a boolean. |
+| `env`, `env_file` | | Container environment, and dotenv files loaded into it. |
+| `volumes` | | `host:container[:ro]`. Relative host paths resolve from `working_dir`. |
+| `working_dir`, `user`, `shell` | | Directory, user, and shell inside the container. `shell` is a list. |
+| `ports`, `network`, `platform`, `name` | | Docker settings for the container. |
+| `startup` | `keepalive` | `keepalive`, `entrypoint`, or `command` with `command`. |
+| `wait_for` | `running` | `running` or `healthy`. `healthcheck` sets a check for images without one. |
+| `log_pattern` | | Regular expression to wait for in the logs. |
+| `restart_policy`, `keep_container` | | Docker restart policy, and keep the container after the run. |
 
-- Object form must set exactly one of `exec` or `image`.
-- Exec mode allows only `exec`, `user`, `working_dir`, `env`, `env_file`, and `shell`.
-- Image mode requires `image` and accepts the remaining container fields.
-- `env_file` is a string or array of dotenv files loaded into the container. Later files override earlier ones, `env` overrides file values, and a missing file fails the run. Relative paths resolve from the working directory, then the DAG file's directory. See [Environment Files](/writing-workflows/container#environment-files).
-- Image mode `pull_policy` accepts `always`, `missing`, `never`, or `fallback` and defaults to `missing`. `fallback` tries the registry first, then uses a compatible local image if the pull fails.
-- Container `shell` is array form only.
-- Relative host paths in `volumes` resolve from the DAG `working_dir`.
-- The container runtime is selected by the Dagu process environment
-  (`DAGU_CONTAINER_RUNTIME`, `DAGU_PODMAN_HOST`), not by a YAML field.
+Not with a DAG-level `ssh`. See [Container](/writing-workflows/container) for behavior and step-level containers.
 
-### SSH
+#### SSH
 
 ```yaml
 ssh:
   user: deploy
-  host: production.example.com
-  port: "22"
-  key: ~/.ssh/id_rsa
-  strict_host_key: true
-  known_host_file: ~/.ssh/known_hosts
-  shell: "/bin/bash -e"
+  host: app.example.com
+  key: ~/.ssh/id_ed25519
 
 steps:
-  - action: ssh.run
-    with:
-      command: systemctl status myapp
+  - id: status
+    run: systemctl status myapp
 ```
 
-Step-level SSH connection fields under `with` replace the DAG-level SSH config as a whole for that step.
+`status` runs on `app.example.com`. Fields: `host`, `user`, `port` (default `22`), `key`, `password`, `passphrase`, `known_host_file`, `strict_host_key` (default `true`), `timeout` (default `30s`), `shell`, and `bastion`. `key`, `password`, and `passphrase` also accept `{secret: <ref>}`. An `ssh.run` step that sets connection fields in `with` replaces this block. See [SSH](/step-types/ssh).
 
-`key` also accepts `{ file: <path> }` or `{ secret: <ref> }`. `password` and `passphrase` accept a string or `{ secret: <ref> }`. A `secret` reads the value from the secret registry when the run starts. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
+#### S3
 
-### S3
+Defaults for `s3.upload`, `s3.download`, `s3.list`, and `s3.delete`: `region`, `bucket`, `endpoint`, `profile`, `access_key_id`, `secret_access_key`, `session_token`, `force_path_style`, and `disable_ssl`. See [S3](/step-types/s3).
 
-Top-level `s3` provides defaults for `s3.upload`, `s3.download`, `s3.list`, and `s3.delete`.
-
-```yaml
-s3:
-  region: us-east-1
-  bucket: reports
-  profile: analytics
-
-steps:
-  - action: s3.upload
-    with:
-      source: ./report.csv
-      key: daily/report.csv
-```
-
-Accepted top-level S3 fields are `region`, `endpoint`, `access_key_id`, `secret_access_key`, `session_token`, `profile`, `force_path_style`, `disable_ssl`, and `bucket`.
-
-### LLM
+#### LLM
 
 ```yaml
 llm:
-  provider: openai
-  model: gpt-4o
-  system: |
-    You are a helpful assistant.
-  temperature: 0.7
-
-steps:
-  - action: chat.completion
-    with:
-      messages:
-        - role: user
-          content: |
-            Summarize ${env.REPORT_PATH}
+  provider: anthropic
+  model: claude-sonnet-4-5
 ```
 
-Supported provider values are `openai`, `openai-codex`, `anthropic`, `gemini`, `google`, `openrouter`, `zai`, `zhipu`, `zhipuai`, `glm`, `opencode`, `local`, `ollama`, `vllm`, and `llama`.
+Fields: `provider`, `model`, `system`, `temperature`, `top_p`, `max_tokens`, `base_url`, `api_key_name`, `provider_order`, `stream`, `thinking`, `web_search`, `dags`, `skills`, `max_tools`, `max_tool_iterations`, and `tool_result_max_bytes`. `provider` is `openai`, `anthropic`, `gemini`, `openrouter`, `local`, `zai`, or `opencode`. `model` can be a list of `{provider, name}` entries tried in order. An agent DAG also accepts `max_context_tokens`, `observation_max_bytes`, and `observation_keep_recent`. See [LLM](/step-types/llm/) and [Agent DAGs](/writing-workflows/agent).
 
-LLM config fields include `provider`, `model`, `system`, `temperature`, `max_tokens`, `top_p`, `base_url`, `api_key_name`, `provider_order`, `stream`, `thinking`, `tools`, `max_tool_iterations`, and `web_search`. [`provider_order`](/step-types/llm/providers#openrouter-provider-order) lists the OpenRouter upstream providers to try first and is accepted only with the `openrouter` provider. A `chat.completion` step also accepts [`files`](/step-types/llm/#files) under `with`, the files the model reads with the prompt, and `max_file_chars`, the most characters of text those files may hold (1,000,000 by default); the DAG-level `llm` block rejects both.
+#### Redis
 
-`model` accepts either a model-name string paired with `provider`, or an
-ordered array used by `chat.completion` actions and Agent DAG decisions:
+Defaults for `redis.*` actions: `url`, or `host` (default `localhost`), `port` (default `6379`), `username`, `password`, and `db` (default `0`); `mode` with `sentinel_master`, `sentinel_addrs`, or `cluster_addrs`; `tls`, `tls_skip_verify`, and `max_retries` (default `3`). See [Redis](/step-types/redis).
 
-```yaml
-llm:
-  model:
-    - provider: openrouter
-      name: deepseek/deepseek-v4-flash
-    - provider: anthropic
-      name: claude-sonnet-4-5
-```
+#### Kubernetes
 
-Each array entry requires `provider` and `name` and can override
-`temperature`, `max_tokens`, `top_p`, `base_url`, `api_key_name`, and
-`provider_order`. The first
-entry is primary; failures advance through later entries in order. An Agent DAG
-keeps a successful fallback selected for later decisions in the same process.
-
-A `type: agent` DAG accepts three additional fields in its root `llm`
-block. They are invalid on a step-level LLM configuration and on the root of a
-non-Agent DAG.
-
-| Field | Type | Default | Description |
-|---|---|---:|---|
-| `max_context_tokens` | integer | `200000` | Provider-reported prompt-token threshold that starts observation aging. Dagu does not infer the model's context window. `0` disables proactive aging. |
-| `observation_max_bytes` | integer | `524288` | Maximum bytes in each agent-facing tool result and repeated human answer. The source output remains unchanged, truncation preserves valid UTF-8, and `0` disables the limit. |
-| `observation_keep_recent` | integer | `20` | Recent tool results kept complete after aging starts. Older results become deterministic one-line summaries. `0` disables aging, including overflow recovery. |
-
-When an enabled Agent DAG receives a context-too-long error, it compacts every
-tool result whose summary is smaller and retries the current model once before
-advancing through any remaining fallback models. See
-[Agent DAG Internals](/writing-workflows/agent-internals#context-window)
-for the full trigger, persistence, and failure behavior.
-
-### Redis
-
-```yaml
-redis:
-  host: localhost
-  port: 6379
-  db: 0
-
-params:
-  - name: user_id
-    required: true
-
-steps:
-  - action: redis.get
-    with:
-      key: cache:user:${params.user_id}
-```
-
-Top-level Redis fields are `url`, `host`, `port`, `password`, `username`, `db`, `tls`, `tls_skip_verify`, `mode`, `sentinel_master`, `sentinel_addrs`, `cluster_addrs`, and `max_retries`.
-
-### Kubernetes
-
-```yaml
-kubernetes:
-  namespace: batch
-  context: production
-  service_account: dagu-runner
-  resources:
-    requests:
-      cpu: "100m"
-      memory: "128Mi"
-
-steps:
-  - id: report
-    action: k8s.run
-    with:
-      image: alpine:3.20
-      command: echo hello
-```
-
-Step-level `with` overrides DAG-level `kubernetes` using Kubernetes merge rules: scalars replace, nested maps merge by key, arrays replace, and empty maps or arrays can clear inherited nested values.
+Defaults for `kubernetes.run` and `k8s.run` steps, such as `namespace`, `context`, `service_account`, `image`, and `resources`. Step `with` values override them: scalars replace, maps merge by key, and lists replace. See [Kubernetes](/step-types/kubernetes).
 
 ### Notifications
 
 | Field | Type | Description |
-|-------|------|-------------|
-| `mail_on` | object | Email notification triggers: `success`, `failure`, and `wait`. |
-| `error_mail` | object | Mail settings for failure notifications. |
-| `info_mail` | object | Mail settings for success notifications. |
-| `wait_mail` | object | Mail settings for wait/approval notifications. |
-| `smtp` | object | SMTP connection settings. |
-| `smtp.host` | string | SMTP host. Optional for OAuth; an explicit value must match the provider endpoint. |
-| `smtp.port` | string or integer | SMTP port. Optional for OAuth; an explicit value must be `587`. |
-| `smtp.username` | string | SMTP username. Required with OAuth and when password authentication is used. |
-| `smtp.password` | string | SMTP password. Mutually exclusive with `smtp.oauth`. |
-| `smtp.oauth` | object | Provider-specific OAuth credentials. Mutually exclusive with `smtp.password`. |
-| `smtp.oauth.provider` | string | `microsoft`, `google_service_account`, or `google_refresh`. |
-| `smtp.oauth.tenant_id` | string | Microsoft Entra tenant ID. |
-| `smtp.oauth.client_id` | string | Microsoft or Google OAuth client ID. |
-| `smtp.oauth.client_secret` | string | Microsoft or Google OAuth client secret. |
-| `smtp.oauth.service_account_json` | string | Google service-account credential JSON. |
-| `smtp.oauth.refresh_token` | string | Google OAuth refresh token. |
+| --- | --- | --- |
+| `mail_on` | map | `success`, `failure`, and `wait`, each `true` to send email. |
+| `error_mail`, `info_mail`, `wait_mail` | map | `from`, `to`, `prefix`, and `attach_logs` for failure, success, and waiting email. |
+| `smtp` | map | `host`, `port`, `username`, and `password`, or `oauth` in place of `password`. |
 
 ```yaml
 mail_on:
-  success: true
   failure: true
-  wait: true
 
 error_mail:
   from: alerts@example.com
-  to:
-    - oncall@example.com
+  to: oncall@example.com
   prefix: "[ALERT]"
-  attach_logs: true
 
 smtp:
   host: smtp.example.com
   port: "587"
-  username: notifications@example.com
+  username: alerts@example.com
   password: ${env.SMTP_PASSWORD}
 ```
 
-OAuth field requirements depend on the provider:
-
-| Provider | Required fields in `smtp.oauth` | SMTP endpoint |
-| --- | --- | --- |
-| `microsoft` | `tenant_id`, `client_id`, `client_secret` | `smtp.office365.com:587` |
-| `google_service_account` | `service_account_json` | `smtp.gmail.com:587` |
-| `google_refresh` | `client_id`, `client_secret`, `refresh_token` | `smtp.gmail.com:587` |
-
-```yaml
-smtp:
-  username: notifications@contoso.com
-  oauth:
-    provider: microsoft
-    tenant_id: "${env.SMTP_TENANT_ID}"
-    client_id: "${env.SMTP_CLIENT_ID}"
-    client_secret: "${env.SMTP_CLIENT_SECRET}"
-```
-
-OAuth SMTP requires STARTTLS and a server that advertises XOAUTH2. When an
-inherited or overriding SMTP configuration uses OAuth, the complete `smtp`
-block is replaced instead of merging individual credential fields. See
-[Email Notifications](/writing-workflows/email-notifications#smtp-providers) for
-provider setup and complete examples.
-
-`mail.send` step inputs use `message`, not `body`.
+See [Email Notifications](/writing-workflows/email-notifications) for OAuth providers.
 
 ### Lifecycle Handlers
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `handler_on.init` | step | Runs before normal steps after DAG preconditions pass. |
-| `handler_on.success` | step | Runs when the DAG succeeds. |
-| `handler_on.failure` | step | Runs when the DAG fails. |
-| `handler_on.abort` | step | Runs when the DAG is aborted. |
-| `handler_on.wait` | step | Runs when the DAG enters wait status for approval. |
-| `handler_on.exit` | step | Runs when the DAG exits. |
+`handler_on` holds one step per event. Handlers take the normal step fields and `defaults`.
 
-Handlers use the same step schema as normal steps and receive `defaults`.
+| Event | Runs |
+| --- | --- |
+| `init` | Before the first step, after DAG preconditions pass. A failure fails the run. |
+| `success` | After the run succeeds. |
+| `failure` | After the run fails. |
+| `abort` | After the run is stopped. |
+| `wait` | When a step starts waiting for a person. |
+| `exit` | Last, after every other handler. |
 
-```yaml
-handler_on:
-  init:
-    run: echo "starting"
-  failure:
-    action: mail.send
-    with:
-      to: ops@example.com
-      subject: "${context.dag.name} failed"
-      message: "See ${context.paths.log_file}"
-  exit:
-    run: ./cleanup.sh
-```
+See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
 
 ## Step Fields
 
-Steps are defined as an array.
-
-```yaml
-steps:
-  - id: first
-    run: echo "first"
-
-  - id: second
-    run: echo "second"
-    depends: first
-```
-
-Nested arrays define a parallel group for chain dependency injection.
-
-```yaml
-type: chain
-
-steps:
-  - run: echo "start"
-  - - run: echo "branch A"
-    - run: echo "branch B"
-  - run: echo "finish"
-```
-
-Plain string step entries are legacy syntax and normalize to the legacy command executor. Prefer object steps with `run`.
+`steps` is a list. In `type: chain`, a nested list is a group of steps that run in parallel.
 
 ### Step Identity
 
-| Field | Type | Description | Default |
-|-------|------|-------------|---------|
-| `name` | string | Step name. Auto-generated when omitted in array form. | Auto-generated |
-| `id` | string | Stable identifier for references and dependencies. | - |
-| `description` | string | Human-readable step description. | - |
-| `depends` | string or array | Dependencies by step name or `id`. Not allowed in `type: chain`. | - |
-
-Step `id` must be 40 characters or fewer, match `^[a-zA-Z][a-zA-Z0-9_]*$`, and cannot be one of `env`, `params`, `args`, `stdout`, `stderr`, `output`, or `outputs`. Hyphens are not allowed in step IDs. Use `load_data`, not `load-data`.
-
-### Preferred Execution Fields
-
 | Field | Type | Description |
-|-------|------|-------------|
-| `run` | string or array | Shell command or multi-line shell script. Array form is legacy compatibility. |
-| `action` | string | Built-in, custom, or remote action name. |
-| `with` | object | Inputs for `action`, or shell config for `run`. |
-| `dependencies` | string or array | Files, directories, or glob patterns snapshotted into the run work directory for local and distributed execution. |
-| `working_dir` | string | Step working directory. Resolved when the step starts, so it can read an earlier step's output, such as `${steps.worktree.outputs.path}`. |
-| `env` | array or object | Step-specific environment variables. |
-| `stdin` | string | File path piped to the step command's standard input. Only `run` steps accept it. |
-| `stdout` | string or object | Redirect stdout to a file, artifact, or run outputs. |
-| `stderr` | string or object | Redirect stderr to a file or artifact. |
-| `log_output` | string | Step-level log output mode. |
-| `output` | string or object | Captured step output variable or structured output mapping. |
-| `outputs` | array | Declared value outputs, or a path-backed output for build execution. |
-| `inputs` | array | Named regular-file inputs for build execution. |
-| `output_schema` | object | Inline JSON Schema for stdout JSON validation. |
-| `timeout_sec` | integer | Step timeout in seconds. |
-| `container` | string or object | Step-level container override. |
-| `worker_selector` | object | Step-level distributed worker selector. |
-| `pass_env` | boolean or array | Parent environment values handed to a child run. Not supported with `action: dag.enqueue`. |
-| `foreach` | object | Inline per-item iteration over body steps. See [Foreach](#foreach). |
-| `signal_on_stop` | string | Signal sent to the step process when the run is stopped, such as `SIGINT`. Defaults to the signal Dagu received. |
-| `mail_on_error` | boolean | Send an error email when this step fails. |
+| --- | --- | --- |
+| `id` | string | Name used in references such as `${steps.build.outputs.image}`. Up to 40 characters matching `^[a-zA-Z][a-zA-Z0-9_]*$`, so `load_data`, not `load-data`. `env`, `params`, `args`, `stdout`, `stderr`, `output`, and `outputs` are reserved. |
+| `name` | string | Display name. Generated when omitted. |
+| `description` | string | What the step does. |
+| `depends` | string or list | Steps by `id` or `name` that must finish first. Not in `type: chain`. |
 
-`run` and `action` are mutually exclusive.
+### Execution
 
-`stdin` names a file, not inline content. A leading `~` expands, and a relative path resolves against the step working directory. The path is value-resolved before the command starts, and unlike `run`, a path that resolves to nothing or still carries a reference fails the step. See [Standard Input](/writing-workflows/data-flow#standard-input).
+<a id="preferred-execution-fields"></a>
 
-`dependencies` accepts literal paths relative to the DAG `working_dir`, or to the authored DAG file's directory when `working_dir` is omitted. Each declaration must match at dispatch time. The snapshot becomes the DAG's process working directory, also for local runs; an explicit step `working_dir` still takes precedence. Exact files, directories, and glob patterns are supported. See [File Dependencies](/writing-workflows/file-dependencies) for transfer behavior, examples, validation rules, and bundle limits.
-
-Array-form `run` is accepted for legacy compatibility, but new workflows should use string `run`. Use `action: exec` when a command must run as direct argv without shell parsing.
-
-For `run` steps, put shell controls under `with`:
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `run` | string | | Shell command or script. Not with `action`. See [Shell](/step-types/shell). |
+| `action` | string | | Action to run, with inputs in `with`. See [Built-In Actions](#built-in-actions). |
+| `with` | map | | Inputs of `action`. For `run`, only `shell`, `shell_args`, and `shell_packages`. |
+| `env` | list or map | | Environment for this step, over the DAG's. |
+| `working_dir` | string | DAG `working_dir` | Resolved when the step starts, so it can read an earlier step's output. |
+| `timeout_sec` | integer | | Time limit for this step. |
+| `signal_on_stop` | string | Signal Dagu received | Signal sent when the run is stopped, such as `SIGINT`. |
+| `mail_on_error` | boolean | `false` | Send the error email if this step fails. |
+| `dependencies` | string or list | | Files, directories, or globs copied into the run's work directory, for local and distributed runs. See [File Dependencies](/writing-workflows/file-dependencies). |
+| `secrets` | list | | Names from the DAG's `secrets` that this step receives. Once any step has the list, a step without one receives no secrets. Not in `defaults` or `foreach`. |
+| `untrusted` | boolean | `false` | Marks a step that runs agent-controlled code. It receives no secrets and no `DAGU_` variable except `DAGU_OUTPUT_FILE`, and runs as the restricted user when the server sets `untrusted.uid` and `untrusted.gid`. For `run` and `harness.run`. See [Untrusted Steps](/writing-workflows/secrets#untrusted-steps). |
 
 ```yaml
 steps:
   - id: build
     run: |
-      npm install
+      npm ci
       npm run build
     with:
       shell: bash
       shell_args: [-e, -o, pipefail]
 ```
 
-Accepted `with` keys for `run` are `shell`, `shell_args`, and `shell_packages`.
+#### Step-Level Container {#step-level-container}
 
-For action steps, action-specific inputs go under `with`:
+A step's `container` takes the same forms as the [DAG-level one](#container) and runs that step in its own container.
 
 ```yaml
 steps:
-  - id: wait_for_api
-    action: wait.http
-    with:
-      url: https://api.example.com/health
-      status: 200
-      poll_interval: 5s
-    timeout_sec: 300
+  - id: test
+    container:
+      image: python:3.13-slim
+    run: pytest
 ```
-
-`with` and `config` cannot both be used. `config` is a legacy alias.
-
-### Legacy Execution Fields
-
-The parser still accepts these legacy step fields, but new workflow files should prefer `run` or `action`:
-
-| Field | Replacement |
-|-------|-------------|
-| `command` | `run`, or `action: exec` for direct argv execution |
-| `exec` | `action: exec` |
-| `script` | `run` or action-specific input |
-| `shell` | `with.shell` on a `run` step |
-| `shell_args` | `with.shell_args` on a `run` step |
-| `shell_packages` | `with.shell_packages` on a `run` step |
-| `type` | `action` |
-| `call` and step `params` | `action: dag.run` with `with.dag` and `with.params` |
-| `messages`, `llm` | `action: chat.completion` with `with` |
-| `value`, `routes` | `action: router.route` with `with` |
-
-Do not combine `run` or `action` with legacy execution fields.
 
 ### Built-In Actions
 
-Accepted built-in action names:
+| Actions | Purpose |
+| --- | --- |
+| `a2a.send`, `a2a.get_task` | Call a remote [A2A](/step-types/a2a) agent |
+| `archive.create`, `archive.extract`, `archive.list` | [Archives](/step-types/archive) |
+| `artifact.list`, `artifact.read`, `artifact.write` | [Run artifacts](/step-types/artifact) |
+| `browser.run`, `browser.extract` | [Browser](/step-types/browser) automation |
+| `chat.completion` | [LLM](/step-types/llm/) completion |
+| `clickhouse.query` | [ClickHouse](/step-types/sql/clickhouse) |
+| `computer.run`, `computer.extract` | [Desktop](/step-types/computer) automation |
+| `container.run`, `docker.run` | Run a [container](/step-types/docker) |
+| `dag.run`, `dag.enqueue` | Start a [child DAG](#child-dag-actions) |
+| `data.convert`, `data.pick`, `data.filter` | [Data](/step-types/data) conversion |
+| `decision.evaluate` | Typed [model decisions](/step-types/decision) |
+| `exec` | Run a program without a shell. See [Direct Exec](#direct-exec). |
+| `file.copy`, `file.delete`, `file.list`, `file.mkdir`, `file.move`, `file.read`, `file.stat`, `file.write` | [Files](/step-types/file) |
+| `git.checkout`, `git.worktree.add`, `git.worktree.remove` | [Git](/step-types/git) |
+| `harness.run` | Coding agent through a [harness](/step-types/harness/) |
+| `http.request` | [HTTP](/step-types/http) |
+| `human.task` | Wait for a person. See [Human Task](#human-task). |
+| `jq.filter` | [jq](/step-types/jq) |
+| `js.run` | Sandboxed [JavaScript](/step-types/js) |
+| `kubernetes.run`, `k8s.run` | [Kubernetes](/step-types/kubernetes) Job |
+| `log.write` | [Log](/step-types/log) a message |
+| `mail.send`, `mail.search`, `mail.organize` | [Mail](/step-types/mail) and [mailboxes](/step-types/mailbox) |
+| `mcp.call` | Call an [MCP](/step-types/mcp) tool |
+| `noop` | Placeholder |
+| `outputs.write` | Publish [outputs](/step-types/outputs) |
+| `postgres.query`, `postgres.import` | [PostgreSQL](/step-types/sql/postgresql) |
+| `redis.<command>` | [Redis](/step-types/redis) |
+| `router.route` | [Route](/step-types/router) to steps by value |
+| `s3.upload`, `s3.download`, `s3.list`, `s3.delete` | [S3](/step-types/s3) |
+| `sftp.upload`, `sftp.download` | [SFTP](/step-types/sftp) |
+| `sqlite.query`, `sqlite.import` | [SQLite](/step-types/sql/sqlite) |
+| `ssh.run` | Remote command over [SSH](/step-types/ssh) |
+| `state.get`, `state.set`, `state.delete`, `state.list`, `state.diff` | [Persistent state](/writing-workflows/persistent-state) |
+| `template.render` | [Templates](/step-types/template) |
+| `wait.duration`, `wait.until`, `wait.file`, `wait.http` | [Wait](/step-types/wait) for time or a condition |
+| `xlsx.*` | [Excel](/step-types/xlsx) workbooks: `read`, `info`, `list_sheets`, `write`, `append`, `update_rows`, `validate`, `write_cells`, `sheet`, `convert`, `extract` |
 
-| Action | Purpose |
-|--------|---------|
-| `a2a.get_task`, `a2a.send` | Send a message to a remote A2A agent and read the task it starts, over JSON-RPC and HTTPS. See [A2A](/step-types/a2a). |
-| `artifact.list`, `artifact.read`, `artifact.write` | DAG-run artifact operations. |
-| `archive.create`, `archive.extract`, `archive.list` | Archive operations. |
-| `browser.extract`, `browser.run` | Browser automation in a local Chrome. See [Browser](/step-types/browser). |
-| `chat.completion` | LLM chat completion. |
-| `clickhouse.query` | ClickHouse queries over the HTTP interface. See [ClickHouse](/step-types/sql/clickhouse). |
-| `computer.extract`, `computer.run` | Desktop automation on macOS and Windows. See [Computer](/step-types/computer). |
-| `container.run` | Container executor. |
-| `dag.run` | Run a child DAG synchronously. |
-| `dag.enqueue` | Enqueue a child DAG asynchronously. |
-| `data.convert`, `data.pick`, `data.filter` | Data conversion, selection, and row filtering helpers. See [Data](/step-types/data). |
-| `decision.evaluate` | Typed model answers for classification, scoring, and yes/no questions. |
-| `docker.run` | Docker executor. |
-| `exec` | Direct process execution without shell parsing. |
-| `file.copy`, `file.delete`, `file.list`, `file.mkdir`, `file.move`, `file.read`, `file.stat`, `file.write` | File operations. |
-| `git.checkout` | Clone or update a Git repository. |
-| `git.worktree.add`, `git.worktree.remove` | Create, reuse, and remove linked worktrees in a local Git repository. See [Git](/step-types/git#linked-worktrees). |
-| `harness.run` | Coding-agent harness execution through a CLI or an [ACP](/step-types/harness/acp) connection. |
-| `human.task` | Wait for acknowledgement or typed operator input in a root DAG. |
-| `http.request` | HTTP requests. |
-| `jq.filter` | jq transforms. |
-| `js.run` | Sandboxed JavaScript transforms. |
-| `k8s.run`, `kubernetes.run` | Kubernetes job execution. |
-| `log.write` | Write a log message. |
-| `mail.organize`, `mail.search`, `mail.send` | Find, organize, and send email. See [Mailbox](/step-types/mailbox) and [Mail](/step-types/mail). |
-| `mcp.call` | Call one tool on a remote MCP server over Streamable HTTP. See [MCP Call](/step-types/mcp). |
-| `noop` | Placeholder step. |
-| `outputs.write` | Write run-level or action outputs. |
-| `postgres.query`, `postgres.import` | PostgreSQL query/import actions. |
-| `redis.<operation>` | Redis operation selected by the action suffix. |
-| `router.route` | Conditional routing. |
-| `s3.delete`, `s3.download`, `s3.list`, `s3.upload` | S3 operations. |
-| `sftp.download`, `sftp.upload` | SFTP transfers. |
-| `sqlite.query`, `sqlite.import` | SQLite query/import actions. |
-| `ssh.run` | Remote shell over SSH. |
-| `state.get`, `state.set`, `state.delete`, `state.list`, `state.diff` | Persistent JSON state across DAG runs. See [Persistent State](/writing-workflows/persistent-state). |
-| `template.render` | Template rendering. |
-| `wait.duration`, `wait.file`, `wait.http`, `wait.until` | Wait and polling actions. |
-| `xlsx.read`, `xlsx.info`, `xlsx.list_sheets`, `xlsx.write`, `xlsx.append`, `xlsx.update_rows`, `xlsx.validate`, `xlsx.write_cells`, `xlsx.sheet`, `xlsx.convert`, `xlsx.extract` | Read, write, validate, convert, and extract fields from `.xlsx` workbooks. See [XLSX](/step-types/xlsx). |
+DuckDB is an official [action package](/step-types/sql/duckdb), `duckdb@v1`.
 
-DuckDB is provided as the official [`duckdb@v1` action](/step-types/sql/duckdb), not as a built-in SQL action.
+#### Direct Exec
 
-### Direct Exec
-
-Use `action: exec` to run a binary with explicit argv and no shell parsing.
+`action: exec` runs a program with explicit arguments and no shell parsing. `with.command` is required; `with.args` takes strings, numbers, and booleans.
 
 ```yaml
 steps:
   - action: exec
     with:
-      command: /usr/bin/python3
-      args:
-        - -u
-        - app.py
-        - --limit
-        - 10
+      command: python3
+      args: [-u, app.py, --limit, 10]
 ```
 
-`with.command` is required. `with.args` accepts strings, numbers, and booleans.
-
 ### Child DAG Actions
+
+`dag.run` starts a child DAG and waits for it. `dag.enqueue` queues it and continues, and also accepts `with.queue`.
 
 ```yaml
 steps:
@@ -991,25 +627,41 @@ steps:
     with:
       dag: child_workflow
       params:
-        MODE: blocking
+        mode: full
 ```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `with.dag`, `with.params` | string; string or map | The child DAG and its parameters. |
+| `pass_env` | boolean or list | `true` passes the parent's own environment, without secrets or host values; a list passes the named variables. Not with `dag.enqueue`. |
+| `worker_selector` | map | Labels of the worker that runs the child. |
+
+See [Sub-DAGs](/writing-workflows/sub-dags).
+
+#### Parallel Child DAG Runs
+
+`parallel` runs a `dag.run` or `dag.enqueue` step once per item. Each child reads its item as `ITEM`.
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | list or string | Required | A list, or a reference whose value is a list or a delimited string. |
+| `separator` | string | Detected | `newline`, `comma`, `semicolon`, `pipe`, `tab`, or `space`, for a string `items`. |
+| `max_concurrent` | integer | `defaults.max_concurrent`, else `10` | Child runs at once, up to `1000`. |
 
 ```yaml
 steps:
-  - id: enqueue_child
-    action: dag.enqueue
+  - action: dag.run
     with:
-      dag: child_workflow
-      params:
-        MODE: background
-      queue: background
+      dag: file_processor
+      params: "file=${ITEM}"
+    parallel:
+      items: [a.csv, b.csv, c.csv]
+      max_concurrent: 2
 ```
-
-`dag.run` waits for the child DAG to finish. `dag.enqueue` waits only until the child run is persisted and queued. `dag.enqueue` accepts the same `with.dag` and `with.params` inputs as `dag.run`, plus `with.queue`.
 
 ### Human Task
 
-`action: human.task` defines a processless step that enters `Waiting` until an operator completes it through the Web UI, REST API, or local CLI.
+`action: human.task` waits, without running a process, until a person completes it in the Web UI, API, or CLI.
 
 ```yaml
 steps:
@@ -1023,88 +675,54 @@ steps:
           environment:
             type: string
             enum: [staging, production]
-          replicas:
-            type: integer
-            minimum: 1
-            default: 2
         required: [environment]
 
   - id: deploy
-    depends: [release_review]
-    run: ./deploy.sh '${steps.release_review.outputs.environment}'
+    run: ./deploy.sh "${steps.release_review.outputs.environment}"
 ```
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `id` | string | Yes | Explicit step ID used by completion commands and output references. |
-| `with.prompt` | string | Yes | Non-empty operator instructions. Value references are resolved when the task opens. |
-| `with.form` | object | No | Flat typed input schema. Omit for acknowledgement-only tasks. |
-| `with.artifacts` | array | No | Artifact-relative paths shown to the operator as review context. Value references are resolved when the task opens. |
-| `with.push_back.rewind_to` | string | With `push_back` | ID or name of an upstream step the task depends on. A push-back reruns it and every step that depends on it, then opens the task again. |
-| `with.push_back.form` | object | No | Flat feedback schema with the `with.form` rules. `additionalProperties` must stay `false`. |
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | Yes | Used to complete the task and to read its outputs. |
+| `with.prompt` | Yes | Instructions, rendered as Markdown. |
+| `with.form` | No | Flat JSON Schema of `string`, `integer`, `number`, and `boolean` properties. Each property becomes `${steps.<id>.outputs.<property>}`. |
+| `with.artifacts` | No | Artifact paths shown as context. |
+| `with.push_back.rewind_to` | With `push_back` | Upstream step to run again when the person sends the task back. |
+| `with.push_back.form` | No | Feedback form passed to the rewound steps. |
 
-The form root supports `type: object`, `title`, `description`, `properties`, `required`, and `additionalProperties`. `additionalProperties` defaults to `false`. Declared properties support `string`, `integer`, `number`, and `boolean`, using the same scalar constraints and string coercion as [typed parameters](/writing-workflows/parameters). Nested declared objects and arrays are invalid.
-
-Each declared form property automatically becomes `${steps.<id>.outputs.<property>}`. Do not author `outputs` on a human task. Optional properties without a submitted value or default remain absent, and undeclared properties never become outputs. Feedback properties of `with.push_back.form` never become outputs; the rewound steps receive them as push-back context.
-
-Human tasks are allowed only in root DAGs. A root DAG containing one may run locally or on a distributed worker, but a human task cannot be used in a child DAG, `foreach.steps`, or a lifecycle handler. Execution, retry, repeat, timeout, container, step-level worker selector, approval, and authored output fields are not supported on the same step.
-
-When a completion unblocks a step or no manual steps remain waiting, Dagu enqueues the same DAG run; completion never starts it immediately. See [Human Tasks](/writing-workflows/human-tasks) for examples, completion surfaces, persistence, queue recovery, distributed execution, and the comparison with approval gates.
-
-### Parallel Child DAG Runs
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `parallel.items` | array or string | Items to fan out: a static list, or a reference such as `${env.ITEMS}` whose value expands to a list at runtime. |
-| `parallel.max_concurrent` | integer | Maximum concurrent child runs, from `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
-
-`parallel` is valid only with `action: dag.run` or `action: dag.enqueue`, and it requires `items`.
-
-```yaml
-steps:
-  - action: dag.run
-    with:
-      dag: file_processor
-      params: "file=${ITEM}"
-    parallel:
-      items: [file1.csv, file2.csv, file3.csv]
-      max_concurrent: 2
-```
-
-Inside each parallel child run, `ITEM` is set to the current item.
+Only root DAGs can have a human task, and not in `foreach` or a handler. See [Human Tasks](/writing-workflows/human-tasks).
 
 ### Nodes
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `nodes` | string, array, or object | Run the step once on every [node](/writing-workflows/node-inventory) a label selector matches, such as `web,env=prod`. |
-| `nodes.labels` | string or array | Selector, required in the object form. |
-| `nodes.max_concurrent` | integer | Nodes running at once, from `1` to `1000`. Defaults to `1`. |
-| `nodes.keep_going` | boolean | Start the remaining nodes after one fails. Defaults to `false`. |
+`nodes` runs a step once on every [inventory node](/writing-workflows/node-inventory) a label selector matches, such as `web,env=prod`.
 
-`nodes` is valid on `action: dag.run` and on command steps: `run`, `command`, or `script` without an action, `ssh.run`, `sftp.upload`, and `sftp.download`. It cannot be combined with `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`. See [Node Targeting](/writing-workflows/node-targeting).
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `nodes` | string, list, or map | | The selector, or a map with the fields below. |
+| `nodes.labels` | string or list | Required in the map | Selector terms. |
+| `nodes.max_concurrent` | integer | `1` | Nodes at once, up to `1000`. |
+| `nodes.keep_going` | boolean | `false` | Continue with other nodes after one fails. |
+
+Valid on command steps (`run`, `ssh.run`, and `sftp.*`) and on `dag.run`, whose child DAG must set `node: required`. Not with `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`. See [Node Targeting](/writing-workflows/node-targeting).
 
 ### Foreach
 
-`foreach` runs an inline list of body steps once per item, without a child DAG. A step with `foreach` cannot also set `run`, `action`, or `parallel`.
+`foreach` runs inline body steps once per item, without a child DAG. Not with `run`, `action`, or `parallel`.
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `foreach.items` | array or string | Required. A static list, or a reference that resolves to a JSON array. |
-| `foreach.steps` | array | Required. Body steps run for each item. |
-| `foreach.as` | string | Name of the current item in the `foreach` namespace. Defaults to `item`; cannot be `index` or `key`. |
-| `foreach.key` | string | Expression that produces a stable key for each item. Defaults to the item index. |
-| `foreach.max_concurrent` | integer | Maximum item bodies running at once, from `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
-| `foreach.collect` | object | Output names mapped to expressions copied from each successful item body into the aggregate. |
-
-Body steps read `${foreach.item}` (or `${foreach.<as>}`), `${foreach.index}`, and `${foreach.key}`. They also see the `foreach` step's own `env` and the `output:` variables of the steps before it, as the `foreach` step does; a body step's own `env` wins. A child run that a body step starts does not inherit these values; pass them with [`pass_env`](/writing-workflows/sub-dags#passing-environment-values).
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `items` | list or string | Required | A list, or a reference to a JSON array. |
+| `steps` | list | Required | Body steps. |
+| `as` | string | `item` | Name of the item in the `foreach` namespace. |
+| `key` | string | Index | Stable key per item. |
+| `max_concurrent` | integer | `defaults.max_concurrent`, else `10` | Bodies at once, up to `1000`. |
+| `collect` | map | | Output names mapped to expressions read from each successful body. |
 
 ```yaml
 steps:
   - id: per_region
     foreach:
       items: [us, eu, ap]
-      max_concurrent: 2
       steps:
         - id: check
           run: printf 'status=ok-%s\n' "${foreach.item}" >> "$DAGU_OUTPUT_FILE"
@@ -1112,66 +730,22 @@ steps:
             - name: status
       collect:
         status: ${steps.check.outputs.status}
-    output: REGION_STATUS
 ```
 
-`REGION_STATUS` holds a JSON aggregate with `summary`, per-item `items`, and the collected `outputs` of successful items.
+Body steps read the item as `${foreach.item}`, or under the `as` name, with `${foreach.index}` and `${foreach.key}`. See [Control Flow](/writing-workflows/control-flow).
 
 ### Output
 
-Declared value outputs publish validated values for later steps:
-
-```yaml
-steps:
-  - id: get_version
-    run: |
-      printf 'version=%s\n' "$(cat VERSION)" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: version
-
-  - id: build
-    run: docker build -t "app:${steps.get_version.outputs.version}" .
-    depends: get_version
-```
-
-Use one declared output name per strict reference:
-
-```yaml
-steps:
-  - id: get_config
-    run: cat config.json
-    output_schema:
-      type: object
-      properties:
-        port:
-          type: integer
-      required: [port]
-```
-
-`output_schema` must be an inline JSON Schema object. It is not a path. When present, Dagu captures stdout, decodes it as JSON, validates it, and fails the step on invalid JSON or schema mismatch.
-
-On a `chat.completion` step, `output_schema` also tells the model the shape to answer in, and only the listed properties are published; see [Structured output](/step-types/llm/#structured-output).
-
-In a build workflow, an input declaration requires `name` and `path`. An output declaration can use `path` instead of `type`:
-
-```yaml
-type: build
-working_dir: /srv/build
-
-steps:
-  - id: compile
-    inputs:
-      - name: source
-        path: source.txt
-    outputs:
-      - name: artifact
-        path: artifact.bin
-    run: compiler "${inputs.source}" -o "${outputs.artifact}"
-```
-
-Input and output names must match `^[A-Za-z][A-Za-z0-9_]*$` and be unique within their respective list. `type` and `path` cannot appear on the same output declaration, and a step can declare at most one path output. Build paths are valid only on host command or shell steps without DAG-level or step-level containers. See [Build Workflows](/writing-workflows/incremental-workflows) for path and reuse rules.
-
-Use `stdout.artifact` or `stderr.artifact` to write command output into the run artifact directory:
+| Field | Type | Description |
+| --- | --- | --- |
+| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. See [Outputs](/writing-workflows/outputs). |
+| `output` | string or map | A string captures stdout into a variable. A map publishes structured outputs; see [Object-Form `output`](/writing-workflows/outputs#object-form). |
+| `output_schema` | map | Inline JSON Schema that stdout JSON must match. On `chat.completion`, the shape the model answers in. |
+| `inputs` | list | Build inputs, each with `name` and `path`. See [Build Workflows](/writing-workflows/incremental-workflows). |
+| `stdout` | string or map | A file path, or `artifact:` for a path in the run's [artifacts](/writing-workflows/artifacts), or `outputs:` to publish stdout from an [action package](/dagu-actions/execution-model#outputs). |
+| `stderr` | string or map | A file path, or `artifact:`. |
+| `stdin` | string | File piped to standard input of a `run` step. See [Standard Input](/writing-workflows/data-flow#standard-input). |
+| `log_output` | string | `separate` or `merged`, overriding the DAG's. |
 
 ```yaml
 steps:
@@ -1181,351 +755,133 @@ steps:
       artifact: reports/report.md
 ```
 
-Artifact stream paths are relative to the run artifact directory. Absolute paths, Windows drive paths, and paths containing `..` are rejected. Artifact stream outputs auto-enable artifacts unless `artifacts.enabled: false` is set.
+### Conditions and Continuation {#conditions-and-continuation}
 
-Each execution attempt replaces the artifact, so after retries or repetitions it holds only the latest attempt's output. `stdout.artifact` and `stderr.artifact` must resolve to different files. See [Artifacts](/writing-workflows/artifacts#stream-output-to-artifacts).
+`preconditions` at the top level gate the whole run; on a step, they gate that step. `continue_on` lets the run continue after a step fails or is skipped.
 
-### Conditions And Continuation
+| Precondition field | Description |
+| --- | --- |
+| `condition` | With `expected`, a value to compare. Without it, a command that must exit `0`. |
+| `eval` | A value computed with `$(...)` or backticks, compared with `expected`. |
+| `expected` | Exact text, `re:<regex>`, or `num:>=<n>` style comparison. Required with `eval`. |
+| `negate` | Invert the result. |
 
-| Scope | Field | Type | Description |
-|-------|-------|------|-------------|
-| DAG root | `preconditions` | string or array | Conditions checked before any normal step executes. If a condition is not met, Dagu aborts the DAG run before running steps. |
-| Step | `preconditions` | string or array | Conditions checked before the step executes. |
-| Step | `continue_on` | string or object | Conditions under which the DAG continues after failure or skip. |
+| `continue_on` field | Description |
+| --- | --- |
+| `failure`, `skipped` | Continue after a failure or a skip. The string `failed` or `skipped` is shorthand. |
+| `exit_code` | Exit codes that count as continuable. |
+| `output` | Text or `re:` patterns in stdout that count as continuable. |
+| `mark_success` | Record the step as succeeded. |
 
 ```yaml
-preconditions:
-  - eval: "$(date +%u)"
-    expected: "re:[1-5]"  # Run only on weekdays
-
 steps:
   - id: deploy
     run: ./deploy.sh
     preconditions:
       - condition: "${env.ENVIRONMENT}"
         expected: production
-      - eval: "`git branch --show-current`"
-        expected: main
 
   - id: optional
     run: ./optional.sh
     continue_on:
-      failure: true
-      skipped: true
-      exit_code: [0, 1, 2]
-      output: ["WARNING", "re:^INFO:"]
+      exit_code: [1, 2]
       mark_success: true
 ```
 
-Precondition fields for both DAG root and step preconditions:
+See [Control Flow](/writing-workflows/control-flow).
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `condition` | string | Value to compare when `expected` is set, or command text when `expected` is omitted. |
-| `eval` | string | Dynamic expression evaluated before comparing with `expected`; command substitution can use `$()` or backticks. |
-| `expected` | string | Required with `eval`; optional with `condition`. Exact value, regex pattern with `re:`, or numeric comparison with `num:`. |
-| `negate` | boolean | Invert the condition result. |
+### Retry and Repeat {#retry-and-repeat}
 
-Each precondition must set `condition` or `eval`, not both. Use `condition` with `expected` for literal or value-resolved comparisons. In that form, Dagu resolves scoped references such as `${env.NAME}` but leaves `$()` and backticks as ordinary text. Use `eval` with `expected` when the compared value must be computed at runtime; both `$(command)` and `` `command` `` command substitution are supported. When `expected` is omitted, only `condition` is valid and Dagu runs the resolved `condition` as a command check. Shell syntax in a command check is interpreted only by the selected shell.
+| `retry_policy` field | Type | Description |
+| --- | --- | --- |
+| `limit` | integer or string | Retries after the first failure. Required. |
+| `interval_sec` | integer or string | Base delay. Required. |
+| `backoff` | boolean or number | Multiplier per retry. `true` is `2.0`. |
+| `max_interval_sec` | integer | Upper bound for the delay. |
+| `exit_code` | list | Exit codes that trigger a retry. Default: any non-zero. |
 
-`expected` supports two prefixes: `re:` for a Go regular expression, and `num:` for a numeric comparison using `>`, `>=`, `<`, or `<=`. A `num:` threshold may be a single whole value reference, such as `num:>=${threshold}`. A value that is not a number fails the step rather than skipping it. See [Numeric Comparison](/writing-workflows/control-flow#numeric-comparison).
-
-For more examples, see [DAG-Level Conditions](/writing-workflows/control-flow#dag-level-conditions).
-
-### Retry And Repeat
-
-Step-level `retry_policy` retries one step.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `limit` | integer or string | Maximum retry attempts after the first failure. Required when `retry_policy` is present. |
-| `interval_sec` | integer or string | Base interval between retries, in seconds. Required when `retry_policy` is present. |
-| `backoff` | boolean or number | `true` means `2.0`; a number greater than `1.0` is used as the multiplier. |
-| `max_interval_sec` | integer | Maximum interval between retries. |
-| `exit_code` | array | Exit codes that trigger retry. Default is all non-zero exits. These are process exit codes (0-255), not HTTP status codes. |
+| `repeat_policy` field | Type | Description |
+| --- | --- | --- |
+| `repeat` | string or boolean | `while` repeats while the step succeeds or the condition holds; `until` repeats until it does. `true` is `while`. |
+| `condition`, `expected` | string | What to check after each execution. Without them, the exit status. |
+| `exit_code` | list | Exit codes that decide the repeat. |
+| `interval_sec`, `backoff`, `max_interval_sec` | | Delay between executions. |
+| `limit` | integer | Executions at most. Without it, the step repeats until stopped. |
+| `on_limit` | string | `succeed` (default) or `fail` for an `until` loop that hits `limit`. |
 
 ```yaml
 steps:
-  - run: curl -fsS https://api.example.com
+  - run: curl -fsS https://api.example.com/health
     retry_policy:
       limit: 5
       interval_sec: 2
       backoff: true
-      max_interval_sec: 60
-      exit_code: [7, 22, 28] # curl: connection failed, HTTP status >= 400, timeout
-```
 
-`repeat_policy` repeats one step.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `repeat` | string or boolean | `while`, `until`, or legacy `true` for `while`. Without `condition` or `exit_code`, `while` repeats while the attempt succeeds and `until` repeats until it succeeds. |
-| `interval_sec` | integer or string | Delay between repetitions. |
-| `backoff` | boolean or number | Exponential backoff multiplier. |
-| `max_interval_sec` | integer or string | Maximum repetition interval. |
-| `limit` | integer or string | Maximum number of executions. Without it the step is a [continuous step](/writing-workflows/control-flow#repeat-without-a-limit) with bounded logs and sampled history. |
-| `condition` | string | Condition to evaluate. |
-| `expected` | string | Exact value, regex pattern with `re:`, or numeric comparison with `num:`. |
-| `exit_code` | array | Exit codes that trigger repeat. |
-| `on_limit` | string | Outcome of an `until` step that reaches `limit` with its condition unmet: `succeed` (default) keeps the last attempt's result, `fail` fails the step. `fail` requires `repeat: until`, `condition`, and `limit`. See [Fail at the Limit](/writing-workflows/control-flow#fail-at-the-limit). |
-
-```yaml
-steps:
-  - run: check-process.sh
+  - run: ./check-job.sh
     repeat_policy:
-      repeat: while
-      exit_code: [0]
-      interval_sec: 60
-      limit: 30
+      repeat: until
+      interval_sec: 30
+      limit: 20
 ```
 
-Each execution sees its zero-based index as `${context.step.repeat_index}` and
-`DAG_RUN_STEP_REPEAT_INDEX`. See
-[Repeat Index](/writing-workflows/control-flow#repeat-index).
+Each execution reads its index as `${context.step.repeat_index}`. See [Durable Execution](/writing-workflows/durable-execution) and [Control Flow](/writing-workflows/control-flow).
 
 ### Approval
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `approval.prompt` | string | Message displayed to the approver. |
-| `approval.input` | array | Parameter names to collect from the approver. |
-| `approval.required` | array | Required parameters, as a subset of `input`. |
-| `approval.rewind_to` | string | Optional step name or ID to restart from on push-back. |
+`approval` runs the step, then waits for a person to approve before later steps start.
+
+| Field | Description |
+| --- | --- |
+| `prompt` | Message shown to the approver. |
+| `input` | Names of values to collect. They become environment variables of later steps. |
+| `required` | Values from `input` that must be filled. |
+| `rewind_to` | Step to run again when the approver pushes back. |
 
 ```yaml
 steps:
   - id: deploy_prod
     run: ./deploy.sh production
     approval:
-      prompt: "Approve production deploy?"
+      prompt: Approve the production deploy?
       input: [APPROVED_BY]
       required: [APPROVED_BY]
 ```
 
-The step runs, then enters waiting status until approved. Collected inputs become environment variables for subsequent steps.
+See [Approval](/writing-workflows/approval).
 
-### Step-Level Container
+## Values and Variables {#variable-substitution}
 
-Step `container` uses the same string/object forms as top-level `container`.
-For actions that support step-level containers, it overrides the DAG-level
-container for that step. Without a step-level container, command steps and
-CLI-based `harness.run` steps inherit the DAG-level shared container when one is
-configured.
+Fields read values through references such as `${params.region}`, `${env.NAME}`, `${steps.build.outputs.image}`, and `${context.run.id}`. Which fields resolve them, and when, is on [Variables Reference](/writing-workflows/template-variables). Run metadata is on [Runtime Variables](/writing-workflows/runtime-variables), and quoting rules on [Quoting and Escaping](/writing-workflows/quoting-and-escaping).
 
-```yaml
-steps:
-  - id: run_in_container
-    container:
-      image: python:3.11
-      volumes:
-        - /data:/data:ro
-    run: python process.py
+## Deprecated Fields
 
-  - id: run_migration
-    container: my-app-container
-    run: php artisan migrate
-```
+These fields still load, but new workflows should use the replacement.
 
-## Variable Substitution
+### Legacy Execution Fields
 
-Dagu resolves scoped references such as `${params.name}`, `${env.NAME}`, `${consts.name}`, and `${steps.step_id.outputs.name}` in fields that support value resolution before the field is used. In `run`, unqualified `$NAME` and `${NAME}` remain shell syntax. Dagu does not execute `$()` or backticks in `run`. Literal defaults in `params` are not executed; use `eval` when a parameter default must be computed by Dagu before steps start.
+| Step field | Use instead |
+| --- | --- |
+| `command`, `script` | `run` |
+| `exec` | `action: exec` |
+| `shell`, `shell_args`, `shell_packages` | The same keys under `with` on a `run` step |
+| `type` | `action` |
+| `config` | `with` |
+| `call`, `params` | `action: dag.run` with `with.dag` and `with.params` |
+| `messages`, `llm` | `action: chat.completion` with `with` |
+| `value`, `routes` | `action: router.route` with `with` |
+| `run` as a list | A string `run` |
 
-```yaml
-params:
-  - name: USER
-    default: john
-  - name: DOMAIN
-    default: example.com
-  - name: TODAY
-    eval: "`date +%Y-%m-%d`"
+| Top-level field | Use instead |
+| --- | --- |
+| `tags` | `labels` |
+| `step_types` | `actions` |
+| `max_active_runs` | `queue`, with concurrency set on a server queue. Ignored for local queues. |
 
-steps:
-  - run: echo "Hello ${params.USER} from ${params.DOMAIN}"
-  - run: echo "Today is ${params.TODAY}"
-  - run: 'echo "The shell can still run this: `date +%Y-%m-%d`"'
-```
+## Common Mistakes
 
-Declared step outputs are referenced through the `steps` namespace:
-
-```yaml
-steps:
-  - id: get_config
-    run: |
-      printf 'port=5432\n' >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: port
-
-  - id: print_port
-    run: echo "Port is ${steps.get_config.outputs.port}"
-    depends: get_config
-```
-
-## Built-In Run Context and Runtime Variables
-
-Use `${context.*}` for Dagu-managed run metadata in value-resolved YAML fields. Dagu also projects selected values into process environment variables for scripts and tools.
-
-Common structured references:
-
-| Reference | Description |
-|----------|-------------|
-| `${context.dag.name}` | Current DAG name. |
-| `${context.run.id}` | Current DAG-run ID. |
-| `${context.run.status}` | Current status in lifecycle handlers and status-aware surfaces. |
-| `${context.attempt.id}` | Current DAG-run attempt ID. |
-| `${context.attempt.started_at}` | UTC timestamp for the current attempt start. |
-| `${context.step.name}` | Current step or handler name. |
-| `${context.step.repeat_index}` | Zero-based execution index of a step with `repeat_policy`. |
-| `${context.trigger.type}` | Trigger type. |
-| `${context.paths.log_file}` | Path to the DAG-run log file. |
-| `${context.paths.work_dir}` | Per-run isolated work directory path. |
-| `${context.paths.artifacts_dir}` | Per-run artifact directory. References auto-enable artifact storage unless disabled explicitly. |
-| `${context.paths.step_stdout_file}` | Current step stdout file path. |
-| `${context.paths.step_stderr_file}` | Current step stderr file path. |
-| `${context.paths.step_output_file}` | Current step output file path for declared outputs. |
-
-Common environment projections:
-
-| Variable | Description |
-|----------|-------------|
-| `DAG_NAME` | Current DAG name. |
-| `DAG_RUN_ID` | Current DAG-run ID. |
-| `DAG_RUN_LOG_FILE` | Path to the DAG-run log file. |
-| `DAG_RUN_STEP_NAME` | Current step name. |
-| `DAG_RUN_STEP_STDOUT_FILE` | Current step stdout file path. |
-| `DAG_RUN_STEP_STDERR_FILE` | Current step stderr file path. |
-| `DAG_RUN_STEP_REPEAT_INDEX` | Zero-based execution index of a step with `repeat_policy`. |
-| `DAG_RUN_WORK_DIR` | Per-run isolated work directory path. |
-| `DAG_RUN_ARTIFACTS_DIR` | Per-run artifact directory when artifacts are enabled. |
-| `DAGU_OUTPUT_FILE` | Current step output file path for declared outputs. |
-| `ITEM` | Current `parallel` item. |
-| `TRACEPARENT`, `TRACESTATE` | W3C trace context of the current step span, when [OpenTelemetry tracing](/server-admin/opentelemetry#step-processes) is enabled. |
-
-See [Runtime Context and Variables](/writing-workflows/runtime-variables) for the full list and compatibility notes.
-
-## Complete Example
-
-```yaml
-description: Daily ETL pipeline for production data
-labels:
-  env: production
-  type: etl
-  priority: critical
-
-schedule: "0 2 * * *"
-
-max_active_steps: 5
-timeout_sec: 7200
-hist_retention_days: 90
-
-params:
-  - name: ENVIRONMENT
-    default: production
-  - name: DATE
-    eval: "`date +%Y-%m-%d`"
-
-env:
-  DATA_DIR: /data/etl
-  LOG_LEVEL: info
-
-dotenv:
-  - /etc/dagu/production.env
-
-container:
-  image: python:3.11-slim
-  pull_policy: missing
-  env:
-    PYTHONUNBUFFERED: "1"
-  volumes:
-    - ./data:/data
-    - ./scripts:/scripts:ro
-
-preconditions:
-  - eval: "$(date +%u)"
-    expected: "re:[1-5]"
-
-steps:
-  - id: validate_environment
-    run: ./scripts/validate.sh
-
-  - id: extract_data
-    run:
-      - mkdir -p /data/raw
-      - python extract.py --date="${params.DATE}" --output "/data/raw/${params.DATE}.json"
-      - printf 'raw_data_path=%s\n' "/data/raw/${params.DATE}.json" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: raw_data_path
-    retry_policy:
-      limit: 3
-      interval_sec: 300
-    depends: validate_environment
-
-  - id: transform_data
-    action: dag.run
-    with:
-      dag: transform_module
-      params: "type=${ITEM} input=${steps.extract_data.outputs.raw_data_path}"
-    parallel:
-      items: [customers, orders, products]
-      max_concurrent: 2
-    depends: extract_data
-
-  - id: load_data
-    container:
-      image: postgres:16
-      env:
-        PGPASSWORD: ${env.DB_PASSWORD}
-    run: psql -h "${env.DB_HOST}" -U "${env.DB_USER}" -f load.sql
-    depends: transform_data
-
-  - id: validate_results
-    run: python validate_results.py --date="${params.DATE}"
-    mail_on_error: true
-    depends: load_data
-
-handler_on:
-  success:
-    run: ./scripts/notify-success.sh
-  failure:
-    action: mail.send
-    with:
-      to: data-team@example.com
-      subject: "ETL failed - ${params.DATE}"
-      message: "Check logs at ${context.paths.log_file}"
-  exit:
-    run: ./scripts/cleanup.sh "${params.DATE}"
-
-mail_on:
-  failure: true
-
-smtp:
-  host: smtp.company.com
-  port: "587"
-  username: etl-notifications@company.com
-  password: ${env.SMTP_PASSWORD}
-
----
-name: transform_module
-params:
-  - name: type
-    required: true
-  - name: input
-    required: true
-container:
-  image: python:3.11-slim
-  volumes:
-    - ./scripts:/scripts:ro
-steps:
-  - id: transform
-    run: python /scripts/transform.py --type="${params.type}" --input="${params.input}"
-```
-
-## Common Accuracy Gotchas
-
-- Top-level `resources` sets run-wide CPU and memory limits. Kubernetes pod resources belong under `kubernetes.resources`.
-- Step IDs cannot contain hyphens. Use underscores.
-- `max_active_steps` defaults to `0`, which means unlimited step concurrency inside one DAG run.
-- `mail.send` uses `message`, not `body`. With `mailbox`, it sends through that account in `mail_accounts` instead of `smtp`.
-- `type: chain` forbids explicit `depends` and router steps.
-- `run` and `action` are mutually exclusive.
-- `output_schema` is an inline JSON Schema object, not a file path.
-- `dotenv` defaults to `.env`; specifying extra files does not remove `.env`. Use `dotenv: []` to disable dotenv loading.
+- Step IDs cannot contain hyphens.
+- `run` and `action` cannot be used together.
+- `mail.send` takes `message`, not `body`.
+- `output_schema` is an inline schema, not a file path.
+- Listing `dotenv` files does not stop `.env` from loading. `dotenv: []` does.
+- `max_active_steps: 0` means no limit.

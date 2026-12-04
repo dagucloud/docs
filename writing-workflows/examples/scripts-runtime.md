@@ -1,86 +1,61 @@
-# Scripts & Runtime Examples
+---
+description: Copyable workflows for shell scripts, pinned Python, sandboxed JavaScript, programs run without a shell, Nix packages, and script files sent to distributed workers.
+---
 
-Examples for shell scripts, sandboxed JavaScript, Python scripts, working directories, shell selection, and reproducible runtimes.
+# Scripts and Runtime Examples
 
-<div class="examples-grid">
+Complete workflows that choose where and how a step's code runs. [Shell](/step-types/shell) explains how `run:` picks a shell.
 
-<div class="example-card">
+| Example | Field |
+| --- | --- |
+| [Run a Bash script in a fixed directory](#shell-scripts) | `run`, `working_dir` |
+| [Run Python with a pinned version](#python-scripts) | `tools`, `with.shell` |
+| [Reshape JSON with JavaScript](#reshape-command-output) | `js.run` |
+| [Pass arguments without a shell](#run-a-program-without-a-shell) | `exec` |
+| [Get tools from Nix](#reproducible-env-with-nix-shell) | `shell_packages` |
+| [Send script files to a worker](#distributed-script-files) | `dependencies` |
 
-### Shell Scripts
+## Run a Bash Script in a Fixed Directory {#shell-scripts}
 
-```yaml
-steps:
-  - run: |
-      #!/bin/bash
-      cd /tmp
-      echo "hello world" > hello
-      cat hello
-      ls -la
-```
-
-Run shell script with default shell.
-
-```mermaid
-flowchart LR
-    A["shell script · /bin/bash"]
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/basics#scripts" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### JavaScript Scripts
+Archive the application logs and delete the ones older than a week.
 
 ```yaml
-params:
-  - name: TOTAL
-    default: "1000"
+working_dir: /var/log/app
 
 steps:
-  - id: batches
-    action: js.run
+  - id: rotate_logs
+    run: |
+      set -euo pipefail
+      tar czf "archive-$(date +%F).tar.gz" *.log
+      find . -name '*.log' -mtime +7 -delete
+```
+
+A multi-line `run` is one script, so variables and `cd` carry across lines. A first line such as `#!/usr/bin/env python3` runs the script with that interpreter instead. A step-level `working_dir` overrides the DAG's. See [Run a Script](/step-types/shell#script-behavior).
+
+## Run Python With a Pinned Version {#python-scripts}
+
+Install `uv` for the run and execute an inline script with Python 3.13 and the `requests` package.
+
+```yaml
+tools:
+  - astral-sh/uv@0.11.14
+
+steps:
+  - id: check_status
+    run: |
+      import requests
+      r = requests.get("https://status.example.com/api/v2/status.json", timeout=10)
+      r.raise_for_status()
+      print(r.json()["status"]["description"])
     with:
-      input:
-        total: ${params.TOTAL}
-        size: 300
-      script: |
-        const total = Number(input.total);
-        const batches = [];
-        for (let start = 0; start < total; start += input.size) {
-          batches.push({ start, end: Math.min(start + input.size, total) });
-        }
-        return batches;
-    output: BATCHES
-
-  - id: export
-    depends: [batches]
-    foreach:
-      items: ${BATCHES}
-      max_concurrent: 2
-      steps:
-        - id: copy
-          run: ./export.sh --from ${foreach.item.start} --to ${foreach.item.end}
+      shell: uv run --python 3.13.9 --with requests python
 ```
 
-Runs in Dagu's embedded JavaScript sandbox, so the DAG works on any host or worker without Node.js, Python, or a `tools:` entry. Syntax errors fail `dagu validate` before a run starts.
+`with.shell` names the interpreter, and Dagu passes it the script as a file. No Python needs to be installed on the host. See [Tools](/writing-workflows/tools).
 
-```mermaid
-flowchart LR
-    B["js.run · batches"] --> E["foreach · ./export.sh"]
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style E stroke:green,stroke-width:1.6px,color:#333
-```
+## Reshape JSON With JavaScript {#reshape-command-output}
 
-<a href="/step-types/js" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Reshape Command Output
+List pods whose containers are not ready, with their restart counts, without installing `jq` or Node.js.
 
 ```yaml
 steps:
@@ -104,266 +79,70 @@ steps:
     output: UNHEALTHY
 ```
 
-The CLI emits JSON and `js.run` filters and reshapes it. `input_file` reads the full stdout log, so large output does not pass through a variable.
+`unhealthy` prints, and `UNHEALTHY` holds:
 
-```mermaid
-flowchart LR
-    P["pods · kubectl get pods -o json"] --> U["js.run · unhealthy"]
-    style P stroke:lightblue,stroke-width:1.6px,color:#333
-    style U stroke:green,stroke-width:1.6px,color:#333
+```json
+[
+  { "name": "worker-5c2b", "phase": "Running", "restarts": 5 },
+  { "name": "cron-x1", "phase": "Pending", "restarts": 0 }
+]
 ```
 
-<a href="/step-types/js#input-from-earlier-steps" class="learn-more">Learn more →</a>
+The script runs in a sandbox built into Dagu. `${pods.stdout}` is a file path and adds no dependency, so `depends` is required. See [JavaScript](/step-types/js).
 
-</div>
+## Pass Arguments Without a Shell {#run-a-program-without-a-shell}
 
-<div class="example-card">
-
-### Parse Text Logs
+Convert a video whose file name comes from a parameter. Each `args` item reaches `ffmpeg` as one argument, so spaces and quotes in the name cannot break the command.
 
 ```yaml
+params:
+  - name: INPUT
+    default: "uploads/team meeting.mov"
+
 steps:
-  - id: error_counts
-    action: js.run
+  - id: convert
+    action: exec
     with:
-      input_file: /var/log/app.log
-      format: text
-      script: |
-        const codes = [...input.matchAll(/level=error .*code=(\w+)/g)].map((m) => m[1]);
-        const by_code = {};
-        for (const code of codes) by_code[code] = (by_code[code] ?? 0) + 1;
-        return { total: codes.length, by_code };
-    output: ERRORS
-
-  - id: report
-    depends: [error_counts]
-    run: echo "${error_counts.output.total} errors, ${error_counts.output.by_code.E_TIMEOUT} timeouts"
+      command: ffmpeg
+      args:
+        - -i
+        - ${params.INPUT}
+        - -vf
+        - scale=1280:-1
+        - output.mp4
 ```
 
-`format: text` binds the file as a string. One script replaces a `grep | awk | sort | uniq -c` pipeline, and later steps address the returned fields by path.
+Use `exec` whenever an argument comes from a parameter or an earlier step. See [Run a Program Without a Shell](/step-types/shell#run-a-program-without-a-shell).
 
-```mermaid
-flowchart LR
-    L["app.log"] --> C["js.run · error_counts"]
-    C --> R["report"]
-    style L stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+## Get Tools From Nix {#reproducible-env-with-nix-shell}
 
-<a href="/step-types/js#configuration" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Shebang Script
+Run a step with exact packages from Nix, without installing them on the host. Requires `nix-shell` on the host.
 
 ```yaml
-tools:
-  - astral-sh/uv@0.11.14
-
 steps:
-  - run: |
-      #!/usr/bin/env -S uv run --python 3.13.9 python
-      import platform
-      print(platform.python_version())
-```
-
-Runs with the interpreter declared in the shebang.
-
-```mermaid
-flowchart LR
-    T["tools · uv@0.11.14"] --> A["shebang · uv run python 3.13.9"]
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/basics#scripts" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Python Scripts
-
-```yaml
-tools:
-  - astral-sh/uv@0.11.14
-
-steps:
-  - run: |
-      import os
-      import datetime
-      
-      print(f"Current directory: {os.getcwd()}")
-      print(f"Current time: {datetime.datetime.now()}")
+  - id: inspect
+    run: |
+      python3 --version
+      jq --version
     with:
-      shell: uv run --python 3.13.9 python
+      shell: nix-shell
+      shell_packages: [python3, jq]
 ```
 
-Execute script with specific interpreter. Use Python when the script needs its libraries. For data transforms, `js.run` needs no interpreter.
+Only `nix-shell` accepts `shell_packages`. See [nix-shell](/step-types/shell-unix#nix-shell).
 
-```mermaid
-flowchart LR
-    T["tools · uv@0.11.14"] --> A["python script · uv run python 3.13.9"]
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
+## Send Script Files to a Worker {#distributed-script-files}
 
-<a href="/writing-workflows/basics#scripts" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Multi-Step Scripts
-
-```yaml
-steps:
-  - run: |
-      #!/bin/bash
-      set -e
-      
-      echo "Starting process..."
-      echo "Preparing environment"
-      
-      echo "Running main task..."
-      echo "Running main process"
-      
-      echo "Cleaning up..."
-      echo "Cleaning up"
-```
-
-```mermaid
-flowchart LR
-    A["prepare"] --> B["main task"]
-    B --> C["cleanup"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/basics#scripts" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Distributed Script Files
+Run a script that lives beside the DAG file on a distributed worker.
 
 ```yaml
 steps:
   - id: generate_report
-    run: bash scripts/report.sh config/report.yaml
+    run: python scripts/generate.py --config config/report.yaml
     dependencies:
-      - scripts/report.sh
+      - scripts/generate.py
       - config/report.yaml
+      - templates/**
 ```
 
-Transfer a DAG-local script and its configuration when the workflow runs on a distributed worker.
-
-```mermaid
-flowchart LR
-    A["DAG directory<br/>script + config"] --> B["Coordinator<br/>workspace bundle"]
-    B --> C["Worker<br/>DAG_RUN_WORK_DIR"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:orange,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/file-dependencies" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Working Directory
-
-```yaml
-working_dir: /tmp
-steps:
-  - id: show_default_dir
-    run: pwd               # Outputs: /tmp
-
-  - id: create_data_dir
-    run: mkdir -p data
-    depends: show_default_dir
-
-  - id: show_data_dir
-    working_dir: /tmp/data
-    run: pwd      # Outputs: /tmp/data
-    depends: create_data_dir
-```
-
-```mermaid
-flowchart LR
-    A["show_default_dir · /tmp"] --> B["create_data_dir"]
-    B --> C["show_data_dir · /tmp/data"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/basics#working-directory" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Shell Selection
-
-```yaml
-shell: /bin/bash             # Default shell for all steps
-shell_args: ["-e"]           # Default shell args for all steps
-steps:
-  - run: echo hello world | xargs echo
-  - run: echo "from zsh"     # Override for a single step
-    with:
-      shell: /bin/zsh
-```
-
-```mermaid
-flowchart LR
-    A["step 1 · /bin/bash"] --> B["step 2 · /bin/zsh"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/basics#shell" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Reproducible Env with Nix Shell
-
-> **Note:** Requires nix-shell to be installed separately. Not included in Dagu binary or container.
-
-```yaml
-steps:
-  - run: |
-      python3 --version
-      curl --version
-      jq --version
-    with:
-      shell: nix-shell
-      shell_packages: [python3, curl, jq]
-```
-
-```mermaid
-flowchart LR
-    A["step · nix-shell"] --> P["python3"]
-    A --> C["curl"]
-    A --> J["jq"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style P stroke:lime,stroke-width:1.6px,color:#333
-    style C stroke:lime,stroke-width:1.6px,color:#333
-    style J stroke:lime,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/shell#nix-shell" class="learn-more">Learn more →</a>
-
-</div>
-
-</div>
+Dagu bundles the DAG and the listed files, transfers them to the worker, and keeps their relative paths. Files that are not listed are left out. See [File Dependencies](/writing-workflows/file-dependencies).

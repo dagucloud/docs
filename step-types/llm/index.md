@@ -1,28 +1,21 @@
-# LLM Overview
+---
+description: Call a model from a workflow step with chat.completion to summarize, classify, extract typed values, or read files, with sessions, fallback, and usage tracking.
+---
 
-Call a model from a step with `action: chat.completion`, and go further from there: let the completion call workflows as functions, let a model decide which step runs next, run a full coding agent as a step, or let an external AI operate Dagu.
+# LLM Completion
 
-## Where a model fits
+`action: chat.completion` sends a prompt to a model and writes the answer to the step's stdout. Use it to summarize, classify, extract values, or draft text inside a workflow whose order you define.
 
-```mermaid
-graph LR
-    W[Workflow] --> C[chat.completion]
-    W --> H[harness.run]
-    C --> T[DAGs as tools]
-    K[Agent DAG] --> W
-    X[AI client via MCP] --> W
-```
+| You want | Use |
+|----------|-----|
+| Text or typed values from a model, in a fixed workflow | `chat.completion` (this page) |
+| A model that calls your DAGs as functions | `chat.completion` with [`dags`](/features/chat/tool-calling) |
+| One choice from a fixed list, with a confidence score | [`decision.evaluate`](/step-types/decision) |
+| A model that chooses which steps run | [Agent DAG](/writing-workflows/agent) |
+| A coding agent CLI, such as Claude Code or Codex, as a step | [`harness.run`](/step-types/harness/) |
+| An AI client that operates Dagu | [MCP server](/mcp/) |
 
-- **A model call inside a step**: `action: chat.completion` sends a prompt or message list; the response streams to stdout. This page.
-- **Workflows as functions**: a completion with `tools` can call your DAGs, with arguments derived from their `params`. See [Tool Calling](/features/chat/tool-calling).
-- **A model deciding what runs**: `type: agent` inverts control; steps become a catalog and the model picks one or more independent actions per turn until the goals are met. See [Agent DAGs](/writing-workflows/agent) and the [Agent DAG examples](/writing-workflows/examples/agent).
-- **Typed answers instead of prose**: `action: decision.evaluate` asks a model several questions about the same material and returns a selected option, a score, or a probability, each with its own confidence. See [Decision Steps](/step-types/decision).
-- **A coding agent as a step**: `harness.run` launches supported coding-agent CLIs such as Claude Code, Codex, Gemini CLI, Cursor, or DeepSeek Harness inside a workflow. See [Harness](/step-types/harness/).
-- **AI operating Dagu**: the [MCP server](/mcp/) is the inverse relationship; an external AI client inspects workflows, starts runs, and reads results.
-
-The examples below run as-is with an `OPENROUTER_API_KEY` exported; swap the `llm` block for [any configured provider](/step-types/llm/providers).
-
-## First completion
+## First Completion
 
 ```yaml
 secrets:
@@ -38,24 +31,32 @@ steps:
   - id: ask
     action: chat.completion
     with:
-      prompt: |
-        What is 2+2? Reply with just the number.
+      prompt: What is 2+2? Reply with only the number.
     output: ANSWER
 
   - id: use_answer
-    run: echo "The model said ${ANSWER}"
     depends: ask
+    run: echo "The model said ${ANSWER}"
 ```
 
-Three things carry this example:
+The answer streams to the `ask` step's log as it arrives. Three parts make this work:
 
-- The `secrets` entry reads the key from the Dagu process environment and masks it in logs. Exporting the variable alone is not enough, because only a small set of environment variables [passes through to workflows](/step-types/llm/providers#making-the-key-reachable).
-- The DAG-level `llm` block is inherited by every chat step that sets no LLM fields of its own, so steps stay small.
-- `output: ANSWER` captures the response for any dependent step as `${ANSWER}`. Object-form `output` namespaces it to the step instead (`response: { from: stdout }`, read as `${ask.output.response}`), and a large response can [stream straight to an artifact](/writing-workflows/artifacts#stream-output-to-artifacts).
+- **`secrets`** copies the key from the Dagu process environment into the run and masks it in logs. An exported shell variable alone does not reach the step; see [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+- **`llm`** at the top sets the provider and model for every chat step whose `with` holds only `prompt` or `messages`.
+- **`output: ANSWER`** captures the answer for later steps. For a long answer, [stream stdout to an artifact](/writing-workflows/artifacts#stream-output-to-artifacts) instead.
 
-## Messages and system prompts
+```mermaid
+flowchart LR
+  P[prompt or messages] --> M[Model]
+  F[files] --> M
+  H[Session from depends steps] --> M
+  M --> O[stdout]
+  M --> S[Step outputs<br/>with output_schema]
+```
 
-Use `messages` when the request needs an explicit conversation, and `system` to set the role:
+## Messages and System Prompts
+
+Use `messages` for an explicit conversation and `system` for the role:
 
 ```yaml
 steps:
@@ -64,8 +65,7 @@ steps:
     with:
       provider: openrouter
       model: deepseek/deepseek-v4-flash
-      system: |
-        Answer as a concise operations runbook author.
+      system: Answer as a concise operations runbook author.
       messages:
         - role: user
           content: |
@@ -73,118 +73,16 @@ steps:
             Keep it under 80 words.
 ```
 
-Specify either `prompt` or `messages`; `prompt` is converted to one `user` message and takes precedence when both are present. Roles can be `system`, `user`, or `assistant`.
+- Set `prompt` or `messages`. `prompt` becomes one `user` message and wins when both are set.
+- Roles are `system`, `user`, and `assistant`. A `system` message in `messages` takes precedence over `system`.
 
-Note the explicit `provider` and `model` here: when an action sets **any** LLM field under `with` (even just `system`), its configuration replaces the complete DAG-level `llm` block rather than merging with it.
+::: warning Any other `with` field replaces the DAG-level `llm` block
+When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again.
+:::
 
-## What a completion can do
+## Structured Output
 
-Each capability below is one field away. Snippets show the shape; the [AI examples page](/writing-workflows/examples/ai) has full runnable versions of each.
-
-**Multi-turn sessions.** Chat steps inherit the conversation from the steps they depend on:
-
-```yaml
-  - id: follow_up
-    action: chat.completion
-    with:
-      prompt: Multiply that by 3.
-    depends: ask
-```
-
-See [Sessions](#sessions).
-
-**Call workflows as tools.** Names in `tools` expose DAGs as functions; each call is a real child run:
-
-```yaml
-    with:
-      tools:
-        - calculator
-      prompt: What is 15 times 23? Use the calculator tool.
-```
-
-See [Tool Calling](/features/chat/tool-calling).
-
-**Typed answers.** A step-level `output_schema` makes the model answer in that shape, and each listed property becomes a step output:
-
-```yaml
-  - id: classify
-    action: chat.completion
-    with:
-      prompt: "Classify this note: ${params.note}"
-    output_schema:
-      type: object
-      properties:
-        category: {type: string, enum: [refund, complaint, question]}
-      required: [category]
-```
-
-See [Structured output](#structured-output).
-
-**Read files.** `files` hands the model PDFs, Word and Excel documents, text files, and images with the prompt:
-
-```yaml
-    with:
-      prompt: Read the invoice and give its number, date, and total.
-      files: ~/Downloads/invoice-*.pdf
-```
-
-See [Files](#files).
-
-**Route on the answer.** Ask for a label, then branch with `router.route`:
-
-```yaml
-  - id: route_request
-    depends: [classify_request]
-    action: router.route
-    with:
-      value: ${REQUEST_TYPE}
-      routes:
-        bug: [handle_bug]
-        feature: [handle_feature]
-```
-
-Constrain the model to known labels and keep an explicit fallback route; a response that matches no route runs no handler. See [Router](/step-types/router).
-
-When the answer is a label rather than prose, [`decision.evaluate`](/step-types/decision) does this without the hand-constraining: the options are declared as `criteria`, the answer is always one of them, and it comes back with a confidence you can gate on with a [numeric comparison](/writing-workflows/control-flow#numeric-comparison).
-
-**Extended reasoning.** `thinking` maps to the provider's reasoning controls:
-
-```yaml
-    with:
-      thinking:
-        enabled: true
-        effort: low
-```
-
-See [Reasoning](/step-types/llm/reasoning-web-search#reasoning).
-
-**Model fallback.** An ordered `model` list tries the next entry after retries are exhausted:
-
-```yaml
-    with:
-      model:
-        - provider: openrouter
-          name: deepseek/deepseek-v4
-        - provider: openrouter
-          name: deepseek/deepseek-v4-flash
-```
-
-See [Reliability](/step-types/llm/reliability).
-
-**Web search.** Provider-integrated search grounds the answer in current results:
-
-```yaml
-    with:
-      web_search:
-        enabled: true
-        max_uses: 3
-```
-
-See [Web Search](/step-types/llm/reasoning-web-search#web-search).
-
-## Structured output
-
-Set `output_schema` on the step, next to `with`, when later steps need values rather than prose:
+Set `output_schema` on the step, next to `with`, when later steps need values instead of prose:
 
 ```yaml
 steps:
@@ -202,33 +100,36 @@ steps:
           enum: [refund, complaint, question]
         amount:
           type: number
-        currency:
-          type: string
       required: [category]
 
   - id: record
     depends: classify
-    run: echo "${steps.classify.outputs.category} ${steps.classify.outputs.amount}"
+    env:
+      - CATEGORY: ${steps.classify.outputs.category}
+      - AMOUNT: ${steps.classify.outputs.amount}
+    run: echo "$CATEGORY $AMOUNT"
 ```
 
-- The model answers by calling a `respond` tool whose parameters are the schema, and the request requires a tool call. A reply that is a JSON object in plain text is accepted too.
-- Properties the schema does not list are dropped, and the rest is validated against the schema. Stdout is one JSON object, and each listed property becomes `${steps.<id>.outputs.<name>}`. Referencing a name the schema does not list is reported as unknown when the DAG loads.
-- An answer that does not match gets one correction, sent with the reason. If it still does not match, the next entry of a [`model` list](/step-types/llm/reliability#model-fallback) is tried. When no model answers, the step fails with `the model gave no answer that matches output_schema`; the step's stderr shows each rejected answer and why.
-- The schema must declare `type: object`, list at least one property, and list every `required` name under `properties`. It cannot be combined with `web_search` or with a tool named `respond`.
-- With `tools`, the tool workflows are offered next to `respond`, and the loop ends when the model calls `respond`. Reaching `max_tool_iterations` without an answer counts as that model failing: the next entry of a `model` list starts over, running the tools again, and the step fails when no model is left.
-- The answer is never streamed.
+The step writes one JSON line, `{"amount":12.5,"category":"refund"}`, and each property becomes `${steps.classify.outputs.<name>}`.
 
-Validation checks the shape of the answer, not whether it is true. For extraction, leave a field out of `required` when the input may not contain it: a required field makes the model invent a value rather than leave it out.
+- **How the model answers**: it calls a `respond` tool whose parameters are the schema. A plain-text reply that is a JSON object is accepted too.
+- **Validation**: properties the schema does not list are dropped, and the rest is validated. Referencing an unlisted name fails when the DAG loads.
+- **Retries**: an answer that does not match gets one correction. If it still fails, the next entry of a [`model` list](/step-types/llm/reliability#model-fallback) is tried. When no model answers, the step fails with `the model gave no answer that matches output_schema`, and stderr shows each rejected answer.
+- **Schema rules**: `type: object`, at least one property, and every `required` name listed under `properties`. Not allowed with `web_search` or a tool named `respond`.
+- **Tools**: with `dags`, the tool DAGs are offered next to `respond`. Reaching `max_tool_iterations` without an answer counts as that model failing.
+- **Streaming**: the answer is never streamed.
 
-Some models refuse a forced tool call: Claude models while `thinking` is enabled, and Claude 5 models always. For those, Dagu asks for the tool without forcing it and relies on the instruction, the validation, and the correction.
+Validation checks the shape of the answer, not its truth. For extraction, leave a field out of `required` when the input may not contain it, or the model invents a value.
+
+Claude models refuse a forced tool call while `thinking` is enabled, and Claude 5 models always. For those, Dagu offers `respond` without forcing it and relies on validation and the correction.
 
 ## Files
 
-`files` names the files the model reads with the prompt: one path or glob pattern, several of them as a list or one per line, or a list an earlier step published, such as the `messages` of a [`mail.search`](/step-types/mailbox#attachments) step that saved attachments.
+`files` gives the model documents and images with the prompt: one path or glob, a list, one per line, or a list an earlier step published, such as the `messages` of a [`mail.search`](/step-types/mailbox#attachments) step that saved attachments.
 
 ```yaml
 steps:
-  - id: read
+  - id: read_invoice
     action: chat.completion
     with:
       provider: anthropic
@@ -244,74 +145,116 @@ steps:
       required: [number]
 ```
 
-- A leading `~` is the home directory, and a relative path resolves from the step's working directory. Each file is read once, in the order named, before any request.
-- Text files (`.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.jsonl`, `.yaml`, `.yml`, `.xml`, `.html`, `.htm`, `.log`), Word documents (`.docx`), and Excel workbooks (`.xlsx`, `.xlsm`) are given as text, a paragraph or row a line. A text file in Shift_JIS is decoded, and one in neither UTF-8 nor Shift_JIS fails the step.
-- A PDF is given page by page as text. A page without text of its own, such as a scan, is rendered to an image, which the text names as `--- page 2: image 1 ---`.
-- PNG, JPEG, GIF, and WebP files are given as images, scaled down to a long edge of 1568 pixels when larger. Choose a model that accepts images when a file is an image or a scan.
-- The text goes ahead of the last user message, each file in a `<file name="…">` block. The images go with that message, and the text names each by its place, such as `[Image 1 is receipt.png.]`.
-- Together the files may hold up to `max_file_chars` characters of text, 1,000,000 by default, and 50 images. Set `max_file_chars` to what the model's context window holds: 1,000,000 characters is about 250K tokens of English, but 500K or more of Japanese. More text fails the step before any request with `the files hold N characters of text; the step takes up to M, so raise max_file_chars or give it fewer or smaller files`.
-- A file over 50 MB, a file of another kind, a missing file, and a pattern that matches nothing fail the step before any request.
-- When the provider refuses the request for its length, the step error ends with `; the files held N characters of text`, so the work can be split across steps. Such a refusal is not retried.
-- The [session](#sessions) keeps the text, so a later chat step that inherits the session still reads it. The images go with the one request and are not kept. A push-back resends the feedback without the files.
+| File type | Sent as |
+|-----------|---------|
+| `.txt`, `.md`, `.csv`, `.tsv`, `.json`, `.jsonl`, `.yaml`, `.yml`, `.xml`, `.html`, `.htm`, `.log` | Text. UTF-8 or Shift_JIS; other encodings fail the step. |
+| `.docx`, `.xlsx`, `.xlsm` | Text, one paragraph or row per line |
+| `.pdf` | Text page by page. A page without text, such as a scan, becomes an image. |
+| PNG, JPEG, GIF, WebP | Image, scaled to a long edge of 1568 pixels when larger |
 
-`files` and `max_file_chars` are LLM configuration fields: a step that sets one replaces the DAG-level `llm` block, so it needs its own `provider` and `model`. A DAG-level `llm` block rejects both, since files belong with the prompt that asks about them.
+- A leading `~` is the home directory, and a relative path resolves under the step working directory. Every file is read before the first request.
+- The text goes ahead of the last user message, each file in a `<file name="…">` block. Images go with that message, and the text names each one, such as `[Image 1 is receipt.png.]`. Choose a model that accepts images when a file is an image or a scan.
+- The files may hold up to `max_file_chars` characters of text (1,000,000 by default, about 250K tokens of English) and 50 images. More fails the step before any request.
+- A file over 50 MB, an unsupported type, a missing file, or a pattern that matches nothing fails the step before any request.
+- When the provider refuses the request for its length, the error ends with `; the files held N characters of text`, and the step does not retry.
+- A later chat step in the same [session](#sessions) still sees the text, but not the images.
+
+A step that sets `files` needs its own `provider` and `model`, as any `with` field does. The DAG-level `llm` block rejects `files` and `max_file_chars`.
 
 ## Sessions
 
-The completed session is saved with the DAG run, including the provider, model, and token usage reported for assistant messages. A chat step also inherits conversation history from the steps in its `depends` list, which is what makes the multi-turn pattern above work:
+A chat step continues the conversation of the chat steps in its `depends` list:
 
-- History is transitive: every chat step saves its inherited messages, its own messages, and the response.
-- Histories from multiple dependencies are merged in the order listed in `depends`.
-- Only the first system message is kept when inherited histories contain several.
-- Retries continue with the session already attached to the DAG run.
+```yaml
+steps:
+  - id: ask
+    action: chat.completion
+    with:
+      prompt: What is 2+2?
 
-When [approval push-back](/writing-workflows/human-in-the-loop#push-back-context) or [human-task push-back](/writing-workflows/human-tasks#requesting-changes) re-executes a chat step, Dagu restores the previous conversation and appends the reviewer feedback as the next user message; the workflow does not need to wire `${FEEDBACK}` itself.
+  - id: follow_up
+    depends: ask
+    action: chat.completion
+    with:
+      prompt: Multiply that by 3.
+```
 
-## Model usage
+- Each step saves its inherited messages, its own messages, and the answer with the run, together with the provider, model, and token usage.
+- Histories from several dependencies are merged in `depends` order. Only the first system message is kept.
+- A retry continues the saved session.
+- When an [approval push-back](/writing-workflows/human-in-the-loop#push-back-context) or a [human-task change request](/writing-workflows/human-tasks#requesting-changes) reruns a chat step, Dagu restores the conversation and adds the feedback as the next user message.
 
-Each step that calls a model keeps what it used, over every attempt, for each provider and model: the number of calls, input tokens with the cached and cache-write tokens among them, output tokens with the reasoning tokens among them, and the cost the provider reported. The run details from the [REST API](/web-ui/api) give it as `modelUsage` on each step, and summed over every step and handler as `modelUsage` on the run.
+## More Capabilities
+
+| Capability | Field | Page |
+|------------|-------|------|
+| Call DAGs as tools; offer skills | `dags`, `skills` | [Tool Calling](/features/chat/tool-calling) |
+| Extended reasoning | `thinking` | [Reasoning](/step-types/llm/reasoning-web-search#reasoning) |
+| Search the web | `web_search` | [Web Search](/step-types/llm/reasoning-web-search#web-search) |
+| Fall back to another model | `model` as a list | [Model Fallback](/step-types/llm/reliability#model-fallback) |
+| Choose OpenRouter upstreams | `provider_order` | [OpenRouter Provider Order](/step-types/llm/providers#openrouter-provider-order) |
+| Branch on the answer | `router.route` step | [Router](/step-types/router) |
+| Run a local model | `provider: local` | [Local Models](/step-types/llm/local-models) |
+
+## Model Usage
+
+Each step that calls a model records, per provider and model and over every attempt: the number of calls, input tokens (cached and cache-write tokens included), output tokens (reasoning tokens included), and the cost the provider reported. The run details of the [REST API](/web-ui/api) return it as `modelUsage` on each step and summed on the run.
 
 - Chat completions, [Agent DAG](/writing-workflows/agent) decisions, [decision steps](/step-types/decision), and the model calls of browser, computer, and xlsx steps count toward their own step.
-- A sub-DAG step counts what its child run used, and a `foreach` step counts what its item bodies used.
-- A managed [OpenCode](/step-types/harness/opencode#managed-sessions) step counts what its session reports. Other coding-agent CLIs and [ACP](/step-types/harness/acp) agents do not report usage; the step names such a tool in `notReported`.
-- Cost appears only when the provider reports it, as OpenRouter does. `costReportedCalls` counts the calls that reported a cost, so the cost is complete only when it equals `calls`.
+- A sub-DAG step counts its child run, and a `foreach` step counts its item bodies.
+- A managed [OpenCode](/step-types/harness/opencode#managed-sessions) step counts what its session reports. Other coding-agent CLIs and [ACP](/step-types/harness/acp) agents report no usage; the step names such a tool in `notReported`.
+- Cost appears only when the provider reports it, as OpenRouter does. The cost is complete only when `costReportedCalls` equals `calls`.
 
 ## Configuration
 
-All action-specific fields belong under `with`, except `output_schema`, which sits on the step; see [Structured output](#structured-output).
+Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, and `max_file_chars`.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `prompt` | string | - | A non-empty user prompt. Required when `messages` is omitted. |
-| `messages` | array | - | A non-empty list of `{role, content}` messages. Required when `prompt` is omitted. |
-| `provider` | string | inherited | LLM provider. Required for a string `model` unless inherited; omit it when every fallback model entry has its own provider. |
-| `model` | string or array | inherited | Model identifier, or an ordered list of model configurations for [fallback](/step-types/llm/reliability#model-fallback). Inherited only when the action sets no LLM configuration fields. |
-| `system` | string | - | Default system prompt. An explicit system message in `messages` takes precedence. |
-| `temperature` | number | provider default | Sampling randomness from `0.0` to `2.0`. |
-| `max_tokens` | integer | provider default | Maximum number of tokens to generate. |
-| `top_p` | number | provider default | Nucleus sampling value from `0.0` to `1.0`. |
-| `base_url` | string | provider default | Base URL for a [custom or OpenAI-compatible endpoint](/step-types/llm/providers#openai-compatible-endpoints). |
-| `api_key_name` | string | provider default | Environment variable that contains the API key. |
-| `provider_order` | array | - | OpenRouter only: the [upstream providers to try first](/step-types/llm/providers#openrouter-provider-order), in order. |
-| `stream` | boolean | `true` | Stream response tokens to stdout as they arrive. |
-| `thinking` | object | disabled | Provider-specific [extended reasoning](/step-types/llm/reasoning-web-search#reasoning). |
-| `tools` | array | - | DAG names exposed to the model as callable tools. |
-| `max_tool_iterations` | integer | `10` | Maximum tool-calling rounds, at least 1. |
-| `web_search` | object | disabled | [Built-in web-search integration](/step-types/llm/reasoning-web-search#web-search) settings. |
-| `files` | string or array | - | [Files](#files) the model reads with the prompt: paths, glob patterns, or a list an earlier step published. Not valid in the DAG-level `llm` block. |
-| `max_file_chars` | integer | `1000000` | Most characters of text the `files` may hold together, at least 1. Not valid in the DAG-level `llm` block. |
+| Field | Default | Description |
+|-------|---------|-------------|
+| `prompt` | - | User prompt. Required unless `messages` is set. |
+| `messages` | - | List of `{role, content}` messages. Required unless `prompt` is set. |
+| `provider` | - | [Provider name](/step-types/llm/providers#providers-and-credentials). Required with a string `model`. |
+| `model` | - | Model ID, or a list for [fallback](/step-types/llm/reliability#model-fallback). Required. |
+| `system` | - | System prompt. |
+| `temperature` | provider default | `0.0` to `2.0`. |
+| `max_tokens` | provider default | Most tokens to generate. Anthropic stops at 4096 when unset, or 32768 with adaptive thinking. |
+| `top_p` | provider default | `0.0` to `1.0`. |
+| `base_url` | provider default | API root of a [custom endpoint](/step-types/llm/providers#openai-compatible-endpoints). |
+| `api_key_name` | provider default | Environment variable that holds the API key. |
+| `provider_order` | - | OpenRouter upstreams to try first. |
+| `stream` | `true` | Stream the answer to stdout as it arrives. Off when `model` is a list. |
+| `thinking` | off | [Reasoning](/step-types/llm/reasoning-web-search#reasoning) settings. |
+| `web_search` | off | [Web search](/step-types/llm/reasoning-web-search#web-search) settings. |
+| `files` | - | [Files](#files) to read. |
+| `max_file_chars` | `1000000` | Most characters of text from `files`. |
+| `dags` | - | DAGs offered as [tools](/features/chat/tool-calling), as `{name: <dag>}` entries. |
+| `skills` | - | [Skill](/features/chat/tool-calling#give-the-model-skills) names offered to the model. |
+| `max_tool_iterations` | `10` | Most tool-calling rounds. |
+| `max_tools` | `64` | Most tools in the step's catalog. |
+| `tool_result_max_bytes` | `524288` | Largest tool result sent to the model. `0` means no limit. |
+| `tools` | - | Deprecated list of DAG names. Use `dags`. |
+| `output_schema` | - | On the step. JSON Schema of a [structured answer](#structured-output). |
 
-`messages[].content`, `system`, `base_url`, and `files` support scoped value references such as `${params.TOPIC}` and `${env.LLM_BASE_URL}`.
+`messages[].content`, `system`, `base_url`, and `files` accept value references such as `${params.TOPIC}` and `${env.LLM_BASE_URL}`.
 
-## Security
+## Output Contract
 
-Values registered as Dagu secrets are masked before messages are sent to the provider. The run's saved session retains the resolved message content, including the text read from `files`, so avoid placing unnecessary secrets in prompts and restrict access to run history.
+| Where | Content |
+|-------|---------|
+| stdout | The answer text and a newline. With `output_schema`, one JSON object with sorted keys. |
+| Step outputs | With `output_schema`, one output per listed property. |
+| stderr | Rejected structured answers and the reason for each. |
+| Run record | The session messages, tool calls, and `modelUsage`. |
 
-## Next Steps
+## Errors and Limits
 
-- [AI Examples](/writing-workflows/examples/ai) for runnable copy-paste versions of every capability above
-- [Providers & Endpoints](/step-types/llm/providers) for credentials, custom endpoints, and shared defaults
-- [Agent DAGs & Completions](/step-types/llm/agent-completions) for the step-by-step path from one completion to LLM-directed workflows
-- [Agent DAGs](/writing-workflows/agent) when the order of the work is itself the model's decision
-- [Harness](/step-types/harness/) for running external coding agents as steps
-- [Chat & LLM](/features/chat/) for choosing between the shapes at a glance
+- `dagu validate` rejects a step without `prompt` or `messages`, a provider without a model, and a misspelled field, with a suggestion.
+- Each request times out after 5 minutes. Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
+- Values registered as Dagu secrets are masked before messages are sent to the provider. The saved session keeps the resolved message text, including text read from `files`, so keep unneeded secrets out of prompts and restrict access to run history.
+
+## Related
+
+- [Providers & Endpoints](/step-types/llm/providers)
+- [Agent DAGs & Completions](/step-types/llm/agent-completions)
+- [Tool Calling](/features/chat/tool-calling)
+- [AI Examples](/writing-workflows/examples/ai)

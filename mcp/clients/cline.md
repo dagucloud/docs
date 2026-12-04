@@ -1,29 +1,32 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to Cline, in the IDE extension or the Cline CLI, and check the connection.
+---
+
 # Cline
 
-Cline adds remote MCP servers through its UI or through the MCP settings JSON.
+Cline keeps MCP servers in its MCP settings JSON, under `mcpServers`. The IDE extension edits it from the **MCP Servers** panel, and the Cline CLI with `cline mcp`.
 
-## Add Through The UI
+## Requirements
 
-In the Cline panel, click the **MCP Servers** icon in the top toolbar, open the **Remote Servers** tab, then enter:
+- The Cline IDE extension or the Cline CLI.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
 
-| Field | Value |
-|-------|-------|
-| Server Name | `dagu` |
-| Server URL | `$DAGU_MCP_URL` |
-| Transport Type | Streamable HTTP |
+## Add the Server
 
-Click **Add Server**.
+### In the IDE Extension
 
-## Configuration
+1. In the Cline panel, select the **MCP Servers** icon in the top toolbar and open the **Remote Servers** tab.
+2. Enter `dagu` as **Server Name** and the MCP URL as **Server URL**.
+3. Choose **Streamable HTTP** as **Transport Type**, and select **Add Server**.
 
-**Configure MCP Servers** opens the MCP settings JSON used by the extension. The Cline CLI reads `~/.cline/mcp.json`.
+The tab has no header field. For your own server, open the **Configure** tab, select **Configure MCP Servers**, and add `headers` to the entry:
 
 ```json
 {
   "mcpServers": {
     "dagu": {
       "type": "streamableHttp",
-      "url": "http://localhost:8080/mcp",
+      "url": "https://dagu.example.com/mcp",
       "headers": {
         "Authorization": "Bearer dagu_..."
       },
@@ -34,14 +37,39 @@ Click **Add Server**.
 }
 ```
 
-Set `"type": "streamableHttp"` explicitly. Omitting `type` falls back to the legacy SSE transport, which Dagu does not serve.
+Keep `"type": "streamableHttp"`: without `type`, Cline uses the legacy SSE transport, which Dagu does not serve. `autoApprove` lists tools Cline may call without asking. Leave it empty, or list only `dagu_read`, so edits and runs still need your confirmation.
 
-`autoApprove` lists tools Cline may call without asking. Leave it empty, or limit it to `dagu_read` so that workflow edits and run control still require confirmation.
+### In the Cline CLI
 
-The key is stored literally in the settings file. Use a key scoped to the `mcp` surface with the narrowest role that fits the work, described in [Authentication](/mcp/authentication).
+::: code-group
+
+```bash [Dagu Cloud]
+cline mcp add dagu https://console.dagu.sh/mcp --transport http --yes
+cline mcp
+```
+
+```bash [Your server]
+cline mcp add dagu "$DAGU_MCP_URL" --transport http \
+  --header "Authorization: Bearer $DAGU_MCP_API_KEY" --yes
+```
+
+:::
+
+For Dagu Cloud, `cline mcp` opens the wizard: choose **Authorize OAuth** and sign in in the browser. The CLI stores servers in `~/.cline/data/settings/cline_mcp_settings.json`.
+
+Cline stores the header value as written. Use a key that accepts only the `mcp` surface, with the narrowest role that fits.
 
 ## Verify
 
-Reopen the **MCP Servers** panel and confirm `dagu` is connected and that `dagu_read`, `dagu_change`, and `dagu_execute` are listed.
+Open the **MCP Servers** panel, or run `cline mcp` and list servers. `dagu` is enabled, and your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
 
-Reference: [Cline remote MCP documentation](https://docs.cline.bot/mcp/connecting-to-a-remote-server).
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| Connection fails with an entry written by hand | The entry has no `type`. Add `"type": "streamableHttp"`. |
+| `401 Unauthorized` from your server | The entry has no `Authorization` header. Add it in the settings JSON. |
+
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+Reference: [Cline MCP documentation](https://docs.cline.bot/mcp/configuring-mcp-servers)

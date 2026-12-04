@@ -490,7 +490,7 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Dagu Actions",
+        text: "Reusable Actions",
         link: "/dagu-actions/",
         collapsed: true,
         items: [
@@ -773,7 +773,7 @@ const jaSidebar = [
   {
     text: "運用",
     items: [
-      { text: "バックアップと復旧", link: "/ja/server-admin/backup-restore" },
+      { text: "バックアップとリストア", link: "/ja/server-admin/backup-restore" },
       { text: "アップグレード", link: "/ja/server-admin/upgrades" },
       { text: "トラブルシューティング", link: "/ja/server-admin/troubleshooting" },
       { text: "サポート方針", link: "/ja/server-admin/support-policy" },

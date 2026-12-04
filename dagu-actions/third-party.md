@@ -1,187 +1,113 @@
+---
+description: Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.
+---
+
 # Third-Party Actions
 
-Third-party actions are action packages maintained outside the official `dagucloud` action set. Use them when a workflow should call a reusable package from another repository and pin it by version.
+A third-party action is an [action package](/dagu-actions/execution-model) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.
 
-If a maintained official Dagu Action already fits the job, prefer [Official Dagu Actions](/dagu-actions/official). If the reusable logic is only a small inline wrapper around a built-in step type, use [Custom Actions](/dagu-actions/custom).
+For a small wrapper around one built-in step, a [custom action](/dagu-actions/custom) in YAML is enough.
 
 ## Call an Action
 
-Call a third-party action with `owner/repo@version`:
-
 ```yaml
-params:
-  - ENVIRONMENT: production
-
 steps:
-  - id: notify
-    action: acme/dagu-action-notify@v1.2.0
+  - id: checksum
+    action: acme/file-checksum@v1.0.0
     with:
-      text: "Deployment finished for ${params.ENVIRONMENT}"
+      path: /backups/db.dump
+
+  - id: record
+    depends: checksum
+    run: echo "${steps.checksum.outputs.sha256}" > /backups/db.dump.sha256
 ```
 
-`with:` is the input object passed to the action. The action package can validate that object with the `inputs` schema in `dagu-action.yaml` before its workflow starts.
-
-Versions are required. Pin production workflows to a version tag or commit SHA. A commit SHA gives the strongest reproducibility boundary.
-
-## Package Layout
-
-A third-party action package is a Git repository containing a manifest and a workflow:
-
-```text
-dagu-action-notify/
-├── dagu-action.yaml
-├── workflow.yaml
-└── scripts/
-    └── notify.sh
-```
-
-`dagu-action.yaml` declares the action entrypoint and the input/output contracts:
+`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:
 
 ```yaml
-apiVersion: v1alpha1
-name: notify
-dag: workflow.yaml
-inputs:
-  type: object
-  additionalProperties: false
-  required: [text]
-  properties:
-    text:
-      type: string
-outputs:
-  type: object
-  additionalProperties: false
-  required: [messageId]
-  properties:
-    messageId:
-      type: string
-    status:
-      type: string
-```
-
-Supported manifest keys are exactly `apiVersion`, `name`, `dag`, `inputs`, and `outputs`. Unknown keys are rejected. Put tool dependencies in the action workflow, not in the manifest.
-
-The action workflow is a normal Dagu workflow. Dagu runs it inside the materialized action workspace, so relative files such as `./scripts/notify.sh` refer to files from the package.
-
-## Tool Dependencies
-
-If the action needs external CLIs, declare them in the action workflow:
-
-```yaml
-tools:
-  - jqlang/jq@jq-1.7.1
-
-params:
-  - text
-
 steps:
-  - id: send
-    run: ./scripts/notify.sh "${params.text}"
-    stdout:
-      outputs:
-        fields:
-          messageId:
-            decode: json
-            select: .id
-          status:
-            decode: json
-            select: .status
-```
-
-Caller workflow tools are not inherited across the action boundary. Each action package must declare the tools it needs.
-
-Action `tools` are Dagu-managed CLI dependencies. Dagu resolves pinned packages from the aqua registry, prepares them before the action workflow runs, and exposes their commands on `PATH` for that action run. See [Tools](/writing-workflows/tools) for package syntax, registry behavior, and current limitations.
-
-## Return Outputs
-
-Callers read action outputs with `${steps.step_id.outputs.*}`:
-
-```yaml
-params:
-  - BUILD_ID: "42"
-
-steps:
-  - id: notify
-    action: acme/dagu-action-notify@v1.2.0
+  - id: checksum
+    action: source:https://git.example.com/ops/file-checksum.git@v1.0.0
     with:
-      text: "Build ${params.BUILD_ID} finished"
-
-  - id: audit
-    run: 'echo "Notification message: ${steps.notify.outputs.messageId}"'
-    depends: notify
+      path: /backups/db.dump
 ```
 
-Inside the action workflow, publish caller-visible outputs with `stdout.outputs` or `outputs.write`.
+The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [References](/dagu-actions/execution-model#references).
 
-Use `stdout.outputs` when a command writes the result object to stdout:
+## Build a Package
 
-```yaml
-params:
-  - text
+The package below backs the `acme/file-checksum` call above.
 
-steps:
-  - id: classify
-    run: ./classify.sh "${params.text}"
-    stdout:
-      outputs:
-        decode: json
-```
+1. **Lay out the repository.**
 
-Use `outputs.write` when the action workflow assembles the result from parameters, previous steps, or literal values:
+   ```text
+   file-checksum/
+   ├── dagu-action.yaml
+   └── workflow.yaml
+   ```
 
-```yaml
-params:
-  - text
+2. **Write the manifest.** It names the workflow and the schemas for input and output.
 
-steps:
-  - id: send
-    run: ./scripts/notify.sh "${params.text}"
-    stdout:
-      outputs:
-        fields:
-          messageId:
-            decode: json
-            select: .id
+   ```yaml
+   apiVersion: v1alpha1
+   name: file-checksum
+   dag: workflow.yaml
+   inputs:
+     type: object
+     additionalProperties: false
+     required: [path]
+     properties:
+       path:
+         type: string
+   outputs:
+     type: object
+     additionalProperties: false
+     required: [sha256]
+     properties:
+       sha256:
+         type: string
+   ```
 
-  - id: publish
-    action: outputs.write
-    with:
-      values:
-        messageId: ${steps.send.outputs.messageId}
-        status: sent
-    depends: send
-```
+3. **Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.
 
-Do not use object-form `output:` to return action results to the caller. Object-form `output:` is step-scoped inside the action workflow. To cross the action boundary, publish values with `stdout.outputs` or `outputs.write`.
+   ```yaml
+   params:
+     - path
 
-## How It Runs
+   steps:
+     - id: hash
+       run: sha256sum "${params.path}" | cut -d ' ' -f 1
+       stdout:
+         outputs: sha256
+   ```
 
-At runtime, Dagu resolves the action reference, validates `with:` against the manifest `inputs` schema, materializes the action workspace, runs the action workflow as a sub-DAG, collects outputs, validates them against the manifest `outputs` schema, and exposes them to the caller through `${steps.step_id.outputs.*}`.
+4. **Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:
 
-In distributed mode, Dagu transfers the materialized action workspace to the worker that runs the action sub-DAG. The child worker does not need the action repository checked out in its DAG directory.
+   ```yaml
+   steps:
+     - id: checksum
+       action: source:/home/dev/file-checksum@local
+       with:
+         path: /tmp/sample.txt
+   ```
 
-Workspace bundles are bounded by the default limits: 64 MiB compressed, 256 MiB uncompressed, and 8192 files. `.git` directories are not included in the bundle.
+5. **Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.
 
-## When To Use Third-Party Actions
+## Package Rules
 
-Use a third-party action when:
+| Rule | Details |
+| --- | --- |
+| Manifest keys | Only `apiVersion` (must be `v1alpha1`), `name`, `dag`, `inputs`, `outputs`. |
+| No `working_dir` | The workflow runs in a copy of the package, so relative paths point into it. |
+| Tools | Declare CLIs in the workflow's [`tools`](/writing-workflows/tools). The caller's `tools` are not passed in. |
+| Size | Up to 64 MiB compressed, 256 MiB uncompressed, and 8192 files. No symlinks. `.git` is left out. |
+| Outputs | Publish with `stdout.outputs`, `outputs.write`, or object-form `output:`. The result must match `outputs`. |
 
-- The reusable unit has scripts, templates, or helper files.
-- The reusable unit should be versioned independently of the caller workflow.
-- Multiple repositories or teams should call the same action contract.
-- The action should run as a sub-DAG with its own run metadata.
-
-Use a custom action instead when:
-
-- The reusable unit is only a small wrapper around `run:` or another built-in step type.
-- The action should live in `base.yaml` or inside one DAG file.
-- You do not need a separate package, Git ref, or action manifest.
+[Action Package Execution](/dagu-actions/execution-model) explains each rule, how inputs arrive, and how failures surface.
 
 ## Related
 
-- [Official Dagu Actions](/dagu-actions/official)
+- [Action Package Execution](/dagu-actions/execution-model)
+- [Outputs Action](/step-types/outputs)
 - [Custom Actions](/dagu-actions/custom)
-- [Execution Model](/dagu-actions/execution-model)
-- [Tools](/writing-workflows/tools)
-- [Outputs](/writing-workflows/outputs)
-- [Distributed Workers](/server-admin/distributed/workers/)
+- [Shared-Nothing Workers](/server-admin/distributed/workers/shared-nothing)

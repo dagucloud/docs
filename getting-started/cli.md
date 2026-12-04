@@ -1,1507 +1,376 @@
+---
+description: Every dagu command and flag, grouped by job, from starting and inspecting runs to serving the Web UI, managing contexts, and browser and spreadsheet tools.
+---
+
 # CLI Reference
 
-Commands accept either DAG names (from YAML `name` field) or file paths.
+The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and manages an installation. Each entry below gives the purpose, usage, flags, and an example. `dagu <command> --help` prints the flags of the installed version.
 
-- Both formats: `start`, `stop`, `status`, `retry`, `dry`, `enqueue`
-- DAG name only: `restart`
-- History by DAG name or YAML path; definition by filename, stem, or configured path: `rm`
-- Local-only commands: `ls`, `rm`, `profile`, `ps`, `test`, `human-task complete`, `human-task push-back`, `browser cache clear`, `browser session`, `browser writes`, `computer check`, `computer elements`, `computer cache clear`, `computer cache show`, `xlsx inspect`, `xlsx read`, `xlsx cache clear`
+## Command Index
 
-## Global Options
+**Run workflows**
 
-```bash
-dagu [--context NAME] command [command options] [arguments...]
-```
+| Command | What it does | Remote |
+| --- | --- | --- |
+| [`start`](#start) | Run a DAG now and wait for it to finish | yes |
+| [`enqueue`](#enqueue) | Put a run in its queue for the scheduler to start | yes |
+| [`exec`](#exec) | Run one command as a DAG run, without a YAML file | |
+| [`dry`](#dry) | Plan a run without executing any step | |
+| [`stop`](#stop) | Stop a running or waiting run | yes |
+| [`restart`](#restart) | Stop a run and start it again with a new run ID | yes |
+| [`retry`](#retry) | Run a finished run again under the same run ID | yes |
+| [`dequeue`](#dequeue) | Remove a queued run | yes |
+| [`backfill`](#backfill) | Run a scheduled DAG for past schedule slots | |
+| [`human-task complete`](#human-task-complete) | Complete a step that waits for a person | |
+| [`human-task push-back`](#human-task-push-back) | Send a waiting task back with feedback | |
 
-- `--context` - CLI context name for context-aware commands (default: current context or `local`)
-- `--help, -h` - Show help
+**Inspect runs and DAGs**
 
-Most commands also accept these options. `version`, `schema`, `example`, `completion`, `xlsx inspect`, and `xlsx read` do not.
+| Command | What it does | Remote |
+| --- | --- | --- |
+| [`status`](#status) | Show a run's steps, logs, and result | yes |
+| [`history`](#history) | List past runs with filters | yes |
+| [`ps`](#ps) | List runs in progress on this host | |
+| [`ls`](#ls) | List DAG definitions, next runs, and last results | |
+| [`validate`](#validate) | Check DAG files without running them | |
+| [`test`](#test) | Run workflow tests with mocked steps | |
+| [`calendar`](#calendar) | Check business calendars and preview schedule fires | |
 
-- `--config, -c` - Config file (default: `~/.config/dagu/config.yaml`)
-- `--dagu-home` - Override DAGU_HOME for this command invocation
-- `--quiet, -q` - Suppress output
-- `--cpu-profile` - Enable CPU profiling
+**Run the server**
 
-Use [`dagu version`](#version) to print the version.
+| Command | What it does | Remote |
+| --- | --- | --- |
+| [`start-all`](#start-all) | Web UI, scheduler, and coordinator in one process | |
+| [`server`](#server) | Web UI and REST API only | |
+| [`scheduler`](#scheduler) | Scheduler only | |
+| [`coordinator`](#coordinator) | Coordinator for distributed workers | |
+| [`worker`](#worker) | Worker that takes runs from coordinators | |
+| [`worker invite`](#worker-invite) | Create an invite for a worker on another host | |
+| [`peer init`](#peer-init) | Create a shared peer CA and token | |
+
+**Manage an installation**
+
+| Command | What it does | Remote |
+| --- | --- | --- |
+| [`context`](#context) | Add and select remote servers for the CLI | |
+| [`config`](#config) | Show resolved paths and settings | |
+| [`profile`](#profile) | Manage runtime profiles | |
+| [`secret`](#secret) | Print a secret's value | |
+| [`nodes`](#nodes) | Manage SSH node inventories and worker nodes | yes |
+| [`sync`](#sync) | Pull and publish Git Sync items | |
+| [`rm`](#rm) | Delete run history or a DAG definition | |
+| [`prune-artifacts`](#prune-artifacts) | Delete artifact directories no run uses | |
+| [`cleanup`](#cleanup) | Deprecated form of `rm --history` | |
+| [`license`](#license) | Connect to Dagu Console and manage the license | |
+| [`upgrade`](#upgrade) | Replace the binary with a newer release | |
+| [`version`](#version), [`schema`](#schema), [`example`](#example), [`completion`](#completion) | Version, field reference, example DAGs, shell completion | |
+
+**Browser, desktop, and spreadsheet tools**
+
+| Command | What it does | Remote |
+| --- | --- | --- |
+| [`browser session`](#browser-session) | Work a site step by step, then export a browser step | |
+| [`browser writes`](#browser-writes) | Review and approve what browser steps may submit | |
+| [`browser cache clear`](#browser-cache-clear) | Forget recorded browser actions | |
+| [`computer check`](#computer-check) | Check that computer steps can drive this desktop | |
+| [`computer elements`](#computer-elements) | List the UI elements of the front window | |
+| [`computer cache clear`](#computer-cache-clear), [`computer cache show`](#computer-cache-show) | Forget or show recorded desktop actions | |
+| [`xlsx inspect`](#xlsx-inspect), [`xlsx read`](#xlsx-read) | Look at a workbook before writing xlsx steps | |
+| [`xlsx cache clear`](#xlsx-cache-clear) | Forget cached xlsx extractions | |
+
+**Remote** marks commands that can target another server through a [remote context](#remote-contexts). Every other command works on this host's installation and refuses a remote context.
+
+## Global Flags
+
+| Flag | Description |
+| --- | --- |
+| `--context <name>` | CLI context to use (default: the current context, or `local`) |
+| `-c, --config <file>` | Configuration file (default: `~/.config/dagu/config.yaml`) |
+| `--dagu-home <dir>` | Use this directory as `DAGU_HOME` for this command |
+| `-q, --quiet` | Suppress output |
+| `--cpu-profile` | Write a CPU profile to `cpu.pprof` |
+| `-h, --help` | Show help |
+
+`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet`.
+
+A DAG argument is a DAG name, resolved in the DAGs directory, or a path to a YAML file. `restart` and `human-task` take the DAG name only.
 
 ## Remote Contexts
 
-CLI contexts let context-aware commands target a remote Dagu server instead of the built-in `local` context.
-
-Context-aware commands are:
-
-- `start`
-- `enqueue`
-- `status`
-- `history`
-- `stop`
-- `retry`
-- `restart`
-- `dequeue`
-- `nodes`
-
-The built-in `local` context is always available. Remote contexts are stored under `paths.contexts_dir`, and their API keys are encrypted at rest.
-
-`--server` is the REST API base URL, not the Web UI URL. The default API path is `/api/v1`. If the server uses `base_path: /dagu`, use `https://example.com/dagu/api/v1`.
+A context points the CLI at another server's REST API. The built-in `local` context, always present, works on this host.
 
 ```bash
-# Add a remote server
+# Add a server and make it current
 dagu context add staging \
   --server https://staging.example.com/api/v1 \
-  --api-key dagu_xxxxxxxxxxxxxxxxxxxx \
-  --description "Staging Dagu server"
-
-# Make it the current context
+  --api-key dagu_xxxxxxxxxxxxxxxxxxxx
 dagu context use staging
 
-# Or target a context explicitly for one command
+# Or pick a context for one command
 dagu --context staging status nightly-backup
 ```
 
-Remote command rules:
+- `--server` is the API base URL, not the Web UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
+- Remote commands act on DAGs that exist on that server. Pass the DAG's file name or unique name; a local path such as `./job.yaml` is rejected.
+- `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the Web UI or the REST API `profile` field.
+- Contexts are stored under `paths.contexts_dir`, with API keys encrypted at rest. Manage them with [`context`](#context).
 
-- DAG-oriented remote commands only operate on DAGs that already exist on the remote server.
-- For `start`, `enqueue`, `status`, `stop`, `retry`, and `restart`, pass the remote DAG `fileName` or a unique deployed DAG name. Local YAML paths such as `./job.yaml` are rejected.
-- For `history`, pass a deployed DAG name. Local YAML paths are rejected.
-- Commands that are not context-aware always run against the local instance and reject non-local contexts.
-- `--profile` is local-only for `start`, `enqueue`, and `dry`. To select a profile on a remote server, use the Web UI or the REST API `profile` field.
-
-## Commands
-
-### `exec`
-
-Run a command without writing a YAML file.
-
-```bash
-dagu exec [options] -- <command> [args...]
-```
-
-**Options:**
-- `--name, -N` - DAG name (default: `exec-<command>`)
-- `--run-id, -r` - Custom run ID
-- `--env KEY=VALUE` - Set environment variable (repeatable)
-- `--dotenv <path>` - Load dotenv file (repeatable)
-- `--workdir <path>` - Working directory
-- `--shell <path>` - Shell binary
-- `--base <file>` - Custom base config file (default: `~/.config/dagu/base.yaml`)
-- `--worker-label key=value` - Set worker selector labels (repeatable)
-
-```bash
-# Basic usage
-dagu exec -- python script.py
-
-# With environment variables
-dagu exec --env DB_HOST=localhost -- python etl.py
-```
-
-See the [exec guide](/migration/from-cron) for detailed documentation.
+## Run Workflows
 
 ### `start`
 
-Run a DAG workflow.
+Run a DAG and wait for it to finish. The command prints the run's step tree and exits non-zero when the run fails.
 
 ```bash
-dagu start [options] DAG_NAME_OR_FILE [-- PARAMS...]
+dagu start [flags] <DAG> [-- PARAMS...]
 ```
 
-`dagu start` requires exactly one DAG name or file path.
+| Flag | Description |
+| --- | --- |
+| `-p, --params` | Parameters: `KEY=value` pairs, positional values, or a JSON object. Values after `--` do the same |
+| `--params-stdin` | Read parameters from piped stdin, up to 1 MiB. `--` and `--params` take precedence |
+| `-r, --run-id` | Run ID for the new run |
+| `-N, --name` | Override the DAG name |
+| `--profile` | [Runtime profile](/writing-workflows/runtime-profiles) for the run |
+| `--labels` | Extra labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias) |
+| `--scheduled-at` | Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. See [Running a Past Slot](/writing-workflows/scheduling#running-a-past-slot) |
+| `--from-run-id` | Run again with the definition and parameters of a past run, for its slot unless `--scheduled-at` names another |
+| `--only` | Run only this step, by name or ID; repeatable. Other steps are recorded as skipped |
+| `--outputs-from` | With `--only`: a finished run whose work directory and upstream outputs feed the selected steps |
+| `--output-from` | With `--only`: take one skipped step's outputs from a run, as `<step>=<run-id>`; repeatable |
+| `--allow-changed` | Reuse outputs of skipped steps even when they changed since that run |
+| `--reuse-from` | A finished run whose unchanged steps are reused; only changed steps and those after them run. See [Rerunning Changed Steps](/writing-workflows/outputs#rerunning-changed-steps) |
+| `--no-reuse` | Recompute [build steps](/writing-workflows/incremental-workflows) instead of reusing earlier results |
+| `--node` | Narrow the run to this node; repeatable. See [Narrow a Run to Listed Nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
+| `--worker-label` | Worker label (`key=value`) the run requires, replacing `worker_selector`; repeatable |
+| `--default-working-dir` | Working directory for a DAG without `working_dir` |
+| `--recursive-output` | Expand sub-DAG runs in the final tree, as [`status --recursive-output`](#status) does |
 
-A DAG with `restart_policy: always` or `unless-stopped` has one run at a time, so `dagu start` fails while a run of it is active. See [Services](/writing-workflows/services#one-run-at-a-time).
+`--trigger-type` and `--worker-id` are set by Dagu when it launches a run itself. `--output <step>.<name>=<value>` is deprecated; use `--output-from`.
 
-**Options:**
-- `--params, -p` - Parameters as `key=value` pairs, positional values, or a JSON object
-- `--name, -N` - Override the DAG name (default: name from DAG definition or filename)
-- `--run-id, -r` - Custom run ID
-- `--from-run-id` - Re-run using the DAG snapshot and parameters captured from a historic run, for its schedule slot unless `--scheduled-at` names another
-- `--scheduled-at` - Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. See [Running a Past Slot](/writing-workflows/scheduling#running-a-past-slot)
-- `--params-stdin` - Read parameters from piped or redirected stdin, up to 1 MiB; `--` and `--params` take precedence
-- `--profile` - Runtime profile to apply to this run
-- `--no-reuse` - Recompute eligible build steps instead of reusing prior materializations
-- `--labels` - Additional labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias)
-- `--worker-label` - Worker label (`key=value`) the run requires, replacing the DAG's `worker_selector`; repeatable
-- `--node` - Node to narrow the run to, an inventory node or a worker node; repeatable. Steps with `nodes` run only on listed nodes. A `node: required` DAG takes exactly one `--node` and runs bound to it. Not with `--only` or `--from-run-id`. See [Narrow a Run to Listed Nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes)
-- `--default-working-dir` - Working directory for DAGs without an explicit working directory
-- `--only` - Run only this step (name or ID); repeatable. Every other step is recorded as skipped
-- `--outputs-from` - Finished run of the same DAG whose work directory, and the outputs of the skipped steps that the `--only` steps depend on, feed the run
-- `--output-from` - Run that gives the outputs of one skipped step, as `<step>=<run-id>`; repeatable, and wins over `--outputs-from` for that step
-- `--output` - Deprecated; use `--output-from`. Output of a step skipped by `--only`, as `<step>.<name>=<value>`; repeatable, and wins over `--outputs-from` and `--output-from`
-- `--reuse-from` - Finished run of the same DAG whose unchanged steps the run reuses instead of running. See [Rerunning Changed Steps](/writing-workflows/outputs#rerunning-changed-steps)
-- `--recursive-output` - Expand sub-DAG runs in the summary printed when the run ends, as [`status --recursive-output`](#status) does. Local context only
-
-> **Note:** `--from-run-id` cannot be combined with `--params`, `--parent`, or `--root`. Provide exactly one DAG name or file so the command can look up the historic run.
-
-> **Note:** `--reuse-from` chooses the steps to run itself. A step is reused when its definition, the rest of the DAG's definition, the base config, the parameters, the runtime profile, and the steps it depends on are as they were in that run, and it succeeded there or carried its outputs into it. A reused step is recorded as skipped and carries its outputs, and the run takes that run's work directory. Every other step runs, with every step after it and every step that [shares its browser](/step-types/browser#shared-browsers). When nothing changed, or nothing can be reused, every step runs. `--reuse-from` cannot be combined with `--only`, `--outputs-from`, `--output-from`, `--output`, or `--from-run-id`.
-
-> **Note:** `--only` starts a new run of the current definition, with its env, secrets, and params, under the DAG's own name. Only the selected steps run. Preconditions and `handler_on.init` apply as usual. The `success`, `failure`, `abort`, `wait`, and `exit` handlers run only when a selected step is a graph end step, one that no other step depends on.
-> - Only a skipped step that a selected step depends on, directly or through other steps, carries outputs. They come from `--outputs-from`, `--output-from`, `--output`, or none of them. Without them, a `${steps.<id>.outputs.<name>}` reference to a skipped step stays unresolved.
-> - With `--outputs-from`, only steps that succeeded in that run contribute outputs, and the run's work-directory files are copied into the new run.
-> - `--output-from` takes one step's outputs from its own run. That run must be a finished run of the same DAG in which the step succeeded, and the step cannot also be named by `--only`. The work directory still comes only from `--outputs-from`. The new run records the run each reused step came from.
-> - `--output` sets a declared output, or any name when the step declares none. Naming the step's `output: VAR` sets that variable instead. See [Running One Step](/writing-workflows/outputs#running-one-step).
-> - `--only` cannot be combined with `--from-run-id`, `--parent`, or `--root`, and is not supported for agent DAGs.
-> - Retrying a failed `--only` run follows normal retry rules, so steps downstream of the failed step run too; use `dagu retry --step` to re-run one step.
-
-```bash
-# Basic run
-dagu start my-workflow.yaml
-
-# With parameters (note the -- separator)
-dagu start etl.yaml -- DATE=2024-01-01 ENV=prod
-
-# Custom run ID
-dagu start --run-id batch-001 etl.yaml
-
-# Select a runtime profile
-dagu start --profile prod etl.yaml
-
-# Recompute every eligible build step
-dagu start --no-reuse report-pipeline.yaml
-
-# Override DAG name
-dagu start --name my_custom_name my-workflow.yaml
-
-# Clone parameters from a historic run
-dagu start --from-run-id 20241031_235959 example-dag.yaml
-
-# Run the slot of November 9 again
-dagu start --scheduled-at 2026-11-09 etl.yaml
-
-# Run one step on its own
-dagu start --only scrape example-dag.yaml
-
-# Run two steps with the outputs of an earlier run
-dagu start --only test --only report --outputs-from 20241031_235959 example-dag.yaml
-
-# Take one upstream step's outputs from a different run
-dagu start --only report --outputs-from 20241031_235959 --output-from test=20241101_080000 example-dag.yaml
-
-# After an edit, run only the steps that changed since a run
-dagu start --reuse-from 20241031_235959 example-dag.yaml
-
-# Show the steps and output of each sub-DAG run in the summary
-dagu start --recursive-output pipeline.yaml
-
-# Run the steps with nodes only on two of their nodes
-dagu start --node web01 --node web03 deploy.yaml
-```
-
-### `stop`
-
-Stop a running or waiting DAG run.
-
-```bash
-dagu stop [options] DAG_NAME_OR_FILE
-```
-
-**Options:**
-- `--run-id, -r` - Specific run ID (optional)
-
-```bash
-dagu stop my-workflow                     # Stop current run
-dagu stop --run-id=20240101_120000 etl   # Stop specific run
-```
-
-With `--run-id`, a root run that is waiting for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`. Its waiting steps become `aborted`, and the steps that have not started do not run. A [retry](#retry) of the run opens its human tasks again.
-
-### `restart`
-
-Restart a DAG run with a new ID.
-
-A DAG with `restart_policy: always` or `unless-stopped` is refused, because the scheduler starts its runs. Stop the active run instead. See [Services](/writing-workflows/services#stopping-a-service).
-
-```bash
-dagu restart [options] DAG_NAME
-```
-
-**Options:**
-- `--run-id, -r` - Run to restart (optional)
-- `--scheduled-at` - Schedule slot for the new run. Without it, the new run keeps the slot of the run it restarts
-
-```bash
-dagu restart my-workflow                   # Restart the currently running DAG-run
-dagu restart --run-id=20240101_120000 etl  # Restart a specific running DAG-run
-```
-
-### `retry`
-
-Retry a previous DAG run using the same run ID.
-
-For a DAG with `restart_policy: always` or `unless-stopped`, this fails while another run of it is active. See [Services](/writing-workflows/services#one-run-at-a-time).
-
-```bash
-dagu retry [options] DAG_NAME_OR_FILE
-```
-
-**Options:**
-- `--run-id, -r` - Run to retry (required)
-- `--step` - Retry only the named step
-- `--downstream` - Also retry reachable descendants of `--step`; requires `--step`
-- `--sub-run-id` - Select a persisted child run containing `--step`; requires `--step`
-- `--bypass-preconditions` - Skip step preconditions for the selected retry steps; requires `--step` and a local CLI context
-
-```bash
-dagu retry --run-id=20240101_120000 my-workflow
-
-# Retry a step whose precondition is no longer satisfied
-dagu retry --run-id=20240101_120000 --step=upload --bypass-preconditions my-workflow
-
-# Also retry its downstream steps, bypassing their step preconditions
-dagu retry --run-id=20240101_120000 --step=upload --downstream --bypass-preconditions my-workflow
-```
-
-For example, an upload step may fail before a 10 AM cutoff and become ready to retry after that cutoff. A normal retry checks the time precondition again and skips the step. `--bypass-preconditions` allows that retry to execute.
-
-The override applies only to this retry. Unrelated steps, lifecycle handlers, and DAG-level preconditions keep their normal behavior. The workflow definition is unchanged, and a later retry without the flag checks preconditions again.
-
-Retrying a parent step does not bypass preconditions inside its child DAGs, including automatic child step retries. Use `--sub-run-id` with `--step` to target a step inside a child DAG.
-
-`--bypass-preconditions` is unavailable with a remote CLI context. A local-context retry can still target a child run hosted on a worker; see [retrying child runs](/writing-workflows/sub-dags#observing-and-retrying-child-runs).
-
-Retries inherit the original run's runtime profile. `dagu retry` does not accept `--profile`.
-
-A retried step with `nodes` runs again only on the nodes that did not succeed. See [Retry Failed Nodes](/writing-workflows/node-targeting#retry-failed-nodes).
-
-### `human-task complete`
-
-Complete a waiting [`human.task`](/writing-workflows/human-tasks) step and enqueue the same DAG run when the completion unblocks a step or no other manual steps remain waiting.
-
-```bash
-dagu human-task complete [options] DAG_NAME_OR_FILE
-```
-
-**Options:**
-
-- `--run-id, -r` - Root DAG-run ID containing the waiting task (required)
-- `--step` - Explicit human-task step ID (required)
-- `--input key=value` - String input, repeatable for multiple properties
-- `--inputs-json object` - Typed input as one JSON object
-
-```bash
-# Complete an acknowledgement-only task
-dagu human-task complete \
-  --run-id maintenance-42 \
-  --step maintenance_started \
-  maintenance.yaml
-
-# Submit values that are coerced using the form schema
-dagu human-task complete \
-  --run-id release-42 \
-  --step release_review \
-  --input environment=production \
-  --input replicas=3 \
-  release.yaml
-
-# Submit typed JSON values
-dagu human-task complete \
-  --run-id release-42 \
-  --step release_review \
-  --inputs-json '{"environment":"production","replicas":3,"notify":false}' \
-  release.yaml
-```
-
-`--input` and `--inputs-json` are mutually exclusive. Omitting both submits an empty object. The command matches `--step` against the explicit step `id`, not its display name.
-
-The command is local-only and rejects remote CLI contexts, but the target root DAG run may have executed locally or on a distributed worker. Human tasks are not supported in sub-DAGs. Each resume enqueues the run; completion never starts it immediately. Keep the scheduler running so the queued run can resume. See [Human Tasks](/writing-workflows/human-tasks#completing-a-task) for form validation, persistence, idempotency, and recovery behavior.
-
-### `human-task push-back`
-
-Send a waiting [`human.task`](/writing-workflows/human-tasks#requesting-changes) step that declares `with.push_back` back to its rewind target. The rewind target and every step that depends on it, directly or transitively, run again with the feedback, then the task opens again.
-
-```bash
-dagu human-task push-back [options] DAG_NAME
-```
-
-**Options:**
-
-- `--run-id, -r` - Root DAG-run ID containing the waiting task (required)
-- `--step` - Explicit human-task step ID (required)
-- `--input key=value` - String feedback value, repeatable for multiple properties
-- `--inputs-json object` - Typed feedback as one JSON object
-- `--expected-iteration n` - Fail unless the task is at this push-back iteration (`0` before the first push-back)
-
-```bash
-dagu human-task push-back \
-  --run-id review-42 \
-  --step review \
-  --input feedback="Add coverage for the empty input case" \
-  --expected-iteration 0 \
-  review-loop
-```
-
-Feedback is validated against `with.push_back.form` with the same parsing rules as completion and is limited to 16 KiB as JSON. The command prints `Pushed back human task <step> to <target>;` followed by whether the DAG-run was queued for resume or remains waiting. The push-back is stored before the run is queued; if queueing fails, run the same command again. Until the task opens again, an identical repeat only retries the queue and prints `Human task <step> was already pushed back to <target>`. Like `human-task complete`, the command is local-only.
-
-### `status`
-
-Display current status of a DAG.
-
-```bash
-dagu status [options] DAG_NAME_OR_FILE
-```
-
-**Options:**
-- `--run-id, -r` - Check specific run (optional)
-- `--sub-run-id, -s` - Check a sub DAG-run of `--run-id` (optional)
-- `--recursive-output` - Expand each sub-DAG run in the tree, with its steps and output
-
-```bash
-dagu status my-workflow  # Latest run status
-dagu status --recursive-output my-workflow  # Include sub-DAG runs
-```
-
-**Output:**
-```
-Succeeded - 2026-11-04T14:48:38.856+09:00
-
-dag: my-workflow (110ms)
-├─log: .../logs/my-workflow/dag-run_.../dag-run_....log
-│
-├─download (39ms) [succeeded]
-│ ├─echo downloaded
-│ │
-│ └─stdout: .../download....out
-│     downloaded
-│
-└─process (25ms) [succeeded]
-  ├─echo processed
-  │
-  └─stdout: .../process....out
-      processed
-
-Result: Succeeded
-```
-
-Log paths are shortened here.
-
-A step that runs a sub-DAG lists each sub-DAG run as a `subdag: <run-id>` line. With `--recursive-output`, the line also names the child DAG and its status, and the child's steps and output follow it:
-
-```
-└─load (164ms) [failed]
-  ├─subdag: 12qQXWdFzFVm8A2eSvg5RY (child: failed)
-  │ ├─fetch (61ms) [succeeded]
-  │ │ ...
-  │ └─check (53ms) [failed]
-  │   ├─stderr: .../check....err
-  │   │   row 42 is invalid
-  │   │
-  │   └─error: exit status 1
-  │
-  └─error: exit status 1
-```
-
-Expansion covers up to 5 levels of nesting, 20 failed sub-runs, and 30 other sub-runs, failed ones first. Sub-runs past these limits, or whose status cannot be read, keep their `subdag:` line, and a notice after the tree counts them and prints the `dagu status <dag> --run-id <id> --sub-run-id <sub-run-id>` command that shows one. `--recursive-output` works with local and remote contexts.
-
-### `ps`
-
-List DAG runs with a fresh heartbeat in the local process store.
-
-```bash
-dagu ps [options]
-```
-
-**Options:**
-
-- `--dag, -d` - Filter by exact DAG name
-- `--run-id, -r` - Filter by run ID; partial matches are accepted
-- `--format, -f` - Output format: `table` (default) or `json`
-
-```bash
-# List all running processes
-dagu ps
-
-# List processes for one DAG
-dagu ps --dag my-workflow
-
-# Combine the DAG filter with a partial run ID
-dagu ps -d my-workflow -r 019c1ca4
-```
-
-The output includes the DAG name, run ID, attempt ID, UTC start time, process group, and heartbeat freshness. The process group is the configured queue name, or the DAG name when the DAG does not use a queue. Stale process entries are omitted.
-
-`dagu ps` is local-only and reads the process store configured for the local Dagu installation. If the current CLI context is remote, select the built-in local context explicitly:
-
-```bash
-dagu --context local ps
-```
-
-### `ls`
-
-List DAG definitions in the local Dagu installation. An optional pattern filters by a substring of the DAG name or filename.
-
-```bash
-dagu ls [options] [PATTERN]
-```
-
-**Options:**
-
-- `--next, -n` - Show the next scheduled run and sort by it, earliest first
-- `--last, -l` - Show the latest run status and start time
-- `--history, -H` - Show a compact summary of the five most recent run statuses
-- `--sort-last, -t` - Sort by latest run time, newest first
-- `--reverse, -r` - Reverse the selected sort direction
-
-```bash
-# List all local DAG definitions
-dagu ls
-
-# Filter by DAG name or filename
-dagu ls nightly
-
-# Show the scheduler's next-run projection and latest run details
-dagu ls -n -l
-
-# Sort by latest run, oldest first
-dagu ls -t -r
-
-# Show recent status history for matching DAGs
-dagu ls -H batch-
-```
-
-`NEXT_RUN` follows the scheduler's recorded projection for both display and sorting. Suspended DAGs and profile-scoped schedules that are inactive for the DAG's effective default profile show `-`, as does every DAG while the [scheduler is paused](/writing-workflows/scheduling#pausing-the-scheduler). A pending one-off schedule keeps its scheduled timestamp after it becomes overdue until the scheduler marks it consumed. See [Scheduling](/writing-workflows/scheduling) for schedule behavior and profile activation rules.
-
-`dagu ls` is local-only. If a remote CLI context is selected, target the built-in local context explicitly:
-
-```bash
-dagu --context local ls -n
-```
-
-### `history`
-
-Display execution history of DAG runs with filtering and pagination.
-
-**Usage:**
-```bash
-dagu history [flags] [DAG_NAME]
-```
-
-**Flags:**
-- `--from` - Start date/time in UTC (formats: `2006-01-02` or `2006-01-02T15:04:05Z`)
-- `--to` - End date/time in UTC (formats: `2006-01-02` or `2006-01-02T15:04:05Z`)
-- `--last` - Relative time period (examples: `7d`, `24h`, `1w`, `30d`). Cannot combine with `--from`/`--to`
-- `--status` - Filter by one or more statuses. Use a single status or a comma-separated list with OR logic: `running`, `succeeded`, `failed`, `aborted`, `queued`, `waiting`, `rejected`, `not_started`, `partially_succeeded`
-  - Aliases: `success` (succeeded), `failure` (failed), `canceled`/`cancelled`/`cancel` (aborted)
-- `--run-id` - Filter by run ID (partial match supported)
-- `--labels` - Filter by labels, comma-separated with AND logic: `key`, `key=value`, `key=` (no value), globs with `*` and `?`, and `!` before any term to negate it (e.g., `critical,!env=dev`). See [Label Filters](/writing-workflows/labels#filter-syntax)
-- `--format`, `-f` - Output format: `table` (default), `json`, or `csv`
-- `--limit`, `-l` - Max results (default: `100`, max: `1000`)
-
-**Default Behavior:**
-- Shows last 30 days of runs
-- Table format with columns: DAG NAME, RUN ID, STATUS, STARTED (UTC), DURATION, PARAMS
-- Sorted newest first
-- Limit 100 results
-- **Run IDs are never truncated**
-
-**Examples:**
-
-```bash
-# All runs from last 30 days
-dagu history
-
-# Specific DAG runs
-dagu history my-workflow
-
-# Recent failures and aborted runs for debugging
-dagu history my-workflow --status failed,aborted --last 7d
-
-# Date range query
-dagu history --from 2026-01-01 --to 2026-01-31
-
-# JSON export for analysis
-dagu history --format json --limit 500 > history.json
-
-# CSV export for spreadsheets
-dagu history --format csv --limit 500 > history.csv
-
-# Label filtering (AND logic)
-dagu history --labels "prod,critical"
-
-# Critical runs not labeled env=dev
-dagu history --labels "critical,!env=dev"
-
-# Combined filters
-dagu history my-workflow --status failed,partially_succeeded --last 24h --limit 10
-```
-
-**Output (table):**
-```
-DAG NAME      RUN ID                                STATUS     STARTED (UTC)        DURATION  PARAMS
-my-workflow   019c1ca4-ba96-7599-80c9-773862801abc  Succeeded  2026-02-02 04:38:03  2m30s     -
-my-workflow   019c1ca3-f123-4567-89ab-cdef01234567  Failed     2026-02-01 14:22:15  45s       env=prod
-```
-
-**Output (JSON):**
-```json
-[
-  {
-    "name": "my-workflow",
-    "dagRunId": "019c1ca4-ba96-7599-80c9-773862801abc",
-    "status": "succeeded",
-    "startedAt": "2026-02-02T04:38:03Z",
-    "finishedAt": "2026-02-02T04:40:33Z",
-    "duration": "2m30s",
-    "params": "",
-    "labels": ["prod", "backend"],
-    "workerId": "",
-    "error": ""
-  }
-]
-```
-
-**Output (CSV):**
-```csv
-DAG NAME,RUN ID,STATUS,STARTED (UTC),DURATION,PARAMS
-my-workflow,019c1ca4-ba96-7599-80c9-773862801abc,Succeeded,2026-02-02 04:38:03,2m30s,-
-my-workflow,019c1ca3-f123-4567-89ab-cdef01234567,Failed,2026-02-01 14:22:15,45s,env=prod
-```
-
-**Note:** CSV output follows RFC 4180. Fields containing commas, quotes, or newlines are automatically quoted and escaped.
-
-**Error Examples:**
-```bash
-# Conflicting flags
-$ dagu history --last 7d --from 2026-01-01
-Error: cannot use --last with --from or --to
-
-# Invalid status
-$ dagu history --status invalid
-Error: invalid status 'invalid'. Valid values: running, succeeded, failed, ...
-
-# Date validation
-$ dagu history --from 2026-02-01 --to 2026-01-01
-Error: --from date (2026-02-01) must be before --to date (2026-01-01)
-
-# Invalid label filter term
-$ dagu history --labels "env==prod"
-Error: invalid label filter "env==prod": a term is key, key=value, or a glob of either, and a leading ! negates it
-```
-
-**See Also:**
-- [`status`](#status) - Current run status
-- [`rm`](#rm) - Remove run history or a DAG definition
-
-### `rm`
-
-Remove DAG run history, the DAG YAML definition, or both. At least one of `--history` or `--definition` is required.
-
-```bash
-dagu rm [options] DAG
-```
-
-**Options:**
-
-- `--history, -H` - Delete DAG run history
-- `--definition, -d` - Delete the DAG YAML definition
-- `--older-than, -t` - With `--history`, delete runs older than a duration such as `10d`, `24h`, or `1w`; when omitted, delete all history
-- `--force, -f` - Skip the confirmation prompt
-- `--dry-run` - Preview deletions without changing history or the definition
-
-History removal also deletes the logs and artifact directories recorded for each removed run. Removing all history, without `--older-than`, also clears the DAG's [browser](/step-types/browser#replay-cache) and [computer](/step-types/computer#replay-cache) replay caches on this host; `--dry-run` lists them. Active runs are preserved. Definition removal is refused while the DAG has an active local or distributed run.
-
-With `--definition`, identify the DAG by its filename, file stem, or configured path. If the YAML `name` differs from its filename, Dagu resolves the definition first and removes history under the configured DAG name.
-
-```bash
-# Preview all history that would be removed
-dagu rm --history --dry-run my-workflow
-
-# Remove history older than 30 days
-dagu rm -H --older-than 30d my-workflow
-
-# Remove only the YAML definition
-dagu rm --definition my-workflow.yaml
-
-# Remove history and the YAML definition together
-dagu rm -H -d my-workflow.yaml
-
-# Skip confirmation in a non-interactive script
-dagu rm -H -t 24h --force my-workflow
-```
-
-The command prompts before making changes unless `--force` is set. `--quiet` suppresses regular output but does not bypass confirmation. Definition-only removal leaves run history intact; include `--history` to remove both.
-
-`dagu rm` is local-only. If a remote CLI context is selected, target the built-in local context explicitly:
-
-```bash
-dagu --context local rm -H my-workflow
-```
-
-### `prune-artifacts`
-
-Remove artifact directories and index records that no surviving DAG run points to, such as those left after a run record was deleted another way or the artifact root moved.
-
-```bash
-dagu prune-artifacts [options]
-```
-
-**Options:**
-- `--older-than, -t` - Only remove entries older than a duration such as `10d`, `24h`, or `1w` (default: `24h`; at least `1h` is always enforced)
-- `--root` - Artifact root to prune (default: `paths.artifact_dir`), such as a previous `<data_dir>/artifacts` or a DAG's `artifacts.dir`. Roots holding run history or logs are refused
-- `--dry-run` - Preview what would be removed without removing it
-- `--yes, -y` - Skip confirmation prompt
-
-```bash
-dagu prune-artifacts --dry-run
-dagu prune-artifacts -t 7d -y
-dagu prune-artifacts --root /old/data/artifacts
-```
-
-### `context`
-
-Manage CLI contexts for local and remote Dagu servers.
-
-```bash
-dagu context list
-dagu context add <name> [flags]
-dagu context update <name> [flags]
-dagu context remove <name>
-dagu context use <name|local>
-dagu context test <name|local>
-```
-
-**Add / Update Flags:**
-- `--server` - Remote API base URL, including its API path
-- `--api-key` - Remote API key (`dagu_...`)
-- `--description` - Optional description shown in `dagu context list`
-- `--skip-tls-verify` - Skip TLS certificate verification
-- `--timeout` - HTTP timeout in seconds
-
-```bash
-# List contexts and show the current one
-dagu context list
-
-# Add a context (if --api-key is omitted in a terminal, Dagu prompts for it)
-dagu context add prod \
-  --server https://dagu.example.com/api/v1 \
-  --api-key dagu_xxxxxxxxxxxxxxxxxxxx \
-  --timeout 60
-
-# Update selected fields
-dagu context update prod --description "Production cluster"
-
-# Switch back to the built-in local context
-dagu context use local
-
-# Test connectivity
-dagu context test prod
-```
-
-`context add` and `context use` only update local context settings. Run `context test` to verify the API URL, credentials, and network connection.
-
-### `server`
-
-Start the web UI server.
-
-```bash
-dagu server [options]
-```
-
-**Options:**
-- `--host, -s` - Host (default: localhost)
-- `--port, -p` - Port (default: 8080)
-- `--dags, -d` - DAGs directory
-- `--tunnel, -t` - Enable [tunnel mode](/server-admin/tunnel) for remote access
-- `--tunnel-funnel` - Enable Tailscale Funnel for public internet access
-- `--tunnel-https` - Use HTTPS for Tailscale (requires HTTPS enabled in the Tailscale admin panel)
-- `--tunnel-token` - Tailscale auth key for headless authentication
-
-```bash
-dagu server                               # Default settings
-dagu server --host=0.0.0.0 --port=9000  # Custom host/port
-```
-
-### `scheduler`
-
-Start the DAG scheduler daemon.
-
-```bash
-dagu scheduler [options]
-```
-
-**Options:**
-- `--dags, -d` - DAGs directory
-
-```bash
-dagu scheduler                  # Default settings
-dagu scheduler --dags=/opt/dags # Custom directory
-```
-
-### `start-all`
-
-Start scheduler, web UI, and optionally coordinator service.
-
-```bash
-dagu start-all [options]
-```
-
-**Options:**
-- `--host, -s` - Host (default: localhost)
-- `--port, -p` - Port (default: 8080)
-- `--dags, -d` - DAGs directory
-- `--coordinator.host` - Coordinator bind address (default: 127.0.0.1)
-- `--coordinator.advertise` - Address to advertise in service registry
-- `--coordinator.port` - Coordinator gRPC port (default: 50055)
-- `--peer.cert-file`, `--peer.key-file`, `--peer.client-ca-file`, `--peer.ca-cert-file`, `--peer.ca-key-file`, `--peer.insecure`, `--peer.skip-tls-verify` - Peer TLS settings, as for [`coordinator`](#coordinator)
-
-```bash
-# Default: coordinator listens on 127.0.0.1:50055
-dagu start-all
-
-# Without the coordinator
-DAGU_COORDINATOR_ENABLED=false dagu start-all
-
-# Coordinator reachable from remote workers
-dagu start-all --coordinator.host=0.0.0.0 --coordinator.port=50055
-
-# Production mode
-dagu start-all --host=0.0.0.0 --port=9000 --coordinator.host=0.0.0.0
-```
-
-**Note:** The coordinator is enabled by default and binds to `127.0.0.1`. Set `coordinator.enabled: false` or `DAGU_COORDINATOR_ENABLED=false` to run without it.
-
-### `validate`
-
-Validate DAG files without running them.
-
-```bash
-dagu validate [options] DAG_FILE_DAG_NAME_OR_DIRECTORY...
-```
-
-Checks structure and references, such as step dependencies, without evaluating variables or running steps.
-
-- A file argument validates that file. An argument that is not an existing path is a DAG name, resolved in the DAGs directory.
-- A directory argument validates the DAG files the server loads from it, by the `dag_discovery` settings of the configuration: the `.yaml` and `.yml` files at its top, and with `dag_discovery.recursive`, the ones below it too. Test files are skipped. The child DAGs those files call by a fixed name are validated too, wherever they are. A directory with no DAG file is an error.
-- A test file argument is an error that names `dagu test`.
-- Every file is validated, even after one is invalid.
-
-**Options:**
-- `-v, --verbose` - Also print notes, such as the dependencies inferred from step output references
-- `--show-unresolved` - Also report references whose value only exists during a run
-- `-q, --quiet` - Print errors only
-
-```bash
-dagu validate my-workflow.yaml
-dagu validate workflows/
-dagu validate workflows/release.yaml workflows/etl.yaml
-```
-
-Each finding is one line: `ERROR` for an error of an invalid file, `WARN` for a warning, and, with `-v`, `NOTE` for a note. With more than one file, a summary ends the output:
-
-```text
-$ dagu validate workflows/
-ERROR  workflows/cleanup.yaml: Step "prune": unknown field "depnds". Did you mean "depends"?
-WARN   workflows/legacy.yaml: Step "fetch": command is deprecated. Use run.
-
-DAGs: 2 valid, 1 invalid, 1 with warnings
-```
-
-A valid DAG with nothing to report prints nothing. `-v` prints a note such as `NOTE   workflows/release.yaml: build -> check is inferred from steps[1].run.` for a dependency taken from a step output reference. The output goes to stderr, colored only on a terminal.
-
-Exits `0` when every file is valid, `1` when a file is invalid, and `2` when the arguments are invalid.
-
-### `dry`
-
-Validate a DAG without executing it.
-
-```bash
-dagu dry [options] DAG_NAME_OR_FILE [-- PARAMS...]
-```
-
-**Options:**
-- `--params, -p` - Parameters as `key=value` pairs, positional values, or a JSON object
-- `--name, -N` - Override the DAG name (default: name from DAG definition or filename)
-- `--profile` - Runtime profile to use during the dry run
-- `--no-reuse` - Preview a build run with reuse disabled
-- `--format, -f` - Output format for dry-run checks: `text` (default) or `json`
-- `--scheduled-at` - Simulate the run of a schedule slot, including one that has not come yet, and print the slot and its window
-
-For a DAG with [`dates`](/writing-workflows/schedule-dates), the text output also lists the dates the run of that slot loads. Without `--scheduled-at`, the dates come from the [default slot](/writing-workflows/schedule-dates#where-dates-resolve).
-
-```bash
-dagu dry my-workflow.yaml
-dagu dry --scheduled-at 2026-11-30 etl.yaml  # Preview the month-end slot
-dagu dry etl.yaml -- DATE=2024-01-01  # With parameters
-dagu dry --name my_custom_name my-workflow.yaml  # Override DAG name
-dagu dry --profile prod my-workflow.yaml
-dagu dry --no-reuse report-pipeline.yaml
-```
-
-### `test`
-
-Run [workflow tests](/writing-workflows/workflow-tests). Each case of a test file runs the DAG beside it, or the one its `dag` field names, through the same runner as `start`, with step actions replaced by mocks, in a temporary directory. A step the case lists under `real` runs its real action. Requires Dagu v2.28.0 or later.
-
-```bash
-dagu test [options] [TEST_FILE_DAG_FILE_DAG_NAME_OR_DIRECTORY...]
-```
-
-A test file argument ends in `.test.yaml` or `.test.yml`. A DAG file argument, a `.yaml` or `.yml` file that is not a test file, runs the test files beside it: `release.yaml` runs `release.test.yaml` and `release.test.yml`, whichever exist. An argument that is not an existing path is a DAG name, resolved in the DAGs directory as `start` resolves one. A DAG with no test file exits `2` with an error that names `dagu test --init`. A directory argument runs every test file under it, skipping directories whose names start with `.` and not following symbolic links, and loads each DAG the server loads from it that no test file tests, so a DAG that fails to load exits `2`. See [DAGs Without Tests](/writing-workflows/workflow-tests#dags-without-tests). Without an argument, the DAGs directory is used the same way. A directory argument that holds no test file and no DAG file exits `2`.
-
-With `--init`, the one argument is a DAG file, and Dagu writes its test file beside it instead of running tests. See [Generate a Test File](/writing-workflows/workflow-tests#generate-a-test-file).
-
-**Options:**
-- `--run` - Run only the cases whose name this RE2 regular expression matches
-- `--timeout` - Longest a case may run, such as `30s` (default: `5m`)
-- `--format, -f` - Report format: `text` (default), `json`, or `junit`
-- `--keep` - Keep each case directory and print its path
-- `-v, --verbose` - Also print the steps the default mock replaced, the waits approved automatically, and the notifications each case would have sent
-- `--init` - Write the test file of the DAG file given as the one argument, with `default_mock: {}`, a mock for each step the default mock cannot handle, and one case that expects the result of a run with those mocks. It never replaces a test file and takes no `--update`, `--run`, `--keep`, or `--format json` or `junit`
-- `--update` - After you change a DAG on purpose, rerun the selected cases and replace the expected results in the test file with what the DAG does now. Check the change with `git diff`. It never removes an expectation. It combines with `--run`, `--timeout`, `--keep`, and `--format`, and not with `--init`. See [Update Expectations After a Change](/writing-workflows/workflow-tests#update-expectations-after-a-change)
-
-```bash
-dagu test workflows/
-dagu test workflows/release.yaml
-dagu test release
-dagu test --run 'not a version' --timeout 30s workflows/release.test.yaml
-dagu test --format json --keep workflows/
-dagu test --init workflows/release.yaml
-dagu test --update workflows/release.test.yaml
-```
-
-Exits `0` when every case passed, `1` when a case failed, and `2` when a test file, a case, a DAG without tests, or the arguments are invalid. With `--update`, a test file edited during the run is left unwritten, and the command exits `1` even when every case passed, or `2` when a test file or case is invalid. See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
-
-### `browser cache clear`
-
-Clear the recorded `act` and `upload` operations that [browser steps](/step-types/browser#replay-cache) replay, so the next run asks the model again.
-
-```bash
-dagu browser cache clear [options] DAG
-```
-
-**Options:**
-- `--step` - Clear only the step with this ID, or its name when the step has no ID
-
-Without `--step`, every step of the DAG is cleared. The cache lives on the host that ran the step; in distributed mode, run the command on the worker.
-
-```bash
-dagu browser cache clear billing
-dagu browser cache clear billing --step login
-```
-
-### `browser writes`
-
-List, approve, and revoke the [commit points](/step-types/browser#commit-points) of a DAG's browser steps, the writes a step behind the [write gate](/step-types/browser#write-gate) may send. Identify the DAG by name or YAML file path. Each command prints JSON. Commit points are kept on the host that ran the step; in distributed mode, run the command on the worker.
-
-```bash
-dagu browser writes list [--step ID] DAG
-dagu browser writes approve [options] DAG
-dagu browser writes revoke [options] DAG
-```
-
-**Options:**
-- `--step` - Only this step (ID, or name when the step has no ID)
-- `--signature` - With `approve` or `revoke`, only the commit points of this write signature; repeatable
-- `--from-dag` - With `approve`, copy the commit points of this DAG's steps, such as a copy of the DAG that ran the rehearsal, into the steps of the same name and approve them
-
-```bash
-dagu browser writes list books
-dagu browser writes approve books --step enter_deal
-dagu browser writes approve books --from-dag books-trial
-dagu browser writes revoke books --step enter_deal
-```
-
-### `browser session`
-
-Work a site in a browser kept open between commands, one operation at a time, and turn what worked into a [browser step](/step-types/browser#building-a-step-in-a-browser-session). Every command prints one JSON object. A command that fails prints `{"error": {"code", "message"}}` and exits 1; the codes are `invalid_input`, `session_not_found`, `session_busy`, `session_ended`, `model_required`, `profile_in_use`, `launch_failed`, `operation_failed`, `write_blocked`, `write_gate_lost` (the write gate stopped, closing the browser), `export_invalid`, and `failed`. Sessions are kept on the host that runs the commands.
-
-#### `browser session open`
-
-Open a browser, go to the URL if given, and leave the browser waiting for the session's commands.
-
-```bash
-dagu browser session open [options] [URL]
-```
-
-**Options:**
-- `--provider`, `--model`, `--base-url`, `--api-key-name` - The model acts, extracts, and judged conditions ask. The API key is read from the environment variable named by `--api-key-name`, or the provider's usual one, on every command
-- `--llm` - The model as a step's `llm` field, in YAML or JSON, such as `'{provider: openai, model: gpt-5-mini}'`; use it or the flags above
-- `--profile` - Keep cookies and storage under this profile, shared with browser steps that name it
-- `--headed` - Show the browser window
-- `--viewport` - Size of the page area, as `WIDTHxHEIGHT`
-- `--executable`, `--proxy` - As in a step's `browser` options
-- `--allowed-domain` - Keep the browser on this host or `*.domain`; repeat for more
-- `--idle-timeout` - Close the browser when no command arrives for this long (default: `30m`, at most `24h`)
-- `--outline-chars` - Most characters of the page outline to report (default: `4000`; `0` leaves it out)
-- `--write-gate` - [Write gate](/step-types/browser#write-gate) mode (default: the host's `browser.write_gate`, which the flag can only tighten)
-- `--write-policy` - [Write policy](/step-types/browser#write-policy) file naming the sign-in endpoints whose writes are sent
-
-The result carries the session `id` the other commands take, the page's `url`, `title`, and `outline`, and `cdp_url`, the browser's DevTools address, where an application can show the page and let a person act on it. Without a model, the session runs only operations that need none.
-
-With `--write-gate rehearse`, every write the page sends is blocked and reported under `writes`, by the command that sent it or, for a write sent while the session waited, by the next command. With `--write-gate record`, writes are blocked the same way unless the `do` command that sends one allows its signature with `--allow-write`; a blocked write fails the operation with `write_blocked`.
-
-Sessions use the host's `browser.client_certificates` and [`browser.trusted_cas`](/step-types/browser#trusted-certificate-authorities) settings. Open a new session after changing certificates.
-
-The `tls_verified` result describes the certificate proxy's check of the final HTTPS host:
-
-- `true`: the proxy verified the server certificate.
-- `false`: no verification result is available. Check `warnings` for errors.
-
-Check `url` and `title` to confirm the page opened as expected. TLS verification does not confirm login or identify which CA was used.
-
-`open`, `do`, and `describe` report a page its site [refused](/step-types/browser#refused-pages) as `refused`: the `host`, the HTTP `status`, `bot_check` naming the check, such as `cloudflare`, when the site answered with one, and a `message` saying so in a sentence. An operation that failed on the page ends its error with that sentence, and `describe --format text` prints it on a `Refused:` line. Later commands keep reporting the bot check while the browser stays on the page.
-
-#### `browser session do`
-
-Read one operation from stdin, in JSON or YAML, and run it in the session.
-
-```bash
-echo '{"act": "Click the Sign in button"}' | dagu browser session do [options] ID
-```
-
-**Options:**
-- `--outline-chars` - Most characters of the page outline to report (default: `4000`)
-- `--allow-write` - In a session whose write gate records, let the operation send the write of this signature; repeatable
-
-The operation is written as an item of a browser step's `with.do`: `goto`, `act`, `upload`, `extract`, `expect`, `wait`, or `screenshot`, with `when` and `timeout`. An upload's relative paths are under the command's working directory. Give the values of the variables an act uses under `variables`:
-
-```json
-{"act": "Type %password% into the Password field",
- "variables": {"password": {"env": "PORTAL_PASSWORD"}}}
-```
-
-A variable given as `{"env": NAME}` is read from the environment on this and every later command of the session, which then need it set, and is masked like a secret in everything the session reports. A plain string serves this command only. Values are never kept.
-
-An element the outline shows with its ID can be acted on by that ID, without the model: `{"click": "0-131"}`, `{"type": {"into": "0-229", "text": "%user%"}}`, `{"select": {"in": "0-106", "option": "未出荷"}}`, or `{"upload": {"into": "0-57", "files": "/path/to/invoice.pdf"}}`, each with `when` and `timeout` as an act takes them. The session keeps a click, typing, or pick as the act a step writes, such as `Click the "Sign in" button`, reported as `act`, and an upload as the upload into the element in words, such as `the "Receipt" file input`, reported as `into`, with the action it took as its recording.
-
-The result reports the operation's `index` in the session's history, its `status` (`done`, `failed`, or `skipped` when its `when` does not hold), the `actions` an act or upload performed and whether an exported step replays them (`recorded`), what an extract read (`outputs`), saved files, accepted dialogs, blocked requests, the `writes` the write gate decided, `tokens`, and the page the browser is on next with its `outline`. A failed operation exits 1, but the session stays open.
-
-`--allow-write` sends only the write of the signature a blocked write reported. A form whose write was blocked stays on the page as it was filled in; allowing its write sends the values the form holds then, so check them first.
-
-#### `browser session describe`
-
-Report what the session's page shows, without asking a model.
-
-```bash
-dagu browser session describe [options] ID
-```
-
-**Options:**
-- `--find` - Show only the outline's entries containing this text, with the entries they sit in
-- `--max-chars` - Most characters of the outline (default: `8000`)
-- `--tree` - Report the page's accessibility tree as the model sees it, in place of the outline
-- `--screenshot` - Also save a screenshot of the page under this name
-- `--format, -f` - `json` (default) or `text`
-
-The outline lists headings, fields with their labels, selects with their choice and options, file inputs, buttons, checkboxes, links with their addresses, messages, and tables and lists by their columns and rows, the page's own content before the site's header, menus, and footer. Each element `do` can act on shows its ID in brackets, and a link to the page's own site shows its path; a long run of alike rows shows the first three and counts the rest. Text typed into fields is never shown.
-
-#### `browser session export`
-
-Build a `browser.run` step from the operations the session ran.
-
-```bash
-dagu browser session export [options] ID
-```
-
-**Options:**
-- `--dag` - The DAG the step goes in, by name or YAML file path (required)
-- `--step` - The step's ID (required)
-- `--skip` - Leave out the operation with this index in the session's history; repeat for more
-- `--dry-run` - Build the step without writing its recordings
-- `--close` - Close the session afterwards
-- `--format, -f` - `json` (default), or `yaml` for the step alone
-
-The step holds the operations that succeeded and those skipped because their `when` did not hold, in order; failed operations and screenshots are left out. A variable read from the environment becomes `${NAME}`, which the DAG declares under its secrets; a literal one becomes a parameter of its own name. The recordings of the acts and uploads are written to the step's replay cache on this host, so its first run replays them without a model request when it meets the pages the session met. Each upload keeps the files the session was given, and export warns about it, until you point `files` at what each run uploads. A session whose browser has closed can still be exported for a day.
-
-#### `browser session close`
-
-Close the session's browser and remove the session with its history.
-
-```bash
-dagu browser session close [--force] [--keep] ID
-```
-
-`--force` closes it even while another command holds it. `--keep` ends the session instead: its browser closes and its profile is free for a step, and its history can still be exported for a day.
-
-#### `browser session gate`
-
-Tell the session's write gate that a person holds the browser, or hands it back.
-
-```bash
-dagu browser session gate (--person | --guard) ID
-```
-
-With `--person`, the gate sends the writes the page makes while a person works in the browser, in a `--headed` window or through `cdp_url`, and still reports each with the next command. `--guard` returns the browser to the session's write gate mode.
-
-#### `browser session list`
-
-List the host's sessions, oldest first, after closing those idle past their timeout. Each has a `state`: `idle` while it waits for a command, `busy` while one runs, or `ended` once its browser closed.
-
-```bash
-dagu browser session list
-```
-
-The response lists sessions and supported features:
-
-```json
-{"sessions": [], "capabilities": ["trusted_cas", "write_gate"]}
-```
-
-`trusted_cas` means this build supports [private CAs](/step-types/browser#trusted-certificate-authorities) and the `tls_verified` result. Update Dagu if it is missing. It reports feature support, regardless of whether any CA is configured. `write_gate` means the build supports the [write gate](/step-types/browser#write-gate) flags and `writes` results.
-
-### `computer check`
-
-Check that [computer steps](/step-types/computer) can capture the screen and send input on this host. Run it as the same user and in the same session as the worker that runs computer steps.
-
-```bash
-dagu computer check [--format json]
-```
-
-**Options:**
-- `--format`, `-f` - Output format: `text` (default) or `json`
-
-On macOS, the command also asks macOS to show the Screen Recording and Accessibility prompts for the permissions that are missing. Grant Screen Recording and Accessibility to the application that starts Dagu, such as Terminal, or to the `dagu` binary when it runs on its own. On Windows, the worker must run in a logged-in user session, not as a service, and the screen must stay unlocked.
-
-**Output:**
-```
-System:  darwin
-Display: 3024x1964 pixels
-Ready:   computer steps can operate this desktop
-```
-
-When the desktop cannot be automated, the command prints a `Problem:` line for each missing condition and exits nonzero.
-
-With `--format json`, it prints one object for programs to read, and exits nonzero the same way:
-
-```json
-{
-  "os": "darwin",
-  "width": 3024,
-  "height": 1964,
-  "ready": false,
-  "problems": [
-    {
-      "code": "accessibility",
-      "message": "Accessibility permission is missing; grant it in System Settings > Privacy & Security > Accessibility"
-    }
-  ]
-}
-```
-
-`width` and `height` are `0` when the display size is unknown, and `problems` is empty when `ready` is `true`. Each problem has one of these codes:
-
-| Code | Meaning |
-|------|---------|
-| `unsupported` | The system is not macOS or Windows. |
-| `load_failed` | The macOS system frameworks could not be loaded. |
-| `no_session` | There is no graphical login session (macOS). |
-| `other_session` | Another user's session has the display (macOS). |
-| `service_session` | The process runs as a Windows service, in session 0. |
-| `screen_locked` | The screen is locked, or on Windows a secure prompt is shown. |
-| `screen_recording` | Screen Recording permission is missing (macOS). |
-| `accessibility` | Accessibility permission is missing (macOS). |
-| `no_display` | The display size is unavailable. |
-| `session_disconnected` | The Remote Desktop or child session's client has disconnected, so its display does not draw (Windows). |
-
-### `computer elements`
-
-List the accessible elements of the window in front, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer#pinned-steps) selects. Elements are read on macOS, with the Accessibility permission, and on 64-bit Windows.
-
-```bash
-dagu computer elements [options]
-```
-
-**Options:**
-- `--format`, `-f` - Output format: `text` (default) or `json`
-- `--limit` - Most elements to list. Defaults to `400`
-- `--at-pointer` - Report the element under the pointer instead
-- `--after` - With `--at-pointer`, how long to wait first, such as `3s`, to move the pointer onto the element
-- `--watch` - Report the element under the pointer whenever it changes, one JSON object per line, until stdin closes or the command is interrupted
-- `--match` - Report the elements a selector matches, and succeed only when exactly one does. The selector is JSON, or `-` to read it from stdin
-
-Each element has its `role`, `name`, `id`, `value`, the `label` it is linked to, its `bounds` in display pixels, its `window`, and its `path` from the window down. In JSON, an element that takes no input, such as a grayed-out button, also has `"disabled": true`, and on macOS an empty field has the hint it shows as `placeholder`.
-
-```bash
-dagu computer elements --at-pointer --after 3s
-dagu computer elements --match '{"role": "button", "name": "Save", "in": {"role": "group", "name": "Payment"}}'
-```
-
-With `--format json`, the result is one object. A failing command prints `{"error": {"code", "message"}}` and exits 1, with one of the codes `invalid_input`, `unsupported`, `load_failed`, `no_elements`, `not_found`, `ambiguous`, `failed`, or a `computer check` problem code.
-
-### `computer cache clear`
-
-Clear the recorded `act` operations that computer steps replay, so the next run asks the model again.
-
-```bash
-dagu computer cache clear [options] DAG
-```
-
-**Options:**
-- `--step` - Clear only the step with this ID, or its name when the step has no ID
-- `--op` - With `--step`, forget only the task at this position in `with.do`, counted from 1
-
-Without `--step`, every step of the DAG is cleared. The cache lives on the host that ran the step; in distributed mode, run the command on the worker.
-
-```bash
-dagu computer cache clear invoices
-dagu computer cache clear invoices --step post
-dagu computer cache clear invoices --step post --op 3
-```
-
-### `computer cache show`
-
-Show what a DAG's computer steps recorded on this host, written the way a step [pins](/step-types/computer#pinned-steps) it: an act's `recorded` steps and an extract's `fields`, keyed by the system the recording was made on. Written into the step, they run on every host of that system with no model and no recording of its own.
-
-```bash
-dagu computer cache show [options] DAG
-```
-
-**Options:**
-- `--step` - Show only the step with this ID, or its name when the step has no ID
-- `--op` - With `--step`, show only the task at this position in `with.do`, counted from 1
-- `--format`, `-f` - Output format: `text` (default) or `json`
-
-A task whose instruction changed, or that ran with other parameters, has a recording for each, and the newest comes first. An act with an action that has no pinned form, such as a drag, a click where no element could be read, or a click near an element's edge, cannot be pinned; each such action is listed with its turn and the reason instead. An act whose actions never used a variable its task names, as one recorded where a field already showed the value, says so in a comment above its steps: pinned, they leave that field as each run finds it. An act recorded by an older release, which did not note such variables, says to check its steps instead.
-
-With `--format json`, the result is `{"operations": [...]}`, each with `step`, `op`, `kind`, `system`, `saved_at`, `assumes` (the variables the steps never use), `assumes_unknown` (set for an act recorded by an older release), and either `recorded`, `fields`, or `unpinnable`, whose items carry `turn`, `action`, `code`, and `reason`.
-
-```bash
-dagu computer cache show invoices --step post --op 2
-```
-
-### `xlsx inspect`
-
-Describe every sheet of a workbook before writing [xlsx steps](/step-types/xlsx) for it: its used range, the detected data block, the header row and column names, the type and a profile of each column, the number of data rows, its tables, and a few typed sample rows. Named ranges and the date system are listed for the workbook. This is what `xlsx.info` publishes, read directly from the workbook; nothing is written and no run is created.
-
-Types and the profile come from every data row of the block, up to 5000: how many cells are filled and blank, how many distinct values there are, the values themselves when a few repeat, the lowest and highest number or date, and the cells that do not read as the column's type, such as `未定` in a number column. The text format shows the profile after each column name:
-
-```text
-Columns: 状態 (string: 済, 未; 40 blank), 数量 (number; 1..250; 1 odd: D300 "未定")
-```
-
-```bash
-dagu xlsx inspect <path> [options]
-```
-
-Use `-` as `<path>` to read the workbook from standard input, up to 64 MiB. Larger input fails before workbook parsing. This limit applies only to standard input. With `--format json`, the result reports `"path": "-"` for stdin.
-
-**Options:**
-- `--sheet` - Describe this sheet only
-- `--rows`, `-n` - Typed sample rows to show per sheet (default: 5)
-- `--format`, `-f` - Output format: `text` (default) or `json`
-
-```bash
-dagu xlsx inspect orders.xlsx
-dagu xlsx inspect orders.xlsx --sheet Orders --rows 10
-dagu xlsx inspect orders.xlsx --format json
-cat orders.xlsx | dagu xlsx inspect - --format json
-```
-
-With `--format json`, the result is one object with `path`, `date_system`, `sheets` (each with `name`, `used_range`, `range`, `header_row`, `headers`, `types`, `row_count`, `columns`, `profile_truncated`, `tables`, and `sample`), `named_ranges`, and `warnings`. Each entry of `columns` has `name`, `type`, `filled`, `blank`, `distinct`, and, when there is something to report, `values`, `min`, `max`, `odd`, and `odd_cells`; see [Looking at a Workbook First](/step-types/xlsx#looking-at-a-workbook-first). The command exits nonzero with the error on stderr when the workbook cannot be read.
-
-### `xlsx read`
-
-Print the rows of a sheet the way `xlsx.read` publishes them: numbers stay numbers, dates become ISO 8601 text, text keeps its leading zeros, and each row carries `_row`, its sheet row number.
-
-```bash
-dagu xlsx read <path> [options]
-```
-
-Use `-` as `<path>` to read the workbook from standard input, up to 64 MiB. Larger input fails before workbook parsing. This limit applies only to standard input.
-
-**Options:**
-- `--sheet` - Sheet name; the first sheet by default
-- `--range` - Cell range, `Sheet!A2:F` reference, named range, or table name
-- `--header` - `true` (default), `false`, a row number, or rows such as `3,4`
-- `--columns` - Columns to keep, comma-separated, with optional `name:alias` renames
-- `--types` - Column types to pin, as comma-separated `name:type` pairs or a JSON object when a name holds a comma; a type is `string`, `number`, `integer`, `boolean`, `date`, or `datetime`, converted as [`types`](/step-types/xlsx#how-cells-become-values) converts them
-- `--on-type-error` - What a cell that does not convert to its pinned type does: `fail` (default) fails the read, `warn` (also spelled `null`) reads it as null, and `keep` keeps the value as read; `warn` and `keep` add a warning
-- `--max-rows` - Most rows to print (default: 5000)
-- `--skip-hidden` - Leave out rows hidden by a filter or by hand
-- `--password` - Password of a protected workbook; `DAGU_XLSX_PASSWORD` supplies it when the flag is omitted
-- `--format`, `-f` - Output format: `text` (default) or `json`
-
-Prefer `DAGU_XLSX_PASSWORD` on a shared host: a `--password` value is visible in the process list and kept in shell history. The flag wins when both are set.
-
 ```bash
-dagu xlsx read orders.xlsx
-dagu xlsx read orders.xlsx --sheet Orders --range A2:F --header false
-dagu xlsx read orders.xlsx --columns "Invoice No,Amount" --format json
-dagu xlsx read orders.xlsx --types "Amount:number,Due:date" --on-type-error keep
-dagu xlsx read orders.xlsx --skip-hidden
-cat orders.xlsx | dagu xlsx read - --sheet Orders --format json
+dagu start etl.yaml -- DATE=2026-01-01 ENV=prod
+dagu start --run-id batch-001 --profile prod etl
+echo 'DATE=2026-01-01' | dagu start --params-stdin etl
+dagu start --scheduled-at 2026-11-09 etl
 ```
-
-The text format prints a tab-separated header line and one line per row. With `--format json`, the result is one object with `rows`, `count`, `headers`, `sheet`, `range`, `warnings`, and `truncated`.
 
-### `xlsx cache clear`
+Run one step with the outputs of an earlier run, or rerun only what changed after an edit:
 
-Remove the cells an [`xlsx.extract`](/step-types/xlsx#extracting-fields-from-a-form) step cached by sheet layout on this host, so its next run asks the model again.
-
 ```bash
-dagu xlsx cache clear [options] DAG
+dagu start --only report --outputs-from 0358hGcngBQM7KuBv8W6h3 etl
+dagu start --reuse-from 0358hGcngBQM7KuBv8W6h3 etl
 ```
-
-**Options:**
-- `--step` - Clear one step by its ID or name; by default every extract step of the DAG
 
-```bash
-dagu xlsx cache clear quotes
-dagu xlsx cache clear quotes --step fields
-```
+A DAG with `restart_policy: always` or `unless-stopped` has one run at a time, so `start` fails while one is active. See [Services](/writing-workflows/services#one-run-at-a-time).
 
-Prints `Removed xlsx replay cache for step "fields" of DAG "quotes"` for each step cleared, or `No xlsx replay cache for DAG "quotes"`. `dagu rm --history` removes the cache together with the run history.
+::: details Rules for --only and --reuse-from
+- `--only` starts a new run of the current definition under the DAG's own name. Preconditions and `handler_on.init` apply. The `success`, `failure`, `abort`, `wait`, and `exit` handlers run only when a selected step is an end step, one no other step depends on.
+- Only skipped steps that a selected step depends on, directly or through others, carry outputs. Without `--outputs-from` or `--output-from`, a `${steps.<id>.outputs.<name>}` reference to a skipped step stays unresolved.
+- `--outputs-from` copies that run's work directory and the outputs of steps that succeeded in it. `--output-from` names the run of one step, which must have succeeded there; it wins over `--outputs-from` for that step, and the step cannot also be in `--only`.
+- A skipped step that changed since its source run (the step, a step it depends on, the parameters, the profile, the base config, or top-level settings) is refused with what changed. `--allow-changed` reuses it anyway and records the change.
+- `--only` does not combine with `--from-run-id` and is not supported for agent DAGs. Retrying a failed `--only` run follows normal retry rules; use `dagu retry --step` to rerun one step. See [Running One Step](/writing-workflows/outputs#running-one-step).
+- `--reuse-from` reuses a step when its definition, the rest of the DAG, the base config, the parameters, the profile, and its upstream steps match that run, and it succeeded there or carried outputs into it. Every other step runs, with the steps after it and the steps that [share its browser](/step-types/browser#shared-browsers). It does not combine with `--only`, `--outputs-from`, `--output-from`, `--output`, or `--from-run-id`.
+- `--node` does not combine with `--only` or `--from-run-id`. A `node: required` DAG takes exactly one `--node`.
+:::
 
 ### `enqueue`
 
-Add a DAG to the execution queue.
-
-For a DAG with `restart_policy: always` or `unless-stopped`, this fails while a run of it is active. See [Services](/writing-workflows/services#one-run-at-a-time).
+Add a run to its queue. The scheduler starts it when the queue has room.
 
 ```bash
-dagu enqueue [options] DAG_NAME_OR_FILE [-- PARAMS...]
+dagu enqueue [flags] <DAG> [-- PARAMS...]
 ```
 
-**Options:**
-- `--run-id, -r` - Custom run ID
-- `--params, -p` - Parameters as `key=value` pairs, positional values, or a JSON object
-- `--name, -N` - Override the DAG name (default: name from DAG definition or filename)
-- `--queue, -u` - Override DAG-level queue name for this enqueue
-- `--scheduled-at` - Run for a schedule slot, as for `start`
-- `--params-stdin` - Read parameters from piped or redirected stdin, up to 1 MiB; `--` and `--params` take precedence
-- `--profile` - Runtime profile to apply when the queued run starts
-- `--no-reuse` - Recompute eligible build steps when the queued run starts
-- `--labels` - Additional labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias)
-- `--worker-label` - Worker label (`key=value`) the run requires, replacing the DAG's `worker_selector`; repeatable
-- `--node` - Node to narrow the run to, as for `start`; repeatable. The queued run keeps the list
-- `--default-working-dir` - Working directory for DAGs without an explicit working directory
+| Flag | Description |
+| --- | --- |
+| `-u, --queue` | Queue to use instead of the DAG's `queue` |
+| `-p, --params`, `--params-stdin` | Parameters, as for [`start`](#start) |
+| `-r, --run-id` | Run ID for the queued run |
+| `-N, --name` | Override the DAG name |
+| `--profile` | Runtime profile applied when the run starts |
+| `--scheduled-at` | Schedule slot, as for `start` |
+| `--labels` | Extra labels (`--tags` is a deprecated alias) |
+| `--no-reuse` | Recompute build steps when the run starts |
+| `--node` | Narrow the run to this node; repeatable |
+| `--worker-label` | Worker label the run requires; repeatable |
+| `--default-working-dir` | Working directory for a DAG without `working_dir` |
 
 ```bash
-dagu enqueue my-workflow.yaml
-dagu enqueue --run-id=batch-001 etl.yaml -- TYPE=daily
-# Enqueue to a specific queue (override)
-dagu enqueue --queue=high-priority my-workflow.yaml
-# Override DAG name
-dagu enqueue --name my_custom_name my-workflow.yaml
-# Select a runtime profile
-dagu enqueue --profile prod my-workflow.yaml
-dagu enqueue --no-reuse report-pipeline.yaml
+dagu enqueue --run-id batch-001 etl.yaml -- TYPE=daily
+dagu enqueue --queue high-priority etl
 ```
 
-See [Build Workflows](/writing-workflows/incremental-workflows) for reuse decisions and dry-run behavior.
+Like `start`, it fails for a [service DAG](/writing-workflows/services#one-run-at-a-time) that has an active run.
 
-### `profile`
+### `exec`
 
-Manage runtime profiles in the local Dagu data directory.
+Run a single command as a DAG run, with logs and history, without writing a YAML file.
 
 ```bash
-dagu profile <command>
+dagu exec [flags] -- <command> [args...]
 ```
 
-Subcommands:
-
-- `list` - List runtime profiles.
-- `show <profile>` - Show profile metadata and entries. Secret values are masked.
-- `create <profile>` - Create a profile.
-- `enable <profile>` - Enable a disabled profile.
-- `disable <profile>` - Disable a profile so new runs cannot use it.
-- `delete <profile>` - Delete a profile.
-- `set-var <profile> <key> <value>` - Set a plain variable entry.
-- `set-secret <profile> <key>` - Set or rotate a secret entry.
-- `delete-key <profile> <key>` - Delete one profile entry.
-
-Examples:
+| Flag | Description |
+| --- | --- |
+| `-N, --name` | DAG name (default: `exec-<command>`) |
+| `-r, --run-id` | Run ID |
+| `-E, --env` | Environment variable `KEY=VALUE`; repeatable |
+| `--dotenv` | Dotenv file to load; repeatable |
+| `--workdir` | Working directory (default: the current directory) |
+| `--shell` | Shell binary for the command |
+| `--base` | Base DAG YAML whose defaults apply first |
+| `--worker-label` | Worker label (`key=value`) for distributed execution; repeatable |
 
 ```bash
-dagu profile create prod --description "Production runtime settings"
-dagu profile set-var prod LOG_LEVEL info
-printf '%s\n' "$PROD_API_TOKEN" | dagu profile set-secret prod API_TOKEN --value-stdin
-dagu profile show prod
+dagu exec --env DB_HOST=localhost -- python etl.py
 ```
 
-The `profile` command is local-only. Use [Profiles in the Web UI](/web-ui/profiles) or the REST API for a remote server.
+### `dry`
 
-See [Runtime Profiles](/writing-workflows/runtime-profiles) for behavior, permissions, and retry rules.
-
-### `secret`
-
-Read secrets from the local Dagu data directory.
+Plan a run and print what would happen, without executing any step.
 
 ```bash
-dagu secret resolve <ref> [--workspace <name>]
+dagu dry [flags] <DAG> [-- PARAMS...]
 ```
 
-`resolve` prints the current value of a [DAG secret ref](/web-ui/secrets) to stdout without a trailing newline. With `--workspace`, it checks that workspace first and then Global, like a DAG run. It fails for an unknown workspace and for disabled, missing, or empty secrets.
+| Flag | Description |
+| --- | --- |
+| `-p, --params` | Parameters, as for `start` |
+| `-N, --name` | Override the DAG name |
+| `--profile` | Runtime profile to plan with |
+| `--scheduled-at` | Plan the run of a schedule slot, including a future one, and print the slot and its window |
+| `--no-reuse` | Plan a build run with reuse turned off |
+| `-f, --format` | `text` (default) or `json` |
 
 ```bash
-export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
+dagu dry etl.yaml -- DATE=2026-01-01
+dagu dry --scheduled-at 2026-11-30 etl
 ```
 
-Each read is recorded in the [audit log](/server-admin/server#audit-logging) when audit logging is enabled. If the entry cannot be written, the value is not printed.
+For a DAG with [`dates`](/writing-workflows/schedule-dates), the text output also lists the dates the slot's run loads.
 
-The `secret` command is local-only. The Web UI and REST API do not return secret values.
+### `stop`
 
-### `nodes`
-
-Work with nodes: the hosts of [node inventories](/writing-workflows/node-inventory) and the workers that set `worker.id`.
+Stop the active runs of a DAG, or one run by ID.
 
 ```bash
-dagu nodes list [--labels <selector>] [--inventory <name|id>] [--format/-f table|json]
-dagu nodes show <name> [--format/-f table|json]
-dagu nodes add <name> --host <host> [--inventory <name|id>] [flags]
-dagu nodes remove <name>
-dagu nodes forget <name>
-dagu nodes test [<name>...] [--labels <selector>]
-dagu nodes import <file> [--replace] [--dry-run]
-dagu nodes export [--inventory <name|id>]
+dagu stop [-r <run-id>] <DAG>
 ```
 
-Subcommands:
-
-- `list` - Nodes the selector matches, or every node without `--labels`, in name order, with each inventory's defaults applied. Worker nodes are included, except with `--inventory`. The table has the columns `NAME`, `INVENTORY`, `KIND`, `HOST`, `LABELS`, and `STATUS`.
-- `show <name>` - One node with its inventory, labels, and connection settings. The name is compared without case.
-- `add <name>` - Add a new node to an inventory. It tests the connection first and asks before it trusts an unknown host key.
-- `remove <name>` - Remove a node from the inventory that holds it, and forget its trusted host key.
-- `forget <name>` - Forget an offline worker node until its worker connects again.
-- `test` - Test the named nodes, the nodes `--labels` matches, or every node: host key, authentication, and `true`. It asks before it trusts unknown keys or replaces changed ones, and exits non-zero when any node fails.
-- `import <file>` - Import a JSON array of inventories. `--replace` replaces inventories whose name exists, keeping their IDs. `--dry-run` checks the import and stores nothing.
-- `export` - Print inventories as a JSON array in name order, without their IDs.
-
-**Options:**
-- `--labels` - Selector: label filter terms separated by commas, all of which must match, such as `site=tokyo,web,!canary`
-- `--inventory` - Inventory, by name or ID. For `add`, it may be left out when there is one inventory
-- `--format, -f` - `table` (default) or `json`, for `list` and `show`
-
-**`add` options:**
-- `--host` - Host name or IP address (required)
-- `--port` - SSH port (default: the inventory's, or `22`)
-- `--user` - SSH user (default: the inventory's)
-- `--key` - Path of the SSH private key. A relative path is stored as an absolute path
-- `--key-secret` - Secret ref of the SSH private key, in place of `--key`
-- `--password-secret` - Secret ref of the SSH password
-- `--passphrase-secret` - Secret ref of the key's passphrase
-- `--bastion` - Node of the same inventory to connect through
-- `--labels` - Labels of the node, comma-separated: `key` or `key=value`
-- `--description` - Description of the node
-- `--no-test` - Add the node without testing its connection
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run to stop. Without it, every active run of the DAG stops |
 
 ```bash
-dagu nodes import inventories.json --dry-run
-dagu nodes import inventories.json
-dagu nodes list --labels 'site=tokyo,web,!canary'
-dagu nodes show tokyo-db01 --format json
-dagu nodes add tokyo-web03 --inventory "Tokyo production" --host 10.0.1.13 --labels web
-dagu nodes test --labels web
-dagu nodes export > inventories.json
+dagu stop etl
+dagu stop --run-id 0358hGcngBQM7KuBv8W6h3 etl
 ```
 
-Every subcommand also runs against a [remote context](#remote-contexts), with the same output. `add` and `test` then connect from the server, and a remote `add` needs a `--key` path the server can read: absolute, or starting with `~` or `$`. Forgetting a worker node on a remote server needs the admin role.
+With `--run-id`, it also cancels a pending automatic retry of that run. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
+
+### `restart`
+
+Stop a running run and start it again with a new run ID.
+
+```bash
+dagu restart [flags] <DAG name>
+```
+
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run to restart (default: the DAG's running run) |
+| `--scheduled-at` | Slot for the new run (default: the slot of the restarted run) |
+
+```bash
+dagu restart --run-id 0358hGcngBQM7KuBv8W6h3 etl
+```
+
+A DAG with `restart_policy: always` or `unless-stopped` is refused, because the scheduler starts its runs. Stop the active run instead. See [Services](/writing-workflows/services#stopping-a-service).
+
+### `retry`
+
+Run a finished run again under the same run ID. Steps that failed, were aborted, or were rejected run again with every step after them; succeeded steps keep their results.
+
+```bash
+dagu retry --run-id <run-id> [flags] <DAG>
+```
+
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run to retry (required) |
+| `--step` | Retry only this step |
+| `--downstream` | With `--step`: also retry the steps after it |
+| `-s, --sub-run-id` | With `--step`: the child run that holds the step, to retry a step inside a sub-DAG |
+| `--bypass-preconditions` | With `--step`: skip step preconditions for the retried steps. Local context only |
+| `--default-working-dir` | Working directory for a DAG without `working_dir` |
+
+```bash
+dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 etl
+dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
+```
+
+- A retry keeps the original run's profile and takes no `--profile`.
+- `--bypass-preconditions` applies to this retry only. DAG-level preconditions, handlers, and the steps inside child DAGs keep their checks. Use it when a step's precondition, such as a time window, no longer holds.
+- A retried step with `nodes` runs again only on the nodes that did not succeed. See [Retry Failed Nodes](/writing-workflows/node-targeting#retry-failed-nodes).
+- For a [service DAG](/writing-workflows/services#one-run-at-a-time), it fails while another run is active.
 
 ### `dequeue`
 
-Remove a DAG from the execution queue.
+Remove a queued run, or the oldest item of a queue.
 
 ```bash
-dagu dequeue <queue-name> --dag-run=<dag-name>:<run-id>  # remove specific run
-dagu dequeue <queue-name>                                # pop the oldest item
+dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 ```
 
-Example:
+| Flag | Description |
+| --- | --- |
+| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the oldest queued item is removed |
 
 ```bash
-dagu dequeue default --dag-run=my-workflow:batch-001
-dagu dequeue default
+dagu dequeue default --dag-run etl:batch-001
 ```
 
-### `version`
-
-Display version information.
-
-```bash
-dagu version
-```
-
-### `config`
-
-Show the resolved filesystem paths used by Dagu.
-
-```bash
-dagu config
-dagu config --dagu-home /custom/path
-dagu config --values
-dagu config --values --format json
-```
-
-**Options:**
-- `--values` - Print each setting that has an environment variable, with its value and source: `default`, `file`, or `env:<NAME>`. Secret values are masked
-- `--format, -f` - Output format for `--values`: `table` (default) or `json`. Requires `--values`
-
-Values are shown as read from the file, the environment, or the defaults, before Dagu derives its own values, so a derived setting can show as empty. `auth.mode` shows the mode Dagu runs in. See [Check Effective Settings](/server-admin/configuration#check-effective-settings).
-
-### `schema`
-
-Browse the JSON schema for DAG definitions, server configuration, calendar files, or workflow test files.
-
-```bash
-dagu schema dag
-dagu schema dag steps
-dagu schema dag steps.container
-dagu schema config
-dagu schema config server
-dagu schema calendar
-dagu schema calendar holidays
-dagu schema test
-dagu schema test cases.expect
-```
-
-Save the test file schema for an editor with `dagu schema test > workflow-test.schema.json`. See [Editor Support](/writing-workflows/workflow-tests#editor-support).
-
-### `calendar`
-
-Check [business calendars](/writing-workflows/business-calendars) and preview the runs they allow. Calendar files live in `paths.calendars_dir`.
-
-#### `calendar check`
-
-```bash
-dagu calendar check [calendar files...]
-```
-
-Validates every `<name>.yaml` calendar file in `paths.calendars_dir`, or the files given. A file given as a path must be named `<name>.yaml`, and its includes are read from the files beside it. Each problem is printed on its own line with its position. The command exits non-zero when any calendar is invalid.
-
-```
-ok   jp-banking: 2 holidays, through 2027-12-31
-FAIL ops: [1:17] field 'weekdays[1]': unknown day FUN; use MON, TUE, WED, THU, FRI, SAT, or SUN
-FAIL ops: [3:5] field 'holidays[0]': invalid date "2027-13-01": use YYYY-MM-DD
-Error: 1 of 2 calendars are invalid
-```
-
-To check that the DAGs naming a calendar find it, run `dagu validate` on them.
-
-#### `calendar fires`
-
-```bash
-dagu calendar fires [--from <RFC 3339 time>] [--count <n>] <DAG>
-```
-
-Lists the next times a DAG's start schedules fire, ten by default, with the business day each fire matched and the holidays it skipped. For a DAG with [`dates`](/writing-workflows/schedule-dates), a `DATES` column shows the dates each fire's run gets: each entry as `name=date`, and a list as `name=first..last`. `--from` sets only where the listing starts, so a past `--from` lists past fires; schedules without a time zone prefix are still evaluated in `core.tz`.
-
-```bash
-dagu calendar fires payroll
-dagu calendar fires payroll.yaml --from 2027-01-01T00:00:00+09:00 --count 20
-```
+The removed run is recorded as `aborted`.
 
 ### `backfill`
 
-Run a scheduled DAG for past schedule slots. See [Backfill](/writing-workflows/backfill).
-
-#### `backfill start`
+Run a scheduled DAG once for each past slot that needs a run, oldest first. The scheduler starts the runs through the DAG's queue. See [Backfill](/writing-workflows/backfill).
 
 ```bash
-dagu backfill start <DAG> (--from <time> [--to <time>] [--by <dates entry>] | --slot <time>...) [flags]
+dagu backfill start <DAG> --from <time> [--to <time>] [--by <entry>]
+dagu backfill start <DAG> --slot <time> [--slot <time>...]
+dagu backfill ls [<DAG>]
+dagu backfill status <id> [--watch] [--format text|json]
+dagu backfill cancel <id> [--stop-running]
+dagu backfill resume <id> [flags]
 ```
 
-Plans a backfill, prints the plan, and starts it once confirmed. The scheduler queues the runs.
+| Subcommand | What it does |
+| --- | --- |
+| `start` | Plan the backfill, print the plan, and start it once confirmed |
+| `ls` | List backfills, oldest first, with their status and slot count |
+| `status` | Show each slot's state and run, and why an open backfill makes no progress. `--watch` follows it and exits `0` only when it succeeds |
+| `cancel` | Withdraw queued runs and cancel unreached slots. `--stop-running` also stops running ones |
+| `resume` | Plan the slots that have not succeeded again, with the current definition, and run them |
 
-| Flag | Meaning | Default |
+`start` flags:
+
+| Flag | Default | Description |
 | --- | --- | --- |
-| `--from` | First slot, inclusive: a date, a time without an offset, or an RFC 3339 time | required without `--slot` |
-| `--to` | Last slot, inclusive | now |
-| `--by` | A [`dates`](/writing-workflows/schedule-dates) entry: `--from` and `--to` then name its dates, and the slots whose entry falls in that range run | - |
-| `--slot` | A slot to run; repeatable. Excludes `--from`, `--to`, and `--rerun` | - |
-| `--rerun` | `none`, `failed`, or `all` | `none` |
-| `--max-concurrency` | Runs of the backfill at once | `1` |
-| `--on-failure` | `stop` or `continue` | `stop` |
-| `--params` | Params for every run | the DAG's defaults |
-| `--profile` | Runtime profile for every run | the DAG's default |
-| `--dry-run` | Print the plan and start nothing | off |
-| `--format` | `text` or `json` | `text` |
-| `--yes`, `-y` | Start without asking; required without a terminal | off |
+| `--from` | required without `--slot` | First slot, inclusive: a date, a time (`2006-01-02T15:04`), or RFC 3339 |
+| `--to` | now | Last slot, inclusive |
+| `--by` | | A [`dates`](/writing-workflows/schedule-dates) entry; `--from` and `--to` then name its dates instead of fire times |
+| `--slot` | | One slot to run; repeatable. Excludes `--from`, `--to`, and `--rerun` |
+| `--rerun` | `none` | Slots that already have a run to run again: `none`, `failed`, or `all` |
+| `--max-concurrency` | `1` | Runs of the backfill at once |
+| `--on-failure` | `stop` | `stop` or `continue` after a slot fails |
+| `--params`, `--profile` | the DAG's | Params and runtime profile for every run |
+| `--dry-run` | | Print the plan and start nothing |
+| `--format` | `text` | `text` or `json` |
+| `-y, --yes` | | Start without asking. Required without a terminal |
+
+`resume` takes `--max-concurrency`, `--on-failure`, `--dry-run`, `--format`, and `--yes`; omitted values keep the backfill's.
 
 ```bash
 dagu backfill start etl --from 2026-10-02 --to 2026-11-01
@@ -1509,449 +378,379 @@ dagu backfill start etl --from 2026-10-02 --rerun failed --dry-run
 dagu backfill start etl --slot 2026-10-05T02:00 --slot 2026-10-09T02:00 --yes
 ```
 
-#### `backfill ls`
+### `human-task complete`
+
+Complete a waiting [`human.task`](/writing-workflows/human-tasks) step. The run is queued to resume when the completion unblocks a step or no other manual steps wait.
 
 ```bash
-dagu backfill ls [<DAG>]
+dagu human-task complete --run-id <run-id> --step <step-id> [flags] <DAG name>
 ```
 
-Lists backfills, oldest first, with their status and number of slots.
-
-#### `backfill status`
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Root run that holds the task (required) |
+| `--step` | Step `id` of the task (required) |
+| `--input` | Input as `key=value`, coerced by the form schema; repeatable |
+| `--inputs-json` | Inputs as one JSON object with typed values |
 
 ```bash
-dagu backfill status <backfill id> [--watch] [--format text|json]
+dagu human-task complete --run-id release-42 --step release_review \
+  --input environment=production --input replicas=3 release
 ```
 
-Shows a backfill's status, the state and run of each slot, and why an open backfill makes no progress. `--watch` follows the backfill until it ends and exits 0 only when it succeeds.
+- `--input` and `--inputs-json` exclude each other. Without either, an empty object is submitted.
+- The run is always queued, never started at once, so keep the scheduler running. The run itself may have executed on a distributed worker.
+- Human tasks are not supported in sub-DAGs. See [Completing a Task](/writing-workflows/human-tasks#completing-a-task) for validation and recovery.
 
-#### `backfill cancel`
+### `human-task push-back`
+
+Send a waiting task that declares `with.push_back` back to its rewind target with feedback. The target and every step after it run again, then the task opens again. See [Requesting Changes](/writing-workflows/human-tasks#requesting-changes).
 
 ```bash
-dagu backfill cancel <backfill id> [--stop-running]
+dagu human-task push-back --run-id <run-id> --step <step-id> [flags] <DAG name>
 ```
 
-Withdraws the backfill's queued runs and cancels the slots it has not reached. Running runs finish unless `--stop-running` stops them.
-
-#### `backfill resume`
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Root run that holds the task (required) |
+| `--step` | Step `id` of the task (required) |
+| `--input`, `--inputs-json` | Feedback, validated against `with.push_back.form`, up to 16 KiB as JSON |
+| `--expected-iteration` | Fail unless the task is at this push-back iteration (`0` before the first) |
 
 ```bash
-dagu backfill resume <backfill id> [--max-concurrency <n>] [--on-failure stop|continue] [--dry-run] [--format text|json] [--yes]
+dagu human-task push-back --run-id review-42 --step review \
+  --input feedback="Add a case for empty input" --expected-iteration 0 review-loop
 ```
 
-Plans again the slots that have not succeeded, with the DAG's current definition, and runs them with new runs.
+The command prints `Pushed back human task <step> to <target>;` and whether the run was queued. The push-back is saved before the run is queued, so if queueing fails, run the same command again.
 
-### `example`
+## Inspect Runs and DAGs
 
-List bundled example DAGs or print one example by numeric ID.
+### `status`
+
+Show a run's status, steps, log paths, and the tail of each step's output.
 
 ```bash
-dagu example
-dagu example 1
-dagu example 7
+dagu status [flags] <DAG>
 ```
 
-### `completion`
-
-Generate shell completion scripts.
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run to show (default: the latest) |
+| `-s, --sub-run-id` | A sub-DAG run of `--run-id` |
+| `--recursive-output` | Expand each sub-DAG run with its steps and output |
 
 ```bash
-dagu completion bash
-dagu completion fish
-dagu completion powershell
-dagu completion zsh
+dagu status hello
 ```
-
-### `upgrade`
-
-Upgrade the Dagu binary to the latest release or a specified version.
-
-```bash
-dagu upgrade --check
-dagu upgrade
-dagu upgrade --version vX.Y.Z
-dagu upgrade --dry-run
-```
-
-Use `--yes` to skip prompts in automation. `--backup` keeps a copy of the current binary, `--pre-release` includes pre-release versions, and `--force, -f` allows a downgrade. Self-upgrade is unavailable for package-manager or container installs such as Homebrew, Snap, `go install`, Docker, Podman, and Kubernetes. After a successful upgrade, the command offers to restart the service the installer set up, or with `--yes` prints how to restart it; see [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
-
-### `license`
-
-Connect to Dagu Console, activate, deactivate, or check Dagu license status.
-
-```bash
-dagu license activate [--report errors|runs|health|off]
-dagu license activate <key>
-dagu license check
-dagu license deactivate
-```
-
-- `activate` without a key asks what the server reports to Dagu Console, unless `--report` or `cloud.report` sets it, then prints a Dagu Console URL and a short code and waits up to an hour for a workspace owner to approve this server. Open the URL in any browser; the license and the report level are saved once the request is approved. Press Ctrl-C to cancel. Without a terminal, for example in a script, it fails at once instead of waiting. See [Connect a Server](/overview/self-host-license#connect-a-server).
-- `activate <key>` exchanges a server key or license key from Dagu Console for a license.
-- `check` prints the plan, features, expiry, and status, plus the workspace, server name and ID, license ID, how the license reached this server, the last check-in, and the server's Dagu Console page.
-- `deactivate` frees the server's slot in Dagu Console and returns to community mode. If the console cannot be reached, the server still deactivates locally and prints the Dagu Console page where you can disconnect it.
-
-`activate` and `deactivate` write the license to the data directory. Restart a running `dagu start-all` or `dagu server` to load the change, or use **Plan & features** in the web UI, which applies it immediately.
-
-### `cleanup`
-
-`cleanup` is a deprecated compatibility alias for `dagu rm --history`. It removes DAG run history only; use `dagu rm --definition` to remove a DAG YAML definition.
-
-```bash
-dagu cleanup [options] DAG_NAME
-```
-
-**Options:**
-- `--retention-days` - Number of days to retain (default: `0` = delete all)
-- `--dry-run` - Preview what would be deleted without actually deleting
-- `--yes, -y` - Skip confirmation prompt
-
-Active runs (running, queued) are never deleted for safety. Unlike `dagu rm --history`, it does not clear the DAG's browser and computer replay caches; use `dagu browser cache clear` or `dagu computer cache clear`.
-
-```bash
-# Deprecated: delete all history
-dagu cleanup my-workflow
-
-# Preferred equivalent
-dagu rm --history my-workflow
-
-# Deprecated: keep the last 30 days
-dagu cleanup --retention-days 30 my-workflow
-
-# Preferred equivalent
-dagu rm -H --older-than 30d my-workflow
-
-# Preview without deleting
-dagu cleanup --dry-run my-workflow
-dagu rm -H --dry-run my-workflow
-
-# Skip confirmation
-dagu cleanup -y my-workflow
-dagu rm -H --force my-workflow
-```
-
-**Output:**
-```
-# Dry run output
-Dry run: Would delete 5 run(s) for DAG "my-workflow":
-  - 019b1c4b-1b1e-7232-b12d-e822dac72613
-  - 019b1c4b-13e1-7251-a713-aaad60dfa88c
-  ...
-
-# Actual deletion output
-Successfully removed 5 run(s) for DAG "my-workflow"
-```
-
-### `sync`
-
-Manage Git synchronization for workflows, Wiki content, calendars, and supporting files.
-
-```bash
-dagu sync <subcommand>
-```
-
-Requires `git_sync.enabled: true` in configuration. See [Git Sync](/server-admin/git-sync) for full documentation.
-
-#### `sync status`
-
-Show current sync status.
-
-```bash
-dagu sync status
-```
-
-Displays repository URL, branch, last sync info, status counts per state, and a table of non-synced items. Supporting-file IDs include their file extensions.
-
-#### `sync pull`
-
-Pull changes from remote repository.
-
-```bash
-dagu sync pull
-```
-
-Reports how many items were synchronized and how many unchanged local DAGs, Wiki pages, attachments, and supporting files were removed after a remote deletion. Locally edited items remain as conflicts; untracked items are left alone.
-
-#### `sync publish`
-
-Publish local changes to remote.
-
-```bash
-dagu sync publish <item-id> [options]
-dagu sync publish --all [options]
-```
-
-**Options:**
-- `-m, --message` - Commit message
-- `--all` - Publish all modified and untracked items
-- `-f, --force` - Force publish even with conflicts
-
-Provide either an item ID or `--all`, not both.
-
-```bash
-dagu sync publish my-dag -m "Update dag"
-dagu sync publish wiki/operations/runbook -m "Update runbook"
-dagu sync publish scripts/report.py -m "Update report script"
-dagu sync publish skills/review/SKILL.md -m "Update review skill"
-dagu sync publish --all -m "Batch update"
-dagu sync publish my-dag --force -m "Overwrite remote"
-```
-
-#### `sync discard`
-
-Discard local changes for an item.
-
-```bash
-dagu sync discard <item-id> [options]
-```
-
-**Options:**
-- `-y, --yes` - Skip confirmation prompt
-
-```bash
-dagu sync discard my-dag
-dagu sync discard scripts/report.py -y
-```
-
-#### `sync forget`
-
-Remove state entries for missing, untracked, or conflict items.
-
-```bash
-dagu sync forget <item-id> [item-id...] [options]
-```
-
-**Options:**
-- `-y, --yes` - Skip confirmation prompt
-
-Does not touch files on disk or remote. Rejects `synced` and `modified` items. Accepts multiple item IDs.
-
-```bash
-dagu sync forget missing-dag
-dagu sync forget item-a item-b item-c -y
-```
-
-#### `sync cleanup`
-
-Remove all missing entries from sync state.
-
-```bash
-dagu sync cleanup [options]
-```
-
-**Options:**
-- `--dry-run` - Show what would be cleaned without making changes
-- `-y, --yes` - Skip confirmation prompt
-
-Does not touch files on disk or remote.
-
-```bash
-dagu sync cleanup --dry-run
-dagu sync cleanup -y
-```
-
-#### `sync delete`
-
-Delete items from remote repository, local disk, and sync state.
-
-```bash
-dagu sync delete <item-id> [options]
-dagu sync delete --all-missing [options]
-```
-
-**Options:**
-- `-m, --message` - Commit message
-- `--force` - Force delete even with local modifications
-- `--all-missing` - Delete all missing items
-- `--dry-run` - Show what would be deleted without making changes
-- `-y, --yes` - Skip confirmation prompt
-
-Provide either an item ID or `--all-missing`, not both. Untracked items cannot be deleted (use `forget` instead).
-
-```bash
-dagu sync delete my-dag -m "Remove old dag"
-dagu sync delete wiki/operations/runbook -m "Remove old runbook"
-dagu sync delete scripts/report.py -m "Remove report script"
-dagu sync delete my-dag --force -m "Remove despite modifications"
-dagu sync delete --all-missing -m "Clean up missing"
-dagu sync delete my-dag --dry-run
-dagu sync delete --all-missing --dry-run
-```
-
-#### `sync mv`
-
-Rename a tracked item locally and in the remote repository.
-
-```bash
-dagu sync mv <old-id> <new-id> [options]
-```
-
-**Options:**
-- `-m, --message` - Commit message
-- `--force` - Force move even with conflicts
-- `--dry-run` - Show what would be moved without making changes
-- `-y, --yes` - Skip confirmation prompt
-
-Both source and destination must be of the same kind.
-
-```bash
-dagu sync mv old-dag new-dag -m "Rename workflow"
-dagu sync mv wiki/operations/runbook wiki/operations/deploy -m "Rename runbook"
-dagu sync mv scripts/report.py scripts/render.py -m "Rename report script"
-dagu sync mv old-dag new-dag --force -m "Move despite conflict"
-dagu sync mv old-dag new-dag --dry-run
-```
-
-### External AI Coding Tool Integration
-
-Install the Dagu skill for external AI coding tools with GitHub CLI:
-
-```bash
-gh skill install dagucloud/dagu dagu --scope user
-```
-
-The skill helps AI coding tools write correct Dagu workflow YAML. To let MCP-capable clients operate a running Dagu server, start Dagu and configure the client to use:
 
 ```text
-http://localhost:8080/mcp
+Succeeded - 2026-12-04T15:15:04.416+09:00
+
+dag: hello (151ms)
+├─log: ~/.dagu/logs/hello/dag-run_.../dag-run_....log
+│
+├─hello (60ms) [succeeded]
+│ ├─echo "Hello from Dagu!"
+│ │
+│ └─stdout: ~/.dagu/logs/hello/dag-run_.../hello....out
+│     Hello from Dagu!
+│
+└─step_2 (29ms) [succeeded]
+  ├─echo "Running step 2"
+  │
+  └─stdout: ~/.dagu/logs/hello/dag-run_.../step_2....out
+      Running step 2
+
+Result: Succeeded
 ```
 
-gh asks which tool to install the skill for; add `--agent`, such as `--agent codex`, to skip the question. For details, see [Skills](/ai/skills) and [MCP Server](/mcp/).
+A step that calls a sub-DAG lists each child run as `subdag: <run-id>`. `--recursive-output` expands up to 5 levels, 20 failed children, and 30 others, failed first; a notice after the tree counts the rest and prints the `--sub-run-id` command that shows one.
+
+### `history`
+
+List past runs, newest first, with filters and export formats.
+
+```bash
+dagu history [flags] [DAG name]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--last` | Relative period such as `24h`, `7d`, or `1w` (default: the last 30 days) |
+| `--from`, `--to` | UTC range, as `2006-01-02` or `2006-01-02T15:04:05Z`. Not with `--last` |
+| `--status` | One status or a comma-separated list: `running`, `succeeded`, `failed`, `aborted`, `queued`, `waiting`, `rejected`, `not_started`, `partially_succeeded`. Aliases: `success`, `failure`, `canceled` |
+| `--run-id` | Run ID, partial match |
+| `--labels` | Label filter, comma-separated with AND logic: `key`, `key=value`, globs, and `!` to negate. See [Label Filters](/writing-workflows/labels#filter-syntax) |
+| `-f, --format` | `table` (default), `json`, or `csv` |
+| `-l, --limit` | Most results (default `100`, max `1000`) |
+
+```bash
+dagu history etl --status failed,aborted --last 7d
+dagu history --labels 'critical,!env=dev' --format csv --limit 500 > runs.csv
+```
+
+```text
+DAG NAME       RUN ID                  STATUS     STARTED (UTC)        DURATION  PARAMS
+report-weekly  0358hGcngBQM7KuBv8W6h3  Failed     2026-12-04 06:23:30  < 1s      ARCHIVE=no
+hello          0358h3mwbnYllsoYTjgbkm  Succeeded  2026-12-04 06:15:04  < 1s      -
+```
+
+Run IDs are never truncated. JSON output has `name`, `dagRunId`, `status`, `startedAt`, `finishedAt`, `duration`, and `workerId`, plus `params`, `labels`, and `error` when set. CSV follows RFC 4180.
+
+### `ps`
+
+List runs on this host whose process has a fresh heartbeat.
+
+```bash
+dagu ps [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-d, --dag` | Exact DAG name |
+| `-r, --run-id` | Run ID, partial match |
+| `-f, --format` | `table` (default) or `json` |
+
+```bash
+dagu ps --dag etl
+```
+
+The table has `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. The group is the DAG's queue, or the DAG name when it has none.
+
+### `ls`
+
+List the DAG definitions in the DAGs directory. A pattern filters by a substring of the name or file name.
+
+```bash
+dagu ls [flags] [pattern]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-n, --next` | Show the next scheduled run, and sort by it |
+| `--local-time` | Show the next run in the configured time zone instead of UTC |
+| `-l, --last` | Show the latest run's status and start time |
+| `-H, --history` | Show the five most recent statuses |
+| `-t, --sort-last` | Sort by latest run, newest first |
+| `-r, --reverse` | Reverse the sort |
+
+```bash
+dagu ls -n -l nightly
+```
+
+`NEXT_RUN` shows the scheduler's projection. It is `-` for a suspended DAG, a schedule inactive for the DAG's default profile, and every DAG while the [scheduler is paused](/writing-workflows/scheduling#pausing-the-scheduler).
+
+### `validate`
+
+Check DAG files for structure and reference errors without running them or evaluating variables.
+
+```bash
+dagu validate [flags] <file, DAG name, or directory>...
+```
+
+| Flag | Description |
+| --- | --- |
+| `-v, --verbose` | Also print notes, such as dependencies inferred from output references |
+| `--show-unresolved` | Also report references whose value exists only during a run |
+| `-q, --quiet` | Print errors only |
+
+```bash
+dagu validate workflows/
+```
+
+```text
+ERROR  workflows/cleanup.yaml: Step "prune": unknown field "depnds". Did you mean "depends"?
+WARN   workflows/legacy.yaml: Step "fetch": command is deprecated. Use run.
+
+DAGs: 2 valid, 1 invalid, 1 with warnings
+```
+
+- A valid file with nothing to report prints nothing. Output goes to stderr.
+- A directory validates the DAG files the server loads from it, following `dag_discovery`, and the child DAGs they call by name. Test files are skipped.
+- Exit code: `0` when every file is valid, `1` when one is invalid, `2` for invalid arguments.
+
+### `test`
+
+Run [workflow tests](/writing-workflows/workflow-tests): each case runs the DAG through the same runner as `start`, with step actions replaced by mocks, in a temporary directory.
+
+```bash
+dagu test [flags] [<test file, DAG file, DAG name, or directory>...]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--run` | Run only cases whose name matches this RE2 expression |
+| `--timeout` | Longest a case may run (default `5m`) |
+| `-f, --format` | `text` (default), `json`, or `junit` |
+| `--keep` | Keep each case directory and print its path |
+| `-v, --verbose` | Also print default mocks, automatic approvals, and notifications |
+| `--init` | Write a test file for the one DAG file given, instead of running tests. See [Generate a Test File](/writing-workflows/workflow-tests#generate-a-test-file) |
+| `--update` | Rerun the cases and rewrite their expected results. See [Update Expectations](/writing-workflows/workflow-tests#update-expectations-after-a-change) |
+
+```bash
+dagu test workflows/
+dagu test --init workflows/release.yaml
+dagu test --format junit workflows/ > dagu-test.xml
+```
+
+- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the DAGs directory is used.
+- Exit code: `0` when every case passed, `1` when a case failed, `2` when a test file, case, DAG without tests, or argument is invalid. With `--update`, a test file edited during the run is left unwritten and the command exits `1`.
+- See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
+
+### `calendar`
+
+Check [business calendars](/writing-workflows/business-calendars) in `paths.calendars_dir` and preview the runs they allow.
+
+```bash
+dagu calendar check [calendar files...]
+dagu calendar fires [--from <RFC 3339 time>] [--count <n>] <DAG>
+```
+
+`check` validates every `<name>.yaml` calendar, or the files given, and exits non-zero when one is invalid:
+
+```text
+ok   jp-banking: 2 holidays, through 2027-12-31
+FAIL ops: [1:17] field 'weekdays[1]': unknown day FUN; use MON, TUE, WED, THU, FRI, SAT, or SUN
+Error: 1 of 2 calendars are invalid
+```
+
+`fires` lists the next fires of a DAG's start schedules (default `10`), with the business day each matched and the holidays it skipped. For a DAG with [`dates`](/writing-workflows/schedule-dates), a `DATES` column shows each run's dates. `--from` sets where the list starts and may be in the past.
+
+```bash
+dagu calendar fires payroll --from 2027-01-01T00:00:00+09:00 --count 20
+```
+
+To check that the DAGs naming a calendar find it, run `dagu validate` on them.
+
+## Run the Server
+
+### `start-all`
+
+Run the Web UI, the scheduler, and the coordinator in one process. This is how the installers and the container image run Dagu.
+
+```bash
+dagu start-all [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-s, --host` | Web UI bind address (default `127.0.0.1`) |
+| `-p, --port` | Web UI port (default `8080`) |
+| `-d, --dags` | DAGs directory |
+| `--coordinator.host` | Coordinator bind address (default `127.0.0.1`) |
+| `--coordinator.port` | Coordinator gRPC port (default `50055`) |
+| `--coordinator.advertise` | Address workers use to reach the coordinator (default: the host name) |
+| `--peer.*` | Peer TLS settings, as for [`coordinator`](#coordinator) |
+
+```bash
+dagu start-all --host 0.0.0.0 --port 8080 --dags ./workflows
+DAGU_COORDINATOR_ENABLED=false dagu start-all   # without the coordinator
+```
+
+The coordinator listens on `127.0.0.1` by default. Bind it with `--coordinator.host 0.0.0.0` for workers on other hosts. Set `coordinator.enabled: false` to run without it.
+
+### `server`
+
+Run the Web UI and REST API without the scheduler. Scheduled runs need a separate [`scheduler`](#scheduler).
+
+```bash
+dagu server [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-s, --host` | Bind address (default `127.0.0.1`) |
+| `-p, --port` | Port (default `8080`) |
+| `-d, --dags` | DAGs directory |
+| `-t, --tunnel` | Turn on [tunnel mode](/server-admin/tunnel) for remote access |
+| `--tunnel-token` | Tailscale auth key for headless sign-in |
+| `--tunnel-https` | Use HTTPS on Tailscale (HTTPS must be enabled in the Tailscale admin console) |
+| `--tunnel-funnel` | Expose the server to the internet with Tailscale Funnel |
+
+```bash
+dagu server --host 0.0.0.0 --port 9000
+```
+
+### `scheduler`
+
+Run the scheduler in the foreground. It starts runs on their schedules and drains the queues.
+
+```bash
+dagu scheduler [-d <dags-dir>]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-d, --dags` | DAGs directory |
 
 ### `coordinator`
 
-Start the coordinator gRPC server for distributed task execution.
+Run the coordinator gRPC server that hands runs to distributed workers.
 
 ```bash
-dagu coordinator [options]
+dagu coordinator [flags]
 ```
 
-**Options:**
-- `--coordinator.host` - Host address to bind (default: `127.0.0.1`)
-- `--coordinator.advertise` - Address to advertise in service registry (default: auto-detected hostname)
-- `--coordinator.port` - Port number (default: `50055`)
-- `--coordinator.health-port` - HTTP health check port (default: `8091`, `0` disables)
-- `--peer.cert-file` - Path to TLS certificate file for peer connections
-- `--peer.key-file` - Path to TLS key file for peer connections
-- `--peer.client-ca-file` - Path to CA certificate file for client verification (mTLS)
-- `--peer.ca-cert-file` - Path to the peer CA certificate for built-in TLS
-- `--peer.ca-key-file` - Path to the private key of `--peer.ca-cert-file`
-- `--peer.insecure` - How this process calls a coordinator: `true` uses h2c only, and `false` uses TLS only (default: unset). Unset lets Dagu choose per address. It tries built-in TLS with a usable TLS source and can fall back to h2c. It does not change what the coordinator serves; to refuse h2c calls, set `coordinator.require_tls: true`. See [Distributed Transport Security](/server-admin/distributed/transport-security)
-- `--peer.skip-tls-verify` - Skip TLS certificate verification (insecure)
+| Flag | Description |
+| --- | --- |
+| `--coordinator.host` | Bind address (default `127.0.0.1`) |
+| `--coordinator.port` | gRPC port (default `50055`) |
+| `--coordinator.advertise` | Address to register for workers (default: the host name) |
+| `--coordinator.health-port` | HTTP port for `GET /health` (default `8091`; `0` turns it off) |
+| `--peer.cert-file`, `--peer.key-file` | TLS certificate and key |
+| `--peer.client-ca-file` | CA that verifies worker certificates (mutual TLS) |
+| `--peer.ca-cert-file`, `--peer.ca-key-file` | Peer CA for built-in TLS, from [`peer init`](#peer-init) |
+| `--peer.insecure` | How this process calls a coordinator: `true` h2c only, `false` TLS only. Unset tries built-in TLS when its CA is known, else h2c |
+| `--peer.skip-tls-verify` | Skip certificate verification |
 
 ```bash
-# Basic usage
-dagu coordinator --coordinator.host=0.0.0.0 --coordinator.port=50055
-
-# Bind to all interfaces and advertise service name (for containers/K8s)
-dagu coordinator \
-  --coordinator.host=0.0.0.0 \
-  --coordinator.advertise=dagu-server \
-  --coordinator.port=50055 \
-  --coordinator.health-port=8091
-
-# With TLS
-dagu coordinator \
-  --peer.cert-file=server.pem \
-  --peer.key-file=server-key.pem
-
-# With mutual TLS
-dagu coordinator \
-  --peer.cert-file=server.pem \
-  --peer.key-file=server-key.pem \
-  --peer.client-ca-file=ca.pem
+dagu coordinator --coordinator.host 0.0.0.0 --coordinator.advertise dagu-server
+dagu coordinator --peer.cert-file server.pem --peer.key-file server-key.pem --peer.client-ca-file ca.pem
 ```
 
-The coordinator service enables distributed task execution by:
-- Accepting task polling requests from workers
-- Matching tasks to workers based on labels
-- Tracking worker health via heartbeats
-- Providing the task distribution API, with workers failing over between the coordinators they are given, which must share server state
-- Receiving run status, logs, artifacts, and state requests over gRPC
-
-When run directly, the coordinator also exposes `GET /health` on `--coordinator.health-port` for per-instance liveness checks. `dagu start-all` does not expose this dedicated coordinator health port.
+Workers poll the coordinator for runs that match their labels, send heartbeats, and report status, logs, and artifacts over gRPC. Coordinators that workers fail over between must share server state. `--peer.insecure` does not change what the coordinator serves; set `coordinator.require_tls: true` to refuse h2c. See [Distributed Transport Security](/server-admin/distributed/transport-security). `start-all` has no separate coordinator health port.
 
 ### `worker`
 
-Start a worker that polls the coordinator for tasks.
+Run a worker that takes runs from coordinators.
 
 ```bash
-dagu worker [options]
+dagu worker [flags]
 ```
 
-**Options:**
-- `--worker.coordinators` - Required coordinator addresses (format: `host1:port1,host2:port2`)
-- `--worker.id` - Worker instance ID (default: `hostname@PID`)
-- `--worker.max-active-runs` - Maximum number of active runs (default: `100`)
-- `--worker.health-port` - HTTP health check port (default: `8092`, `0` disables)
-- `--worker.labels, -l` - Worker labels for capability matching (format: `key1=value1,key2=value2`); keys and values are lowercased, and an invalid label stops the worker
-- `--worker.shutdown-timeout` - How long a stopping worker drains running DAG runs before it cancels them (default: `60s`, `0` waits without a bound)
-- `--worker.invite` - Invite from **Add worker** or `dagu worker invite`, to join over built-in TLS; see [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites)
-- `--check` - Check the connection to each coordinator and exit, without taking tasks; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections)
-- `--peer.insecure` - `true` uses h2c only, and `false` uses TLS only (default: unset). Unset lets Dagu choose per address. It tries built-in TLS with a usable TLS source and can fall back to h2c. See [Distributed Transport Security](/server-admin/distributed/transport-security)
-- `--peer.cert-file` - Path to TLS certificate file for peer connections
-- `--peer.key-file` - Path to TLS key file for peer connections
-- `--peer.client-ca-file` - Path to CA certificate file for server verification
-- `--peer.ca-cert-file` - Path to the peer CA certificate for built-in TLS
-- `--peer.skip-tls-verify` - Skip TLS certificate verification (insecure)
+| Flag | Description |
+| --- | --- |
+| `--worker.coordinators` | Coordinator addresses, `host1:port1,host2:port2` |
+| `--worker.invite` | Invite from **Add worker** or [`worker invite`](#worker-invite), to join over built-in TLS |
+| `-l, --worker.labels` | Labels for matching, `key=value,...`. Lowercased; an invalid label stops the worker |
+| `--worker.id` | Worker ID (default `hostname@PID`) |
+| `--worker.max-active-runs` | Most runs at once (default `100`) |
+| `--worker.health-port` | HTTP port for `GET /health` and `GET /ready` (default `8092`; `0` turns it off) |
+| `--worker.shutdown-timeout` | How long a stopping worker lets runs finish before canceling them (default `60s`; `0` waits) |
+| `--check` | Check the connection to each coordinator and exit |
+| `--peer.*` | TLS settings, as for `coordinator`, without `--peer.ca-key-file` |
 
 ```bash
-export DAGU_WORKER_COORDINATORS=coordinator-1:50055
-
-# Basic usage
-dagu worker
-
-# With custom configuration
-dagu worker \
-  --worker.id=worker-1 \
-  --worker.max-active-runs=50 \
-  --worker.health-port=8092
-
-# With labels for capability matching
-dagu worker --worker.labels gpu=true,memory=64G,region=us-east-1
-dagu worker --worker.labels cpu-arch=amd64,instance-type=m5.xlarge
-
-# With TLS connection
-dagu worker \
-  --peer.insecure=false \
-  --peer.client-ca-file=ca.pem
-
-# With mutual TLS
-dagu worker \
-  --peer.insecure=false \
-  --peer.cert-file=client.pem \
-  --peer.key-file=client-key.pem \
-  --peer.client-ca-file=ca.pem
-
-# Join with an invite
-dagu worker \
-  --worker.coordinators=192.168.1.20:50055 \
-  --worker.invite='REPLACE_WITH_INVITE'
-
-# Temporarily skip certificate verification
-dagu worker \
-  --peer.insecure=false \
-  --peer.client-ca-file=ca.pem \
-  --peer.skip-tls-verify
+dagu worker --worker.coordinators 192.168.1.20:50055 --worker.invite 'dagu1.<pin>.<secret>'
+dagu worker --worker.coordinators coordinator-1:50055 --worker.labels gpu=true,region=us-east-1
 ```
 
-Workers connect to the configured coordinators, send regular heartbeats, and poll for tasks matching their labels. They report status, logs, artifacts, and state operations over gRPC.
-Each worker also exposes `GET /health` on `--worker.health-port` for per-instance liveness checks, and `GET /ready`, which answers `503` until the worker receives its first successful heartbeat response from a coordinator.
-
-`--check` prints any ignored-setting warnings and the start line. A completed coordinator check shows `Transport`, `Reachable`, `Handshake`, `Credential`, and `Coordinator answered`. With `worker.invite` set, a successful TLS handshake also shows `Invite pin`. It registers no worker, takes no task, and exits with code 0 when every coordinator passes, and with code 1 otherwise. See [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections) for sample output.
+`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
 
 ### `worker invite`
 
-Create an invite for a worker on another host, and print the command to run there.
+Create an invite for a worker on another host and print the command to run there.
 
-```text
+```bash
 dagu worker invite --address <host:port> [--reusable] [--expires <duration>]
 ```
 
-**Options:**
-- `--address` - Required. The `host:port` workers dial. It appears in the start command. See [The Address Rule](/server-admin/distributed/transport-security#the-address-rule).
-- `--reusable` - Create a reusable invite, which any number of workers can join with. Without it, the invite is single use
-- `--expires` - Expiry as a positive duration, such as `72h`. A single-use invite expires after 24 hours when not given; a reusable one does not expire
+| Flag | Description |
+| --- | --- |
+| `--address` | The `host:port` workers dial (required). See [The Address Rule](/server-admin/distributed/transport-security#the-address-rule) |
+| `--reusable` | Let any number of workers join with the invite (default: single use) |
+| `--expires` | Lifetime such as `72h` (default: `24h` for single use, none for reusable) |
 
 ```text
 $ dagu worker invite --address 192.168.1.20:50055
@@ -1961,69 +760,644 @@ Run on the worker host:
   dagu worker --worker.coordinators=192.168.1.20:50055 --worker.invite=dagu1.<pin>.<secret>
 ```
 
-- It calls the coordinators in `worker.coordinators` when set, else the live coordinators in the service registry of its data directory, with the peer token. Run it on a host whose processes have the coordinator's peer token.
-- It first checks that each coordinator can accept workers from other hosts. While one cannot, it prints the change to make to standard error, creates no invite, and exits with code 1.
-- A refusal for the peer token says to set the same `peer.token` on the calling host. For a connection failure, run `dagu worker --check` on the calling host.
-- The invite appears only in this output. When it cannot write the output, it exits with code 1 and reports whether it deleted the invite. If deletion failed, delete the invite using the reported ID.
-- `--reusable` prints `Invite (reusable, no expiry):`, or `Invite (reusable, expires <time>):` with `--expires`. An IPv6 address is quoted in the printed command.
-
-See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
+The invite is printed only once. The command calls the coordinators with the peer token, so run it on a host that has the coordinator's `peer.token`. When a coordinator cannot yet accept workers from other hosts, it prints the change to make and exits `1`. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 
 ### `peer init`
 
-Generate a peer CA and a peer token, for coordinators that should share one CA, such as in Kubernetes.
+Create a peer CA and a peer token for coordinators that share one CA, such as replicas in Kubernetes.
 
-```text
+```bash
 dagu peer init --out <dir>
 ```
 
-- It prints the CA certificate, CA key, and peer token paths, in that order.
-- Set `peer.ca_cert_file` and `peer.ca_key_file` on the coordinator to the certificate and key paths. Set `peer.token` to the token value. For other peer processes, set `peer.ca_cert_file` and the same `peer.token`.
-- It reads no config file and needs no running Dagu.
-- When any of the three files exists, it writes none, names the file, and exits with code 1.
+It writes `ca.crt`, `ca.key`, and `token`, and prints their paths. Set `peer.ca_cert_file`, `peer.ca_key_file`, and `peer.token` on the coordinators, and `peer.ca_cert_file` and `peer.token` on other peer processes. It needs no configuration or running server, and writes nothing when one of the files exists. See [Processes on Another Host](/server-admin/distributed/transport-security#processes-on-another-host).
 
-See [Processes on Another Host](/server-admin/distributed/transport-security#processes-on-another-host).
+## Manage an Installation
 
-## Configuration
+### `context`
 
-Priority: CLI flags > Environment variables > Config file
-
-### Using Custom Home Directory
-
-The `--dagu-home` flag allows you to override the application home directory for a specific command invocation. This is useful for:
-- Testing with different configurations
-- Running multiple Dagu instances with isolated data
-- CI/CD scenarios requiring custom directories
+Manage the [remote contexts](#remote-contexts) the CLI can target.
 
 ```bash
-# Use a custom home directory for this command
-dagu --dagu-home=/tmp/dagu-test start my-workflow.yaml
-
-# Start server with isolated data
-dagu --dagu-home=/opt/dagu-prod start-all
-
-# Run scheduler with specific configuration
-dagu --dagu-home=/var/lib/dagu scheduler
+dagu context list
+dagu context add <name> --server <url> [flags]
+dagu context update <name> [flags]
+dagu context use <name|local>
+dagu context test <name|local>
+dagu context remove <name>
 ```
 
-When `--dagu-home` is set, it overrides the `DAGU_HOME` environment variable and uses a unified directory structure:
+| Flag (`add`, `update`) | Description |
+| --- | --- |
+| `--server` | API base URL, such as `https://dagu.example.com/api/v1` |
+| `--api-key` | [API key](/server-admin/authentication/api-keys). In a terminal, `add` asks for it when omitted |
+| `--description` | Text shown by `context list` |
+| `--timeout` | HTTP timeout in seconds |
+| `--skip-tls-verify` | Skip certificate verification |
+
+```bash
+dagu context add prod --server https://dagu.example.com/api/v1 --timeout 60
+dagu context test prod
 ```
+
+`add` and `use` change only local settings; `test` checks the URL, the key, and the network.
+
+### `config`
+
+Print the paths Dagu resolves, or every setting with its value and source.
+
+```bash
+dagu config [--values [--format table|json]]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--values` | Print each setting that has an environment variable, with its value and source: `default`, `file`, or `env:<NAME>`. Secrets are masked |
+| `-f, --format` | With `--values`: `table` (default) or `json` |
+
+```text
+$ dagu config --dagu-home ~/.dagu
+Base config:              ~/.dagu/base.yaml
+DAGs directory:           ~/.dagu/dags
+Wiki directory:           ~/.dagu/dags/wiki
+DAG runs:                 ~/.dagu/data/dag-runs
+DAG-run work directory:   ~/.dagu/data/dag-run-work
+Data directory:           ~/.dagu/data
+...
+```
+
+Values are shown before Dagu derives its own, so a derived setting can be empty. See [Check Effective Settings](/server-admin/configuration#check-effective-settings).
+
+### `profile`
+
+Manage [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the Web UI](/web-ui/profiles) or the REST API.
+
+| Subcommand | What it does |
+| --- | --- |
+| `list` | List profiles |
+| `show <profile>` | Show a profile and its entries, with secrets masked |
+| `create <profile>` | Create a profile. `--description` sets its text; `--protected` marks it [protected](/writing-workflows/runtime-profiles#protected-profiles) |
+| `enable <profile>`, `disable <profile>` | Allow or block new runs with the profile |
+| `delete <profile>` | Delete a profile |
+| `set-var <profile> <key> <value>` | Set a plain variable |
+| `set-secret <profile> <key>` | Set or rotate a secret. `--value-stdin` reads the value from stdin |
+| `delete-key <profile> <key>` | Delete one entry |
+
+```bash
+dagu profile create prod --description "Production settings" --protected
+printf '%s\n' "$PROD_API_TOKEN" | dagu profile set-secret prod API_TOKEN --value-stdin
+```
+
+### `secret`
+
+Print the value of a [secret ref](/web-ui/secrets) from this host's data directory.
+
+```bash
+dagu secret resolve <ref> [--workspace <name>]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--workspace` | Look in this workspace first, then Global, as a run does (default: Global) |
+
+```bash
+export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
+```
+
+The value is printed without a trailing newline. The command fails for an unknown workspace and for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The Web UI and REST API never return secret values.
+
+### `nodes`
+
+Manage [node inventories](/writing-workflows/node-inventory) and see the workers that set `worker.id`.
+
+| Subcommand | What it does |
+| --- | --- |
+| `list [--labels <sel>] [--inventory <name>]` | Nodes in name order, with inventory defaults applied. Columns `NAME`, `INVENTORY`, `KIND`, `HOST`, `LABELS`, `STATUS` |
+| `show <name>` | One node with its inventory, labels, and connection settings |
+| `add <name> --host <host>` | Add a node. It tests the connection first and asks before trusting an unknown host key |
+| `remove <name>` | Remove a node and forget its trusted host key |
+| `forget <name>` | Forget an offline worker node until it connects again |
+| `test [<name>...] [--labels <sel>]` | Test host key, authentication, and `true` on each node; exits non-zero when one fails |
+| `import <file> [--replace] [--dry-run]` | Import a JSON array of inventories. `--replace` replaces those with the same name, keeping their IDs |
+| `export [--inventory <name>]` | Print inventories as a JSON array, without IDs |
+
+| Flag (`add`) | Description |
+| --- | --- |
+| `--host` | Host name or IP address (required) |
+| `--inventory` | Inventory name or ID; optional when there is one |
+| `--port`, `--user` | SSH port and user (default: the inventory's, port `22`) |
+| `--key` or `--key-secret` | Private key path, or the secret ref of the key |
+| `--password-secret`, `--passphrase-secret` | Secret refs of the password and the key passphrase |
+| `--bastion` | Node of the same inventory to connect through |
+| `--labels`, `--description` | Labels (`key` or `key=value`, comma-separated) and description |
+| `--no-test` | Add without testing the connection |
+
+`list` and `show` take `-f, --format table|json`. A `--labels` selector is comma-separated with AND logic, such as `site=tokyo,web,!canary`.
+
+```bash
+dagu nodes import inventories.json --dry-run
+dagu nodes add tokyo-web03 --inventory "Tokyo production" --host 10.0.1.13 --labels web
+dagu nodes test --labels web
+```
+
+With a [remote context](#remote-contexts), `add` and `test` connect from the server, and `add --key` needs a path the server can read. Forgetting a worker node there needs the admin role.
+
+### `sync`
+
+Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). Requires `git_sync.enabled: true`.
+
+| Subcommand | What it does |
+| --- | --- |
+| `status` | Repository, branch, last sync, counts per state, and the items not in sync |
+| `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts |
+| `publish <item> \| --all` | Commit and push an item, or every modified and untracked item. `-m` sets the message; `-f, --force` publishes over a conflict |
+| `discard <item>` | Throw away local changes to an item |
+| `forget <item>...` | Drop state entries of missing, untracked, or conflicting items. Files are not touched |
+| `cleanup` | Drop every missing entry from the state. Files are not touched |
+| `delete <item> \| --all-missing` | Delete items from the remote, the disk, and the state. Untracked items cannot be deleted; use `forget` |
+| `mv <old> <new>` | Rename an item locally and in the remote. Both must be the same kind |
+
+`discard`, `forget`, `cleanup`, `delete`, and `mv` take `-y, --yes` to skip confirmation. `cleanup`, `delete`, and `mv` take `--dry-run`; `delete` and `mv` take `-m` and `--force`.
+
+```bash
+dagu sync status
+dagu sync publish wiki/operations/runbook -m "Update runbook"
+dagu sync publish --all -m "Batch update"
+dagu sync mv scripts/report.py scripts/render.py -m "Rename report script"
+```
+
+### `rm`
+
+Delete a DAG's run history, its YAML definition, or both. Pass at least one of `--history` and `--definition`.
+
+```bash
+dagu rm [flags] <DAG>
+```
+
+| Flag | Description |
+| --- | --- |
+| `-H, --history` | Delete run history, with each run's logs and artifacts |
+| `-d, --definition` | Delete the YAML definition, by file name, stem, or path |
+| `-t, --older-than` | With `--history`: only runs older than `10d`, `24h`, `1w`, and so on (default: all) |
+| `--dry-run` | List what would be deleted |
+| `-f, --force` | Skip the confirmation prompt. `--quiet` does not skip it |
+
+```bash
+dagu rm --history --older-than 30d --dry-run etl
+dagu rm -H -d etl.yaml
+```
+
+Active runs are kept. Deleting a definition is refused while the DAG has an active run. Deleting all history, without `--older-than`, also clears the DAG's [browser](/step-types/browser#replay-cache), [computer](/step-types/computer#replay-cache), and xlsx replay caches on this host.
+
+### `prune-artifacts`
+
+Delete artifact directories and index records that no remaining run points to, such as those left after run records were deleted another way.
+
+```bash
+dagu prune-artifacts [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `-t, --older-than` | Only entries older than this (default `24h`; at least `1h` is enforced) |
+| `--root` | Artifact root to prune (default `paths.artifact_dir`), such as an old `<data_dir>/artifacts` or a DAG's `artifacts.dir`. Roots that hold run history or logs are refused |
+| `--dry-run` | List what would be removed |
+| `-y, --yes` | Skip the confirmation prompt |
+
+```bash
+dagu prune-artifacts -t 7d --dry-run
+```
+
+### `cleanup`
+
+Deprecated alias for [`rm --history`](#rm). It does not clear the replay caches that `rm` clears.
+
+```bash
+dagu cleanup [--retention-days <n>] [--dry-run] [-y] <DAG name>
+```
+
+| `cleanup` | `rm` equivalent |
+| --- | --- |
+| `dagu cleanup etl` | `dagu rm --history etl` |
+| `dagu cleanup --retention-days 30 etl` | `dagu rm -H --older-than 30d etl` |
+| `dagu cleanup --dry-run etl` | `dagu rm -H --dry-run etl` |
+| `dagu cleanup -y etl` | `dagu rm -H --force etl` |
+
+### `license`
+
+Connect this server to Dagu Console, and activate, check, or remove its license.
+
+```bash
+dagu license activate [key] [--report <level>] [--remote-access <role>]
+dagu license check
+dagu license deactivate
+```
+
+| Flag (`activate`) | Description |
+| --- | --- |
+| `--report` | What the server reports to Dagu Console: `runs`, `errors`, `health`, or `off`. Asked when omitted |
+| `--remote-access` | Highest role MCP clients get through the Dagu Cloud MCP endpoint: `off`, `viewer`, `operator`, or `developer`. Unchanged when omitted |
+
+- `activate` without a key prints a Console URL and a code, and waits up to an hour for a workspace owner to approve. Without a terminal, a key is required. See [Connect a Server](/overview/self-host-license#connect-a-server).
+- `activate <key>` exchanges a server key or license key from Dagu Console.
+- `check` prints the plan, features, expiry, workspace, server, and last check-in.
+- `deactivate` frees the server's slot and returns to community mode. When Console cannot be reached, it deactivates locally and prints the page to disconnect it.
+
+`activate` and `deactivate` write to the data directory. Restart a running server to load the change, or use **Plan & features** in the Web UI, which applies it at once.
+
+### `upgrade`
+
+Replace the `dagu` binary with the latest release, or a given version, after verifying its checksum.
+
+```bash
+dagu upgrade [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--check` | Only report whether an update is available |
+| `-v, --version` | Version to install, such as `v2.28.1` |
+| `--dry-run` | Show what would happen |
+| `--backup` | Keep a copy of the current binary |
+| `--pre-release` | Include pre-releases |
+| `-f, --force` | Allow a downgrade |
+| `-y, --yes` | Skip prompts |
+
+```bash
+dagu upgrade --check
+dagu upgrade
+```
+
+It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
+
+### `version`
+
+Print the version.
+
+```text
+$ dagu version
+2.28.1
+```
+
+### `schema`
+
+Print the field reference for DAG files, the server configuration, calendar files, or workflow test files. A dotted path narrows it to one field.
+
+```bash
+dagu schema <dag|config|calendar|test> [path]
+```
+
+```bash
+dagu schema dag steps.retry_policy
+dagu schema config server
+dagu schema test > workflow-test.schema.json
+```
+
+### `example`
+
+List the bundled example DAGs, or print one by number or name. Names stay stable; numbers can shift between releases.
+
+```bash
+dagu example [number|name]
+```
+
+```bash
+dagu example
+dagu example parallel-steps
+```
+
+### `completion`
+
+Print a shell completion script for `bash`, `zsh`, `fish`, or `powershell`. `dagu completion <shell> --help` shows how to load it.
+
+```bash
+source <(dagu completion zsh)
+```
+
+## Browser, Desktop, and Spreadsheet Tools
+
+These commands work with the state that [browser](/step-types/browser), [computer](/step-types/computer), and [xlsx](/step-types/xlsx) steps keep on the host that ran them. In distributed mode, run them on the worker. To give a coding tool the CLI reference, install the `dagu` [skill](/ai/skills).
+
+### `browser session`
+
+Work a site in a browser that stays open between commands, one operation at a time, then turn what worked into a [browser step](/step-types/browser#building-a-step-in-a-browser-session).
+
+```bash
+dagu browser session open [flags] [URL]
+echo '{"act": "Click the Sign in button"}' | dagu browser session do <id>
+dagu browser session describe <id>
+dagu browser session export --dag <dag> --step <id> <session-id>
+dagu browser session close <id>
+```
+
+Every command prints one JSON object. A failed command prints `{"error": {"code", "message"}}` and exits `1`. Sessions live on the host that runs the commands.
+
+::: details Error codes
+`invalid_input`, `session_not_found`, `session_busy`, `session_ended`, `model_required`, `profile_in_use`, `launch_failed`, `operation_failed`, `write_blocked`, `write_gate_lost` (the write gate stopped, closing the browser), `export_invalid`, and `failed`.
+:::
+
+#### `browser session open`
+
+Open a browser, go to the URL if given, and wait for the session's commands.
+
+| Flag | Description |
+| --- | --- |
+| `--provider`, `--model`, `--base-url`, `--api-key-name` | Model for acts, extracts, and judged conditions. The key is read from the named environment variable, or the provider's usual one, on every command |
+| `--llm` | The model as a step's `llm` field, in YAML or JSON, such as `'{provider: openai, model: gpt-5-mini}'` |
+| `--profile` | Keep cookies and storage under this profile, shared with browser steps that name it |
+| `--headed` | Show the browser window |
+| `--viewport` | Page size as `WIDTHxHEIGHT` |
+| `--executable`, `--proxy` | Chrome binary and proxy, as in a step's `browser` options |
+| `--allowed-domain` | Keep the browser on this host or `*.domain`; repeatable |
+| `--idle-timeout` | Close the browser after this long without a command (default `30m`, at most `24h`) |
+| `--outline-chars` | Most characters of the page outline (default `4000`; `0` leaves it out) |
+| `--write-gate` | [Write gate](/step-types/browser#write-gate) mode. The flag can only tighten the host's `browser.write_gate` |
+| `--write-policy` | [Write policy](/step-types/browser#write-policy) file naming the sign-in endpoints whose writes are sent |
+
+```bash
+dagu browser session open --provider openai --model gpt-5-mini https://portal.example.com
+```
+
+The result has the session `id`, the page `url`, `title`, and `outline`, and `cdp_url`, the browser's DevTools address, where an application can show the page to a person. Without a model, only operations that need none run.
+
+- With `--write-gate rehearse`, every write the page sends is blocked and reported under `writes`. With `record`, writes are blocked unless the `do` command allows the signature with `--allow-write`; a blocked write fails with `write_blocked`.
+- Sessions use the host's `browser.client_certificates` and [`browser.trusted_cas`](/step-types/browser#trusted-certificate-authorities). `tls_verified` is `true` when the certificate proxy verified the final HTTPS host, and `false` when no result is available; check `warnings` then.
+- A page the site [refused](/step-types/browser#refused-pages) is reported as `refused`, with the `host`, HTTP `status`, `bot_check` (such as `cloudflare`), and a `message`.
+
+#### `browser session do`
+
+Read one operation from stdin, in JSON or YAML, and run it.
+
+| Flag | Description |
+| --- | --- |
+| `--outline-chars` | Most characters of the page outline (default `4000`) |
+| `--allow-write` | In a `record` session, let the operation send the write of this signature; repeatable |
+
+The operation is written like an item of a browser step's `with.do`: `goto`, `act`, `upload`, `extract`, `expect`, `wait`, or `screenshot`, with `when` and `timeout`. Give an act's variables under `variables`:
+
+```json
+{"act": "Type %password% into the Password field",
+ "variables": {"password": {"env": "PORTAL_PASSWORD"}}}
+```
+
+- A variable given as `{"env": NAME}` is read from the environment on this and every later command, and masked like a secret. A plain string serves this command only. Values are never kept.
+- An element the outline shows with its ID can be used without the model: `{"click": "0-131"}`, `{"type": {"into": "0-229", "text": "%user%"}}`, `{"select": {"in": "0-106", "option": "Pending"}}`, or `{"upload": {"into": "0-57", "files": "/path/to/invoice.pdf"}}`. The session keeps it as an act in words, such as `Click the "Sign in" button`.
+- The result reports the operation's `index`, its `status` (`done`, `failed`, or `skipped`), the `actions` performed and whether an export replays them (`recorded`), `outputs`, saved files, `writes`, `tokens`, and the next page's `outline`. A failed operation exits `1`; the session stays open.
+- An allowed write sends the values the form holds at that moment, so check them first.
+
+#### `browser session describe`
+
+Report what the page shows, without asking a model.
+
+| Flag | Description |
+| --- | --- |
+| `--find` | Only outline entries containing this text, with their parents |
+| `--max-chars` | Most characters of the outline (default `8000`) |
+| `--tree` | Report the accessibility tree the model sees instead of the outline |
+| `--screenshot` | Also save a screenshot under this name |
+| `-f, --format` | `json` (default) or `text` |
+
+The outline lists headings, labeled fields, selects with their options, file inputs, buttons, checkboxes, links, messages, and tables by columns and rows, the page's own content first. Each element `do` can target shows its ID in brackets. Text typed into fields is never shown.
+
+#### `browser session export`
+
+Build a `browser.run` step from the operations the session ran.
+
+| Flag | Description |
+| --- | --- |
+| `--dag` | DAG the step goes in, by name or file path (required) |
+| `--step` | ID of the step (required) |
+| `--skip` | Leave out the operation with this index; repeatable |
+| `--dry-run` | Build the step without writing its recordings |
+| `--close` | Close the session afterwards |
+| `-f, --format` | `json` (default), or `yaml` for the step alone |
+
+The step keeps the operations that succeeded or were skipped by `when`, in order. An environment variable becomes `${NAME}`, which the DAG declares under its secrets; a literal becomes a parameter. The recordings go into the step's replay cache, so its first run replays them without the model. An upload keeps the session's files until you point `files` at what each run uploads. A closed session can still be exported for a day.
+
+#### `browser session close`
+
+```bash
+dagu browser session close [--force] [--keep] <id>
+```
+
+Close the browser and delete the session. `--force` closes it while another command holds it. `--keep` ends it but keeps its history for export for a day.
+
+#### `browser session gate`
+
+```bash
+dagu browser session gate (--person | --guard) <id>
+```
+
+`--person` tells the write gate a person holds the browser, in a `--headed` window or through `cdp_url`, so their writes are sent and still reported. `--guard` returns the session to its write gate mode.
+
+#### `browser session list`
+
+List this host's sessions, oldest first, after closing those idle past their timeout. Each has a `state`: `idle`, `busy`, or `ended`.
+
+```json
+{"sessions": [], "capabilities": ["trusted_cas", "write_gate"]}
+```
+
+`capabilities` names features this build supports: `trusted_cas` for [private CAs](/step-types/browser#trusted-certificate-authorities) and `tls_verified`, and `write_gate` for the write gate flags and `writes` results.
+
+### `browser writes`
+
+List, approve, and revoke the [commit points](/step-types/browser#commit-points) of a DAG's browser steps, the writes a step behind the [write gate](/step-types/browser#write-gate) may send. Each command prints JSON.
+
+```bash
+dagu browser writes list [--step <id>] <DAG>
+dagu browser writes approve [flags] <DAG>
+dagu browser writes revoke [flags] <DAG>
+```
+
+| Flag | Description |
+| --- | --- |
+| `--step` | Only this step, by ID, or by name when it has no ID |
+| `--signature` | `approve`, `revoke`: only this write signature; repeatable |
+| `--from-dag` | `approve`: copy the commit points of another DAG, such as the copy a rehearsal ran as, into steps of the same name, and approve them |
+
+```bash
+dagu browser writes approve books --from-dag books-trial
+```
+
+### `browser cache clear`
+
+Forget the recorded `act` and `upload` operations that [browser steps replay](/step-types/browser#replay-cache), so the next run asks the model again.
+
+```bash
+dagu browser cache clear [--step <id>] <DAG>
+```
+
+Without `--step`, every step of the DAG is cleared.
+
+### `computer check`
+
+Check that [computer steps](/step-types/computer) can capture the screen and send input. Run it as the same user, in the same session, as the worker that runs them.
+
+```bash
+dagu computer check [-f text|json]
+```
+
+```text
+System:  darwin
+Display: 3024x1964 pixels
+Ready:   computer steps can operate this desktop
+```
+
+When the desktop cannot be driven, it prints a `Problem:` line for each cause and exits non-zero. On macOS it also opens the Screen Recording and Accessibility prompts that are missing; grant both to the app that starts Dagu, such as Terminal. On Windows, the worker must run in a logged-in session, not as a service, with the screen unlocked.
+
+::: details JSON output and problem codes
+```json
+{"os": "darwin", "width": 3024, "height": 1964, "ready": false,
+ "problems": [{"code": "accessibility", "message": "Accessibility permission is missing; grant it in System Settings > Privacy & Security > Accessibility"}]}
+```
+
+| Code | Meaning |
+| --- | --- |
+| `unsupported` | The system is not macOS or Windows |
+| `load_failed` | The macOS system frameworks could not be loaded |
+| `no_session` | No graphical login session (macOS) |
+| `other_session` | Another user's session has the display (macOS) |
+| `service_session` | The process runs as a Windows service, in session 0 |
+| `screen_locked` | The screen is locked, or a Windows secure prompt is shown |
+| `screen_recording` | Screen Recording permission is missing (macOS) |
+| `accessibility` | Accessibility permission is missing (macOS) |
+| `no_display` | The display size is unavailable |
+| `session_disconnected` | The Remote Desktop client disconnected, so the display does not draw (Windows) |
+
+`width` and `height` are `0` when the size is unknown.
+:::
+
+### `computer elements`
+
+List the accessible elements of the front window, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer#pinned-steps) selects. Works on macOS, with the Accessibility permission, and on 64-bit Windows.
+
+```bash
+dagu computer elements [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--at-pointer` | Report the element under the pointer instead |
+| `--after` | With `--at-pointer`, wait this long first, such as `3s` |
+| `--watch` | Report the element under the pointer whenever it changes, one JSON line each, until stdin closes |
+| `--match` | Report the elements a JSON selector matches (`-` reads it from stdin); succeed only when exactly one does |
+| `--limit` | Most elements to list (default `400`) |
+| `-f, --format` | `text` (default) or `json` |
+
+```bash
+dagu computer elements --match '{"role": "button", "name": "Save", "in": {"role": "group", "name": "Payment"}}'
+```
+
+Each element has `role`, `name`, `id`, `value`, `label`, `bounds`, `window`, and `path`; JSON also marks `disabled` elements and, on macOS, an empty field's `placeholder`. Errors use the codes `invalid_input`, `unsupported`, `load_failed`, `no_elements`, `not_found`, `ambiguous`, `failed`, or a `computer check` code.
+
+### `computer cache clear`
+
+Forget the recorded `act` operations computer steps replay, so the next run asks the model again.
+
+```bash
+dagu computer cache clear [--step <id> [--op <n>]] <DAG>
+```
+
+`--step` clears one step; `--op` with it forgets only the task at that position in `with.do`, counted from 1.
+
+### `computer cache show`
+
+Show what a DAG's computer steps recorded on this host, written the way a step [pins](/step-types/computer#pinned-steps) it: an act's `recorded` steps and an extract's `fields`, keyed by the system they were recorded on.
+
+```bash
+dagu computer cache show [--step <id> [--op <n>]] [-f text|json] <DAG>
+```
+
+```bash
+dagu computer cache show invoices --step post --op 2
+```
+
+- Newest recordings come first; a task recorded with other parameters has one per variant.
+- An action with no pinned form, such as a drag or a click near an element's edge, is listed with its reason instead.
+- An act that never used a variable its task names says so in a comment, because pinned it leaves that field as each run finds it.
+- JSON output is `{"operations": [...]}`, each with `step`, `op`, `kind`, `system`, `saved_at`, `assumes`, `assumes_unknown`, and `recorded`, `fields`, or `unpinnable`.
+
+### `xlsx inspect`
+
+Describe every sheet of a workbook before writing [xlsx steps](/step-types/xlsx) for it, the same way `xlsx.info` does. Nothing is written and no run is created.
+
+```bash
+dagu xlsx inspect <path> [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--sheet` | Describe this sheet only |
+| `-n, --rows` | Typed sample rows per sheet (default `5`) |
+| `--password` | Password of a protected workbook. Prefer `DAGU_XLSX_PASSWORD`, which stays out of the process list |
+| `-f, --format` | `text` (default) or `json` |
+
+```bash
+dagu xlsx inspect orders.xlsx --sheet Orders --rows 10
+cat orders.xlsx | dagu xlsx inspect - --format json
+```
+
+For each sheet it reports the used range, the data block, the header row and column names, row count, tables, and sample rows. Each column gets a type and a profile from up to 5,000 rows: filled and blank cells, distinct values, the range, and the cells that do not read as the column's type:
+
+```text
+Columns: Status (string: done, open; 40 blank), Qty (number; 1..250; 1 odd: D300 "TBD")
+```
+
+`-` reads the workbook from stdin, up to 64 MiB. See [Looking at a Workbook First](/step-types/xlsx#looking-at-a-workbook-first) for the JSON fields.
+
+### `xlsx read`
+
+Print a sheet's rows the way `xlsx.read` publishes them: numbers stay numbers, dates become ISO 8601 text, text keeps leading zeros, and each row carries its sheet row number as `_row`.
+
+```bash
+dagu xlsx read <path> [flags]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--sheet` | Sheet name (default: the first sheet) |
+| `--range` | Cell range, `Sheet!A2:F` reference, named range, or table name |
+| `--header` | `true` (default), `false`, a row number, or rows such as `3,4` |
+| `--columns` | Columns to keep, comma-separated, with optional `name:alias` renames |
+| `--types` | Column types to pin, as `name:type` pairs or a JSON object: `string`, `number`, `integer`, `boolean`, `date`, `datetime` |
+| `--on-type-error` | For a cell that fails its type: `fail` (default), `warn` (read as null), or `keep` |
+| `--skip-hidden` | Leave out hidden rows |
+| `--max-rows` | Most rows to print (default `5000`) |
+| `--password` | Password of a protected workbook. Prefer `DAGU_XLSX_PASSWORD` |
+| `-f, --format` | `text` (tab-separated, default) or `json` |
+
+```bash
+dagu xlsx read orders.xlsx --columns "Invoice No,Amount" --types "Amount:number" --format json
+```
+
+JSON output has `rows`, `count`, `headers`, `sheet`, `range`, `warnings`, and `truncated`. `-` reads the workbook from stdin, up to 64 MiB.
+
+### `xlsx cache clear`
+
+Forget the cells an [`xlsx.extract`](/step-types/xlsx#extracting-fields-from-a-form) step cached by sheet layout, so its next run asks the model again.
+
+```bash
+dagu xlsx cache clear [--step <id>] <DAG>
+```
+
+It prints `Removed xlsx replay cache for step "<step>" of DAG "<dag>"` for each step cleared.
+
+## Home Directory
+
+Set `DAGU_HOME`, or pass `--dagu-home` to one command, to keep every file under one directory. This isolates a second instance or a CI job:
+
+```bash
+dagu --dagu-home /tmp/dagu-ci start etl.yaml
+```
+
+```text
 $DAGU_HOME/
-├── dags/              # DAG definitions
-├── logs/              # All log files
-├── data/              # Application data
-│   └── suspend/       # DAG suspend flags
-├── config.yaml        # Main configuration
-└── base.yaml          # Shared DAG defaults
+├── config.yaml   # server configuration
+├── base.yaml     # defaults shared by every DAG
+├── dags/         # DAG files
+├── data/         # run history, queues, and state
+└── logs/         # run and admin logs
 ```
 
-### Key Environment Variables
-
-- `DAGU_HOME` - Set all directories to this path
-- `DAGU_HOST` - Server host (default: `127.0.0.1`)
-- `DAGU_PORT` - Server port (default: `8080`)
-- `DAGU_DAGS_DIR` - DAGs directory
-- `DAGU_LOG_DIR` - Log directory
-- `DAGU_DATA_DIR` - Data directory
-- `DAGU_AUTH_BASIC_USERNAME` - Basic auth username
-- `DAGU_AUTH_BASIC_PASSWORD` - Basic auth password
+Settings resolve in this order: command-line flags, then environment variables, then the configuration file. Run [`dagu config`](#config) to see the result. Every setting and its variable is in [Configuration](/server-admin/configuration).

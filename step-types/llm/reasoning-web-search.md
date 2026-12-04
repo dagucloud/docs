@@ -1,54 +1,71 @@
+---
+description: Turn on model reasoning with thinking and provider web search with web_search in chat.completion, and see how each provider maps effort levels and search options.
+---
+
 # Reasoning & Web Search
 
-Configure provider-specific model reasoning and built-in web search for `action: chat.completion`.
-
-Examples use OpenRouter; make the key reachable as shown in the [overview](/step-types/llm/#first-completion).
+`thinking` asks the model to reason before it answers, and `web_search` lets it search the web through the provider. Both are fields of `chat.completion` and of the DAG-level `llm` block. Each provider maps them to its own API, as the tables below show.
 
 ## Reasoning
 
-The `thinking` object accepts:
+```yaml
+steps:
+  - id: plan_migration
+    action: chat.completion
+    with:
+      provider: openrouter
+      model: deepseek/deepseek-v4
+      thinking:
+        enabled: true
+        effort: high
+      prompt: |
+        Plan a zero-downtime migration from MySQL 5.7 to PostgreSQL 17
+        for a 2 TB orders database. List the steps in order.
+```
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `enabled` | boolean | `false` | Enable provider-specific reasoning mode. |
-| `effort` | string | `medium` | Reasoning effort, from least to most: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Applies only when `enabled` is `true`. |
-| `budget_tokens` | integer | provider-specific | Explicit reasoning token budget. Overrides `effort` where the provider accepts a budget. |
-| `include_in_output` | boolean | `false` | Reserved. The current chat providers do not consistently apply this field. |
+Reasoning tokens count as output tokens in [model usage](/step-types/llm/#model-usage), so a higher effort costs more.
 
-Support and accepted limits depend on the provider and model:
+| Field | Default | Description |
+|-------|---------|-------------|
+| `enabled` | `false` | Turn reasoning on. The other fields apply only when it is `true`. |
+| `effort` | `medium` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. |
+| `budget_tokens` | - | Fixed reasoning token budget. Replaces `effort` for Anthropic and Gemini. |
+| `include_in_output` | `false` | Accepted, but no provider applies it yet. |
 
-| Provider | Mapping |
-|----------|---------|
-| Anthropic | Uses adaptive thinking at the requested effort. With `budget_tokens`, sends a fixed thinking budget instead, which only models without adaptive thinking accept, such as Claude Haiku 4.5. With adaptive thinking, an unset `max_tokens` defaults to 32768 instead of 4096. |
-| OpenAI, OpenCode, `openai-codex` | Uses reasoning effort. Sampling fields unsupported by a reasoning model are omitted. |
-| Gemini | Uses a thinking level, or a token budget when `budget_tokens` is set. |
-| OpenRouter | Maps the common settings to its unified reasoning configuration. |
-| Z.AI | Turns thinking on or off. `budget_tokens` is ignored. |
-| Local | Sends standard chat-completion fields; local-provider reasoning controls are not currently serialized. |
+### Provider Mapping
 
-A provider that lacks an effort level uses its nearest supported one, so a [model fallback](/step-types/llm/reliability) list that spans providers keeps working with one `effort`:
+| Provider | What `thinking` sends |
+|----------|-----------------------|
+| `anthropic` | Adaptive thinking at the effort level. With `budget_tokens`, a fixed budget instead, for models that predate adaptive thinking. `temperature` and `top_p` are dropped. An unset `max_tokens` becomes 32768 with adaptive thinking. |
+| `openai`, `opencode` | Reasoning effort. `max_tokens` is sent as `max_completion_tokens`, and `temperature` and `top_p` are dropped. `budget_tokens` is ignored. |
+| `openrouter` | OpenRouter's `reasoning.effort`, plus `reasoning.max_tokens` from `budget_tokens`. |
+| `gemini` | A thinking level on Gemini 3 and later; a token budget on Gemini 2.5. `budget_tokens` replaces either. |
+| `zai` | Thinking on or off. `budget_tokens` is ignored. |
+| `local` | Nothing. Reasoning settings are not sent. |
 
-| `effort` | Anthropic | OpenAI, OpenCode, `openai-codex`, OpenRouter | Gemini | Z.AI |
-|----------|-----------|----------------------------------------------|--------|------|
-| `none` | Thinking omitted | `none` | `minimal` | Off |
-| `minimal` | `low` | `minimal` | `minimal` | On |
-| `low` | `low` | `low` | `low` | On |
-| `medium` | `medium` | `medium` | `medium` | On |
-| `high` | `high` | `high` | `high` | On |
-| `xhigh` | `xhigh` | `xhigh` | `high` | On |
-| `max` | `max` | `xhigh` | `high` | On |
+### Effort Levels
 
-`none` turns thinking off where the provider and model allow it. Claude models that always think, such as Claude Opus 5.5, run at their default effort instead, and Gemini has no off level.
+A provider without the requested level uses the nearest one it has, so one `effort` works across a [fallback list](/step-types/llm/reliability#model-fallback) that mixes providers:
 
-Claude models do not accept a forced tool call while reasoning. When a step needs one, such as a step with [`output_schema`](/step-types/llm/#structured-output), Dagu offers the tool without forcing it for Anthropic and for Claude models through OpenRouter.
+| `effort` | Anthropic | OpenAI, OpenCode, OpenRouter | Gemini 3 | Gemini 2.5 budget | Z.AI |
+|----------|-----------|------------------------------|----------|-------------------|------|
+| `none` | thinking left out | `none` | `minimal` | 1024, or off on Flash | off |
+| `minimal` | `low` | `minimal` | `minimal` | 1024 | on |
+| `low` | `low` | `low` | `low` | 1024 | on |
+| `medium` | `medium` | `medium` | `medium` | 4096 | on |
+| `high` | `high` | `high` | `high` | 8192 | on |
+| `xhigh` | `xhigh` | `xhigh` | `high` | 16384 | on |
+| `max` | `max` | `xhigh` | `high` | 16384 | on |
+
+- Gemini models that accept only some levels use the nearest one. Gemini 3 Pro, for example, takes only `low` and `high`.
+- Gemini raises `maxOutputTokens` to the thinking budget plus 4096 when it is not already higher, so reasoning leaves room for the answer.
+- Claude models refuse a forced tool call while reasoning. For a step with [`output_schema`](/step-types/llm/#structured-output), Dagu offers the `respond` tool without forcing it, for `anthropic` and for Claude models through `openrouter`.
 
 ## Web Search
 
-Anthropic and Gemini can use provider-native search. OpenRouter uses its web-search plugin.
-
 ```yaml
 steps:
-  - id: search_news
+  - id: kernel_version
     action: chat.completion
     with:
       provider: openrouter
@@ -58,35 +75,34 @@ steps:
         max_uses: 3
       prompt: |
         What is the current stable version of the Linux kernel?
-        Reply with just the version number.
+        Reply with only the version number.
 ```
 
-For Anthropic, domain filtering is also available:
+| Provider | Search used | Options applied |
+|----------|-------------|-----------------|
+| `anthropic` | Anthropic's web search tool | All fields |
+| `gemini` | Grounding with Google Search | `enabled` only |
+| `openrouter` | OpenRouter's `web` plugin | `max_uses`, as the most results |
+| Others | None | `web_search` is ignored |
 
-```yaml
-      web_search:
-        enabled: true
-        max_uses: 3
-        allowed_domains:
-          - example.com
-```
+| Field | Description |
+|-------|-------------|
+| `enabled` | Turn search on. |
+| `max_uses` | Anthropic: most searches per request. OpenRouter: most results. |
+| `allowed_domains` | Anthropic only. Search only these domains. |
+| `blocked_domains` | Anthropic only. Never search these domains. |
+| `user_location` | Anthropic only. Approximate `city`, `region`, `country`, and `timezone`, to localize results. |
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `enabled` | boolean | Enable the provider's built-in web-search integration. |
-| `max_uses` | integer | Anthropic: maximum search invocations. OpenRouter: maximum results. Ignored by Gemini. |
-| `allowed_domains` | array | Restrict results to these domains. Anthropic only. |
-| `blocked_domains` | array | Exclude these domains. Anthropic only. |
-| `user_location` | object | Approximate `city`, `region`, `country`, and `timezone`. Anthropic only. |
+Anthropic accepts `allowed_domains` or `blocked_domains`, not both.
 
-For Anthropic, set either `allowed_domains` or `blocked_domains`, not both.
+## Errors and Limits
 
-Web search cannot be combined with [`output_schema`](/step-types/llm/#structured-output), whose answer comes from a tool call; search in an earlier step and pass the result on.
-
-If a DAG whose tool name is `web_search` is also listed in `tools`, Dagu disables the built-in search integration for that request. The DAG tool remains available for the model to call; it is not called automatically.
+- `web_search` cannot be combined with `output_schema`. Search in one step and extract the values in the next.
+- When a DAG offered in `dags` has the tool name `web_search`, provider search is off for that request. The model can still call the DAG.
+- `effort` outside the listed values fails `dagu validate`.
 
 ## Related
 
-- [LLM Completion](/step-types/llm/) for basic usage and configuration
-- [Providers & Endpoints](/step-types/llm/providers) for provider credentials and endpoints
-- [Tool Calling](/features/chat/tool-calling) for exposing DAGs as model tools
+- [LLM Completion](/step-types/llm/)
+- [Providers & Endpoints](/step-types/llm/providers)
+- [Reliability](/step-types/llm/reliability)

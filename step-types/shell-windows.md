@@ -1,117 +1,109 @@
+---
+description: Shell step rules on Windows, including the default shell, PowerShell error handling and UTF-8 scripts, cmd.exe, and Git Bash.
+---
+
 # Shell (Windows)
 
-Run commands and scripts on Windows using PowerShell, pwsh, or cmd.exe.
+This page covers what is specific to `run:` steps on Windows. Command and script forms, shell selection, and `action: exec` are on [Shell](/step-types/shell).
 
-## Configure the Shell
+## Default Shell
 
-- **DAG defaults** (literal values):
-  ```yaml
-  shell: powershell -NoProfile
-  steps:
-    - run: Write-Host "Runs with PowerShell"
-  ```
-- **Step override** (evaluated at runtime so params/secrets/outputs are allowed):
-  ```yaml
-  params:
-    - STEP_SHELL: pwsh
-  steps:
-    - run: Write-Host "Runs in the step shell"
-      with:
-        shell: ${params.STEP_SHELL} -NoProfile
-  ```
-  A shell-style default such as `${SHELL_OVERRIDE:-pwsh}` does not apply when `SHELL_OVERRIDE` is undefined; the text stays literal and the step fails. A resolved value is used as one executable name, so keep flags outside the reference.
-- **Fallback**: If no shell is set, Dagu uses `DAGU_DEFAULT_SHELL`, then `pwsh`, then Windows PowerShell, then `cmd.exe`.
-- **String or array**: `shell` accepts either `"powershell -NoProfile"` or `["powershell", "-NoProfile"]`; arrays avoid quoting issues.
+When neither the step nor the DAG sets a shell, Dagu uses the server setting `default_shell` (or `DAGU_DEFAULT_SHELL`), then the first of these found in `PATH`:
 
-## Running Commands
+1. `pwsh` (PowerShell 7)
+2. `powershell` (Windows PowerShell)
+3. `cmd`
+4. The `SHELL` variable, as set by Git Bash or MSYS
 
-- **Inline command string**:
-  ```yaml
-  steps:
-    - run: Write-Host "Hello from PowerShell"
-    - run: echo Hello from cmd
-      with:
-        shell: cmd
-    - run: |
-        @echo off
-        echo Multi-line command block
-        echo Runs as a script (not split into args)
-      with:
-        shell: cmd
-  ```
-- **Structured direct exec**:
-  ```yaml
-  steps:
-    - action: exec
-      with:
-        command: C:\Windows\System32\cmd.exe
-        args:
-          - /c
-          - echo
-          - Hello from cmd argv
-  ```
-- **Script block**:
-  ```yaml
-  steps:
-    - run: |
-        Write-Host "Multi-line script"
-        Get-Date
-      with:
-        shell: powershell
-  ```
-  Scripts are saved as UTF-8 `.ps1` files with a byte order mark, so Windows PowerShell reads them as UTF-8 whatever the system code page, and executed with the selected shell.
-- **Interpreter + inline script**:
-  ```yaml
-  steps:
-    - run: |
-        Write-Host "Inline ps1 body"
-      with:
-        shell: powershell
-  ```
-- **Working directory and env**: Use `working_dir` and `env` on the step (or DAG defaults) to control context.
+Set `shell` in the DAG so every host runs the same shell:
 
-## Script Behavior (Windows)
+```yaml
+shell: pwsh
 
-- A `run:` block is prepared as temporary script input and removed after the step finishes. Do not depend on the prepared script path or directory.
-- Dagu resolves scoped references such as `${params.name}` and `${env.NAME}` before the script starts. Unqualified environment syntax and command syntax remain for the selected interpreter; use PowerShell, `cmd.exe`, or another selected interpreter's native variable syntax.
-- With PowerShell/pwsh, the script runs through PowerShell file execution. Dagu prefixes each script with `$ErrorActionPreference = 'Stop'` plus UTF-8 console/output encoding setup so cmdlet errors stop execution and text handling is stable. The script file is written as UTF-8 with a byte order mark, so non-ASCII text on any line parses correctly even when the system code page is not UTF-8. With `cmd`, scripts follow cmd semantics; use PowerShell for richer scripting.
-- When both `shell` and a multi-line `run` block are set, the shell value is used as the interpreter.
+steps:
+  - id: disk
+    run: Get-PSDrive C | Select-Object Used, Free
+```
 
-## Shell Options
+## PowerShell
 
-- **PowerShell / pwsh**  
-  Use DAG-level `shell: powershell`/`shell: pwsh`, or step-level `with.shell: powershell`/`with.shell: pwsh`. Script blocks are written as UTF-8 with a byte order mark, run through PowerShell file execution, and are prefixed with `$ErrorActionPreference = 'Stop'` plus UTF-8 console/output encoding setup. Use PowerShell syntax for variables/pipelines.
+Dagu treats `pwsh` and `powershell` the same way:
 
-- **cmd.exe**  
-  Set DAG-level `shell: cmd`, or step-level `with.shell: cmd`, for command prompt semantics. Dagu adds `/c` when the shell string does not include it. For multi-line cmd scripts, embed the batch pattern directly in YAML:
-  ```yaml
-  steps:
-    - run: |
-        @echo off
-        rem Command || (What to do if it fails)
-        copy file.txt destination_folder\ || exit /b 1
+| Form | Invocation |
+| --- | --- |
+| One-line `run:` | `pwsh -NoProfile -NonInteractive -Command "<preamble>; <command>"` |
+| Multi-line `run:` | `pwsh -ExecutionPolicy Bypass -NoProfile -NonInteractive -File <script>.ps1` |
 
-        echo This line runs only if the copy succeeded.
-      with:
-        shell: cmd
-  ```
+Dagu adds each flag only when your shell arguments do not set it already. The preamble sets `$ErrorActionPreference = 'Stop'` and UTF-8 console encoding, so cmdlet errors and `Write-Error` fail the step and non-ASCII output is readable in the log.
 
-- **Direct execution (no shell parsing)**  
-  Use `action: exec` for explicit argv:
-  ```yaml
-  steps:
-    - action: exec
-      with:
-        command: "C:\\Program Files\\Git\\bin\\bash.exe"
-        args:
-          - -c
-          - echo from bash in direct mode
-  ```
-  `action: exec` bypasses shell parsing and uses explicit `with.command` / `with.args`.
+```yaml
+steps:
+  - id: cleanup
+    run: |
+      $old = Get-ChildItem C:\logs -Filter *.log |
+        Where-Object LastWriteTime -lt (Get-Date).AddDays(-30)
+      $old | Remove-Item
+      Write-Output "Removed $($old.Count) files"
+    with:
+      shell: powershell
+```
 
-## Tips
+Dagu saves scripts as UTF-8 with a byte order mark, so Windows PowerShell reads them correctly whatever the system code page.
 
-- Prefer `action: exec` when you need explicit argv with flags.
-- Choose PowerShell for richer scripting; use `cmd` only when you need cmd.exe semantics.
-- Keep DAG-level shells stable; override per-step only when a different interpreter is required.
-- For `.ps1/.cmd/.bat` scripts in the working directory, use explicit relative or absolute paths to avoid PATH lookup issues.
+A native program that exits non-zero does not stop a PowerShell script. Check `$LASTEXITCODE` when the step must fail:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: build
+    run: |
+      msbuild App.sln /p:Configuration=Release
+      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    with:
+      shell: pwsh
+```
+
+Shell argument rules:
+
+- `-Command` or `-C` may appear only as the last argument, and only for one-line commands.
+- `-File` or `-F` may appear only as the last argument, and only for scripts.
+- `-EncodedCommand` and inline values such as `-Command:Get-Date` fail.
+
+## cmd.exe
+
+With `shell: cmd`, Dagu runs `cmd /c <command>` for one line and saves a script as a `.bat` file. `cmd` resolves to the path in `COMSPEC` when it exists.
+
+```yaml
+working_dir: .
+
+steps:
+  - id: copy_report
+    run: |
+      @echo off
+      copy report.csv \\fileserver\reports\ || exit /b 1
+      echo Copied.
+    with:
+      shell: cmd
+```
+
+A batch script continues after a failing command. End a command with `|| exit /b 1` to stop at that line. `/c` may appear in shell arguments only as the last item.
+
+## Git Bash
+
+A shell named `bash` follows the [macOS and Linux rules](/step-types/shell-unix), including the automatic `-e`. Use the array form, because the path contains a space:
+
+```yaml
+working_dir: .
+shell: ["C:\\Program Files\\Git\\bin\\bash.exe"]
+
+steps:
+  - id: checksum
+    run: sha256sum dist/*.zip > checksums.txt
+```
+
+## Scripts and Paths
+
+- Call `.ps1`, `.cmd`, and `.bat` files in the working directory with an explicit path, such as `.\deploy.ps1`. Steps start in a fresh per-run directory unless `working_dir` is set; `working_dir: .` runs them from the folder that holds the DAG file.
+- In YAML double quotes, write each backslash twice (`"C:\\tools"`), or use single quotes (`'C:\tools'`).
+- Use `action: exec` to start a program with exact arguments and no shell. See [Run a Program Without a Shell](/step-types/shell#run-a-program-without-a-shell).

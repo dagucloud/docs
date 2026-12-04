@@ -1,11 +1,18 @@
+---
+description: Run dbt Core commands such as build, run, and test with dbt@v1, installing the dbt adapter per run with uv, and read run_results.json and other artifacts.
+---
+
 # dbt (`dbt@v1`)
 
-Run dbt Core commands from a Dagu workflow.
+Run a dbt Core command against a dbt project and get its exit code, logs, and artifact paths as step outputs. The action installs dbt and your adapter with uv for each run, so the host needs no Python setup.
 
-- Repository: [`dagucloud/dbt`](https://github.com/dagucloud/dbt)
-- Runtime owned by the action: `astral-sh/uv@0.11.14` through action `tools`; default Python `3.13.9`
+Source: [`dagucloud/dbt`](https://github.com/dagucloud/dbt)
 
-Contributions are welcome. The repository is public, so improvements, bug reports, and pull requests can go to [`dagucloud/dbt`](https://github.com/dagucloud/dbt).
+## Requirements
+
+- The dbt project, and `profiles.yml` when it is not in the default location, must exist on the host that runs the action. Use absolute paths, because the action runs in its own workspace.
+- List your adapter in `requirements`, such as `dbt-duckdb==1.10.1` or `dbt-postgres==1.9.0`. The default, `dbt-core`, contains no adapter.
+- On first use on a host, Dagu fetches the action from GitHub and downloads uv 0.11.14. uv then downloads Python 3.13.9 and the requirements from PyPI. Later runs use the caches.
 
 ## Example
 
@@ -19,60 +26,53 @@ steps:
       requirements:
         - dbt-duckdb==1.10.1
       command: build
+      select: ["tag:daily"]
       targetPath: ${context.paths.artifacts_dir}/dbt-target
       logPath: ${context.paths.artifacts_dir}/dbt-logs
 
-  - id: print_summary
-    run: |
-      echo "dbt exit code: ${steps.dbt_build.outputs.exitCode}"
-      echo "dbt run results: ${steps.dbt_build.outputs.runResultsPath}"
+  - id: summary
     depends: dbt_build
+    env:
+      - RESULTS: ${steps.dbt_build.outputs.runResultsPath}
+    run: echo "run results at $RESULTS"
 ```
 
-`projectDir` must point to the directory containing `dbt_project.yml` on the worker that runs the action. Packaged actions run in their own action workspace, so use absolute paths or paths that are meaningful on that worker.
+The action runs `uv run --isolated --python 3.13.9 --with dbt-duckdb==1.10.1 dbt build --project-dir ... --select tag:daily`. dbt's own output goes to the sub-run's log. Writing `targetPath` and `logPath` under the artifacts directory keeps `run_results.json` and the logs with the run.
 
-Use `requirements` for pip-compatible dbt packages. The default is `dbt-core`, but most projects should pin an adapter package such as `dbt-duckdb==1.10.1`, `dbt-postgres==1.9.0`, or the adapter version used by your project.
-
-Supported commands include `build`, `run`, `test`, `seed`, `snapshot`, `compile`, `deps`, `debug`, `parse`, `list`, `ls`, `show`, `run-operation`, `source freshness`, `docs generate`, and `clean`. Use `args` for command-specific flags that do not have a first-class input.
+Without `targetPath` and `logPath`, dbt writes to `dbt-target` and `dbt-logs` in the action sub-run's work directory.
 
 ## Inputs
 
-| Field | Description |
-|-------|-------------|
-| `projectDir` | Required directory containing `dbt_project.yml`. |
-| `command` | dbt command to run. Defaults to `build`. |
-| `requirements` | Pip requirement specifiers installed with `uv run --with`. Defaults to `["dbt-core"]`. |
-| `profilesDir` | Optional directory containing `profiles.yml`. |
-| `profile` / `target` | Optional dbt profile and target names. |
-| `select` / `exclude` | Repeated dbt selection and exclusion arguments. |
-| `selector` | YAML selector name passed with `--selector`. |
-| `vars` | Value passed with `--vars`; objects are encoded as compact JSON. |
-| `threads` | Thread count passed with `--threads`. |
-| `state` | State directory passed with `--state`. |
-| `targetPath` / `logPath` | Directories passed with `--target-path` and `--log-path`. |
-| `fullRefresh`, `failFast`, `warnError`, `defer`, `quiet` | Boolean dbt flags. |
-| `args` | Additional raw dbt CLI arguments appended after structured options. |
-| `env` | Extra environment variables exposed to the dbt process. |
-| `pythonVersion` | Python version used by uv. Defaults to `3.13.9`. |
-| `timeoutSeconds` | Timeout for the dbt process. Defaults to `3600`. |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `projectDir` | Yes | | Directory containing `dbt_project.yml`. |
+| `command` | No | `build` | One of `build`, `clean`, `compile`, `debug`, `deps`, `docs generate`, `list`, `ls`, `parse`, `run`, `run-operation`, `seed`, `show`, `snapshot`, `source freshness`, `test`. |
+| `requirements` | No | `["dbt-core"]` | Pip requirement specifiers, each passed to `uv run --with`. |
+| `profilesDir` | No | | Passed as `--profiles-dir`. |
+| `profile` / `target` | No | | Passed as `--profile` and `--target`. |
+| `select` / `exclude` | No | | Lists, each item passed as `--select` or `--exclude`. |
+| `selector` | No | | Passed as `--selector`. |
+| `vars` | No | | Passed as `--vars`. An object is sent as compact JSON. |
+| `threads` | No | | Passed as `--threads`. |
+| `state` | No | | Passed as `--state`. |
+| `targetPath` / `logPath` | No | Sub-run work directory | Passed as `--target-path` and `--log-path`. |
+| `fullRefresh`, `failFast`, `warnError`, `defer`, `quiet` | No | `false` | Add `--full-refresh`, `--fail-fast`, `--warn-error`, `--defer`, or `--quiet`. |
+| `args` | No | `[]` | Extra dbt arguments, appended last. |
+| `env` | No | | Map of extra environment variables, such as warehouse credentials. |
+| `pythonVersion` | No | `3.13.9` | Python version for uv, in `X.Y.Z` form. |
+| `timeoutSeconds` | No | `3600` | dbt timeout, from 1 to 86400 seconds. |
 
 ## Outputs
 
 | Field | Description |
-|-------|-------------|
-| `ok` | `true` when dbt exits with code 0. |
-| `exitCode` | dbt process exit code. |
-| `command` | Full argv used to invoke dbt through uv. |
-| `stdout` / `stderr` | Captured dbt stdout and stderr. |
-| `durationMs` | Wrapper-measured dbt process duration in milliseconds. |
-| `targetPath` / `logPath` | Effective dbt target and log paths. |
-| `manifestPath` | Present when `manifest.json` exists under `targetPath`. |
-| `runResultsPath` | Present when `run_results.json` exists under `targetPath`. |
-| `catalogPath` | Present when `catalog.json` exists under `targetPath`. |
-| `sourcesPath` | Present when `sources.json` exists under `targetPath`. |
-| `error` | Validation or wrapper error object when dbt does not start. |
+| --- | --- |
+| `ok` | `true` when dbt exited with code 0. |
+| `exitCode` | dbt exit code. `124` on timeout, `2` when the action fails before dbt starts. |
+| `command` | The full command line, as a list. |
+| `stdout` / `stderr` | dbt output. |
+| `durationMs` | dbt run time in milliseconds. |
+| `targetPath` / `logPath` | The target and log directories used. |
+| `manifestPath`, `runResultsPath`, `catalogPath`, `sourcesPath` | Set when `manifest.json`, `run_results.json`, `catalog.json`, or `sources.json` exists in `targetPath`. |
+| `error` | `message` when the action fails before dbt starts. |
 
-## Related
-
-- [Official Dagu Actions](/dagu-actions/official)
-- [Action Package Execution](/dagu-actions/execution-model)
+When dbt exits non-zero, the step fails and publishes no outputs. The full result is in the log of the action's sub-run. See [Failures](/dagu-actions/execution-model#failures).

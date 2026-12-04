@@ -1,34 +1,29 @@
 ---
-description: Complete example workflows covering command graphs, typed outputs, scheduling, containers, LLM steps, coding agents, human tasks, artifacts, and sub-workflows.
-aside: false
+description: Complete workflows for the core building blocks, including a step graph, typed parameters and outputs, schedules, containers, LLM and agent steps, human input, and sub-DAGs.
 ---
 
-# Workflow building blocks
+# Workflow Building Blocks
 
-## Recipes
+Each example below is a complete workflow that shows one building block. Copy it into a `.yaml` file, change the commands, and run it with `dagu start <file>`. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
 
-Each recipe below is a complete, copyable workflow that combines Dagu's building blocks.
+| Example | Building block |
+| --- | --- |
+| [Run steps in parallel, then join](#commands-become-a-graph) | `type: graph`, `depends` |
+| [Pass typed values between steps](#typed-values-move-between-steps) | `params`, step `output` |
+| [Run on a schedule with retries](#run-on-schedule-and-recover) | `schedule`, `defaults` |
+| [Run one step in a container](#run-a-step-in-docker-or-podman) | `docker.run` |
+| [Summarize text with an LLM](#call-an-llm) | `chat.completion` |
+| [Run a coding agent](#run-a-coding-agent) | `harness.run`, `tools` |
+| [Collect input from a person](#collect-human-input-and-create-an-artifact) | `human.task` |
+| [Call a reusable sub-workflow](#compose-reusable-workflows) | `dag.run` |
 
-<nav class="basic-recipe-map" aria-label="Basic workflow recipes">
-  <a href="#commands-become-a-graph"><b>01</b><span>Commands become a graph</span></a>
-  <a href="#typed-values-move-between-steps"><b>02</b><span>Typed values move</span></a>
-  <a href="#run-on-schedule-and-recover"><b>03</b><span>Schedule and recover</span></a>
-  <a href="#run-a-step-in-docker-or-podman"><b>04</b><span>Docker or Podman</span></a>
-  <a href="#call-an-llm"><b>05</b><span>Call an LLM</span></a>
-  <a href="#run-a-coding-agent"><b>06</b><span>Run a coding agent</span></a>
-  <a href="#collect-human-input-and-create-an-artifact"><b>07</b><span>Human input to artifact</span></a>
-  <a href="#compose-reusable-workflows"><b>08</b><span>Compose sub-workflows</span></a>
-</nav>
+## Run Steps in Parallel, Then Join {#commands-become-a-graph}
 
-<div class="basic-recipes">
-
-<section class="basic-recipe" data-basic-recipe="command_graph">
-
-### Commands become a graph
-
-<p class="recipe-outcome">Start with existing scripts. Independent steps run together; a dependent step waits for both.</p>
+`test` and `build` both wait for `checkout`, run at the same time, and `package` waits for both.
 
 ```yaml
+working_dir: .
+
 type: graph
 steps:
   - id: checkout
@@ -47,79 +42,43 @@ steps:
     run: ./scripts/package
 ```
 
-```mermaid
-flowchart TD
-    C[checkout] --> T[test]
-    C --> B[build]
-    T --> P[package]
-    B --> P
+![Run graph: checkout fans out to test and build, which join at package](/examples-build-graph.png)
 
-    style C stroke:lightblue,stroke-width:1.6px,color:#333
-    style T stroke:green,stroke-width:1.6px,color:#333
-    style B stroke:green,stroke-width:1.6px,color:#333
-    style P stroke:lightblue,stroke-width:1.6px,color:#333
-```
+If `test` or `build` fails, `package` does not run. See [Control Flow](/writing-workflows/control-flow#dependencies).
 
-<a href="/writing-workflows/basics#dependencies" class="learn-more" data-basic-learn-more>Dependencies and parallel execution →</a>
+## Pass Typed Values Between Steps {#typed-values-move-between-steps}
 
-</section>
-
-<section class="basic-recipe" data-basic-recipe="typed_values">
-
-### Typed values move between steps
-
-<p class="recipe-outcome">Validate parameters at the boundary and publish structured values for downstream steps.</p>
+Validate a parameter before the run starts, capture a value from one step, and use both in the next.
 
 ```yaml
+working_dir: .
+
 params:
   - name: ENVIRONMENT
     type: string
     enum: [staging, production]
-    required: true
     default: staging
 
-consts:
-  - service: payments
-
-env:
-  - DEPLOY_TARGET: "${consts.service}-${params.ENVIRONMENT}"
-
 steps:
-  - id: release
+  - id: version
+    run: git describe --tags --abbrev=0
     output:
-      version: v2.5.0
-      target: ${env.DEPLOY_TARGET}
+      tag:
+        from: stdout
 
   - id: deploy
-    depends: [release]
-    run: ./deploy --version '${release.output.version}' --target '${release.output.target}'
+    run: ./deploy --env '${params.ENVIRONMENT}' --version '${steps.version.outputs.tag}'
 ```
 
-```mermaid
-flowchart LR
-    P["params.ENVIRONMENT"] --> REL["release"]
-    CS["consts.service"] --> REL
-    ET["env.DEPLOY_TARGET"] --> REL
-    REL --> DEP["deploy"]
+A value outside `enum` is rejected before any step runs. The reference to `version` also makes `deploy` wait for it, so no `depends` entry is needed. See [Parameters](/writing-workflows/parameters) and [Outputs](/writing-workflows/outputs).
 
-    style P stroke:lightblue,stroke-width:1.6px,color:#333
-    style CS stroke:lightblue,stroke-width:1.6px,color:#333
-    style ET stroke:lightblue,stroke-width:1.6px,color:#333
-    style REL stroke:green,stroke-width:1.6px,color:#333
-    style DEP stroke:lightblue,stroke-width:1.6px,color:#333
-```
+## Run on a Schedule With Retries {#run-on-schedule-and-recover}
 
-<a href="/writing-workflows/data-flow" class="learn-more" data-basic-learn-more>Parameters, variables, and data flow →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="schedule_recover">
-
-### Run on schedule and recover
-
-<p class="recipe-outcome">Turn a command into an operated job with one cron expression and shared reliability defaults.</p>
+Run at 09:00 New York time on weekdays, retry failed steps, and replay runs missed while the scheduler was down.
 
 ```yaml
+working_dir: .
+
 schedule: "CRON_TZ=America/New_York 0 9 * * 1-5"
 catchup_window: 4h
 
@@ -132,35 +91,21 @@ defaults:
 steps:
   - id: sync_customers
     run: ./sync-customers --incremental
+
   - id: rebuild_search
     depends: [sync_customers]
     run: ./rebuild-search-index
 ```
 
-For hourly runs, set `schedule: "@hourly"`, equivalent to `"0 * * * *"`. See [schedule aliases](/writing-workflows/scheduling#schedule-aliases) for daily, weekly, monthly, and yearly schedules.
+Every step retries up to 2 times, 30 seconds apart, and is stopped after 15 minutes. Aliases such as `@hourly` and `@daily` also work. See [Scheduling](/writing-workflows/scheduling) and [Step Defaults](/writing-workflows/step-defaults).
 
-```mermaid
-flowchart LR
-    S["Schedule · 09:00 weekdays"] --> SYNC["sync_customers"]
-    SYNC --> RB["rebuild_search"]
-    SYNC -. "retry 2x / 30s · timeout 15m" .-> SYNC
+## Run One Step in a Container {#run-a-step-in-docker-or-podman}
 
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style SYNC stroke:green,stroke-width:1.6px,color:#333
-    style RB stroke:lightblue,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/scheduling" class="learn-more" data-basic-learn-more>Schedules and catch-up behavior →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="docker_step">
-
-### Run a step in Docker or Podman
-
-<p class="recipe-outcome">Give one step its exact runtime without containerizing the Dagu server or the rest of the workflow.</p>
+Give one step its own runtime without containerizing the rest of the workflow.
 
 ```yaml
+working_dir: .
+
 steps:
   - id: test_in_container
     action: docker.run
@@ -176,33 +121,11 @@ steps:
       artifact: test-results.txt
 ```
 
-```mermaid
-flowchart LR
-    subgraph HOST["Dagu host"]
-        WS["workspace · ./ :ro"]
-    end
-    subgraph CTN["container"]
-        PY["python:3.13-slim<br/>pytest -q"]
-    end
-    WS -- "mount" --> PY
-    PY -- "stdout" --> AR["test-results.txt · artifact"]
+`working_dir: .` makes `.` the directory that holds the DAG file, which is mounted read-only. The test output is saved as a run artifact. Set `DAGU_CONTAINER_RUNTIME=podman` on the Dagu server to use Podman. See [Docker](/step-types/docker).
 
-    style WS stroke:lightblue,stroke-width:1.6px,color:#333
-    style PY stroke:green,stroke-width:1.6px,color:#333
-    style AR stroke:lime,stroke-width:1.6px,color:#333
-```
+## Summarize Text With an LLM {#call-an-llm}
 
-Set `DAGU_CONTAINER_RUNTIME=podman` to use a Docker-compatible Podman socket.
-
-<a href="/step-types/docker" class="learn-more" data-basic-learn-more>Container execution options →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="chat_completion">
-
-### Call an LLM
-
-<p class="recipe-outcome">Use a model as an ordinary step, capture its answer, and pass it into the rest of the graph.</p>
+Send a step's output to a model and save the answer as an artifact. Needs an OpenRouter API key in `OPENROUTER_API_KEY`.
 
 ```yaml
 secrets:
@@ -215,48 +138,27 @@ llm:
   model: deepseek/deepseek-v4-flash
 
 steps:
+  - id: collect
+    run: tail -n 200 /var/log/app/incidents.log
+    output:
+      lines:
+        from: stdout
+
   - id: summarize
     action: chat.completion
     with:
-      prompt: Summarize today's incident log in five bullets.
-    output:
-      summary:
-        from: stdout
-
-  - id: save_summary
-    depends: [summarize]
-    action: template.render
-    with:
-      template: "# Incident summary\n\n{{ .summary }}\n"
-      data:
-        summary: ${summarize.output.summary}
+      prompt: |
+        Summarize these incident log lines in five bullets:
+        ${steps.collect.outputs.lines}
     stdout:
       artifact: incident-summary.md
 ```
 
-```mermaid
-flowchart LR
-    KEY["OPENROUTER_API_KEY"] --> CHAT["chat.completion · summarize"]
-    PR["prompt"] --> CHAT
-    CHAT --> TPL["template.render · save_summary"]
-    TPL --> AR["incident-summary.md · artifact"]
+The model's reply is the step's stdout, so it lands in `incident-summary.md`. See [LLM Steps](/step-types/llm/).
 
-    style KEY stroke:lightblue,stroke-width:1.6px,color:#333
-    style PR stroke:lightblue,stroke-width:1.6px,color:#333
-    style CHAT stroke:green,stroke-width:1.6px,color:#333
-    style TPL stroke:lightblue,stroke-width:1.6px,color:#333
-    style AR stroke:lime,stroke-width:1.6px,color:#333
-```
+## Run a Coding Agent {#run-a-coding-agent}
 
-<a href="/step-types/llm/" class="learn-more" data-basic-learn-more>Chat completions and model configuration →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="coding_agent">
-
-### Run a coding agent
-
-<p class="recipe-outcome">Run OpenCode, Codex, Claude Code, Copilot, or Pi as a durable workflow step with retries, logs, and artifacts.</p>
+Run an agent CLI as a step with retries, logs, and an artifact. Needs an OpenRouter API key in `OPENROUTER_API_KEY`.
 
 ```yaml
 working_dir: .
@@ -274,6 +176,7 @@ steps:
     action: harness.run
     with:
       provider: opencode
+      managed: false
       model: openrouter/deepseek/deepseek-v4-flash
       prompt: |
         Review the most recent commit without modifying files.
@@ -285,27 +188,11 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-```mermaid
-flowchart LR
-    REPO["Repository · latest commit"] --> AGENT["harness.run · opencode"]
-    AGENT --> AR["ai/repository-review.md · artifact"]
+`tools` installs the pinned OpenCode release before the run, so the host needs nothing preinstalled. `managed: false` runs that release in the step instead of a managed OpenCode session, which does not read `tools` or `secrets`. Other providers include `codex`, `claude`, `copilot`, and `pi`. See [Harness](/step-types/harness/) and [Tools](/writing-workflows/tools).
 
-    style REPO stroke:lightblue,stroke-width:1.6px,color:#333
-    style AGENT stroke:green,stroke-width:1.6px,color:#333
-    style AR stroke:lime,stroke-width:1.6px,color:#333
-```
+## Collect Input From a Person {#collect-human-input-and-create-an-artifact}
 
-The pinned tool is installed for the run, so the worker does not need OpenCode preinstalled.
-
-<a href="/step-types/harness/" class="learn-more" data-basic-learn-more>Coding-agent providers and sandboxing →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="human_artifact">
-
-### Collect human input and create an artifact
-
-<p class="recipe-outcome">Dagu generates a typed form, persists the answer, resumes the same run, and renders a result visible in the Web UI.</p>
+Pause the run for a typed form, then use the answers in later steps.
 
 ```yaml
 params:
@@ -330,7 +217,6 @@ steps:
         required: [environment, change_ticket]
 
   - id: report
-    depends: [handoff]
     action: template.render
     with:
       template: |
@@ -345,31 +231,15 @@ steps:
       artifact: release-handoff.md
 ```
 
-```mermaid
-flowchart LR
-    RELEASE["params.RELEASE"] --> HUMAN["human.task · handoff"]
-    HUMAN --> TPL["template.render · report"]
-    TPL --> AR["release-handoff.md · artifact"]
+The run waits until someone submits the form in the Web UI or with `dagu human-task complete`. Each form field becomes an output of `handoff`. To approve or reject work instead, use an [approval gate](/writing-workflows/approval). See [Human Tasks](/writing-workflows/human-tasks).
 
-    style RELEASE stroke:lightblue,stroke-width:1.6px,color:#333
-    style HUMAN stroke:orange,stroke-width:1.6px,color:#333
-    style TPL stroke:lightblue,stroke-width:1.6px,color:#333
-    style AR stroke:lime,stroke-width:1.6px,color:#333
-```
+## Call a Reusable Sub-Workflow {#compose-reusable-workflows}
 
-`human.task` is a processless root-DAG step. It collects input and completes; use an [approval gate](/writing-workflows/approval) when reviewers must approve, reject, or push work back.
-
-<a href="/writing-workflows/human-tasks" class="learn-more" data-basic-learn-more>Human tasks and generated forms →</a>
-
-</section>
-
-<section class="basic-recipe" data-basic-recipe="sub_workflow">
-
-### Compose reusable workflows
-
-<p class="recipe-outcome">A child DAG is a real nested run with its own graph, logs, and status. Inputs cross the boundary explicitly.</p>
+Run another workflow as one step. The child gets its own run, logs, and status.
 
 ```yaml
+working_dir: .
+
 type: graph
 steps:
   - id: tests
@@ -392,41 +262,16 @@ params:
 steps:
   - id: unit
     run: go test '${params.PACKAGE}'
+
   - id: race
     run: go test -race '${params.PACKAGE}'
 ```
 
-```mermaid
-flowchart TD
-    subgraph Parent["Parent DAG"]
-        T["tests · dag.run: test-suite"] --> P[publish]
-    end
-    subgraph Child["test-suite"]
-        U[unit]
-        R[race]
-    end
-    T -. "PACKAGE" .-> U
-    T -. "PACKAGE" .-> R
+The `---` separator defines `test-suite` in the same file. If the child run fails, `tests` fails and `publish` does not run. See [Sub-DAGs](/writing-workflows/sub-dags).
 
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style P stroke:green,stroke-width:1.6px,color:#333
-    style U stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:lightblue,stroke-width:1.6px,color:#333
-```
+## Next Steps
 
-Child DAGs do not inherit the parent's environment. Pass every required value through `with.params`.
-
-<a href="/writing-workflows/sub-dags" class="learn-more" data-basic-learn-more>Nested runs and sub-DAG outputs →</a>
-
-</section>
-
-</div>
-
-## Next steps
-
-<div class="basic-next-grid">
-  <a href="/writing-workflows/examples/actions-integrations"><b>Operate anything</b><span>SSH, mail, HTTP, Kubernetes, databases, object storage, and more.</span></a>
-  <a href="/writing-workflows/examples/control-flow"><b>Add decisions</b><span>Conditions, routing, repetition, approvals, and dynamic execution.</span></a>
-  <a href="/writing-workflows/examples/reliability"><b>Handle failure</b><span>Lifecycle handlers, backoff, continuation, and notifications.</span></a>
-  <a href="/writing-workflows/incremental-workflows"><b>Reuse unchanged work</b><span>Incremental file pipelines with <code>type: build</code>.</span></a>
-</div>
+- [Control Flow](/writing-workflows/examples/control-flow): conditions, routing, loops, and repetition.
+- [Reliability](/writing-workflows/examples/reliability): retries, backoff, and failure handlers.
+- [Actions and Integrations](/writing-workflows/examples/actions-integrations): HTTP, SSH, mail, Kubernetes, and more.
+- [Build Workflows](/writing-workflows/incremental-workflows): skip steps whose inputs have not changed.

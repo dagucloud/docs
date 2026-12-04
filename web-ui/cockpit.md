@@ -1,78 +1,79 @@
+---
+description: Cockpit is a day-by-day board of workflow runs by status. Open runs over the board, start workflows from a template, and save views of your own.
+---
+
 # Cockpit
 
-Cockpit is a kanban-style view for monitoring workflow runs across days. It provides a quick overview of what is queued, running, waiting for review, done, or failed.
+Cockpit is a board of workflow runs, one row per day and one column per status. Open it from the **Cockpit** tab of **Overview**, or at `/cockpit`.
 
-To see runs, failures, open alerts, and trends across every server, connect the servers to [Dagu Cloud](/overview/console-monitoring).
+![Cockpit board with Queued, Running, Review, Done, and Failed columns for each day](/cockpit.png)
 
-![Cockpit](/cockpit.png)
+To see runs, failures, and alerts across several servers, connect them to [Dagu Cloud](/overview/console-monitoring).
 
-<video src="/cockpit-demo.mp4" poster="/cockpit-demo-poster.jpg" controls preload="none" playsinline aria-label="Cockpit demo" style="width: 100%; border-radius: 8px; margin: 16px 0 24px;"></video>
+## Columns
 
-## Opening Cockpit
-
-Open **Overview** from the left navigation and select the **Cockpit** tab, or visit `/cockpit`. Overview reopens the tab you used last.
-
-The page follows the global workspace selector:
-
-| Selection | What Cockpit Shows |
+| Column | Run statuses |
 | --- | --- |
-| **All workspaces** | Runs from every workspace you can access. |
-| **Default** | Runs from workflows without a workspace label. |
-| **Named workspace** | Runs from that workspace only. |
+| **Queued** | Queued, not started |
+| **Running** | Running |
+| **Review** | Waiting for a person: an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks). Open the run to decide it. |
+| **Done** | Succeeded, partially succeeded |
+| **Failed** | Failed, aborted, rejected |
 
-Switching workspaces refreshes the board so you can focus on one team, environment, or project.
+A card shows the workflow name, status, duration, the scheduled time of a scheduled run, and the first 60 characters of its parameters. A card with artifacts has a **View artifacts** button.
 
-## Board Layout
+Today's and yesterday's rows update live. Scroll down, or select **Load older day**, to load earlier days.
 
-Cockpit groups runs by date and status:
+## Workspaces
 
-| Column | Meaning |
+The board follows the workspace selector at the top of the navigation:
+
+| Selection | Runs shown |
 | --- | --- |
-| **Queued** | Runs waiting to start. |
-| **Running** | Runs currently executing. |
-| **Review** | Local or distributed root runs paused for approval or human-task input. Open the run and complete the generated form in its **Actions** tab. |
-| **Done** | Successful or partially successful runs. |
-| **Failed** | Failed, aborted, or rejected runs. |
+| **All workspaces** | Every workspace you can access |
+| **Default workspace** | Workflows without a workspace label |
+| A named workspace | That workspace only |
 
-Each card shows the workflow name, status, elapsed time, and a short parameter preview. Click a card to open the run over the board without leaving it.
+See [Workspaces](/web-ui/workspaces).
 
-Runs of [service DAGs](/writing-workflows/services) restart without end, so the default board leaves them out. A **Service DAGs** strip above it has a card for each service with its state, when it restarts, and why it keeps failing.
+## Service DAGs
 
-## Browsing Older Runs
+[Service DAGs](/writing-workflows/services) restart without end, so their runs stay off the board, except in **Review**. A **Service DAGs** strip above the board has one card per service, with its state, its next restart, and why it keeps failing.
 
-Cockpit starts with recent days. Scroll down and click **Load older day** to inspect earlier activity. Today's runs update live while the page is open.
+## Open a Run
 
-## Opening a Run
+A click on a card opens the run's [workflow page](/overview/web-ui#workflow-page) over the board, on the **Artifacts** tab when the run has artifacts. It has the run's steps, logs, outputs, and controls.
 
-A click on a card opens the run on its [workflow page](/overview/web-ui#workflow-page) over the board, on the **Artifacts** tab when the run has artifacts. The page has the run's steps, logs, outputs, and run controls. The board stays below, and the browser's Back button or the close button returns to it. **Open workflow** keeps the workflow page as the page. On screens narrower than 768 pixels, a click on a card opens the workflow page directly.
-
-## Starting a Workflow from Cockpit
-
-Use the template selector at the top of the page to find a workflow:
-
-1. Click **Select template**.
-2. Search by workflow name or browse grouped workflows.
-3. Select a workflow to open its workflow page.
-4. Click **Start**, review parameters, and choose **Start** or **Enqueue**.
-
-The template list follows the workspace selector, and the workflow page opens in the selected workspace.
-
-Typed parameters in the start dialog render as friendly controls such as text inputs, selects, number fields, and toggles. Workflows without typed parameter metadata use the raw parameter editor.
-
-## Keyboard Shortcuts
-
-| Key | Action |
+| To | Do this |
 | --- | --- |
-| `Escape` | Return to the board, once the workflow page has nothing left to close. |
-| `Cmd/Ctrl + Click` on a card | Open the run on its workflow page in a new tab. |
+| Return to the board | **Escape**, the browser's Back button, or the close button |
+| Keep the workflow page as the page | **Open workflow** |
+| Open the run in a new tab | `Cmd` or `Ctrl` + click the card |
 
-Shortcuts are ignored while you are typing in an input or textarea.
+On screens narrower than 768 pixels, a click opens the workflow page directly.
 
-## Tips
+## Start a Workflow
 
-- Use workspaces to keep the board from mixing unrelated teams or environments.
-- Use labels on workflows to make the template selector easier to scan.
-- Open a run when you need logs, step status, outputs, artifacts, or retry controls.
+1. Select **Select template...** above the board. Search by name, or filter by label.
+2. Select a workflow. Its workflow page opens over the board.
+3. Select **Start**, fill in the parameters, then select **Start** or **Enqueue**.
+
+The template list follows the workspace selector, and the run gets that workspace.
+
+## Custom Views
+
+Users with write access can add boards of their own. Select **New view** on **Overview** and set:
+
+| Field | Effect |
+| --- | --- |
+| **Name** | The tab's title |
+| **Workspace** | One workspace, or **All workspaces** |
+| **Labels**, **DAG name filter** | Which workflows' runs appear |
+| **Interval (days per row)** | How many days each row covers |
+| **Columns** | Which columns show, and in what order |
+| **Pin to sidebar** | Adds the view to the navigation |
+
+Each view opens as its own tab on **Overview**. A view's board includes service DAG runs.
 
 ## Related
 

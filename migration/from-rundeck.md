@@ -1,19 +1,37 @@
+---
+description: Move Rundeck jobs, nodes, node filters, and Key Storage to Dagu DAGs, node inventories, label selectors, and secrets, a few jobs at a time.
+---
+
 # Migrating from Rundeck
 
-A Rundeck job becomes a Dagu DAG: one YAML file you keep in Git. This page maps Rundeck concepts to Dagu, shows a converted job, and moves jobs a few at a time.
+A Rundeck job becomes a DAG: one YAML file you keep in Git. The resource model becomes a node inventory, node filters become label selectors on the steps that run on those nodes, and Key Storage entries become secrets. Move a few jobs at a time and run each beside its Rundeck job until the results match.
 
-If you want a migration tool for your Rundeck job definitions, or a Rundeck feature you rely on, [request it](https://github.com/dagucloud/dagu/issues).
+```mermaid
+flowchart LR
+  J["Job definition"] --> Y["DAG file in Git"]
+  N["Resource model"] -->|"dagu nodes import"| I["Node inventory"]
+  K["Key Storage"] --> S["Secrets"]
+  I -->|"nodes: web,env=prod"| Y
+  S --> Y
+```
 
-## How the concepts map
+If you want a converter for Rundeck job definitions, or a counterpart for a Rundeck feature you rely on, [request it](https://github.com/dagucloud/dagu/issues).
+
+## How the Concepts Map
 
 | Rundeck | Dagu |
 | --- | --- |
 | Job | [DAG](/writing-workflows/basics), one YAML file |
 | Job step | [Step](/writing-workflows/basics#steps) |
-| Sequential workflow | Steps linked with `depends` |
-| Job option | [`params`](/writing-workflows/data-variables) |
+| Sequential strategy | Steps linked with `depends`, or `type: chain` |
+| Parallel strategy | Steps with no `depends` between them start together |
+| Job option | A [parameter](/writing-workflows/parameters) in `params` |
+| Option values, `enforced`, `regex`, `required` | `enum`, `pattern`, and `required` on the parameter |
 | Error handler | `handler_on.failure`, or a step's `retry_policy` and `continue_on` |
+| Job retry and timeout | DAG-level `retry_policy` and `timeout_sec` |
 | Schedule | [`schedule`](/writing-workflows/scheduling), with `CRON_TZ=` for the time zone |
+| Job notifications | [Email](/writing-workflows/email-notifications), Web UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitoring-and-alerts) |
+| Activity and execution logs | Run history and per-step logs in the [Web UI](/overview/web-ui) |
 | Nodes and the resource model | [Node inventory](/writing-workflows/node-inventory), imported with `dagu nodes import` |
 | Node filter | Label selector in a step's [`nodes`](/writing-workflows/node-targeting) |
 | Node dispatch over SSH | A step with `nodes`: one run per matched node |
@@ -25,18 +43,20 @@ If you want a migration tool for your Rundeck job definitions, or a Rundeck feat
 | Project | [Workspace](/web-ui/workspaces) |
 | Job definitions in the database | Files in Git, checked with `dagu validate` |
 
-## Example
+A Rundeck `crontab` string has seconds and year fields. Drop both for `schedule`, which takes 5 fields, and write days of the week as names (`MON-FRI`), since Quartz numbers them 1 to 7 from Sunday: `0 0 2 ? * MON-FRI *` becomes `0 2 ? * MON-FRI`.
+
+## Convert a Job
 
 A nightly deployment job with an option, a retry, and an error handler:
 
 ```yaml
-type: graph
 schedule: "CRON_TZ=Asia/Tokyo 0 2 * * *"
 calendar: weekdays
 
 params:
   - name: environment
     default: staging
+    enum: [staging, production]
 
 ssh:
   user: deploy
@@ -63,13 +83,15 @@ handler_on:
     run: /opt/ops/page-oncall.sh
 ```
 
-## Running jobs across many nodes
+Every step runs on `app01` over SSH. `calendar: weekdays` keeps the schedule to Monday through Friday. Dagu inserts `${params.*}` into `run:` as shell text, without escaping: limit free-text parameters with `enum` or `pattern`.
 
-Define the nodes in a [node inventory](/writing-workflows/node-inventory), and select them by label with [`nodes`](/writing-workflows/node-targeting). Dagu connects to inventory nodes over SSH.
+## Run a Job on Many Nodes
+
+Put the nodes in a [node inventory](/writing-workflows/node-inventory) and select them by label with [`nodes`](/writing-workflows/node-targeting). Dagu connects to inventory nodes over SSH.
 
 ### Nodes
 
-Write the resource model's nodes as inventories: a JSON array that `dagu nodes import` reads.
+Write the resource model as inventories: a JSON array that `dagu nodes import` reads.
 
 | Rundeck node | Inventory node |
 | --- | --- |
@@ -109,38 +131,48 @@ dagu nodes list --labels 'web,!canary'
 ```
 
 - Label keys and values are lowercased. Rewrite an attribute value that holds a space or another character labels do not allow, such as `osName: Mac OS X` as `osname=mac-os-x`.
-- An inventory never holds a secret value. A `password` or `passphrase` given as text is an error.
+- An inventory holds secret refs, never secret values. A `password` or `passphrase` given as text is an error.
 - To refresh an inventory from its source, write the JSON again and run `dagu nodes import --replace`. A node that keeps its name keeps its trusted host key.
 
-### Node filters
+### Node Filters
 
 | Rundeck node filter | Dagu selector |
 | --- | --- |
 | Tags, `tags: a+b` | `nodes: a,b` |
 | An attribute, `env: prod` | `env=prod` |
 | An excluded tag or attribute, `!tags: dev`, `!env: dev` | `'!dev'`, `'!env=dev'` |
-| Names, a regular expression, OR (`tags: a,b`), or every node | No selector term. Add a label to the nodes the filter matched |
+| Names, a regular expression, OR (`tags: a,b`), or every node | A label you add to the nodes the filter matched |
 
 - A comma means AND in a Dagu selector and OR in a Rundeck tag filter.
-- Keys and values take globs, `*` and `?`, as in `region=us-*`, not regular expressions.
-- Selectors match labels, never node names. To run on named nodes once, narrow the run with `--node`.
+- Keys and values take the globs `*` and `?`, as in `region=us-*`.
+- Selectors match labels. To run on named nodes once, narrow the run with `dagu start --node`.
 
 ### Dispatch
 
+Rundeck's node-first and step-first strategies both map to `nodes`:
+
+```mermaid
+flowchart LR
+  NF(["Node-first"]) --> A1["web01<br/>install, restart"] --> A2["web02<br/>install, restart"]
+  SF(["Step-first"]) --> B1["stop<br/>web01 and web02"] --> B2["start<br/>web01 and web02"]
+```
+
 | Rundeck job | Dagu |
 | --- | --- |
-| `nodefilters.dispatch.threadcount` | `nodes.max_concurrent`, 1 to 1000. The default is `1` |
-| `nodefilters.dispatch.keepgoing` | `nodes.keep_going`. The default is `false`: no node starts after one fails |
+| `nodefilters.dispatch.threadcount` | `nodes.max_concurrent`, 1 to 1000. Default `1` |
+| `nodefilters.dispatch.keepgoing` | `nodes.keep_going`. Default `false`: no node starts after one fails |
 | `sequence.strategy: node-first` | A `node: required` DAG started by `dag.run` with `nodes` |
 | `sequence.strategy: step-first` | `nodes` on each command step |
-| `rankAttribute`, `rankOrder` | Not supported. Nodes start in name order |
-| `successOnEmptyNodeFilter` | Not supported. A step whose selector matches no nodes fails with `selector matched no nodes` |
+| `rankAttribute`, `rankOrder` | Nodes start in name order |
+| `successOnEmptyNodeFilter` | A step whose selector matches no nodes fails with `selector matched no nodes` |
 
 Node-first: every step runs on one node before the next node starts.
 
 ```yaml
 params:
-  - version: ""
+  - name: version
+    required: true
+    pattern: "^[0-9][0-9.]*$"
 steps:
   - id: deploy
     action: dag.run
@@ -156,7 +188,8 @@ steps:
 name: deploy-one
 node: required
 params:
-  - version: ""
+  - name: version
+    required: true
 steps:
   - id: install
     run: sudo apt-get install -y "app=${params.version}"
@@ -184,9 +217,7 @@ steps:
 
 In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run on the node. Other actions, such as `http.request`, run where the run runs. In a run bound to a worker node, every step runs on that worker.
 
-Dagu inserts `${params.*}` into `run:` as shell text, without escaping. Pass only trusted values, or limit a param with `pattern`.
-
-### Node references
+### Node References
 
 | Rundeck | Dagu, in a bound run |
 | --- | --- |
@@ -198,7 +229,7 @@ Dagu inserts `${params.*}` into `run:` as shell text, without escaping. Pass onl
 | `${node.tags}` | `${node.labels}`: every label, sorted, comma-separated |
 | `@node.<attr>@` in a script, `$RD_NODE_*` variables | The same `${node.*}` references, in `run:` commands and scripts |
 
-### Running and retrying
+### Running and Retrying
 
 | Rundeck | Dagu |
 | --- | --- |
@@ -207,25 +238,30 @@ Dagu inserts `${params.*}` into `run:` as shell text, without escaping. Pass onl
 | Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the Web UI. Nodes that succeeded keep their results |
 | Execute locally | A step without `nodes`. It runs where the run runs |
 
-A worker that sets `worker.id` is a node too, with the worker's labels. A step with `nodes` that matches it runs its child run on that worker. Use `worker_selector` to send a whole DAG to any worker with given labels, without one run per node.
+A worker that sets `worker.id` is a node too, with the worker's labels. A step with `nodes` that matches it runs its child run on that worker. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector`.
 
-## Other features
+## Access and Availability
 
-- **Delegating jobs to a group.** Put the jobs in their own [workspace](/web-ui/workspaces) and give the group the `operator` role there. Operators run and stop those jobs without editing them. Map identity-provider groups to workspace roles with [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access). A DAG with a `workspace` label cannot use `nodes` or `node: required`.
+- **Delegate jobs to a group.** Put the jobs in their own [workspace](/web-ui/workspaces) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to workspace roles with [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access). Validation refuses a `workspace` label on a DAG that uses `nodes` or `node: required`, so keep those DAGs outside workspaces.
 - **Plugins.** Use a built-in [step type](/step-types/shell), an official or [custom action](/dagu-actions/custom), or call the same tool from a command.
-- **High availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over automatically when the active one stops.
-- **Monitoring and alerts.** [Dagu Console](/overview/dagu-cloud) shows every server's runs and failures, and alerts by email, Slack, Microsoft Teams, PagerDuty, or webhook.
+- **High availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over when the active one stops.
 
-SSO, roles, and audit logs come with a [self-host license](/overview/self-host-license).
+SSO, role-based access, and audit logs need a [self-host license](/overview/self-host-license).
 
-## Steps
+## Monitoring and Alerts
+
+[Dagu Console](/overview/console-monitoring) shows every server's runs and failures in one place. It alerts when a run fails, a scheduled run does not start, a workflow misses its deadline, or a run takes far longer than usual, by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook. Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts).
+
+With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/) read logs and act on runs.
+
+## Move Jobs Step by Step
 
 1. List jobs by how often they run and who depends on them. Start with low-risk ones.
 2. Export the job definitions as YAML from the Rundeck web console or API.
 3. Convert the export to DAG files with a script, or have an [AI client connected over MCP](/ai/#write-workflows-with-an-ai-tool) write each DAG and check it against the server before saving.
 4. Run `dagu validate` on every file in CI.
 5. Move secrets out of Key Storage.
-6. Write the resource model's nodes as inventories, then run `dagu nodes import` and `dagu nodes test`.
-7. Run the new DAG alongside the Rundeck job, on a test target or with the Rundeck job's side effects turned off, and compare results.
-8. Disable the Rundeck schedule and enable the Dagu one.
+6. Write the resource model as inventories, then run `dagu nodes import` and `dagu nodes test`.
+7. Run the new DAG beside the Rundeck job, on a test target or with the Rundeck job's side effects turned off, and compare results.
+8. Disable the Rundeck schedule and let the Dagu schedule take over.
 9. Set up [backups](/server-admin/backup-restore) and [alerts](/overview/console-monitoring-alerts) before you retire Rundeck.

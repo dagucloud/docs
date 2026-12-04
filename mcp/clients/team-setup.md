@@ -1,49 +1,54 @@
+---
+description: Share one Dagu MCP server entry with a team through the repository, with each person's own API key or Dagu Cloud sign-in.
+---
+
 # Team Setup
 
-Share the MCP server definition through the repository and keep each person's API key in their own environment.
+Commit the MCP server entry to the repository once, and let each person bring their own credential. Then every call in the [audit log](/mcp/auditability) names who made it, and removing one person's access leaves everyone else connected.
 
-## Keys
-
-Create one Dagu API key per person rather than a shared key. Individual keys keep [audit events](/mcp/auditability) attributable, and revoking one person's access does not disturb anyone else.
-
-| Setting | Guidance |
-|---------|----------|
-| Surface | Limit the key to `mcp` when the tool should not call the REST API directly. |
-| Role | `viewer` for read-only inspection, `operator` to run and stop workflows, `developer` to create or edit workflows. |
-| Attribution | `user_owned` for individual accountability, `service_account` for shared automation such as a CI runner. |
-
-See [Authentication](/mcp/authentication) for the full model.
-
-## Committed Configuration
-
-Each client reads a different file and uses a different placeholder syntax for the secret.
-
-| Client | Commit | Secret placeholder |
-|--------|--------|--------------------|
-| [Claude Code](./claude-code) | `.mcp.json` | `${DAGU_MCP_API_KEY}` |
-| [Cursor](./cursor) | `.cursor/mcp.json` | `${env:DAGU_MCP_API_KEY}` |
-| [VS Code](./vscode) | `.vscode/mcp.json` | `${input:dagu-api-key}`, prompted on first use |
-| [Gemini CLI](./gemini-cli) | `.gemini/settings.json` | `${DAGU_MCP_API_KEY}` |
-| [OpenCode](./opencode) | `opencode.json` | `{env:DAGU_MCP_API_KEY}` |
-| [Codex](./codex) | Not repository-scoped | `bearer_token_env_var` in `~/.codex/config.toml` |
-| [Zed](./zed), [Cline](./cline) | Do not commit | Value is stored literally |
-
-Teammates export `DAGU_MCP_URL` and their own `DAGU_MCP_API_KEY` before starting the client. VS Code is the exception: it prompts for the key and stores it in the OS secret store.
-
-## Claude Code Example
-
-```bash
-claude mcp add --transport http --scope project dagu "$DAGU_MCP_URL"
+```mermaid
+flowchart LR
+  repo["Repository<br/>.mcp.json: URL, no secret"] --> alice["Alice<br/>her own key or sign-in"]
+  repo --> bob["Bob<br/>his own key or sign-in"]
+  alice --> dagu["Dagu"]
+  bob --> dagu
 ```
 
-Then edit the generated `.mcp.json` so both values come from the environment:
+## Choose the Credential
+
+- **Dagu Cloud:** commit only `https://console.dagu.sh/mcp`. Each person signs in with OAuth, and workspace owners decide in Dagu Console what members may do. Nothing secret is shared or rotated.
+- **Your server:** create one API key per person, as below, and commit an entry that reads the key from an environment variable.
+
+| Key setting | Choose |
+| --- | --- |
+| **Accepted Surfaces** | **MCP** only |
+| **Role** | `viewer` to read, `operator` to run and stop workflows, `developer` to edit them |
+| **Attribution** | **User owned**. Use a service account only for a shared bot or CI runner. |
+
+See [Authentication](/mcp/authentication) for roles and surfaces.
+
+## Commit the Entry
+
+Each person exports `DAGU_MCP_API_KEY` in their own shell profile. The committed file holds only a reference:
+
+| Client | Commit | Secret reference |
+| --- | --- | --- |
+| [Claude Code](./claude-code), [VS Code](./vscode) | `.mcp.json` | `${DAGU_MCP_API_KEY}` |
+| [Cursor](./cursor) | `.cursor/mcp.json` | `${env:DAGU_MCP_API_KEY}` |
+| [Gemini CLI](./gemini-cli) | `.gemini/settings.json` | `${DAGU_MCP_API_KEY}` |
+| [OpenCode](./opencode) | `opencode.json` | `{env:DAGU_MCP_API_KEY}` |
+| [Codex](./codex) | `.codex/config.toml` | `bearer_token_env_var = "DAGU_MCP_API_KEY"` |
+| [Windsurf](./windsurf) | `.devin/mcp_config.json` | `${env:DAGU_MCP_API_KEY}` |
+| [Zed](./zed), [Cline](./cline) | Do not commit | The key is stored as written |
+
+Claude Code and VS Code read the same `.mcp.json`, so one file serves both:
 
 ```json
 {
   "mcpServers": {
     "dagu": {
       "type": "http",
-      "url": "${DAGU_MCP_URL:-http://localhost:8080/mcp}",
+      "url": "https://dagu.example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${DAGU_MCP_API_KEY}"
       }
@@ -52,8 +57,8 @@ Then edit the generated `.mcp.json` so both values come from the environment:
 }
 ```
 
-Claude Code prompts each teammate to approve a project-scoped server the first time they use it.
+Claude Code asks each person to approve a project server the first time it starts in the repository. Codex reads `.codex/config.toml` only after the person trusts the project.
 
-## Shared Servers
+## Several People, One Server
 
-When several people point at one Dagu server, prefer a role per purpose over one broad key. A reviewer connecting for read-only inspection needs `viewer`, while an on-call operator needs `operator`. Workspace access limits are enforced for MCP requests through the same API service used by the Web UI and REST API, so a client sees only what its credential is allowed to see.
+Give each person the role their work needs, rather than one broad key for everyone. A reviewer who reads runs needs `viewer`; an on-call operator needs `operator`. Workspace access applies to MCP calls as it does in the Web UI, so a client sees only what its key may see.

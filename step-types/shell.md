@@ -1,114 +1,213 @@
+---
+description: Run commands and scripts with run, choose the shell per DAG or per step, and start a program without a shell using action exec.
+---
+
 # Shell
 
-Run system commands and scripts with the default action.
+`run:` executes a command or a script in a shell on the machine that runs the step. It is the default step type: a step with `run:` and no `action:` is a shell step.
 
-## Configure the Shell
+Use [`action: exec`](#run-a-program-without-a-shell) when arguments must reach the program exactly as written, with no shell parsing. Use [Docker](/step-types/docker) to run the command in a container.
 
-- **DAG defaults** (literal): set `shell` for all steps.
-  ```yaml
-  shell: ["/bin/bash", "-e", "-u"]
-  steps:
-    - run: echo "Runs with bash -e -u"
-  ```
-- **Step override** (evaluated at runtime, can reference params/secrets/outputs):
-  ```yaml
-  params:
-    - STEP_SHELL: /bin/zsh
-  steps:
-    - run: echo "Runs in the step shell"
-      with:
-        shell: ${params.STEP_SHELL}
-  ```
-  A shell-style default such as `${CUSTOM_SHELL:-/bin/zsh}` does not apply when `CUSTOM_SHELL` is undefined; the text stays literal and the step fails. Declare the value as a param or in DAG `env`.
-- **Fallback**: if you set nothing, Dagu uses `DAGU_DEFAULT_SHELL`, then `$SHELL`, then `sh` on Unix; on Windows it uses `DAGU_DEFAULT_SHELL`, then `pwsh`, then Windows PowerShell, then `cmd.exe`.
-- **String or array**: `shell` accepts either `"bash -e"` or `["bash", "-e"]`; arrays avoid quoting issues.
+```mermaid
+flowchart LR
+  R["run:"] --> F{"Value shape"}
+  F -->|"one line"| C["shell runs the line<br/>as one command"]
+  F -->|"list"| L["one shell per entry,<br/>in order"]
+  F -->|"several lines"| S{"First line is #!<br/>and no with.shell?"}
+  S -->|yes| I["that interpreter<br/>runs the script"]
+  S -->|no| T["shell runs<br/>the script"]
+```
 
-## Running Commands
+## Basic Usage
 
-- **Inline command string** for quick one-liners or pipelines:
-  ```yaml
-  steps:
-    - run: echo "Hello"
-    - run: echo "Hello with key"
-    - run: |
-        echo "Multi-line command block"
-        echo "Runs as a script (not split into args)"
-  ```
-- **Multiple commands** can share one shell step:
-  ```yaml
-  steps:
-    - run: |
-        echo "step 1"
-        echo "step 2"
-        echo "step 3"
-      env:
-        - MY_VAR: value
-      working_dir: /app
-      stdout:
-        artifact: reports/output.log
-  ```
-  Instead of duplicating `env`, `working_dir`, `stdout`, `retry_policy`, `preconditions`, etc. across multiple steps, combine commands into one step. Use `stdout.artifact` / `stderr.artifact` when command output should appear in the run's Artifacts tab.
-- **Structured direct exec** when you want unambiguous arguments and no shell parsing:
-  ```yaml
-  steps:
-    - action: exec
-      with:
-        command: /usr/bin/python3
-        args:
-          - -u
-          - app.py
-          - --limit
-          - 10
-  ```
-- **Script block** for multi-line scripts:
-  ```yaml
-  steps:
-    - run: |
-        #!/usr/bin/env bash
-        set -e
-        echo "Multi-line script"
-  ```
-  If you omit a step-level `shell` and the script has a shebang, that interpreter is used. Otherwise the resolved shell runs the script file.
-- **Interpreter + inline script**:
-  ```yaml
-  steps:
-    - run: |
-        import sys
-        print("Args:", sys.argv)
-      with:
-        shell: python3
-  ```
-- **Standard input from a file**: set `stdin` to a path when the command reads from standard input.
-  ```yaml
-  steps:
-    - id: fetch
-      run: ./fetch-report
-    - id: summarize
-      depends: fetch
-      stdin: ${fetch.stdout}
-      run: ./summarize
-  ```
-  `stdin` takes a file path, never inline content, and `${step_id.stdout}` is the path to that step's captured stdout file. A leading `~` expands and a relative path resolves against the step working directory. Each command in a multi-command step reads the file from its start. See [Standard Input](/writing-workflows/data-flow#standard-input).
+```yaml
+steps:
+  - id: hello
+    run: echo "Hello from $(hostname)"
+```
 
-  Harness steps have a separate `with.stdin` that takes inline text instead; see [Harness](/step-types/harness/).
-- **Working directory and env**: set `working_dir` and `env` on the step (or DAG defaults) to control context.
+The shell receives the line as one command, so pipes, redirects, `$VAR`, and `$(...)` work as in a terminal. The step fails when the shell exits with a non-zero code. Stdout and stderr appear in the step log of the run.
 
-## Script Behavior
+## Run Several Commands {#running-commands}
 
-- A multi-line `run:` block is prepared as temporary script input, executed as one script, and removed after the step finishes. Do not depend on the prepared script path or directory.
-- Dagu resolves scoped references such as `${params.name}` and `${env.NAME}` before the script starts. Unqualified `$NAME` and `${NAME}`, backticks, and `$()` remain for the selected shell or interpreter.
-- If you omit a step-level `shell` and the script starts with a shebang at the first character (`#!/usr/bin/env python3`, `#!/bin/bash`, etc.), that interpreter runs the script.
-- Without a shebang, the resolved shell runs the script file. When Dagu provides the default Unix shell, it appends `-e` so the script stops on the first failing command (step-level shells are left unchanged).
-- Multi-line `run` strings (using a YAML `|` block) are executed as a script rather than split into args.
-- `action: exec` bypasses shell parsing entirely and accepts explicit `with.command` and `with.args`.
+A list runs its entries one after another. Each entry starts a new shell, and the step stops at the first entry that fails.
 
-## Built-in Safety Defaults
+```yaml
+working_dir: .
 
-- **Auto `-e` on POSIX shells:** When Dagu supplies the default/DAG-level shell for sh/bash/zsh/ksh/ash/dash, it appends `-e` for both command strings and script runs. If you set a step-level shell, include `-e` yourself when desired.
-- **PowerShell scripts:** Run through PowerShell file execution and are prefixed with `$ErrorActionPreference = 'Stop'` plus UTF-8 console/output encoding setup so cmdlet errors stop execution and text handling is stable.
-- **nix-shell:** Dagu defaults to `--pure` if you do not specify purity flags. When Dagu supplies the shell, it also prepends `set -e;` to the command string unless you already provided it.
+steps:
+  - id: checks
+    run:
+      - ./scripts/lint.sh
+      - ./scripts/test.sh
+```
 
-## Platform-Specific Guides
+Entries do not share shell state: a `cd`, `export`, or variable in one entry is gone in the next. Use a script when lines depend on each other.
 
-- [macOS / Linux details](./shell-unix.md): POSIX shells, nix-shell, direct mode
-- [Windows details](./shell-windows.md): PowerShell/pwsh, cmd.exe, direct mode
+## Run a Script {#script-behavior}
+
+A multi-line `run:` runs as one script, so `cd`, variables, functions, and control flow carry across lines.
+
+```yaml
+working_dir: .
+
+steps:
+  - id: build
+    run: |
+      cd app
+      npm ci
+      npm run build
+```
+
+When the first character of the script starts a shebang and the step does not set `with.shell`, the shebang interpreter runs the script:
+
+```yaml
+steps:
+  - id: report
+    run: |
+      #!/usr/bin/env python3
+      import platform
+      print("python", platform.python_version())
+```
+
+`with.shell` names the interpreter directly, and it wins over a shebang:
+
+```yaml
+steps:
+  - id: report
+    run: |
+      import sys
+      print(sys.version)
+    with:
+      shell: python3
+```
+
+Dagu writes the script to a temporary file and deletes it when the step ends. Do not depend on the script's path, name, or `$0`; use `working_dir` or `DAG_RUN_WORK_DIR` when you need a stable location.
+
+## Choose a Shell {#configure-the-shell}
+
+Set `shell` at the DAG level for every step, and `with.shell` on a step to override it:
+
+```yaml
+working_dir: .
+shell: ["/bin/bash", "-e", "-u"]
+
+steps:
+  - id: build
+    run: make build
+
+  - id: notes
+    run: Write-Output "release notes"
+    with:
+      shell: pwsh
+```
+
+Dagu picks the first shell that is set:
+
+1. Step `with.shell` (with `with.shell_args`).
+2. DAG `shell` (with DAG `shell_args`).
+3. Server setting `default_shell` or the `DAGU_DEFAULT_SHELL` environment variable.
+4. Platform default: `$SHELL`, then `sh` on macOS and Linux; `pwsh`, then `powershell`, then `cmd` on Windows.
+
+A shell value is a string split on spaces (`"bash -e"`) or an array (`["bash", "-e"]`). Use the array form when an argument contains spaces. Shell values can use references such as `${params.shell}` or `${env.SHELL_BIN}`, resolved when the step starts.
+
+Dagu adds fail-fast flags for some shell families, such as `-e` for `bash` and `sh`. See [macOS and Linux](/step-types/shell-unix) and [Windows](/step-types/shell-windows) for the rules of each shell.
+
+## Run a Program Without a Shell
+
+`action: exec` starts the program directly. Each `args` item reaches it as one argument, so spaces, quotes, `*`, and `|` are passed through as data.
+
+```yaml
+steps:
+  - id: convert
+    action: exec
+    with:
+      command: ffmpeg
+      args:
+        - -i
+        - "input file.mov"
+        - -vf
+        - scale=1280:-1
+        - output.mp4
+```
+
+A command without a path separator is looked up in `PATH`. Use `exec` when an argument comes from a parameter or another step and must not be interpreted by a shell.
+
+## Pass Values Into Commands
+
+Dagu resolves its own references, such as `${params.name}`, `${env.NAME}`, and `${steps.build.outputs.version}`, before the shell starts. Plain `$NAME`, `${NAME}`, `$(...)`, and backticks are left for the shell.
+
+```yaml
+working_dir: .
+
+params:
+  - region: eu-west-1
+
+steps:
+  - id: deploy
+    run: ./deploy.sh --region "${params.region}" --user "$USER"
+```
+
+Dagu does not shell-escape resolved values. Quote them for the shell, or pass untrusted text through `env` or `action: exec`. See [Quoting and Escaping](/writing-workflows/quoting-and-escaping).
+
+## Read Standard Input
+
+`stdin` names a file whose contents the command reads on standard input. A relative path resolves against the step working directory.
+
+```yaml
+steps:
+  - id: fetch
+    run: curl -fsS https://example.com/report.csv
+
+  - id: count
+    depends: fetch
+    stdin: ${fetch.stdout}
+    run: wc -l
+```
+
+`${fetch.stdout}` is the path of the file that holds the `fetch` step's stdout. See [Standard Input](/writing-workflows/data-flow#standard-input).
+
+## Configuration
+
+`with` fields for a `run:` step. A `run:` step accepts no other `with` fields.
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `shell` | No | DAG `shell`, then the server default | Shell or interpreter for this step. String or array. Disables shebang detection and the automatic `-e`. |
+| `shell_args` | No | None | Extra arguments for `shell`, as an array. |
+| `shell_packages` | No | None | Packages to provide. Only `nix-shell` accepts them; see [nix-shell](/step-types/shell-unix#nix-shell). |
+
+`with` fields for `action: exec`:
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `command` | Yes | | Executable path, or a name looked up in `PATH`. |
+| `args` | No | None | Arguments, one per item. Strings, numbers, and booleans. |
+
+DAG-level fields:
+
+| Field | Description |
+| --- | --- |
+| `shell` | Default shell for every `run:` step. String or array. |
+| `shell_args` | Arguments appended to the DAG `shell`. |
+
+Other step fields that shell steps use often: `working_dir`, `env`, `stdin`, `stdout`, `stderr`, `timeout_sec`, and `retry_policy`. See the [YAML Specification](/writing-workflows/yaml-specification).
+
+## Output
+
+- **Stdout and stderr** go to the step log. Set `stdout.artifact` to also save stdout as a run artifact; see [Artifacts](/writing-workflows/artifacts#stream-output-to-artifacts).
+- **Outputs**: declare names in `outputs` and write `name=value` lines to `$DAGU_OUTPUT_FILE`. Later steps read them as `${steps.<id>.outputs.<name>}`. See [Outputs](/writing-workflows/outputs).
+- **Exit code**: zero succeeds; any other code fails the step. For a list, the first failing entry decides.
+
+## Errors and Limits
+
+- A one-line `run:` or a list entry must not contain a line break after references are resolved. Use a multi-line script instead.
+- Background work started with `&` is not part of the step result. Call `wait` in the command when the step must include it.
+- Shell arguments must not carry the command text. Dagu adds the command flag (`-c`, `-Command`, `/c`) itself; the platform pages list the exact rules.
+- `shell_packages` fails with any shell other than `nix-shell`.
+- `direct` is not a valid shell for `run:`. Use `action: exec`.
+
+## Platform Details
+
+- [macOS and Linux](/step-types/shell-unix): POSIX shells, automatic `-e`, nix-shell, `PATH` under launchd and systemd.
+- [Windows](/step-types/shell-windows): PowerShell, `cmd.exe`, script encoding.

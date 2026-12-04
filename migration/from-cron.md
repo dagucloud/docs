@@ -1,264 +1,199 @@
+---
+description: Move crontab entries to scheduled DAGs, or wrap them with dagu exec, to get logs, run history, retries, and alerts for every run.
+---
+
 # Migrating from Cron
 
-## Add Logging, Dashboard, and Notifications to Your Cron Jobs
+A crontab line becomes a DAG file with a `schedule`. The Dagu scheduler starts it at the same times, and each run gets its own log, status, and history in the Web UI. To keep cron in charge of timing for now, wrap the command with [`dagu exec`](#wrap-a-command-with-dagu-exec) instead.
 
-If your cron jobs look like this:
-
-```bash
-0 2 * * * /usr/bin/python /home/user/backup.py >> /var/log/backup.log 2>&1
+```mermaid
+flowchart LR
+  C["crontab line"] -->|"move: Dagu schedules it"| D["DAG file"]
+  C -->|"wrap: cron schedules it"| E["dagu exec"]
+  D --> R["Each run: log, status,<br/>history, alerts"]
+  E --> R
 ```
 
-Run them through Dagu instead and get:
-- Persistent logs with automatic rotation
-- Web dashboard showing all runs (status, duration, exit codes)
-- Notifications on failure (email, webhooks), and alerts from [Dagu Console](/overview/dagu-cloud) by email, Slack, Microsoft Teams, PagerDuty, or webhook
-- Run history and status tracking
-- No need to change your scripts
+## How the Concepts Map
 
-**Dagu** is a self-contained command workflow engine. Single binary, no external dependencies. Runs on Linux/macOS/Windows. [Install →](/getting-started/installation/)
+| Cron | Dagu |
+| --- | --- |
+| A crontab line | A DAG file with a [`schedule`](/writing-workflows/scheduling) in the DAGs directory, `~/.config/dagu/dags/` by default |
+| `CRON_TZ=Asia/Tokyo` | The same prefix in `schedule`, or the server-wide [`tz`](/server-admin/server#timezone) |
+| `@hourly`, `@daily`, `@weekly` | The same descriptors, plus `@every 15m` |
+| `@reboot` for a long-running process | [`restart_policy: always`](/writing-workflows/services) keeps it running |
+| `cmd1 && cmd2` | Steps linked with `depends` |
+| `>> job.log 2>&1` | A log per step, kept with the run's history for 30 days by default (`hist_retention_days`) |
+| `flock -n` against overlapping runs | Built in: a scheduled run is skipped while the previous run is running or queued |
+| Variables at the top of the crontab | `env` or `dotenv` in the DAG, or in `base.yaml` for every DAG |
+| `MAILTO` | [Email on failure](#email-on-failure), Web UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitor-from-dagu-console) |
+| anacron, for runs missed while the host was down | [`catchup_window`](/writing-workflows/scheduling) replays them when the scheduler starts |
+| `crontab -l` | The **Workflows** list in the Web UI, or `dagu ls -n` |
+| A job that silently did not run | Missed-schedule and deadline alerts in [Dagu Console](/overview/console-monitoring) |
 
-## Basic Usage
+## Move a Crontab Line to a DAG
 
-Run a command:
+This crontab entry backs up a database every night at 01:30 Tokyo time:
 
-```bash
-dagu exec -- echo "Hello World!"
+```text
+CRON_TZ=Asia/Tokyo
+30 1 * * * /opt/scripts/backup-db.sh >> /var/log/backup-db.log 2>&1
 ```
 
-Start the web UI and open `http://localhost:8080`:
+1. Save it as `~/.config/dagu/dags/backup-db.yaml`. The file name is the DAG name. Drop the redirect: Dagu captures stdout and stderr.
 
-```bash
-dagu start-all
+   ```yaml
+   schedule: "CRON_TZ=Asia/Tokyo 30 1 * * *"
+   steps:
+     - id: backup
+       run: /opt/scripts/backup-db.sh
+   ```
+
+2. Validate it and check the next run. `dagu ls -n` prints times in UTC; add `--local-time` for the server's time zone.
+
+   ```bash
+   dagu validate ~/.config/dagu/dags/backup-db.yaml
+   dagu ls -n backup-db
+   ```
+
+   ```text
+   NAME       NEXT_RUN
+   backup-db  2026-12-04T16:30:00Z
+   ```
+
+3. Run it once by hand and read the result: `dagu start backup-db`.
+4. Delete the line with `crontab -e`, so the job does not run twice.
+5. Keep the scheduler running: `dagu start-all` starts it with the Web UI on `http://127.0.0.1:8080`. For a host service, see [Linux Systemd](/server-admin/deployment/systemd). The scheduler picks up new and changed DAG files on its own.
+
+Each DAG has a page in the Web UI with its **Cron** trigger, steps, YAML, and each run's log and timeline:
+
+![The backup-db workflow page: Manual and Cron triggers above the dump, compress, and upload steps, the YAML, recent run activity, and the step timeline of the latest run](/migration-cron-dag-page.png)
+
+An AI client connected over [MCP](/mcp/) can convert crontab lines too: it previews each DAG against the server before saving it.
+
+## Add Retries, Timeouts, and Failure Handlers
+
+Split a script into steps when its parts fail for different reasons, then give each step its own policy:
+
+```yaml
+schedule: "CRON_TZ=Asia/Tokyo 30 1 * * *"
+timeout_sec: 3600
+steps:
+  - id: dump
+    run: pg_dump --format=custom --file=/backups/app.dump app
+    retry_policy:
+      limit: 3
+      interval_sec: 60
+  - id: upload
+    run: aws s3 cp /backups/app.dump s3://example-backups/app.dump
+    depends: dump
+handler_on:
+  failure:
+    run: /opt/scripts/notify-oncall.sh
 ```
 
-You'll see the execution log, status, and timing in the dashboard.
+- `retry_policy` runs a failed `dump` up to 3 more times, a minute apart.
+- `timeout_sec` stops the whole run after an hour.
+- `handler_on.failure` runs when the run fails. See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) and [Error Handling](/writing-workflows/error-handling).
 
-For your actual scripts:
+To run the same script at several times with different arguments, give `schedule` a list of entries, each with its own `params`. See [Scheduling](/writing-workflows/scheduling).
 
-```bash
-dagu exec -- python /home/user/backup.py
+## Environment and Secrets
+
+Steps receive a fixed set of the scheduler's environment variables, such as `PATH`, `HOME`, `LANG`, `TZ`, and names that start with `DAGU_`, `DAG_`, or `LC_`. Declare everything else the job needs, as you would at the top of a crontab. `base.yaml` applies to every DAG:
+
+```yaml
+# ~/.config/dagu/base.yaml
+env:
+  - PATH: /usr/local/bin:/usr/bin:/bin
+  - BACKUP_DIR: /backups
+secrets:
+  - name: PGPASSWORD
+    provider: file
+    key: /run/secrets/pg-password
 ```
 
-## Why Use This?
+Dagu masks secret values in its logs and captured outputs. See [Environment Variables](/writing-workflows/environment-variables) and [Secrets](/writing-workflows/secrets). To forward more of the scheduler's own variables, list them under `env_passthrough` in `config.yaml`.
 
-### Migrate from Cron Without Rewriting
+## Email on Failure
 
-```bash
-# Your existing crontab:
-# 0 2 * * * /usr/bin/python /home/user/backup.py
+With [SMTP configured](/writing-workflows/email-notifications), these lines in `base.yaml` replace `MAILTO` for every DAG:
 
-# Run through Dagu instead:
-dagu exec -- python /home/user/backup.py
+```yaml
+# ~/.config/dagu/base.yaml
+mail_on:
+  failure: true
+error_mail:
+  from: dagu@example.com
+  to: ops@example.com
+  prefix: "[dagu]"
+  attach_logs: true
 ```
 
-You get:
-- Persistent logs in `~/.local/share/dagu/logs/`
-- Run history visible in the Web UI
-- Execution metadata (start time, duration, exit code)
-- Notifications on success/failure (via `base.yaml` handlers)
+To route failures to Slack, Microsoft Teams, Telegram, email, or a webhook from rules in the Web UI instead, use [Notifications](/web-ui/notifications).
 
-### Track Ad-hoc Commands
+## Monitor from Dagu Console
 
-```bash
-dagu exec --name db-migration-20250102 -- psql -f migrate.sql
+Connect the server to [Dagu Console](/overview/console-monitoring) to see every server's runs in one place. Console opens an alert when a run fails, a scheduled run does not start, a workflow misses its deadline, or a run takes far longer than usual. It sends alerts by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook. Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts).
+
+With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over MCP read logs and act on runs.
+
+## Wrap a Command with `dagu exec`
+
+`dagu exec` runs one command as a Dagu run, without a DAG file. Put it in the crontab to keep cron's schedule and still get a log, a status, and history for each run:
+
+```text
+30 1 * * * /usr/local/bin/dagu exec --name backup-db -- /opt/scripts/backup-db.sh
 ```
 
-Check status later:
+Run it by hand the same way, and read the latest result later:
+
 ```bash
-dagu status db-migration-20250102
+dagu exec --name db-migrate -- psql -f migrate.sql
+dagu status db-migrate
 ```
 
-View in UI at `http://localhost:8080`.
+The command runs on this host, and `dagu exec` waits for it, printing progress. The run appears in the Web UI under its name with the server's other runs. No file is added to the DAGs directory.
 
-## Command Reference
+### Options
 
-### Syntax
-
-```bash
+```text
 dagu exec [flags] -- <command> [args...]
 ```
 
-The `--` separator is optional. Everything after flags is treated as the command.
-
-### Flags
-
-**Naming:**
-- `--name, -N <name>` - DAG name (default: `exec-<command>`)
-- `--run-id, -r <id>` - Custom run ID (default: auto-generated)
-
-**Environment:**
-- `--env KEY=VALUE` - Set environment variable (repeatable)
-- `--dotenv <path>` - Load dotenv file relative to working directory (repeatable)
-- `--workdir <path>` - Working directory (default: current directory)
-- `--shell <path>` - Shell binary for command execution
-- `--base <file>` - Custom base config file (default: `~/.config/dagu/base.yaml`)
-
-**Execution Control:**
-- `--worker-label key=value` - Set worker selector labels (repeatable)
-
-## Examples
-
-### Environment Variables
+| Flag | Description |
+| --- | --- |
+| `-N`, `--name` | Name of the run's DAG. Default: `exec-` and the command's base name, such as `exec-backup-db_sh` for `/opt/scripts/backup-db.sh`. At most 40 characters |
+| `-r`, `--run-id` | Run ID. Default: generated |
+| `-E`, `--env` | `KEY=VALUE` for the command's environment. Repeatable |
+| `--dotenv` | Dotenv file to load; a relative path starts from the current directory. Repeatable |
+| `--workdir` | Working directory. Default: the current directory |
+| `--shell` | Shell that runs the command |
+| `--base` | Base config to apply in place of `~/.config/dagu/base.yaml` |
+| `--worker-label` | `key=value` label of the [distributed worker](/server-admin/distributed/) to run on. Repeatable. Needs queues on and a coordinator |
+| `-q`, `--quiet` | Print no progress |
 
 ```bash
 dagu exec \
-  --env DATABASE_URL=postgres://localhost/mydb \
   --env LOG_LEVEL=debug \
-  -- python etl.py
-```
-
-### Dotenv Files
-
-```bash
-dagu exec \
-  --dotenv .env.production \
+  --dotenv /opt/app/.env.production \
   --workdir /opt/app \
   -- node index.js
 ```
 
-Loads environment from `/opt/app/.env.production` before execution.
+### Base Config Applies
 
-### With Worker Labels
-
-```bash
-dagu exec \
-  --worker-label gpu=true \
-  --worker-label memory=32G \
-  -- python train_model.py
-```
-
-This sets worker selector labels on the generated DAG. To run this on a distributed worker, use `dagu enqueue` instead of `dagu exec`.
-
-## Behavior Details
-
-### Generated DAG Name
-
-Without `--name`, the DAG name is derived from the command:
+`base.yaml` applies to `dagu exec` runs as it does to DAGs, so its `env`, `secrets`, `handler_on`, and mail settings cover wrapped commands too. Use `--base` to pick another file per environment:
 
 ```bash
-dagu exec -- python script.py
-# DAG name: exec-python
-
-dagu exec -- /usr/local/bin/backup
-# DAG name: exec-backup
-```
-
-Names are truncated to 40 characters and sanitized to alphanumeric + hyphens.
-
-### Run History
-
-Every `dagu exec` run appears in Dagu's normal run history, so you can reopen it in the Web UI under the generated DAG name and review the logs, timing, and final result later.
-
-The command runs locally and the CLI waits for completion and shows progress.
-
-For distributed execution, use `dagu enqueue` instead:
-```bash
-dagu enqueue my-workflow.yaml
-```
-
-## Generated YAML Format
-
-For `dagu exec -- python script.py --arg=value`:
-
-<!-- dagu-example: no-validate; this is an internal snapshot generated by dagu exec -->
-
-```yaml
-name: exec-python
-working_dir: /current/directory
-steps:
-  - id: main
-    run: ["python", "script.py", "--arg=value"]
-```
-
-With flags:
-
-```bash
-dagu exec \
-  --env FOO=bar \
-  -- python script.py
-```
-
-Generates:
-
-<!-- dagu-example: no-validate; this is an internal snapshot generated by dagu exec -->
-
-```yaml
-name: exec-python
-working_dir: /current/directory
-env:
-  - FOO=bar
-steps:
-  - id: main
-    run: ["python", "script.py"]
-```
-
-Dagu keeps a snapshot of the generated workflow with the run so you can inspect what actually executed later. It does not add a new workflow file to your normal DAGs directory.
-
-## Using Secrets (Avoiding Log Leakage)
-
-Environment variables passed via `--env` can show up in run details and logs. For sensitive data, use the `secrets` block in `base.yaml` instead:
-
-```yaml
-# ~/.config/dagu/base.yaml
-secrets:
-  - name: API_TOKEN
-    provider: env
-    key: PROD_API_TOKEN
-  - name: DB_PASSWORD
-    provider: file
-    key: /run/secrets/db-password
-```
-
-Every `dagu exec` command inherits these secrets, and Dagu masks the resolved values in its managed logs and captured outputs:
-
-```bash
-# API_TOKEN is available to the script but masked in logs
-dagu exec -- python deploy.py
-```
-
-You can use different base configs for different environments:
-
-```bash
-# Production environment with prod secrets
 dagu exec --base ~/configs/prod-base.yaml -- ./deploy.sh
-
-# Staging environment with staging secrets
-dagu exec --base ~/configs/staging-base.yaml -- ./deploy.sh
 ```
 
-Secrets are resolved during execution. Dagu does not serialize the resolved secret env vars into the DAG spec, and it masks those values in Dagu-managed logs and captured outputs. Workflow code can still write them elsewhere. See [Secrets](/writing-workflows/secrets) for provider behavior.
+Values passed with `--env` can appear in run details and logs. Put credentials under `secrets` in the base config, where Dagu masks them.
 
-## Lifecycle Hooks via Base Configuration
+## Related
 
-Define lifecycle handlers in `base.yaml` to apply them to every `dagu exec` command:
-
-```yaml
-# ~/.config/dagu/base.yaml
-handler_on:
-  failure:
-    run: 'curl -X POST https://alerts.example.com/webhook -d "dag ${context.dag.name} failed"'
-  success:
-    run: 'echo "Success: ${context.dag.name}" >> /var/log/dagu-exec.log'
-  exit:
-    run: 'rm -f /tmp/${context.run.id}.lock'
-```
-
-Every `dagu exec` command inherits these handlers automatically:
-
-```bash
-dagu exec -- python risky_script.py
-# If this fails, the failure handler runs
-# The exit handler always runs regardless of success/failure
-```
-
-Handlers receive the standard runtime context and environment provided by Dagu. Use `${context.dag.name}`, `${context.run.id}`, and `${context.paths.log_file}` in value-resolved handler fields, or use `$DAG_NAME`, `$DAG_RUN_ID`, and `$DAG_RUN_LOG_FILE` inside scripts that should read the process environment.
-
-See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) for complete documentation.
-
-## What To Expect
-
-`dagu exec` behaves like a quick way to run an ad-hoc workflow through Dagu's normal runtime. In practice:
-
-- the run shows up in the Web UI
-- your base configuration still applies
-- lifecycle handlers, secrets, and environment settings are still honored
+- [Scheduling](/writing-workflows/scheduling)
+- [Workflow Basics](/writing-workflows/basics)
+- [CLI Reference](/getting-started/cli)
+- [Dagu Console Monitoring](/overview/console-monitoring)

@@ -1,226 +1,123 @@
+---
+description: Run Claude Code as a harness.run step inside a Docker or Podman container, with a runner image, scoped credentials, and a mounted repository.
+---
+
 # Run Claude Code in a Container
 
-This page describes `action: harness.run` with `provider: claude` inside a
-Docker or Podman container.
-
-The examples use an image named `dagu-claude-runner:local`. Build that image
-before running the DAG examples.
+`provider: claude` with a step `container:` runs `claude -p "<prompt>"` inside a runner image. The agent sees only the mounted repository, the image's tools, and the credential you pass. Provider options such as `model` and `permission_mode` are on the [Claude Code](../claude) page.
 
 ## Requirements
 
-- The Dagu process can reach Docker or Podman.
-- The runner image contains `claude` in `PATH`.
-- The container can reach the network for real `claude -p` runs.
-- Authentication is provided with `ANTHROPIC_API_KEY`,
-  `ANTHROPIC_AUTH_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`, cloud-provider
-  environment variables, or a mounted Claude Code credentials directory.
-
-Claude Code's current installation and authentication behavior is documented by
-Anthropic:
-
-- [Claude Code setup](https://code.claude.com/docs/en/setup)
-- [Claude Code authentication](https://code.claude.com/docs/en/iam)
+- A Docker or Podman daemon that the Dagu process can reach. See [Docker](./docker) or [Podman](./podman).
+- A runner image with `claude` on `PATH`, built below.
+- Outbound HTTPS from the container to the Anthropic API.
+- A credential. See [Authentication](#authentication).
 
 ## Build the Runner Image
 
-Claude Code can be installed as a global npm package. The package requires
-Node.js 18 or later.
+Claude Code installs from npm and needs Node.js 18 or later:
 
 ```dockerfile
 FROM node:22-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    git \
-    ripgrep \
-    bash \
+    ca-certificates git ripgrep \
   && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g @anthropic-ai/claude-code
-RUN claude --version
 
-WORKDIR /workspace
-ENTRYPOINT []
-CMD ["bash"]
+USER node
 ```
 
-Build and verify the image:
-
 ```sh
-docker build -t dagu-claude-runner:local -f Dockerfile .
+docker build -t dagu-claude-runner:local .
 docker run --rm dagu-claude-runner:local claude --version
 ```
 
-## Verify the Image Through Dagu
+The image runs as the `node` user, because Claude Code refuses `--dangerously-skip-permissions` as root. To check the image through Dagu without a model call, run the [smoke test](./images#smoke-test) with `IMAGE=dagu-claude-runner:local AGENT=claude`.
 
-This DAG starts a container and calls `claude --version`. It does not make a
-model request.
-
-```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: claude_version
-    action: harness.run
-    container:
-      image: dagu-claude-runner:local
-      pull_policy: never
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        claude --version
-        command -v claude
-```
-
-The command must print the Claude Code version and the path to the `claude`
-binary.
-
-## Step-Level Container
-
-Use a step-level container when only the Claude Code step should receive the
-workspace mount and credential. DAG `env:`, `secrets:`, params, and step
-outputs reach every harness container in the DAG, so load the credential with
-`container.env_file` instead. Here `claude.env` is a dotenv file on the host
-that runs the step, containing `ANTHROPIC_API_KEY=...`.
+## Run Claude Code {#step-level-container}
 
 ```yaml
+working_dir: /srv/repos/app
+
+secrets:
+  - name: ANTHROPIC_API_KEY
+    provider: env
+    key: ANTHROPIC_API_KEY
+
 steps:
   - id: review
     action: harness.run
     container:
       image: dagu-claude-runner:local
-      pull_policy: never
       working_dir: /workspace
       volumes:
         - .:/workspace:ro
-      env_file: claude.env
     with:
       provider: claude
-      prompt: |
-        Review this repository and summarize the highest-risk issues.
       model: sonnet
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
 ```
 
-`provider: claude` invokes `claude -p "<prompt>"`. In non-interactive mode,
-Claude Code uses `ANTHROPIC_API_KEY` when that variable is present.
+Inside the container, Dagu runs:
 
-## Root-Level Container
+```text
+claude -p "Review this repository and list the highest-risk issues." --model sonnet
+```
 
-Use root-level `container:` when ordinary command steps and Claude Code should
-share the same container filesystem and toolchain.
+The reply is the step's stdout and is saved as `REVIEW`. The container is removed when the step ends.
+
+To let Claude Code edit files, drop `:ro` from the volume and grant edits, for example `permission_mode: acceptEdits`. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
+
+## Authentication
+
+| Credential | Pass it as | Notes |
+|---|---|---|
+| API key | `ANTHROPIC_API_KEY` | Works with `bare: true` |
+| Bearer token | `ANTHROPIC_AUTH_TOKEN` | Typically for an LLM gateway set with `ANTHROPIC_BASE_URL` |
+| Subscription token | `CLAUDE_CODE_OAUTH_TOKEN`, created once with `claude setup-token` | Not read when `bare: true` |
+| Login files | A mounted Claude Code config directory and `CLAUDE_CONFIG_DIR` | Linux logins only |
+
+Pass a token through `secrets:` as in the example above, so it is masked in logs. To keep it from other steps, list it on the harness step with `secrets: [CLAUDE_CODE_OAUTH_TOKEN]`. See [Credentials](./credentials#step-level-visibility).
+
+`bare: true` skips the keychain and OAuth, so it authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`.
+
+### Login Files
+
+On Linux, Claude Code keeps its login in `~/.claude/.credentials.json`. Mount the directory and point `CLAUDE_CONFIG_DIR` at it:
 
 ```yaml
 container:
   image: dagu-claude-runner:local
-  pull_policy: never
   working_dir: /workspace
   volumes:
-    - .:/workspace
-
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: test
-    run: npm test
-
-  - id: claude_tools
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        claude --version
-        command -v claude
+    - .:/workspace:ro
+    - ${HOME}/.claude:/claude-config
+  env:
+    - CLAUDE_CONFIG_DIR=/claude-config
 ```
 
-This example verifies the shared container path without making a model request.
-For a real Claude Code step, replace the `shell` provider with
-`provider: claude` and pass authentication.
+`${HOME}` resolves on the host that runs the step. Keep the mount writable so Claude Code can refresh the login. On macOS the login is in the Keychain, not in `~/.claude`, so use `claude setup-token` instead.
 
-If the root-level container receives an Anthropic key, bearer token, OAuth
-token, or mounted Claude credentials, every inherited step in that shared
-container can read it.
+## Share the Run Container
 
-## Authentication
+To run `npm test` and Claude Code in one container, put `container:` at the DAG root instead of on the step. See [Shared Run Container](./#root-level-shared-container). Every step in that container can then read the credential.
 
-Claude Code chooses credentials in the order documented by Anthropic. For Dagu
-container runs, the credential must be available inside the container.
+## Troubleshooting
 
-### API Key
+| Symptom | Fix |
+|---|---|
+| `Not logged in · Please run /login` | No credential reached the container, or `bare: true` is set with a token other than `ANTHROPIC_API_KEY` |
+| `--dangerously-skip-permissions cannot be used with root/sudo privileges` | Run the container as a non-root user: `USER node` in the image or `container.user` |
+| `executable file not found in $PATH` | The image does not have `claude` on `PATH` |
+| `Permission denied` writing to `/workspace` | Set `container.user` to the uid that owns the repository on the host |
 
-```yaml
-env:
-  - ANTHROPIC_API_KEY=${env.ANTHROPIC_API_KEY}
-```
+## Related
 
-### Bearer Token
-
-```yaml
-env:
-  - ANTHROPIC_AUTH_TOKEN=${env.ANTHROPIC_AUTH_TOKEN}
-```
-
-### Long-Lived OAuth Token
-
-Generate the token on the host:
-
-```sh
-claude setup-token
-```
-
-Then pass it to the container:
-
-```yaml
-env:
-  - CLAUDE_CODE_OAUTH_TOKEN=${env.CLAUDE_CODE_OAUTH_TOKEN}
-```
-
-Anthropic documents that `--bare` does not read `CLAUDE_CODE_OAUTH_TOKEN`. Do
-not set `bare: true` in the Dagu step when this token is the only credential.
-
-### Mounted Credentials Directory
-
-On Linux, Claude Code stores credentials under `~/.claude/.credentials.json`
-unless `CLAUDE_CONFIG_DIR` is set. Mount the host directory and set
-`CLAUDE_CONFIG_DIR` inside the container:
-
-```yaml
-steps:
-  - id: review
-    action: harness.run
-    container:
-      image: dagu-claude-runner:local
-      pull_policy: never
-      volumes:
-        - ${HOME}/.claude:/claude-config
-      env:
-        - CLAUDE_CONFIG_DIR=/claude-config
-    with:
-      provider: claude
-      prompt: |
-        Review this repository.
-```
-
-On macOS, Claude Code stores login credentials in the macOS Keychain. A
-container cannot read the host Keychain by mounting `~/.claude`.
-
-In `container.volumes`, `${HOME}` is expanded on the Dagu worker. The
-`/claude-config` target is the literal path inside the container.
-
-## Links
-
-- [Claude Code provider reference](../claude)
-- [Harness runner images](./images)
-- [Harness container credentials](./credentials)
+- [Claude Code](../claude): provider options and permissions
+- [Runner Images](./images)
+- [Credentials](./credentials)
+- [Claude Code authentication](https://code.claude.com/docs/en/iam)

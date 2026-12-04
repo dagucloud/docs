@@ -1,28 +1,36 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to Codex with codex mcp add or config.toml, sign in, and check the connection.
+---
+
 # Codex
 
-Codex supports Streamable HTTP MCP servers through `config.toml`. The CLI and IDE extension share this configuration.
+Codex reads MCP servers from `config.toml`, which the Codex CLI and IDE extension share. `codex mcp add` writes the entry for you.
 
-## Add The Server
+## Requirements
 
-For a Dagu server without authentication:
+- The Codex CLI or IDE extension.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
 
-```bash
-codex mcp add dagu --url "$DAGU_MCP_URL"
+## Add the Server
+
+::: code-group
+
+```bash [Dagu Cloud]
+codex mcp add dagu --url https://console.dagu.sh/mcp
+codex mcp login dagu
 ```
 
-For a Dagu server using `builtin` authentication:
-
-```bash
-codex mcp add dagu \
-  --url "$DAGU_MCP_URL" \
+```bash [Your server]
+export DAGU_MCP_API_KEY=dagu_...
+codex mcp add dagu --url "$DAGU_MCP_URL" \
   --bearer-token-env-var DAGU_MCP_API_KEY
 ```
 
-`--bearer-token-env-var` stores the variable name, not the key. Codex reads `DAGU_MCP_API_KEY` from its own environment when it connects, so export it before starting Codex.
+:::
 
-## Configuration File
+`codex mcp login` opens the browser to sign in to Dagu Cloud. `--bearer-token-env-var` stores the variable's name, not the key: Codex reads `DAGU_MCP_API_KEY` from its own environment each time it connects, so export it before you start Codex.
 
-Both commands write to `~/.codex/config.toml`:
+Both commands write `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.dagu]
@@ -30,29 +38,32 @@ url = "https://dagu.example.com/mcp"
 bearer_token_env_var = "DAGU_MCP_API_KEY"
 ```
 
-Keys accepted for a Streamable HTTP server:
+| Key | Use |
+| --- | --- |
+| `url` | The MCP endpoint. Required. |
+| `bearer_token_env_var` | Environment variable that holds the API key |
+| `http_headers`, `env_http_headers` | Other request headers, as fixed values or from environment variables |
+| `enabled` | `false` keeps the entry without connecting |
+| `startup_timeout_sec`, `tool_timeout_sec` | Connection and tool-call timeouts, 10 and 60 seconds by default |
 
-| Key | Purpose |
-|-----|---------|
-| `url` | MCP endpoint. Required. |
-| `bearer_token_env_var` | Environment variable holding the bearer token. |
-| `http_headers` | Static request headers. |
-| `env_http_headers` | Request headers whose values come from environment variables. |
-| `auth` | OAuth-based authentication instead of a bearer token. |
-| `enabled` | Set to `false` to keep the entry but stop connecting. |
-| `startup_timeout_sec`, `tool_timeout_sec` | Connection and tool call timeouts. |
-
-Codex profiles layer on top of the base user config, so a Dagu entry can be limited to one profile by putting it in `$CODEX_HOME/<name>.config.toml`.
+A `.codex/config.toml` in a repository applies to that project, once you trust the project in Codex.
 
 ## Verify
 
 ```bash
 codex mcp list
-codex mcp get dagu
 ```
 
-`codex mcp list --json` prints the resolved configuration, which is useful when checking that the right URL and token variable were written. In an interactive Codex session, use `/mcp` to see whether the `dagu` server is connected and which tools are available.
+`dagu` is listed with its URL. In a Codex session, `/mcp` shows whether it connected and its tools. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
 
-Remove the server with `codex mcp remove dagu`.
+## Troubleshooting
 
-Reference: [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+| Symptom | Fix |
+| --- | --- |
+| `401 Unauthorized` from your server | `DAGU_MCP_API_KEY` was not set in the shell that started Codex. Export it and restart. |
+| Dagu Cloud tools never appear | Run `codex mcp login dagu`. Adding the server does not start the sign-in. |
+| Wrong URL or variable name | `codex mcp get dagu --json` prints the resolved entry. Fix it, or `codex mcp remove dagu` and add it again. |
+
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+Reference: [Codex MCP documentation](https://learn.chatgpt.com/docs/extend/mcp)

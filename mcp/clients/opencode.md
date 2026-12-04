@@ -1,28 +1,55 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to OpenCode with opencode mcp add or opencode.json, sign in, and check the connection.
+---
+
 # OpenCode
 
-OpenCode configures MCP servers under the `mcp` key in its JSON config. Use `~/.config/opencode/opencode.json` for every project, or `opencode.json` in a repository root for one project. Project config takes precedence over global config for conflicting keys.
+OpenCode reads MCP servers from `opencode.json` (or `.jsonc`): `~/.config/opencode/opencode.json` for every project, or one in a repository root for that project. `opencode mcp add` writes the entry.
 
-## Configuration
+## Requirements
+
+- OpenCode.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
+
+## Add the Server
+
+::: code-group
+
+```bash [Dagu Cloud]
+opencode mcp add dagu --global --url https://console.dagu.sh/mcp
+opencode mcp auth dagu
+```
+
+```bash [Your server]
+opencode mcp add dagu --global --url "$DAGU_MCP_URL" \
+  --header 'Authorization=Bearer {env:DAGU_MCP_API_KEY}'
+```
+
+:::
+
+Without `--global`, the entry goes to the project's configuration. `opencode mcp auth dagu` signs in to Dagu Cloud in the browser; `/mcps` inside OpenCode does the same.
+
+OpenCode tries OAuth on every remote server unless told not to. For your own server, add `"oauth": false` to the entry, so it looks like this:
 
 ```json
 {
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
-    "dagu": {
-      "type": "remote",
-      "url": "http://localhost:8080/mcp",
-      "enabled": true,
-      "headers": {
-        "Authorization": "Bearer {env:DAGU_MCP_API_KEY}"
+    "servers": {
+      "dagu": {
+        "type": "remote",
+        "url": "https://dagu.example.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {env:DAGU_MCP_API_KEY}"
+        }
       }
     }
   }
 }
 ```
 
-`"type": "remote"` selects an HTTP MCP server. Drop the `headers` block when the Dagu server runs with authentication disabled, and set `"enabled": false` to keep the entry without connecting.
-
-OpenCode interpolates `{env:VARIABLE_NAME}` from the environment, substituting an empty string when the variable is unset. `{file:path}` reads a value from a file, which suits a key kept outside the repository.
+`{env:NAME}` reads an environment variable and `{file:path}` reads a file, so the file holds no secret. `"disabled": true` keeps the entry without connecting. Older configurations that put servers directly under `mcp`, with `enabled`, still load.
 
 ## Verify
 
@@ -30,10 +57,20 @@ OpenCode interpolates `{env:VARIABLE_NAME}` from the environment, substituting a
 opencode mcp list
 ```
 
-## Related
+`dagu` shows as `connected`. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
 
-OpenCode can also run as a workflow step through the [harness executor](/step-types/harness/opencode), which is the inverse relationship: Dagu drives OpenCode instead of OpenCode driving Dagu.
+## Troubleshooting
 
-This MCP configuration is always opt-in. Managed OpenCode harness sessions do not create it, enable it, or modify configuration files. Existing user MCP entries are honored. If an entry references an environment variable, add that exact name to the Dagu service's `opencode.env_passthrough` list; DAG-level secrets are available only to CLI steps.
+| Symptom | Fix |
+| --- | --- |
+| `needs authentication` for your own server | Add `"oauth": false` to the entry. |
+| `needs authentication` for Dagu Cloud | Run `opencode mcp auth dagu`, or `/mcps` and select `dagu`. |
+| `401 Unauthorized` from your server | `DAGU_MCP_API_KEY` was not set when OpenCode started. An unset `{env:...}` becomes an empty string. |
 
-Reference: [OpenCode MCP servers documentation](https://opencode.ai/docs/mcp-servers/).
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+## OpenCode as a Workflow Step
+
+The reverse direction also exists: Dagu can run OpenCode as a step through the [OpenCode harness](/step-types/harness/opencode). Managed harness sessions never create or change MCP configuration. They honor your existing entries, and an entry that reads an environment variable needs that exact name in the Dagu server's `opencode.env_passthrough` list.
+
+Reference: [OpenCode MCP servers documentation](https://opencode.ai/docs/mcp-servers/)

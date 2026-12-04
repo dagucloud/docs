@@ -1,34 +1,14 @@
+---
+description: Read a secret from an environment variable of the DAG or the Dagu process, such as a CI variable or a dotenv value, with the env provider.
+---
+
 # `env` Provider
 
-The `env` provider resolves one variable and injects it as a secret environment variable.
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: env
-    key: PROD_DB_PASSWORD
-```
-
-`name` is the target variable exposed to the DAG run. `key` is the source variable to look up.
-
-## Lookup Order
-
-The resolver checks `key` in this order:
-
-1. The context environment scope. During normal DAG execution, this scope starts with the Dagu process environment and then overlays DAG `env:` entries and values loaded through `dotenv:`.
-2. A direct lookup in the process environment visible to the Dagu process.
-
-If the variable is not set, resolution fails. If the variable exists and its value is an empty string, resolution succeeds with an empty value. Empty secret values are not masked.
-
-Values are returned as-is. Whitespace, newlines, and other characters are not trimmed.
-
-`options` are ignored by this provider.
-
-## From Process Environment
+The `env` provider reads one environment variable and exposes it to steps as a secret, under the name you choose. Use it for values that reach Dagu as variables: CI variables, values exported before `dagu start`, and [dotenv](/writing-workflows/secrets/dotenv) values.
 
 ```bash
 export PROD_SLACK_TOKEN=xoxb-...
-dagu start /srv/dags/notify.yaml
+dagu start notify.yaml
 ```
 
 ```yaml
@@ -38,12 +18,33 @@ secrets:
     key: PROD_SLACK_TOKEN
 
 steps:
-  - run: ./notify.sh
+  - id: notify
+    run: ./notify.sh       # reads $SLACK_TOKEN
 ```
 
-The step process receives `SLACK_TOKEN`. It usually does not receive `PROD_SLACK_TOKEN`: Dagu passes host variables to steps only when their names match the base environment allowlist, such as the `DAGU_`, `DAG_`, `LC_`, and `KUBERNETES_` prefixes.
+`SLACK_TOKEN` is masked in logs. The step usually does not see `PROD_SLACK_TOKEN` itself, because steps get only a [filtered copy](/writing-workflows/environment-variables#host-variables) of the Dagu process environment.
 
-## From Dotenv
+## Requirements
+
+The variable must be set where the run executes: in the DAG, in its runtime profile, or in the environment of the Dagu process that runs the DAG. On a distributed worker, that is the worker process. No credentials are involved.
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `key` | Name of the variable to read. Required |
+| `options` | Not used |
+
+`name` and `key` may differ, which renames the variable, or be the same.
+
+### Lookup Order
+
+1. DAG `env:`, values loaded by `dotenv:`, and the run's [runtime profile](/writing-workflows/runtime-profiles) entries
+2. The environment of the Dagu process
+
+The value is returned unchanged, without trimming. A variable set to an empty string resolves to an empty value, which is not masked.
+
+## Read a Dotenv Value
 
 ```dotenv
 # .env
@@ -51,7 +52,6 @@ PROD_API_TOKEN=token-from-dotenv
 ```
 
 ```yaml
-working_dir: /srv/app
 dotenv: .env
 
 secrets:
@@ -60,41 +60,20 @@ secrets:
     key: PROD_API_TOKEN
 
 steps:
-  - run: ./deploy.sh
+  - id: deploy
+    run: ./deploy.sh
 ```
 
-Because the value is resolved through `secrets:`, `API_TOKEN` is tracked as a secret. The original dotenv variable `PROD_API_TOKEN` is not tracked as a secret unless it is also declared in `secrets:`.
+Steps get `API_TOKEN` as a secret. `PROD_API_TOKEN` stays an ordinary variable of the DAG.
 
-## Renaming
+## Troubleshooting
 
-`name` and `key` can be different.
+| Error or symptom | Fix |
+|---|---|
+| `environment variable "<key>" is not set` | Set the variable in the DAG, the profile, or the environment of the process that runs the DAG. A scheduler or worker started as a service does not see variables exported in your shell |
+| `${SOURCE_NAME}` in `key` is not expanded | `key` is literal. Write the variable name itself |
 
-```yaml
-secrets:
-  - name: DATABASE_URL
-    provider: env
-    key: PROD_DATABASE_URL
-```
+## Related
 
-Use the same value for both fields when the source and target names should match:
-
-```yaml
-secrets:
-  - name: GITHUB_TOKEN
-    provider: env
-    key: GITHUB_TOKEN
-```
-
-## Literal Key
-
-`key` is not templated.
-
-```yaml
-env:
-  - SOURCE_NAME: PROD_TOKEN
-
-secrets:
-  - name: TOKEN
-    provider: env
-    key: ${SOURCE_NAME} # looks for a variable literally named ${SOURCE_NAME}
-```
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Dotenv Loading](/writing-workflows/secrets/dotenv)

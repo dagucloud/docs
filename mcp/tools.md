@@ -1,339 +1,326 @@
+---
+description: The three Dagu MCP tools, dagu_read, dagu_change, and dagu_execute, with their targets, actions, inputs, results, and example calls.
+---
+
 # MCP Tools
 
-Dagu intentionally exposes three MCP tools.
+Dagu's MCP server has three tools: `dagu_read` looks at state, `dagu_change` edits definitions, and `dagu_execute` runs work and decides waiting steps. Each takes one JSON object, and one field in it picks the operation.
 
-| Tool | Purpose |
-|------|---------|
-| `dagu_read` | Read DAGs, Markdown Wiki pages, DAG runs, logs, list views, and Dagu MCP reference resources. |
-| `dagu_change` | Preview or apply DAG YAML, DAG default runtime profile, and workspace-aware Wiki page changes. |
-| `dagu_execute` | Start, enqueue, retry, or stop DAG runs, and approve, reject, or push back steps waiting for a person. |
+| Tool | Use it to | Operation field | Minimum role |
+| --- | --- | --- | --- |
+| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, nodes, and built-in guides | `target`, or `uri` | `viewer` |
+| [`dagu_change`](#dagu-change) | Create, rename, or delete DAGs, set a DAG's default profile, and edit Wiki pages | `type`, with `mode` | `developer` |
+| [`dagu_execute`](#dagu-execute) | Start, enqueue, retry, and stop runs, decide waiting steps, backfill, and add a worker | `action` | `operator`, or `admin` for `add_worker` |
 
-## `dagu_read`
+The role is the caller's [role](/mcp/authentication#roles), from its API key or user.
 
-Use `dagu_read` for current Dagu state.
-
-| Input | Values |
-|-------|--------|
-| `target` | `references`, `reference`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `runs`, `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `workbook`, `nodes`, `node`, or `inventories` |
-| `name` | DAG name for DAG and run targets, reference topic for `reference`, or node name for `node` |
-| `dagRunId` | DAG-run ID for run and log targets |
-| `subRunId` | Optional child DAG-run ID for `run`, `step_log`, `foreach_items`, and `foreach_item`; `name` and `dagRunId` identify its root run |
-| `stepName` | Step name for the `step_log`, `foreach_items`, and `foreach_item` targets |
-| `item` | Foreach item path for `foreach_item`, or for `step_log` with `bodyStepName`. A top-level item is its index; a nested item is the body step's `foreachParent`, a dot, and the index. |
-| `bodyStepName` | Body step name inside a foreach item for `step_log`; requires `item` |
-| `query` | URL query string for list and log targets, such as `page=1&perPage=100` or `tail=100`. `foreach_items` accepts `parent`, `status`, `page`, and `perPage`. `nodes` accepts `labels`, `inventory`, `name`, `page`, and `perPage`, as [`GET /nodes`](/web-ui/api#node-endpoints) does. |
-| `workspace` | `all`, `default`, or a workspace name. Required for `wiki_page`; optional for `wiki`, `wiki_search`, and `dag_search`. |
-| `path` | Wiki page path without `.md`, required for `wiki_page`; or a workbook file path on the server, required for `workbook` |
-| `password` | Password of a protected workbook; optional for `workbook` and not recorded in the audit log |
-| `search` | Search text; required for `wiki_search` and `dag_search` |
-| `prefix` | Wiki page path prefix without `.md`; optional for `wiki` and `wiki_search` |
-| `cursor` | Opaque cursor from the preceding `wiki_search` or `dag_search` result page |
-| `limit` | Maximum search results from 1 to 50; defaults to 20 |
-| `uri` | Direct resource URI, such as `dagu://reference/authoring` |
-
-Examples:
-
-```json
-{ "target": "dags", "query": "page=1&perPage=100" }
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant D as Dagu
+  A->>D: dagu_read: reference authoring
+  A->>D: dagu_change: mode preview
+  D-->>A: valid, or errors to fix
+  A->>D: dagu_change: mode apply
+  A->>D: dagu_execute: start, wait
+  D-->>A: run status and outputs
+  A->>D: dagu_read: run, step_log
 ```
 
+This is a typical agent session. The instructions the server sends each client ask for the same order: read the authoring guide before writing YAML, and preview before applying.
+
+## dagu_read {#dagu-read}
+
+`dagu_read` reads current state and never changes it. Address a read in one of two ways, never both:
+
+- **Target mode:** `target` plus the fields that target needs.
+- **URI mode:** `uri` alone, with a `dagu://` URI from an earlier result. See [Resources](/mcp/resources).
+
+### Read Targets
+
+| Target | Returns | Required | Optional |
+| --- | --- | --- | --- |
+| `dags` | DAG list, each with its spec URI | | `query` |
+| `dag` | One DAG: schedule, next and upcoming runs, latest run, steps | `name` | |
+| `dag_spec` | The DAG's YAML and its validation errors | `name` | |
+| `dag_profile` | The DAG's default [runtime profile](/writing-workflows/runtime-profiles) | `name` | |
+| `dag_search` | DAGs whose YAML contains the text, with matching lines | `search` | `workspace`, `cursor`, `limit` |
+| `runs` | Runs, newest first | | `query` |
+| `run` | One run: status, `attemptId`, steps, errors, outputs | `name`, `dagRunId` | `subRunId` |
+| `run_logs` | Scheduler log, and which steps wrote stdout or stderr | `name`, `dagRunId` | `query` |
+| `step_log` | stdout and stderr of one step | `name`, `dagRunId`, `stepName` | `subRunId`, `item`, `bodyStepName`, `query` |
+| `foreach_items` | Items of a foreach step, failed first, with counts per status | `name`, `dagRunId`, `stepName` | `subRunId`, `query` |
+| `foreach_item` | One foreach item and its body steps | `name`, `dagRunId`, `stepName`, `item` | `subRunId` |
+| `wiki` | Wiki page tree, or a flat list | | `workspace`, `prefix`, `query` |
+| `wiki_page` | Markdown of one Wiki page | `workspace`, `path` | |
+| `wiki_search` | Wiki pages that contain the text, with snippets | `search` | `workspace`, `prefix`, `cursor`, `limit` |
+| `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | | `query` |
+| `node` | One node, matched by name without case | `name` | |
+| `inventories` | Node inventories, with node counts | | |
+| `workbook` | A profile of an `.xlsx` file on the server | `path` | `password` |
+| `references` | The list of built-in guides | | |
+| `reference` | One built-in guide, `authoring` by default | | `name` |
+
+What the fields hold:
+
+- **`name`** is a DAG name, except for `node` (a node name) and `reference` (a guide topic). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
+- **`subRunId`** reads a child run under its root run. A step's `subRuns` in a `run` result lists the child IDs.
+- **`item`** is a foreach item's index, such as `3`. For an item of a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`.
+- **`workspace`** is `all`, `default`, or a workspace name. Lists and searches default to `all`. `wiki_page` needs one workspace.
+- **`path`** is a Wiki page path without `.md`, or for `workbook` a file path the server process can read.
+- **`cursor`** continues a search. When a result has `hasMore: true`, pass its `nextCursor` and keep the other fields the same. `limit` is 1 to 50, default 20.
+
+### Query Parameters
+
+`query` is a URL query string without the leading `?`.
+
+| Target | Parameters |
+| --- | --- |
+| `dags` | `name`, `labels`, `active` (`true` or `false`), `sort` (`name` or `nextRun`), `order` (`asc` or `desc`), `page`, `perPage` (1 to 200) |
+| `runs` | `name`, `dagRunId`, `status` (a number, repeatable), `fromDate` and `toDate` (Unix seconds), `labels`, `limit` (1 to 500), `cursor` |
+| `run_logs` | `tail` (1 to 10000) |
+| `step_log` | `stream` (`stdout` or `stderr`), and at most one of `tail`, `head`, or `offset`. `limit` caps lines after `offset`, or alone from the start. Line counts are 1 to 10000. Without any, the last 1000 lines. |
+| `foreach_items` | `status` (`not_started`, `running`, `succeeded`, `failed`, or `aborted`), `parent` (a nested foreach's `foreachParent`), `page`, `perPage` (1 to 500, default 50) |
+| `wiki` | `flat` (`true` lists pages instead of a tree), `prefix`, `sort` (`name`, `type`, or `mtime`), `order`, `page`, `perPage` (1 to 200) |
+| `nodes` | `labels` (a [node selector](/writing-workflows/node-targeting#selectors)), `inventory`, `name`, `page`, `perPage` (1 to 200) |
+
+Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` succeeded, `5` queued, `6` partially succeeded, `7` waiting, `8` rejected.
+
+### Read Examples
+
+Find the last failed runs of a DAG:
+
 ```json
-{ "target": "dag_spec", "name": "nightly-report" }
+{ "target": "runs", "query": "name=report-weekly&status=2&limit=5" }
 ```
 
-Search DAG definitions across accessible workspaces:
+Open the latest run of a DAG:
+
+```json
+{ "target": "run", "name": "etl-daily", "dagRunId": "latest" }
+```
+
+Read the last 50 lines a step wrote to stderr:
 
 ```json
 {
-  "target": "dag_search",
-  "workspace": "all",
-  "search": "warehouse_url",
-  "limit": 20
+  "target": "step_log",
+  "name": "report-weekly",
+  "dagRunId": "0358gsLsLlEtvXyEN4vOoX",
+  "stepName": "render",
+  "query": "stream=stderr&tail=50"
 }
 ```
 
-Results contain matching line snippets and canonical DAG spec URIs. If `hasMore` is true, pass `nextCursor` as `cursor` in the next call and keep `search` and `workspace` unchanged.
+Find every DAG that mentions a host:
 
-List Wiki pages in one workspace:
+```json
+{ "target": "dag_search", "search": "warehouse.internal" }
+```
+
+List the failed items of a foreach step:
 
 ```json
 {
-  "target": "wiki",
-  "workspace": "operations",
-  "prefix": "runbooks",
-  "query": "flat=true&perPage=100&sort=mtime&order=desc"
+  "target": "foreach_items",
+  "name": "import-files",
+  "dagRunId": "0358h9Qm2LxVb7TfK1aPzR",
+  "stepName": "process-file",
+  "query": "status=failed"
 }
 ```
 
-In tree mode, `page` and `perPage` select direct children of the workspace or `prefix`, and each returned directory includes its descendants. In flat mode, they select individual Wiki pages. Wiki page lists accept up to 200 entries per page.
+### Read Results
 
-Read or search Markdown Wiki pages:
+Every successful read returns the same envelope: `target`, `data`, `references` (URIs of the built-in guides), and `uri` when the result has a `dagu://` address. A `run` result looks like this:
 
-```json
-{ "target": "wiki_page", "workspace": "operations", "path": "runbooks/restart" }
-```
-
+::: details Example `run` result
 ```json
 {
-  "target": "wiki_search",
-  "workspace": "operations",
-  "prefix": "runbooks",
-  "search": "database failover",
-  "limit": 20
+  "target": "run",
+  "uri": "dagu://runs/etl-daily/0358gsMF9tHZKWI1kaujBQ",
+  "data": {
+    "name": "etl-daily",
+    "dagRunId": "0358gsMF9tHZKWI1kaujBQ",
+    "attemptId": "abeba2",
+    "status": 4,
+    "statusLabel": "succeeded",
+    "startedAt": "2026-12-04T06:07:33.692Z",
+    "finishedAt": "2026-12-04T06:07:36.938Z",
+    "logsUri": "dagu://runs/etl-daily/0358gsMF9tHZKWI1kaujBQ/logs",
+    "steps": [
+      {
+        "name": "extract",
+        "status": 4,
+        "statusLabel": "succeeded",
+        "logUri": "dagu://runs/etl-daily/0358gsMF9tHZKWI1kaujBQ/steps/extract/logs"
+      }
+    ]
+  },
+  "references": [
+    "dagu://reference/authoring",
+    "dagu://reference/tools",
+    "dagu://reference/notifications"
+  ]
 }
 ```
+:::
 
-Search results include matching snippets and `modifiedAt`. If `hasMore` is true, pass `nextCursor` as `cursor` in the next call and keep `search`, `workspace`, and `prefix` unchanged.
+What a `run` result can also carry:
 
-Inspect an `.xlsx` workbook on the server before writing [xlsx steps](/step-types/xlsx) for it:
+- **`error`** on the run, such as the reason it failed before any step started, and on each failed step.
+- **`approval` or `humanTask`** on a step that waits for a person, with its prompt and inputs. Decide it with [`dagu_execute`](#deciding-waiting-steps).
+- **`outputs`** of a finished run, the values `GET /dag-runs/{name}/{dagRunId}/outputs` returns. At most 50 values, none over 4 KiB, 32 KiB in total; a value that does not fit is left out whole and counted in `outputsOmitted`. When the outputs cannot be read, `outputsError` replaces them.
+- **`dates`** the run recorded, for a DAG with [schedule dates](/writing-workflows/schedule-dates#previewing-dates), and `defaultSlot: true` when it took the default slot. A `dag` read lists the dates of upcoming runs as `upcomingRunDates`.
+
+### Inspect a Workbook
+
+`workbook` profiles an `.xlsx` or `.xlsm` file before you write [xlsx steps](/step-types/xlsx) for it:
 
 ```json
 { "target": "workbook", "path": "/srv/data/orders.xlsx" }
 ```
 
-The result describes each sheet, its used range, detected data block, header row, headers, column types, row count, and tables, with five typed sample rows, plus the workbook's named ranges and date system. Each column carries a profile over up to 5000 data rows: filled and blank cells, distinct values, the values themselves when a few repeat, the lowest and highest number or date, and the odd cells that do not read as the column's type, such as `未定` in a number column. Use it to choose `where`, `types`, and `on_type_error` for `xlsx.read`. `path` is any file the server process can read, and is recorded in the audit log as `workbook_path`.
+For each sheet it returns the used range, the detected header row and headers, column types, row count, tables, and five typed sample rows, plus the workbook's named ranges and date system. Each column has a profile over up to 5000 rows: filled and blank cells, distinct values, the minimum and maximum, and odd cells that do not read as the column's type, such as `TBD` in a number column. Use it to choose `where`, `types`, and `on_type_error` for `xlsx.read`.
 
-The legacy `docs`, `doc`, and `doc_search` targets remain available as deprecated exact aliases. New clients should use the Wiki target names.
+`path` can be any file the server process can read, and the audit log records it as `workbook_path`. `password` opens a protected workbook and is not recorded.
 
-```json
-{ "uri": "dagu://runs/nightly-report/latest/logs?tail=100" }
-```
+::: details Deprecated and experimental targets
+- `docs`, `doc`, and `doc_search` still work as aliases of `wiki`, `wiki_page`, and `wiki_search`.
+- `connections` and `connection` read [connections](/features/connections/) and exist only while the server runs with connections enabled.
+:::
 
-Read stdout and stderr for one step:
+## dagu_change {#dagu-change}
 
-```json
-{
-  "target": "step_log",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
-  "stepName": "generate-report",
-  "query": "stream=stderr&offset=101&limit=200"
-}
-```
+`dagu_change` edits DAG definitions, DAG default profiles, and Wiki pages. Every call runs in one of two modes:
 
-`step_log` supports `tail`, `head`, `offset`, `limit`, and `stream=stdout|stderr`. Use at most one of `tail`, `head`, and `offset`; `limit` can be used alone or with `offset`, and by itself reads from the beginning. Without positioning parameters, the last 1000 lines are returned. Values for `tail`, `head`, and `limit` range from 1 to 10000.
+- **`preview`** (the default) validates the change and writes nothing.
+- **`apply`** validates again and writes. It goes through the same permission checks, Git Sync write policy, and audit log as the REST API.
 
-Read a child DAG run or one of its step logs by adding the child ID returned in a run step's `subRuns` list:
+Call with `preview` first, then repeat the same call with `mode: "apply"`.
 
-```json
-{
-  "target": "run",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
-  "subRunId": "child-run-id"
-}
-```
+### Change Types
 
-List the items of a foreach step, filtered by the status each body run reached (`not_started`, `running`, `succeeded`, `failed`, or `aborted`):
+| `type` | Effect | Required fields |
+| --- | --- | --- |
+| `upsert_dag` (default) | Create or replace a DAG from full YAML | `name`, `spec` |
+| `rename_dag` | Rename a stored DAG. The YAML and past runs are not rewritten. | `name`, `newName` |
+| `delete_dag` | Delete a DAG definition | `name` |
+| `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server-side setting outside the YAML | `name`, `profile` |
+| `clear_dag_profile` | Remove that setting, so the workspace default applies | `name` |
+| `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `workspace`, `path`, `content` |
+| `rename_wiki_page` | Move a Wiki page or directory | `workspace`, `path`, `newPath` |
+| `delete_wiki_page` | Delete a Wiki page or directory | `workspace`, `path` |
 
-```json
-{
-  "target": "foreach_items",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
-  "stepName": "process-files",
-  "query": "status=failed"
-}
-```
+Wiki changes take `default` or a workspace name, never `all`. A field that the type does not use is refused.
 
-Read one item with `foreach_item`, or the log of one body step of an item with `step_log`:
+### Change Examples
 
-```json
-{
-  "target": "step_log",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
-  "stepName": "process-files",
-  "item": "3",
-  "bodyStepName": "upload"
-}
-```
-
-Read the default runtime profile of a DAG. The result has `configuredProfile`, `effectiveProfile`, and `source` (`dag`, `workspace`, or `none`):
-
-```json
-{ "target": "dag_profile", "name": "nightly-report" }
-```
-
-Successful reads return a stable envelope with `target`, normalized `data`, built-in `references`, and `uri` when the result has a canonical resource URI. DAG and run lists include canonical URIs; run summaries include numeric and human-readable statuses; run details include the current `attemptId`, step statuses, errors, log URIs, and child-run references.
-
-- **Run error.** A run's own `error` is in its details, such as the reason a run failed before any step started.
-- **Run outputs.** A finished run, root or child, carries its `outputs`, the values that `GET /dag-runs/{name}/{dagRunId}/outputs` returns. `outputs` holds at most 50 values, none over 4 KiB, and 32 KiB in total. A value that does not fit is left out whole, and `outputsOmitted` counts the values left out. When the outputs cannot be read, or another attempt recorded them, the run comes back with `outputsError` instead. A run that has not finished, or has no outputs, has none of these fields.
-- **[Schedule dates](/writing-workflows/schedule-dates#previewing-dates).** For a DAG that declares `dates`, the `dag` read lists the dates each upcoming run gets as `upcomingRunDates`, each with its `time` and `dates`. The `run` read gives the `dates` the run recorded, and `defaultSlot: true` when the run took the default slot.
-
-## `dagu_change`
-
-Use `dagu_change` to create, update, rename, or delete DAG definitions and to maintain Markdown Wiki pages. Preview does not write; apply uses the same authorization, Git Sync write policy, mutation notifications, and audit path as the REST API.
-
-| Input | Values |
-|-------|--------|
-| `mode` | `preview` or `apply`; defaults to `preview` |
-| `type` | `upsert_dag`, `rename_dag`, `delete_dag`, `set_dag_profile`, `clear_dag_profile`, `upsert_wiki_page`, `rename_wiki_page`, or `delete_wiki_page`; defaults to `upsert_dag` |
-| `name` | Target DAG name for DAG changes |
-| `spec` | Full DAG YAML specification for `upsert_dag` |
-| `newName` | Destination DAG name for `rename_dag` |
-| `profile` | Runtime profile name for `set_dag_profile` |
-| `workspace` | `default` or a named workspace for Wiki page changes; `all` is not allowed |
-| `path` | Wiki page or directory path without `.md` for Wiki page changes |
-| `content` | Full Markdown content for `upsert_wiki_page`; empty content is allowed |
-| `newPath` | Destination Wiki page or directory path for `rename_wiki_page` |
-
-The legacy `upsert_doc`, `rename_doc`, and `delete_doc` types remain available as deprecated exact aliases.
-
-Preview validates the spec without writing it:
+Preview a new DAG. `spec` is the whole YAML document as one string:
 
 ```json
 {
   "mode": "preview",
   "type": "upsert_dag",
-  "name": "nightly-report",
-  "spec": "steps:\n  - name: hello\n    command: echo hello\n"
+  "name": "backup-db",
+  "spec": "schedule: \"0 3 * * *\"\nsteps:\n  - id: dump\n    run: pg_dump app > /backups/app.sql\n"
 }
 ```
 
-Apply writes only after validation succeeds:
+When the preview is valid, send the same call with `"mode": "apply"`.
+
+Rename a DAG:
+
+```json
+{ "mode": "apply", "type": "rename_dag", "name": "backup-db", "newName": "backup-postgres" }
+```
+
+Write a runbook page in the `operations` workspace:
 
 ```json
 {
   "mode": "apply",
-  "type": "upsert_dag",
-  "name": "nightly-report",
-  "spec": "steps:\n  - name: hello\n    command: echo hello\n"
-}
-```
-
-Preview a DAG rename:
-
-```json
-{
-  "mode": "preview",
-  "type": "rename_dag",
-  "name": "nightly-report",
-  "newName": "daily-report"
-}
-```
-
-Preview verifies that the source exists and the destination is available. Repeat the call with `mode=apply` to rename the stored DAG. Rename changes the stored identifier without rewriting the YAML `name` field or historical runs. A successful apply links to the destination DAG and omits the obsolete source `dagUri`.
-
-Preview a DAG deletion:
-
-```json
-{
-  "mode": "preview",
-  "type": "delete_dag",
-  "name": "daily-report"
-}
-```
-
-Repeat the call with `mode=apply` to delete the DAG definition. A successful deletion omits `dagUri` because the resource no longer exists.
-
-Set the default runtime profile of a DAG:
-
-```json
-{
-  "mode": "preview",
-  "type": "set_dag_profile",
-  "name": "nightly-report",
-  "profile": "prod"
-}
-```
-
-`set_dag_profile` and `clear_dag_profile` change the server-side DAG setting, not the YAML. Preview checks the profile without writing it. `clear_dag_profile` removes the setting, so the DAG falls back to its workspace default, if any. Read the current value with `target=dag_profile`. See [Runtime Profiles](/writing-workflows/runtime-profiles).
-
-Preview a Wiki page create or update:
-
-```json
-{
-  "mode": "preview",
   "type": "upsert_wiki_page",
   "workspace": "operations",
   "path": "runbooks/restart",
-  "content": "# Restart procedure\n\n..."
+  "content": "# Restart the API\n\n1. Drain traffic.\n2. Restart the service.\n"
 }
 ```
 
-Rename or move a Wiki page or directory:
+### Change Results
 
-```json
-{
-  "mode": "apply",
-  "type": "rename_wiki_page",
-  "workspace": "operations",
-  "path": "runbooks",
-  "newPath": "procedures"
-}
-```
-
-Delete a Wiki page or directory:
+A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also returns `created` or `updated`. A spec that fails validation is not a tool error: the call succeeds with `valid: false`, the reasons in `errors`, and nothing written.
 
 ```json
 {
   "mode": "preview",
-  "type": "delete_wiki_page",
-  "workspace": "operations",
-  "path": "procedures/obsolete"
+  "type": "upsert_dag",
+  "dagName": "backup-db",
+  "valid": false,
+  "applied": false,
+  "errors": [
+    "field 'depends': step done depends on non-existent step missing (value: missing)"
+  ],
+  "dagUri": "dagu://dags/backup-db/spec"
 }
 ```
 
-## `dagu_execute`
+A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
 
-Use `dagu_execute` for run control and for deciding steps that wait for a person.
+## dagu_execute {#dagu-execute}
 
-| Input | Values |
-|-------|--------|
-| `action` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, `push_back`, `backfill`, `backfill_resume`, `backfill_cancel`, or `add_worker` |
-| `targetType` | `dag`, `inline_spec`, or `run`; inferred when omitted |
-| `name` | DAG name, including the identity used for an inline spec run. Required by every action except `add_worker` |
-| `spec` | Inline DAG YAML for `start` or `enqueue` with `targetType=inline_spec` |
-| `dagRunId` | Run ID override for start/enqueue, or target run for the other actions |
-| `params` | Runtime parameters as a JSON object or JSON-encoded string |
-| `queue` | Queue override for `enqueue` |
-| `singleton` | Prevent duplicate running or queued runs for `start` and `enqueue`. A DAG with a `restart_policy` has [one run at a time](/writing-workflows/services#one-run-at-a-time) without it, and `retry` is refused the same way |
-| `noReuse` | Run eligible build steps instead of reusing prior materializations for `start` and `enqueue` |
-| `scheduleTime` | Schedule slot for `start` and `enqueue` of a stored DAG: `latest`, a date, a time in the schedule's zone, or RFC 3339. The run gets that slot's schedule time and window. A slot later than now is refused; a time that is not a fire time adds an entry to `warnings` in the result |
-| `labels` | Labels as `key=value` or key-only strings for `start` and `enqueue`, and the worker's labels for `add_worker` |
-| `targetNodes` | Nodes to narrow a `start` or `enqueue` to. A `node: required` DAG takes exactly one node. See [Node Targeting](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
-| `stepName` | Optional step name for retry; required for `approve`, `reject`, and `push_back` as the waiting step to decide |
-| `includeDownstream` | With `stepName`, retry that step and every reachable descendant |
-| `subDAGRunId` | For step decisions, the sub-DAG run of `dagRunId` that owns the waiting step |
-| `inputs` | Object of values for `approve` and `push_back` |
-| `reason` | Optional reason for `reject` |
-| `attemptId` | For step decisions, the run's `attemptId` from the `dagu_read` result the decision is based on |
-| `wait` | Wait for the identified run to reach a terminal state or a waiting checkpoint |
-| `waitTimeoutSeconds` | Wait limit from 1 to 300 seconds; requires `wait` and defaults to 60 |
-| `backfillId` | Backfill for `backfill_resume` and `backfill_cancel` |
-| `from`, `to`, `by`, `slots`, `rerun` | Slots for `backfill`, as for [`dagu backfill start`](/writing-workflows/backfill): with `by`, a `dates` entry, `from` and `to` name its dates |
-| `maxConcurrency`, `onFailure` | For `backfill` and `backfill_resume`: runs at once, and `stop` or `continue` after a failed slot |
-| `dryRun`, `revision` | For `backfill` and `backfill_resume`: return the plan only; refuse a plan that changed since `revision` |
-| `stopRunning` | For `backfill_cancel`: also stop running runs |
-| `address`, `reusable`, `expiresIn` | For `add_worker`: the `host:port` workers dial, a reusable invite, and when a single-use invite expires, as a duration such as `24h` |
+`dagu_execute` acts on runs. `action` picks what it does.
 
-Start a stored DAG:
+| `action` | Effect | Required fields |
+| --- | --- | --- |
+| `start` | Run a stored DAG, or inline YAML, now | `name` |
+| `enqueue` | Put a stored DAG, or inline YAML, on a queue | `name` |
+| `retry` | Retry a run, or one step of it | `name`, `dagRunId` |
+| `stop` | Stop a run | `name`, `dagRunId` |
+| `approve`, `reject`, `push_back` | [Decide a step that waits for a person](#deciding-waiting-steps) | `name`, `dagRunId`, `stepName` |
+| `backfill`, `backfill_resume`, `backfill_cancel` | [Run past schedule slots](#backfilling) | `name` |
+| `add_worker` | [Invite a worker on another host](#adding-a-worker) | none |
+
+### Start and Enqueue
+
+| Field | Use |
+| --- | --- |
+| `params` | Run parameters, as a JSON object or a JSON-encoded string |
+| `spec` | Inline DAG YAML to run instead of a stored DAG. `name` names the run. |
+| `dagRunId` | Use this run ID instead of a generated one |
+| `queue` | Queue for `enqueue` |
+| `profile` | [Runtime profile](/writing-workflows/runtime-profiles) for this run only |
+| `scheduleTime` | Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. The run gets that slot's time and window. A future slot is refused. |
+| `labels` | Extra labels, each `key=value` or a key alone |
+| `targetNodes` | Narrow the run to these [nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
+| `singleton` | Refuse the run while another run of the DAG is running or queued. A DAG with a `restart_policy` always runs [one at a time](/writing-workflows/services#one-run-at-a-time). |
+| `noReuse` | Run build steps again instead of reusing earlier results |
+| `wait` | Return when the run finishes or stops at a waiting step |
+| `waitTimeoutSeconds` | How long `wait` waits, 1 to 300 seconds, default 60. On timeout the run keeps going. |
+
+`retry` takes `stepName` to retry from one step, and `includeDownstream: true` to retry every step after it too.
+
+### Execute Examples
+
+Start a DAG with parameters and wait up to 2 minutes for the result:
 
 ```json
 {
   "action": "start",
-  "targetType": "dag",
-  "name": "nightly-report",
-  "params": {"TARGET": "orders"},
+  "name": "etl-daily",
+  "params": { "date": "2026-12-01" },
   "wait": true,
-  "waitTimeoutSeconds": 30
+  "waitTimeoutSeconds": 120
 }
 ```
 
-Enqueue a stored DAG:
-
-```json
-{ "action": "enqueue", "name": "nightly-report", "queue": "default" }
-```
-
-Retry a run:
+Retry a failed run from its `load` step, including every step after it:
 
 ```json
 {
   "action": "retry",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
+  "name": "etl-daily",
+  "dagRunId": "0358gsMF9tHZKWI1kaujBQ",
   "stepName": "load",
   "includeDownstream": true
 }
@@ -342,121 +329,170 @@ Retry a run:
 Stop a run:
 
 ```json
-{ "action": "stop", "name": "nightly-report", "dagRunId": "20260522T010000" }
+{ "action": "stop", "name": "etl-daily", "dagRunId": "0358gsMF9tHZKWI1kaujBQ" }
 ```
 
-When a run can be identified, `dagu_execute` returns canonical resource links for run details and logs. Without `wait`, it also returns subscription guidance. With `wait=true`, the result reports whether the run completed, its last observed status, and the normalized run and step summary after terminal completion, with the run's `outputs` as `dagu_read` returns them. A wait timeout does not stop the run.
+### Execute Results
 
-Tool errors use structured codes such as `invalid_tool_input`, `resource_not_found`, `conflict`, and `resource_unavailable`. When a stored DAG name is close to an existing name, `resource_not_found` may include suggestions under `details.didYouMean`.
+The result names the run (`dagName`, `dagRunId`) and links its `runUri` and `logsUri`. Without `wait`, it explains how to [subscribe](/mcp/resources#run-subscriptions) to the run. With `wait`, it has `completed`, the last `status` and `statusLabel`, and once the run finished, its steps and `outputs` as a `run` read returns them.
 
 ### Deciding Waiting Steps
 
-When `dagu_read` with `target=run` lists a step as waiting with `approval` or `humanTask`, `approve`, `reject`, or `push_back` decides it. Read the run first and pass its `attemptId`:
+When a `run` read shows a step with `approval` or `humanTask`, the step waits for a person:
+
+```json
+{
+  "name": "approve",
+  "status": 7,
+  "statusLabel": "waiting",
+  "approval": { "prompt": "Approve the production deploy?" }
+}
+```
+
+`approve`, `reject`, and `push_back` decide it. Pass the run's `attemptId` from the same read, so a decision based on an outdated read is refused:
 
 ```json
 {
   "action": "approve",
-  "name": "nightly-report",
-  "dagRunId": "20260522T010000",
-  "stepName": "publish_gate",
-  "inputs": {"TICKET": "CHG-42"},
-  "attemptId": "att-2",
+  "name": "deploy-approval",
+  "dagRunId": "0358gsM3qxzE2MA637GoJl",
+  "stepName": "approve",
+  "attemptId": "6529ee",
   "wait": true
 }
 ```
 
 | Action | [Approval gate](/writing-workflows/approval) | [Human task](/writing-workflows/human-tasks) |
-|--------|---------------|------------|
+| --- | --- | --- |
 | `approve` | The step succeeds. `inputs` holds its input values, each a string. | Completes the task with `inputs` as its form values. Omit `inputs` for an acknowledgement-only task. |
-| `reject` | Rejects the step and the run, recording `reason`. | Not allowed. Human tasks cannot be rejected. |
-| `push_back` | Pushes the step back for re-execution with `inputs` as feedback, each a string. | Pushes the task back with `inputs` as its feedback. |
+| `reject` | Rejects the step and the run, recording `reason` | Not allowed: a human task cannot be rejected |
+| `push_back` | Sends the step back to run again, with `inputs` as feedback strings | Sends the task back, with `inputs` as its feedback |
 
+- Deciding needs `operator` or above in the run's workspace, as in the Web UI. A decision resumes the run the same way.
 - Human-task `inputs` are typed JSON values, as with `dagu human-task complete --inputs-json`.
-- Deciding requires permission to run DAGs in the run's workspace, as in the Web UI and REST API: `operator` or above. A decision resumes the run as those surfaces do.
-- When `attemptId` differs from the run's current attempt, the call fails with `conflict`, changes nothing, and reports the current attempt in `details.attemptId`. Read the run again before deciding.
-- A step that is not waiting fails with `conflict`. An unknown step fails with `resource_not_found`.
-- `reject` on a human task, a non-string approval input, a missing required approval input, and input the task's form refuses fail with `invalid_tool_input` and change nothing.
-- Without `wait`, the result includes `stepName` and the run's `status` and `statusLabel` observed after the decision.
+- `subDAGRunId` names the sub-DAG run that owns the step, when the step is inside one.
+- `attemptId` is optional on the server's own endpoint. Calls through Dagu Cloud must pass it and need [remote approvals](/overview/cloud-remote-access#approvals) on.
 
-`attemptId` is optional on the server's own MCP endpoint. Calls from Dagu Cloud must pass it, and can decide steps only while the server allows [remote approvals](/overview/cloud-remote-access#approvals).
+| Error | When |
+| --- | --- |
+| `conflict` | The step is not waiting, or `attemptId` is not the current attempt. `details.attemptId` holds the current one; read the run again. |
+| `invalid_tool_input` | `reject` on a human task, a non-string or missing approval input, or form input the task refuses |
+| `resource_not_found` | The step does not exist |
 
 ### Backfilling
 
 `backfill` runs a scheduled DAG for past slots, as [`dagu backfill start`](/writing-workflows/backfill) does. Call it with `dryRun: true` first, show the plan, then submit with the plan's `revision`:
 
 ```json
-{"action": "backfill", "name": "etl", "from": "2026-10-02", "to": "2026-11-01", "dryRun": true}
-{"action": "backfill", "name": "etl", "from": "2026-10-02", "to": "2026-11-01", "revision": "<plan.revision>"}
+{ "action": "backfill", "name": "etl-daily", "from": "2026-11-01", "to": "2026-11-30", "dryRun": true }
 ```
+
+```json
+{ "action": "backfill", "name": "etl-daily", "from": "2026-11-01", "to": "2026-11-30", "revision": "<plan.revision>" }
+```
+
+| Field | Use |
+| --- | --- |
+| `from`, `to` | First and last slot, inclusive. `to` defaults to now. |
+| `slots` | A list of slots instead of a range |
+| `by` | A `dates` entry of the DAG. `from` and `to` are then dates of that entry. |
+| `rerun` | Slots that already have a run: `none` (default), `failed`, or `all` |
+| `maxConcurrency`, `onFailure` | Runs at once, and `stop` (default) or `continue` after a failed slot |
+| `dryRun`, `revision` | Return the plan only; refuse a plan that changed since `revision` |
+| `backfillId` | The backfill for `backfill_resume` and `backfill_cancel` |
+| `stopRunning` | For `backfill_cancel`: also stop its running runs |
 
 - The result holds the `plan` and, once submitted, `backfillId`. `existing: true` means a backfill with the same options was already open.
 - If the slots' history changed since the dry run, the call fails with `conflict`, starts nothing, and returns the new plan in `details.plan`.
-- `backfill_resume` runs again the backfill's slots that have neither succeeded nor been skipped; `backfill_cancel` cancels it. Both need `name` to be the backfill's DAG and fail with `invalid_tool_input` otherwise.
+- `backfill_resume` runs again the slots that have neither succeeded nor been skipped. `backfill_cancel` cancels the backfill.
 
 ### Adding a Worker
 
-`add_worker` does what [**Add worker**](/server-admin/distributed/transport-security#add-workers-with-invites) on System Status does. Only an admin can call it, on the server's own MCP endpoint. Call it without `address` first:
+`add_worker` does what [**Add worker**](/server-admin/distributed/transport-security#add-workers-with-invites) does on the System Status page. Only an admin can call it, and only on the server's own endpoint.
+
+1. Call it with no fields: `{"action": "add_worker"}`. `ready` says whether every coordinator accepts workers from other hosts. While one does not, its `changes` list what to change, each followed by a restart of that coordinator, and no invite is created.
+2. Pick the address workers dial. `addressOptions.initial` and `addressOptions.suggestions` offer candidates.
+3. Call it again with that address:
 
 ```json
-{"action": "add_worker"}
+{ "action": "add_worker", "address": "192.168.1.20:50055", "reusable": true, "labels": ["gpu=true"] }
 ```
 
-- `ready` says whether every coordinator accepts workers from other hosts. While one does not, its `changes` say what to change, each followed by a restart of that coordinator, and no invite is created.
-- `addressOptions.initial` and `addressOptions.suggestions` are addresses workers may dial. Ask which one the workers use.
+The result holds `inviteId`, `invite`, and `commands` to join a worker: `linux`, `docker`, and for a reusable invite, `kubernetes`. No later result shows the invite again. `expiresIn` sets how long a single-use invite lasts, default `24h`.
 
-Then call it with that address:
-
-```json
-{"action": "add_worker", "address": "192.168.1.20:50055", "reusable": true, "labels": ["gpu=true"]}
-```
-
-- The result holds `inviteId`, `invite`, and `commands`: `linux`, `docker`, and, for a reusable invite, `kubernetes`. No other result contains the invite.
-- An address that breaks [the address rule](/server-admin/distributed/transport-security#the-address-rule), and a label the worker would refuse at start, fail with `invalid_tool_input` before any coordinator is asked.
+- An address that breaks [the address rule](/server-admin/distributed/transport-security#the-address-rule), or a label a worker would refuse, fails with `invalid_tool_input` before any coordinator is asked.
 - A server built without a published image, such as a development build, gets only `linux`, and `imageUnavailable` says why.
+
+## Errors
+
+A failed call returns an MCP tool error whose structured content has a `code` and a `message`, plus the inputs it concerns. Branch on `code`, not on `message`.
+
+```json
+{
+  "code": "resource_not_found",
+  "message": "DAG etl-daly not found",
+  "action": "start",
+  "dagName": "etl-daly",
+  "details": { "didYouMean": ["etl-daily"] }
+}
+```
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_tool_input` | A field is missing, unknown, or not allowed for this target, type, or action |
+| `unsupported_read_target` | `dagu_read` got a `target` it does not know |
+| `invalid_resource_uri`, `unsupported_resource` | `uri` is malformed, or names a resource family that does not exist |
+| `unauthorized` | The caller's role cannot do this |
+| `resource_not_found` | The DAG, run, step, page, or profile does not exist. A close DAG name comes back in `details.didYouMean`. |
+| `conflict` | The change collides with current state: a rename target exists, a singleton run is active, or a decision is outdated |
+| `resource_unavailable` | The resource exists but cannot be read now |
+| `internal_error` | The server failed unexpectedly |
 
 ## Through Dagu Cloud
 
-[Dagu Cloud's MCP endpoint](/mcp/) offers the same three tool names for every server in the workspaces a connection reaches. A connection is offered `dagu_execute` only where it may operate, and `dagu_change` only where it may edit.
+[Dagu Cloud's MCP endpoint](/mcp/) offers the same tool names across every server a connection reaches. It adds `dagu_show`, which reads as `dagu_read` does and draws the answer in clients that support [MCP Apps](/mcp/#in-the-chat). A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit.
 
-### Reading Reported Data
+### Read What Servers Reported
 
 Without `server`, `dagu_read` answers from what servers reported to Dagu Cloud, including while a server is offline.
 
 | `target` | Answer |
-|----------|--------|
-| `attention` (default) | What needs a person across the workspaces: runs waiting for a decision, open alerts, and failures, the most urgent first |
+| --- | --- |
+| `attention` (default) | What needs a person across the workspaces: runs waiting for a decision, open alerts, and failures, most urgent first |
 | `servers` | Every server and how it is doing |
 | `server` | One server's health |
-| `alerts` | Open alerts, or resolved ones with `resolved=true` |
+| `alerts` | Open alerts, or resolved ones with `resolved: true` |
 | `alert` | One alert, by the `alert` ref an earlier answer gave, with what people did about it |
 | `runs` | Runs, in progress first, then newest first. Filter with `workflow`, `status`, and `since` (`24h`, `7d`, or `30d`). |
-| `workflows` | How each workflow went over `since` (`7d` or `30d`), the most failed first |
+| `workflows` | How each workflow went over `since` (`7d` or `30d`), most failed first |
 
-`workspace` keeps one Dagu Cloud workspace. `server` takes `workspace/server`, a server name, or the `serverRef` an answer gave. Every row links to the same thing in Dagu Console.
+`workspace` keeps one Dagu Cloud workspace. `server` takes `workspace/server`, a server name, or the `serverRef` an answer gave. Every row links to the same item in Dagu Console.
 
 `dagu_execute` acts on an open alert, by its `alert` ref:
 
 | `action` | Effect |
-|----------|--------|
+| --- | --- |
 | `acknowledge` | Records that a person is on the alert, stops its reminders, and tells PagerDuty |
 | `unacknowledge` | Takes the acknowledgement back |
 | `snooze` | Pauses the alert's reminders `for` `1h`, `4h`, `24h`, or until `morning`, 09:00 in the workspace's time zone |
 
-### Calling a Server
+### Call a Server
 
-With `server`, the tools call the server's own tools through [remote access](/overview/cloud-remote-access), with the inputs described above:
+With `server`, the tools call that server's own tools through [remote access](/overview/cloud-remote-access), with the inputs described above. A read of a run or DAG, and an action on a run, may leave `server` out: Dagu Cloud finds the server that reported it, and names the candidates when several did.
 
-- `dagu_read` targets: `run`, `run_logs`, `step_log`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `references`, `reference`, `foreach_items`, and `foreach_item`. `workspace` then names the Dagu workspace on that server. `uri` reads a `dagu://` URI the server's answer gave.
-- `dagu_execute` actions: `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, and `push_back`. `wait` follows a run for up to 50 seconds. Decisions need the `attemptId` and [remote approvals](/overview/cloud-remote-access#approvals).
-- `dagu_change` types: `upsert_dag`, `rename_dag`, `delete_dag`, `set_dag_profile`, `clear_dag_profile`, `upsert_wiki_page`, `rename_wiki_page`, and `delete_wiki_page`, with `mode=preview` before `mode=apply`.
+| Tool | Available |
+| --- | --- |
+| `dagu_read` | `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `references`, `reference`, and `uri` from a server's answer. `workspace` names the workspace on that server. |
+| `dagu_execute` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, and `push_back`. `wait` follows a run for up to 50 seconds. Decisions need `attemptId` and [remote approvals](/overview/cloud-remote-access#approvals). |
+| `dagu_change` | Every change type, with `mode: "preview"` before `mode: "apply"` |
 
-Calls through Dagu Cloud offer no resource subscriptions. Read the run again, or pass `wait`.
+Calls through Dagu Cloud have no resource subscriptions. Read the run again, or pass `wait`.
 
 ### Prompts
 
 | Prompt | Use |
-|--------|-----|
+| --- | --- |
 | `dagu_triage` | Find what needs a person across the connected servers and say what to do first. Optional `workspace`. |
 | `dagu_debug_failed_run` | Explain why an alert's workflow fails, from its errors and recent runs, and propose a fix. Takes the `alert` ref. |
 
-MCP Apps hosts render live run answers in the [run inspector](/mcp/resources#mcp-app-run-inspector).
+The server's own endpoint has its own prompts, listed in [Resources](/mcp/resources#built-in-prompts).

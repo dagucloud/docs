@@ -1,111 +1,320 @@
+---
+description: Run an AI coding agent CLI such as Claude Code, Codex, Copilot, OpenCode, or Pi as a workflow step, with fallbacks, validated output, and sandboxes.
+---
+
 # Harness
 
-Run coding agents as workflow steps. Harnesses run external CLI agents on the host or inside a container, or connect to agents over the [Agent Client Protocol](./acp) (ACP).
+`action: harness.run` runs an AI coding agent as a workflow step. Dagu starts the agent's command-line tool in non-interactive mode with your prompt, in the step's working directory, and captures the agent's final reply as the step's stdout.
 
-For CLI providers, the harness executor normally starts a subprocess, captures stdout and stderr, and uses the process exit status as the step result. Built-in OpenCode steps use a managed server session by default on long-lived Dagu execution hosts; see [OpenCode](./opencode).
+Use it for work you would hand to a coding agent in a terminal: review a change, fix failing tests, triage an issue, or write a report about a repository.
 
-The selected CLI attempt's binary must either be available in `PATH` or be referenced by path. Dagu resolves each CLI provider binary when that attempt runs, so a missing fallback binary does not fail a successful primary attempt. Agent CLIs that authenticate with an environment variable can also be installed per-DAG with [`tools`](/writing-workflows/tools); the managed toolset directory is prepended to `PATH` for the run. DAG-level tools and secrets supply CLI steps only, not the process-owned OpenCode managed service.
-
-To run CLI agents inside a container sandbox, see [Harness Sandboxed Execution](./sandbox/). This is the recommended shape when an AI or coding agent should run with explicit filesystem mounts, toolchains, network mode, external egress controls, and credentials.
-
-To run an agent until a check passes, have a second agent review its work, or let a person send the work back with feedback, see [Agent Loops](/ai/loops/).
-
-## Supported Providers
-
-Dagu has built-in support for the following providers. Each adapter is pre-configured with the provider's non-interactive invocation and supplementary-input behavior:
-
-| Provider | Key | Base invocation | `with.stdin` |
-|----------|-----|-----------------|--------------|
-| [Claude Code](./claude) | `claude` | `claude -p "<prompt>" [flags]` | Piped to stdin |
-| [Codex](./codex) | `codex` | `codex exec "<prompt>" [flags]` | Piped to stdin |
-| [GitHub Copilot](./copilot) | `copilot` | `copilot -p "<prompt>" [flags]` | Piped to stdin |
-| [OpenCode](./opencode) | `opencode` | Managed session or `opencode run "<prompt>" [flags]` | Piped to stdin on the CLI path |
-| [Pi](./pi) | `pi` | `pi -p "<prompt>" [flags]` | Piped to stdin |
-| Gemini CLI | `gemini` | `gemini -p "<prompt>" [flags]` | Piped to stdin |
-| Cursor | `cursor` | `cursor-agent -p "<prompt>" [flags]` | Folded into the prompt |
-| Cline | `cline` | `cline [flags] "<prompt>"` | Piped to stdin |
-| Aider | `aider` | `aider --message "<prompt>" [flags]` | Folded into the prompt |
-| Qwen Code | `qwen` | `qwen -p "<prompt>" [flags]` | Piped to stdin |
-| Goose | `goose` | `goose run --text "<prompt>" [flags]` | Folded into the prompt |
-| Kiro CLI | `kiro` | `kiro-cli chat --no-interactive "<prompt>" [flags]` | Piped to stdin |
-| Droid | `droid` | `droid exec "<prompt>" [flags]` | Folded into the prompt |
-| Amp | `amp` | `amp -x "<prompt>" [flags]` | Piped to stdin |
-| DeepSeek Harness | `deepseek` | `dsh --profile headless [flags] "<prompt>"` | Folded into the prompt |
-| Kilo Code | `kilo` | `kilo run "<prompt>" [flags incl. --auto]` | Piped to stdin |
-
-Codex enables `skip_git_repo_check` by default, Cursor defaults to `output_format: text`, Goose defaults to `quiet: true`, and Kilo Code defaults to `auto: true` so the agent runs unattended. Explicit values under `with` override these defaults. The `deepseek` adapter targets the official DeepSeek Harness `dsh` CLI in its headless profile; it does not select DeepSeek as another harness's model backend.
-
-You can also define [custom harness definitions](#custom-harness-definitions) for any CLI agent. The [Hermes Agent guide](./hermes) is a complete custom-provider example. For agents that speak ACP, locally or on another host, see [ACP Agents](./acp).
-
-## Step Contract
-
-- `with.prompt` is the prompt. Harness steps accept a single command string; command arrays are rejected.
-- `with.stdin` is optional extra stdin content. It is inline text, not a file path. The step-level [`stdin`](/writing-workflows/data-flow#standard-input) field, which names a file, applies to `run` steps and is rejected on harness steps.
-- After DAG-level defaults are applied, the step needs a provider. Omitted provider configuration is still invalid.
-- `with.provider` may be a built-in CLI provider or a name defined under top-level `harnesses:`.
-- `with.provider` may contain scoped references such as `${env.PROVIDER}` and is resolved after interpolation at runtime.
-
-Example:
-
-```yaml
-steps:
-  - name: review
-    action: harness.run
-    with:
-      prompt: |
-        Review the current branch and list problems
-      provider: claude
-      model: sonnet
-      bare: true
+```mermaid
+flowchart LR
+  S["harness.run<br/>prompt + with"] -->|"CLI provider"| CLI["Agent CLI<br/>host or container"]
+  S -->|"protocol: acp"| ACP["ACP session<br/>local or remote"]
+  CLI --> OUT["stdout<br/>final reply"]
+  ACP --> OUT
+  OUT --> NEXT["output for<br/>later steps"]
+  CLI -.->|"fails"| FB["next fallback<br/>provider"]
 ```
 
-## Structured JSON Output
+## Quick Start
 
-Use the step-level `output_schema` field when downstream steps require stdout to
-contain exactly one JSON object with a known shape:
+Install and log in to the agent CLI under the account that runs Dagu, then pick your agent:
+
+::: code-group
+
+```yaml [Claude Code]
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Review the last commit and list concrete bugs.
+    output: REVIEW
+```
+
+```yaml [Codex]
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: codex
+      prompt: Review the last commit and list concrete bugs.
+    output: REVIEW
+```
+
+```yaml [Copilot]
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: copilot
+      prompt: Review the last commit and list concrete bugs.
+      allow_all_tools: true
+      silent: true
+    output: REVIEW
+```
+
+```yaml [OpenCode]
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: opencode
+      prompt: Review the last commit and list concrete bugs.
+    output: REVIEW
+```
+
+```yaml [Pi]
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: pi
+      prompt: Review the last commit and list concrete bugs.
+    output: REVIEW
+```
+
+:::
+
+Dagu runs the agent in `/srv/repos/app`, for example `claude -p "Review the last commit..."` for Claude Code. The reply is saved as `REVIEW` for later steps, and the step's stdout and stderr appear in the run's logs.
+
+Set `working_dir` on the DAG or the step. Without it, `dagu validate` warns, because the agent would work in a directory Dagu chooses.
+
+The agent CLI must be on `PATH` or named by path. Dagu looks for it when the attempt starts, so a missing fallback binary does not fail a step whose first provider succeeds. To install a CLI per workflow instead, declare it under [`tools`](/writing-workflows/tools). To isolate the agent, run it in a [sandbox](./sandbox/).
+
+## Providers {#supported-providers}
+
+Set `with.provider` to one of these keys:
+
+| Agent | `provider` | Command Dagu runs | `with.stdin` |
+|-------|------------|-------------------|--------------|
+| [Claude Code](./claude) | `claude` | `claude -p "<prompt>" [flags]` | piped to stdin |
+| [Codex](./codex) | `codex` | `codex exec "<prompt>" [flags]` | piped to stdin |
+| [GitHub Copilot](./copilot) | `copilot` | `copilot -p "<prompt>" [flags]` | piped to stdin |
+| [OpenCode](./opencode) | `opencode` | managed session, or `opencode run "<prompt>" [flags]` | piped to stdin (CLI) |
+| [Pi](./pi) | `pi` | `pi -p "<prompt>" [flags]` | piped to stdin |
+| Gemini CLI | `gemini` | `gemini -p "<prompt>" [flags]` | piped to stdin |
+| Cursor | `cursor` | `cursor-agent -p "<prompt>" [flags]` | added to the prompt |
+| Cline | `cline` | `cline [flags] "<prompt>"` | piped to stdin |
+| Aider | `aider` | `aider --message "<prompt>" [flags]` | added to the prompt |
+| Qwen Code | `qwen` | `qwen -p "<prompt>" [flags]` | piped to stdin |
+| Goose | `goose` | `goose run --text "<prompt>" [flags]` | added to the prompt |
+| Kiro CLI | `kiro` | `kiro-cli chat --no-interactive "<prompt>" [flags]` | piped to stdin |
+| Droid | `droid` | `droid exec "<prompt>" [flags]` | added to the prompt |
+| Amp | `amp` | `amp -x "<prompt>" [flags]` | piped to stdin |
+| DeepSeek Harness | `deepseek` | `dsh --profile headless [flags] "<prompt>"` | added to the prompt |
+| Kilo Code | `kilo` | `kilo run "<prompt>" [flags]` | piped to stdin |
+
+Some providers get a default flag so they run unattended: Codex `skip_git_repo_check: true`, Cursor `output_format: text`, Goose `quiet: true`, and Kilo Code `auto: true`. A value you set under `with` overrides the default.
+
+For any other CLI, write a [custom harness definition](#custom-harness-definitions); the [Hermes Agent](./hermes) page is a full example. For agents that speak the Agent Client Protocol, see [ACP Agents](./acp).
+
+## Passing Options {#with-to-flag-mapping}
+
+Every `with` key except `prompt`, `stdin`, `provider`, `fallback`, `managed`, and `acp_permission` becomes a flag of the agent CLI:
 
 ```yaml
+with:
+  provider: claude
+  prompt: Fix the failing test.
+  model: sonnet
+  permission_mode: acceptEdits
+```
+
+```text
+claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits
+```
+
+| `with` value | Flag |
+|--------------|------|
+| `model: sonnet` | `--model sonnet` |
+| `max_budget_usd: 5` | `--max-budget-usd 5` |
+| `bare: true` | `--bare` |
+| `bare: false` | omitted, as are empty strings |
+| `add_dir: [docs, specs]` | `--add-dir docs --add-dir specs` |
+
+- Built-in providers turn `snake_case` keys into `kebab-case` flags. Custom definitions keep keys as written unless [`option_flags`](#custom-harness-definitions) maps them.
+- Flags are sorted by key, so the same step always produces the same command.
+- After `${...}` interpolation, strings such as `"true"`, `"10"`, and `"5.5"` become booleans and numbers.
+- Dagu does not check flag names or values. The agent CLI rejects what it does not know.
+
+## Extra Input on Stdin
+
+`with.stdin` sends inline text along with the prompt, such as a diff or log excerpt. Most providers receive it on stdin; providers marked "added to the prompt" in the [provider table](#supported-providers) get it appended to the prompt after a blank line.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review_patch
+    action: harness.run
+    with:
+      provider: codex
+      prompt: Review this patch. Report correctness risks and missing tests.
+      stdin: |
+        diff --git a/main.go b/main.go
+        -panic("todo")
+        +return nil
+```
+
+`with.stdin` is text, not a file path. The step-level [`stdin`](/writing-workflows/data-flow#standard-input) field, which names a file, is rejected on harness steps; let the agent read the file from its working directory instead.
+
+## Using the Reply {#structured-json-output}
+
+The successful attempt's stdout is the step's stdout. Read it in later steps with `output:`, save it as a run [artifact](/writing-workflows/artifacts#stream-output-to-artifacts) with `stdout: { artifact: review.md }`, or validate it as JSON with `output_schema`.
+
+### Validated JSON
+
+Put `output_schema` on the step, not under `with`, when later steps need fields:
+
+```yaml
+working_dir: /srv/repos/app
+
 steps:
   - id: analyze
     action: harness.run
     with:
-      provider: codex
+      provider: claude
       prompt: |
-        Analyze the authentication code.
-        Return only one JSON object with `summary` and `risk` fields.
+        Review the authentication code.
+        Return only one JSON object: {"summary": "...", "risk": "low|medium|high"}
     output_schema:
       type: object
       additionalProperties: false
       required: [summary, risk]
       properties:
-        summary:
-          type: string
-        risk:
-          type: string
-          enum: [low, medium, high]
+        summary: { type: string }
+        risk: { type: string, enum: [low, medium, high] }
+
+  - id: report
+    depends: [analyze]
+    action: log.write
+    with:
+      message: "Risk: ${analyze.output.risk}. ${analyze.output.summary}"
 ```
 
-After the successful harness attempt exits, Dagu decodes its complete stdout as
-one JSON value and validates it against the schema. The step fails if stdout is
-empty, contains non-JSON output or multiple JSON values, or does not match the
-schema. `output_schema` belongs on the step, not under `with`, and works with
-both built-in providers and custom harness definitions.
+After the agent exits successfully, Dagu decodes the whole stdout as one JSON value and checks it against the schema. The step fails when stdout is empty, holds anything besides one JSON value, or does not match.
 
-`output_schema` validates output; it does not instruct the agent to generate
-JSON. Tell the agent to return only JSON, or use an appropriate provider-native
-structured-output option. Provider options such as `with.format: json`,
-`with.output_format: json`, and `with.json: true` are passed through as CLI
-flags. They are not portable Dagu options, and a provider may use them to emit a
-JSONL event stream rather than one final JSON document.
+`output_schema` only checks the reply. The prompt must ask for JSON. Provider flags such as `output_format: json` or `json: true` often produce a stream of JSON events rather than one object.
 
-See the [validated JSON harness example](/writing-workflows/examples/harness-run#validated-json-result)
-for an end-to-end workflow and the
-[`output_schema` workflow specification](/writing-workflows/yaml-specification#output)
-for the general step-level contract.
+### Model Output in Shell Commands
+
+Dagu does not escape values it inserts into a command, and a reply can contain any text the agent read. `dagu validate` warns when a `run:` command inserts a harness reply, such as `${analyze.output.summary}`. Pass the value through `env` and read it as a variable:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: summarize
+    action: harness.run
+    with:
+      provider: opencode
+      prompt: Summarize the open TODO comments.
+    output: SUMMARY
+
+  - id: save
+    depends: [summarize]
+    env:
+      - SUMMARY_TEXT: ${SUMMARY}
+    run: printf '%s\n' "$SUMMARY_TEXT" > summary.md
+```
+
+Fields that the schema limits to an `enum`, `boolean`, `integer`, or `number` do not warn.
+
+## Fallbacks {#fallbacks}
+
+`with.fallback` lists providers to try, in order, when the previous attempt fails:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Implement the feature described in ISSUE.md and add tests.
+      fallback:
+        - provider: codex
+          sandbox: workspace-write
+        - provider: gemini
+          model: gemini-2.5-pro
+```
+
+- Each entry is a flat provider config: `provider` plus flags. Entries cannot nest `fallback`.
+- Before each fallback, the step's stderr gets a line such as `harness: attempt 1/3 with claude failed; trying fallback 2/3 with codex`.
+- Only the successful attempt's stdout becomes the step's output. Stderr from every attempt stays in the log.
+- A stop, cancel, or timeout skips the remaining fallbacks.
+- When every attempt fails, the step fails with the last attempt's error.
+
+## DAG-Level Defaults {#dag-level-defaults}
+
+Top-level `harness:` sets defaults for every `harness.run` step:
+
+```yaml
+working_dir: /srv/repos/app
+
+harness:
+  provider: claude
+  model: sonnet
+  fallback:
+    - provider: codex
+
+steps:
+  - id: write_tests
+    action: harness.run
+    with:
+      prompt: Write tests for the auth module.
+
+  - id: fix_flaky
+    action: harness.run
+    with:
+      prompt: Fix the flaky integration tests.
+      model: opus
+```
+
+- A key under the step's `with` overrides the same key from `harness:`.
+- A step's `with.fallback` replaces the DAG-level list; the lists are not merged.
+- Defaults reach whichever provider the step uses. A step that switches to `provider: codex` still gets `--model sonnet`, so keep provider-specific flags on the steps or fallback entries that need them.
+- A [remote ACP](./acp#remote-agent) step inherits only `provider` and `acp_permission`.
+
+`harness:` does not turn other steps into agent steps. Each agent step names itself with `action: harness.run`.
+
+## Choosing the Provider at Run Time
+
+`with.provider` accepts `${...}` references, resolved when the step runs:
+
+```yaml
+working_dir: /srv/repos/app
+
+params:
+  - AGENT: claude
+
+steps:
+  - id: task
+    action: harness.run
+    with:
+      provider: ${AGENT}
+      prompt: Describe the repository layout.
+```
+
+Pick another agent when you start the run: `dagu start agent-task.yaml -- AGENT=codex`.
 
 ## Repeating Until a Check Passes
 
-A harness step with `repeat_policy` runs the agent again until a check passes. Each repeat starts a new agent process and resolves `with` again, so the prompt can count attempts with `${context.step.repeat_index}` and read what the last check printed:
+With `repeat_policy`, the step runs the agent again until a check command passes. Each repetition resolves `with` again, so the prompt can use `${context.step.repeat_index}`.
 
 ```yaml
 working_dir: /srv/repos/app
@@ -116,352 +325,168 @@ steps:
     with:
       provider: codex
       sandbox: workspace-write
-      prompt: |
-        Make `make test` pass. Earlier attempts: ${context.step.repeat_index}.
-        If ${context.paths.artifacts_dir}/test.log exists, read it first.
+      prompt: Make `make test` pass without editing the tests.
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
-
-  - id: tests_pass
-    depends: [fix]
-    run: make test
+      on_limit: fail
 ```
 
-The step stops repeating when the condition command exits 0, or after five attempts. Reaching the limit does not fail the step, so `tests_pass` runs the check once more. [Inner Loops](/ai/loops/inner-loop) covers feedback files, protecting the check from the agent, attempts made of several steps, and reviewer agents.
+When the check fails, Dagu saves the end of its combined output (at most 64 KiB, secrets masked) beside the step's logs and appends a block to the next prompt:
+
+```text
+## Repeat Context
+
+Attempt: 2 of 5
+The check `make test` failed. Last output: <path to saved output>
+The work is done only when this check passes. Read the output and fix what it reports, even if the task above does not mention it.
+```
+
+`on_limit: fail` fails the step when the check still fails after the last attempt; without it, the step keeps its last result. [Inner Loops](/ai/loops/inner-loop) covers protecting the check from the agent, multi-step attempts, and reviewer agents.
 
 ## Push-back
 
-Harness steps automatically receive push-back context from a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval when they are rewound and re-executed. Dagu appends a push-back context block to the prompt with:
-
-- the current push-back iteration
-- reviewer-provided feedback inputs, such as `feedback`
-- the previous stdout log path, when the step had stdout before reset
-
-A harness step that first runs after a push-back has no earlier work to revise, so its prompt stays as written. The feedback is still in its environment, and you can hand it to the agent by referencing it in the prompt, such as `${feedback}`.
-
-Dagu passes the previous stdout as a file path only. It does not inline stdout into the prompt because harness output can be large. The path is also available as `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`; the current iteration is available as `DAG_PUSHBACK_ITERATION`.
+When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a harness step, Dagu reruns the step and appends the reviewer's feedback to its prompt:
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
   - id: implement
     action: harness.run
     with:
-      prompt: |
-        Implement the requested change and summarize what changed
-      provider: codex
+      provider: claude
+      prompt: Implement the change described in ISSUE.md.
 
   - id: review
     depends: [implement]
     action: human.task
     with:
-      prompt: Review the implementation
+      prompt: Review the implementation.
       push_back:
         rewind_to: implement
         form:
           type: object
           required: [feedback]
           properties:
-            feedback:
-              type: string
+            feedback: { type: string }
 ```
 
-On the first run, `implement` receives only the original prompt. If the reviewer pushes back with `feedback`, Dagu reruns the harness step and augments the prompt with the feedback, iteration number, and previous stdout log path. A harness step that also has a `repeat_policy` gets the block on every repeat. [Outer Loops](/ai/loops/outer-loop) builds code review, plan approval, and hand-over to a person on this.
+On the rerun, `implement` gets this block after its prompt:
 
-For built-in CLI providers:
+```text
+## Push-back Context
 
-- the prompt is always passed on the command line
-- additional `with` keys become CLI flags, with `snake_case` keys normalized to kebab-case
-- `with.stdin`, if present, is piped or folded into the prompt as shown in the [provider table](#supported-providers)
+Push-back iteration: 1
+Previous stdout log: <path to the previous stdout log>
+
+Reviewer feedback:
+- feedback: Handle the empty-input case.
+```
+
+The previous reply is passed as a file path, not inlined, because agent output can be large. The same values are in `DAG_PUSHBACK_ITERATION` and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. A harness step that runs for the first time after a push-back has no earlier work, so its prompt is unchanged; reference `${feedback}` in the prompt to use the feedback there. [Outer Loops](/ai/loops/outer-loop) builds review and approval flows on this.
 
 ## Agent Configuration on the Host
 
-A built-in CLI provider runs under the account that runs Dagu, so it loads that account's configuration: instructions such as a global `CLAUDE.md` or `AGENTS.md`, hooks, plugins, and MCP servers. A personal rule like "keep diffs minimal" steers the workflow's agents too, and the same workflow can behave differently on another machine.
+A CLI agent runs as the account that runs Dagu and loads that account's configuration: global instructions such as `CLAUDE.md` or `AGENTS.md`, hooks, plugins, and MCP servers. A personal rule then steers workflow agents too, and the same workflow can behave differently on another machine.
 
-For repeatable runs, run Dagu under a dedicated account whose agent configuration you control. To narrow what a step loads:
+For repeatable runs, run Dagu under a dedicated account whose agent configuration you control, or narrow what a step loads:
 
-| Provider | Setting | What it does |
-|---|---|---|
-| Claude Code | `setting_sources: project,local` under `with` | Leaves out the account's user settings |
-| Codex | `CODEX_HOME` in the step's `env` | Reads configuration, and any stored login (`auth.json`), from that directory |
+| Agent | Setting | Effect |
+|-------|---------|--------|
+| Claude Code | `setting_sources: project,local` under `with` | Skips the account's user settings |
+| Codex | `CODEX_HOME` in the step's `env` | Reads configuration and stored login from that directory |
+
+See [Claude Code](./claude#control-what-it-loads) and [Codex](./codex#isolate-its-configuration) for details, including the login limits of Claude Code's `bare` mode.
+
+## Custom Harness Definitions {#custom-harness-definitions}
+
+Top-level `harnesses:` defines a named provider for a CLI that is not built in. A step selects it with `with.provider`:
 
 ```yaml
+working_dir: /srv/repos/app
+
+harnesses:
+  review-bot:
+    binary: /usr/local/bin/review-bot
+    prefix_args: ["exec"]
+    prompt_mode: flag
+    prompt_flag: --task
+    option_flags:
+      max_turns: --turns
+
 steps:
   - id: review
     action: harness.run
     with:
-      provider: claude
-      setting_sources: project,local
-      prompt: Review the change.
-
-  - id: fix
-    action: harness.run
-    env:
-      - CODEX_HOME: /srv/dagu/codex-home
-    with:
-      provider: codex
-      prompt: Fix what the review found.
+      provider: review-bot
+      prompt: Review the auth module.
+      max_turns: 3
 ```
-
-Claude Code's `bare` flag also skips `CLAUDE.md` and hooks, but it authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`, and never reads a subscription login. On a subscription, a step using it fails or moves to API billing.
-
-## Custom Harness Definitions
-
-Use top-level `harnesses:` to define named custom harness adapters.
-
-```yaml
-harnesses:
-  gemini-custom:
-    binary: gemini
-    prompt_mode: flag
-    prompt_flag: --prompt
-    option_flags:
-      model: --model
-
-steps:
-  - name: summarize
-    action: harness.run
-    with:
-      prompt: |
-        Summarize the repository status
-      provider: gemini-custom
-      model: gemini-2.5-pro
-```
-
-Custom harness definition fields:
-
-| Field | Type | Required | Default | Meaning |
-|-------|------|----------|---------|---------|
-| `protocol` | `cli` \| `acp` | no | `cli` | CLI invocation, or an [ACP connection](./acp) |
-| `binary` | string | yes, except for [remote ACP](./acp#remote-agent) | - | CLI binary name or path |
-| `prefix_args` | string[] | no | `[]` | Arguments emitted before prompt placement and generated flags |
-| `prompt_mode` | `arg` \| `flag` \| `stdin` | no | `arg` | How the prompt is passed |
-| `prompt_flag` | string | only for `flag` mode | - | Exact flag token used for the prompt |
-| `prompt_position` | `before_flags` \| `after_flags` | no | `before_flags` | Where prompt tokens go relative to generated flags |
-| `flag_style` | `gnu_long` \| `single_dash` | no | `gnu_long` | Default generated flag token style |
-| `option_flags` | object | no | - | Exact flag token overrides per `with` key |
-
-Rules enforced by Dagu:
-
-- a non-null custom definition shadows a [built-in provider](#supported-providers) with the same name; removing that definition exposes the built-in again
-- `prompt_flag` is valid only when `prompt_mode: flag`
-- unknown keys inside a harness definition are rejected
-- ACP definitions add transport and connection fields; see [ACP Agents](./acp#definition-fields)
-
-### Custom Prompt Placement
-
-`prompt_mode: arg`
-
-```yaml
-harnesses:
-  reviewbot:
-    binary: my-review-agent
-    prefix_args: ["exec"]
-    prompt_mode: arg
-    prompt_position: after_flags
-    flag_style: single_dash
-
-steps:
-  - action: harness.run
-    with:
-      prompt: |
-        Review the auth module
-      provider: reviewbot
-      model: sonnet
-```
-
-Generated argv:
 
 ```text
-my-review-agent exec -model sonnet "Review the auth module"
+/usr/local/bin/review-bot exec --task "Review the auth module." --turns 3
 ```
 
-`prompt_mode: flag`
+| Field | Default | Description |
+|-------|---------|-------------|
+| `binary` | required | CLI name on `PATH`, or a path. Not used by [remote ACP](./acp#remote-agent) definitions |
+| `prefix_args` | `[]` | Arguments placed first, such as a subcommand |
+| `prompt_mode` | `arg` | How the prompt is passed: `arg`, `flag`, or `stdin` |
+| `prompt_flag` | | Flag before the prompt. Required with `prompt_mode: flag`, rejected otherwise |
+| `prompt_position` | `before_flags` | `before_flags` or `after_flags` |
+| `flag_style` | `gnu_long` | `gnu_long` (`--key`) or `single_dash` (`-key`) |
+| `option_flags` | | Exact flag per `with` key, such as `max_turns: --turns` |
+| `protocol` | `cli` | `acp` connects over the [Agent Client Protocol](./acp#definition-fields) |
 
-```yaml
-harnesses:
-  gemini-custom:
-    binary: gemini
-    prompt_mode: flag
-    prompt_flag: --prompt
-    option_flags:
-      model: --model
+How `prompt_mode` places the prompt, for `prompt: Review` and `model: sonnet`:
 
-steps:
-  - action: harness.run
-    with:
-      prompt: |
-        Review the auth module
-      provider: gemini-custom
-      model: gemini-2.5-pro
-```
+| `prompt_mode` | Command |
+|---------------|---------|
+| `arg` | `my-agent Review --model sonnet` |
+| `arg` + `prompt_position: after_flags` | `my-agent --model sonnet Review` |
+| `flag` + `prompt_flag: --prompt` | `my-agent --prompt Review --model sonnet` |
+| `stdin` | `my-agent --model sonnet`, with the prompt on stdin |
 
-Generated argv:
+With `prompt_mode: stdin`, stdin holds the prompt, then a blank line, then `with.stdin` when set.
 
-```text
-gemini --prompt "Review the auth module" --model gemini-2.5-pro
-```
+A definition with the name of a built-in provider replaces it for that DAG. Unknown keys in a definition are rejected.
 
-`prompt_mode: stdin`
+## Reference
 
-```yaml
-harnesses:
-  llm:
-    binary: my-agent
-    prefix_args: ["exec"]
-    prompt_mode: stdin
+### Step Fields
 
-steps:
-  - action: harness.run
-    with:
-      prompt: |
-        Review this patch
-      stdin: |
-        diff --git a/main.go b/main.go
-        ...
-      provider: llm
-      format: json
-```
+| Field | Required | Description |
+|-------|----------|-------------|
+| `with.prompt` | yes | Task for the agent. One string; arrays are rejected |
+| `with.provider` | yes, unless set in `harness:` | Built-in provider key or `harnesses:` name. Accepts `${...}` |
+| `with.stdin` | no | Extra text sent on stdin or added to the prompt |
+| `with.fallback` | no | Ordered list of provider configs to try after a failure |
+| `with.managed` | no | OpenCode only: require or turn off the [managed session](./opencode#managed-sessions) |
+| `with.acp_permission` | no | ACP only: `deny` (default) or `allow`. See [ACP permissions](./acp#permissions) |
+| `with.<other>` | no | Passed to the CLI as a flag |
+| `output_schema` | no | JSON Schema that stdout must match |
 
-Generated argv:
-
-```text
-my-agent exec --format json
-```
-
-Stdin content:
-
-```text
-Review this patch
-
-diff --git a/main.go b/main.go
-...
-```
-
-For `stdin` mode:
-
-- if `with.stdin` is empty, stdin is just the prompt
-- if both `with.prompt` and `with.stdin` are present, stdin is `prompt + "\n\n" + stdin`
-
-## `with`-to-Flag Mapping
-
-After removing reserved keys, Dagu converts remaining `with` entries to CLI flags.
-
-| YAML value | Result |
-|------------|--------|
-| `key: "value"` | `flag value` |
-| `key: true` | bare `flag` |
-| `key: false` | omitted |
-| `key: ""` | omitted |
-| `key: 20` | `flag 20` |
-| `key: 5.5` | `flag 5.5` |
-| `key: [a, b]` | `flag a flag b` |
-
-Flag token selection:
-
-- built-in CLI providers use `--key`
-- custom definitions with `flag_style: gnu_long` use `--key`
-- custom definitions with `flag_style: single_dash` use `-key`
-- `option_flags.<key>` overrides the exact token for that key
-
-Additional details:
-
-- built-in CLI providers normalize `snake_case` keys to kebab-case flag names, so `max_turns` becomes `--max-turns`
-- custom harness definitions keep keys as written unless `option_flags` overrides them
-- keys are emitted in lexicographic order for deterministic argv generation
-- reserved keys are `prompt`, `stdin`, `provider`, `fallback`, `managed`, and `acp_permission`
-- Dagu does not validate provider-specific flag names or values
-
-## DAG-Level Defaults
-
-Top-level `harness:` provides defaults for harness steps.
-
-```yaml
-harness:
-  provider: claude
-  model: sonnet
-  bare: true
-  fallback:
-    - provider: codex
-      full-auto: true
-
-steps:
-  - action: harness.run
-    with:
-      prompt: |
-        Write tests for the auth module
-
-  - action: harness.run
-    with:
-      prompt: |
-        Fix the flaky integration tests
-      model: opus
-```
-
-Merge rules:
-
-- DAG-level `harness:` is the base config for every harness step
-- step-level `with:` overrides primary keys from DAG-level `harness:`
-- DAG-level options pass to whichever provider the step selects; a step that sets another `provider` still receives keys such as `model` and `bare`, so keep provider-specific flags on the steps or `fallback` entries that need them
-- step-level `with.fallback` replaces the DAG-level fallback list; it is not merged
-- remote [ACP](./acp#dag-level-defaults) steps inherit only `provider` and `acp_permission`, because a remote agent takes no CLI flags
-
-## Fallbacks
-
-`with.fallback` is an ordered list of alternative provider configs.
-
-```yaml
-steps:
-  - name: implement
-    action: harness.run
-    with:
-      prompt: |
-        Implement the feature and add tests
-      provider: claude
-      fallback:
-        - provider: codex
-        - provider: gemini
-          model: gemini-2.5-pro
-```
-
-Behavior:
-
-- Dagu tries the primary provider first, then each fallback in order
-- fallback entries are flat provider configs; nested `fallback` blocks are not supported
-- if the step context is cancelled, remaining fallbacks are skipped
-- stdout from failed attempts is discarded
-- stderr from every attempt remains in the step logs
-
-## Parameterized Provider Selection
-
-```yaml
-params:
-  - PROVIDER: claude
-
-steps:
-  - name: task
-    action: harness.run
-    with:
-      prompt: |
-        Analyze the repository layout
-      provider: "${params.PROVIDER}"
-```
-
-Interpolated scalar strings are normalized before flags are generated, so values such as `"true"`, `"10"`, and `"5.5"` become booleans or numbers.
-
-## Model Usage
-
-A managed [OpenCode](./opencode) step adds what its session's models used to the step's [model usage](/step-types/llm/#model-usage). CLI providers and [ACP](./acp) agents do not report usage, so the step records the provider in `notReported` instead.
-
-## Exit Codes
+### Exit Codes
 
 | Exit code | Meaning |
 |-----------|---------|
-| `0` | CLI completed successfully |
-| `124` | Step context was cancelled or timed out |
-| any other non-zero value | The child process exit code, or `1` when setup failed before a process exit code existed |
+| `0` | The agent finished successfully |
+| `124` | The step timed out or was cancelled |
+| other non-zero | The agent's own exit code, or `1` when the step failed before the agent started |
 
-An explicit stop of an [ACP](./acp#stopping-and-timeouts) step reports the signal exit code, normally `143`, or `137` when forced.
+An explicit stop of an [ACP](./acp#stopping-and-timeouts) step reports `143`, or `137` when forced.
 
-On failure, Dagu includes the last 1024 bytes of stderr and the last 1024 bytes of stdout in the returned error message. The stdout tail is also written to the step's stderr log.
+On failure, the error includes the last 1024 bytes of stderr and of stdout. The stdout tail is also written to the step's stderr log.
+
+### Model Usage
+
+A managed [OpenCode](./opencode#managed-sessions) step adds its session's tokens and cost to the step's [model usage](/step-types/llm/#model-usage). Other CLI agents and ACP agents do not report usage; the step records the provider under `notReported`.
+
+## Related
+
+- [Sandboxed Execution](./sandbox/): run the agent in a container with explicit mounts and credentials
+- [ACP Agents](./acp): connect to local or remote agents over the Agent Client Protocol
+- [Agent Loops](/ai/loops/): loop until a check passes, add a reviewer, or hand work to a person
+- [Harness Run Examples](/writing-workflows/examples/harness-run): complete workflows

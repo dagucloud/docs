@@ -1,119 +1,79 @@
+---
+description: Run Dagu with Docker Compose from one compose.yaml, with a named volume for data and a host directory for DAG files.
+---
+
 # Docker Compose
 
-## Minimal Setup
+Keep the Dagu container's settings in one `compose.yaml`. This page runs a single `dagu start-all` service with a named volume for its data and a host directory for DAG files you edit.
 
-```yaml
-# compose.yaml
-services:
-  dagu:
-    image: ghcr.io/dagucloud/dagu:latest
-    container_name: dagu-dev
-    hostname: dagu-dev
+## Prerequisites
 
-    # Expose the web UI on localhost:8080
-    ports:
-      - "8525:8080"
+- Docker Compose v2 (`docker compose`).
+- A [Dagu image tag](./docker-images#tags). The example pins `2.28.1`.
 
-    # Default command: run all-in-one (server + scheduler + coordinator in-process)
-    # You may override this at runtime, e.g.:
-    #   docker compose -f compose.dev.yaml run --rm dagu dagu server
-    command: ["dagu", "start-all"]
+## Start
 
-    # Recommended dev environment variables
-    environment:
-      # Frontend server
-      - DAGU_HOST=0.0.0.0 # Bind inside container
-      - DAGU_PORT=8080 # Web/UI port inside container
-      - DAGU_DEBUG=true # More verbose logs during dev
-      # Paths
-      - DAGU_DAGS_DIR=/var/lib/dagu/dags
-      # Builtin authentication (RBAC): default auth mode
-      - DAGU_AUTH_MODE=builtin
-      # Token secret: auto-generated if not set (persisted to {dataDir}/auth/token_secret)
-      # - DAGU_AUTH_TOKEN_SECRET=your-secure-random-secret
-      # - DAGU_AUTH_TOKEN_TTL=24h        # default: 24h; maximum: 8760h
-      # Auto-create admin on first startup (both required; omit to use /setup page instead)
-      # - DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin
-      # - DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD=your-secure-password
-      # Timezone / base path (optional)
-      # - DAGU_TZ=UTC
-      # - DAGU_BASE_PATH=/dagu
-      # User and Group IDs (optional, for file permissions)
-      # - PUID=1000 # optional. default is 1000
-      # - PGID=1000 # optional. default is 1000
+1. Create a project directory and a `dags` directory inside it. Creating `dags` yourself keeps it writable; Docker would create a missing one as root.
 
-    # Dev-friendly mounts (persistent data + writable DAGs)
-    volumes:
-      - dagu-data:/var/lib/dagu
-      - ./dags:/var/lib/dagu/dags
+   ```bash
+   mkdir -p dagu/dags && cd dagu
+   ```
 
-    # Quick command presets (uncomment any one to run specific component):
-    # command: ["dagu", "server"]
-    # command: ["dagu", "scheduler"]
-    # command: ["dagu", "coordinator"]
-    # command: ["dagu", "worker"]
+2. Save this as `compose.yaml`. Set `PUID` and `PGID` to the output of `id -u` and `id -g`, so you and Dagu can both edit the files in `dags`:
 
-    # Alternative: basic auth (simpler, no user management)
-    # To use basic auth instead of builtin auth, change DAGU_AUTH_MODE above:
-    #   - DAGU_AUTH_MODE=basic
-    #   - DAGU_AUTH_BASIC_USERNAME=dev
-    #   - DAGU_AUTH_BASIC_PASSWORD=devpass
+   ```yaml
+   services:
+     dagu:
+       image: ghcr.io/dagucloud/dagu:2.28.1
+       restart: unless-stopped
+       ports:
+         - "127.0.0.1:8080:8080"
+       environment:
+         - PUID=1000
+         - PGID=1000
+         - DAGU_TZ=UTC
+       volumes:
+         - dagu-data:/var/lib/dagu
+         - ./dags:/var/lib/dagu/dags
 
-volumes:
-  dagu-data:
-    driver: local
+   volumes:
+     dagu-data: {}
+   ```
 
-```
+3. Start it:
 
-The image entrypoint keeps Tini as PID 1 and applies `PUID`/`PGID`. Override only
-`command` for normal deployments.
+   ```bash
+   docker compose up -d
+   ```
 
-The `./dags` mount is writable so Dagu can seed first-run examples and save DAG edits. Add `:ro` only when using immutable DAG sources.
+4. Open `http://localhost:8080` and create the first admin account.
 
-This development example enables `DAGU_DEBUG=true`. When HTTP access logging is enabled, debug mode includes request headers and can produce large log entries. Remove that environment variable or set it to `false` when the extra diagnostic detail is not needed. HTTP access logs are disabled by default. To enable them, add:
+The image's entrypoint keeps Tini as PID 1 and applies `PUID` and `PGID`. To run another command, change only `command:`; see [Entrypoint and Process Reaping](./docker-images#entrypoint-and-process-reaping).
 
-```yaml
-environment:
-  - DAGU_ACCESS_LOG_MODE=all
-```
+## Verify
 
-See [Operations - Logging](/server-admin/operations#logging) for all access log modes and their behavior.
-
-Start with:
 ```bash
-docker compose up -d
+docker compose ps
+curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
-## Run Container Steps
+The health check answers `{"status":"healthy",...}`. New files in `dags` appear on the **Workflows** page.
 
-Use this smaller service definition when workflows use `container:`,
-`action: docker.run`, or containerized `harness.run`:
+## Common Settings
 
-```yaml
-services:
-  dagu:
-    image: ghcr.io/dagucloud/dagu:latest
-    ports:
-      - "8525:8080"
-    volumes:
-      - dagu-data:/var/lib/dagu
-      - /var/run/docker.sock:/var/run/docker.sock
-    entrypoint: ["/usr/local/bin/tini", "-g", "--"]
-    command: ["dagu", "start-all"]
-    user: "0:0"
+Add these under `environment:`. See [Configuration](/server-admin/configuration) for the rest.
 
-volumes:
-  dagu-data: {}
-```
-
-This bypasses `/entrypoint.sh` so Dagu runs as root while Tini remains PID 1.
-The socket grants workflows control of the host daemon. See
-[Run container steps when Dagu runs in Docker](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker)
-before enabling it.
+| Variable | Effect |
+| --- | --- |
+| `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME`, `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | Create the admin account at the first start instead of on the setup page. Both are required. |
+| `DAGU_TZ` | Time zone for schedules and the UI, such as `America/New_York` |
+| `DAGU_BASE_PATH` | Serve the UI under a path such as `/dagu` behind a reverse proxy |
+| `DAGU_ACCESS_LOG_MODE` | HTTP access logs, off by default. See [Logging](/server-admin/operations#logging). |
+| `DAGU_DEBUG` | More verbose logs. With access logs on, debug mode also logs request headers. |
 
 ## Let Runs Finish on Stop
 
-Stopping the container, as `docker compose down` or an image update does, ends the DAG runs inside it. To let them finish first, set a drain timeout and a grace period longer than it:
+`docker compose down` and an image update stop the container, and with it the DAG runs inside. To let them finish first, set a drain timeout and a longer grace period:
 
 ```yaml
 services:
@@ -123,29 +83,19 @@ services:
       - DAGU_SIGNAL_DRAIN_TIMEOUT=5m
 ```
 
-A stopping Dagu then starts no new runs and waits up to 5 minutes for the running ones. See [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+A stopping Dagu then starts no new runs and waits up to 5 minutes for running ones. See [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+
+## Run Container Steps
+
+Workflows that use `container:`, `action: docker.run`, or a containerized `harness.run` need the host's Docker socket. That setup runs Dagu as root and gives workflows control of the host daemon. Follow [Run container steps when Dagu runs in Docker](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker) before you enable it.
 
 ## Commands
 
-```bash
-# Start services
-docker compose up -d
+| Command | Effect |
+| --- | --- |
+| `docker compose logs -f` | Follow logs |
+| `docker compose pull && docker compose up -d` | Upgrade after you change the image tag |
+| `docker compose down` | Stop and remove the container; the volume stays |
+| `docker compose down -v` | Also delete the `dagu-data` volume and every run record in it |
 
-# View logs
-docker compose logs -f
-
-# Stop services
-docker compose down
-
-# Stop and remove volumes
-docker compose down -v
-
-# Scale workers
-docker compose up -d --scale dagu-worker=3
-```
-
-Scaling workers needs a `dagu-worker` service, such as the one in [Migrating Shared-Filesystem Workers](/server-admin/distributed/workers/shared-filesystem#docker-compose).
-
-## Access
-
-Open http://localhost:8525 in your browser.
+To add workers on other hosts, see [Worker Deployment](/server-admin/distributed/workers/shared-nothing#docker-compose).

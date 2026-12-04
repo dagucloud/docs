@@ -1,119 +1,82 @@
+---
+description: Send execution to different steps based on a runtime value with router.route, using exact, regex, and numeric route patterns.
+---
+
 # Router
 
-Route execution to different steps based on a value. Routers are graph-only control-flow actions, so set the DAG `type` to `graph`.
+`action: router.route` compares one value against a set of patterns and runs the steps listed under every pattern that matches. Steps under patterns that do not match are skipped.
+
+Use it when several steps depend on the same value. For one step that runs or skips on its own condition, use [`preconditions`](/writing-workflows/control-flow#conditions) instead.
+
+```mermaid
+flowchart LR
+  R{"router.route<br/>value = prod"}
+  R -->|"prod: match"| P["deploy_prod<br/>runs"]
+  R -->|"stg: no match"| S["deploy_stg<br/>skipped"]
+  R -->|"re:.*: match"| N["notify<br/>runs"]
+```
 
 ## Basic Usage
 
 ```yaml
-env:
-  - INPUT: exact_value
-steps:
-  - id: router
-    action: router.route
-    with:
-      value: ${env.INPUT}
-      routes:
-        "exact_value": [route_a]
-        "other": [route_b]
+working_dir: .
 
-  - id: route_a
-    run: echo "Route A executed"
-    output: RESULT_A
-
-  - id: route_b
-    run: echo "Route B executed"
-    output: RESULT_B
-```
-
-When `INPUT=exact_value`, only `route_a` runs. The `route_b` step is skipped.
-
-Each route lists the steps it runs, named by step `id` or `name`. Before Dagu v2.25.3, a step that has both is named by its `name` only.
-
-## Patterns
-
-Routes are matched against `with.value`.
-
-```yaml
-env:
-  - STATUS: success_code
-steps:
-  - id: router
-    action: router.route
-    with:
-      value: ${env.STATUS}
-      routes:
-        "success": [handle_success]
-        "re:^success.*": [handle_success_prefix]
-        "re:.*_code$": [handle_code]
-        "re:.*": [catch_all]
-
-  - id: handle_success
-    run: echo "Exact success"
-
-  - id: handle_success_prefix
-    run: echo "Success prefix"
-
-  - id: handle_code
-    run: echo "Code suffix"
-
-  - id: catch_all
-    run: echo "Default route"
-```
-
-Rules:
-
-- A plain key is an exact match.
-- A key prefixed with `re:` is a Go regular expression.
-- A key prefixed with `num:` is a numeric comparison, using `>`, `>=`, `<`, or `<=`.
-- Every matching route runs, not just the first match.
-- A step can be listed under more than one route. It runs once when any of those routes
-  matches, and is skipped when none does.
-- Use `re:.*` as a default route.
-
-## One Step Under Several Routes
-
-List a step under each route that should run it:
-
-```yaml
-type: graph
 params:
-  - OP: UPDATE
+  - environment: prod
+
 steps:
-  - id: router
+  - id: route
     action: router.route
     with:
-      value: ${OP}
+      value: ${params.environment}
       routes:
-        INSERT: [generate_thumbnails, index_object]
-        UPDATE: [generate_thumbnails]
+        prod: [deploy_prod]
+        stg: [deploy_stg]
+        "re:.*": [notify]
 
-  - id: generate_thumbnails
-    run: echo "Generating thumbnails"
+  - id: deploy_prod
+    run: ./deploy.sh production
 
-  - id: index_object
-    run: echo "Indexing new object"
+  - id: deploy_stg
+    run: ./deploy.sh staging
+
+  - id: notify
+    run: echo "Deployed ${params.environment}"
 ```
 
-With `OP=UPDATE`, `generate_thumbnails` runs once and `index_object` is skipped. With
-`OP=INSERT`, both run. Any other value skips both.
+With `environment=prod`, `deploy_prod` and `notify` run and `deploy_stg` is skipped. The run succeeds even when no route matches.
 
-A step targeted by two different router steps runs only when a route of each router
-matches.
+Target steps depend on the router automatically, so they need no `depends: route`. A router needs `type: graph`, which is the default; a `type: chain` DAG rejects it.
 
-## Numeric Routes
+## Route Patterns
 
-A `num:` key compares the value as a number rather than as text. Keep the routes mutually
-exclusive and exactly one target runs:
+Keys under `routes` are patterns, matched against `value` the same way a precondition's `expected` is matched:
+
+| Pattern | Matches when |
+| --- | --- |
+| `success` | The value equals `success`. |
+| `re:^5\d\d$` | The Go regular expression matches the value. |
+| `num:>=0.9` | The value is a number and the comparison holds. Operators: `>`, `>=`, `<`, `<=`. |
+
+- **Every match runs.** Routing is not first-match-wins: all matching patterns run their targets.
+- **Catch-all**: `re:.*` matches any value, so its targets always run.
+- **Fan-out**: one pattern can list several steps.
+- **Shared targets**: a step listed under several patterns runs once when any of them matches.
+- **Targets** are named by step `id` or `name`.
+
+## Route on Numbers {#numeric-routes}
+
+A `num:` pattern compares the value as a number. Keep the routes mutually exclusive so exactly one target runs:
 
 ```yaml
-type: graph
-env:
-  - SCORE: "0.95"
+params:
+  - score: "0.95"
+
 steps:
-  - id: router
+  - id: route
     action: router.route
     with:
-      value: ${env.SCORE}
+      value: ${params.score}
       routes:
         "num:>=0.9": [auto_approve]
         "num:<0.9": [needs_review]
@@ -125,55 +88,75 @@ steps:
     run: echo "Sent for review"
 ```
 
-A threshold can be a variable, written as the whole number:
-`"num:>=${threshold}"`. See
-[Numeric Comparison](/writing-workflows/control-flow#numeric-comparison) for the full
-comparison rules, which are shared with preconditions.
+A threshold can be one whole reference, such as `"num:>=${params.threshold}"`. Comparison rules are shared with preconditions; see [Compare Numbers](/writing-workflows/control-flow#numeric-comparison).
 
-::: warning A numeric route fails the run on a non-numeric value
-When a workflow declares any `num:` route and the value is not a number, the router step
-itself fails and no target runs. That includes a target whose pattern matches the text and
-a `re:.*` catch-all, so a catch-all cannot be used as a safety net for non-numeric
-input.
+::: warning Non-numeric values fail the router
+When any route uses `num:` and the value is not a number, the router step fails and no target runs, including a `re:.*` catch-all.
 :::
 
-Because every matching route runs, a catch-all added beside numeric routes runs as well.
+To send both ends of a range to one step, list it under two routes, such as `"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`. A middle band such as `0.1 < x < 0.9` has no route form; put the two bounds on the target step as preconditions.
 
-To send both ends of a range to one step, list it under two numeric routes, such as
-`"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`. A middle band such as
-`0.1 < x < 0.9` has no route form, since routes listing the same step match when either
-one does; put those bounds on the target step as two preconditions instead.
-
-## Route Dependencies
-
-Router target steps implicitly depend on the router step, so you do not need to repeat `depends: router`.
+## Route on a Step Output
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: setup
+  - id: detect
     run: |
-      printf 'status=%s\n' "prod" >> "$DAGU_OUTPUT_FILE"
+      printf 'tier=%s\n' "$(./detect-tier.sh)" >> "$DAGU_OUTPUT_FILE"
     outputs:
-      - name: status
+      - name: tier
 
   - id: route
+    depends: detect
     action: router.route
     with:
-      value: ${steps.setup.outputs.status}
+      value: ${steps.detect.outputs.tier}
       routes:
-        prod: [deploy_prod]
-        stg: [deploy_stg]
-    depends: setup
+        gold: [priority_support]
+        "re:silver|bronze": [standard_support]
 
-  - id: deploy_prod
-    run: echo "Deploying production"
+  - id: priority_support
+    run: ./open-ticket.sh --priority high
 
-  - id: deploy_stg
-    run: echo "Deploying staging"
+  - id: standard_support
+    run: ./open-ticket.sh
 ```
 
-## Related
+To route on a model's answer, produce the value with [`decision.evaluate`](/step-types/decision).
 
-- [Control Flow](/writing-workflows/control-flow)
-- [Decision](/step-types/decision)
-- [YAML Specification](/writing-workflows/yaml-specification)
+## Steps After the Targets
+
+A step that depends on a skipped target still runs; you do not need `continue_on: skipped`. A step targeted by two different routers runs only when a route of each router matches.
+
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `value` | Yes | | The value to match. Supports references such as `${params.name}` and `${steps.id.outputs.name}`. |
+| `routes` | Yes | | Map of pattern to a list of target step ids or names. At least one route. |
+
+## Output
+
+The router writes its decision to stdout, which appears in the step log:
+
+```text
+Router evaluating: prod
+  prod -> [deploy_prod]
+  stg -> [deploy_stg]
+  re:.* -> [notify]
+```
+
+Exact patterns are listed before `re:` patterns, and a `re:.*` catch-all is listed last. Targets are printed by step name.
+
+## Errors
+
+Validation fails when:
+
+- `value` or `routes` is missing, or `routes` is empty.
+- A pattern is empty, a `re:` pattern is not a valid regular expression, or a `num:` pattern is not an operator followed by a number.
+- A route lists no targets, an empty target, or a step that does not exist.
+- The DAG has `type: chain`.
+
+At run time, a `value` reference that does not resolve stays as literal text and is matched like any other value. The only router-specific runtime failure is a non-numeric value with `num:` routes.

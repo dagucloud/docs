@@ -1,30 +1,20 @@
-# Test OIDC Workspace Access with Keycloak
+---
+description: Try OIDC group-to-workspace mapping on one machine with a Keycloak container, a mapped test user, and an unmapped test user.
+---
 
-Use a local Keycloak container to test OIDC group-to-workspace mappings without creating an account with a hosted identity provider.
+# Test OIDC Workspace Access With Keycloak
 
-::: info License requirement
-End-to-end OIDC login on self-hosted Dagu requires an active self-host license with SSO enabled. Workspace mapping does not require a separate license beyond the OIDC/SSO feature.
-:::
+Run Keycloak in a container on your machine to test [OIDC workspace mapping](./oidc-workspace-access) without an account at a hosted identity provider. You create a realm, a client that puts groups in the ID token, one user mapped to a workspace, and one unmapped user.
 
-This guide creates:
+This setup is for local testing only: Keycloak development mode and the example passwords are not fit for production. End-to-end OIDC login needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
-- a Keycloak realm and confidential OIDC client
-- a `groups` claim in the ID token
-- one user mapped to a Dagu workspace
-- one unmapped user for testing the `none` fallback and grant revocation
-
-This setup is for local testing only. Keycloak development mode and the example credentials are not suitable for production.
-
-## Prerequisites
+## What You Need
 
 - Docker
-- a Dagu binary or source checkout
-- port `8080` available for Dagu
-- an active self-host license for OIDC/SSO
+- A `dagu` binary
+- Ports `8080` (Dagu) and `8081` (Keycloak) free
 
 ## 1. Start Keycloak
-
-Run Keycloak on port `8081` so it does not conflict with Dagu:
 
 ```bash
 docker run --name dagu-keycloak -d \
@@ -36,116 +26,64 @@ docker run --name dagu-keycloak -d \
   start-dev
 ```
 
-Open `http://localhost:8081/admin` and sign in with `admin` / `admin`.
-
-The named volume preserves the test realm when the container stops. Use `docker stop dagu-keycloak` and `docker start dagu-keycloak` for subsequent sessions.
+Open `http://localhost:8081/admin` and sign in as `admin` / `admin`. The named volume keeps the realm across `docker stop dagu-keycloak` and `docker start dagu-keycloak`.
 
 ## 2. Create a Realm
 
-1. Open the realm selector in the upper-left corner.
-2. Choose **Create realm**.
-3. Enter `dagu` as the realm name.
-4. Click **Create**.
+1. Open the realm selector in the upper-left corner and choose **Create realm**.
+2. Enter `dagu` as the realm name and click **Create**.
 
-Confirm that the realm selector shows `dagu` before continuing. Clients, groups, and users created in the `master` realm are not available in the `dagu` realm.
+Check that the realm selector shows `dagu` before you continue. Clients, groups, and users created in `master` are not visible in `dagu`.
 
-## 3. Create the Dagu Client
+## 3. Create the Client
 
-1. Open **Clients**.
-2. Click **Create client**.
-3. Select **OpenID Connect** as the client type.
-4. Enter `dagu-client` as the client ID.
-5. Click **Next**.
-6. Enable **Client authentication**.
-7. Keep **Standard flow** enabled.
-8. Click **Next**.
-9. Set **Valid redirect URIs** to `http://localhost:8080/oidc-callback`.
-10. Set **Web origins** to `http://localhost:8080`.
-11. Click **Save**.
+1. Open **Clients** and click **Create client**.
+2. Choose **OpenID Connect**, enter `dagu-client` as the **Client ID**, and click **Next**.
+3. Turn on **Client authentication**, keep **Standard flow** on, and click **Next**.
+4. Set **Valid redirect URIs** to `http://localhost:8080/oidc-callback` and **Web origins** to `http://localhost:8080`. Click **Save**.
+5. On the client's **Credentials** tab, copy the **Client secret**.
 
-### Copy the Client Secret
-
-1. Open **Clients** and select `dagu-client`.
-2. Open the **Credentials** tab.
-3. Copy the value under **Client secret**.
-
-If the **Credentials** tab is missing, return to **Settings**, enable **Client authentication**, and save the client.
-
-Regenerating the secret immediately invalidates the previous value. Update Dagu whenever the secret is regenerated.
+Regenerating the secret invalidates the old one at once, so update Dagu after every regeneration.
 
 ## 4. Add Groups to the ID Token
 
-Add a regular realm-group mapper to the client's dedicated scope:
-
-1. Open **Clients** and select `dagu-client`.
-2. Open the **Client scopes** tab in the client details.
-3. Find the row described as **Dedicated scope and mappers for this client**.
-4. Click the linked scope name in that row. Do not depend on it having a particular generated name.
-5. Open the **Mappers** tab.
-6. Click **Configure a new mapper**, or **Add mapper** > **By configuration**.
-7. Select **Group Membership**. Do not select **Organization Group Membership**.
-8. Configure the mapper:
+1. In `dagu-client`, open the **Client scopes** tab.
+2. Click the scope in the row described as **Dedicated scope and mappers for this client**. Its generated name varies.
+3. On the **Mappers** tab, click **Configure a new mapper** (or **Add mapper** > **By configuration**).
+4. Choose **Group Membership**, not **Organization Group Membership**.
+5. Configure it and click **Save**:
 
 | Setting | Value |
 | --- | --- |
 | Name | `groups` |
 | Token Claim Name | `groups` |
-| Full group path | Enabled |
-| Add to ID token | Enabled |
-| Add to access token | Enabled, optional |
-| Add to userinfo | Enabled, optional |
+| Full group path | On |
+| Add to ID token | On |
 
-9. Click **Save**.
-
-With **Full group path** enabled, a top-level group named `payments-team` appears in the token as `/payments-team`. Dagu's mapping key must include the same leading slash.
+With **Full group path** on, a top-level group `payments-team` appears in the token as `/payments-team`. The Dagu mapping key needs the same leading slash.
 
 ## 5. Create Groups and Test Users
 
-### Create the mapped group
+1. Open **Groups**, click **Create group**, enter `payments-team`, and click **Create**.
+2. Open **Users**, click **Add user**, enter `payments-user` with an email address, turn on **Email verified**, and click **Create**.
+3. On the user's **Credentials** tab, set a password with **Temporary** off.
+4. On the user's **Groups** tab, click **Join group** and choose `payments-team`.
+5. Repeat steps 2 and 3 for `unmapped-user`, without a group.
 
-1. Open **Groups**.
-2. Click **Create group**.
-3. Enter `payments-team`.
-4. Click **Create**.
-
-### Create a mapped user
-
-1. Open **Users**.
-2. Click **Add user**.
-3. Enter `payments-user` as the username.
-4. Enter an email address and enable **Email verified**.
-5. Click **Create**.
-6. Open **Credentials** and set a password.
-7. Disable **Temporary** before saving the password.
-8. Open the user's **Groups** tab.
-9. Click **Join group** and select `payments-team`.
-
-### Create an unmapped user
-
-Repeat the user steps with the username `unmapped-user`, but do not add this user to a group. This user verifies the behavior of `default_workspace_access: none`.
-
-## 6. Configure Dagu
-
-Add the following to the Dagu configuration, replacing the client secret:
+## 6. Configure and Start Dagu
 
 ```yaml
 auth:
   mode: builtin
   builtin:
-    token:
-      secret: "local-test-token-secret"
     initial_admin:
       username: admin
       password: local-admin-password
   oidc:
     client_id: dagu-client
-    client_secret: "copy-from-keycloak-credentials"
-    client_url: "http://localhost:8080"
-    issuer: "http://localhost:8081/realms/dagu"
-    scopes:
-      - openid
-      - profile
-      - email
+    client_secret: copy-from-keycloak-credentials
+    client_url: http://localhost:8080
+    issuer: http://localhost:8081/realms/dagu
     role_mapping:
       groups_claim: groups
       workspace_mappings:
@@ -153,136 +91,50 @@ auth:
           - workspace: payments
             role: developer
       default_workspace_access: none
-      role_attribute_strict: false
-      skip_org_role_sync: false
 ```
-
-The example creates the builtin administrator at startup. If `initial_admin` is omitted, open `/setup` and create the
-administrator before using OIDC.
-
-Start Dagu:
 
 ```bash
 dagu start-all
 ```
 
-When testing a source checkout, build the current branch and run its binary instead:
+Plain HTTP works here only because both services run on `localhost`.
 
-```bash
-make build
-.local/bin/dagu start-all
-```
+## 7. Create the Workspace
 
-## 7. Create the Test Workspace
+Sign in as `admin`, open the workspace selector, choose **New workspace**, enter `payments`, and press **Enter**. A grant for a workspace that does not exist stays inactive until you create it. See [Workspaces](/web-ui/workspaces).
 
-Sign in with an existing Dagu administrator or the configured initial administrator.
+## 8. Check the Mapping
 
-1. Open the workspace selector.
-2. Choose **New workspace**.
-3. Enter `payments`.
-4. Press **Enter**.
+Use a private browser window for each account, so no earlier Keycloak or Dagu session is reused.
 
-A mapping may reference a workspace that does not exist yet, but the grant remains dormant until the workspace is created.
+**Mapped user.** Sign in with **Login with SSO** as `payments-user`. The workspace selector lists `payments`, the account has `developer` there, and no other named workspace. Workflows without a workspace label stay visible through the top-level `viewer` role, so test with labelled workflows.
 
-## 8. Verify the Mapping
+**Unmapped user.** Sign in as `unmapped-user`. Login succeeds with no named workspace. As `admin`, open **Administration** > **Users**: the account shows **Managed by SSO**, and has no **Reset password** action.
 
-Use a private browser window for each test account to avoid reusing an existing Keycloak or Dagu session.
+**Revocation.** In Keycloak, remove `payments-user` from `payments-team`, then sign in to Dagu again: the `payments` grant is gone. Add the user back and sign in again: the grant returns. Dagu applies group changes only at the next OIDC login; see [Synchronization and User Management](./oidc-workspace-access#synchronization-and-user-management).
 
-### Mapped user
+## Check the Token Claim
 
-1. Open `http://localhost:8080`.
-2. Choose the OIDC/SSO login option.
-3. Sign in as `payments-user`.
-4. Confirm that the workspace selector includes `payments`.
-5. Confirm that the account has `developer` permissions inside `payments` and does not receive grants for other named workspaces.
-
-Workspace-scoped users retain the global `viewer` role. Resources without a workspace label remain governed by that global role, so use workspace-labelled workflows when checking isolation.
-
-### Unmapped user
-
-1. Sign out from both Dagu and Keycloak, or use another private browser session.
-2. Sign in as `unmapped-user`.
-3. Confirm that login succeeds.
-4. Confirm that no named workspace grant is assigned.
-
-As an administrator, open the Dagu users page and edit `unmapped-user`. The account should show **Managed by SSO**.
-Rename, disable, and re-enable remain available, but password reset does not. Use the builtin administrator for recovery.
-
-### Grant revocation and restoration
-
-1. In Keycloak, remove `payments-user` from `payments-team`.
-2. Sign out and sign in to Dagu again as `payments-user`.
-3. Confirm that the `payments` grant is removed.
-4. Add the user back to `payments-team` in Keycloak.
-5. Sign in to Dagu again and confirm that the grant returns.
-
-With `skip_org_role_sync: false`, Dagu applies membership changes at the next OIDC login. If it cannot save the new policy,
-the login is rejected. See [OIDC workspace access](oidc-workspace-access#synchronization-and-user-management) for session
-behavior and failure handling.
-
-## Verify the Token Claim
-
-The generated ID token must contain the exact group path used in the Dagu configuration:
+The ID token must carry the exact group path from the Dagu configuration:
 
 ```json
-{
-  "groups": ["/payments-team"]
-}
+{ "groups": ["/payments-team"] }
 ```
 
-In the Keycloak client-scope view, use the token evaluation view when available, select `payments-user`, and inspect the generated ID token. A real login token is authoritative if the evaluation view differs from the configured login flow.
+In the client's dedicated scope, the **Evaluate** view can generate an ID token for `payments-user`. A token from a real login is authoritative when the two differ.
 
 ## Troubleshooting
 
-### The Credentials tab is missing
-
-Enable **Client authentication** under **Clients** > `dagu-client` > **Settings**, then save the client.
-
-### The dedicated scope name is not visible
-
-Open **Clients** > `dagu-client` > **Client scopes** and find the row described as **Dedicated scope and mappers for this client**. Click the link in that row; the generated name can vary.
-
-### The `groups` claim is missing
-
-Check all of the following:
-
-- the mapper type is **Group Membership**
-- **Add to ID token** is enabled
-- the mapper is attached to `dagu-client`
-- the user joined the group in the `dagu` realm
-- the login used a new session after the mapper or membership changed
-
-### Login succeeds but the workspace grant is missing
-
-- Compare the ID-token group value with the `workspace_mappings` key exactly. Group names are case-sensitive.
-- Include the leading slash when **Full group path** is enabled.
-- Confirm that a `role_attribute_path` or `group_mappings` entry did not grant a global role first. Global mappings take precedence over workspace mappings.
-- Confirm that the named workspace exists if the grant appears configured but remains dormant.
-
-### A membership change is not reflected
-
-- Sign out from Dagu and Keycloak, then start a new OIDC login. Ordinary Dagu API requests do not query Keycloak groups.
-- Confirm the new ID token contains the updated `groups` claim; an existing Keycloak session may reuse older authentication state.
-- If `skip_org_role_sync` is `true`, authorization is intentionally kept from the first login.
-
-### An existing user is denied after enabling strict mode
-
-`role_attribute_strict: true` also applies to users already stored in Dagu. Decode the user's current ID token and confirm
-that at least one global or workspace mapping matches exactly. Dagu does not retain the previous authorization when strict
-mapping has no match.
-
-### The callback is rejected
-
-Confirm that the Keycloak client allows exactly:
-
-```text
-http://localhost:8080/oidc-callback
-```
+| Symptom | Fix |
+| --- | --- |
+| The **Credentials** tab is missing | Turn on **Client authentication** under the client's **Settings** and save. |
+| The ID token has no `groups` claim | Check the mapper type is **Group Membership**, **Add to ID token** is on, the mapper belongs to `dagu-client`, the user joined the group in the `dagu` realm, and you signed in with a new session. |
+| Login works but the grant is missing | Compare the token's group value with the mapping key exactly, leading slash included. Check that no `group_mappings` or `role_attribute_path` match gave a global role first, and that the workspace exists. |
+| A membership change does not show | Sign out of Dagu and Keycloak and sign in again. If `skip_org_role_sync` is `true`, Dagu keeps first-login access on purpose. |
+| Keycloak rejects the callback | **Valid redirect URIs** must allow exactly `http://localhost:8080/oidc-callback`. |
 
 ## Next Steps
 
-- [OIDC Workspace Access](oidc-workspace-access) explains evaluation order, strict mode, fallbacks, and synchronization.
-- [Keycloak OIDC Setup](oidc-keycloak) covers general Keycloak deployment configuration.
-- [Workspaces](/web-ui/workspaces) explains workspace creation and workflow labels.
-- [Keycloak container guide](https://www.keycloak.org/server/containers) documents development and production container modes.
-- [Keycloak protocol mapper reference](https://www.keycloak.org/admin-api/protocol-mappers) documents the Group Membership mapper fields.
+- [OIDC Workspace Access](./oidc-workspace-access): evaluation order, strict mode, and fallbacks
+- [Keycloak OIDC Setup](./oidc-keycloak): a Keycloak realm in production
+- [Keycloak container guide](https://www.keycloak.org/server/containers): development and production modes

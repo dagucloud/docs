@@ -1,18 +1,73 @@
+---
+description: Choose between the standard, Alpine, and dev Dagu container images, and know what the entrypoint does before you change how the container starts.
+---
+
 # Docker Images
 
-Dagu publishes multiple container images to GitHub Container Registry at `ghcr.io/dagucloud/dagu`. All images are multi-arch (`linux/amd64`, `linux/arm64`, `linux/arm/v7`) and ship with the same defaults: listen on `8080`, run `dagu start-all`, and honor `PUID`/`PGID`/`DAGU_*` environment variables.
+Dagu publishes three images to `ghcr.io/dagucloud/dagu`. Each one runs `dagu start-all`, listens on port `8080`, and keeps its data in `/var/lib/dagu`. They differ only in the tools installed beside Dagu.
 
-## Image overview
+## Tags
 
-| Tag(s) | Base | Package Manager | What's inside | Use when |
-| --- | --- | --- | --- | --- |
-| `latest`, `<version>` | Ubuntu 24.04 | `apt` | Core runtime + `ca-certificates`, `curl`, `git`, `jq`, `openssh-client`, `sudo`, `tini`, `tzdata`, `unzip` | General deployments; closest to production defaults |
-| `alpine`, `<version>-alpine` | Alpine 3.24 | `apk` | Musl-based image with `bash`, `sudo`, `jq`, `tzdata` | Minimal footprint, Alpine-only environments |
-| `dev`, `<version>-dev` | Ubuntu 24.04 | `apt` | Adds build tools (`git`, `curl/wget`, `zip/unzip`, `build-essential`, `python3/pip`, `openjdk-17`, `nodejs/npm`, `jq`, `tzdata`) and Chromium for [browser steps](/step-types/browser) | Local development, browser steps, or workflows that need compilers/SDKs baked in |
+| Tags | Base | Tools beside Dagu | Use for |
+| --- | --- | --- | --- |
+| `latest`, `<version>` | Ubuntu 24.04 | curl, git, jq, OpenSSH client, sudo, Tini, tzdata, unzip, CA certificates | Most deployments |
+| `alpine`, `<version>-alpine` | Alpine 3.24 | bash, jq, sudo, Tini, tzdata | The smallest image |
+| `dev`, `<version>-dev` | Ubuntu 24.04 | build-essential, Python 3 and pip, OpenJDK 17, Node.js and npm, git, curl, wget, zip, unzip, jq, tzdata, Chromium | Compilers, language runtimes, and [browser steps](/step-types/browser) |
 
-Only the `dev` image includes a browser: Playwright's Chromium on amd64 and arm64, in releases newer than v2.17.0. The arm/v7 `dev` image has no browser.
+- `<version>` is the release without the `v`, such as `ghcr.io/dagucloud/dagu:2.28.1`. Pin it in production so a restart never changes the version.
+- `latest`, `alpine`, and `dev` follow the newest stable release. A prerelease gets only its version tag.
+- Every tag is built for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`.
 
-Chromium keeps its sandbox, which Docker's default seccomp profile blocks. The image carries a profile that lets the sandbox start, and the Compose setup in [`deploy/docker/browser`](https://github.com/dagucloud/dagu/tree/main/deploy/docker/browser) applies it together with a 1 GB `/dev/shm`:
+```bash
+docker run -d -p 127.0.0.1:8080:8080 \
+  -v dagu-data:/var/lib/dagu \
+  ghcr.io/dagucloud/dagu:2.28.1
+```
+
+## Entrypoint and Process Reaping
+
+Every image starts with [Tini](https://github.com/krallin/tini) as PID 1, which runs `/entrypoint.sh`, which runs the command:
+
+```mermaid
+flowchart LR
+  T["tini (PID 1)"] --> E["/entrypoint.sh"]
+  E --> D["dagu start-all as PUID"]
+```
+
+`/entrypoint.sh` does this before it starts Dagu:
+
+1. Sets the `dagu` user's UID and GID to `PUID` and `PGID`.
+2. When `DOCKER_GID` is set, creates a `docker` group with that GID for the mounted Docker socket.
+3. Creates `DAGU_HOME`, `/var/lib/dagu` unless you set another path.
+4. Runs every executable file in `/etc/custom-init.d`, as root, in name order.
+5. Starts the command as `PUID`, with `DOCKER_GID` or `PGID` as its group.
+
+Tini forwards stop signals to Dagu and reaps orphaned processes. Without it, a step that starts a background process can leave zombie processes in the container. Keep both when you change how the container starts:
+
+| Where | Change the command with | Avoid |
+| --- | --- | --- |
+| Docker Compose | `command: ["dagu", "..."]` | `entrypoint: []` or `entrypoint: ["dagu", ...]` |
+| Kubernetes | `args: ["dagu", "..."]` | `command:`, unless the new command keeps an init process |
+| Root mode for the Docker socket | `entrypoint: ["/usr/local/bin/tini", "-g", "--"]` | Dropping Tini along with `/entrypoint.sh` |
+
+For container steps, follow [Run container steps when Dagu runs in Docker](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). It keeps Tini and explains the host-level access the socket grants.
+
+### Variables the Entrypoint Reads
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `PUID` | `1000` | UID that runs Dagu and its steps |
+| `PGID` | `1000` | GID that runs Dagu and its steps |
+| `DOCKER_GID` | `-1` (off) | GID of a mounted Docker socket. Dagu runs with a `docker` group of this GID instead of `PGID`. |
+| `DAGU_HOME` | `/var/lib/dagu` | Data directory. Mount a volume here that `PUID` and `PGID` can write. |
+
+The entrypoint does not change the owner of an existing `DAGU_HOME`. A volume that the platform mounts as root needs `PUID=0` or an init script in `/etc/custom-init.d` that changes its owner.
+
+## Browser Steps
+
+Only the `dev` image includes a browser: Playwright's Chromium on `amd64` and `arm64`. The `arm/v7` `dev` image has none.
+
+Chromium keeps its sandbox, which Docker's default seccomp profile blocks. The image carries a profile that allows it, and the Compose file in [`deploy/docker/browser`](https://github.com/dagucloud/dagu/tree/main/deploy/docker/browser) applies it with a 1 GB `/dev/shm`:
 
 ```bash
 mkdir dagu-browser && cd dagu-browser
@@ -21,7 +76,7 @@ docker run --rm ghcr.io/dagucloud/dagu:dev cat /usr/share/dagu/seccomp-chromium.
 docker compose up -d
 ```
 
-Open `http://localhost:8080` and create the first admin account. Both examples listen on localhost only, because the first visitor creates the admin account. With `docker run`, pass the same two options:
+With `docker run`, pass the same two options:
 
 ```bash
 docker run -d -p 127.0.0.1:8080:8080 -v dagu-data:/var/lib/dagu \
@@ -29,90 +84,43 @@ docker run -d -p 127.0.0.1:8080:8080 -v dagu-data:/var/lib/dagu \
   ghcr.io/dagucloud/dagu:dev
 ```
 
-The profile is Docker's default profile plus the `clone`, `setns`, and `unshare` calls the sandbox needs. It applies to every process in the container, not only Chromium, so use it only when you trust the DAG steps in that container. Do not add `apparmor=unconfined`: on hosts that restrict unprivileged user namespaces, such as Ubuntu 24.04, it stops the sandbox from starting. Without the profile, a browser step fails at launch.
+Both listen on `localhost` only, because the first visitor creates the admin account. Open `http://localhost:8080` and create it.
 
-Where the sandbox cannot start, for example in a cluster that does not accept a custom seccomp profile, set `DAGU_BROWSER_SANDBOX=false` to turn it off; see [Browser requirements](/step-types/browser#requirements).
-
-> Prefer pinning to a specific version tag (`ghcr.io/dagucloud/dagu:<version>`) for reproducible deployments.
-
-## Entrypoint and Process Reaping
-
-Official images start with [Tini](https://github.com/krallin/tini) as PID 1:
-
-```text
-/usr/local/bin/tini -g -- /entrypoint.sh dagu start-all
-```
-
-Keep that entrypoint unless there is a specific reason to replace it. Tini reaps orphaned child processes and forwards stop signals to Dagu. Without an init process, a workflow step that starts a background subprocess can leave a zombie process in the container.
-
-`/entrypoint.sh` prepares `DAGU_HOME`, applies `PUID`/`PGID`, runs optional init scripts, and then starts the requested Dagu command.
-
-When changing how the container starts:
-
-- Docker Compose: use `command: ["dagu", "..."]`; do not use `entrypoint: []` or `entrypoint: ["dagu", ...]`.
-- Kubernetes: use `args: ["dagu", "..."]`; do not use `command:` unless the replacement command keeps an init process.
-- Docker socket/root mode: if `/entrypoint.sh` must be bypassed, keep Tini with `entrypoint: ["/usr/local/bin/tini", "-g", "--"]`.
-
-## Examples
-
-Standard image:
-```bash
-docker run -d -p 8525:8080 -v dagu-data:/var/lib/dagu ghcr.io/dagucloud/dagu:latest
-```
-
-Alpine image:
-```bash
-docker run -d -p 8525:8080 -v dagu-data:/var/lib/dagu ghcr.io/dagucloud/dagu:alpine
-```
-
-Dev image with extra tooling:
-```bash
-docker run -d -p 8525:8080 -v dagu-data:/var/lib/dagu ghcr.io/dagucloud/dagu:dev
-```
-
-For container steps, use the
-[socket-enabled Docker setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
-It preserves Tini while running Dagu with access to the host daemon and explains
-the resulting host-level privilege.
+- The profile is Docker's default profile plus the `clone`, `setns`, and `unshare` calls the sandbox needs. It applies to every process in the container, so use it only when you trust the DAG steps there.
+- Do not add `apparmor=unconfined`. On hosts that restrict unprivileged user namespaces, such as Ubuntu 24.04, it stops the sandbox from starting.
+- Without the profile, a browser step fails at launch. Where a custom profile is not allowed, `DAGU_BROWSER_SANDBOX=false` turns the sandbox off; see [Browser requirements](/step-types/browser#requirements).
 
 ## Custom Images
 
-If your workflows require additional tools (Python, Perl, Ruby, etc.) not included in the standard images, build a custom image based on Dagu:
+Build on a Dagu image to add the tools your workflows call:
 
 ```dockerfile
-FROM ghcr.io/dagucloud/dagu:latest
+FROM ghcr.io/dagucloud/dagu:2.28.1
 
-# Install additional packages
 RUN apt-get update && apt-get install -y \
     python3 \
     python3-pip \
     perl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install Python packages if needed
 RUN pip3 install --break-system-packages requests pandas
 ```
 
-Build and run:
 ```bash
 docker build -t my-dagu .
-docker run -d -p 8080:8080 -v dagu-data:/var/lib/dagu my-dagu
+docker run -d -p 127.0.0.1:8080:8080 -v dagu-data:/var/lib/dagu my-dagu
 ```
 
-## Build Arguments
-
-All Dockerfiles accept the following build arguments to customize the container user and data directory:
+To build from the Dagu source instead, every Dockerfile accepts these arguments:
 
 | Argument | Default | Description |
 | --- | --- | --- |
-| `USER` | `dagu` | Username for the in-container user |
-| `USER_UID` | `1000` | UID for the in-container user |
-| `USER_GID` | `$USER_UID` | GID for the in-container user |
-| `DAGU_HOME` | `/var/lib/dagu` | Data directory where Dagu stores its state (standard `Dockerfile` only) |
+| `USER` | `dagu` | Name of the user in the container |
+| `USER_UID` | `1000` | UID of that user, and the default `PUID` |
+| `USER_GID` | `USER_UID` | GID of that user, and the default `PGID` |
+| `DAGU_HOME` | `/var/lib/dagu` | Data directory created in the image, and the default `DAGU_HOME` |
 
-The `alpine` and `dev` images always run with `DAGU_HOME=/var/lib/dagu`. To use another directory with them, set the `DAGU_HOME` environment variable when the container starts and mount a volume there that `PUID`/`PGID` can write.
-
-Match the container UID/GID to your host user so that bind-mounted files have the correct ownership:
+Match `USER_UID` and `USER_GID` to your host user so bind-mounted files get the right owner:
 
 ```bash
 docker build \

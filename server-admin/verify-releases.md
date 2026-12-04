@@ -1,58 +1,87 @@
+---
+description: Check that a Dagu download is the file the release workflow built. Checksums and build provenance for archives, the signature of the Windows installer, image digests, and npm provenance.
+---
+
 # Verify Releases
 
-Check that a Dagu download is the file the project built before you install it.
+Each Dagu release is built by the project's GitHub Actions release workflow. Before you install a download, you can check that it is the file that workflow built.
 
-## Release archives
+| Download | What to check | Command |
+| --- | --- | --- |
+| Release archive (`.tar.gz`, `.zip`) | SHA-256 in `checksums.txt`, and build provenance | `sha256sum`, `gh attestation verify` |
+| Windows installer and `dagu.exe` | Authenticode signature | `Get-AuthenticodeSignature` |
+| Container image | Image digest | `docker buildx imagetools inspect` |
+| npm package | npm provenance | `npm audit signatures` |
 
-Every release publishes `checksums.txt`. Each archive also has a build provenance attestation, which proves that the project's GitHub Actions release workflow built it.
+`dagu upgrade` checks the SHA-256 checksum by itself. See [Self-Upgrade](/server-admin/self-upgrade).
 
-```bash
-VERSION=2.26.0
-ARCHIVE="dagu_${VERSION}_linux_amd64.tar.gz"
+## Release Archives
 
-gh release download "v${VERSION}" --repo dagucloud/dagu \
-  --pattern "$ARCHIVE" --pattern checksums.txt
+Every release publishes `checksums.txt` with the SHA-256 of each archive. Each archive also has a build provenance attestation, which shows that the release workflow in `dagucloud/dagu` built it.
 
-sha256sum --check --ignore-missing checksums.txt
-gh attestation verify "$ARCHIVE" --repo dagucloud/dagu
-```
+1. Download the archive and the checksum list:
 
-`dagu upgrade` checks the SHA-256 checksum by itself.
+   ```bash
+   VERSION=2.28.1
+   ARCHIVE="dagu_${VERSION}_linux_amd64.tar.gz"
+   BASE="https://github.com/dagucloud/dagu/releases/download/v${VERSION}"
+   curl -fsSLO "${BASE}/${ARCHIVE}"
+   curl -fsSLO "${BASE}/checksums.txt"
+   ```
 
-## Windows installer
+2. Check the checksum. On macOS, use `shasum -a 256` in place of `sha256sum`.
 
-`dagu-windows-amd64-setup.exe` is signed by Descarty株式会社. Check the signature in PowerShell:
+   ```bash
+   grep " ${ARCHIVE}\$" checksums.txt | sha256sum --check
+   ```
+
+   ```text
+   dagu_2.28.1_linux_amd64.tar.gz: OK
+   ```
+
+3. Check the provenance with the GitHub CLI:
+
+   ```bash
+   gh attestation verify "$ARCHIVE" --repo dagucloud/dagu
+   ```
+
+Archive names follow `dagu_<version>_<os>_<arch>.tar.gz`, such as `dagu_2.28.1_darwin_arm64.tar.gz` or `dagu_2.28.1_linux_armv7.tar.gz`. Windows builds are also published as `.zip`.
+
+## Windows Installer
+
+`dagu-windows-amd64-setup.exe` is signed by Descarty株式会社, and so is the `dagu.exe` inside the Windows archives. Check the signature in PowerShell:
 
 ```powershell
-Get-AuthenticodeSignature .\dagu-windows-amd64-setup.exe | Format-List Status, SignerCertificate
+Get-AuthenticodeSignature .\dagu-windows-amd64-setup.exe |
+  Format-List Status, SignerCertificate
 ```
 
 `Status` must be `Valid`.
 
-## Container images
+## Container Images
 
-To be sure of the container image you run, pin it by digest:
+Images are published to `ghcr.io/dagucloud/dagu` and are not signed. The digest identifies the exact image, so pin it:
 
 ```bash
-docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.26.0
+docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.28.1
 ```
 
 ```yaml
 image: ghcr.io/dagucloud/dagu@sha256:<digest>
 ```
 
-Images carry no signature or attestation, so the digest is what identifies them. Need signed images? [Request them](https://github.com/dagucloud/dagu/issues).
+Need signed images? [Request them](https://github.com/dagucloud/dagu/issues).
 
-The project scans its images with Trivy on image-related changes and every week.
+The project scans its images with Trivy every week, and on each change to a Dockerfile or to the Go dependencies.
 
-## npm packages
+## npm Packages
 
-npm packages are published with provenance. Check them with:
+The npm packages are published with provenance. In a project that installs them, check with:
 
 ```bash
 npm audit signatures
 ```
 
-## Software bill of materials
+## Software Bill of Materials
 
-Generate an SBOM with a scanner such as Syft or Trivy, run against the binary or image you deploy.
+Releases do not include an SBOM. Generate one with a scanner such as Syft or Trivy, run against the binary or image you deploy.

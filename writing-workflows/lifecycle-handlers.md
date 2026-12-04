@@ -1,156 +1,149 @@
+---
+description: Run setup, alerts, cleanup, and follow-up work at fixed points of a run with handler_on init, success, failure, abort, wait, and exit handlers.
+---
+
 # Lifecycle Handlers
 
-Lifecycle handlers let you run extra steps after the main DAG completes. Use the `handler_on` block to trigger notifications, clean up resources, or kick off follow-up jobs without duplicating logic inside individual steps. Every handler runs in a status-aware context, so `${context.run.status}` is available in value-resolved fields and `DAG_RUN_STATUS` is available to scripts.
+`handler_on` runs extra steps at fixed points of a run: before the first step, when the run ends with a given status, when it pauses for a person, and last of all. Use handlers for setup, alerts, cleanup, and follow-up work that should not sit inside the main steps.
 
-## Supported Triggers
+```mermaid
+flowchart LR
+    I["init"] --> S["steps"]
+    S --> H["success, failure,<br/>or abort"]
+    H --> E["exit"]
+    S -->|"pauses for a person"| W["wait"]
+```
 
-| Handler | Trigger | Typical use cases |
-|---------|---------|-------------------|
-| `init` | Runs before any workflow steps (after DAG-level preconditions pass) | Setup tasks, acquire locks, validate environment |
-| `success` | All steps completed successfully, or the DAG ended in `partially_succeeded` (some steps failed but were allowed via `continue_on`) | Deliver success notifications, enqueue downstream jobs |
-| `failure` | The DAG ended with `failed` or `rejected` status, including a DAG timeout or DAG-level precondition evaluation error. With a root `retry_policy`, it is skipped while DAG retries remain and runs only on the last allowed attempt | Page on-call, collect diagnostics |
-| `abort` | The run was aborted by a stop request, queue eviction, or unmet DAG-level precondition | Roll back partial work, release locks |
-| `wait` | The DAG has paused waiting for approval or human-task completion | Notify operators, send Slack messages |
-| `exit` | Always runs after the status-specific handler finishes (including when it fails or is skipped) | File system clean-up, archival tasks |
+Handlers run one at a time. One status handler runs, chosen by how the run ended; see [Which Handler Runs](#which-handler-runs). `exit` runs after every outcome except a pause: a run that waits for a person runs only `wait`, and the other handlers run when it resumes and ends.
 
-Only the handlers you define are executed. The `init` handler runs first (before any steps), then the main steps execute, then the status-specific handler runs (if present), and finally the `exit` handler runs last. The `wait` handler is special: it runs when the workflow pauses for human input, before the workflow completes.
-
-## Basic Definition
+## Example
 
 ```yaml
-# dag.yaml
-env:
-  - LOCK_NAME: daily-load
+working_dir: .
 
 handler_on:
   init:
-    run: acquire-lock.sh "${env.LOCK_NAME}"   # runs before any steps
+    run: ./acquire-lock.sh daily-load
   success:
-    run: notify.sh "${context.dag.name} (${context.run.id}) succeeded" # runs after a clean finish
+    run: ./notify.sh "${context.dag.name} succeeded"
   failure:
-    run: alert.sh "${context.dag.name} failed" "logs=${context.paths.log_file}"
+    run: ./page-oncall.sh "${context.dag.name} failed" "${context.paths.log_file}"
   abort:
-    run: rollback.sh --lock "${env.LOCK_NAME}"
+    run: ./rollback.sh
   wait:
-    run: notify-operators.sh "$DAG_WAITING_STEPS" # runs when waiting for human input
+    run: ./notify.sh "Waiting for approval of $DAG_WAITING_STEPS"
   exit:
-    run: rm -rf "/tmp/${context.run.id}" # always runs
+    run: ./release-lock.sh daily-load
 
 steps:
-  - run: ./extract.sh
-  - run: ./load.sh
+  - id: extract
+    run: ./extract.sh
+  - id: load
+    depends: extract
+    run: ./load.sh
 ```
 
-Each handler is a normal step definition. You can use `run`, `action` (for built-in, official, or third-party actions), containers, timeouts, or any other step field that makes sense for a single task.
+Each handler is a single step: `run`, `action` with `with`, `env`, `timeout_sec`, `retry_policy`, and the other step fields work as usual. `action: human.task` is not allowed in a handler. `working_dir: .` makes the scripts resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
 
-## Execution Model
+## Which Handler Runs {#which-handler-runs}
 
-- The `init` handler runs first, before any main steps. If it fails, the DAG is aborted and no steps execute.
-- The scheduler waits for all main steps to finish before evaluating status-specific handlers.
-- It chooses the status-specific handler based on the canonical DAG status (`partially_succeeded` behaves like `success`).
-- After the status-specific handler finishes (or if none was defined), the `exit` handler runs last.
-- Handlers are executed sequentially and synchronously. The DAG is still considered running until they finish.
-- When Dagu's DAG-level timeout expires, terminal handlers receive a fresh budget from their own `timeout_sec`. An external caller cancellation or deadline remains in effect.
-- If a handler exits with a non-zero status, the overall DAG run ends in `failed`, even if every main step succeeded.
-- Handler logs appear alongside other steps in the run history and respect the same log retention policy.
-- Each handler receives `${context.run.status}` and the `DAG_RUN_STATUS` environment variable. The value depends on when the handler runs: `running` (init), `succeeded`, `partially_succeeded`, `failed`, `rejected`, `aborted`, or `waiting` (wait handler).
+| Handler | Runs when | `${context.run.status}` |
+| --- | --- | --- |
+| `init` | The DAG preconditions passed, before the first step | `running` |
+| `success` | The run ended `succeeded` or `partially_succeeded` | `succeeded`, `partially_succeeded` |
+| `failure` | The run ended `failed` or `rejected`, including a DAG `timeout_sec` | `failed`, `rejected` |
+| `abort` | The run was stopped, its DAG preconditions were not met, or `init` failed | `aborted` |
+| `wait` | The run paused for a [human task](/writing-workflows/human-tasks) or [approval](/writing-workflows/approval) | `waiting` |
+| `exit` | Last, after the status handler, whatever the outcome except a pause | The final status |
 
-## Sub-DAG Handler Isolation
+With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), a failed attempt skips `failure` while DAG retries remain; it runs on the last allowed attempt. `exit` runs on every attempt.
 
-**Important**: Sub-DAGs (workflows invoked via `dag.run` or `dag.enqueue`) do **not** inherit `handler_on` configuration from the base DAG configuration. This design prevents unintended behavior such as:
+## Execution Rules
 
-- **Double notifications**: If a parent DAG has a failure handler that sends alerts, sub-DAGs would also trigger alerts, causing duplicate notifications.
-- **Unintended cleanup**: Init, exit, or abort handlers meant for the root workflow would also run for every nested sub-DAG.
+- The run stays running until its handlers finish.
+- When `init` fails, no step runs and the run ends `aborted`.
+- A handler that fails turns a `succeeded` run into `failed`.
+- When the DAG `timeout_sec` ends a run, the handlers still run, each limited only by its own `timeout_sec`.
+- `defaults.retry_policy` applies to handlers that have no `retry_policy` of their own.
+- Handler logs appear with the step logs of the run.
 
-Each sub-DAG should define its own handlers explicitly if lifecycle handling is needed:
+## Read Run Information
+
+| Value | In YAML fields | In the script environment |
+| --- | --- | --- |
+| Final status | `${context.run.status}` | `$DAG_RUN_STATUS` |
+| Steps waiting for a person (`wait` only) | | `$DAG_WAITING_STEPS`, comma-separated step names |
+| Run ID, DAG name, log file | `${context.run.id}`, `${context.dag.name}`, `${context.paths.log_file}` | `$DAG_RUN_ID`, `$DAG_NAME`, `$DAG_RUN_LOG_FILE` |
+
+Handlers cannot read step outputs. `dagu validate` warns that `${steps.<id>.outputs.<name>}` in a handler is left unchanged, and the shell then fails with `bad substitution`. To pass a value from a step, write it to a file in the run's work directory, where the handler can read it:
 
 ```yaml
-# parent.yaml
 handler_on:
-  failure:
-    run: notify.sh "Parent DAG failed"  # Only runs for parent
+  success:
+    run: echo "loaded $(cat rows.txt) rows"
 
 steps:
-  - action: dag.run
-    with:
-      dag: child-workflow
----
-# child-workflow (in same file or separate file)
-name: child-workflow
-handler_on:
-  failure:
-    run: notify.sh "Child DAG failed"  # Define explicitly if needed
-
-steps:
-  - run: process-data.sh
+  - id: load
+    run: echo 120 > rows.txt
 ```
 
-This isolation ensures that each workflow in a hierarchy has predictable, self-contained lifecycle behavior.
+See [Runtime Variables](/writing-workflows/runtime-variables) for every run value.
 
-## Patterns and Integrations
+## Sub-DAG Handler Isolation {#sub-dag-handler-isolation}
 
-### Send Email with the Mail Action
+A sub-DAG started with `dag.run` or `dag.enqueue` does not inherit `handler_on` from the [base configuration](/server-admin/base-config). Without this, a failure alert defined in `base.yaml` would fire once for the parent and again for every child. A child that needs handlers defines them itself:
+
+```yaml
+handler_on:
+  failure:
+    run: echo "parent failed"
+
+steps:
+  - id: transform
+    action: dag.run
+    with:
+      dag: transform-data
+---
+name: transform-data
+handler_on:
+  failure:
+    run: echo "transform-data failed"
+
+steps:
+  - id: process
+    run: echo "processing"
+```
+
+## Common Handlers
+
+**Email the team.** Use [`mail.send`](/step-types/mail) in a handler for a custom message, or [`mail_on`](/writing-workflows/email-notifications) for the standard status mail:
 
 ```yaml
 handler_on:
   failure:
     action: mail.send
     with:
-      to: oncall@company.com
-      from: dagu@company.com
+      from: dagu@example.com
+      to: oncall@example.com
       subject: "${context.dag.name} failed"
-      message: |
-        Run ID: ${context.run.id}
-        Logs: ${context.paths.log_file}
+      message: "Run ${context.run.id} failed. Log: ${context.paths.log_file}"
 ```
 
-### Run a Follow-up DAG
+**Start a follow-up workflow.**
 
 ```yaml
 handler_on:
   success:
     action: dag.run
     with:
-      dag: sync-reporting
+      dag: refresh-dashboards
       params:
-        parent_run_id: ${context.run.id}
+        source_run: ${context.run.id}
 ```
 
-### Guaranteed Cleanup
+## Related Pages
 
-```yaml
-handler_on:
-  exit:
-    run: |
-      find "/tmp/${context.run.id}" -maxdepth 1 -type f -delete
-    timeout_sec: 300
-```
-
-### Notify on Wait
-
-When using [human tasks](/writing-workflows/human-tasks) or [approval gates](/writing-workflows/approval), notify stakeholders:
-
-```yaml
-handler_on:
-  wait:
-    run: 'notify-slack.sh "Approval needed: $DAG_WAITING_STEPS"'
-
-steps:
-  - id: choose_target
-    action: human.task
-    with:
-      prompt: "Choose the production deployment target"
-      form:
-        type: object
-        properties:
-          target:
-            type: string
-        required: [target]
-  - id: deploy_prod
-    run: ./deploy.sh production
-    depends: choose_target
-```
-
-The `DAG_WAITING_STEPS` environment variable contains a comma-separated list of step names currently waiting for human input.
-
-For the complete schema, refer to the [YAML specification](/writing-workflows/yaml-specification#lifecycle-handlers). Combine handlers with the techniques from [Error Handling](/writing-workflows/error-handling) and [Data & Variables](/writing-workflows/data-variables) to build robust workflow lifecycles.
+- [Error Handling](/writing-workflows/error-handling)
+- [Email Notifications](/writing-workflows/email-notifications)
+- [Durable Execution](/writing-workflows/durable-execution)
+- [YAML Specification](/writing-workflows/yaml-specification#lifecycle-handlers)

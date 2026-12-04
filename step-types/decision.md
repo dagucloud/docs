@@ -1,6 +1,21 @@
+---
+description: Ask a model typed questions with decision.evaluate, get choice, score, and yes/no probability answers, and route the workflow on them.
+---
+
 # Decision
 
-Ask a model typed questions about some material and get structured answers back. Use `action: decision.evaluate` to classify, score, or judge yes/no questions in one call, then route execution on the answer without parsing free text.
+`action: decision.evaluate` asks a model typed questions about some material and returns structured answers: a choice from named options, a score on a scale, or a yes/no probability. Later steps route on those answers without parsing free text.
+
+Use [`chat.completion`](/step-types/llm/) when you need generated text instead of a classification.
+
+```mermaid
+flowchart LR
+  S["state + questions"] --> D["decision.evaluate<br/>one request"]
+  D --> A["answers<br/>choice, score, noul"]
+  A --> R{"router.route or<br/>preconditions"}
+  R --> B1["billing step"]
+  R --> B2["engineering step"]
+```
 
 ## Basic Usage
 
@@ -16,42 +31,30 @@ steps:
     with:
       provider: openrouter
       model: typesafe/jev-1.13
-      state: I was charged twice for the same order.
+      state: I was charged twice for order 1042. Please refund one charge.
       questions:
         department:
           type: choice
           instructions: Which department should handle this request?
           criteria:
             billing: Charges, refunds, and invoices
+            engineering: Bugs and outages
             other: Anything else
 
   - id: announce
+    depends: classify
     action: log.write
     with:
       message: "Routing to ${classify.output.answers.department.choice}"
-    depends: classify
 ```
 
-All questions share one request. The response is captured automatically, so a later step reads an answer with no `output` mapping.
+All questions go in one request. Dagu captures the response automatically, so `announce` reads the answer by path with no `output` field. In the run, select the step and open **Output** to see `answers`, `model`, and `usage`:
 
-## Configuration
+![Run graph with a decision step, a router that took the billing branch, and the step's Output tab showing the answers](/decision-run-output.png)
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `provider` | string | Yes | `openrouter` or `typesafe`. |
-| `model` | string | Yes | Model identifier, passed to the endpoint unchanged. |
-| `state` | string, object, or array | Yes | The material the questions are asked about. |
-| `questions` | object | Yes | Map of question ID to question. At least one. |
-| `base_url` | string | No | Overrides the API root, including its version prefix. |
-| `api_key_name` | string | No | Names the environment variable holding the key. |
+## Question Types
 
-Connection settings belong to the step. The DAG-level `llm` block is not used, and there is no streaming, model fallback, chat history, or tool calling.
-
-Question IDs correlate answers, so pick names you want to read back in a reference. Runtime references resolve in `provider`, `model`, `base_url`, and in the string leaves of `state`, `instructions`, and `criteria`; object and array structure is preserved.
-
-### Question Types
-
-Each question takes a `type`, an `instructions` value carrying its meaning, and type-specific `criteria`.
+Each question has a `type`, `instructions` that carry its meaning, and type-specific `criteria`. The question ID is the key you read the answer back with.
 
 ```yaml
 steps:
@@ -68,12 +71,10 @@ steps:
           criteria:
             billing: Charges and refunds
             engineering: Bugs and outages
-
         urgency:
           type: score
           instructions: How urgent is this?
           criteria: [Routine, Soon, Immediate]
-
         refund:
           type: noul
           instructions: Is the customer asking for a refund?
@@ -82,63 +83,34 @@ steps:
             "false": No refund is requested
 ```
 
-| Type | `criteria` | Answer |
-|------|------------|--------|
-| `choice` | 2 to 255 named options, each a description or null | The selected option name |
-| `score` | 2 to 10 descriptions, ordered from level zero upward | A number within the scale |
-| `noul` | Optional object with `"true"` and `"false"` descriptions | A probability, not a boolean |
+| Type | `criteria` | Answer fields |
+| --- | --- | --- |
+| `choice` | 2 to 255 named options, each a description or null | `choice`, `probabilities` for every option, `confidence` |
+| `score` | 2 to 10 descriptions, from level 0 upward | `score`, `legend`, `probabilities`, `confidence` |
+| `noul` | Optional `"true"` and `"false"` descriptions | `noul`: probability that the answer is yes |
 
-A `noul` question is a yes/no question answered as a probability rather than a boolean, so `0.95` means the answer is very likely yes. Its `criteria` keys are the literal strings `true` and `false`, and YAML parses those unquoted as booleans, so they must be quoted.
+Every answer also has `type`. Probabilities and confidence are numbers from 0 to 1. A `noul` answer of `0.95` means "very likely yes"; it is never a boolean. Quote the `"true"` and `"false"` keys, or YAML reads them as booleans.
 
-## Answers
+## Read the Answers
 
-Every answer carries its `type`. Beyond that:
+A dependent step reads any field by path:
 
-| Type | Fields |
-|------|--------|
-| `choice` | `choice`, `probabilities` for every option, `confidence` |
-| `score` | `score`, `legend` for every level, `probabilities`, `confidence` |
-| `noul` | `noul` |
+| Reference | Value |
+| --- | --- |
+| `${classify.output.answers.department.choice}` | `billing` |
+| `${classify.output.answers.department.confidence}` | `0.93` |
+| `${classify.output.answers.refund.noul}` | `0.97` |
+| `${steps.classify.outputs.answers}` | The whole `answers` object as JSON |
 
-Probabilities and confidence are numbers between zero and one. A low-confidence answer is a successful result, not an execution error, so decide for yourself what confidence is good enough. See [Acting on Confidence](#acting-on-confidence).
+`answers`, `model`, and `usage` are also named outputs. `${steps.<id>.outputs.<name>}` reads only a top-level name, so use the `${classify.output....}` form to reach a field inside an answer.
 
-## Using the Answer
+Setting `output`, `output_schema`, or `stdout.outputs` yourself replaces the automatic capture with the usual capture rules.
 
-The whole response is captured, so a dependent step reads any field by path:
+## Route on an Answer
 
-```yaml
-steps:
-  - id: classify
-    action: decision.evaluate
-    with:
-      provider: openrouter
-      model: typesafe/jev-1.13
-      state: I was charged twice.
-      questions:
-        department:
-          type: choice
-          instructions: Which department should handle this?
-          criteria:
-            billing: Charges and refunds
-            other: Anything else
-
-  - id: report
-    action: log.write
-    with:
-      message: "${classify.output.answers.department.choice} at ${classify.output.answers.department.confidence}"
-    depends: classify
-```
-
-`answers`, `model`, and `usage` are also published as named outputs, readable as `${steps.classify.outputs.answers}` and the equivalent top-level forms. Those strict references read a top-level name only, so use the `${classify.output....}` path form to reach a field inside an answer.
-
-Setting `output`, `output_schema`, or `stdout.outputs` yourself replaces the automatic capture with ordinary capture semantics. The raw response is bounded by `max_output_size`, 1 MiB by default, and an oversized response fails the step without publishing output.
-
-## Routing on a Decision
-
-Pair the action with [Router](/step-types/router) to send execution down one branch per answer. Router steps require `type: graph`.
+Use the option names as [Router](/step-types/router) keys:
 
 ```yaml
-type: graph
 steps:
   - id: classify
     action: decision.evaluate
@@ -155,13 +127,13 @@ steps:
             engineering: Bugs and outages
 
   - id: route
+    depends: classify
     action: router.route
     with:
       value: ${classify.output.answers.department.choice}
       routes:
         billing: [handle_billing]
         engineering: [handle_engineering]
-    depends: classify
 
   - id: handle_billing
     run: echo "Billing queue"
@@ -170,14 +142,13 @@ steps:
     run: echo "Engineering queue"
 ```
 
-Because `criteria` constrains the model to named options, the route keys and the option names are the same list. Rename an option and the matching route has to change with it, or nothing runs: a router with no matching route is not an error.
+The `criteria` names and the route keys are the same list. If you rename an option, rename its route too: a value that matches no route runs no target, and that is not an error.
 
-## Acting on Confidence
+## Act on Confidence
 
-Answers carry numbers, so gate automation with a [numeric comparison](/writing-workflows/control-flow#numeric-comparison). Handle the confident cases automatically and leave the rest to a person:
+Answers are numbers, so gate automation with a [numeric comparison](/writing-workflows/control-flow#numeric-comparison). Handle confident cases automatically and leave the middle to a person:
 
 ```yaml
-type: graph
 steps:
   - id: classify
     action: decision.evaluate
@@ -191,13 +162,13 @@ steps:
           instructions: Is the customer asking for a refund?
 
   - id: triage
+    depends: classify
     action: router.route
     with:
       value: ${classify.output.answers.refund.noul}
       routes:
         "num:>=0.9": [auto_approve]
         "num:<=0.1": [auto_reject]
-    depends: classify
 
   - id: auto_approve
     run: echo "Refund approved"
@@ -206,49 +177,52 @@ steps:
     run: echo "Not a refund request"
 
   - id: human_review
+    depends: classify
     preconditions:
       - condition: ${classify.output.answers.refund.noul}
         expected: "num:<0.9"
       - condition: ${classify.output.answers.refund.noul}
         expected: "num:>0.1"
     run: echo "Needs a human"
-    depends: classify
 ```
 
-A route carries one pattern, so the middle band has no route of its own. The step covering it states both bounds as preconditions, which are combined with AND.
+- A route carries one pattern, so the middle band goes on the step as two preconditions, which must both hold.
+- Put the answer on the `condition` side. A threshold must be a literal or one whole reference such as `${params.threshold}`.
+- The gating step needs `depends` on the decision step. Without it the reference stays literal text, and a numeric comparison on text fails the step.
+- A router with `num:` routes fails when the value is not a number; see [Route on Numbers](/step-types/router#numeric-routes).
 
-Three things to keep in mind:
+## Configuration
 
-- The answer goes on the `condition` side. A threshold has to be a literal or one whole variable such as `${params.threshold}`, so a nested answer path cannot be used as a threshold.
-- A gating step needs `depends` on the decision step. Without it the reference stays literal text, and a numeric comparison against text fails the step rather than skipping it.
-- A `noul` answer is a probability, so compare it with `num:>=0.5` rather than matching `true`. Referencing a whole object such as `probabilities` yields JSON, which is not a number either.
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `provider` | Yes | | `openrouter` or `typesafe`. |
+| `model` | Yes | | Model ID, passed to the endpoint unchanged. |
+| `state` | Yes | | The material the questions are about. String, object, or array. |
+| `questions` | Yes | | Map of question ID to question. At least one. |
+| `base_url` | No | Provider default | API root including its version prefix. HTTPS, or HTTP for localhost. |
+| `api_key_name` | No | Provider default | Name of the environment variable that holds the key. |
 
-::: warning A numeric route fails the run on a non-numeric value
-This is the same rule as any numeric route. If the value is not a number, the router step fails and no target runs, including a `re:.*` catch-all. See [Numeric Routes](/step-types/router#numeric-routes).
-:::
+References such as `${params.ticket}` resolve in `provider`, `model`, `base_url`, and the string values inside `state`, `instructions`, and `criteria`. The DAG-level `llm` block is not used. There is no streaming, model fallback, chat history, or tool calling.
 
-## Providers
+### Providers
 
-| Provider | Default base URL | Request path | Default API key variable |
-|----------|------------------|--------------|--------------------------|
+| Provider | Default base URL | Request path | Default key variable |
+| --- | --- | --- | --- |
 | `openrouter` | `https://openrouter.ai/api/alpha` | `/decisions` | `OPENROUTER_API_KEY` |
 | `typesafe` | `https://api.typesafe.ai/v1` | `/systemone` | `TYPESAFE_API_KEY` |
 
-These are the decision endpoints and are separate from the providers available to [`chat.completion`](/step-types/llm/).
+The key is read from the workflow environment, including declared `secrets`. A variable exported only in your shell is not enough; see [Making the key reachable](/step-types/llm/providers#making-the-key-reachable). A missing or empty key fails the step before any request.
 
-`api_key_name` names another environment variable rather than carrying the key itself. The key is resolved from the workflow environment, including declared secrets, and an absent or empty key fails before any request is sent. Exporting the variable in your shell is not enough on its own; see [Making the key reachable](/step-types/llm/providers#making-the-key-reachable).
+## Output
 
-`base_url` overrides the API root including its version prefix. A trailing slash is accepted, query and fragment delimiters are rejected, and the URL must use HTTPS except for localhost and loopback addresses.
+- **Automatic capture**: the response JSON (`model`, `answers`, `usage`) is the step's output, and `answers`, `model`, and `usage` are named outputs.
+- **Low confidence** is a successful result. Decide in the workflow what confidence is enough.
+- **Size**: the raw response is limited by `max_output_size` (1 MiB by default). A larger response fails the step and publishes nothing.
+- A failed attempt publishes no outputs. Each retry captures only its own response.
 
 ## Errors
 
-Missing required fields, an unsupported provider or question type, invalid criteria, and invalid literal URLs are rejected when the DAG is built. Values containing runtime references are checked after they resolve.
-
-At run time the step fails on an invalid JSON response, missing or mismatched answers, invalid answer fields, exhausted HTTP retries, cancellation, and timeout. Validation errors never include the response content. An HTTP error response fails the step with the status and the provider's reason, such as `decision request failed (HTTP 402): Insufficient credits`. The reason is the message of a JSON error body, or else the body itself, on one line and cut to 200 characters, with declared secrets masked. Without a step `timeout_sec` the request has no deadline of its own, so set one for a bounded run.
-
-## Related
-
-- [Router](/step-types/router)
-- [Numeric Comparison](/writing-workflows/control-flow#numeric-comparison)
-- [LLM Steps](/step-types/llm/)
-- [Outputs](/writing-workflows/outputs)
+- Missing required fields, an unknown provider, question type, or `with` field, invalid criteria, and invalid literal URLs fail validation. Values with references are checked after they resolve.
+- At run time, the step fails on invalid JSON, a missing answer, an answer of the wrong type, invalid answer fields, exhausted HTTP retries, cancellation, or timeout. Validation errors never include the response content.
+- An HTTP error fails the step with the status and the provider's reason, such as `decision request failed (HTTP 402): Insufficient credits`, on one line, cut to 200 characters, with declared secrets masked.
+- The request has no deadline of its own. Set `timeout_sec` on the step for a bounded run.

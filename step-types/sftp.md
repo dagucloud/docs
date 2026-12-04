@@ -1,63 +1,20 @@
+---
+description: Copy files and directories between the Dagu host and a remote host over SFTP with sftp.upload and sftp.download, reusing SSH connection settings.
+---
+
 # SFTP
 
-Transfer files between local and remote servers via SFTP.
+`sftp.upload` copies a file or directory from the Dagu host to a remote host over SFTP. `sftp.download` copies one back. Both connect like [SSH](/step-types/ssh): same fields, credentials, bastion, and host key checks.
 
-## DAG-Level Configuration
+To run commands on the remote host, use [`ssh.run`](/step-types/ssh). To move files through object storage instead, use [S3](/step-types/s3).
 
-```yaml
-ssh:
-  user: deploy
-  host: server.example.com
-  key: ~/.ssh/deploy_key
-
-steps:
-  - id: upload_config
-    action: sftp.upload
-    with:
-      source: /local/config.yaml
-      destination: /remote/config.yaml
-
-  - id: download_logs
-    action: sftp.download
-    with:
-      source: /var/log/app.log
-      destination: /local/app.log
+```mermaid
+flowchart LR
+    L[Dagu host: local path] -->|sftp.upload| R[Remote host: remote path]
+    R -->|sftp.download| L
 ```
 
-## Step-Level Configuration
-
-```yaml
-steps:
-  - id: upload_file
-    action: sftp.upload
-    with:
-      user: deploy
-      host: server.example.com
-      key: ~/.ssh/deploy_key
-      source: /local/file.txt
-      destination: /remote/file.txt
-```
-
-## Configuration
-
-| Field | Required | Default | Description |
-|-------|----------|---------|-------------|
-| `user` | Yes | - | SSH username |
-| `host` | Yes | - | SSH hostname |
-| `ip` | No | - | Alias for `host` |
-| `port` | No | `22` | SSH port |
-| `key` | No | Auto-detect | Private key: a path, `{ file: <path> }`, or `{ secret: <ref> }` |
-| `password` | No | - | SSH password: a string or `{ secret: <ref> }`. Used only when no key is set |
-| `passphrase` | No | - | Passphrase of an encrypted private key: a string or `{ secret: <ref> }` |
-| `strict_host_key` | No | `true` | Enable host key verification |
-| `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file path |
-| `timeout` | No | `30s` | Connection timeout |
-| `direction` | No | `upload` | `upload` or `download` |
-| `source` | Yes | - | Source path (local for upload, remote for download) |
-| `destination` | Yes | - | Destination path (remote for upload, local for download) |
-| `bastion` | No | - | Bastion host configuration (same as SSH) |
-
-`key`, `password`, and `passphrase` follow the SSH rules, including values read from the secret registry. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
+## Basic Usage
 
 ```yaml
 steps:
@@ -65,39 +22,86 @@ steps:
     action: sftp.upload
     with:
       user: deploy
-      host: server.example.com
+      host: app.example.com
       key: { secret: ssh/deploy-key }
-      source: /local/release.tar.gz
-      destination: /remote/release.tar.gz
+      source: /srv/build/release.tar.gz
+      destination: /opt/app/releases/release.tar.gz
 ```
 
-The SSH `timeout` field limits connection establishment. DAG-level and step-level `timeout_sec` cover connection setup and the complete transfer. When execution is canceled or reaches either deadline, Dagu closes the SSH transport so blocked uploads and downloads can finish promptly.
+`source` is a local path for an upload and a remote path for a download; `destination` is the other side. The step log gets one line per file, such as `Uploaded /srv/build/release.tar.gz (1048576 bytes) to /opt/app/releases/release.tar.gz`.
 
-## Directory Transfer
+## Use the DAG-Level Connection
 
-Directories are transferred recursively:
+When `with` holds only `source`, `destination`, and `direction`, the step uses the DAG-level `ssh` block:
 
 ```yaml
+ssh:
+  user: deploy
+  host: app.example.com
+  key: { secret: ssh/deploy-key }
+
 steps:
-  - id: upload_dir
+  - id: upload_config
     action: sftp.upload
     with:
-      source: /local/project/
-      destination: /remote/project/
+      source: /etc/dagu/app/config.yaml
+      destination: /opt/app/config.yaml
 
-  - id: download_dir
+  - id: download_log
+    depends: upload_config
     action: sftp.download
     with:
-      source: /remote/backup/
-      destination: /local/backup/
+      source: /var/log/app/app.log
+      destination: /var/lib/dagu/logs/app.log
 ```
 
-## Atomic Uploads
+A step that sets any connection field in `with` uses only its own connection, with nothing merged from DAG-level `ssh`.
 
-Uploads write to a temporary file (`.dagu-tmp-{random}`) and then rename it to the final destination. This prevents incomplete files if an upload fails.
+## Transfer a Directory
 
-## See Also
+A directory is copied recursively, with its subdirectories:
 
-- [SSH](/step-types/ssh) - Remote command execution
-- [Node Targeting](/writing-workflows/node-targeting) - Transfer files to or from every host a label selector matches
-- [S3](/step-types/s3) - S3 file operations
+```yaml
+ssh:
+  user: deploy
+  host: backup.example.com
+  key: { secret: ssh/deploy-key }
+
+steps:
+  - id: upload_site
+    action: sftp.upload
+    with:
+      source: /srv/site/public
+      destination: /var/www/site
+
+  - id: download_backup
+    action: sftp.download
+    with:
+      source: /backups/nightly
+      destination: /var/lib/dagu/backups/nightly
+```
+
+A download refuses an entry the server names outside the source directory, so nothing is written outside `destination`.
+
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `source` | Yes | | Local path for an upload, remote path for a download. A file or a directory. |
+| `destination` | Yes | | Remote path for an upload, local path for a download. |
+| `direction` | No | From the action | `upload` or `download`. Must match the action name. |
+| `user`, `host`, `ip`, `port` | Yes, unless DAG-level `ssh` is used | Port `22` | Connection, as in [SSH](/step-types/ssh#configuration). |
+| `key`, `password`, `passphrase` | No | Default keys | Credentials, including `{ secret: <ref> }`. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets). |
+| `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
+| `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
+| `timeout` | No | `30s` | Time to connect and sign in. |
+| `bastion` | No | | Jump host, as in [SSH](/step-types/ssh#connect-through-a-bastion). |
+
+## Behavior and Limits
+
+- **Uploads are atomic per file.** Each file is written to `<destination>.dagu-tmp-<random>`, then renamed over the destination. A copy that fails leaves the existing destination file unchanged.
+- **Downloads write in place.** A failed download can leave a partial local file.
+- **Missing directories are created** on the destination side. File permissions are copied when the server allows it.
+- **Use absolute local paths.** A relative local path is read from the Dagu process's working directory, not the step's `working_dir`. A relative remote path starts at the SFTP server's start directory, usually the user's home.
+- **Timeouts.** `timeout` bounds only connecting. The step's `timeout_sec` covers the whole transfer; on a timeout or a stop, Dagu closes the connection so the transfer ends promptly.
+- A missing `source` or `destination` fails the step before it connects. A `direction` that contradicts the action name fails validation.

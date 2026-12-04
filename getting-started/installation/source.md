@@ -1,61 +1,50 @@
-# Build from source
+---
+description: Build Dagu from source with Go, Node.js, and pnpm to run a specific commit or work on Dagu itself.
+---
 
-For contributors or users who want to run a specific commit.
+# Build from Source
 
-## Prerequisites
+Build the `dagu` binary from a checkout to run a specific commit or to work on Dagu itself. The build embeds the Web UI, so the result works like a release binary.
 
-- [Go 1.27+](https://go.dev/doc/install)
-- [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/installation)
-- `make`
+## Requirements
 
-With [Nix](https://nixos.org/download/), run `nix develop` in the repository to get these tools from its flake.
+- [Go](https://go.dev/doc/install) 1.27.4 or later
+- [Node.js](https://nodejs.org/) 20 or later and [pnpm](https://pnpm.io/installation) 10
+- `git` and `make`
 
-## Build
+With [Nix](https://nixos.org/download/), `nix develop` in the repository provides these tools from its flake.
+
+## Install
 
 ```bash
 git clone https://github.com/dagucloud/dagu.git
 cd dagu
-make build       # builds the frontend bundle + the Go binary
-```
-
-The binary is written to `.local/bin/dagu`.
-
-## Install the binary
-
-```bash
+make build                              # build the Web UI, then the binary
 sudo install .local/bin/dagu /usr/local/bin/
 ```
 
-Or copy to any directory on your `PATH`.
-
-## Development targets
-
-| Target | What it does |
-|---|---|
-| `make bin` | Build Go binary only (skips frontend) |
-| `make ui` | Clean install and build the frontend bundle |
-| `make run` | Start the frontend dev server and scheduler |
-| `make run-server` | Start the backend server only |
-| `make test` | Run the Go test suite with race detection |
-| `make lint` | Run `golangci-lint` |
-| `make fmt` | Auto-format Go code |
-| `make api` | Regenerate REST API server code from `api/v1/api.yaml` |
-| `make protoc` | Regenerate gRPC code from `proto/coordinator/v1/` |
-
-## Frontend-only dev loop
-
-```bash
-cd ui
-pnpm install
-pnpm dev       # serves the UI on :8081, proxies API calls to :8080
-```
-
-Run `dagu start-all` in a separate terminal for the backend.
+`make build` writes the binary to `.local/bin/dagu`. Copy it to any directory on your `PATH`.
 
 ## Verify
 
 ```bash
-.local/bin/dagu version
+dagu version
 ```
 
-See [CONTRIBUTING.md](https://github.com/dagucloud/dagu/blob/main/CONTRIBUTING.md) for the full development workflow.
+A source build prints the output of `git describe --tags` for the checkout, such as `v2.28.1-12-g490f2e5`.
+
+## Development Targets
+
+| Target | What it does |
+| --- | --- |
+| `make bin` | Build only the Go binary, with the Web UI assets already in the tree |
+| `make ui` | Install frontend dependencies, build the Web UI, and copy it into the binary's assets |
+| `make run` | Build the Web UI if needed, then run `dagu start-all` with debug logging |
+| `make api` | Regenerate the REST API server code from `api/v1/api.yaml` |
+| `make proto` | Lint the protobuf files and regenerate the gRPC code |
+
+For a frontend change loop, run `pnpm dev` in `ui/`. It serves the UI on port 8081 and proxies API calls to a backend on port 8080, such as `dagu start-all` in another terminal.
+
+## Next Step
+
+Run a first workflow with the [Quickstart](/getting-started/quickstart). The full development workflow, tests, and checks are in [CONTRIBUTING.md](https://github.com/dagucloud/dagu/blob/main/CONTRIBUTING.md).

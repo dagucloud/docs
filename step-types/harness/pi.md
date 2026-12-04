@@ -1,119 +1,93 @@
+---
+description: Run the Pi coding agent as a workflow step with harness.run, choose its LLM provider and model, and limit its tools.
+---
+
 # Pi
 
-[Pi](https://pi.dev) is a terminal coding agent. Install the CLI from npm:
-
-```bash
-npm install -g --ignore-scripts @earendil-works/pi-coding-agent
-```
-
-## Base Invocation
-
-The built-in Dagu provider invokes Pi in print mode:
+[Pi](https://pi.dev) is a terminal coding agent that works with many LLM providers. With `provider: pi`, Dagu runs its print mode:
 
 ```text
-pi -p "<prompt>"
+pi -p "<prompt>" [flags]
 ```
 
-## Common Flags
+The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
 
-| Flag | Type | Description |
-|------|------|-------------|
-| `--provider` | string | LLM provider, such as `openrouter`, `openai`, or `anthropic` |
-| `--model` | string | Model pattern or ID, including `provider/model` and optional `:<thinking>` |
-| `--thinking` | string | Thinking level: `off`, `minimal`, `low`, `medium`, `high`, or `xhigh` |
-| `--tools` | string | Comma-separated tool allowlist |
-| `--exclude-tools` | string | Comma-separated tool denylist |
-| `--no-tools` | boolean | Disable all tools |
-| `--no-session` | boolean | Run without saving a session |
-| `--no-context-files` | boolean | Disable `AGENTS.md` and `CLAUDE.md` discovery |
-| `--list-models` | string | List available models, optionally filtered |
+## Setup
 
-## Example
+1. Install the CLI on the host that runs the step: `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`.
+2. Give the step the API key of the LLM provider it uses, such as `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, through [secrets](/writing-workflows/secrets).
 
-Use a custom harness when a Pi option needs an exact flag mapping. Dagu uses `with.provider` to select the harness provider, so this example maps `ai_provider` to Pi's `--provider` flag.
+## Basic Usage
 
 ```yaml
-harnesses:
-  pi_agent:
-    # Run the installed Pi CLI.
-    binary: pi
-    # `--print` makes Pi run once and exit.
-    prefix_args: ["--print"]
-    # Pass the Dagu prompt as the final positional argument.
-    prompt_mode: arg
-    prompt_position: after_flags
-    # Rename Dagu `with` keys to exact Pi flags where needed.
-    option_flags:
-      # `provider` is reserved by Dagu, so use `ai_provider` for Pi's LLM provider.
-      ai_provider: --provider
-      no_context_files: --no-context-files
-      no_session: --no-session
-      no_tools: --no-tools
+working_dir: /srv/repos/app
+
+secrets:
+  - name: OPENROUTER_API_KEY
+    provider: env
+    key: OPENROUTER_API_KEY
 
 steps:
   - id: summarize
     action: harness.run
     with:
-      # Select the custom harness definition above.
-      provider: pi_agent
-      # Passed to Pi as `--provider openrouter`.
-      ai_provider: openrouter
-      # Passed to Pi as `--model openai/gpt-5.4-mini`.
-      model: openai/gpt-5.4-mini
-      # Small summarization task, so low reasoning is enough.
+      provider: pi
+      model: openrouter/openai/gpt-5.4-mini
       thinking: low
-      # Keep the run stateless and prevent file/tool access for this summary.
-      no_session: true
-      no_context_files: true
+      prompt: Summarize the README in one paragraph.
+    output: SUMMARY
+```
+
+```text
+pi -p "Summarize the README in one paragraph." --model openrouter/openai/gpt-5.4-mini --thinking low
+```
+
+## Choose the LLM Provider
+
+`with.provider` selects the harness, so it cannot also set Pi's `--provider` flag. Put the LLM provider in front of the model instead: in `openrouter/openai/gpt-5.4-mini`, Pi uses `openrouter` as the provider and `openai/gpt-5.4-mini` as the model.
+
+To pass `--provider` as its own flag, define a [custom harness](./#custom-harness-definitions) that runs `pi` and maps another key to the flag, such as `option_flags: { llm_provider: --provider }`.
+
+## Pass Input on Stdin
+
+Pi reads piped stdin in print mode and adds it to the prompt:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: summarize_notes
+    action: harness.run
+    with:
+      provider: pi
+      model: openrouter/openai/gpt-5.4-mini
       no_tools: true
-      prompt: |
-        Summarize the README in one paragraph.
-```
-
-Generated invocation:
-
-```text
-pi --print --provider openrouter --model openai/gpt-5.4-mini --no-context-files --no-session --no-tools --thinking low "Summarize the README in one paragraph."
-```
-
-## Stdin
-
-Pi print mode reads piped stdin and merges it into the initial prompt.
-
-```yaml
-harnesses:
-  pi_agent:
-    # Run the installed Pi CLI.
-    binary: pi
-    # `--print` makes Pi read piped stdin and exit after one response.
-    prefix_args: ["--print"]
-    # Pass the Dagu prompt as the final positional argument.
-    prompt_mode: arg
-    prompt_position: after_flags
-    # `provider` is reserved by Dagu, so expose Pi's flag as `ai_provider`.
-    option_flags:
-      ai_provider: --provider
-
-steps:
-  - id: summarize
-    action: harness.run
-    with:
-      # Select the custom harness definition above.
-      provider: pi_agent
-      # Passed to Pi as `--provider openrouter`.
-      ai_provider: openrouter
-      # Passed to Pi as `--model openai/gpt-5.4-mini`.
-      model: openai/gpt-5.4-mini
-      # Small summarization task, so low reasoning is enough.
-      thinking: low
-      prompt: |
-        Summarize these notes.
+      no_session: true
+      prompt: Summarize these run notes in three bullets.
       stdin: |
         Import completed.
-        Empty rows were skipped.
+        Empty CSV rows were skipped.
+        Two malformed records went to the quarantine report.
 ```
 
-## See Also
+`no_tools: true` keeps Pi from reading or changing files, and `no_session: true` leaves no session behind.
 
+## Common Options
+
+| `with` key | Flag | Description |
+|------------|------|-------------|
+| `model` | `--model` | Model ID or pattern, optionally `provider/model` and `:<thinking>` |
+| `thinking` | `--thinking` | `off`, `minimal`, `low`, `medium`, `high`, or `xhigh` |
+| `tools` | `--tools` | Comma-separated tools to enable |
+| `exclude_tools` | `--exclude-tools` | Comma-separated tools to disable |
+| `no_tools` | `--no-tools` | Disable all tools |
+| `no_session` | `--no-session` | Do not save the session |
+| `no_context_files` | `--no-context-files` | Skip `AGENTS.md` and `CLAUDE.md` discovery |
+| `append_system_prompt` | `--append-system-prompt` | Text added to the system prompt |
+
+Every other `with` key becomes a flag in the same way; run `pi --help` for the full list. `mode: json` prints JSON events instead of the reply.
+
+## Related
+
+- [Harness](./): providers, fallbacks, defaults, push-back
 - [Pi](https://pi.dev)
-- [Custom Harness Definitions](/step-types/harness/#custom-harness-definitions)

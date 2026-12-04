@@ -1,156 +1,67 @@
-# Actions & Integrations Examples
+---
+description: Copyable workflows that use built-in actions for containers, Kubernetes, SSH and SFTP, HTTP, PostgreSQL, MCP, A2A, jq, archives, Excel, mail, mailboxes, and custom actions.
+---
 
-Examples for custom actions, containers, Kubernetes, SSH, HTTP, jq, sandboxed JavaScript, archive extraction, mail, and mailboxes.
+# Actions and Integrations Examples
 
-<div class="examples-grid">
+Complete workflows that reach other systems through built-in actions. Each action's page under [Actions](/dagu-actions/) lists every field. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
 
-<div class="example-card">
+| Group | Examples |
+| --- | --- |
+| [Containers and Kubernetes](#containers-and-kubernetes) | [Shared container](#container-workflow), [existing container](#exec-into-existing-container), [Kubernetes Job](#kubernetes-job) |
+| [Remote hosts](#remote-hosts) | [SSH](#remote-commands-via-ssh), [SFTP upload](#upload-a-file-over-sftp) |
+| [APIs, databases, and agents](#apis-databases-and-agents) | [HTTP](#http-requests), [readiness wait](#wait-for-readiness), [PostgreSQL](#query-postgresql), [MCP tool](#mcp-tool-call), [A2A agent](#a2a-agent-task) |
+| [Files and data](#files-and-data) | [jq](#json-processing), [archive](#archive-extraction), [Excel](#excel-round-trip) |
+| [Mail](#mail-and-mailboxes) | [Send a report](#mail), [emails to tickets](#process-incoming-email) |
+| [Custom actions](#custom-actions) | [Reusable notification](#custom-action) |
 
-### Custom Action
+## Containers and Kubernetes
 
-```yaml
-actions:
-  say:
-    description: Print a reusable message
-    input_schema:
-      type: object
-      additionalProperties: false
-      required: [message]
-      properties:
-        message:
-          type: string
-    template:
-      action: exec
-      with:
-        command: echo
-        args:
-          - {$input: message}
+### Run Every Step in One Container {#container-workflow}
 
-steps:
-  - action: say
-    with:
-      message: "build finished"
-```
-
-`with` is validated by `input_schema`; the rendered template runs as a builtin `exec` action.
-
-```mermaid
-flowchart LR
-    A["action: say"] --> E["exec · echo"]
-    A -. "input_schema" .-> E
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style E stroke:green,stroke-width:1.6px,color:#333
-```
-
-Add `outputs` when a step should publish validated values for downstream steps. Downstream references then use `steps.<id>.outputs.<name>`.
-
-<a href="/dagu-actions/custom" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Container Workflow
+Install dependencies and run tests in one Python container, with the project directory mounted.
 
 ```yaml
-# DAG-level container for all steps
+working_dir: .
+
 container:
-  image: python:3.11
-  env:
-    - PYTHONPATH=/app
+  image: python:3.13
   volumes:
-    - ./src:/app
+    - .:/app
+  working_dir: /app
 
 steps:
   - id: install
     run: pip install -r requirements.txt
 
   - id: test
-    run: pytest tests/
-    depends: install
-
-  - id: build
-    run: python setup.py build
-    depends: test
+    depends: [install]
+    run: pytest -q
 ```
 
-```mermaid
-flowchart LR
-    I["install · pip install"] --> T["test · pytest"]
-    T --> B["build · setup.py"]
-    style I stroke:lightblue,stroke-width:1.6px,color:#333
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style B stroke:green,stroke-width:1.6px,color:#333
-```
+Both steps run in the same container, so `test` sees the packages `install` added. Dagu removes the container when the run ends. For an image in a private registry, add [`registry_auths`](/step-types/docker#registry-authentication). See [Container](/writing-workflows/container).
 
-<a href="/writing-workflows/yaml-specification#container-configuration" class="learn-more">Learn more →</a>
+### Run Commands in a Running Container {#exec-into-existing-container}
 
-</div>
-
-<div class="example-card">
-
-### Keep Container Running
+Run a Laravel migration inside the app container that Docker Compose started.
 
 ```yaml
-# Use keep_container at DAG level
-container:
-  image: postgres:16
-  keep_container: true
-  env:
-    - POSTGRES_PASSWORD=secret
-  ports:
-    - "5432:5432"
+container: my-app
 
 steps:
-  - id: start_postgres
-    run: postgres -D /var/lib/postgresql/data
-  - id: wait_for_postgres
-    run: pg_isready -U postgres -h localhost
-    retry_policy:
-      limit: 10
-      interval_sec: 2
-    depends: start_postgres
+  - id: migrate
+    run: php artisan migrate --force
+
+  - id: clear_cache
+    depends: [migrate]
+    run: php artisan cache:clear
 ```
 
-```mermaid
-flowchart LR
-    S["start_postgres · keep_container"] --> W["wait_for_postgres · retry 10x"]
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style W stroke:green,stroke-width:1.6px,color:#333
-```
+Each step runs with `docker exec` in `my-app`, with its user, directory, and environment. A step-level `container:` overrides this for one step. See [Exec Mode](/writing-workflows/container#exec-mode-use-existing-container).
 
-<a href="/writing-workflows/yaml-specification#container-configuration" class="learn-more">Learn more →</a>
+### Run a Step as a Kubernetes Job {#kubernetes-job}
 
-</div>
-
-<div class="example-card">
-
-### Step-Level Container
-
-```yaml
-steps:
-  - id: build
-    container:
-      image: node:18
-      volumes:
-        - ./src:/app
-      working_dir: /app
-    run: npm run build
-```
-
-```mermaid
-flowchart LR
-    A["build · container node:18"]
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/docker" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Kubernetes Job
+Run a report in the cluster with a namespace, service account, and resource limits.
 
 ```yaml
 kubernetes:
@@ -161,239 +72,183 @@ steps:
   - id: report
     action: k8s.run
     with:
-      image: alpine:3.20
-      command: sh -c 'echo hello from kubernetes'
+      image: ghcr.io/example/report:1.4
+      resources:
+        requests: { cpu: "500m", memory: "1Gi" }
+        limits: { cpu: "2", memory: "4Gi" }
+      command: report --period weekly
 ```
 
-```mermaid
-flowchart LR
-    K["kubernetes · namespace batch"] --> R["k8s.run · alpine:3.20"]
-    style K stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+Dagu creates the Job, streams the Pod log to the step log, and deletes the Job when it finishes. The root `kubernetes:` block sets defaults for every `k8s.run` step. See [Kubernetes](/step-types/kubernetes).
 
-<a href="/step-types/kubernetes" class="learn-more">Learn more →</a>
+## Remote Hosts
 
-</div>
+### Run Commands Over SSH {#remote-commands-via-ssh}
 
-<div class="example-card">
-
-### Exec Into Existing Container
+Check an app's health on a server, then restart it.
 
 ```yaml
-# Run commands in an already-running container
-container: my-app-container
-
-steps:
-  - id: migrate
-    run: php artisan migrate
-  - id: clear_cache
-    run: php artisan cache:clear
-    depends: migrate
-```
-
-```mermaid
-flowchart LR
-    M["migrate · exec my-app-container"] --> C["clear_cache"]
-    style M stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/container#exec-mode-use-existing-container" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Exec Mode with Overrides
-
-```yaml
-# Override user and working directory
-container:
-  exec: my-app-container
-  user: root
-  working_dir: /var/www
-  env:
-    - APP_DEBUG=true
-
-steps:
-  - id: install
-    run: composer install
-  - id: fix_permissions
-    run: chown -R www-data:www-data storage
-    depends: install
-```
-
-```mermaid
-flowchart LR
-    I["install · composer"] --> F["fix_permissions"]
-    style I stroke:lightblue,stroke-width:1.6px,color:#333
-    style F stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/container#exec-mode-use-existing-container" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Mixed Exec and Image Mode
-
-```yaml
-steps:
-  # Exec into app container
-  - id: maintenance_mode
-    container: my-app
-    run: php artisan down
-
-  # Run migration in fresh container
-  - id: migrate
-    container:
-      image: my-app:latest
-    run: php artisan migrate
-    depends: maintenance_mode
-
-  # Exec back into app container
-  - id: restart
-    container: my-app
-    run: php artisan up
-    depends: migrate
-```
-
-```mermaid
-flowchart LR
-    M["maintenance_mode · exec my-app"] --> G["migrate · image my-app:latest"]
-    G --> R["restart · exec my-app"]
-    style M stroke:lightblue,stroke-width:1.6px,color:#333
-    style G stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/docker#mixed-mode-example" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Remote Commands via SSH
-
-```yaml
-# Configure SSH once for all steps
 ssh:
   user: deploy
-  host: production.example.com
-  key: ~/.ssh/deploy_key
+  host: app.example.com
+  key: { secret: ssh/deploy-key }
 
 steps:
   - id: health_check
-    run: curl -f localhost:8080/health
+    run: curl -f http://localhost:8080/health
+
   - id: restart_app
-    run: systemctl restart myapp
-    depends: health_check
+    depends: [health_check]
+    run: sudo systemctl restart myapp
 ```
 
-```mermaid
-flowchart LR
-    H["health_check · ssh"] --> R["restart_app"]
-    style H stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+With a DAG-level `ssh` block, every `run:` step runs on that host. Dagu checks the host key against `~/.ssh/known_hosts` before it sends a command. See [SSH](/step-types/ssh).
 
-<a href="/step-types/ssh" class="learn-more">Learn more →</a>
+### Upload a File Over SFTP {#upload-a-file-over-sftp}
 
-</div>
-
-<div class="example-card">
-
-### Container Volumes: Relative Paths
-
-```yaml
-working_dir: /app/project
-container:
-  image: python:3.11
-  volumes:
-    - ./data:/data        # Resolves to /app/project/data:/data
-    - .:/workspace        # Resolves to /app/project:/workspace
-steps:
-  - run: python process.py
-```
-
-```mermaid
-flowchart LR
-    V["volumes · ./data → /data"] --> A["python process.py"]
-    style V stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/yaml-specification#working-directory-and-volume-resolution" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### HTTP Requests
+Build a release archive on the Dagu host and copy it to the server.
 
 ```yaml
 steps:
-  - action: http.request
+  - id: package
+    run: tar czf /srv/build/release.tar.gz -C /srv/build dist
+
+  - id: upload_release
+    depends: [package]
+    action: sftp.upload
+    with:
+      user: deploy
+      host: app.example.com
+      key: { secret: ssh/deploy-key }
+      source: /srv/build/release.tar.gz
+      destination: /opt/app/releases/release.tar.gz
+```
+
+`sftp.upload` uses the same connection fields and host key checks as SSH. See [SFTP](/step-types/sftp).
+
+## APIs, Databases, and Agents
+
+### Post to an API {#http-requests}
+
+Create a record through a REST API with a token from a secret.
+
+```yaml
+secrets:
+  - name: API_TOKEN
+    provider: env
+    key: ORDERS_API_TOKEN
+
+steps:
+  - id: create_order
+    action: http.request
     with:
       method: POST
-      url: https://api.example.com/webhook
+      url: https://api.example.com/orders
       headers:
+        Authorization: "Bearer ${env.API_TOKEN}"
         Content-Type: application/json
-      body: '{"status": "started"}'
+      body: '{"sku": "A-100", "quantity": 2}'
+      timeout: 30
 ```
 
-```mermaid
-flowchart LR
-    A["http.request · POST"] --> E["api.example.com/webhook"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style E stroke:green,stroke-width:1.6px,color:#333
-```
+Any status other than 2xx fails the step. `status_exit_codes` maps statuses to exit codes for `retry_policy`. See [HTTP](/step-types/http).
 
-<a href="/step-types/http" class="learn-more">Learn more →</a>
+### Wait Until a Service Is Ready {#wait-for-readiness}
 
-</div>
-
-<div class="example-card">
-
-### MCP Tool Call
+Deploy, then continue only after the health endpoint returns 200.
 
 ```yaml
+working_dir: .
+
+steps:
+  - id: deploy
+    run: ./deploy.sh
+
+  - id: wait_for_api
+    depends: [deploy]
+    action: wait.http
+    with:
+      url: https://api.example.com/health
+      status: 200
+      poll_interval: 5s
+    timeout_sec: 300
+
+  - id: smoke_test
+    depends: [wait_for_api]
+    run: ./smoke-test.sh
+```
+
+Connection errors and other statuses count as not ready. After 300 seconds, the step fails. See [Wait](/step-types/wait).
+
+### Query PostgreSQL {#query-postgresql}
+
+Count last week's signups per day, with the connection string kept in a secret.
+
+```yaml
+secrets:
+  - name: DATABASE_URL
+    provider: env
+    key: ANALYTICS_DATABASE_URL
+
+steps:
+  - id: daily_signups
+    action: postgres.query
+    with:
+      dsn: ${env.DATABASE_URL}
+      query: |
+        SELECT created_at::date AS day, COUNT(*) AS signups
+        FROM users
+        WHERE created_at >= now() - interval '7 days'
+        GROUP BY 1
+        ORDER BY 1
+    output: SIGNUPS
+```
+
+Rows go to stdout as JSON lines, one object per row. The driver is built in, so the host needs no `psql`. See [PostgreSQL](/step-types/sql/postgresql).
+
+### Call an MCP Tool {#mcp-tool-call}
+
+Call a scraper tool on a remote MCP server and use its text in the next step.
+
+```yaml
+secrets:
+  - name: MCP_TOKEN
+    provider: env
+    key: MCP_TOKEN
+
 steps:
   - id: scrape
     action: mcp.call
     with:
       url: https://mcp.example.com/mcp
       tool: scrape
-      arguments: {url: https://example.com}
+      arguments:
+        url: https://example.com
       headers:
         Authorization: Bearer ${MCP_TOKEN}
     output: PAGE
-  - run: echo "${PAGE.content[0].text}"
-    depends: scrape
+
+  - id: save
+    depends: [scrape]
+    env:
+      - TEXT: ${PAGE.content[0].text}
+    run: printf '%s\n' "$TEXT" > page.md
 ```
 
-```mermaid
-flowchart LR
-    A["mcp.call · scrape"] --> E["mcp.example.com/mcp"]
-    E --> B["next step reads PAGE"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style E stroke:green,stroke-width:1.6px,color:#333
-    style B stroke:lime,stroke-width:1.6px,color:#333
-```
+No model is involved: the step sends one tool call and publishes the result. The text reaches the shell through `env`, so quotes in it cannot break the command. See [MCP Call](/step-types/mcp).
 
-<a href="/step-types/mcp" class="learn-more">Learn more →</a>
+### Hand a Task to an A2A Agent {#a2a-agent-task}
 
-</div>
-
-<div class="example-card">
-
-### A2A Agent Task
+Send a diagnosis request to a remote agent and poll the task until it ends.
 
 ```yaml
 env:
   - A2A_URL: https://agents.example.com/diagnostics
+
+secrets:
+  - name: A2A_TOKEN
+    provider: env
+    key: A2A_TOKEN
 
 steps:
   - id: send
@@ -404,8 +259,9 @@ steps:
       headers:
         Authorization: Bearer ${A2A_TOKEN}
     output: SEND
+
   - id: wait
-    depends: send
+    depends: [send]
     action: a2a.get_task
     with:
       agent_url: ${A2A_URL}
@@ -419,339 +275,147 @@ steps:
       condition: ${TASK.state}
       expected: "re:^(completed|failed|canceled|rejected|input-required|auth-required)$"
       interval_sec: 10
+      limit: 360
+      on_limit: fail
 ```
 
-```mermaid
-flowchart LR
-    A["a2a.send"] --> E["remote agent"]
-    E --> B["a2a.get_task · repeat until done"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style E stroke:green,stroke-width:1.6px,color:#333
-    style B stroke:lime,stroke-width:1.6px,color:#333
-```
+`wait` polls every 10 seconds for up to an hour. A task's final state does not fail the polling step, so check `${TASK.state}` in the next step. See [A2A](/step-types/a2a).
 
-<a href="/step-types/a2a" class="learn-more">Learn more →</a>
+## Files and Data
 
-</div>
+### Filter JSON With jq {#json-processing}
 
-<div class="example-card">
-
-### Wait for Readiness
+Extract the email address of every user from an API response.
 
 ```yaml
 steps:
-  - id: wait_for_api
-    action: wait.http
-    with:
-      url: https://api.example.com/health
-      status: 200
-      poll_interval: 5s
-    timeout_sec: 300
-
-  - id: continue_after_ready
-    run: ./run-after-ready.sh
-    depends: wait_for_api
-```
-
-```mermaid
-flowchart LR
-    W["wait.http · health 200"] --> C["continue_after_ready"]
-    style W stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/wait" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### JSON Processing
-
-```yaml
-steps:
-  # Fetch sample users from a public mock API
   - id: fetch_users
-    run: |
-      response="$(curl -fsS https://reqres.in/api/users)"
-      {
-        printf 'api_response<<JSON\n'
-        printf '%s\n' "$response"
-        printf 'JSON\n'
-      } >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: api_response
-        type: json
+    run: curl -fsS -o users.json https://api.example.com/v1/users
 
-  # Extract user emails from the JSON response
-  - id: extract_emails
+  - id: emails
+    depends: [fetch_users]
     action: jq.filter
     with:
-      filter: '.data[] | .email'
-      data: ${steps.fetch_users.outputs.api_response}
-    depends: fetch_users
+      input: users.json
+      filter: '.data[].email'
+      raw: true
 ```
 
-```mermaid
-flowchart LR
-    F["fetch_users · output: api_response"] --> J["jq.filter · emails"]
-    style F stroke:lightblue,stroke-width:1.6px,color:#333
-    style J stroke:green,stroke-width:1.6px,color:#333
-```
+`raw: true` prints plain strings, one per line, like `jq -r`. For logic beyond one path, use [`js.run`](/writing-workflows/examples/scripts-runtime#reshape-command-output). See [JQ](/step-types/jq).
 
-<a href="/step-types/jq" class="learn-more">Learn more →</a>
+### Extract an Archive {#archive-extraction}
 
-</div>
-
-<div class="example-card">
-
-### JavaScript Transform
+Unpack a Zstandard tarball without `tar` or `zstd` on the host.
 
 ```yaml
-steps:
-  # Fetch a page
-  - id: fetch
-    action: http.request
-    with:
-      method: GET
-      url: https://example.com
-    output: HTML
-
-  # Extract and normalize links in a sandboxed script, no Node.js needed
-  - id: links
-    action: js.run
-    with:
-      input: ${HTML}
-      script: |
-        const urls = new Set();
-        for (const m of input.matchAll(/href="([^"]+)"/g)) {
-          urls.add(new URL(m[1], "https://example.com").href);
-        }
-        return [...urls];
-    output: LINKS
-    depends: fetch
-
-  # A returned array arrives in the next script as an array
-  - id: report
-    action: js.run
-    with:
-      input: ${LINKS}
-      script: |
-        return `${input.length} links, first ${input[0] ?? "none"}`;
-    depends: links
-```
-
-```mermaid
-flowchart LR
-    F["fetch · output: HTML"] --> L["js.run · links"] --> R["js.run · report"]
-    style F stroke:lightblue,stroke-width:1.6px,color:#333
-    style L stroke:green,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/js" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Archive Extraction
-
-```yaml
-working_dir: /tmp/data
+working_dir: /srv/data
 
 steps:
-  - action: archive.extract
+  - id: unpack
+    action: archive.extract
     with:
       source: dataset.tar.zst
       destination: ./dataset
 ```
 
-```mermaid
-flowchart LR
-    A["archive.extract"] --> D["dataset.tar.zst → ./dataset"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style D stroke:green,stroke-width:1.6px,color:#333
-```
+The format is detected from the extension or the file header. See [Archive](/step-types/archive).
 
-<a href="/step-types/archive" class="learn-more">Learn more →</a>
+### Update an Excel Workbook {#excel-round-trip}
 
-</div>
-
-<div class="example-card">
-
-### Container Startup & Readiness
-
-```yaml
-container:
-  image: alpine:latest
-  startup: command           # keepalive | entrypoint | command
-  command: ["sh", "-c", "my-daemon"]
-  wait_for: healthy           # running | healthy
-  log_pattern: "Ready"        # Optional regex to wait for
-  restart_policy: unless-stopped
-
-steps:
-  - run: echo "Service is ready"
-```
-
-```mermaid
-stateDiagram-v2
-  [*] --> Starting
-  Starting --> Running: container running
-  Running --> Healthy: healthcheck ok
-  Running --> Ready: log_pattern matched
-  Healthy --> Ready: log_pattern matched
-  Ready --> [*]
-  
-  classDef node stroke:lightblue,stroke-width:1.6px,color:#333
-  class Starting,Running,Healthy,Ready node
-```
-
-<a href="/writing-workflows/container#startup-modes" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Private Registry Auth
-
-```yaml
-registry_auths:
-  ghcr.io:
-    username: ${env.GITHUB_USER}
-    password: ${env.GITHUB_TOKEN}
-
-container:
-  image: ghcr.io/myorg/private-app:latest
-
-steps:
-  - run: ./app
-```
-
-```mermaid
-flowchart LR
-    R["registry_auths · ghcr.io"] --> C["container · ghcr.io/myorg/private-app"]
-    C --> A["./app"]
-    style R stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/docker#registry-authentication" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Multi-Container Workflow
+Submit each order that has no status yet, then write the HTTP status back to its row.
 
 ```yaml
 steps:
-  - id: build
-    container:
-      image: node:24
-      volumes:
-        - ./src:/app
-      working_dir: /app
-    run: npm run build
-
-  - id: test
-    container:
-      image: node:24
-      volumes:
-        - ./src:/app
-      working_dir: /app
-    run: npm test
-    depends: build
-
-  - id: deploy
-    container:
-      image: python:3.11
-      env:
-        - AWS_DEFAULT_REGION=us-east-1
-    run: python deploy.py
-    depends: test
-```
-
-```mermaid
-flowchart LR
-  B[build: node:24] --> T[test: node:24]
-  T --> D[deploy: python:3.11]
-  style B stroke:lightblue,stroke-width:1.6px,color:#333
-  style T stroke:lime,stroke-width:1.6px,color:#333
-  style D stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/container#step-level-container" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### SSH: Advanced Options
-
-```yaml
-ssh:
-  user: deploy
-  host: app.example.com
-  port: 2222
-  key: ~/.ssh/deploy_key
-  strict_host_key: true
-  known_host_file: ~/.ssh/known_hosts
-
-steps:
-  - run: systemctl status myapp
-```
-
-```mermaid
-flowchart LR
-    A["systemctl status · ssh app.example.com"]
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/yaml-specification#ssh-configuration" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Mail
-
-```yaml
-smtp:
-  host: smtp.gmail.com
-  port: "587"
-  username: "${env.SMTP_USER}"
-  password: "${env.SMTP_PASS}"
-
-steps:
-  - action: mail.send
+  - id: read
+    action: xlsx.read
     with:
-      to: team@example.com
-      from: noreply@example.com
-      subject: "Weekly Report"
-      message: "Attached."
-      attachments:
-        - report.txt
+      path: ~/Inbox/orders.xlsx
+      sheet: Orders
+      where: {Status: ""}
+
+  - id: each
+    depends: [read]
+    foreach:
+      items: ${steps.read.outputs.rows}
+      key: ${foreach.item.order_id}
+      steps:
+        - id: submit
+          action: http.request
+          with:
+            method: POST
+            url: https://erp.example.com/orders
+            body: ${foreach.item}
+            format: json
+          output:
+            status:
+              from: stdout
+              decode: json
+              select: .status_code
+      collect:
+        order_id: ${foreach.item.order_id}
+        status: ${steps.submit.outputs.status}
+    output: RESULTS
+
+  - id: mark
+    depends: [each]
+    action: xlsx.update_rows
+    with:
+      path: ~/Inbox/orders.xlsx
+      sheet: Orders
+      key: order_id
+      rows: ${RESULTS}
+      set:
+        Status: status
+      wait_for_unlock: 5m
 ```
 
-```mermaid
-flowchart LR
-  G[Generate report] --> M[Mail: Weekly Report]
-  style G stroke:lightblue,stroke-width:1.6px,color:#333
-  style M stroke:green,stroke-width:1.6px,color:#333
-```
+Only rows that succeeded get a status, so a rerun submits just the rest. `wait_for_unlock` retries while someone has the file open in Excel, and no spreadsheet application is needed. See [XLSX](/step-types/xlsx).
 
-<a href="/step-types/mail" class="learn-more">Learn more →</a>
+## Mail and Mailboxes
 
-</div>
+### Send a Report by Email {#mail}
 
-<div class="example-card">
-
-### Process Incoming Email
+Mail the weekly report to the team through your SMTP server.
 
 ```yaml
+working_dir: .
+
+secrets:
+  - name: SMTP_PASSWORD
+    provider: env
+    key: SMTP_PASSWORD
+
+smtp:
+  host: smtp.example.com
+  port: 587
+  username: reports@example.com
+  password: ${SMTP_PASSWORD}
+
+steps:
+  - id: build_report
+    run: ./build-weekly-report.sh > weekly-report.pdf
+
+  - id: send_report
+    depends: [build_report]
+    action: mail.send
+    with:
+      from: reports@example.com
+      to: team@example.com
+      subject: Weekly report
+      message: The weekly report is attached.
+      attachments:
+        - weekly-report.pdf
+```
+
+The step succeeds once the SMTP server accepts the message. For mail about run status without a step, use [email notifications](/writing-workflows/email-notifications). See [Mail](/step-types/mail).
+
+### Turn Support Emails Into Tickets {#process-incoming-email}
+
+Every five minutes, create a ticket for each unread support email, then mark it read.
+
+```yaml
+working_dir: .
+
 secrets:
   - name: SUPPORT_MAIL_PASSWORD
     ref: mail/support
@@ -771,7 +435,7 @@ steps:
       unread: true
 
   - id: each
-    depends: find
+    depends: [find]
     foreach:
       items: ${steps.find.outputs.messages}
       as: email
@@ -779,12 +443,13 @@ steps:
       max_concurrent: 1
       steps:
         - id: ticket
-          run: ./create-ticket.sh "$SUBJECT"
+          run: ./create-ticket.sh "$SUBJECT" "$SENDER"
           env:
             - SUBJECT: ${foreach.email.subject}
+            - SENDER: ${foreach.email.from_address}
 
         - id: done
-          depends: ticket
+          depends: [ticket]
           action: mail.organize
           with:
             mailbox: support@example.com
@@ -792,78 +457,54 @@ steps:
             mark: read
 ```
 
-Each email is marked read after its ticket exists, so one that fails stays unread and is retried on the next run.
+An email whose ticket fails stays unread, so the next run picks it up again. `ref: mail/support` reads a secret managed on the **Profiles & Secrets** page. See [Mailbox](/step-types/mailbox).
 
-```mermaid
-flowchart LR
-  F[Find unread email] --> T[Create ticket]
-  T --> D[Mark read]
-  style F stroke:lightblue,stroke-width:1.6px,color:#333
-  style T stroke:lightblue,stroke-width:1.6px,color:#333
-  style D stroke:green,stroke-width:1.6px,color:#333
-```
+## Custom Actions
 
-<a href="/step-types/mailbox" class="learn-more">Learn more →</a>
+### Wrap a Call in a Reusable Action {#custom-action}
 
-</div>
-
-<div class="example-card">
-
-### Excel Round Trip
+Define a checked `team.notify` action once and call it from any step.
 
 ```yaml
+working_dir: .
+
+secrets:
+  - name: CHAT_WEBHOOK_URL
+    provider: env
+    key: CHAT_WEBHOOK_URL
+
+actions:
+  team.notify:
+    description: Post a message to the team chat
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+    template:
+      action: http.request
+      with:
+        method: POST
+        url: ${env.CHAT_WEBHOOK_URL}
+        headers:
+          Content-Type: application/json
+        body: |
+          {"text": {{ json .input.text }}}
+      retry_policy:
+        limit: 3
+        interval_sec: 10
+
 steps:
-  - id: read
-    action: xlsx.read
-    with:
-      path: ~/Inbox/orders.xlsx
-      sheet: Orders
-      where: {Status: ""}
+  - id: backup
+    run: ./backup.sh
 
-  - id: each
-    depends: read
-    foreach:
-      items: ${steps.read.outputs.rows}
-      key: ${foreach.item.order_id}
-      steps:
-        - id: submit
-          action: http.request
-          with:
-            method: POST
-            url: https://erp.example.com/orders
-            body: ${foreach.item}
-            format: json
-      collect:
-        order_id: ${foreach.item.order_id}
-        status: ${steps.submit.outputs.status_code}
-    output: RESULTS
-
-  - id: mark
-    depends: each
-    action: xlsx.update_rows
+  - id: announce
+    depends: [backup]
+    action: team.notify
     with:
-      path: ~/Inbox/orders.xlsx
-      sheet: Orders
-      key: order_id
-      rows: ${RESULTS}
-      set:
-        Status: status
-      wait_for_unlock: 5m
+      text: Nightly backup finished
 ```
 
-The rows without a status are read, each one is submitted, and the status is written back to the row it came from, so a rerun skips the rows already done. A loop with one failed submission is partially succeeded, so the write-back still marks the rows that succeeded and the failed rows wait for the next run. No spreadsheet application is needed.
-
-```mermaid
-flowchart LR
-  R[Read rows to do] --> S[Submit each]
-  S --> M[Write status back]
-  style R stroke:lightblue,stroke-width:1.6px,color:#333
-  style S stroke:lightblue,stroke-width:1.6px,color:#333
-  style M stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/step-types/xlsx" class="learn-more">Learn more →</a>
-
-</div>
-
-</div>
+A call with a missing or misspelled field fails `dagu validate` before anything runs. Declare the action in the base configuration to share it across DAGs. See [Custom Actions](/dagu-actions/custom).

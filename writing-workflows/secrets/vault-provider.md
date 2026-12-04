@@ -1,131 +1,82 @@
+---
+description: Read one field of a HashiCorp Vault secret, from a KV v1 or KV v2 engine, with the vault provider.
+---
+
 # HashiCorp Vault Provider
 
-The `vault` provider reads one field from a HashiCorp Vault secret response.
+The `vault` provider reads one field of a HashiCorp Vault secret. The last segment of `key` names the field.
 
 ```yaml
 secrets:
-  - name: API_KEY
+  - name: DB_PASSWORD
     provider: vault
-    key: kv/data/prod/api/key
+    key: kv/data/prod/db/password   # path kv/data/prod/db, field password
+
+steps:
+  - id: migrate
+    run: ./migrate.sh
 ```
 
-The resolver authenticates to Vault with a token. Need it to sign in through AppRole, Kubernetes auth, AWS auth, or another Vault login method? [Request it](https://github.com/dagucloud/dagu/issues).
+## Requirements and Credentials
 
-## Client Settings
+Dagu signs in to Vault with a token. The token's policy needs `read` on each path that DAGs reference. To sign in with another Vault auth method, such as AppRole or Kubernetes, [request it](https://github.com/dagucloud/dagu/issues).
 
-Global defaults are configured in Dagu `config.yaml`:
+Set the address and token for the server in `config.yaml`:
 
 ```yaml
 secrets:
   vault:
     address: https://vault.example.com
-    token: hvs.example
-    # Optional TLS settings for a private CA or mTLS to Vault
-    ca_cert: /etc/dagu/certs/vault-ca.pem
-    client_cert: /etc/dagu/certs/vault-client.crt
-    client_key: /etc/dagu/certs/vault-client.key
+    token_file: /run/secrets/vault-token   # or token: hvs....
+    ca_cert: /etc/dagu/certs/vault-ca.pem  # for a private CA
 ```
 
-The same fields can be set with Dagu config environment variables:
+Each setting also has an environment variable, such as `DAGU_SECRETS_VAULT_ADDRESS`; see [Secret Providers](/server-admin/reference#secret-providers) for the full list, including client certificates for mutual TLS. Dagu reads `token_file` at startup.
 
-```bash
-export DAGU_SECRETS_VAULT_ADDRESS=https://vault.example.com
-export DAGU_SECRETS_VAULT_TOKEN=hvs.example
-export DAGU_SECRETS_VAULT_CA_CERT=/etc/dagu/certs/vault-ca.pem
-export DAGU_SECRETS_VAULT_CLIENT_CERT=/etc/dagu/certs/vault-client.crt
-export DAGU_SECRETS_VAULT_CLIENT_KEY=/etc/dagu/certs/vault-client.key
-```
+For each setting, Dagu uses the first value it finds:
 
-To keep the token out of the configuration, set `secrets.vault.token_file` or `DAGU_SECRETS_VAULT_TOKEN_FILE` to a file that holds it, such as a mounted Docker or Kubernetes secret. Dagu reads the file at startup. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
+1. The secret's `options`, such as `vault_address`
+2. Dagu's `secrets.vault` configuration
+3. `VAULT_ADDR` and `VAULT_TOKEN` in the environment of the Dagu process
+4. The Vault client default address, `https://127.0.0.1:8200`
 
-Per-secret options override the global defaults for that secret:
+On a distributed worker, the worker reads Vault, so set this on each worker.
 
-```yaml
-secrets:
-  - name: API_KEY
-    provider: vault
-    key: kv/data/prod/api/key
-    options:
-      vault_address: https://vault-alt.example.com
-      vault_token: hvs.override
-      vault_ca_cert: /etc/dagu/certs/alt-vault-ca.pem
-      vault_client_cert: /etc/dagu/certs/alt-vault-client.crt
-      vault_client_key: /etc/dagu/certs/alt-vault-client.key
-```
+## Fields
 
-If no Dagu Vault address is configured, the resolver uses the HashiCorp Vault API client's default address, `https://127.0.0.1:8200`. If no Dagu Vault token is configured, Dagu creates the client without a token. The standard `VAULT_ADDR` and `VAULT_TOKEN` environment variables are not read; use the Dagu settings above or per-secret options instead.
+| Field | Meaning |
+|---|---|
+| `key` | Vault path, ending with the field name unless `options.field` is set. Required |
+| `options.field` | Field to return. `key` is then the whole path |
+| `options.vault_address` | Vault address for this secret |
+| `options.vault_token` | Token for this secret |
+| `options.vault_ca_cert` | CA certificate path |
+| `options.vault_client_cert`, `options.vault_client_key` | Client certificate and key paths for mutual TLS |
 
-`vault_address`, `vault_token`, `vault_ca_cert`, `vault_client_cert`, `vault_client_key`, and `field` option values are literal strings. They are not expanded through DAG variables or dotenv values.
+### How `key` Maps to a Path and Field
 
-## Key Parsing
+| `key` | `options.field` | Reads path | Returns field |
+|---|---|---|---|
+| `kv/data/prod/db/password` | | `kv/data/prod/db` | `password` |
+| `kv/data/prod/db` | `password` | `kv/data/prod/db` | `password` |
+| `secret/slack/token` | | `secret/slack` | `token` |
+| `app-token` | | `app-token` | `value` |
 
-The resolver turns `key` into a Vault read path and a field name.
+- **KV v2**: write `/data/` in the path yourself, as in `kv/data/prod/db`. Dagu unwraps the nested `data` object of the response.
+- **KV v1**: use the path as Vault exposes it, as in `secret/slack`.
+- A string field is returned as is. Other values, such as numbers, are returned as text.
 
-If `options.field` is set and not empty:
+## Troubleshooting
 
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: vault
-    key: kv/data/prod/db
-    options:
-      field: password
-```
+| Error | Fix |
+|---|---|
+| `secret not found at path "<path>" (Note: for KV v2 engines, path must include '/data/')` | Add `/data/` after the mount, such as `kv/data/prod/db`, or fix the path |
+| `field "<field>" not found in vault secret "<path>" (available fields: ...)` | Use one of the listed fields, in `key` or `options.field` |
+| `vault read error: ... permission denied` | Grant the token's policy `read` on the path |
+| `vault read error: ... connection refused` to `127.0.0.1:8200` | No address is configured. Set `secrets.vault.address` |
+| `failed to configure vault TLS` | Check the CA and client certificate paths |
 
-Dagu reads path `kv/data/prod/db` and returns field `password`.
+## Related
 
-If `options.field` is not set, Dagu trims one trailing slash from `key` and splits on the last slash:
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: vault
-    key: kv/data/prod/db/password
-```
-
-Dagu reads path `kv/data/prod/db` and returns field `password`.
-
-If `key` has no slash, Dagu reads that path and returns field `value`:
-
-```yaml
-secrets:
-  - name: TOKEN
-    provider: vault
-    key: app-token
-```
-
-Dagu reads path `app-token` and returns field `value`.
-
-## KV v1 And KV v2 Responses
-
-After reading the Vault path, Dagu checks the response data. If the top-level response contains a `data` field whose value is an object, Dagu unwraps that object before looking up the field. This matches KV v2 responses.
-
-For KV v2, include `/data/` in the path yourself:
-
-```yaml
-secrets:
-  - name: SLACK_TOKEN
-    provider: vault
-    key: kv/data/integrations/slack/token
-```
-
-Dagu reads Vault path `kv/data/integrations/slack`, unwraps the nested `data` object, and returns field `token`.
-
-For KV v1, use the path as Vault exposes it:
-
-```yaml
-secrets:
-  - name: SLACK_TOKEN
-    provider: vault
-    key: secret/integrations/slack/token
-```
-
-Dagu reads Vault path `secret/integrations/slack` and returns field `token`.
-
-If the Vault read returns no secret, the error mentions that KV v2 paths must include `/data/` when the read path did not contain it.
-
-## Field Values
-
-The returned field value is converted with Go string formatting. String fields are returned unchanged. Non-string fields are converted to their textual representation.
-
-If the field is missing, the error lists the available fields from the response data.
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Secret Providers](/server-admin/reference#secret-providers): server configuration

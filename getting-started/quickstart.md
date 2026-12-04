@@ -1,10 +1,10 @@
 ---
-description: Install Dagu and run your first YAML workflow in under five minutes with the CLI, web UI, Docker, npm, or Homebrew.
+description: Install Dagu, write a two-step YAML workflow, run it from the terminal, and inspect the run, its graph, and its logs in the Web UI.
 ---
 
 # Quickstart
 
-From zero to a running workflow in under five minutes.
+Install Dagu, write a two-step workflow, run it from the terminal, and open the run in the Web UI. It takes about five minutes and needs no database, account, or external service.
 
 ## 1. Install
 
@@ -14,45 +14,41 @@ From zero to a running workflow in under five minutes.
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | bash
 ```
 
-```powershell [Windows]
-irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
+```bash [Homebrew]
+brew install dagu
 ```
 
-```bash [Docker]
-docker pull ghcr.io/dagucloud/dagu:latest
+```powershell [Windows]
+irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
 ```
 
 ```bash [npm]
 npm install -g --ignore-scripts=false @dagucloud/dagu
 ```
 
-```bash [Homebrew]
-brew install dagu
+```bash [Docker]
+docker pull ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
 
-The script installers run a guided wizard for PATH setup, background service setup, and the first admin account. On Windows, the [graphical installer](/getting-started/installation/windows#installer-recommended) covers PATH and service setup. Homebrew, npm, and Docker install the binary or container only.
+The script installers start a guided setup that can add `dagu` to your `PATH`, run Dagu as a background service, and create the first admin account. Homebrew, npm, and Docker install the binary or image only. For versions, custom directories, and the Windows graphical installer, see [Installation](/getting-started/installation/).
 
-Full options (specific versions, custom directories, service scope, uninstall, CI/non-interactive): [Installation Guide](/getting-started/installation/).
+Check the install:
 
-Verify:
-
-::: code-group
-
-```bash [Installed binary]
+```bash
 dagu version
 ```
 
-```bash [Docker]
-docker run --rm ghcr.io/dagucloud/dagu:latest dagu version
+```text
+2.28.1
 ```
 
-:::
+With Docker, run `docker run --rm ghcr.io/dagucloud/dagu:latest dagu version`.
 
-## 2. Write your first workflow
+## 2. Write Your First Workflow
 
-A DAG is a YAML file. In an empty folder, save the following as `hello.yaml`:
+A workflow (also called a DAG) is a YAML file. In an empty folder, save this as `hello.yaml`:
 
 ```yaml
 steps:
@@ -63,7 +59,11 @@ steps:
     depends: hello
 ```
 
-## 3. Run it
+- **`id`** names the step. Other steps, logs, and the UI refer to it by this name.
+- **`run`** is the shell command the step executes.
+- **`depends`** makes `step_2` start only after `hello` succeeds. Steps without `depends` start in parallel.
+
+## 3. Run It
 
 ::: code-group
 
@@ -72,62 +72,58 @@ dagu start hello.yaml
 ```
 
 ```bash [Docker]
-mkdir -p ~/.dagu/dags
-cp hello.yaml ~/.dagu/dags/
-docker run --rm \
-  -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start hello
+mkdir -p ~/.dagu/dags && cp hello.yaml ~/.dagu/dags/
+docker run --rm -v ~/.dagu:/var/lib/dagu \
+  ghcr.io/dagucloud/dagu:latest dagu start hello
 ```
 
 :::
 
-Output:
+`dagu start` runs the workflow in the foreground and prints a summary when it finishes:
 
-```
-Succeeded - 2026-04-24T15:23:07+09:00
+```text
+Succeeded - 2026-12-04T15:15:04.416+09:00
 
-dag: hello (0s)
-├─log: .../logs/hello/.../dag-run....log
+dag: hello (151ms)
+├─log: .../logs/hello/dag-run_20261204_061504Z_0358h3mw.../dag-run_20261204.151504.415.0358h3mw.log
 │
-├─hello (0s) [succeeded]
+├─hello (60ms) [succeeded]
 │ ├─echo "Hello from Dagu!"
 │ │
-│ └─stdout: .../hello....out
+│ └─stdout: .../hello.20261204.151504.478.0358h3mw.out
 │     Hello from Dagu!
 │
-└─step_2 (0s) [succeeded]
+└─step_2 (29ms) [succeeded]
   ├─echo "Running step 2"
   │
-  └─stdout: .../step_2....out
+  └─stdout: .../step_2.20261204.151504.538.0358h3mw.out
       Running step 2
 
 Result: Succeeded
 ```
 
-Timestamp, duration, and log paths vary by run.
+Each step shows its status, its command, and the file that holds its output. The command exits with status 0 when the run succeeds and non-zero when it fails, so scripts and CI jobs can rely on it.
 
-Other useful commands:
+A few more commands to try:
 
-::: code-group
-
-```bash [Installed binary]
-dagu validate hello.yaml   # Check syntax without running
-dagu dry hello.yaml        # Show execution plan
-dagu status hello          # Last run status
-dagu history hello         # Recent runs
+```bash
+dagu validate hello.yaml   # check the file without running it
+dagu dry hello.yaml        # walk the plan without executing commands
+dagu status hello          # show the latest run
+dagu history hello         # list recent runs
 ```
 
-```bash [Docker]
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu validate hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu dry hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu status hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu history hello
+```text
+$ dagu history hello
+DAG NAME  RUN ID                  STATUS     STARTED (UTC)        DURATION  PARAMS
+hello     0358h3mwbnYllsoYTjgbkm  Succeeded  2026-12-04 06:15:04  < 1s      -
 ```
 
-:::
+With Docker, prefix each command with `docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest` and use the name `hello` instead of the file name. Every command and flag is listed in the [CLI Reference](/getting-started/cli).
 
-## 4. Open the web UI
+## 4. Open the Web UI
+
+Start the Web UI and the scheduler in the same folder:
 
 ::: code-group
 
@@ -136,145 +132,95 @@ dagu start-all --dags .
 ```
 
 ```bash [Docker]
-docker run --rm \
-  -v ~/.dagu:/var/lib/dagu \
-  -p 8080:8080 \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
+docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
+  ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
 
-Visit <http://localhost:8080>. On first launch, create the admin account unless a script installer already created one. Open a workflow from **Workflows** to see its graph with live step status, its run history, and logs per step, and to edit it visually or as YAML.
-The `--dags .` flag loads every YAML file in the current folder as a workflow, which is why `hello.yaml` lives in an empty folder.
+`--dags .` serves every YAML file in the current folder as a workflow, which is why `hello.yaml` lives in an empty folder. The server keeps running in the foreground until you press `Ctrl+C`.
 
-If an installer set up the background service, Dagu is already running, by default at <http://localhost:8080>. Add workflows from the UI, or copy `hello.yaml` into its DAGs directory (the one the script installer printed, or `C:\ProgramData\Dagu\dags` for the Windows graphical installer), instead of starting a second server.
+1. Open <http://localhost:8080>.
+2. On the first visit, create the admin account and click **Create account**.
+3. Click **Workflows**, then **hello**.
 
-On first launch against an empty DAGs directory, Dagu creates six example workflows (`example-01-basic-sequential.yaml` through `example-06-retry-on-failure.yaml`). The first attempt of `example-06-retry-on-failure` fails and a retry succeeds, which shows how a step recovers from a flaky dependency. The default binary directory is `~/.config/dagu/dags/`, or `~/.dagu/dags/` once `~/.dagu` exists, as after a script installer service setup; the Docker commands above mount `~/.dagu/dags/` at `/var/lib/dagu/dags/`. Set `DAGU_SKIP_EXAMPLES=true` or `skip_examples: true` in `config.yaml` to disable the examples.
+![The hello workflow in the Web UI: both steps succeeded, and the hello step's log shows "Hello from Dagu!"](/quickstart-hello-log.png)
 
-## Core pieces
+The graph shows each step colored by its status, and **Activity** charts past runs, including the one you started from the terminal. Select a step in the list at the bottom to read its log. Click **Start** at the top right to run the workflow again from the browser, or open the YAML panel to edit it.
 
-### Dependencies
+::: tip Already running as a service?
+If an installer set up the background service, Dagu is already serving <http://localhost:8080>. Sign in with the admin account the script installer created, or create one on the first visit. Copy `hello.yaml` into the DAGs directory the installer printed (`C:\ProgramData\Dagu\dags` for the Windows graphical installer) instead of starting a second server. Run `dagu config` to print the DAGs directory.
+:::
 
-```yaml
-steps:
-  - id: extract
-    run: ./extract.sh
+`dagu start-all` without `--dags` serves the default DAGs directory. When that directory is empty, Dagu fills it with six example workflows, `example-01-basic-sequential` through `example-06-retry-on-failure`. Set `DAGU_SKIP_EXAMPLES=true` or `skip_examples: true` in `config.yaml` to turn them off.
 
-  - id: transform_a
-    run: ./transform_a.sh
-    depends: extract
+## 5. Grow the Workflow
 
-  - id: transform_b
-    run: ./transform_b.sh
-    depends: extract
-
-  - id: load
-    run: ./load.sh
-    depends: [transform_a, transform_b]
-```
-
-### Parameters
+Real workflows fan out, take inputs, retry, and run on a schedule. Save this as `page-check.yaml` next to `hello.yaml`:
 
 ```yaml
+schedule: "0 2 * * *"           # every day at 02:00
 params:
-  - SOURCE: /data
-  - DEST: /backup
+  - URL: https://example.com
 
 steps:
-  - run: tar -czf ${params.DEST}/backup.tar.gz ${params.SOURCE}
-```
-
-```bash
-dagu start backup.yaml -- SOURCE=/important DEST=/backups
-```
-
-### Retries and error handling
-
-```yaml
-steps:
-  - id: download
-    run: curl -f https://example.com/data.zip -o data.zip
+  - id: fetch
+    run: curl -fsSL ${params.URL} -o page.html
     retry_policy:
       limit: 3
-      interval_sec: 30
+      interval_sec: 10
 
-  - id: process
-    run: ./process.sh data.zip
-    continue_on:
-      failure: true
-    depends: download
+  - id: size
+    run: wc -c < page.html
+    depends: fetch
 
-handler_on:
-  failure:
-    run: echo "run failed" | mail -s "alert" admin@example.com
-  exit:
-    run: rm -f data.zip
-    depends: download
+  - id: links
+    run: grep -c href page.html
+    depends: fetch
+
+  - id: report
+    run: echo "page fetched and measured"
+    depends: [size, links]
 ```
 
-### Containers
+```mermaid
+flowchart LR
+  fetch --> size --> report
+  fetch --> links --> report
+```
 
-::: warning Docker installation
-If Dagu itself runs in Docker, the earlier Docker command cannot create
-container steps until you
-[mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
+`fetch` retries up to three times, 10 seconds apart. `size` and `links` wait for it and then run in parallel, and `report` waits for both. The steps share the run's work directory, so `page.html` from `fetch` is there for the next steps. Override the parameter for one run with `dagu start page-check.yaml -- URL=https://example.org`. The schedule fires only while `dagu start-all` (or `dagu scheduler`) is running.
+
+| To | Add | Learn more |
+| --- | --- | --- |
+| Run on a schedule | `schedule:` with a cron expression | [Scheduling](/writing-workflows/scheduling) |
+| Take inputs | `params:`, read with `${params.NAME}` | [Parameters](/writing-workflows/parameters) |
+| Retry a flaky step | `retry_policy:` on the step | [Execution Control](/writing-workflows/execution-control) |
+| React to failure or clean up | `handler_on:` with `failure` or `exit` | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| Run steps in a container | `container:` with an `image` | [Container Field](/writing-workflows/container) |
+| Pick the working directory | `working_dir:` | [Working Directory](#working-directory) |
+
+### Working Directory
+
+A run executes in its own per-run work directory unless you set `working_dir`. Set it when steps call scripts or read files next to the YAML file. A relative value resolves from the directory that holds the DAG file:
+
+```yaml
+working_dir: .          # the folder that holds this YAML file
+dotenv: .env            # searched in working_dir first
+steps:
+  - id: build
+    run: ./build.sh
+```
+
+::: warning Containers when Dagu runs in Docker
+Steps with `container:` need a Docker daemon. If Dagu itself runs in Docker,
+[mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker) first.
 :::
 
-Run every step in the same container:
+## Next Steps
 
-```yaml
-container:
-  image: python:3.11
-  volumes:
-    - ./data:/data
-steps:
-  - id: write_file
-    run: python -c "open('/data/out.txt','w').write('hi')"
-  - id: read_file
-    run: python -c "print(open('/data/out.txt').read())"
-    depends: write_file
-```
-
-Or run a single step in its own container:
-
-```yaml
-steps:
-  - name: build
-    container:
-      image: node:20-alpine
-    run: npm run build
-```
-
-### Scheduling
-
-```yaml
-schedule: "0 2 * * *"      # 2 AM daily
-overlap_policy: skip        # drop new runs while one is active
-timeout_sec: 3600
-steps:
-  - run: ./nightly.sh
-```
-
-### Working directory
-
-DAGs execute in the directory of the YAML file by default. Override with `working_dir`:
-
-```yaml
-working_dir: /app/project
-dotenv: .env                 # resolved from working_dir
-steps:
-  - run: ls -la
-```
-
-## Next steps
-
-- [Core Concepts](/getting-started/concepts): steps, dependencies, and execution model
-- [Deployment Models](/overview/deployment-models): single server, temporary workers, and distributed workers
-- [Writing Workflows](/writing-workflows/): full YAML surface
-- [Step Types](/step-types/shell): built-in executors (docker, ssh, http, wait, sql, s3, sub-DAG, and more)
-- [Examples](/writing-workflows/examples): ready-to-adapt patterns
-- [CLI Reference](/getting-started/cli): every command and flag
-- [MCP Quickstart](/mcp/quickstart): connect external AI tools to a running Dagu server
-- [MCP Server](/mcp/): connect MCP-capable clients to a running Dagu server
-- [Monitoring](/overview/console-monitoring): see every server in one place, with alerts by email, chat, PagerDuty, or webhook when a workflow fails, misses its deadline, or a server stops reporting
+- [Core Concepts](/getting-started/concepts): DAGs, runs, step statuses, and the server processes
+- [Writing Workflows](/writing-workflows/): the full YAML surface
+- [Examples](/writing-workflows/examples): patterns to copy and adapt
+- [AI Quickstart](/getting-started/quickstart-ai): let an AI coding agent write and run workflows
+- [Deployment](/server-admin/deployment/): run Dagu as a long-lived service

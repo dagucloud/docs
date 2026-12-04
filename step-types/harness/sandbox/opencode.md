@@ -1,203 +1,121 @@
+---
+description: Run OpenCode as a harness.run step inside a Docker or Podman container, with a runner image, model provider credentials, and a mounted repository.
+---
+
 # Run OpenCode in a Container
 
-This page describes `action: harness.run` with `provider: opencode` inside a
-Docker or Podman container.
+`provider: opencode` with a step `container:` runs `opencode run "<prompt>"` inside a runner image. The agent sees only the mounted repository, the image's tools, and the credential you pass. Provider options such as `model` and `agent` are on the [OpenCode](../opencode) page.
 
-The examples use an image named `dagu-opencode-runner:local`. Build that image
-before running the DAG examples.
+In a container, Dagu always uses the `opencode run` command line. The managed OpenCode service that Dagu uses on the host does not run in containers, so `managed: true` fails there.
 
 ## Requirements
 
-- The Dagu process can reach Docker or Podman.
-- The runner image contains `opencode` in `PATH`.
-- The container can reach the network for real `opencode run` requests.
-- OpenCode has provider credentials inside the container.
-
-OpenCode's current installation, CLI, and credential behavior is documented by
-OpenCode:
-
-- [OpenCode install](https://opencode.ai/docs/)
-- [OpenCode CLI](https://opencode.ai/docs/cli/)
-- [OpenCode providers](https://opencode.ai/docs/providers/)
+- A Docker or Podman daemon that the Dagu process can reach. See [Docker](./docker) or [Podman](./podman).
+- A runner image with `opencode` on `PATH`, built below.
+- Outbound HTTPS from the container to the model provider's API.
+- A credential for that provider. See [Authentication](#authentication).
 
 ## Build the Runner Image
 
-OpenCode can be installed as a global npm package named `opencode-ai`.
+OpenCode installs from npm as `opencode-ai`:
 
 ```dockerfile
 FROM node:22-bookworm-slim
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    git \
-    bash \
+    ca-certificates git ripgrep \
   && rm -rf /var/lib/apt/lists/*
 
 RUN npm install -g opencode-ai
-RUN opencode --version
 
-WORKDIR /workspace
-ENTRYPOINT []
-CMD ["bash"]
+USER node
+RUN mkdir -p /home/node/.local/share/opencode
 ```
 
-Build and verify the image:
-
 ```sh
-docker build -t dagu-opencode-runner:local -f Dockerfile .
+docker build -t dagu-opencode-runner:local .
 docker run --rm dagu-opencode-runner:local opencode --version
 ```
 
-## Verify the Image Through Dagu
+The last line creates OpenCode's data directory as `node`, so a mounted login file can sit inside it while OpenCode still writes its sessions there. To check the image through Dagu without a model call, run the [smoke test](./images#smoke-test) with `IMAGE=dagu-opencode-runner:local AGENT=opencode`.
 
-This DAG starts a container and calls `opencode --version`. It does not make a
-model request.
-
-```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: opencode_version
-    action: harness.run
-    container:
-      image: dagu-opencode-runner:local
-      pull_policy: never
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        opencode --version
-        command -v opencode
-```
-
-The command must print the OpenCode version and the path to the `opencode`
-binary.
-
-## Step-Level Container
-
-Use a step-level container when only the OpenCode step should receive the
-workspace mount and provider credentials.
+## Run OpenCode {#step-level-container}
 
 ```yaml
+working_dir: /srv/repos/app
+
+secrets:
+  - name: ANTHROPIC_API_KEY
+    provider: env
+    key: ANTHROPIC_API_KEY
+
 steps:
   - id: review
     action: harness.run
     container:
       image: dagu-opencode-runner:local
-      pull_policy: never
       working_dir: /workspace
       volumes:
         - .:/workspace:ro
-        - ${HOME}/.local/share/opencode:/root/.local/share/opencode:ro
     with:
       provider: opencode
-      prompt: |
-        Review this repository and summarize the highest-risk issues.
       model: anthropic/claude-sonnet-4-5
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
 ```
 
-`provider: opencode` invokes `opencode run "<prompt>"`. OpenCode documents that
-`opencode auth login` stores provider credentials in
-`~/.local/share/opencode/auth.json`. The mount above exposes the host OpenCode
-credentials to the root user inside this example image.
+Inside the container, Dagu runs:
 
-If the image runs as a non-root user, mount the credentials directory at that
-user's `~/.local/share/opencode` path instead.
-
-## Root-Level Container
-
-Use root-level `container:` when ordinary command steps and OpenCode should
-share the same container filesystem and toolchain.
-
-```yaml
-container:
-  image: dagu-opencode-runner:local
-  pull_policy: never
-  working_dir: /workspace
-  volumes:
-    - .:/workspace
-    - ${HOME}/.local/share/opencode:/root/.local/share/opencode:ro
-
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: test
-    run: npm test
-
-  - id: opencode_tools
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        opencode --version
-        command -v opencode
+```text
+opencode run "Review this repository and list the highest-risk issues." --model anthropic/claude-sonnet-4-5
 ```
 
-This example verifies the shared container path without making a model request.
-For a real OpenCode step, replace the `shell` provider with
-`provider: opencode`.
+The step log notes `harness: using legacy OpenCode CLI because the step runs in a container`. The reply is the step's stdout and is saved as `REVIEW`.
 
-The mounted OpenCode credentials are readable by every inherited step inside
-the shared container.
+To let OpenCode edit files, drop `:ro` from the volume. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
 
 ## Authentication
 
-OpenCode can load provider credentials from:
+OpenCode reads credentials for the provider named in `model`:
 
-- `~/.local/share/opencode/auth.json`
-- environment variables used by the selected provider
-- a project `.env` file
+| Credential | Pass it as |
+|---|---|
+| Provider API key | The provider's variable, such as `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` |
+| Login from `opencode auth login` | A mounted `auth.json` |
 
-Use OpenCode's provider documentation for the exact variable names required by
-the selected model provider.
+Pass a key through `secrets:` as in the example above, so it is masked in logs. To keep it from other steps, list it on the harness step with `secrets: [ANTHROPIC_API_KEY]`. See [Credentials](./credentials#step-level-visibility). The variable each provider reads is in [OpenCode providers](https://opencode.ai/docs/providers/).
 
-Mounted OpenCode credentials:
+### Login File
 
-```yaml
-volumes:
-  - ${HOME}/.local/share/opencode:/root/.local/share/opencode:ro
-```
-
-Provider environment variables:
+`opencode auth login` stores logins in `~/.local/share/opencode/auth.json`. Mount only that file, read-only:
 
 ```yaml
-env:
-  - ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
-
 container:
   image: dagu-opencode-runner:local
-  env:
-    - ANTHROPIC_API_KEY=${env.ANTHROPIC_API_KEY}
+  working_dir: /workspace
+  volumes:
+    - .:/workspace:ro
+    - ${HOME}/.local/share/opencode/auth.json:/home/node/.local/share/opencode/auth.json:ro
 ```
 
-Or on a step-level container:
+`${HOME}` resolves on the host that runs the step. The target path follows the image user's home, `/home/node` here.
 
-```yaml
-env:
-  - ANTHROPIC_API_KEY=${env.ANTHROPIC_API_KEY}
-```
+## Share the Run Container
 
-The `ANTHROPIC_API_KEY` example is only for an OpenCode configuration that uses
-Anthropic as the model provider. Use the variable required by the provider in
-the OpenCode model name.
+To run tests and OpenCode in one container, put `container:` at the DAG root instead of on the step. See [Shared Run Container](./#root-level-shared-container). Every step in that container can then read the credential.
 
-In `container.volumes`, `${HOME}` is expanded on the Dagu worker.
-`/root/.local/share/opencode` is the literal path inside the container.
+## Troubleshooting
 
-## Links
+| Symptom | Fix |
+|---|---|
+| `managed OpenCode is not supported inside containers` | Remove `managed: true` from the step |
+| OpenCode reports a missing API key | The variable for the provider in `model` did not reach the container |
+| `executable file not found in $PATH` | The image does not have `opencode` on `PATH` |
+| `Permission denied` under `/home/node/.local/share/opencode` | The image did not create the data directory as `node` before the mount |
 
-- [OpenCode provider reference](../opencode)
-- [Harness runner images](./images)
-- [Harness container credentials](./credentials)
+## Related
+
+- [OpenCode](../opencode): provider options and the managed service on the host
+- [Runner Images](./images)
+- [Credentials](./credentials)

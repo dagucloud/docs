@@ -1,285 +1,229 @@
-# Scheduling & Queues Examples
+---
+description: Copyable workflows for cron schedules with time zones, business-day schedules, missed-run replay, watched folders, shared queues, always-on services, and failure email.
+---
 
-Examples for schedules, time zones, watched folders, queue assignment, global queues, and notifications.
+# Scheduling and Queues Examples
 
-<div class="examples-grid">
+Complete workflows that decide when runs start and how many run at once. [Scheduling](/writing-workflows/scheduling) explains how a schedule fires. Schedules, watched folders, and services need the scheduler process, which `dagu start-all` includes. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
 
-<div class="example-card">
+| Example | Field |
+| --- | --- |
+| [Run at local times in two time zones](#timezone) | `schedule`, `CRON_TZ` |
+| [Run on the last business day](#business-days) | `calendar`, `business_days` |
+| [Skip a slot after a manual run](#skip-redundant-runs) | `skip_if_successful` |
+| [Replay every missed hour](#replay-every-missed-hour) | `catchup_window`, `overlap_policy` |
+| [Process each file that arrives](#watched-folder) | `watch` |
+| [Share a concurrency limit](#queue-management) | `queue` |
+| [Run only during business hours](#start-stop-restart-windows) | `schedule.start`, `schedule.stop` |
+| [Keep a consumer running](#keep-a-worker-running) | `restart_policy` |
+| [Email the team when a run fails](#email-notifications) | `mail_on`, `error_mail` |
 
-### Basic Scheduling
+## Run at Local Times in Two Time Zones {#timezone}
 
-```yaml
-schedule: "5 4 * * *"  # Run at 04:05 daily
-steps:
-  - run: echo "Running scheduled job"
-```
-
-```mermaid
-flowchart LR
-    S["schedule · 04:05 daily"] --> A["scheduled job"]
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/scheduling" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Skip Redundant Runs
+Send the morning report at 08:00 in New York and at 08:00 in Tokyo.
 
 ```yaml
-schedule: "0 */4 * * *"    # Every 4 hours
-skip_if_successful: true     # Skip if already succeeded
-steps:
-  - id: extract
-    run: echo "Extracting data"
+working_dir: .
 
-  - id: transform
-    run: echo "Transforming data"
-    depends: extract
-
-  - id: load
-    run: echo "Loading data"
-    depends: transform
-```
-
-```mermaid
-flowchart LR
-    E["extract"] --> T["transform"]
-    T --> L["load"]
-    style E stroke:lightblue,stroke-width:1.6px,color:#333
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style L stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/scheduling#skip-redundant" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Queue Management
-
-```yaml
-queue: "batch"        # Assign to global queue for concurrency control
-steps:
-  - run: echo "Processing data"
-```
-
-```mermaid
-flowchart LR
-    Q["queue: batch"] --> A["Processing data"]
-    style Q stroke:orange,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/queues" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Multiple Schedules
-
-```yaml
 schedule:
-  - "0 9 * * MON-FRI"   # Weekdays 9 AM
-  - "0 14 * * SAT,SUN"  # Weekends 2 PM
+  - "CRON_TZ=America/New_York 0 8 * * MON-FRI"
+  - "CRON_TZ=Asia/Tokyo 0 8 * * MON-FRI"
+
 steps:
-  - run: echo "Run on multiple times"
+  - id: report
+    run: ./send-morning-report.sh
 ```
 
-```mermaid
-flowchart LR
-    S1["weekdays · 09:00"] --> A["Run on multiple times"]
-    S2["weekends · 14:00"] --> A
-    style S1 stroke:lightblue,stroke-width:1.6px,color:#333
-    style S2 stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
+Each entry fires in its own zone and follows that zone's daylight saving time. Without a prefix, a schedule uses the server's time zone. See [Time Zones](/writing-workflows/scheduling#timezone-support).
 
-<a href="/writing-workflows/scheduling#multiple-schedules" class="learn-more">Learn more →</a>
+## Run on the Last Business Day {#business-days}
 
-</div>
-
-<div class="example-card">
-
-### Timezone
+Close the books at 18:00 London time on the last weekday of each month.
 
 ```yaml
-schedule: "CRON_TZ=America/New_York 0 9 * * *"
+working_dir: .
+
+calendar: weekdays
+schedule:
+  - expression: "CRON_TZ=Europe/London 0 18 * * *"
+    business_days: [-1]
+
 steps:
-  - run: echo "9AM New York"
+  - id: close_books
+    run: ./close-books.sh
 ```
 
-```mermaid
-flowchart LR
-    S["schedule · CRON_TZ New_York 09:00"] --> A["9AM New York"]
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
+`dagu calendar fires month-end-close.yaml --count 4` lists the next fires:
+
+```text
+TIME                         SCHEDULE                          NOTE
+Thu 2026-12-31 18:00 +00:00  CRON_TZ=Europe/London 0 18 * * *  last business day
+Fri 2027-01-29 18:00 +00:00  CRON_TZ=Europe/London 0 18 * * *  last business day
+Fri 2027-02-26 18:00 +00:00  CRON_TZ=Europe/London 0 18 * * *  last business day
+Wed 2027-03-31 18:00 +01:00  CRON_TZ=Europe/London 0 18 * * *  last business day
 ```
 
-<a href="/writing-workflows/scheduling#timezone-support" class="learn-more">Learn more →</a>
+`weekdays` is built in. A calendar of your own adds public holidays. See [Business Calendars](/writing-workflows/business-calendars).
 
-</div>
+## Skip a Slot After a Manual Run {#skip-redundant-runs}
 
-<div class="example-card">
-
-### Watched Folder
+Sync every hour, but skip the next scheduled run when someone already ran the sync by hand.
 
 ```yaml
+working_dir: .
+
+schedule: "0 * * * *"
+skip_if_successful: true
+
+steps:
+  - id: sync
+    run: ./sync-crm.sh
+```
+
+A scheduled run is skipped when the DAG already succeeded since the previous scheduled time. Manual runs always run. See [Skip Redundant Runs](/writing-workflows/scheduling#skip-redundant-runs).
+
+## Replay Every Missed Hour {#replay-every-missed-hour}
+
+Build hourly aggregates and fill in the hours missed while the scheduler was down, oldest first.
+
+```yaml
+working_dir: .
+
+schedule: "0 * * * *"
+catchup_window: 12h
+overlap_policy: all
+
+steps:
+  - id: aggregate
+    run: ./aggregate-hour.sh --hour "${context.run.scheduled_at}"
+```
+
+After a restart, the scheduler replays each missed slot within the last 12 hours, one at a time, and each run reads its own slot time. `overlap_policy: all` keeps a slot that comes due while the previous run is still going. See [Catchup](/writing-workflows/scheduling#catchup-missed-run-replay).
+
+## Process Each File That Arrives {#watched-folder}
+
+Import every CSV dropped into an inbox folder, then move it to an archive.
+
+```yaml
+working_dir: .
+
 watch:
-  path: ~/Downloads/invoices
-  pattern: "*.pdf"
+  path: /data/inbox
+  pattern: "*.csv"
   interval: 30s
-steps:
-  - id: read
-    action: chat.completion
-    with:
-      provider: anthropic
-      model: claude-sonnet-5
-      prompt: Read the invoice and give its number, date, and total.
-      files: ${WATCH_FILE}
-    output_schema:
-      type: object
-      properties:
-        number: {type: string}
-        date: {type: string}
-        total: {type: number}
-      required: [number]
 
-  - id: file
-    depends: read
+steps:
+  - id: import
+    run: ./import-orders.sh "${WATCH_FILE}"
+
+  - id: archive
+    depends: [import]
     action: file.move
     with:
       source: ${WATCH_FILE}
-      destination: ~/Documents/invoices/${steps.read.outputs.number}.pdf
+      destination: /data/archive/${WATCH_NAME}
       create_dirs: true
 ```
 
-```mermaid
-flowchart LR
-    W["watch · *.pdf arrives"] --> R["read · chat.completion"]
-    R --> F["file · file.move"]
-    style W stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:lime,stroke-width:1.6px,color:#333
-    style F stroke:green,stroke-width:1.6px,color:#333
-```
+Each file starts one run once its size stops changing, so a file still being copied waits. Files already in the folder when the watch starts are not processed. See [Watched Folders](/writing-workflows/watched-folders).
 
-<a href="/writing-workflows/watched-folders" class="learn-more">Learn more →</a>
+## Share a Concurrency Limit {#queue-management}
 
-</div>
+Let at most two warehouse loads run at once, across every DAG that uses the warehouse.
 
-<div class="example-card">
-
-### Start/Stop/Restart Windows
+Define the queue in the server's `config.yaml`:
 
 ```yaml
-schedule:
-  start: "0 8 * * *"     # Start 8 AM
-  restart: "0 12 * * *"  # Restart noon
-  stop: "0 18 * * *"     # Stop 6 PM
-restart_wait_sec: 60
+queues:
+  enabled: true
+  config:
+    - name: warehouse
+      max_concurrency: 2
+```
+
+Assign each DAG to it:
+
+```yaml
+working_dir: .
+
+queue: warehouse
+schedule: "*/15 * * * *"
+
 steps:
-  - run: echo "Long-running service"
+  - id: load
+    run: ./load-warehouse.sh
 ```
 
-```mermaid
-flowchart LR
-    S["start · 08:00"] --> R["long-running service"]
-    R -->|"restart · 12:00"| R2["restart"]
-    R -->|"stop · 18:00"| E["stop"]
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-    style R2 stroke:orange,stroke-width:1.6px,color:#333
-    style E stroke:orange,stroke-width:1.6px,color:#333
+Scheduled runs, catch-up runs, retries, and runs added with `dagu enqueue` wait for a free slot. A DAG without `queue` runs one instance at a time. See [Queue Assignment](/writing-workflows/queues) and [Queue Configuration](/server-admin/queues).
+
+## Run Only During Business Hours {#start-stop-restart-windows}
+
+Consume events from 08:00 to 18:00, with a fresh run at noon.
+
+```yaml
+working_dir: .
+
+schedule:
+  start: "0 8 * * *"
+  restart: "0 12 * * *"
+  stop: "0 18 * * *"
+restart_wait_sec: 60
+
+steps:
+  - id: consumer
+    run: ./consume-events.sh
 ```
 
-<a href="/writing-workflows/scheduling#restart-schedule" class="learn-more">Learn more →</a>
+`stop` stops the active run. `restart` stops it and starts a new one after `restart_wait_sec`. See [Start, Stop, and Restart](/writing-workflows/scheduling#startstop-schedules).
 
-</div>
+## Keep a Consumer Running {#keep-a-worker-running}
 
-<div class="example-card">
-
-### Keep a Worker Running
+Start a new run whenever the previous one ends, like a service manager.
 
 ```yaml
 restart_policy: always
 restart_wait_sec: 5
 hist_retention_runs: 100
+
 steps:
-  - run: python3 worker.py
+  - id: worker
+    run: python3 worker.py
 ```
 
-<a href="/writing-workflows/services" class="learn-more">Learn more →</a>
+A run that keeps failing within 10 seconds doubles the wait, up to 5 minutes. `hist_retention_runs` keeps the run history from growing without bound. See [Services](/writing-workflows/services).
 
-</div>
+## Email the Team When a Run Fails {#email-notifications}
 
-<div class="example-card">
-
-### Global Queue Configuration
+Mail the on-call address, with the logs attached, when the nightly backup fails.
 
 ```yaml
-# Global queue config in ~/.config/dagu/config.yaml
-queues:
-  enabled: true
-  config:
-    - name: "critical"
-      max_concurrency: 5
-    - name: "batch"
-      max_concurrency: 1
-```
+working_dir: .
 
-Assign the queue in the DAG file:
+secrets:
+  - name: SMTP_PASSWORD
+    provider: env
+    key: SMTP_PASSWORD
 
-```yaml
-queue: "critical"  # Assign to queue for concurrency control
-steps:
-  - run: echo "Processing critical task"
-```
+smtp:
+  host: smtp.example.com
+  port: 587
+  username: alerts@example.com
+  password: ${SMTP_PASSWORD}
 
-```mermaid
-flowchart LR
-    Q["queue: critical · max 5"] --> A["Processing critical task"]
-    style Q stroke:orange,stroke-width:1.6px,color:#333
-    style A stroke:green,stroke-width:1.6px,color:#333
-```
+error_mail:
+  from: alerts@example.com
+  to: oncall@example.com
+  prefix: "[backup-db]"
+  attach_logs: true
 
-Configure queues globally and assign DAGs using the `queue` field.
-
-<a href="/server-admin/queues" class="learn-more">Learn more →</a>
-
-</div>
-
-<div class="example-card">
-
-### Email Notifications
-
-```yaml
 mail_on:
   failure: true
-  success: true
-smtp:
-  host: smtp.gmail.com
-  port: "587"
-  username: "${env.SMTP_USER}"
-  password: "${env.SMTP_PASS}"
+
+schedule: "0 2 * * *"
+
 steps:
-  - run: echo "Running critical job"
-    mail_on_error: true
+  - id: backup
+    run: ./backup-db.sh
 ```
 
-```mermaid
-flowchart LR
-    A["Running critical job"] --> M["mail_on · failure/success"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style M stroke:orange,stroke-width:1.6px,color:#333
-```
-
-<a href="/writing-workflows/email-notifications" class="learn-more">Learn more →</a>
-
-</div>
-
-</div>
+Put `smtp` and `error_mail` in the [base configuration](/server-admin/base-config) to share them across DAGs. To route alerts to Slack, Teams, or webhooks from the Web UI, use [Notifications](/web-ui/notifications). See [Email Notifications](/writing-workflows/email-notifications).

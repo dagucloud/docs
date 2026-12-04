@@ -1,133 +1,106 @@
+---
+description: Run Hermes Agent as a workflow step through a custom harness definition that calls its one-shot mode and maps its provider flag.
+---
+
 # Hermes Agent
 
-[Hermes Agent](https://hermes-agent.nousresearch.com/) by Nous Research is a self-improving AI agent with a built-in learning loop. It creates skills from experience, improves them during use, and builds a deepening model of the user across sessions.
-
-## Installation
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
-```
-
-See the [Hermes quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart) for full details.
-
-## Base Invocation
-
-Hermes is invoked in its scripted one-shot mode (`-z`), designed for programmatic callers:
+[Hermes Agent](https://hermes-agent.nousresearch.com/) by Nous Research is a CLI agent with its own tools, skills, and memory. It is not a built-in provider; a short [custom harness definition](./#custom-harness-definitions) runs it in one-shot mode:
 
 ```text
-hermes -z "<prompt>"
+hermes -z "<prompt>" [flags]
 ```
 
-This produces **single prompt in, final response text out**, with no banner, spinner, or tool previews.
+One-shot mode prints only the final reply on stdout, with no banner or tool previews, so the reply can feed later steps. The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
 
-## Common Flags
+## Setup
 
-| Flag | Type | Description |
-|------|------|-------------|
-| `--provider` | string | Override provider (e.g. `openrouter`, `anthropic`) |
-| `--model` | string | Override model |
-| `--yolo` | boolean | Bypass dangerous-command approval prompts |
-| `--quiet` | boolean | Suppress banner/spinner/tool previews |
-| `--toolsets` | string | Comma-separated toolsets (e.g. `web,terminal,skills`) |
-| `--skills` | string | Preload skills |
-| `--checkpoints` | boolean | Enable filesystem checkpoints |
-| `--max-turns` | number | Maximum iterations per turn |
+1. Install Hermes on the host that runs the step:
 
-## YOLO Mode
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/NousResearch/hermes-agent/main/scripts/install.sh | bash
+   ```
 
-Hermes supports a `--yolo` flag that bypasses dangerous-command approval prompts. This is essential for fully automated workflows where no human is present to approve commands:
+2. Configure a model provider for the account that runs Dagu with `hermes setup` or `hermes login`. See the [quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart).
+
+## Basic Usage
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   hermes:
     binary: hermes
-    prefix_args: ["-z"]
-    prompt_mode: arg
+    prompt_mode: flag
+    prompt_flag: -z
     option_flags:
-      max_turns: --max-turns
+      llm_provider: --provider
+      ignore_rules: --ignore-rules
+      ignore_user_config: --ignore-user-config
 
 steps:
-  - name: auto-refactor
+  - id: audit
     action: harness.run
     with:
       provider: hermes
-      prompt: |
-        Refactor the auth module to use interfaces
-      yolo: true
-      toolsets: "terminal,skills"
+      llm_provider: openrouter
+      model: anthropic/claude-sonnet-4.6
+      toolsets: terminal,file
+      prompt: Analyze the codebase for security issues and list them by severity.
+    output: AUDIT
 ```
-
-Generated invocation:
 
 ```text
-hermes -z "Refactor the auth module to use interfaces" --toolsets terminal,skills --yolo
+hermes -z "Analyze the codebase for security issues and list them by severity." --provider openrouter --model anthropic/claude-sonnet-4.6 --toolsets terminal,file
 ```
 
-**Warning:** This bypasses safety checks for dangerous commands. Only use in isolated or trusted environments.
+`with.provider` selects the harness, so the definition maps `llm_provider` to Hermes's own `--provider` flag. Custom definitions keep `with` keys as written, so a key with an underscore needs an `option_flags` entry to become a hyphenated flag.
 
-## Example
+::: warning
+In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, memory, and rules from the working directory. Run it in a [sandbox](./sandbox/) or under an account that can only reach what the task needs.
+:::
+
+## Common Options
+
+These flags apply to one-shot mode. The last three need the `option_flags` entries shown above.
+
+| `with` key | Flag | Description |
+|------------|------|-------------|
+| `model` | `--model` | Model, such as `anthropic/claude-sonnet-4.6` |
+| `toolsets` | `--toolsets` | Comma-separated toolsets, such as `terminal,file,web` |
+| `skills` | `--skills` | Skills to preload |
+| `llm_provider` | `--provider` | LLM provider, such as `openrouter` or `anthropic` |
+| `ignore_rules` | `--ignore-rules` | Skip `AGENTS.md`, memory, and preloaded skills |
+| `ignore_user_config` | `--ignore-user-config` | Skip `~/.hermes/config.yaml`; credentials still load |
+
+Options of `hermes chat`, such as `--max-turns`, do not apply to one-shot mode.
+
+## Fall Back to Another Agent
 
 ```yaml
+working_dir: /srv/repos/app
+
 harnesses:
   hermes:
     binary: hermes
-    prefix_args: ["-z"]
-    prompt_mode: arg
-    option_flags:
-      max_turns: --max-turns
+    prompt_mode: flag
+    prompt_flag: -z
 
 steps:
-  - name: refactor-auth
+  - id: audit
     action: harness.run
     with:
       provider: hermes
-      prompt: |
-        Refactor the auth module to use interfaces
-      yolo: true
-      toolsets: "terminal,skills"
+      prompt: Analyze the codebase for security issues.
+      fallback:
+        - provider: claude
+          model: sonnet
 ```
 
-Generated invocation:
+If Hermes exits non-zero, Dagu runs Claude Code with the same prompt. See [Fallbacks](./#fallbacks).
 
-```text
-hermes -z "Refactor the auth module to use interfaces" --toolsets terminal,skills --yolo
-```
+## Related
 
-## Fallback Example
-
-```yaml
-harnesses:
-  hermes:
-    binary: hermes
-    prefix_args: ["-z"]
-    prompt_mode: arg
-    option_flags:
-      max_turns: --max-turns
-
-harness:
-  provider: hermes
-  yolo: true
-  fallback:
-    - provider: claude
-      model: sonnet
-
-steps:
-  - name: analyze
-    action: harness.run
-    with:
-      prompt: |
-        Analyze the codebase for security issues
-```
-
-## Notes
-
-- Hermes supports many providers via `--provider`: `openrouter`, `anthropic`, `openai-codex`, `copilot`, `gemini`, `deepseek`, `nvidia`, and [many more](https://hermes-agent.nousresearch.com/docs/reference/cli-commands#hermes-chat)
-- Use `--quiet` or `--yolo` for CI/automated workflows where interactive prompts are not possible
-
-## See Also
-
-- [CLI Commands Reference](https://hermes-agent.nousresearch.com/docs/reference/cli-commands): All `hermes` subcommands and flags
-- [Configuration Guide](https://hermes-agent.nousresearch.com/docs/user-guide/configuration): `config.yaml`, providers, models
-- [Quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart): Install, setup, first conversation
-- [Toolsets](https://hermes-agent.nousresearch.com/docs/user-guide/features/tools): Built-in tools and toolset system
-- [Skills System](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills): Creating and managing skills
+- [Custom Harness Definitions](./#custom-harness-definitions)
+- [ACP Agents](./acp): Hermes also runs as an ACP agent with `hermes acp`
+- [Hermes CLI reference](https://hermes-agent.nousresearch.com/docs/reference/cli-commands)
+- [Hermes quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart)

@@ -1,840 +1,336 @@
+---
+description: Configure the Dagu web server, including listen address, public URL, reverse-proxy path, network checks, permissions, timezone, UI, terminal, and audit logs.
+---
+
 # Server Configuration
 
-Configure Dagu server settings.
+These settings control the web server that `dagu server` and `dagu start-all` run: where it listens, how a reverse proxy reaches it, which requests it accepts, and the admin features of the Web UI.
 
-For suspend flag paths and upgrade behavior, see [Suspend Flag Upgrades](./reference#suspend-flag-upgrades).
+How `config.yaml`, `DAGU_*` variables, and flags combine is explained in [Configuration](/server-admin/configuration). Every key with its variable and default is in the [Configuration Reference](/server-admin/reference).
 
-## Configuration Methods
+Each request passes these checks in order and stops at the first one it fails. The first three are described in [Restrict Network Access](#restrict-network-access):
 
-Precedence order:
-1. Command-line flags (highest)
-2. Environment variables (`DAGU_` prefix)
-3. Configuration file (lowest)
+```mermaid
+flowchart LR
+    R["Request"] --> N["Network checks<br/>IP, host name, origin"] --> U["User checks<br/>sign-in, role, permissions"] --> UI["UI and API"]
 
-```bash
-# CLI flag wins
-dagu start-all --port=8000
-
-# Even with env var
-export DAGU_PORT=8080
-
-# And config file
-port: 7000
+    style N stroke:#f59e0b,stroke-width:1.6px
+    style U stroke:#3b82f6,stroke-width:1.6px
+    style UI stroke:#22c55e,stroke-width:1.6px
 ```
 
-## Configuration File
+## Minimal Example
 
-Location: `~/.config/dagu/config.yaml`
+A server reachable from other machines at `https://dagu.example.com` through a reverse proxy that terminates TLS:
 
 ```yaml
-# Server Configuration
-host: "127.0.0.1"         # Web UI binding host
-port: 8080                # Web UI binding port
-public_url: ""            # External Web UI URL for generated links (e.g., "https://dagu.example.com")
-base_path: ""              # Base path for reverse proxy (e.g., "/dagu")
-api_base_path: "/api/v1"    # API endpoint base path
-tz: "Asia/Tokyo"          # Server timezone, also exported to steps as TZ
-debug: false              # Include DEBUG logs and HTTP request headers when true
-log_format: "text"         # Log format: "text" or "json"
-access_log_mode: "none"    # Access log mode: "all", "non-public", or "none" (default)
-headless: false           # Run without Web UI
-check_updates: true       # Automatic web UI update checks (default: true)
-allow_web_upgrade: false  # Let administrators upgrade from the web UI (default: false)
-metrics: "private"        # Metrics endpoint access: "private" (default) or "public"
-cors_allowed_origins: []  # Empty disables cross-origin browser access (default)
-allowed_hosts: []         # Extra host names accepted where no login is needed (see Allowed Host Names)
+host: 0.0.0.0
+port: 8080
+public_url: https://dagu.example.com
+tz: Europe/Berlin
 
-# Restrict HTTP access by client IP address (empty allowed_ips disables filtering)
+auth:
+  mode: builtin
+
 ip_access:
-  allowed_ips:
+  trusted_proxies: [10.0.0.5]   # the reverse proxy
+```
+
+## Listen Address and Port
+
+| Key | Variable | Flag | Default |
+| --- | --- | --- | --- |
+| `host` | `DAGU_HOST` | `--host`, `-s` | `127.0.0.1` |
+| `port` | `DAGU_PORT` | `--port`, `-p` | `8080` |
+
+The default accepts connections from the same machine only. Set `host: 0.0.0.0` to accept them from other machines, as a container requires.
+
+To serve HTTPS from Dagu itself, set `tls.cert_file` and `tls.key_file`. See [TLS/HTTPS](/server-admin/authentication/tls).
+
+## Public URL
+
+`public_url` (`DAGU_PUBLIC_URL`) is the address users open in a browser, such as `https://dagu.example.com`. Dagu uses it to:
+
+- build links in notifications, incidents, and public webhook URLs
+- accept that host name in the [host name check](#allowed-host-names)
+- treat requests from that origin as same-origin in the [origin check](#cross-origin-browser-access)
+
+Set it whenever users reach Dagu through a different name or port than `host` and `port`.
+
+## Serve Under a Base Path
+
+To serve Dagu at a path such as `https://example.com/dagu/`, set `base_path`:
+
+```yaml
+base_path: /dagu
+public_url: https://example.com/dagu
+```
+
+Every route moves under the base path: the UI at `/dagu/`, the REST API at `/dagu/api/v1`, and MCP at `/dagu/mcp`. The reverse proxy must forward the path unchanged, so `proxy_pass` has no trailing path:
+
+```nginx
+location /dagu/ {
+    proxy_pass http://127.0.0.1:8080;          # keeps the /dagu prefix
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;    # web terminal
+    proxy_set_header Connection "upgrade";
+}
+```
+
+Live updates use server-sent events. Dagu sends `X-Accel-Buffering: no`, so nginx does not buffer them.
+
+`api_base_path` (default `/api/v1`) changes the API path inside the base path. Leave it at the default unless a client requires another path.
+
+## Restrict Network Access {#restrict-network-access}
+
+Three checks run before sign-in. Use them together with [authentication](#authentication):
+
+| Check | Key | Rejects with |
+| --- | --- | --- |
+| Client IP address | `ip_access.allowed_ips` | `403 access denied` |
+| `Host` header | `allowed_hosts` | `400 host "<name>" is not allowed; add it to allowed_hosts or set public_url` |
+| Browser `Origin` header | `cors_allowed_origins` | `403 cross-origin request denied` |
+
+### IP Access Allowlist
+
+Limit the whole HTTP server to known addresses or networks:
+
+```yaml
+ip_access:
+  allowed_ips:          # DAGU_IP_ACCESS_ALLOWED_IPS
     - 203.0.113.10
     - 10.0.0.0/8
-  trusted_proxies:
-    - 127.0.0.1
+    - 2001:db8:1234::/48
+  trusted_proxies:      # DAGU_IP_ACCESS_TRUSTED_PROXIES
     - 10.42.0.0/16
-
-# Directory Paths (must be under "paths" key)
-paths:
-  dags_dir: "~/.config/dagu/dags"                    # DAGs and Git Sync supporting files
-  log_dir: "~/.local/share/dagu/logs"                # Log files
-  data_dir: "~/.local/share/dagu/data"               # Application data
-  tools_dir: ""                                      # Auto: {data_dir}/tools
-  suspend_flags_dir: ""                              # Auto: {data_dir}/suspend
-  admin_logs_dir: "~/.local/share/dagu/logs/admin"    # Admin logs
-  event_store_dir: ""                                 # Auto: {admin_logs_dir}/events
-  base_config: "~/.config/dagu/base.yaml"            # Base configuration
-  dag_runs_dir: ""                                    # Auto: {data_dir}/dag-runs
-  dag_run_work_dir: ""                                # Auto: {data_dir}/dag-run-work
-  queue_dir: ""                                      # Auto: {data_dir}/queue
-  proc_dir: ""                                       # Auto: {data_dir}/proc
-  contexts_dir: ""                                   # Auto: {data_dir}/contexts
-  executable: ""                                    # Auto: current executable
-
-# DAG definition discovery
-dag_discovery:
-  recursive: false      # Discover DAGs below paths.dags_dir
-  symlinks: false       # Include DAG file symlinks and allow external targets
-  skip_directories: []  # Directories directly under paths.dags_dir to skip
-
-# Permissions
-permissions:
-  write_dags: true         # Allow creating/editing/deleting DAGs
-  run_dags: true           # Allow running/stopping/retrying DAGs
-
-# Authentication
-auth:
-  mode: "builtin"              # "none", "basic", or "builtin" (default)
-
-  # Builtin auth (JWT sessions, API keys, and role-based access)
-  builtin:
-    token:
-      secret: "your-secret"    # Auto-generated if not set
-      ttl: "24h"
-
-  # Basic auth (simple username/password)
-  basic:
-    username: "admin"
-    password: "secret"
-
-  # OIDC auth (auto-enabled under builtin mode when all required fields are set)
-  oidc:
-    client_id: "your-client-id"
-    client_secret: "your-client-secret"
-    client_url: "http://localhost:8080"
-    issuer: "https://accounts.google.com"
-    scopes: ["openid", "profile", "email"]
-    whitelist: ["admin@example.com"]
-    # Builtin-specific fields (only used when mode: builtin)
-    auto_signup: true                 # Auto-create users on first login
-    role_mapping:
-      # Used for unmatched users when default_workspace_access is "all"
-      default_role: "viewer"
-    allowed_domains: ["company.com"]  # Allowed email domains
-    button_label: "Login with SSO"    # SSO button text
-
-# TLS/HTTPS Configuration
-tls:
-  cert_file: "/path/to/cert.pem"
-  key_file: "/path/to/key.pem"
-
-# UI Customization
-ui:
-  navbar_color: "#1976d2"        # Header color (hex or name)
-  navbar_title: "Dagu"           # Header title
-  log_encoding_charset: "utf-8"   # Charset for log lines that are not UTF-8 (see reference)
-  max_dashboard_page_limit: 100    # Max items on dashboard
-  dags:
-    sort_field: "name"           # Default DAG list request sort field (`name`, `nextRun`, `status`, or `lastRun`)
-    sort_order: "asc"            # Default sort order (asc/desc)
-
-# Latest Status Configuration
-latest_status_today: true         # Show only today's latest status
-
-# Execution Mode
-default_execution_mode: "local"      # "local" (default) or "distributed"
-                                    # When "distributed", all DAGs dispatch to workers
-
-# Terminal Configuration
-terminal:
-  enabled: false              # Enable web-based terminal (default: false)
-  max_sessions: 5             # Maximum concurrent terminal sessions per server
-
-# Audit Logging
-audit:
-  enabled: true               # Enable audit logging (default: true)
-  retention_days: 7            # Days to keep audit logs (default: 7, 0 = keep forever)
-
-# Centralized Event Store
-event_store:
-  enabled: true               # Enable centralized event logging (default: true)
-  retention_days: 1            # Days to keep event log files (default: 1, 0 = keep forever)
-
-# Webhook Trigger Limits
-webhooks:
-  max_payload_size: 1048576     # Max accepted webhook payload size in bytes (default: 1MiB)
-
-# Queue System
-queues:
-  enabled: true                 # Enable queue system (default: true)
-  config:
-    - name: "critical"
-      max_concurrency: 5          # Maximum concurrent DAG runs
-    - name: "batch"
-      max_concurrency: 1
-    - name: "default"
-      max_concurrency: 2
-
-# Remote Nodes
-remote_nodes:
-  - name: "staging"
-    api_base_url: "https://staging.example.com/api/v1"
-    auth_type: "basic"
-    basic_auth_username: "admin"
-    basic_auth_password: "password"
-  - name: "production"
-    api_base_url: "https://prod.example.com/api/v1"
-    auth_type: "token"
-    auth_token: "prod-token"
-    skip_tls_verify: false
 ```
 
-## Logging
+- An empty `allowed_ips` turns the check off. When set, it covers every route: UI, API, health, metrics, webhooks, SSE, terminal, and MCP.
+- Behind a proxy, list the proxy in `trusted_proxies`. Dagu reads `X-Forwarded-For` and `X-Real-IP` only from a trusted peer, and walks `X-Forwarded-For` from the right past every trusted address. List every proxy that appends to the header.
+- A malformed forwarding header from a trusted proxy is rejected. Configure the proxy to drop client-supplied forwarding headers.
+- [Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses) also reads `trusted_proxies`. With an empty list, it accepts identity headers from loopback only.
 
-`debug` controls application log verbosity and whether HTTP request headers are included in access logs. `access_log_mode` independently controls which HTTP requests are logged. Setting it to `none` disables access logs without disabling application warnings or errors.
+### Allowed Host Names
 
-See [Operations - Logging](/server-admin/operations#logging) for mode behavior, configuration examples, and access log filtering.
+The host name check blocks DNS rebinding, where a web page points its own domain at Dagu so the browser treats Dagu as the page's own site. It checks the `Host` header of:
 
-## Timezone
+- every request when `auth.mode: none`
+- the first-admin setup endpoint, `/api/v1/auth/setup`, in every mode
 
-`tz` or `DAGU_TZ` sets the timezone Dagu uses for scheduling and display. Dagu also exports the value to every step as `TZ`, replacing any `TZ` in its own environment. Anything a step starts inherits it, including a system service that the step restarts.
+These names always pass:
 
-Without `tz`, Dagu uses the host's local time and does not add `TZ` to steps. A `TZ` already set in Dagu's environment still reaches them. On Linux and macOS, Dagu falls back to UTC if `TZ` is unset and `/etc/localtime` is missing.
+- IP addresses and single-label names, such as `localhost` or `dagu`
+- names under `localhost`, `local`, `internal`, `test`, `example`, `invalid`, `alt`, `home.arpa`, and `service.arpa`, such as `dagu.dagu.svc.cluster.local`
+- the `host` setting, the `public_url` host, and the machine's hostname
+- the name of a connected [Tailscale tunnel](/server-admin/tunnel)
 
-`tz` takes an IANA name such as `Europe/Paris`. Dagu includes its own timezone database, so it can accept a name that the host cannot resolve. Programs that use the host's C library may then run in UTC. To check a host, run `TZ=Europe/Paris date` with your zone. If the output shows UTC time or an abbreviation like `Europe` instead of `CET`, the host cannot resolve the name.
-
-On such a host, remove `tz` so that Dagu uses the host's local time. To set a zone for a single schedule, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support), which does not change `TZ` in steps.
-
-To keep `tz`, clear `TZ` in the steps that need the host's default:
-
-```yaml
-steps:
-  - id: restart_service
-    run: env -u TZ /path/to/restart-service
-```
-
-Setting `TZ: ""` in a DAG's `env` does not clear the variable. `TZ` stays set but empty, which is usually treated as UTC.
-
-## Environment Variables
-
-All options support `DAGU_` prefix:
-
-**Server:**
-- `DAGU_HOST` - Host (default: `127.0.0.1`)
-- `DAGU_PORT` - Port (default: `8080`)
-- `DAGU_PUBLIC_URL` - External Web UI URL used in generated links, including notification DAG-run links
-- `DAGU_TZ` - Timezone, also exported to steps as `TZ`. See [Timezone](#timezone).
-- `DAGU_DEBUG` - Include DEBUG logs and HTTP request headers
-- `DAGU_LOG_FORMAT` - Log format (`text`/`json`)
-- `DAGU_ACCESS_LOG_MODE` - Access log mode: `all`, `non-public`, or `none` (default); see [Operations - Logging](/server-admin/operations#http-access-logs)
-- `DAGU_CHECK_UPDATES` - Enable automatic web UI update checks (default: `true`)
-- `DAGU_ALLOW_WEB_UPGRADE` - Let administrators upgrade Dagu from the web UI (default: `false`). See [Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui).
-- `DAGU_SERVER_METRICS` - Metrics endpoint access: `private` (default) or `public`
-- `DAGU_CORS_ALLOWED_ORIGINS` - Comma-separated list of allowed CORS origins (e.g. `https://app.example.com,https://other.example.com`). An empty value disables cross-origin browser access. An explicit `*` allows any origin without credentials and emits a security warning.
-- `DAGU_ALLOWED_HOSTS` - Comma-separated host names accepted where no login is needed (e.g. `dagu.example.com,.corp.example.com`). See [Allowed Host Names](#allowed-host-names).
-- `DAGU_IP_ACCESS_ALLOWED_IPS` - Comma-separated IPv4/IPv6 addresses and CIDR ranges allowed to access the HTTP server. An empty value disables filtering.
-- `DAGU_IP_ACCESS_TRUSTED_PROXIES` - Comma-separated proxy addresses and CIDR ranges permitted to supply forwarded client IP headers.
-
-**Paths:**
-- `DAGU_HOME` - Set all paths
-- `DAGU_DAGS_DIR` - DAGs directory
-- `DAGU_DAG_DISCOVERY_RECURSIVE` - Discover DAG definitions recursively below `paths.dags_dir` (default: `false`)
-- `DAGU_DAG_DISCOVERY_SYMLINKS` - Include DAG file symlinks in recursive discovery and allow external targets (default: `false`)
-- `DAGU_DAG_DISCOVERY_SKIP_DIRECTORIES` - Comma-separated directories directly under `paths.dags_dir` that recursive discovery skips (default: none)
-- `DAGU_LOG_DIR` - Logs
-- `DAGU_DATA_DIR` - Data
-- `DAGU_TOOLS_DIR` - Managed DAG tool cache
-- `DAGU_EVENT_STORE_DIR` - Centralized event log directory
-- `DAGU_CONTEXTS_DIR` - CLI contexts directory
-
-For directory traversal, file-symlink behavior, duplicate handling, and Web UI behavior, see
-[Recursive DAG Discovery](/server-admin/configuration#recursive-dag-discovery).
-
-**Auth:**
-- `DAGU_AUTH_MODE` - Auth mode: `none`, `basic`, or `builtin` (default: `builtin`)
-
-*Builtin Auth (RBAC):*
-- `DAGU_AUTH_TOKEN_SECRET` - JWT signing secret (auto-generated if not set)
-- `DAGU_AUTH_TOKEN_TTL` - JWT token expiry (default: `24h`, maximum: `8760h` / 365 days)
-
-*Basic Auth:*
-- `DAGU_AUTH_BASIC_USERNAME` - Basic auth username
-- `DAGU_AUTH_BASIC_PASSWORD` - Basic auth password
-
-*OIDC Auth:*
-- `DAGU_AUTH_OIDC_CLIENT_ID` - OIDC client ID
-- `DAGU_AUTH_OIDC_CLIENT_SECRET` - OIDC client secret
-- `DAGU_AUTH_OIDC_CLIENT_URL` - OIDC client URL
-- `DAGU_AUTH_OIDC_ISSUER` - OIDC issuer URL
-- `DAGU_AUTH_OIDC_SCOPES` - OIDC scopes (comma-separated)
-- `DAGU_AUTH_OIDC_WHITELIST` - OIDC email whitelist (comma-separated)
-- `DAGU_AUTH_OIDC_AUTO_SIGNUP` - Auto-create users on first login (default: `true`)
-- `DAGU_AUTH_OIDC_DEFAULT_ROLE` - Role for auto-created users (default: `viewer`)
-- `DAGU_AUTH_OIDC_ALLOWED_DOMAINS` - Allowed email domains (comma-separated)
-- `DAGU_AUTH_OIDC_BUTTON_LABEL` - SSO login button text
-
-The token secret, basic auth password, and OIDC client secret can also come from a file named by the variable with a `_FILE` suffix, such as `DAGU_AUTH_BASIC_PASSWORD_FILE`. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
-
-**UI:**
-- `DAGU_UI_DAGS_SORT_FIELD` - Default DAGs page request sort field (`name`, `nextRun`, `status`, or `lastRun`)
-- `DAGU_UI_DAGS_SORT_ORDER` - Default DAGs page sort order
-
-**Terminal:**
-- `DAGU_TERMINAL_ENABLED` - Enable web-based terminal (default: `false`)
-- `DAGU_TERMINAL_MAX_SESSIONS` - Maximum concurrent terminal sessions (default: `5`)
-
-**Audit Logging:**
-- `DAGU_AUDIT_ENABLED` - Enable audit logging (default: `true`)
-- `DAGU_AUDIT_RETENTION_DAYS` - Days to keep audit logs (default: `7`, `0` = keep forever)
-
-**Event Store:**
-- `DAGU_EVENT_STORE_ENABLED` - Enable centralized event logging (default: `true`)
-- `DAGU_EVENT_STORE_RETENTION_DAYS` - Days to keep event log files (default: `1`, `0` = keep forever)
-
-## Cross-Origin Browser Access
-
-Cross-origin browser access is disabled by default. Same-origin Web UI requests and clients that do not send an `Origin` header, such as the CLI, continue to work normally.
-
-Configure trusted browser application origins explicitly to allow credentialed requests:
-
-```yaml
-cors_allowed_origins:
-  - "https://app.example.com"
-  - "https://admin.example.com"
-```
-
-To intentionally allow any website to make cross-origin requests, configure the wildcard explicitly:
-
-```yaml
-cors_allowed_origins:
-  - "*"
-```
-
-Wildcard access does not allow credentials and emits a security warning at startup. With `auth.mode: none`, any website can execute workflows through the browser, so use the wildcard only when that exposure is intentional. The initial builtin-auth setup endpoint (`/api/v1/auth/setup`) never accepts cross-origin requests, including when the wildcard is configured.
-
-## Allowed Host Names
-
-Where no login is needed, Dagu checks the host name in each request's `Host` header. The check covers every route when `auth.mode: none`, and the first-admin setup endpoint (`/api/v1/auth/setup`) in every mode. A request for any other host name gets `400 Bad Request` with the message `host "<name>" is not allowed; add it to allowed_hosts or set public_url`. This blocks DNS rebinding, where a web page points its own domain at the Dagu server so that the browser sends the page's requests to Dagu as same-origin requests.
-
-Dagu always accepts:
-
-- IP addresses
-- Single-label names, such as `localhost` or `dagu`
-- Names under the special-use domains `localhost`, `local`, `internal`, `test`, `example`, `invalid`, `alt`, `home.arpa`, and `service.arpa`, such as `dagu.local` or `dagu.dagu.svc.cluster.local`
-- The configured `host` and the `public_url` host
-- The machine's hostname
-- The name of a connected [Tailscale tunnel](/server-admin/tunnel)
-
-List any other name Dagu is reached under:
+List any other name in `allowed_hosts` (`DAGU_ALLOWED_HOSTS`):
 
 ```yaml
 allowed_hosts:
   - dagu.example.com
-  - .corp.example.com   # The domain and its subdomains
+  - .corp.example.com   # the domain and all its subdomains
 ```
 
-An entry is an exact name, or a domain with a leading dot, which matches the domain and every subdomain. Matching ignores case and port. Behind a reverse proxy, the check reads the `Host` header the proxy sends to Dagu; a proxy that forwards the original `Host`, such as nginx with `proxy_set_header Host $host`, needs that name listed or set as `public_url`.
+Matching ignores case and port. Behind a reverse proxy, Dagu checks the `Host` header the proxy sends; with `proxy_set_header Host $host`, that is the public name.
 
-`"*"` accepts every host name and turns the check off. Dagu logs a warning at startup. Any website can then use a visitor's browser to reach first-admin setup on a fresh install and, with `auth.mode: none`, to run workflows. Use it only when no browser can reach Dagu.
+`"*"` accepts every name and turns the check off, with a warning at startup. Any website can then reach first-admin setup on a fresh install through a visitor's browser, and, with `auth.mode: none`, run workflows. Use it only when no browser can reach Dagu.
 
-::: warning Upgrading to v2.22
-A server with `auth.mode: none` that is reached through a DNS name outside the list above, such as `dagu.example.com` or `dagu.lan`, answers every request with `400 Bad Request` until the name is added to `allowed_hosts` or set as `public_url`. In other auth modes, only first-admin setup is checked.
-:::
+### Cross-Origin Browser Access
 
-## IP Access Allowlist
+Browser requests from another origin are refused. Same-origin UI requests, and clients that send no `Origin` header, such as the CLI and `curl`, are not affected.
 
-Restrict the entire HTTP server to specific client addresses or networks:
+To let another web application call Dagu with the user's credentials, list its origin:
 
 ```yaml
-ip_access:
-  allowed_ips:
-    - 203.0.113.10
-    - 10.0.0.0/8
-    - 2001:db8:1234::/48
-  trusted_proxies:
-    - 127.0.0.1
-    - 10.42.0.0/16
+cors_allowed_origins:         # DAGU_CORS_ALLOWED_ORIGINS
+  - https://app.example.com
+  - https://*.tools.example.com
 ```
 
-`allowed_ips` accepts individual IPv4 or IPv6 addresses and CIDR ranges. An empty list disables the filter. When enabled, the allowlist applies to every HTTP route, including the Web UI, REST API, health and metrics endpoints, webhooks, SSE, terminal, MCP, and extensions. Requests from addresses outside the allowlist receive `403 Forbidden`.
+- An entry is `scheme://host[:port]`. `*` in the host matches subdomains.
+- `"*"` alone allows every origin without credentials and logs a warning. With `auth.mode: none`, any website can then run workflows through a visitor's browser.
+- The first-admin setup endpoint never accepts cross-origin requests.
 
-When Dagu runs behind a reverse proxy or ingress, add only that proxy's address or network to `trusted_proxies`. Dagu honors `X-Forwarded-For` and `X-Real-IP` only when the direct peer is trusted. It resolves a forwarded chain from right to left through trusted proxies, so every proxy that appends to the chain must be listed. Forwarding headers from untrusted peers are ignored, and malformed headers from a trusted proxy are rejected.
+## Authentication {#authentication}
 
-Configure the proxy to remove client-supplied forwarding headers before setting or appending the verified client address. Keep trusted proxy ranges as narrow as possible.
+`auth.mode` (`DAGU_AUTH_MODE`) selects how users sign in. A server with no `auth.mode` uses `builtin` and shows the setup page, where the first visitor creates the admin account.
 
-On Dagu releases after v2.26.0, [proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses) also uses `trusted_proxies`: it accepts identity headers only from a listed peer, or only from loopback when the list is empty.
+| Mode | Use it for | Page |
+| --- | --- | --- |
+| `builtin` | Users, roles, API keys, and SSO | [Builtin Auth (RBAC)](/server-admin/authentication/builtin) |
+| `builtin` with `auth.oidc` | Sign-in through an OpenID Connect provider | [OIDC](/server-admin/authentication/oidc) |
+| `builtin` with `auth.proxy` | Sign-in through an authenticating reverse proxy | [Proxy Authentication](/server-admin/authentication/proxy) |
+| `basic` | One shared username and password | [Basic Auth](/server-admin/authentication/basic) |
+| `none` | A local machine with no other users | [Authentication](/server-admin/authentication/) |
 
-## Common Setups
+To create the admin at startup instead of on the setup page, set `auth.builtin.initial_admin.username` and `auth.builtin.initial_admin.password`. Passwords and secrets can come from files; see [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
-### Development
+## Permissions
+
+Two server-wide switches turn off editing and running for everyone, whatever their role:
+
 ```yaml
-host: "127.0.0.1"
-port: 8080
-debug: true
-```
-
-### Production
-```yaml
-host: "0.0.0.0"
-port: 443
 permissions:
-  write_dags: false
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "${AUTH_TOKEN_SECRET}"  # auto-generated if not set
-      ttl: "24h"
-tls:
-  cert_file: "/etc/ssl/cert.pem"
-  key_file: "/etc/ssl/key.pem"
+  write_dags: false   # no creating, editing, renaming, or deleting DAGs
+  run_dags: true      # starting, retrying, stopping, and approving runs
 ```
 
-## Production Hardening Checklist
+Both default to `true` and have no environment variable. When a switch is off, the Web UI hides the matching controls and the API answers `403 Permission denied`. Notification channels that run a command need both switches on.
 
-Before exposing Dagu beyond a single-user localhost setup, review these controls:
+Roles from builtin auth apply on top of these switches. See [Roles](/server-admin/authentication/#roles).
 
-- **Use builtin auth for exposed instances.** `auth.mode: builtin` is the recommended self-hosted mode for browser access, API keys, and role-based access. Reserve `auth.mode: basic` for simple private deployments, and avoid `auth.mode: none` outside isolated local development.
-- **Keep metrics private by default.** Leave `metrics: "private"` unless Prometheus reaches Dagu only over a trusted private network.
-- **Minimize write access.** If operators should run reviewed DAGs but not modify them, set `permissions.write_dags: false`.
-- **Keep the web terminal disabled unless you need it.** `terminal.enabled: false` is the safest setting for shared environments.
-- **Use TLS or a trusted reverse proxy.** If Dagu binds to `0.0.0.0`, pair that with TLS termination and network-level controls rather than exposing the port broadly.
-- **Secure distributed traffic.** For coordinator and worker traffic that crosses host or network boundaries, configure peer TLS or mTLS. See [Distributed Transport Security](/server-admin/distributed/transport-security).
-- **Treat host executors as privileged.** Docker socket mounts, root containers, host bind mounts, and shell-capable workflows should be treated as administrative access to the machine that runs Dagu.
-- **Allow only trusted cross-origin applications.** Cross-origin browser access is disabled by default. Configure explicit origins only when another browser application must access Dagu, and avoid `*`, especially with `auth.mode: none`.
-- **Restrict network access when appropriate.** Configure `ip_access.allowed_ips` for instances that should be reachable only from known clients or networks. Trust forwarded client addresses only from controlled proxies.
+## Timezone
 
-Example production-focused baseline:
+`tz` (`DAGU_TZ`) sets the timezone for schedules and for times shown in the UI. Dagu also exports it to every step as `TZ`, replacing any `TZ` in its own environment, so programs that steps start, including services they restart, inherit it.
 
 ```yaml
-host: "0.0.0.0"
-port: 443
-metrics: "private"
-permissions:
-  write_dags: false
-auth:
-  mode: builtin
-terminal:
-  enabled: false
-peer:
-  insecure: false
-tls:
-  cert_file: "/etc/ssl/cert.pem"
-  key_file: "/etc/ssl/key.pem"
+tz: Europe/Berlin
 ```
 
-### Docker
-```bash
-docker run -d \
-  -e DAGU_HOST=0.0.0.0 \
-  -e DAGU_AUTH_MODE=builtin \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD=your-secure-password \
-  -p 8080:8080 \
-  -v dagu-data:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest
-# Admin auto-created on first startup; omit INITIAL_ADMIN vars to use the /setup page instead
-```
+Without `tz`, Dagu uses the host's local time and adds no `TZ` to steps. A `TZ` already in Dagu's environment still reaches them. On Linux and macOS, the local time is UTC when `TZ` is unset and `/etc/localtime` is missing.
 
-## Authentication
+`tz` takes an IANA name. Dagu carries its own timezone database, so it accepts names the host cannot resolve; programs that use the host's C library then run in UTC. Check a host with `TZ=Europe/Berlin date`: output in UTC, or an abbreviation such as `Europe` instead of `CET`, means the host lacks the zone.
 
-### Builtin Auth
-
-Builtin auth provides JWT sessions, initial admin bootstrap, password management, API keys, and the role model used by self-hosted Dagu. Creating, updating, and deleting additional users requires an active self-host license. See the [pricing page](https://dagu.sh/pricing) for current availability. Available roles are `admin`, `manager`, `developer`, `operator`, and `viewer`.
+On such a host, remove `tz`, or clear `TZ` in the steps that need the host default:
 
 ```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "${AUTH_TOKEN_SECRET}"  # auto-generated if not set
-      ttl: "24h"
-    initial_admin:                    # optional: auto-create admin on first startup
-      username: admin
-      password: "${ADMIN_PASSWORD}"
+steps:
+  - id: restart_service
+    run: env -u TZ /usr/local/bin/restart-service
 ```
 
-```bash
-# Environment variables
-export DAGU_AUTH_MODE=builtin
-# Token secret auto-generated if not set
+`TZ: ""` in a DAG's `env` leaves `TZ` set but empty, which most programs treat as UTC. To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
 
-# Optional: auto-create admin on first startup (both required together)
-export DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin
-export DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD=your-secure-password
-```
+## Web UI
 
-When `initial_admin` is configured and no users exist, the server creates the admin at startup and skips the setup page. The guided script installers can populate these settings for you during setup. When `initial_admin` is not configured, visit the web UI on first startup to create your admin account via the setup page.
+| Key | Variable | Default | Effect |
+| --- | --- | --- | --- |
+| `ui.navbar_title` | `DAGU_UI_NAVBAR_TITLE` | `Dagu` | Title in the navigation bar |
+| `ui.navbar_color` | `DAGU_UI_NAVBAR_COLOR` | none | Navigation bar color, such as `#b91c1c` for production |
+| `ui.dags.sort_field` | `DAGU_UI_DAGS_SORT_FIELD` | `name` | Default sort of the Workflows list: `name`, `nextRun`, `status`, or `lastRun` |
+| `ui.dags.sort_order` | `DAGU_UI_DAGS_SORT_ORDER` | `asc` | `asc` or `desc` |
+| `ui.max_dashboard_page_limit` | `DAGU_UI_MAX_DASHBOARD_PAGE_LIMIT` | `100` | Most items the dashboard requests per page |
+| `headless` | `DAGU_HEADLESS` | `false` | Serve the API without the Web UI |
 
-See [Builtin Authentication](authentication/builtin) for detailed setup.
-
-### Basic Auth
-
-Simple single-user authentication without user management.
-
-```yaml
-auth:
-  mode: basic
-  basic:
-    username: "admin"
-    password: "${ADMIN_PASSWORD}"
-```
-
-### OIDC Authentication
-
-**Builtin + OIDC** (SSO with user management and RBAC):
-```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "${AUTH_TOKEN_SECRET}"
-  oidc:
-    client_id: "${OIDC_CLIENT_ID}"
-    client_secret: "${OIDC_CLIENT_SECRET}"
-    client_url: "https://dagu.example.com"
-    issuer: "https://accounts.google.com"
-    auto_signup: true
-    role_mapping:
-      default_role: viewer
-```
-
-See [OIDC Configuration](authentication/oidc) for detailed setup.
-
-### TLS/HTTPS
-
-**Let's Encrypt:**
-```bash
-certbot certonly --standalone -d dagu.example.com
-
-export DAGU_CERT_FILE=/etc/letsencrypt/live/dagu.example.com/fullchain.pem
-export DAGU_KEY_FILE=/etc/letsencrypt/live/dagu.example.com/privkey.pem
-```
-
-**Behind Nginx:**
-```yaml
-# config.yaml
-base_path: "/dagu"
-host: "127.0.0.1"
-port: 8080
-```
-
-```nginx
-location /dagu/ {
-    proxy_pass http://127.0.0.1:8080/;
-    proxy_set_header Host $host;
-    proxy_set_header X-Real-IP $remote_addr;
-}
-```
-
-## UI Customization
+A distinct title and color per environment help users tell servers apart:
 
 ```yaml
 ui:
-  navbar_color: "#1976d2"
-  navbar_title: "Workflows"
-  log_encoding_charset: "utf-8"
+  navbar_title: Production
+  navbar_color: "#b91c1c"
 ```
-
-Color suggestions:
-- Production: `#ff0000` (red)
-- Staging: `#ff9800` (orange)
-- Development: `#4caf50` (green)
 
 ### Log Encoding
 
-The `log_encoding_charset` option sets the charset the Web UI and the REST API use to read log lines that are not UTF-8, such as output from `cmd.exe` or native Windows programs written in the system code page.
+`ui.log_encoding_charset` (`DAGU_UI_LOG_ENCODING_CHARSET`) is the charset the UI and API use for log lines that are not valid UTF-8, such as output from `cmd.exe` or Windows programs that write in the system code page.
 
-Each line of a log is read on its own. A line that is valid UTF-8 is shown as is, and only the other lines are decoded with `log_encoding_charset`. UTF-8 output therefore displays correctly under any setting, including PowerShell steps, which Dagu runs with UTF-8 output, and a log that mixes UTF-8 and code page lines reads correctly. `utf-16`, `iso-2022-jp`, and `hz-gb-2312` are the exception: their lines cannot be judged one at a time, so the whole log is decoded with the configured charset.
-
-Log downloads return the file's bytes unchanged.
-
-When the option is not set, Dagu takes the default from the system: the ANSI code page on Windows, for example `shift_jis` on Japanese Windows, and the charset of the `LC_ALL` or `LANG` locale on Linux and macOS, falling back to `utf-8`. Set it explicitly when step output uses a legacy charset.
-
-**Common encodings:**
-- `utf-8` - Unicode
-- `shift_jis`, `euc-jp` - Japanese
-- `gb2312`, `gbk`, `gb18030` - Simplified Chinese
-- `big5` - Traditional Chinese
-- `euc-kr` - Korean
-- `iso-8859-1` through `iso-8859-16` - Latin/European
-- `windows-1250` through `windows-1258` - Windows code pages
-- `koi8-r`, `koi8-u` - Cyrillic
-
-See [Configuration Reference - Supported Log Encodings](/server-admin/reference#supported-log-encodings) for the complete list of 50+ supported encodings.
-
-**Example for Japanese logs:**
 ```yaml
 ui:
-  log_encoding_charset: "shift_jis"
+  log_encoding_charset: shift_jis
 ```
 
-**Environment variable:**
-```bash
-export DAGU_UI_LOG_ENCODING_CHARSET="shift_jis"
-```
+- Each line is decoded on its own: a valid UTF-8 line is shown as is, and only the other lines use the charset. A log that mixes both reads correctly.
+- `utf-16`, `iso-2022-jp`, and `hz-gb-2312` are decoded for the whole log, because their lines cannot be judged one at a time.
+- Without the key, the default comes from the system: the ANSI code page on Windows, such as `shift_jis` on Japanese Windows, and the `LC_ALL` or `LANG` charset on Linux and macOS, falling back to `utf-8`.
+- Log downloads return the file unchanged.
 
-## Remote Nodes
-
-```yaml
-remote_nodes:
-  - name: "production"
-    api_base_url: "https://prod.example.com/api/v1"
-    auth_type: "basic"
-    basic_auth_username: "admin"
-    basic_auth_password: "${PROD_PASSWORD}"
-
-  - name: "staging"
-    api_base_url: "https://staging.example.com/api/v1"
-    auth_type: "token"
-    auth_token: "${STAGING_TOKEN}"
-```
-
-## Queues
-
-See [Queue Configuration](/server-admin/queues) for full documentation.
-
-```yaml
-queues:
-  enabled: true
-  config:
-    - name: "critical"
-      max_concurrency: 5
-    - name: "batch"
-      max_concurrency: 1
-    - name: "default"
-      max_concurrency: 2
-```
-
-## Base Configuration
-
-`~/.config/dagu/base.yaml` provides shared defaults for all DAGs:
-
-```yaml
-mail_on:
-  failure: true
-
-smtp:
-  host: "smtp.company.com"
-  port: "587"
-  username: "${SMTP_USER}"
-  password: "${SMTP_PASS}"
-
-env:
-  - ENVIRONMENT: production
-```
-
-See [Base Configuration](/server-admin/base-config) for complete documentation on all available fields and inheritance behavior.
-
-## Metrics Endpoint
-
-Dagu exposes Prometheus metrics at `/api/v1/metrics`. By default, this endpoint requires authentication.
-
-### Configuration
-
-```yaml
-# Require authentication (default)
-metrics: "private"
-
-# Allow public access (no authentication required)
-metrics: "public"
-```
-
-Or via environment variable:
-```bash
-export DAGU_SERVER_METRICS=public
-```
-
-### Prometheus Scraping
-
-When metrics is set to `private` (default), configure Prometheus to authenticate:
-
-```yaml
-scrape_configs:
-  - job_name: 'dagu'
-    bearer_token: 'your-api-token'
-    static_configs:
-      - targets: ['dagu:8080']
-    metrics_path: '/api/v1/metrics'
-```
-
-Or with basic auth:
-```yaml
-scrape_configs:
-  - job_name: 'dagu'
-    basic_auth:
-      username: 'admin'
-      password: 'secret'
-    static_configs:
-      - targets: ['dagu:8080']
-    metrics_path: '/api/v1/metrics'
-```
-
-When metrics is set to `public`, no authentication is needed:
-```yaml
-scrape_configs:
-  - job_name: 'dagu'
-    static_configs:
-      - targets: ['dagu:8080']
-    metrics_path: '/api/v1/metrics'
-```
-
-## Cache Configuration
-
-Dagu uses in-memory caches to improve performance. Cache limits can be configured via presets:
-
-```yaml
-cache: normal   # options: low, normal, high (default: normal)
-```
-
-Or via environment variable:
-```bash
-export DAGU_CACHE=low
-```
-
-### Presets
-
-| Preset | DAG Definitions | DAG Run Status | API Keys | Webhooks |
-|--------|-----------------|----------------|----------|----------|
-| `low`  | 500 | 5,000 | 100 | 100 |
-| `normal` | 1,000 | 10,000 | 500 | 500 |
-| `high` | 5,000 | 50,000 | 1,000 | 1,000 |
-
-- **low**: For memory-constrained environments
-- **normal**: Balanced for typical deployments (default)
-- **high**: For large-scale deployments with many DAGs
-
-TTL (time-to-live): DAG caches expire after 12 hours, API key/webhook caches after 15 minutes.
-
-### Monitoring Cache Usage
-
-Use Prometheus metrics to monitor cache sizes:
-```txt
-dagu_cache_entries_total
-```
-
-See [Prometheus Metrics](/server-admin/prometheus-metrics#cache-metrics) for more details.
+See [Supported Log Encodings](/server-admin/reference#supported-log-encodings) for every accepted name.
 
 ## Terminal
 
-The web-based terminal allows executing shell commands directly from the Dagu UI. This feature is disabled by default.
-
-### Configuration
+The web terminal opens a shell on the server host in the browser. It is off by default.
 
 ```yaml
 terminal:
-  enabled: true
-  max_sessions: 5
+  enabled: true      # DAGU_TERMINAL_ENABLED
+  max_sessions: 5    # DAGU_TERMINAL_MAX_SESSIONS
 ```
 
-Or via environment variable:
-```bash
-export DAGU_TERMINAL_ENABLED=true
-export DAGU_TERMINAL_MAX_SESSIONS=5
-```
+- It requires `auth.mode: builtin` and is open to the admin role only.
+- The shell runs as the Dagu process user, so terminal access equals shell access to the host.
+- The shell is `default_shell`, else `$SHELL`, else `/bin/sh`.
+- A session beyond `max_sessions` is refused with `429`, and a session requested during shutdown with `503`.
+- Sessions are recorded in the [audit log](#audit-logging).
 
-### Security Notes
-
-- The terminal runs commands with the same permissions as the Dagu server process
-- Only enable in trusted environments where users should have shell access
-- Consider using authentication (`auth.mode: builtin`) when enabling terminal access
-- New sessions are rejected with HTTP `429` after `terminal.max_sessions` active terminals
-- Terminal sessions are logged in the audit log (when audit logging is enabled)
+Behind nginx, forward the WebSocket upgrade headers, as in the [base path example](#serve-under-a-base-path).
 
 ## Audit Logging
 
-::: info Self-Host License
-Audit logging requires an active self-host license. See the [pricing page](https://dagu.sh/pricing) for current availability.
-:::
-
-Dagu maintains audit logs for security-sensitive operations. Audit logging is enabled by default.
-
-### Configuration
+The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it at **Audit Logs** in the Web UI. It requires a [self-host license](/overview/self-host-license) that includes audit logs.
 
 ```yaml
 audit:
-  enabled: true   # Enable audit logging (default: true)
+  enabled: true        # DAGU_AUDIT_ENABLED, default true
+  retention_days: 90   # DAGU_AUDIT_RETENTION_DAYS, default 7
 ```
 
-Or via environment variable:
-```bash
-export DAGU_AUDIT_ENABLED=false
-export DAGU_AUDIT_RETENTION_DAYS=30
-```
+- Entries are daily JSON Lines files at `{paths.admin_logs_dir}/audit/YYYY-MM-DD.jsonl`. Keep that directory on persistent storage.
+- A cleaner runs at startup and every 24 hours. It keeps today plus `retention_days` previous days, by UTC date. `0` keeps every file.
+- Secret values from Dagu's own store, and GitHub, AWS, and Slack token formats, are masked in every entry when it is written. Values from external providers such as Vault are not.
+- To forward entries to a SIEM, tail the files with a log shipper such as Fluent Bit.
 
-### Retention
-
-Audit log files are automatically cleaned up based on the `retention_days` setting:
-
-- **Default**: 7 days (keeps today plus the 7 previous days)
-- **Disable cleanup**: Set to `0` to keep logs forever
-- Cleanup runs on startup, then every 24 hours
-- Dates are evaluated in UTC
-- Only files matching the `YYYY-MM-DD.jsonl` naming pattern are affected
-
-### Logged Events
-
-When enabled, the following events are recorded:
-- **Authentication**: Login attempts (success/failure), password changes
-- **User Management**: User creation, updates, deletion
-- **API Keys**: Key creation, updates, deletion
-- **Webhooks**: Webhook creation, deletion, token regeneration
-- **Secrets**: Secret changes and [`dagu secret resolve`](/getting-started/cli#secret) reads
-- **Terminal**: Shell command executions
-
-### Retention
-
-Audit logs are written as daily records and can be reviewed in the Web UI at **Settings > Audit Logs**. Keep the admin log directory on persistent storage if you want that history to survive restarts.
-
-### Long-Term Retention and Forwarding
-
-The 7-day default is short for most audit requirements. Set `audit.retention_days` to the period your policy requires, or `0` to keep every file.
-
-Audit files are daily JSON Lines at `logs/admin/audit/YYYY-MM-DD.jsonl`. To forward them to your SIEM, tail them with a log shipper such as Fluent Bit.
-
-To keep a copy off the server, set `cloud.audit` to send the entries to Dagu Console, which keeps them for 90 days. See [Audit Logs in Dagu Console](/overview/console-audit-logs).
-
-### Masking
-
-From v2.28, every entry is masked when it is written: the values of secrets in Dagu's own store, and common token formats such as GitHub, AWS, and Slack tokens, are replaced. Secrets from external providers, such as Vault, are not.
+To keep a copy off the server, set `cloud.audit` to send entries to Dagu Console. See [Audit Logs in Dagu Console](/overview/console-audit-logs).
 
 ## Event Store
 
-The centralized event store persists operational events such as DAG-run outcomes and LLM usage records. It is enabled by default in `dagu server` and `dagu start-all`.
-
-The `/api/v1/event-logs` endpoint reads from this store.
-
-### Configuration
+The event store keeps operational events, such as run outcomes and LLM usage, for the **Events** page and `/api/v1/event-logs`. It is on by default.
 
 ```yaml
 event_store:
-  enabled: true
-  retention_days: 3
+  enabled: true        # DAGU_EVENT_STORE_ENABLED
+  retention_days: 3    # DAGU_EVENT_STORE_RETENTION_DAYS, default 1; 0 keeps all
 ```
 
-Or via environment variables:
-```bash
-export DAGU_EVENT_STORE_ENABLED=true
-export DAGU_EVENT_STORE_RETENTION_DAYS=7
-```
-
-### Retention
-
-The event store keeps recent operational history according to `event_store.retention_days`. Place the admin log directory on persistent storage if you want those records to survive restarts.
+Files live in `paths.event_store_dir`. Put it on persistent storage to keep the history across restarts.
 
 ## Webhook Payload Limits
 
-Webhook trigger requests are limited before authentication to protect server memory on public trigger endpoints. The default limit is `1048576` bytes.
-
-### Configuration
+`webhooks.max_payload_size` (`DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE`) caps the body of a webhook trigger request, checked before authentication. The default is `1048576` bytes (1 MiB).
 
 ```yaml
 webhooks:
-  max_payload_size: 1048576
+  max_payload_size: 2097152
 ```
 
-Or via environment variable:
-```bash
-export DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE=2097152
-```
+The same limit applies to the payload passed to the run. Steps get it as `WEBHOOK_PAYLOAD` and as a file named by `WEBHOOK_PAYLOAD_FILE`; a payload too large for one variable comes only as the file. See [Payload Handling](/server-admin/authentication/webhooks#payload-handling).
 
-This controls the maximum accepted webhook request body and the serialized payload passed to the DAG as `WEBHOOK_PAYLOAD`, including requests through a [public URL](/server-admin/authentication/public-webhook-urls). Steps also get the payload as a file named by `WEBHOOK_PAYLOAD_FILE`. A payload too large for one environment variable is passed only as the file. See [Payload Handling](/server-admin/authentication/webhooks#payload-handling).
+## Cache
 
-## See Also
+`cache` (`DAGU_CACHE`) sets how many parsed DAGs, run statuses, and credentials the server keeps in memory:
 
-- [Set up authentication](#authentication) for secure access
-- [Configure remote nodes](#remote-nodes) for multi-environment management
-- [Customize the UI](#ui-customization) for your organization
-- [Enable HTTPS](#tlshttps-configuration) for encrypted connections
-- [Configure terminal access](#terminal) for shell access
-- [Configure audit logging](#audit-logging) for security monitoring
-- [Prometheus Metrics](/server-admin/prometheus-metrics) for monitoring
+| Preset | DAGs (12 h) | Run statuses (1 h) | Users, API keys, webhooks (15 min) | Event store |
+| --- | --- | --- | --- | --- |
+| `low` | 500 | 1,000 | 100 each | 8 MiB |
+| `normal` (default) | 1,000 | 2,000 | 500 each | 16 MiB |
+| `high` | 5,000 | 5,000 | 1,000 each | 32 MiB |
+
+Times in parentheses are how long an entry stays cached. An unknown value uses `normal` and logs a warning. Watch `dagu_cache_entries_total` to size it; see [Cache Metrics](/server-admin/prometheus-metrics#cache-metrics).
+
+## Logs and Metrics
+
+- `debug`, `log_format`, and `access_log_mode` control application and HTTP access logs. See [Operations - Logging](/server-admin/operations#logging).
+- `metrics` (`DAGU_SERVER_METRICS`) is `private` by default, so `/api/v1/metrics` requires credentials. See [Prometheus Metrics](/server-admin/prometheus-metrics).
+
+## Hardening Checklist
+
+Before other people or networks can reach the server:
+
+- **Sign-in.** Use `auth.mode: builtin`, with OIDC or proxy authentication for SSO.
+- **HTTPS.** Terminate TLS at a reverse proxy, or set `tls.cert_file` and `tls.key_file`.
+- **Network checks.** Set `public_url`, list extra names in `allowed_hosts`, and limit `ip_access.allowed_ips` where clients are known.
+- **Metrics.** Keep `metrics: private`.
+- **Write access.** Set `permissions.write_dags: false` on servers where DAGs change only through Git Sync or deployment.
+- **Terminal.** Keep `terminal.enabled: false` unless admins need a shell.
+- **Workers.** Secure coordinator and worker traffic with TLS. See [Transport Security](/server-admin/distributed/transport-security).
+- **Step privileges.** Treat a mounted Docker socket, a root container, or a host bind mount as administrative access to the host.
+
+## Related
+
+- [Configuration](/server-admin/configuration): config files, variables, and paths
+- [Configuration Reference](/server-admin/reference): every key and variable
+- [Authentication](/server-admin/authentication/): sign-in modes and roles
+- [Operations](/server-admin/operations): service setup, shutdown, logging, and monitoring
+- [Remote Nodes](/server-admin/remote-nodes): manage several servers from one UI

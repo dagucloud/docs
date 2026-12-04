@@ -2,19 +2,31 @@
 description: What a self-hosted Dagu server sends to Dagu Cloud, what Dagu Cloud keeps and for how long, how remote calls are checked, and where Dagu Cloud runs.
 ---
 
-# Dagu Cloud: Security and Data Flow
+# Security and Data Flow
 
 Workflows run only on your servers and their workers. Dagu contains no telemetry: a server talks to Dagu Cloud only once you connect it to [Dagu Console](https://console.dagu.sh), and each feature below stays off until an administrator of the server turns it on. Servers that must never connect use an [offline license](/overview/self-host-license#air-gapped-servers).
 
+```mermaid
+flowchart LR
+    D["dagu server or start-all"] -->|"check-in · reports · audit"| C["console.dagu.sh"]
+    D -->|"remote access"| R["relay.dagu.sh"]
+    S["scheduler holding the lock"] -->|"public webhooks"| R
+    M["MCP clients"] --> C
+    C -->|"signed calls"| R
+    H["Webhook senders"] --> K["hooks.dagu.sh"] --> R
+```
+
+Every arrow from `dagu server` or the scheduler is a connection your server opens. Calls and webhook requests come back over those same connections, so the server needs no inbound port.
+
 - **Nothing connects in.** Every connection is opened by your server, over outbound HTTPS. No inbound port, public address, or tunnel is needed.
 - **Your server sets the limit.** Dagu Cloud cannot turn a feature on or raise what it allows.
-- **Full logs stay home.** Dagu Cloud never stores full logs, outputs, or secret values. Monitoring stores failed steps' error messages only at the level that names them. Run parameters and terminal commands reach it only in audit entries, and only when an administrator turns on sending them.
+- **Full logs stay home.** Dagu Cloud never stores full logs, outputs, or secret values. Monitoring stores failed steps' error messages only at the `errors` level. Run parameters and terminal commands reach it only in audit entries, and only when an administrator turns on sending them.
 
 ## Connections
 
 Each connection below is opened by the Dagu server, over outbound HTTPS.
 
-### License check-in
+### License Check-In
 
 For servers you connect to Dagu Console. `dagu server` or `dagu start-all` checks in with `console.dagu.sh`.
 
@@ -29,31 +41,31 @@ Off until you choose a level. The process that holds the license reports to `con
 - **Kept**: runs for 30 days, daily totals for 13 months, and resolved alerts for 90 days. A server silent for 30 days is deleted with what it reported.
 - Alert emails and chat messages carry the workflow, server, run ID, and failed steps, and at the error-message level the end of the first error. Emails come from `no-reply@dagu.sh`.
 
-### Audit logs
+### Audit Logs
 
 Off until you set `cloud.audit`. `dagu server` or `dagu start-all` sends to `console.dagu.sh`. See [Audit Logs](/overview/console-audit-logs).
 
-- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the web UI, the API, or MCP, with details such as a run's parameters or a terminal command. The values of secrets in Dagu's store and common token formats are masked before they leave.
+- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the Web UI, the API, or MCP, with details such as a run's parameters or a terminal command. The values of secrets in Dagu's store and common token formats are masked before they leave.
 - **Kept**: for 90 days after they arrive, or longer on a custom plan, in the United States. Only the workspace's owners can read them.
 
-### Public webhook URLs
+### Public Webhook URLs
 
 Off until you give a webhook a public URL. The scheduler holding the scheduler lock keeps a WebSocket to `relay.dagu.sh`. See [Public Webhook URLs](/server-admin/authentication/public-webhook-urls).
 
 - **Sent**: the server's name and version, the URLs it serves, and each delivery's outcome.
 - **Kept**: each request's body and headers, without credentials, until the server takes it, at most 7 days. Each URL's token is kept only as its SHA-256.
 
-### Remote access
+### Remote Access
 
 Off until an administrator turns it on. Each `dagu server` or `dagu start-all` process keeps a WebSocket to `relay.dagu.sh`. See [Remote Access from Dagu Cloud](/overview/cloud-remote-access).
 
 - **Sent**: answers to the calls MCP clients make, within the server's level. Dagu Cloud passes them on without storing them.
 - **Kept**: nothing. Dagu Cloud keeps no log of calls. Each server records the calls it receives in its own audit log, which reaches Dagu Cloud only when the server sends its [audit logs](#audit-logs).
 
-### Upgrade check and tracing
+### Other Outbound Connections
 
-- `dagu upgrade` checks GitHub for a release, only when you run it.
-- Traces go only to your own [OpenTelemetry collector](/server-admin/opentelemetry), only if you configure one.
+- **Update check.** `dagu server` and `dagu start-all` ask the GitHub API for the latest release when they start and once a day, to show an update notice in the Web UI. Only the release list is fetched; nothing about the server is sent. Turn it off with `check_updates: false`. `dagu upgrade` checks GitHub only when you run it.
+- **Tracing.** Traces go only to your own [OpenTelemetry collector](/server-admin/opentelemetry), and only if you configure one.
 
 ## Firewall
 
@@ -63,7 +75,8 @@ Allow outbound HTTPS (port 443) for the features you use. Workers need nothing.
 | --- | --- | --- |
 | License check-in, monitoring, audit logs | `dagu server` or `dagu start-all` | `console.dagu.sh` |
 | Public webhook URLs | The scheduler holding the scheduler lock | `console.dagu.sh`, `relay.dagu.sh` |
-| Remote access | Each process that serves the web UI | `console.dagu.sh`, `relay.dagu.sh` |
+| Remote access | Each process that serves the Web UI | `console.dagu.sh`, `relay.dagu.sh` |
+| Update notice (`check_updates`) | `dagu server` or `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` is where webhook senders post; your server never contacts it.
 

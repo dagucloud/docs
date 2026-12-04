@@ -1,388 +1,256 @@
+---
+description: Keep small JSON values such as cursors and checkpoints between runs with the state.get, state.set, state.diff, state.list, and state.delete actions.
+---
+
 # Persistent State
 
-Persistent state stores small JSON values that must survive across DAG runs. Use it for cursors, checkpoints, last-seen IDs, previous API responses, and simple change detection.
+Persistent state keeps small JSON values between runs: a cursor, a checkpoint, the last processed ID, or a snapshot to compare against. Steps read and write it with the `state.*` actions, and Dagu stores it on the server, so no external database is needed.
 
-State is different from step outputs and artifacts:
+```mermaid
+sequenceDiagram
+    participant R1 as Run at 10:00
+    participant S as State store
+    participant R2 as Run at 11:00
+    R1->>S: state.get cursors/orders
+    S-->>R1: not found, default {last_id: 0}
+    R1->>S: state.set {last_id: 10} (version 1)
+    R2->>S: state.get cursors/orders
+    S-->>R2: {last_id: 10}
+    R2->>S: state.set {last_id: 20} (version 2)
+```
 
-| Mechanism | Lifetime | Best for |
-|-----------|----------|----------|
-| Step outputs | Current DAG run | Passing values between steps |
-| DAG run outputs | Current DAG run history | Returning structured run results |
-| Artifacts | Current DAG run history | Files, reports, logs, and large payloads |
-| Persistent state | Across DAG runs | Cursors, checkpoints, and previous values |
-
-Persistent state values are JSON. Each stored value is normalized before it is written, versioned, hashed, and limited to 1 MiB after normalization. Use artifacts or external storage for large documents or files.
+| Mechanism | Lives for | Use it for |
+| --- | --- | --- |
+| [Step outputs](/writing-workflows/outputs) | One run | Passing values between steps |
+| [Artifacts](/writing-workflows/artifacts) | The run's history | Files and reports |
+| Persistent state | Across runs, until deleted | Cursors, checkpoints, previous values |
 
 ## Quick Example
 
-This workflow stores a cursor after each successful fetch. The next scheduled run reads the cursor before fetching again.
+This hourly workflow fetches orders after the last ID it saw, then saves the new cursor for the next run:
 
 ```yaml
+working_dir: .
 schedule: "0 * * * *"
 
 steps:
   - id: load_cursor
     action: state.get
-    output: CURSOR
     with:
-      key: cursors/feed
+      key: cursors/orders
       default:
         last_id: 0
+    output:
+      last_id:
+        from: stdout
+        decode: json
+        select: .value.last_id
 
   - id: fetch
     run: |
-      last_id="$(printf '%s\n' "$CURSOR" | jq -r .value.last_id)"
-      ./fetch-feed --after "$last_id" > result.json
-    depends: load_cursor
-
-  - id: parse_last_id
-    run: |
-      printf 'last_id=%s\n' "$(jq -r '.last_id' result.json)" >> "$DAGU_OUTPUT_FILE"
+      last_id=$(./fetch-orders --after "${steps.load_cursor.outputs.last_id}")
+      printf 'last_id=%s\n' "$last_id" >> "$DAGU_OUTPUT_FILE"
     outputs:
       - name: last_id
-    depends: fetch
 
   - id: save_cursor
     action: state.set
     with:
-      key: cursors/feed
+      key: cursors/orders
       value:
-        last_id: "${steps.parse_last_id.outputs.last_id}"
-    depends: parse_last_id
+        last_id: ${steps.fetch.outputs.last_id}
 ```
 
-`state.get` writes a JSON envelope to stdout. String-form `output: CURSOR` captures that envelope in `$CURSOR`; the stored value is under its `value` field.
+`working_dir: .` makes `./fetch-orders` resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
+
+Each `state.*` step writes a JSON result to stdout. The object-form [`output`](/writing-workflows/outputs#object-form) selects the stored value from it, so later steps read it as `${steps.load_cursor.outputs.last_id}`. On the first run the key is missing, and `state.get` returns the `default`.
+
+A value built from a `${...}` reference is stored as a string: `{"last_id": "10"}`.
 
 ## Actions
 
+| Action | Does | Required `with` fields |
+| --- | --- | --- |
+| `state.get` | Reads one value | `key` |
+| `state.set` | Creates or replaces one value | `key`, `value` |
+| `state.diff` | Compares a value with the stored one, and stores it when it changed | `key`, `value` |
+| `state.list` | Lists entries, optionally under a key prefix | none |
+| `state.delete` | Deletes one value. A missing key is not an error. | `key` |
+
+Every action also takes `scope` and `namespace`; see [Scopes and Namespaces](#scopes-and-namespaces).
+
 ### `state.get`
 
-Reads one value.
+| Field | Default | Description |
+| --- | --- | --- |
+| `key` | | State key. `/` separates levels, such as `cursors/orders`. |
+| `default` | | Value returned when the key is missing. |
+| `required` | `false` | Fail the step when the key is missing. |
 
-```yaml
-steps:
-  - id: load
-    action: state.get
-    output: STATE
-    with:
-      key: cursors/feed
-      default:
-        last_id: 0
-```
+The result reports `found`, and when found, `value`, `version`, and `hash`. When the key is missing, `found` is `false` and `value` holds `default` if one is set.
 
-Fields:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `key` | yes | State key. May contain `/` for hierarchy, but not leading/trailing `/`, empty segments, `.`, `..`, or backslashes. |
-| `default` | no | JSON value returned when the key is missing. |
-| `required` | no | If `true`, fail when the key is missing instead of returning `found: false`. |
-| `scope` | no | Scope. Defaults to `dag`. |
-| `namespace` | no | Namespace override. Required when `scope: custom`. |
-
-Stdout:
-
+::: details Example result
 ```json
 {
   "operation": "get",
   "scope": "dag",
-  "namespace": "feed-sync",
-  "key": "cursors/feed",
+  "namespace": "orders-sync",
+  "key": "cursors/orders",
   "found": true,
-  "version": 1,
-  "hash": "sha256...",
-  "value": { "last_id": 123 }
+  "version": 2,
+  "hash": "4c6fa384a2007beb...",
+  "value": { "last_id": "20" }
 }
 ```
-
-When the key is missing, `found` is `false`; `value` is present only when `default` is configured.
+:::
 
 ### `state.set`
 
-Creates or updates one value.
+| Field | Default | Description |
+| --- | --- | --- |
+| `key` | | State key. |
+| `value` | | Any JSON value: object, array, string, number, boolean, or `null`. |
+| `expected_version` | | Write only when the stored version equals this. `0` means the key must not exist. See [Concurrent Updates](#concurrent-updates). |
+| `create_only` | `false` | Fail when the key already exists. |
 
-```yaml
-steps:
-  - action: state.set
-    with:
-      key: cursors/feed
-      value:
-        last_id: 123
-```
-
-Fields:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `key` | yes | State key. |
-| `value` | yes | JSON-serializable value to store. |
-| `expected_version` | no | Optimistic concurrency guard. The write fails if the stored version differs. Use `0` to require that the key does not exist. |
-| `create_only` | no | If `true`, fail when the key already exists. |
-| `scope` | no | Scope. Defaults to `dag`. |
-| `namespace` | no | Namespace override. Required when `scope: custom`. |
-
-Stdout:
-
-```json
-{
-  "operation": "set",
-  "scope": "dag",
-  "namespace": "feed-sync",
-  "key": "cursors/feed",
-  "version": 2,
-  "hash": "sha256...",
-  "created": false
-}
-```
+The result reports the new `version`, `hash`, and `created`, which is `true` when this write created the key.
 
 ### `state.diff`
 
-Compares a new JSON value with the stored value. By default it writes the new value when it changed.
+`state.diff` answers "did this change since last run?" It compares `value` with the stored entry, and by default stores the new value when it changed.
 
 ```yaml
-params:
-  - name: COUNT
-    type: integer
-    required: true
-  - name: CHECKSUM
-    required: true
+working_dir: .
 
 steps:
-  - id: check_snapshot
+  - id: check_config
     action: state.diff
+    with:
+      key: snapshots/config
+      value:
+        checksum: ${env.CONFIG_SHA}
     output:
       changed:
         from: stdout
         decode: json
         select: .changed
-    with:
-      key: snapshots/feed
-      value:
-        count: "${params.COUNT}"
-        checksum: "${params.CHECKSUM}"
-```
 
-Fields:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `key` | yes | State key. |
-| `value` | yes | JSON-serializable value to compare. |
-| `update` | no | Whether to write the new value when changed. Defaults to `true`. Set `false` for read-only comparison. |
-| `expected_version` | no | Optimistic concurrency guard for the write. |
-| `scope` | no | Scope. Defaults to `dag`. |
-| `namespace` | no | Namespace override. Required when `scope: custom`. |
-
-Stdout includes `changed`, `foundPrevious`, `current`, optional `previous`, and version/hash fields when a stored entry exists or is written. The object-form `output` above selects `changed` for structured access by later steps.
-
-<!-- dagu-example: no-validate; continuation of the state.diff workflow above -->
-
-```yaml
-steps:
-  - id: notify_if_changed
-    run: ./notify.sh
-    depends: check_snapshot
+  - id: redeploy
+    run: ./redeploy.sh
     preconditions:
-      - condition: "${check_snapshot.output.changed}"
+      - condition: "${steps.check_config.outputs.changed}"
         expected: "true"
 ```
 
-### `state.delete`
+| Field | Default | Description |
+| --- | --- | --- |
+| `key`, `value` | | The entry to compare. |
+| `update` | `true` | Store `value` when it changed. Set `false` to compare without writing. |
+| `expected_version` | | Same as for `state.set`. |
 
-Deletes one value.
-
-```yaml
-steps:
-  - action: state.delete
-    with:
-      key: cursors/feed
-```
-
-Stdout:
-
-```json
-{
-  "operation": "delete",
-  "scope": "dag",
-  "namespace": "feed-sync",
-  "key": "cursors/feed",
-  "deleted": true
-}
-```
-
-`deleted` is `false` when the key did not exist.
+The result reports `changed` (also `true` when no entry existed), `foundPrevious`, `current`, and `previous` when an entry existed, with the version and hash of the stored entry.
 
 ### `state.list`
 
-Lists entries in one scope and namespace.
+| Field | Default | Description |
+| --- | --- | --- |
+| `prefix` | | List only keys starting with this, such as `cursors/`. |
+| `limit` | `0` | Maximum entries. `0` means no limit. |
+| `include_values` | `false` | Include each entry's `value`. |
 
-```yaml
-steps:
-  - id: list_cursors
-    action: state.list
-    output: CURSORS
-    with:
-      prefix: cursors/
-      limit: 20
-      include_values: false
-```
+Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 
-Fields:
+### `state.delete`
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `prefix` | no | Key prefix to list. |
-| `limit` | no | Maximum entries to return. `0` means no limit. |
-| `include_values` | no | Include each entry's `value` in the output. Defaults to `false`. |
-| `scope` | no | Scope. Defaults to `dag`. |
-| `namespace` | no | Namespace override. Required when `scope: custom`. |
+Takes `key`. The result reports `deleted`, which is `false` when the key did not exist.
 
-By default, list stdout omits values and returns metadata only:
+## Scopes and Namespaces
 
-```json
-{
-  "operation": "list",
-  "scope": "dag",
-  "namespace": "feed-sync",
-  "prefix": "cursors/",
-  "entries": [
-    {
-      "scope": "dag",
-      "namespace": "feed-sync",
-      "key": "cursors/feed",
-      "version": 2,
-      "hash": "sha256...",
-      "createdAt": "2026-05-25T10:00:00Z",
-      "updatedAt": "2026-05-25T11:00:00Z"
-    }
-  ]
-}
-```
-
-Set `include_values: true` when the workflow needs the stored JSON values.
-
-## Scopes And Namespaces
-
-Every state entry is identified by `scope`, `namespace`, and `key`.
+Every entry is identified by `scope`, `namespace`, and `key`. `scope` defaults to `dag`.
 
 | Scope | Default namespace | Use for |
-|-------|-------------------|---------|
-| `dag` | Current DAG name | Private state for one DAG. This is the default. |
-| `root_dag` | Root DAG name | State shared by a root DAG and nested sub-DAGs. |
-| `global` | `_` | Process-wide state that is intentionally shared. |
-| `custom` | none | Explicit shared namespaces. `namespace` is required. |
+| --- | --- | --- |
+| `dag` | The current DAG's name | State private to one DAG. A sub-DAG gets its own. |
+| `root_dag` | The root run's DAG name | State shared by a DAG and every sub-DAG it calls |
+| `global` | `_` | State shared across every DAG |
+| `custom` | None: `namespace` is required | A named contract shared by several DAGs |
 
-Prefer `scope: custom` when multiple DAGs intentionally share a state contract:
+For state that several DAGs share on purpose, prefer `custom` with a versioned name:
 
 ```yaml
 steps:
-  - action: state.set
+  - id: save_source_cursor
+    action: state.set
     with:
       scope: custom
-      namespace: feed-pipeline-v1
+      namespace: orders-pipeline-v1
       key: cursors/source-a
       value:
-        last_id: 123
+        last_id: 1042
 ```
 
-A DAG can also refer to another DAG's `dag` scope by setting `scope: dag` and `namespace` to that DAG name:
+`scope: dag` with another DAG's name as `namespace` reads that DAG's private state. It works, but it couples the two DAGs to a file name; `custom` survives renames.
+
+Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `namespace` must not contain `/` or `\`.
+
+## Concurrent Updates
+
+Each entry has a version that increases on every write. When two runs may update the same key, read the version and pass it as `expected_version`. The write fails with `dag state: conflict` if another run wrote in between.
 
 ```yaml
 steps:
-  - action: state.get
-    with:
-      scope: dag
-      namespace: upstream-dag
-      key: cursors/feed
-```
-
-Use that form only when you intentionally want to couple to another DAG's private state. For new shared contracts, `scope: custom` is clearer and easier to rename independently from DAG files.
-
-## Optimistic Concurrency
-
-State entries have monotonically increasing versions. Use `expected_version` when two runs may update the same key at the same time.
-
-```yaml
-params:
-  - name: NEXT_COUNT
-    type: integer
-    required: true
-
-steps:
-  - id: load
+  - id: load_counter
     action: state.get
-    output: STATE
     with:
       key: counters/jobs
       required: true
+    output:
+      version:
+        from: stdout
+        decode: json
+        select: .version
+      count:
+        from: stdout
+        decode: json
+        select: .value.count
 
-  - id: read_version
-    action: js.run
-    with:
-      input: ${STATE}
-      script: |
-        return input.version;
-    output: VERSION
-    depends: load
+  - id: next_count
+    run: printf 'count=%s\n' "$(( ${steps.load_counter.outputs.count} + 1 ))" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: count
 
-  - id: save
+  - id: save_counter
     action: state.set
     with:
       key: counters/jobs
-      expected_version: "${env.VERSION}"
+      expected_version: ${steps.load_counter.outputs.version}
       value:
-        count: "${params.NEXT_COUNT}"
-    depends: read_version
+        count: ${steps.next_count.outputs.count}
 ```
 
-The `read_version` step extracts the version from the `state.get` stdout envelope. If the stored version changed between the read and the write, the write fails with a conflict. Handle that by retrying the step or designing the workflow so one run owns the key at a time. Use `expected_version: 0` when the write should only create a missing key.
+A missing key has no version, so create it once first, for example with `create_only: true`. On a conflict, run the read and the write again together, or let one run own the key at a time with a [queue](/writing-workflows/queues) that runs one at a time.
 
-## Storage Location
+## Limits
 
-State is stored under `paths.dag_state_dir`.
+- A value is normalized to compact JSON before it is stored, and must be 1 MiB or smaller after normalization. Use artifacts or external storage for larger data.
+- State is stored as plain files. Do not store secrets in it; use [Secrets](/writing-workflows/secrets).
+
+## Storage
+
+State lives under `paths.dag_state_dir`, or the `DAGU_DAG_STATE_DIR` environment variable, and defaults to `{paths.data_dir}/dag-state`:
 
 ```yaml
+# config.yaml
 paths:
   dag_state_dir: /var/lib/dagu/dag-state
 ```
 
-Environment variable:
+The file store is safe for concurrent processes on the same host. File names are encoded so that hierarchical keys, characters Windows rejects, and keys differing only in case do not collide. See [Configuration](/server-admin/configuration#persistent-state-directory).
 
-```bash
-export DAGU_DAG_STATE_DIR=/var/lib/dagu/dag-state
-```
+**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it under its own `paths.dag_state_dir`. Requests for one scope and namespace always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
 
-If omitted, Dagu derives it from the data directory:
-
-```text
-{paths.data_dir}/dag-state
-```
-
-See [Configuration](/server-admin/configuration#persistent-state-directory) for configuration precedence and path defaults.
-
-The file-backed store is safe for concurrent local processes on the same filesystem. State record filenames are encoded so hierarchical keys, Windows-invalid characters, and case variants do not collide on disk.
-
-## Distributed Execution
-
-In distributed worker execution, workers access persistent state through the coordinator state RPCs. This keeps workers from creating separate local copies of the same logical state.
-
-State is stored by the coordinator under its `paths.dag_state_dir`. State RPCs are routed deterministically by `scope` and `namespace`, so every worker uses the same coordinator for the same state keyspace. If you run multiple coordinators and need state to survive coordinator replacement, give each coordinator persistent storage for `paths.dag_state_dir` or use shared server-side storage for that directory.
-
-## Choosing Keys
-
-Use stable, descriptive keys:
-
-```text
-cursors/feed-a
-snapshots/daily-summary
-locks/export-window
-```
-
-Avoid putting secrets in state. Values are persisted as local files and are intended for operational state, not secret storage. Use [Secrets](/writing-workflows/secrets) for credentials and tokens.
-
-## Related
+## Related Pages
 
 - [Data Flow](/writing-workflows/data-flow)
-- [Artifacts](/writing-workflows/artifacts)
-- [Durable Execution](/writing-workflows/durable-execution)
-- [Distributed Workers](/server-admin/distributed/workers/)
+- [Outputs](/writing-workflows/outputs)
+- [Worker Deployment](/server-admin/distributed/workers/shared-nothing)

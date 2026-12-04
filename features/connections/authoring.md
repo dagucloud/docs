@@ -19,7 +19,7 @@ The DAG editor in the Web UI completes connection fields from the connections of
 | `tool` and the keys of `arguments` in `mcp.call` | The tools of the `mcp` connection the step names, with their input schemas |
 
 - The editor reads the connection list once per editing session, and the tools of each connection it names once. A keystroke reads nothing.
-- Tools come from the connection's saved tool list, which needs `developer` or above in the workspace.
+- Tools come from the connection's tool list, which the server lists again from the MCP server when it is over 10 minutes old. Reading it needs `developer` or above in the workspace.
 - A DAG of a [remote node](/server-admin/remote-nodes) gets no completion, since this server does not serve that node's connections.
 
 ## Editor Warnings
@@ -64,9 +64,15 @@ dagu connection call tracker --workspace ops --tool create_issue --args '{"title
 
 Limits of Try it and `dagu connection call`:
 
-- Each request waits at most 50 seconds for the output or the next form. A slower tool fails with kind `timeout`.
-- A call waiting for an answer is held for up to 10 minutes, by the server that took it. Behind several frontend replicas, an answer that reaches another replica fails with `call_not_found`, and the page offers **Call again**.
-- A server holds at most 8 calls at once, 4 per user. Arguments or an answer over 64 KiB are refused. Output over 128 KiB, or responses over 192 KiB, fail with kind `too_large`.
+| Limit | Value | When exceeded |
+| --- | --- | --- |
+| Wait per request for the output or the next form | 50 seconds | Fails with kind `timeout` |
+| One call, with its waits for answers, from its start | 10 minutes | The call ends |
+| Calls a server holds | 8 at once, 4 per user | Refused |
+| Arguments or an answer | 64 KiB | Refused |
+| Output, or all responses of a call | 128 KiB, or 192 KiB | Fails with kind `too_large` |
+
+The server that took a call holds it. Behind several frontend replicas, an answer that reaches another replica fails with `call_not_found`, and the page offers **Call again**.
 
 Tool lists are cached for 10 minutes per connection on each host, so the panel, `dagu connection tools`, and repeated reads cost the MCP server at most one listing per 10 minutes.
 

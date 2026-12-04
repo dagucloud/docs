@@ -1,152 +1,70 @@
+---
+description: What a container image needs to run a harness agent CLI, how Dagu starts the agent in it, and a smoke test that checks an image without a model call.
+---
+
 # Harness Runner Images
 
-A harness runner image is a container image that contains the CLI binary used by
-`action: harness.run`.
+A runner image is the container image that a sandboxed `harness.run` step runs in. Dagu does not install agents: `provider: claude` tells Dagu how to build the command line, and the image must already have `claude` on `PATH`.
 
-For a built-in CLI provider such as `codex`, `claude`, `copilot`, `opencode`, or
-`pi`, the provider name tells Dagu how to build the command line. It does not
-install that CLI. The image must already contain the matching binary in `PATH`.
+Build one image per agent from its page: [Claude Code](./claude-code#build-the-runner-image), [Codex](./codex#build-the-runner-image), or [OpenCode](./opencode#build-the-runner-image). For any other CLI, see [Custom Provider](./custom-provider).
 
-For a custom provider under top-level `harnesses:`, the image must contain the
-configured `binary`.
+## Image Checklist {#image-contract}
 
-## Image Contract
+| The image needs | Because |
+|---|---|
+| The agent binary on `PATH` | Dagu runs it by name. Built-in providers use fixed names, such as `claude`, `codex`, `opencode`, and `cursor-agent`. See [Harness](../) for the full list |
+| The agent's runtime, such as Node.js | Many agent CLIs are npm packages |
+| CA certificates | The agent calls its model API over HTTPS |
+| The tools the agent will run: `git`, `rg`, package managers, compilers, test runners | Agents run shell commands to read and check code |
+| A writable home directory | Agents write settings, sessions, caches, and refreshed tokens there. With `container.user` set to a user without a home, set `HOME` in `container.env` |
 
-A runner image must contain:
+Under a root `container:`, command steps run in the same image, so it also needs their tools. A DAG that runs `npm test` and then an agent needs both `npm` and the agent CLI.
 
-- the provider binary in `PATH`
-- any runtime required by that binary
-- CA certificates if the provider connects to HTTPS endpoints
-- the tools the agent is expected to run, such as `git`, package managers, test
-  tools, compilers, or linters
-- a writable home or cache directory if the provider writes config, sessions,
-  logs, or token refresh data
+Do not bake credentials into an image. Pass them at run time, as [Credentials](./credentials) shows.
 
-For root-level `container:`, the same image is also used by ordinary command
-steps that inherit the shared container. If a DAG runs `npm test` and then
-`action: harness.run` with `provider: claude`, the image needs both `npm` and
-`claude`.
+## How Dagu Starts the Agent {#entrypoint}
 
-## Entrypoint
+- **Step container:** Dagu sets the container entrypoint to the agent binary and passes the prompt and flags as its arguments. The image's `ENTRYPOINT` and `CMD` are not used.
+- **Root container:** Dagu starts the container with its own keepalive process, then execs the agent binary in it for each harness step.
+- **Existing container (`exec`):** Dagu execs the agent binary in the running container.
 
-A runner image can define an `ENTRYPOINT`, but Dagu does not rely on it for
-`harness.run` image mode. The harness provider command is built from the Dagu
-provider configuration.
+`ENTRYPOINT []` in a Dockerfile only matters when you test the image by hand with `docker run`.
 
-For a provider smoke test, use a custom `shell` provider and call the installed
-CLI explicitly. This verifies the image without making a model request.
+## Smoke Test
+
+This DAG checks an image without calling a model. It runs `sh` inside the image as a harness provider:
 
 ```yaml
+params:
+  - IMAGE: dagu-agent-runner:local
+  - AGENT: ""
+
 harnesses:
   shell:
     binary: sh
-    prefix_args:
-      - -c
+    prefix_args: [-c]
     prompt_mode: arg
 
-env:
-  - PROVIDER_API_KEY: ${PROVIDER_API_KEY}
-
 steps:
-  - id: verify_runner
+  - id: check_image
     action: harness.run
     container:
-      image: dagu-agent-runner:local
+      image: ${params.IMAGE}
       pull_policy: never
+      working_dir: /workspace
     with:
       provider: shell
       prompt: |
         set -eu
-        command -v YOUR_PROVIDER_BINARY
-        YOUR_PROVIDER_BINARY --version
+        command -v ${params.AGENT}
+        ${params.AGENT} --version
+        test -w ~ && echo "home is writable"
 ```
 
-Replace `YOUR_PROVIDER_BINARY` with the binary installed in the image, such as
-`codex`, `claude`, or `opencode`.
-
-## Workspace Mounts
-
-Use a container path that matches `container.working_dir`.
-
-Review-only workflow:
-
-```yaml
-container:
-  working_dir: /workspace
-  volumes:
-    - .:/workspace:ro
+```sh
+dagu start runner-smoke.yaml -- IMAGE=dagu-claude-runner:local AGENT=claude
 ```
 
-Workflow that can modify files:
+The step succeeds when the binary is on `PATH`, prints its version, and the home directory is writable. A failure names the missing piece in the step log.
 
-```yaml
-container:
-  working_dir: /workspace
-  volumes:
-    - .:/workspace
-```
-
-The host-side source in `container.volumes` can use `$VAR` or `${VAR}`. Dagu
-expands those variables before it calls the container runtime. The container
-target path and the optional `ro` or `rw` mode are not expanded.
-
-## Credentials
-
-Do not bake credentials into an image. Pass provider credentials at run time
-with `container.env`, `container.env_file`, or a mounted credentials directory.
-
-Step-level container, with `PROVIDER_API_KEY` in a host dotenv file:
-
-```yaml
-harnesses:
-  your_provider:
-    binary: your-provider
-    prompt_mode: arg
-
-steps:
-  - id: review
-    action: harness.run
-    container:
-      image: dagu-provider-runner:local
-      pull_policy: never
-      working_dir: /workspace
-      volumes:
-        - .:/workspace:ro
-      env_file: provider.env
-    with:
-      provider: your_provider
-      prompt: |
-        Review the repository.
-```
-
-Root-level container:
-
-```yaml
-env:
-  - PROVIDER_API_KEY: ${PROVIDER_API_KEY}
-
-container:
-  image: dagu-provider-runner:local
-  pull_policy: never
-  working_dir: /workspace
-  volumes:
-    - .:/workspace:ro
-  env:
-    - PROVIDER_API_KEY=${env.PROVIDER_API_KEY}
-```
-
-With a root-level container, every inherited command step and CLI harness step
-inside that shared container can read `PROVIDER_API_KEY`. DAG `env:` also
-reaches every harness container, including step-level ones. If only one harness
-step should receive a credential, put `container:` on that step and load the
-credential with `container.env_file`; see
-[Step-Level Visibility](./credentials#step-level-visibility).
-
-## Provider Pages
-
-Provider-specific pages show concrete image and DAG examples:
-
-- [Codex](./codex)
-- [Claude Code](./claude-code)
-- [OpenCode](./opencode)
-- [Custom CLI provider](./custom-provider)
+`pull_policy: never` uses only an image that is already in the local store of the [container runtime](./#runtime-selection). Docker and Podman keep separate stores.

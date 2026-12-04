@@ -1,36 +1,23 @@
+---
+description: Copy, sync, check, and list files across local disks and cloud storage with rclone@v1, the official action that runs a pinned rclone with guarded destructive commands.
+---
+
 # Rclone (`rclone@v1`)
 
-Run portable copy, sync, check, list, or storage-management workflows across rclone-supported backends.
+Run a pinned rclone command to copy, sync, check, or list files across local disks and any storage rclone supports, such as S3, Google Drive, or SFTP. Commands that can delete or move data need an explicit opt-in.
 
-- Repository: [`dagucloud/rclone`](https://github.com/dagucloud/rclone)
-- Runtime owned by the action: `rclone/rclone@v1.74.1` and `nodejs/node@v22.21.1` through action `tools`
+Source: [`dagucloud/rclone`](https://github.com/dagucloud/rclone)
 
-Contributions are welcome. The repository is public, so improvements, bug reports, and pull requests can go to [`dagucloud/rclone`](https://github.com/dagucloud/rclone).
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads rclone v1.74.1 and Node.js v22.21.1. Later runs use the cache.
+- Remotes such as `backup:` must be configured on the host that runs the action: in rclone's default config file for the user that runs Dagu, in a file passed as `configPath`, or through `RCLONE_CONFIG_*` variables in `env`.
 
 ## Example
 
 ```yaml
 steps:
-  - id: list_files
-    action: rclone@v1
-    with:
-      command: lsf
-      source: /data/input
-
-  - id: print
-    env:
-      - FILE_LIST: ${steps.list_files.outputs.stdout}
-    run: printf '%s\n' "$FILE_LIST"
-    depends: list_files
-```
-
-The action returns a JSON output object. Use `${steps.step_id.outputs.stdout}` for small listings or command output. For large listings, exports, or command logs, write to an artifact instead of routing the data through action outputs.
-
-Use `copy` when the destination should accumulate or update files without mirroring deletions:
-
-```yaml
-steps:
-  - id: copy_to_backup
+  - id: backup_reports
     action: rclone@v1
     with:
       command: copy
@@ -38,9 +25,26 @@ steps:
       destination: backup:reports
       checksum: true
       transfers: 4
+
+  - id: list_backup
+    depends: backup_reports
+    action: rclone@v1
+    with:
+      command: lsf
+      source: backup:reports
+
+  - id: print
+    depends: list_backup
+    env:
+      - FILES: ${steps.list_backup.outputs.stdout}
+    run: printf '%s\n' "$FILES"
 ```
 
-`sync`, `move`, `moveto`, `rmdir`, `delete`, and `purge` are treated as destructive. They fail unless either `dryRun: true` or `allowDestructive: true` is set:
+The first step runs `rclone --checksum --transfers 4 copy /data/reports backup:reports`. `copy` adds and updates files and never deletes from the destination. rclone's output appears in the sub-run's log.
+
+## Destructive Commands
+
+`sync`, `move`, `moveto`, `rmdir`, `delete`, and `purge` fail unless you set `dryRun: true` or `allowDestructive: true`. Preview first, then run:
 
 ```yaml
 steps:
@@ -53,63 +57,62 @@ steps:
       dryRun: true
 
   - id: run_sync
+    depends: preview_sync
     action: rclone@v1
     with:
       command: sync
       source: /data/reports
       destination: backup:reports
       allowDestructive: true
-    depends: preview_sync
 ```
+
+`sync` makes the destination match the source, deleting files that exist only in the destination.
 
 ## Inputs
 
-| Field | Description |
-|-------|-------------|
-| `command` | Required rclone command to run. |
-| `source` | Source path or remote, required by commands that read from a path. |
-| `destination` | Destination path or remote, required by two-path commands. |
-| `configPath` | Optional path passed with `--config`. |
-| `workdir` | Optional directory to `cd` into before running rclone. |
-| `dryRun` | Add `--dry-run`. |
-| `allowDestructive` | Required for destructive commands unless `dryRun` is true. |
-| `checksum` | Add `--checksum`. |
-| `fastList` | Add `--fast-list`. |
-| `verbose` | Add `-v`. |
-| `stats` | Optional value for `--stats`, such as `30s` or `0`. |
-| `logLevel` | Optional `DEBUG`, `INFO`, `NOTICE`, or `ERROR`. |
-| `transfers` / `checkers` | Optional values for `--transfers` and `--checkers`. |
-| `include` / `exclude` / `filter` | Repeated include, exclude, and filter rules. |
-| `extraArgs` | Additional rclone flags passed after the command and before paths. |
-| `env` | Extra environment variables exposed to rclone. |
-| `maxOutputBytes` | Maximum stdout and stderr bytes captured into action outputs. Defaults to `1048576`. |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `command` | Yes | | One of `copy`, `copyto`, `sync`, `move`, `moveto`, `check`, `ls`, `lsf`, `lsd`, `tree`, `size`, `about`, `mkdir`, `rmdir`, `delete`, `purge`, `cat`. |
+| `source` | Yes | | Source path or `remote:path`. |
+| `destination` | For two-path commands | | Destination for `copy`, `copyto`, `sync`, `move`, `moveto`, and `check`. |
+| `dryRun` | No | `false` | Add `--dry-run`. |
+| `allowDestructive` | No | `false` | Allow a destructive command without `dryRun`. |
+| `configPath` | No | rclone default | Passed as `--config`. |
+| `workdir` | No | Action workspace | Directory to run rclone in. |
+| `checksum` | No | `false` | Add `--checksum`. |
+| `fastList` | No | `false` | Add `--fast-list`. |
+| `verbose` | No | `false` | Add `-v`. |
+| `stats` | No | | Passed as `--stats`, such as `30s` or `0`. |
+| `logLevel` | No | | `DEBUG`, `INFO`, `NOTICE`, or `ERROR`, passed as `--log-level`. |
+| `transfers` / `checkers` | No | | Passed as `--transfers` and `--checkers`. |
+| `include` / `exclude` / `filter` | No | | Lists, each item passed as `--include`, `--exclude`, or `--filter`. |
+| `extraArgs` | No | | Extra rclone flags, placed after the command and before the paths. |
+| `env` | No | | Map of extra environment variables, such as `RCLONE_CONFIG_*` or credentials. |
+| `maxOutputBytes` | No | `1048576` | Bytes kept from stdout and from stderr, from 1024 to 10485760. |
 
 ## Outputs
 
 | Field | Description |
-|-------|-------------|
-| `ok` | `true` when rclone exits with code 0. |
-| `command` | rclone command that was run. |
-| `stdout` / `stderr` | Captured rclone stdout and stderr. |
-| `stdoutTruncated` / `stderrTruncated` | Whether stdout or stderr capture was truncated. |
-| `durationMs` | Wrapper-measured command duration in milliseconds. |
-| `exitCode` | rclone process exit code. |
-| `error` | Error message when validation or rclone execution fails. |
+| --- | --- |
+| `ok` | `true` when rclone exited with 0. |
+| `command` | The rclone command that ran. |
+| `stdout` / `stderr` | Captured output, cut at `maxOutputBytes`. |
+| `stdoutTruncated` / `stderrTruncated` | `true` when that stream was cut. |
+| `durationMs` | Run time in milliseconds. |
+| `exitCode` | rclone exit code, or `2` when the input is invalid. |
+| `error` | Error message when the input is invalid or rclone fails. |
 
-For large listings, attach rclone stdout directly to an artifact by calling the pinned CLI in a normal step:
+When rclone fails, or a destructive command lacks the opt-in, the step fails and publishes no outputs. The full result is in the log of the action's sub-run. See [Failures](/dagu-actions/execution-model#failures).
+
+For a listing too large for outputs, run the pinned CLI in a normal step and write stdout to an [artifact](/writing-workflows/artifacts):
 
 ```yaml
 tools:
   - rclone/rclone@v1.74.1
 
 steps:
-  - id: list_large_tree
+  - id: list_tree
     run: rclone lsf backup:reports --recursive
     stdout:
       artifact: rclone/reports.txt
 ```
-
-## Related
-
-- [Official Dagu Actions](/dagu-actions/official)
-- [Action Package Execution](/dagu-actions/execution-model)

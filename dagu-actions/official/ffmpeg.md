@@ -1,11 +1,17 @@
+---
+description: Convert, transcode, or probe media with ffmpeg@v1, the official action that runs a pinned FFmpeg or ffprobe without installing it on the host.
+---
+
 # FFmpeg (`ffmpeg@v1`)
 
-Run FFmpeg or ffprobe from a Dagu workflow without baking FFmpeg into worker images.
+Run a pinned FFmpeg or ffprobe to convert, transcode, or inspect media, without installing FFmpeg on the host or in worker images.
 
-- Repository: [`dagucloud/ffmpeg`](https://github.com/dagucloud/ffmpeg)
-- Runtime owned by the action: `Tyrrrz/FFmpegBin@8.1` and `nodejs/node@v22.21.1` through action `tools`
+Source: [`dagucloud/ffmpeg`](https://github.com/dagucloud/ffmpeg)
 
-Contributions are welcome. The repository is public, so improvements, bug reports, and pull requests can go to [`dagucloud/ffmpeg`](https://github.com/dagucloud/ffmpeg).
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads FFmpeg 8.1 and Node.js v22.21.1. Later runs use the cache.
+- Input and output files must be on the host that runs the action. Use absolute paths, or set `workdir`, because the action runs in its own workspace.
 
 ## Example
 
@@ -14,24 +20,19 @@ steps:
   - id: convert
     action: ffmpeg@v1
     with:
-      overwrite: true
+      workdir: /data/media
       args: >-
-        -i input.mov -c:v libx264 -c:a aac "${context.paths.artifacts_dir}/converted/output.mp4"
+        -i input.mov -c:v libx264 -c:a aac
+        "${context.paths.artifacts_dir}/output.mp4"
 ```
 
-`args` is the FFmpeg or ffprobe argument string excluding the executable name. It is parsed into argv by the action wrapper, not by a shell. For exact argument boundaries, pass a JSON array string:
+The action runs `ffmpeg -hide_banner -nostdin -n -i input.mov ...` in `/data/media`. FFmpeg's progress output appears in the sub-run's log, and the MP4 lands in the run's artifacts.
 
-```yaml
-args: '["-i","input.mov","-c:v","libx264","-c:a","aac","output.mp4"]'
-```
+`-n` makes FFmpeg fail when the output file exists. Set `overwrite: true` to pass `-y` instead.
 
-The action runs `ffmpeg` by default and prepends automation-safe options:
+## Probe a File
 
-- `-hide_banner` unless `hideBanner: false`
-- `-nostdin` unless `nostdin: false`
-- `-n` by default, or `-y` when `overwrite: true`
-
-Use `command: ffprobe` to inspect media and capture probe output:
+Set `command: ffprobe` and read the probe from the `stdout` output:
 
 ```yaml
 steps:
@@ -40,47 +41,55 @@ steps:
     with:
       command: ffprobe
       args: >-
-        -v error -print_format json -show_format -show_streams /data/video.mp4
+        -v error -print_format json -show_format -show_streams
+        /data/media/video.mp4
 
-  - id: print_probe
-    env:
-      - PROBE_OUTPUT: ${steps.inspect.outputs.stdout}
-    run: printf '%s\n' "$PROBE_OUTPUT"
+  - id: print
     depends: inspect
+    env:
+      - PROBE: ${steps.inspect.outputs.stdout}
+    run: printf '%s\n' "$PROBE"
+```
+
+## Arguments
+
+`args` is one string. The action splits it like a shell does, honoring single quotes, double quotes, and backslashes, but runs no shell: there is no globbing, piping, or variable expansion.
+
+For exact argument boundaries, pass a JSON array as the string:
+
+```yaml
+args: '["-i", "input file.mov", "-c:v", "libx264", "output.mp4"]'
 ```
 
 ## Inputs
 
-| Field | Description |
-|-------|-------------|
-| `args` | Required shell-style arguments passed to `ffmpeg` or `ffprobe`, excluding the executable name. JSON array strings are also accepted. |
-| `command` | `ffmpeg` or `ffprobe`. Defaults to `ffmpeg`. |
-| `workdir` | Optional working directory for the command. |
-| `env` | Extra environment variables as newline-delimited `KEY=value` entries. JSON object strings are also accepted. |
-| `timeoutSeconds` | Command timeout in seconds. Defaults to `3600`. |
-| `overwrite` | For `ffmpeg`, pass `-y` when true; otherwise pass `-n`. |
-| `hideBanner` | Pass `-hide_banner`. Defaults to `true`. |
-| `nostdin` | For `ffmpeg`, pass `-nostdin`. Defaults to `true`. |
-| `maxOutputBytes` | Maximum bytes captured from stdout and stderr. Defaults to `1048576`. |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `args` | Yes | | Arguments without the executable name, as one string or a JSON array string. |
+| `command` | No | `ffmpeg` | `ffmpeg` or `ffprobe`. |
+| `workdir` | No | Action workspace | Directory to run the command in. |
+| `env` | No | `""` | Extra environment variables, as `KEY=value` lines or a JSON object string. |
+| `timeoutSeconds` | No | `3600` | Timeout, from 1 to 86400 seconds. The process gets SIGTERM, then SIGKILL. |
+| `overwrite` | No | `false` | `ffmpeg` only. `true` passes `-y`, `false` passes `-n`. |
+| `hideBanner` | No | `true` | Pass `-hide_banner`. |
+| `nostdin` | No | `true` | `ffmpeg` only. Pass `-nostdin`. |
+| `maxOutputBytes` | No | `1048576` | Bytes kept from stdout and from stderr, from 1024 to 10485760. |
 
 ## Outputs
 
 | Field | Description |
-|-------|-------------|
-| `ok` | `true` when the command exits with status 0 before timeout. |
-| `exitCode` | Process exit code, or `-1` when the process was terminated before producing one. |
-| `signal` | Signal name when the process was terminated by a signal. |
+| --- | --- |
+| `ok` | `true` when the command exited with 0 before the timeout. |
+| `exitCode` | Exit code, or `-1` when the process ended without one. |
+| `signal` | Signal name, when a signal ended the process. |
 | `command` | `ffmpeg` or `ffprobe`. |
-| `args` | Final argument list passed to the command, including action-managed defaults. |
-| `stdout` / `stderr` | Captured stdout and stderr, truncated to `maxOutputBytes`. |
-| `durationMs` | Wrapper-measured command duration in milliseconds. |
+| `args` | Final argument list, including the options the action added. |
+| `stdout` / `stderr` | Captured output, cut at `maxOutputBytes`. |
+| `durationMs` | Run time in milliseconds. |
 | `timedOut` | `true` when `timeoutSeconds` was reached. |
-| `truncated` | Object with `stdout` and `stderr` booleans. |
-| `error` | Error object when validation or process startup fails. |
+| `truncated` | `stdout` and `stderr` booleans, `true` when that stream was cut. |
+| `error` | `name`, `message`, and `stack` when the input is invalid or the process cannot start. |
 
-Do not use action outputs to carry large media data. Write media files under `${context.paths.artifacts_dir}`, a shared mounted path, or object storage.
+When the command fails or times out, the step fails and publishes no outputs. The full result is in the log of the action's sub-run. See [Failures](/dagu-actions/execution-model#failures).
 
-## Related
-
-- [Official Dagu Actions](/dagu-actions/official)
-- [Action Package Execution](/dagu-actions/execution-model)
+Do not pass media through outputs. Write files to the artifacts directory, a shared mount, or object storage.

@@ -1,209 +1,125 @@
+---
+description: Upgrade a binary install with dagu upgrade or from the web UI. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
+---
+
 # Self-Upgrade
 
-Dagu includes a built-in upgrade command to update to the latest version directly from the command line.
+`dagu upgrade` replaces the `dagu` binary with a newer release from GitHub. It verifies the download's SHA256 checksum, checks that the new binary runs, and then offers to restart the service so the new version takes effect.
 
-## Overview
+```mermaid
+flowchart LR
+    A[Download<br/>release] --> B[Verify<br/>SHA256] --> C[Replace<br/>binary] --> D{New binary<br/>runs?}
+    D -- no --> E[Restore old<br/>binary]
+    D -- yes --> F[Restart<br/>service]
+```
 
-The `dagu upgrade` command downloads and installs the latest version of Dagu, using SHA256 checksum verification.
+For the whole upgrade procedure, including backups and multi-host setups, see [Upgrades](/server-admin/upgrades).
 
-## Basic Usage
+## Upgrade From the Command Line
 
 ```bash
-# Upgrade to latest version
-dagu upgrade
-
-# Check if update is available (no installation)
-dagu upgrade --check
-
-# Upgrade to specific version
-dagu upgrade --version v2.11.0
-
-# Preview changes without installing
-dagu upgrade --dry-run
-
-# Skip confirmation prompt
-dagu upgrade -y
+dagu upgrade --check     # is a newer release out?
+dagu upgrade --dry-run   # what would be downloaded and replaced
+dagu upgrade             # upgrade to the latest release
 ```
 
-## Command Options
-
-| Flag | Short | Description | Default |
-|------|-------|-------------|---------|
-| `--check` | | Check for updates without installing | `false` |
-| `--version` | `-v` | Upgrade to specific version | latest |
-| `--dry-run` | | Preview changes without installing | `false` |
-| `--backup` | | Create backup before upgrading | `false` |
-| `--yes` | `-y` | Skip confirmation prompt | `false` |
-| `--pre-release` | | Include pre-release versions | `false` |
-| `--force` | `-f` | Allow downgrading to an older version | `false` |
-
-## Installation Methods
-
-The upgrade command automatically detects how Dagu was installed:
-
-| Method | Self-Upgrade | Recommended Action |
-|--------|--------------|-------------------|
-| Binary download | Yes | `dagu upgrade` |
-| Go install | No | Reinstall with the script installer or a released binary |
-| Homebrew | No | `brew upgrade dagu` |
-| Snap | No | `snap refresh dagu` |
-| Container (Docker, Podman, Kubernetes) | No | Pull the latest image |
-
-Dagu treats an install as a container when `/.dockerenv` or `/run/.containerenv` exists, or when `KUBERNETES_SERVICE_HOST` is set.
-
-If the install directory is not writable, the command fails with a permission error that suggests running with `sudo`, or as Administrator on Windows.
-
-## How It Works
-
-1. **Version Check**: Fetches latest release from GitHub API
-2. **Download**: Downloads platform-specific archive with retry logic
-3. **Verification**: Validates SHA256 checksum
-4. **Backup** (optional): Creates `.bak` file of current binary
-5. **Installation**: Atomically replaces the binary
-6. **Restart**: Offers to restart the service the installer set up, or prints how to restart Dagu
-
-## Restarting After an Upgrade
-
-After a successful upgrade, `dagu upgrade` offers to restart the background service the Dagu installer set up, so the new binary takes effect:
-
-```
-Restart Dagu now to use the new version? [Y/n]:
-Restarted Dagu.
-```
-
-When the restart would also end runs in progress, it first offers to change the service so runs keep going, then asks again. See [Keep runs across restarts](/server-admin/upgrades#keep-runs-across-restarts).
-
-```
-Restarting Dagu also ends runs in progress. This command keeps them running across restarts:
-  sudo sh -c 'mkdir -p /etc/systemd/system/dagu.service.d && printf "[Service]\nKillMode=process\n" > /etc/systemd/system/dagu.service.d/keep-runs.conf && systemctl daemon-reload'
-Run it now? [Y/n]:
-```
-
-If the change is declined or fails, the restart prompt defaults to no and says that runs in progress will end.
-
-With `--yes`, or when no terminal is attached, it asks nothing and prints the commands instead:
-
-```
-Restart Dagu to use the new version:
-  sudo systemctl restart dagu
-```
-
-| Service | Detected By | Command |
-|---------|-------------|---------|
-| macOS launchd agent | `~/Library/LaunchAgents/local.dagu.server.plist` | `launchctl kickstart -k gui/$(id -u)/local.dagu.server` |
-| Linux systemd system service | `/etc/systemd/system/dagu.service` | `sudo systemctl restart dagu` |
-| Linux systemd user service | `~/.config/systemd/user/dagu.service` | `systemctl --user restart dagu` |
-| Windows service | `dagu-service.xml` next to the binary | `Restart-Service Dagu` |
-
-When no installer service is found, it prints `Restart any running Dagu processes to use the new version.`
-
-On Windows, the service keeps runs going through the restart.
-
-## Upgrade From the Web UI
-
-An administrator can also upgrade Dagu from the update notice in the web UI. It is off by default. Turn it on in the main server config:
-
-```yaml
-allow_web_upgrade: true
-```
-
-Or set `DAGU_ALLOW_WEB_UPGRADE=true`.
-
-The notice then shows **Update now** in place of the command, when all of these hold:
-
-- Dagu is a binary install, not Homebrew, Snap, `go install`, or a container.
-- Dagu runs under the service the installer set up, and that service starts Dagu again after it exits: the installer's systemd unit with `Restart=always` or `on-success`, the launchd agent with `KeepAlive` set to true, or the Windows service.
-- The user Dagu runs as can write its binary.
-
-**Update now** asks for confirmation, which says whether the restart keeps runs in progress, with a link to [Keep runs across restarts](/server-admin/upgrades#keep-runs-across-restarts) when it does not. Dagu then downloads the latest stable release, verifies its SHA256 checksum and the new binary, replaces its binary, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and the page reloads once the server reports the new version. If the restart takes longer than two minutes, the notice says to check the Dagu service on the server.
-
-If the upgrade fails, the binary stays as it was, and the notice shows why with **Try again**. Each start is recorded in the audit log as `self_upgrade`. To install a specific version or a pre-release, use `dagu upgrade`. See also the [API](/web-ui/api#upgrade-from-the-web-ui).
-
-## Supported Platforms
-
-- **macOS**: amd64, arm64
-- **Linux**: 386, amd64, arm64, armv6, armv7, ppc64le, s390x
-- **Windows**: 386, amd64, arm64
-
-## Update Notifications
-
-Dagu checks for a new release when the server starts and every 24 hours after. When an update is available, the server logs a line like this:
-
-```
-level=INFO msg="Update available" version=2.20.0 latest-version=v2.27.0 command="dagu upgrade"
-```
-
-Administrators also see a notice in the web UI. It shows the update command for the detected installation method, such as `dagu upgrade` or `brew upgrade dagu`, with a copy button. A container install is told to update its image instead. The notice links to [Upgrades](/server-admin/upgrades). Once dismissed, it stays hidden through patch releases and shows again for the next minor release.
-
-When the binary a running server started from is replaced, by `dagu upgrade` or a package manager, the web UI shows a restart notice instead, with the restart command from [Restarting After an Upgrade](#restarting-after-an-upgrade) when one is found. When that restart would also end runs in progress, the notice says so.
-
-Automatic checks are controlled by the main server config and are enabled by default:
-
-```yaml
-check_updates: true
-```
-
-Disable them with `check_updates: false` or `DAGU_CHECK_UPDATES=false`.
-
-This only affects update notifications in the web UI. Restart notices and manual commands such as `dagu upgrade` and `dagu upgrade --check` still work.
-
-## Examples
-
-### Check for Updates
-
-```bash
-dagu upgrade --check
-```
-
-Output:
-```
-Current version: v2.11.0
-Latest version:  v2.11.1
+```text
+$ dagu upgrade --check
+Current version: v2.28.0
+Latest version: v2.28.1
 
 An update is available. Run 'dagu upgrade' to update.
 ```
 
-### Dry Run
+`dagu upgrade` shows the archive it will download and the binary it will replace, and asks before it continues. If the binary's directory is not writable, run it with `sudo`, or as Administrator on Windows.
 
-```bash
-dagu upgrade --dry-run
+| Flag | Effect |
+| --- | --- |
+| `--check` | Report the latest release and change nothing |
+| `--dry-run` | Show the archive, its size, and the binary path, and change nothing |
+| `-v`, `--version v2.x.y` | Install this release instead of the latest |
+| `--pre-release` | Include pre-releases when looking for the latest |
+| `-f`, `--force` | Allow installing an older release, or the same one again |
+| `--backup` | Keep the old binary next to the new one, with `.bak` added to its name |
+| `-y`, `--yes` | Ask nothing, and print the restart command instead of restarting |
+
+## Install Methods
+
+`dagu upgrade` works only on a binary install, such as one from the script installer, the Windows installer, or a release archive. It detects the other install methods and stops with the command to use instead:
+
+| Install | Detected by | Upgrade with |
+| --- | --- | --- |
+| Binary | None of the below | `dagu upgrade` |
+| Homebrew | Binary path contains `/Cellar/` or `/homebrew/` | `brew upgrade dagu` |
+| Snap | Binary path starts with `/snap/`, or `SNAP` is set | `snap refresh dagu` |
+| Container | `/.dockerenv` or `/run/.containerenv` exists, or `KUBERNETES_SERVICE_HOST` is set | Pull the new image |
+| `go install` | Binary is in `$GOBIN` or `$GOPATH/bin` | `go install github.com/dagucloud/dagu/v2/cmd@latest` |
+
+Release archives exist for macOS (amd64, arm64), Linux (386, amd64, arm64, armv6, armv7, ppc64le, s390x), and Windows (386, amd64, arm64).
+
+## Restarting After an Upgrade {#restarting-after-an-upgrade}
+
+A running server keeps using the old binary until it restarts. When Dagu runs as the service the installer set up, `dagu upgrade` offers to restart it:
+
+```text
+Restart Dagu now to use the new version? [Y/n]:
+Restarted Dagu.
 ```
 
-Output:
-```
-Dry run - no changes will be made
+On Linux, a systemd service with the default `KillMode` ends runs in progress when it restarts. In that case `dagu upgrade` first shows the command that keeps them running and offers to run it. If you decline, the restart prompt defaults to no. See [Keep Runs Across Restarts](/server-admin/upgrades#keep-runs-across-restarts).
 
-Current version: v2.11.0
-Target version:  v2.11.1
+With `--yes`, or without a terminal, it prints the restart command instead:
 
-The following changes will be made:
-  - Download: dagu_1.30.3_darwin_arm64.tar.gz (25.3 MB)
-  - Verify:   SHA256 checksum
-  - Replace:  /usr/local/bin/dagu
-```
+| Service | Detected by | Restart command |
+| --- | --- | --- |
+| macOS launchd agent | `~/Library/LaunchAgents/local.dagu.server.plist` | `launchctl kickstart -k gui/$(id -u)/local.dagu.server` |
+| systemd system service | `/etc/systemd/system/dagu.service` | `sudo systemctl restart dagu` |
+| systemd user service | `~/.config/systemd/user/dagu.service` | `systemctl --user restart dagu` |
+| Windows service | `dagu-service.xml` next to the binary | `Restart-Service Dagu` |
 
-### Upgrade with Backup
+Without one of these services, it prints `Restart any running Dagu processes to use the new version.`
 
-```bash
-dagu upgrade --backup
-```
+## Upgrade From the Web UI {#upgrade-from-the-web-ui}
 
-Creates `/usr/local/bin/dagu.bak` before replacing.
+Administrators can upgrade from the update notice in the web UI. It is off by default:
 
-### Upgrade to Specific Version
-
-```bash
-dagu upgrade --version v2.11.0
+```yaml
+# config.yaml
+allow_web_upgrade: true   # DAGU_ALLOW_WEB_UPGRADE
 ```
 
-### Include Pre-releases
+The notice then shows **Update now** when all of these hold:
 
-```bash
-dagu upgrade --pre-release
+- Dagu is a binary install. See [Install Methods](#install-methods).
+- Dagu runs under the installer's service, and the service starts it again after it exits: a systemd unit with `Restart=always` or `Restart=on-success`, a launchd agent with `KeepAlive` set to true, or the Windows service.
+- The user Dagu runs as can write its binary.
+
+**Update now** asks for confirmation, and says whether the restart keeps runs in progress. Dagu then installs the latest stable release the same way as `dagu upgrade`, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and reloads the page when the new version answers. After two minutes without an answer, it says to check the service on the server.
+
+If the upgrade fails, the binary stays as it was, and the notice shows the error with **Try again**. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) offers the same action.
+
+## Update Notifications {#update-notifications}
+
+The server checks GitHub for a new release when it starts and every 24 hours after. When one is out, it logs:
+
+```text
+level=INFO msg="Update available" version=2.28.0 latest-version=v2.28.1 command="dagu upgrade"
 ```
 
-## Security
+Administrators also see a notice in the web UI with the upgrade command for the install method, such as `dagu upgrade` or `brew upgrade dagu`. A container install is told to update its image. A dismissed notice stays hidden in that browser until the next minor release.
 
-- All downloads are verified using SHA256 checksums from `checksums.txt`
-- Archives are validated to prevent path traversal attacks
-- Binary replacement is atomic to prevent corruption
+When the binary of a running server is replaced, by `dagu upgrade` or a package manager, the notice changes to a restart notice with the [restart command](#restarting-after-an-upgrade).
+
+To turn off the checks:
+
+```yaml
+# config.yaml
+check_updates: false   # DAGU_CHECK_UPDATES
+```
+
+This removes the update notice and the log line. Restart notices, `dagu upgrade`, and `dagu upgrade --check` still work.
+
+## Related
+
+- [Upgrades](/server-admin/upgrades): the full upgrade procedure and version notes
+- [Verify Releases](/server-admin/verify-releases): check signatures and provenance of a release yourself

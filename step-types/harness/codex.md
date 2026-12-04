@@ -1,105 +1,129 @@
+---
+description: Run OpenAI Codex as a workflow step with harness.run, choose its model and sandbox mode, and isolate its configuration with CODEX_HOME.
+---
+
 # Codex
 
-OpenAI Codex is an agentic coding tool that runs in your terminal.
-
-## Installation
-
-See the [official OpenAI Codex documentation](https://developers.openai.com/codex/).
-
-For containerized Dagu runs, see [Run Codex in a Container](./sandbox/codex).
-That page includes a Dockerfile based on OpenAI's `codex-universal` image and a
-ChatGPT login mount example using `CODEX_HOME`.
-
-## Base Invocation
+[Codex](https://developers.openai.com/codex/) is OpenAI's coding agent CLI. With `provider: codex`, Dagu runs its non-interactive mode:
 
 ```text
-codex exec "<prompt>"
+codex exec "<prompt>" [flags]
 ```
 
-## Default Config
+Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. Set `skip_git_repo_check: false` to turn it off. The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
 
-Codex ships with a default config. When you use `provider: codex`, Dagu automatically applies:
+## Setup
 
-```yaml
-skip_git_repo_check: true
-```
+1. Install Codex on the host that runs the step. See the [Codex CLI docs](https://developers.openai.com/codex/cli).
+2. Authenticate the account that runs Dagu with `codex login`, or give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets).
+3. To run it in a container instead, see [Run Codex in a Container](./sandbox/codex).
 
-This becomes `--skip-git-repo-check` on the CLI. You can override it by explicitly setting `skip_git_repo_check: false` in your step `with`. Cursor, Goose, and Kilo Code also ship defaults; see [Harness](/step-types/harness/).
-
-## Common Flags
-
-| Flag | Type | Description |
-|------|------|-------------|
-| `--model` | string | Model to use (e.g. `gpt-5.5`) |
-| `--full-auto` | boolean | Full auto-approval mode |
-| `--skip-git-repo-check` | boolean | Skip git repository validation |
-
-## Example
+## Basic Usage
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
-  - name: generate-tests
+  - id: review
     action: harness.run
     with:
       provider: codex
-      prompt: |
-        Write unit tests for the auth module
       model: gpt-5.5
-      full-auto: true
+      prompt: Review the current branch for bugs and missing tests.
+    output: REVIEW
 ```
-
-Generated invocation:
 
 ```text
-codex exec "Write unit tests for the auth module" --full-auto --model gpt-5.5 --skip-git-repo-check
+codex exec "Review the current branch for bugs and missing tests." --model gpt-5.5 --skip-git-repo-check
 ```
 
-## YOLO Mode
+The final reply is the step's stdout and is saved as `REVIEW`.
 
-Codex supports a `--yolo` flag that bypasses all approval prompts and sandboxing. This is useful for fully automated workflows:
+## Let the Agent Edit Files
+
+Codex runs model-generated commands inside its own sandbox. Choose the mode with `sandbox`:
+
+| `sandbox` value | Effect |
+|-----------------|--------|
+| `read-only` | Reads files; cannot write |
+| `workspace-write` | Writes inside the working directory and any `add_dir` directories |
+| `danger-full-access` | No sandbox restrictions |
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
-  - name: auto-fix
+  - id: fix_tests
     action: harness.run
     with:
       provider: codex
-      prompt: |
-        Fix all lint errors
-      yolo: true
       sandbox: workspace-write
+      prompt: Make `make test` pass without editing the tests.
 ```
-
-Generated invocation:
 
 ```text
-codex exec "Fix all lint errors" --sandbox workspace-write --skip-git-repo-check --yolo
+codex exec "Make `make test` pass without editing the tests." --sandbox workspace-write --skip-git-repo-check
 ```
 
-**Warning:** This disables all safety checks. Only use in isolated or trusted environments.
+::: warning
+`dangerously_bypass_approvals_and_sandbox: true` turns off approvals and the sandbox. Use it only when the step itself runs in an isolated [sandbox](./sandbox/).
+:::
 
-## Fallback Example
+## Isolate Its Configuration
+
+Codex reads `config.toml` and its stored login from `CODEX_HOME`, which defaults to `~/.codex` of the account that runs Dagu. Point a step at a directory you control:
 
 ```yaml
-harness:
-  provider: codex
-  full-auto: true
-  fallback:
-    - provider: claude
-      model: sonnet
+working_dir: /srv/repos/app
 
 steps:
-  - name: refactor
+  - id: review
     action: harness.run
+    env:
+      - CODEX_HOME: /srv/dagu/codex-home
     with:
-      prompt: |
-        Refactor the database layer to use interfaces
+      provider: codex
+      prompt: Review the current branch.
 ```
 
-## See Also
+`ignore_user_config: true` skips `config.toml` but keeps the login in `CODEX_HOME`.
 
-- [Codex CLI Reference](https://developers.openai.com/codex/cli/reference): Complete command and flag reference
-- [Non-interactive Mode](https://developers.openai.com/codex/noninteractive): Running Codex in CI and scripts
-- [Config Basics](https://developers.openai.com/codex/config-basic): `config.toml` and precedence
-- [Sandboxing](https://developers.openai.com/codex/concepts/sandboxing): How the sandbox works
-- [Models](https://developers.openai.com/codex/models): Available model aliases and overrides
+## Common Options
+
+| `with` key | Flag | Description |
+|------------|------|-------------|
+| `model` | `--model` | Model name, such as `gpt-5.5` |
+| `sandbox` | `--sandbox` | `read-only`, `workspace-write`, or `danger-full-access` |
+| `config` | `--config` | `key=value` override of `config.toml`; a list repeats the flag |
+| `profile` | `--profile` | Configuration profile from `CODEX_HOME` |
+| `add_dir` | `--add-dir` | More writable directories; a list repeats the flag |
+| `ephemeral` | `--ephemeral` | Do not save the session |
+| `ignore_user_config` | `--ignore-user-config` | Skip `config.toml` |
+| `skip_git_repo_check` | `--skip-git-repo-check` | On by default; set `false` to require a Git repository |
+
+Every other `with` key becomes a flag in the same way; run `codex exec --help` for the full list.
+
+Reasoning settings go through `config`:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: codex
+      model: gpt-5.5
+      config:
+        - model_reasoning_effort=high
+      prompt: Review the current branch for correctness risks.
+```
+
+Keep the default text output when a later step reads the reply. `json: true` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+
+## Related
+
+- [Harness](./): providers, fallbacks, defaults, push-back
+- [Run Codex in a Container](./sandbox/codex)
+- [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
+- [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)

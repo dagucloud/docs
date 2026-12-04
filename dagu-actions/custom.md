@@ -1,78 +1,73 @@
+---
+description: Define named, typed actions in YAML that validate their with input and expand into a built-in step, shared within a DAG file or across DAGs through base config.
+---
+
 # Custom Actions
 
-`actions` defines reusable, typed actions that expand to built-in step types when a workflow is loaded. Use them when several DAGs should share the same validated call shape without copying executor-specific YAML everywhere.
+A custom action is a named step template you define under `actions:`. A step calls it with `action: <name>` and `with:`; Dagu validates `with:` against the action's `input_schema` and expands the call into an ordinary built-in step when the DAG loads. Use it to give several steps or DAGs one checked call shape instead of copying the same YAML.
 
-## Basic Shape
+```mermaid
+flowchart LR
+    A["action + with"] --> B["Check input"]
+    B --> C["Render template"]
+    C --> D["Built-in step"]
+
+    style A stroke:#3b82f6,stroke-width:1.6px
+    style D stroke:#22c55e,stroke-width:1.6px
+```
+
+A custom action has no package, version, or child run. For reusable code with its own files and tools, use an [action package](/dagu-actions/third-party).
+
+## Example
 
 ```yaml
 actions:
-  release.announce:
-    description: Print a reusable release announcement
+  backup.postgres:
+    description: Dump one Postgres database to a backup directory
     input_schema:
       type: object
       additionalProperties: false
-      required: [channel, version]
+      required: [database]
       properties:
-        channel:
+        database:
           type: string
-          enum: [changelog, email, slack]
-        version:
+          pattern: "^[A-Za-z0-9_]+$"
+        dir:
           type: string
-        summary:
-          type: string
-          default: Ready for rollout
+          default: /backups
     template:
-      run: echo {{ json .input.channel }} release {{ json .input.version }} - {{ json .input.summary }}
+      run: |
+        pg_dump --format=custom \
+          --file={{ .input.dir }}/{{ .input.database }}.dump \
+          {{ .input.database }}
 
 steps:
-  - id: build
-    run: |
-      printf 'version=%s\n' "v1.2.3" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: version
-
-  - id: announce
-    action: release.announce
+  - id: backup_orders
+    action: backup.postgres
     with:
-      channel: changelog
-      version: ${steps.build.outputs.version}
-    depends: build
+      database: orders
+
+  - id: backup_users
+    action: backup.postgres
+    with:
+      database: users
+      dir: /mnt/offsite
 ```
 
-The call site stays consistent:
+Each call becomes a `run` step. `backup_users` runs `pg_dump --format=custom --file=/mnt/offsite/users.dump users`, and `backup_orders` gets the default `/backups`. A call with a missing or invalid `database` fails `dagu validate` before anything runs.
 
-- `action` chooses the reusable action.
-- `with` is validated against the action's `input_schema`.
-- The rendered `template` becomes the actual step that Dagu executes.
+## Where to Declare Actions
 
-## Where To Declare Actions
+| Location | Visible to |
+| --- | --- |
+| Top-level `actions:` in a DAG file | Steps in the same YAML document |
+| `actions:` in [base config](/server-admin/base-config) | Every DAG |
 
-- At the top level of a DAG document.
-- In `base.yaml`, so every DAG can inherit the same action definitions.
-- DAG-local actions are visible only inside the YAML document that declares them.
-- Base-config and DAG-local actions are merged per YAML document.
-- A DAG-local action that duplicates a base-config action name is rejected.
+The two sets are merged for each document. Defining the same name in both is a validation error.
 
-## Definition Fields
+## Write the Template
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| `description` | No | Human-readable description copied to expanded steps unless the call site overrides it. |
-| `input_schema` | Yes | Inline JSON Schema object for `with`. The schema must resolve to an object schema. |
-| `output_schema` | No | Inline JSON Schema object for JSON stdout validation. |
-| `template` | Yes | Canonical step fragment using `run` or `action` plus workflow-control fields. |
-
-Action names must match:
-
-```text
-^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$
-```
-
-Custom action names cannot reuse built-in step type names such as `http.request`, `dag.run`, `dag.enqueue`, `human.task`, `template.render`, `chat.completion`, or `harness.run`.
-
-## Template Rules
-
-String values inside `template` are rendered with Go `text/template` using `.input` as the validated input object. Custom action templates expose the same template functions as [Template](/step-types/template), plus `json`, which returns a JSON-safe encoding of a value.
+`template` is a step fragment with exactly one of `run` or `action`, plus any other step fields the expanded step needs, such as `env`, `retry_policy`, or `timeout_sec`.
 
 ```yaml
 actions:
@@ -95,18 +90,23 @@ actions:
           Content-Type: application/json
         body: |
           {"text": {{ json .input.text }}}
+
+steps:
+  - action: webhook.send
+    with:
+      url: https://hooks.example.com/deploy
+      text: Deploy finished
 ```
 
-Rules:
+- **Rendering.** Every string in `template` is a Go `text/template`. `.input` is the validated `with:` object, with schema defaults applied. A missing key is an error.
+- **Functions.** The [Template](/step-types/template) functions are available, plus `json`, which encodes a value as JSON. Functions that read the environment, network, clock, or random sources are not.
+- **Runtime references.** Text such as `${params.env}` or `${steps.build.outputs.version}` passes through rendering unchanged and resolves when the expanded step runs.
+- **Nesting.** `template.action` can name another custom action or an action package such as `duckdb@v1`.
+- **Rejected keys.** Legacy execution fields are rejected in templates: `type`, `command`, `script`, `exec`, `shell`, `shell_args`, `shell_packages`, `call`, `params`, `config`, `llm`, `messages`, `routes`, and `value`.
 
-- Missing template keys are errors.
-- Template functions are hermetic; environment, network, clock, random, and crypto helpers are not available.
-- `template` must use canonical execution fields such as `run` or `action`. Legacy fields such as `command`, `script`, `type`, `call`, `messages`, `agent`, `value`, and `routes` are rejected for custom action templates.
-- Runtime expressions such as `${params.BUILD_ID}` are ordinary text during template rendering and are evaluated later by the expanded step if they land in a runtime-evaluated field.
+## Keep Input Types
 
-## Typed Input Injection
-
-Use `$input` when a rendered field should keep the original JSON type instead of becoming a string template result.
+A string template always produces a string. To insert an input value with its JSON type intact, such as a number, list, or an argument that must not be split, use a `{$input: <path>}` object:
 
 ```yaml
 actions:
@@ -131,11 +131,11 @@ steps:
       message: 'Review "quoted" text'
 ```
 
-`$input` paths are relative to the validated input object after schema defaults are applied. They support dotted object fields and numeric array indexes such as `items.0.name`.
+The path is relative to the validated input, with dotted fields and numeric indexes, such as `items.0.name`.
 
-## Output Contracts
+## Return JSON Outputs
 
-Use `output_schema` when a custom action emits machine-readable JSON:
+Add `output_schema` when the expanded step prints one JSON object on stdout. Dagu validates stdout against it and publishes each field as `${steps.<id>.outputs.<field>}`:
 
 ```yaml
 actions:
@@ -170,45 +170,26 @@ steps:
   - id: classify
     action: ticket.classify
     with:
-      text: "App crashes on startup"
+      text: App crashes on startup
 
   - id: route
-    run: echo "${steps.classify.outputs.category}:${steps.classify.outputs.priority}"
     depends: classify
+    run: echo "${steps.classify.outputs.category}:${steps.classify.outputs.priority}"
 ```
 
-Rules:
-
-- `stdout` must contain valid JSON that matches `output_schema`.
-- Human-readable logs should go to `stderr`.
-- The decoded JSON object is published through `${steps.step_id.outputs.*}`.
-- If the call site sets object-form `output:`, Dagu validates stdout first, then applies the explicit output mapping.
+Write logs to stderr so stdout stays valid JSON. The schema applies only when the template does not set its own `output_schema`. See [`output_schema`](/writing-workflows/yaml-specification#output) for the step-level contract.
 
 ## Call-Site Fields
 
-Allowed call-site fields are workflow-control fields:
+A call site takes `action`, `with`, and the step's control fields, such as `id`, `name`, `description`, `depends`, `env`, `preconditions`, `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `output`, `stdout`, `stderr`, `worker_selector`, and `approval`.
 
-```text
-id, name, description, depends, continue_on, retry_policy, repeat_policy,
-mail_on_error, preconditions, signal_on_stop, env, timeout_sec, stdin,
-stdout, stderr, log_output, worker_selector, output, approval
-```
+- A call-site field replaces the same field in the template.
+- `env` entries are added after the template's entries. `preconditions` are combined.
+- Execution fields belong in the template and are rejected at the call site: `run`, `command`, `script`, `exec`, `shell`, `shell_args`, `shell_packages`, `container`, `call`, `params`, `parallel`, `llm`, `messages`, `routes`, `value`, and `working_dir`.
 
-Execution fields belong in the action template, not at the call site. A custom action call uses only:
+## Share Actions Through Base Config
 
-<!-- dagu-example: no-validate; the custom action template is defined by the caller -->
-
-```yaml
-steps:
-  - action: release.announce
-    with:
-      channel: slack
-      version: v1.2.3
-```
-
-## Base Config Example
-
-`base.yaml`
+`base.yaml`:
 
 ```yaml
 actions:
@@ -226,7 +207,7 @@ actions:
         message: {$input: message}
 ```
 
-`hello.yaml`
+Any DAG can then call it:
 
 <!-- dagu-example: no-validate; this workflow requires the base config shown above -->
 
@@ -234,16 +215,25 @@ actions:
 steps:
   - action: notify.success
     with:
-      message: hello from base
+      message: nightly load finished
 ```
 
-## Legacy `step_types`
+## Definition Fields
 
-`step_types` remains loadable for backward compatibility, but it is deprecated. `dagu validate` reports a deprecation warning for legacy definitions while still returning success when there are no real validation errors. New workflows should use `actions`.
+| Field | Required | Description |
+| --- | --- | --- |
+| `input_schema` | Yes | Inline JSON Schema for `with:`. Must describe an object. Its `default` values are applied before validation. |
+| `template` | Yes | Step fragment with exactly one of `run` or `action`. |
+| `output_schema` | No | Inline JSON Schema for the JSON object the expanded step prints. |
+| `description` | No | Used as the step description when the call site sets none. |
+
+Names match `^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$`, such as `backup.postgres`. A name cannot reuse a built-in action such as `http.request`, `dag.run`, `human.task`, or `harness.run`, or start with `redis.`.
+
+The older top-level `step_types` field still loads, and `dagu validate` reports it as deprecated. Use `actions` for new definitions.
 
 ## Related
 
-- [Dagu Actions](/dagu-actions/)
-- [YAML Specification](/writing-workflows/yaml-specification)
+- [Reusable Actions](/dagu-actions/)
 - [Base Configuration](/server-admin/base-config)
-- [Step Types](/step-types/shell)
+- [Template](/step-types/template)
+- [YAML Specification](/writing-workflows/yaml-specification)

@@ -1,187 +1,92 @@
+---
+description: Connect Dagu to a local, remote, or socket-mounted Docker daemon to run harness agent CLIs in containers, and check that it works.
+---
+
 # Harness Sandbox with Docker
 
-Docker is the default runtime for containerized harness execution. If
-`DAGU_CONTAINER_RUNTIME` is unset or set to `docker`, Dagu uses the Docker
-environment available to the Dagu process.
+Docker is the default runtime for harness containers. Dagu talks to the Docker Engine API directly, so the worker needs a reachable daemon but not the `docker` CLI.
 
-The same Docker connection is used for root-level `container:`, step-level
-`container:`, `docker.run`, and containerized `harness.run` steps.
+The same connection serves root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Sandboxed Execution](./).
 
 ## Requirements
 
-The Dagu server, scheduler, or worker process that executes the step must be
-able to reach a Docker daemon.
+- The Dagu process that runs the step can reach a Docker daemon. That is the server, scheduler, or worker, not your shell. In a distributed setup, every worker that runs container steps needs access.
+- A [runner image](./images) with the agent CLI installed.
 
-Common setups:
+## Connect to the Daemon
 
-| Setup | Configuration |
-|-------|---------------|
-| Local Docker Desktop | no Dagu-specific runtime setting |
-| Remote Docker daemon | set Docker client environment such as `DOCKER_HOST` |
-| Dagu running in a container | mount the Docker socket into the Dagu container |
+| Where Dagu runs | Setup on the Dagu process |
+|---|---|
+| On a Docker host | Nothing. Dagu uses `/var/run/docker.sock` |
+| A daemon on a non-default socket (Colima, rootless Docker) | `DOCKER_HOST=unix:///path/to/docker.sock` |
+| A remote daemon | `DOCKER_HOST=tcp://host:2376`, `DOCKER_TLS_VERIFY=1`, and `DOCKER_CERT_PATH` |
+| Inside a Docker container | Mount the host socket. See [Run container steps when Dagu runs in Docker](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker) |
 
-Docker daemon access is powerful. A workflow that can control containers can
-often access host files or start privileged workloads, depending on daemon
-policy. Only expose the Docker daemon to trusted Dagu workers and workflows.
+Dagu reads the standard Docker client variables from its own process environment:
 
-## Service Environment
-
-Docker is selected by default:
-
-```sh
-DAGU_CONTAINER_RUNTIME=docker
-```
-
-This setting is optional. When the runtime is Docker, Dagu uses the standard
-Docker environment:
-
-| Variable | Meaning |
-|----------|---------|
-| `DOCKER_HOST` | Docker daemon endpoint, for example a local socket or remote TCP endpoint |
-| `DOCKER_CERT_PATH` | TLS certificate directory for a TLS Docker daemon |
-| `DOCKER_TLS_VERIFY` | Enable Docker daemon TLS verification |
-| `DOCKER_API_VERSION` | Optional Docker API version override |
-
-Do not put `DAGU_CONTAINER_RUNTIME` in DAG YAML. Runtime selection is read from
-the Dagu process environment only. Set it on the process that actually executes
-the run: server, scheduler, worker, or one-off CLI command.
-
-Examples:
+| Variable | Purpose |
+|---|---|
+| `DOCKER_HOST` | Daemon endpoint, a Unix socket or `tcp://` address |
+| `DOCKER_TLS_VERIFY` | Verify the daemon's TLS certificate |
+| `DOCKER_CERT_PATH` | Directory with `ca.pem`, `cert.pem`, and `key.pem` for a TLS daemon |
+| `DOCKER_API_VERSION` | Pin the Engine API version |
 
 ```sh
-# Local default Docker context
+DOCKER_HOST=tcp://docker.internal:2376 \
+DOCKER_TLS_VERIFY=1 \
+DOCKER_CERT_PATH=/etc/dagu/docker-certs \
 dagu start-all
-
-# Explicit Docker runtime
-DAGU_CONTAINER_RUNTIME=docker dagu start-all
-
-# Remote Docker daemon
-DOCKER_HOST=tcp://docker.example.com:2375 dagu start-all
 ```
 
-## Root-Level Shared Container
+Dagu does not read `docker context`. If `docker context ls` shows a non-default endpoint, copy it into `DOCKER_HOST`. `DAGU_CONTAINER_RUNTIME` is unset or `docker` for this runtime. Setting these variables in DAG `env:` has no effect.
 
-Use root-level `container:` when ordinary steps and `harness.run` should share
-one workflow container:
+::: warning
+Access to the Docker daemon is root-equivalent on its host. A workflow that can create containers can mount host files or start privileged containers. Give daemon access only to workers that run trusted workflows on an authenticated Dagu server.
+:::
 
-```yaml
-container:
-  image: alpine:3.20
-  pull_policy: missing
-  working_dir: /workspace
-  volumes:
-    - .:/workspace
+## Verify the Setup
 
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: write_file
-    run: echo "from command step" > shared.txt
-
-  - id: read_file
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        cat shared.txt
-        cat /etc/alpine-release
-```
-
-Both steps run inside the same container. The file written by `write_file` is
-visible to `read_file`.
-
-If root-level `container.env` contains credentials, every inherited step inside
-the shared container can read them.
-
-## Step-Level Container
-
-Use step-level `container:` when the harness attempt should get its own image,
-mounts, and environment:
+This DAG needs no agent or credentials. It runs `sh` from the `alpine` image as a harness provider:
 
 ```yaml
 harnesses:
   shell:
     binary: sh
-    prefix_args:
-      - -c
+    prefix_args: [-c]
     prompt_mode: arg
 
 steps:
-  - id: inspect
+  - id: smoke
     action: harness.run
     container:
       image: alpine:3.20
-      pull_policy: missing
-      working_dir: /workspace
-      volumes:
-        - .:/workspace:ro
+      working_dir: /tmp
     with:
       provider: shell
-      prompt: |
-        set -eu
-        pwd
-        find . -maxdepth 1 -type f | sort | head
+      prompt: echo "sandbox ok on Alpine $(cat /etc/alpine-release)"
 ```
 
-Only the `inspect` step runs in this container.
-
-For a real provider, use a runner image that contains the provider binary and
-pass the provider credential with `container.env` or a mounted credentials
-directory.
-
-Provider-specific examples:
-
-- [Codex](./codex)
-- [Claude Code](./claude-code)
-- [OpenCode](./opencode)
-
-## Dagu in Docker
-
-When Dagu itself runs inside Docker, the Docker socket must be mounted into the
-Dagu container if harness steps should create sibling containers. Use the
-[socket-enabled Docker setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker),
-which preserves Tini and explains the resulting host-level privilege.
-
-The runner container created for a harness step does not need the Docker socket
-unless the agent itself should manage containers. Most harness runner images
-should receive only the workspace mount and provider credentials.
-
-## Network Access
-
-Hosted agent CLIs such as Codex, Claude Code, and OpenCode usually need
-outbound network access to reach their provider APIs. Do not set
-`network: none` for those providers unless the CLI is configured to use a local
-endpoint available inside the container.
-
-If a harness step needs restricted egress, configure that restriction outside
-Dagu with Docker networks, daemon policy, firewall rules, or an outbound proxy.
-Then attach the harness container to the network or proxy environment that
-provides the intended access.
-
-## Pull Policy
-
-If an image is already present locally and the DAG must not pull from a
-registry, set `pull_policy: never`:
-
-```yaml
-container:
-  image: alpine:3.20
-  pull_policy: never
+```sh
+dagu start smoke.yaml
 ```
 
-## Runtime Checks
+The step succeeds and its stdout shows `sandbox ok on Alpine 3.20.x`. Next, check that the agent is installed with the [runner image smoke test](./images#smoke-test).
+
+## When Dagu Runs in Docker
+
+With the host socket mounted, the host daemon creates the agent container as a sibling of the Dagu container.
+
+- Bind-mount sources are paths on the host, not inside the Dagu container. Mount repositories into the Dagu container at the same path they have on the host, or use named volumes.
+- The agent container does not need the Docker socket unless the agent itself manages containers.
+
+## Troubleshooting
 
 | Symptom | Check |
-|---------|-------|
-| cannot connect to Docker daemon | the Dagu process can reach the Docker socket or `DOCKER_HOST` |
-| workflow unexpectedly uses Podman | unset `DAGU_CONTAINER_RUNTIME` or set it to `docker` on the Dagu process |
-| image not found | image name, registry access, and `pull_policy` |
-| agent binary not found | the runner image contains the selected provider binary in `PATH` |
-| permission denied on workspace | volume mode, container user, and file ownership |
-| no network access | `container.network` and external daemon, firewall, or proxy configuration |
+|---|---|
+| `Cannot connect to the Docker daemon` | The Dagu process user can open the socket, or `DOCKER_HOST` points to a running daemon |
+| Works in your shell but not in Dagu | Your shell uses a `docker context` or variables that the Dagu service does not have |
+| The run uses Podman | `DAGU_CONTAINER_RUNTIME=podman` is set on the Dagu process |
+| Image not found | Image name, registry login, and [`pull_policy`](/writing-workflows/container#configuration-reference) |
+| `harness: failed to initialize container client` | Daemon address, TLS variables, and API version |
+| Agent binary not found | The image has the agent CLI on `PATH`. See [Runner Images](./images) |
+| Permission denied in `/workspace` | Volume mode (`ro`), `container.user`, and file ownership on the host |

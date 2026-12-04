@@ -1,51 +1,57 @@
+---
+description: インターネットに接続できないネットワークで Dagu をインストールして動かし、オフラインでライセンスを適用する手順と、外部への接続が必要な機能の一覧です。
+---
+
 # 閉域網 {#closed-networks}
 
-Dagu は、インターネットに接続せずにワークフローをスケジュールし、実行できます。外部のデータベース、ブローカー、ライセンスサーバーは必要ありません。ただし、オプション機能の一部には接続が必要です。このページでは、それらの機能を示します。
+Dagu は、インターネットに接続せずにワークフローをスケジュールし、実行できます。外部のデータベース、ブローカー、ライセンスサーバーは必要ありません。外部のサービスに接続する機能もいくつかあり、[接続が必要な機能](#what-needs-a-connection)にまとめています。
 
 ## インストール {#install}
 
-インターネットに接続できるマシンで、お使いのプラットフォーム向けのアーカイブと `checksums.txt` を https://github.com/dagucloud/dagu/releases からダウンロードし、[検証](/ja/server-admin/verify-releases)します。次に、アーカイブを閉域網内に移動し、バイナリをインストールします。
+インターネットに接続できるマシンで、プラットフォームに合ったアーカイブと `checksums.txt` を https://github.com/dagucloud/dagu/releases からダウンロードし、[検証](/ja/server-admin/verify-releases)します。アーカイブを閉域網に持ち込み、バイナリをインストールします。
 
 ```bash
-tar -xzf dagu_2.26.0_linux_amd64.tar.gz dagu
+tar -xzf dagu_2.28.1_linux_amd64.tar.gz dagu
 sudo install -m 0755 dagu /usr/local/bin/dagu
 dagu version
 ```
 
-コンテナの場合は、イメージをお使いのレジストリにコピーするか、直接読み込みます。
+コンテナの場合は、イメージを社内のレジストリにコピーするか、直接読み込みます。
 
 ```bash
-docker pull ghcr.io/dagucloud/dagu:2.26.0
-docker save -o dagu-2.26.0.tar ghcr.io/dagucloud/dagu:2.26.0
+docker pull ghcr.io/dagucloud/dagu:2.28.1
+docker save -o dagu-2.28.1.tar ghcr.io/dagucloud/dagu:2.28.1
 
-# inside the closed network
-docker load -i dagu-2.26.0.tar
+# Inside the closed network
+docker load -i dagu-2.28.1.tar
 ```
 
-Kubernetes の場合は、`helm pull dagu/dagu` でチャートをダウンロードし、イメージをお使いのレジストリにプッシュして、`image.repository` と `image.tag` を設定します。[イメージとプライベートレジストリ](/server-admin/deployment/kubernetes#images-and-private-registries)を参照してください。
+Kubernetes の場合は、`helm pull dagu/dagu` でチャートをダウンロードし、イメージを社内のレジストリにプッシュして、`image.repository` を設定します。[Images and Private Registries](/server-admin/deployment/kubernetes#images-and-private-registries) (英語) を参照してください。
 
 ## 設定 {#configure}
 
-更新の確認を無効にします。無効にしない場合、更新の確認は GitHub への接続を試みます。
+更新の確認を無効にします。有効なままだと、GitHub への接続を試みます。
 
 ```yaml
 check_updates: false
 ```
 
+環境変数 `DAGU_CHECK_UPDATES=false` でも同じです。
+
 ## ライセンス {#license}
 
-Dagu Console に接続できないサーバーでは、オフラインライセンスを使用します。
+Dagu Console に接続できないサーバーでは、オフラインライセンスを使います。
 
-1. インターネットに接続できるマシンから、コンソールの **Instances** ページにある **Add offline server** でオフラインライセンスを作成します。
-2. `DAGU_LICENSE` または `DAGU_LICENSE_FILE` でインストールするか、`data/license/license.jwt` として保存します。
+1. インターネットに接続できるマシンで、Dagu Console の **サーバー** (**Servers**) ページにある **オフラインサーバーを追加** (**Add offline server**) からオフラインライセンスを作成します。
+2. `DAGU_LICENSE` または `DAGU_LICENSE_FILE` で指定するか、`data/license/license.jwt` として保存します。
 
-オフラインサーバーは、ライセンスが取り消されるまでライセンス枠を 1 つ使用します。有料機能は、ライセンスの有効期限が切れてから 14 日間は引き続き動作します。その前にライセンスを置き換えてください。
+オフラインサーバーは、ライセンスを取り消すまでライセンス枠を 1 つ使います。有料機能はライセンスの有効期限が切れた後も 14 日間動作するため、それまでに置き換えてください。
 
 データディレクトリを共有するアクティブ/スタンバイのペアに必要なライセンスは 1 つです。
 
 ## 社内に置く Control Plane {#private-control-plane}
 
-閉域網の中で集中監視とアラートが必要な組織向けに、Control Plane を自社ネットワーク内に構築できます。Enterprise 契約のもとで、ご依頼に応じて提供します。範囲と時期は案件ごとに取り決めます。`company@descarty.com` にお問い合わせください。
+閉域網の中で集中監視とアラートが必要な組織向けに、Control Plane を自社ネットワーク内に構築できます。Enterprise 契約のもとでご依頼に応じて提供し、範囲と時期は案件ごとに取り決めます。`company@descarty.com` にお問い合わせください。
 
 各サーバーは Dagu Cloud の代わりに社内の Control Plane へ報告します。Control Plane はサーバーとは別に動くため、サーバーからの報告が途絶えたときにもアラートを出せます。
 
@@ -53,18 +59,18 @@ Dagu Console に接続できないサーバーでは、オフラインライセ�
 
 | 機能 | 接続先 | 接続できない場合 |
 | --- | --- | --- |
-| [Dagu Console での監視](/overview/console-monitoring)(失敗したワークフロー、期限超過、報告が途絶えたサーバーのアラートを含む) | `console.dagu.sh` | [社内に置く Control Plane](#private-control-plane) を使うか、[こちら](#alerts-without-dagu-console)を参照してください。 |
-| [公開 Webhook URL](/server-admin/authentication/public-webhook-urls) | `console.dagu.sh`、`relay.dagu.sh` | ネットワーク内からローカルの Webhook エンドポイントを使用してください。 |
-| [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access) | `console.dagu.sh`、`relay.dagu.sh` | MCP クライアントをサーバーに直接接続してください。 |
-| `dagu upgrade` | GitHub | [バイナリを手動で置き換えてください](/ja/server-admin/upgrades)。 |
-| DAG の [`tools`](/writing-workflows/tools) | GitHub(aqua レジストリとダウンロード用) | コマンドをホストまたはイメージにインストールし、DAG から `tools` を削除してください。 |
-| [Dagu Actions](/dagu-actions/) | GitHub | 組み込みのステップタイプと独自のコマンドを使用してください。 |
-| AI ステップ | モデルプロバイダー | ネットワーク内のモデルエンドポイントを指定してください。 |
+| [Dagu Console での監視](/overview/console-monitoring) (ワークフローの失敗、期限超過、報告が途絶えたサーバーのアラートを含む) | `console.dagu.sh` | [社内に置く Control Plane](#private-control-plane) を使うか、[下の節](#alerts-without-dagu-console)を参照してください。 |
+| [公開 Webhook URL](/server-admin/authentication/public-webhook-urls) | `console.dagu.sh`、`relay.dagu.sh` | ネットワーク内からローカルの Webhook エンドポイントを使います。 |
+| [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access) | `console.dagu.sh`、`relay.dagu.sh` | MCP クライアントをサーバーに直接接続します。 |
+| `dagu upgrade` | GitHub | [バイナリを手動で置き換えます](/ja/server-admin/upgrades)。 |
+| DAG の [`tools`](/writing-workflows/tools) | GitHub (aqua レジストリとダウンロード) | コマンドをホストまたはイメージにインストールし、DAG から `tools` を削除します。 |
+| [Dagu Actions](/dagu-actions/) | GitHub | 組み込みのステップタイプと独自のコマンドを使います。 |
+| AI ステップ | モデルプロバイダー | ネットワーク内のモデルエンドポイントを指定します。 |
 
-## Dagu Console を使用しないアラート {#alerts-without-dagu-console}
+## Dagu Console を使わないアラート {#alerts-without-dagu-console}
 
-期限、開始遅延、サーバー停止のアラートは Dagu Console が発行します。[社内に置く Control Plane](#private-control-plane) を使わない場合は、必要なアラートをローカルで動作する機能を使って構築してください。
+期限、開始遅延、サーバー停止のアラートは Dagu Console が出します。[社内に置く Control Plane](#private-control-plane) を使わない場合は、ローカルで動く機能で必要なアラートを組み立てます。
 
-- **失敗したワークフロー:** [`handler_on.failure`](/writing-workflows/lifecycle-handlers) ステップ、または社内メールサーバー経由の[メール](/writing-workflows/email-notifications)。
-- **スケジューラの正常性:** `dagu_scheduler_instances` などの [Prometheus メトリクス](/server-admin/prometheus-metrics)、およびスケジューラの `GET /health`。
-- **開始されなかったジョブ:** `dagu history` または [API](/web-ui/api) を使って、DAG の最後の実行と実行予定時刻を比較する別の確認処理。
+- **ワークフローの失敗:** [`handler_on.failure`](/writing-workflows/lifecycle-handlers) ステップ、または社内メールサーバー経由の[メール](/writing-workflows/email-notifications)。
+- **スケジューラの正常性:** `dagu_scheduler_instances` などの [Prometheus メトリクス](/server-admin/prometheus-metrics)と、スケジューラの `GET /health`。
+- **開始されなかったジョブ:** `dagu history` または [API](/web-ui/api) で DAG の最後の実行と予定時刻を比べる、別の確認処理。

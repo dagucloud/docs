@@ -1,411 +1,185 @@
+---
+description: The Dagu mental model in one page. DAGs and steps, runs and their statuses, step lifecycle, and the server, scheduler, coordinator, and worker processes.
+---
+
 # Core Concepts
 
-Essential concepts for working with Dagu.
-
-## DAG (Directed Acyclic Graph)
-
-A DAG defines your workflow as a graph of dependencies:
-
-- **Directed**: Steps execute in a specific order
-- **Acyclic**: No circular dependencies allowed
-- **Graph**: Steps connected by dependency relationships
+A workflow is a YAML file that lists steps and the order they run in. Each time it starts, Dagu creates a run with its own ID, status, logs, and outputs, and keeps all of it in files. This page explains those pieces and the processes that execute them.
 
 ```mermaid
-graph LR
-    A[Extract] --> B[Transform]
-    B --> C[Load]
-    B --> D[Report]
-    C --> E[Notify]
-    D --> E
+flowchart LR
+  file["DAG file (YAML)"] -->|start| run["Run with a run ID"]
+  run --> steps["Steps"]
+  steps --> state[("Status, logs, outputs")]
 ```
 
-## Workflow Components
+| Term | Meaning |
+| --- | --- |
+| **DAG** | A workflow defined in one YAML file. Its name is the file name without `.yaml`, unless `name:` sets one. |
+| **Step** | One unit of work: a shell command (`run:`) or a built-in action (`action:` with `with:` inputs). |
+| **Dependency** | `depends:` on a step. The step starts after the steps it names succeed. |
+| **Run** | One execution of a DAG, with a run ID, a status, a log per step, and outputs. Also called a DAG run. |
+| **Attempt** | One try of a run. `dagu retry` adds an attempt under the same run ID. |
+| **Schedule** | Cron expressions in `schedule:` that start runs automatically. |
+| **Queue** | Holds runs that wait for a free slot before they start. |
 
-### Steps
+## DAGs and Steps
 
-The basic unit of execution. Each step runs a command or action:
+DAG stands for directed acyclic graph: steps point to the steps they depend on, and the dependencies cannot form a loop. This DAG extracts data, then transforms and validates it in parallel, then loads it:
 
 ```yaml
-tools:
-  - astral-sh/uv@0.11.14
-
+# etl-daily.yaml
+schedule: "0 2 * * *"
 steps:
-  - id: download
-    run: curl -O https://example.com/data.csv
-  - id: analyze
-    run: uv run --python 3.13.9 python analyze.py data.csv
-    depends: download
-```
-
-Steps can execute multiple commands that share the same configuration:
-
-```yaml
-tools:
-  - nodejs/node@v22.21.1
-
-steps:
-  - id: build_and_test
-    run: |
-      npm install
-      npm run build
-      npm test
-    env:
-      - NODE_ENV: production
-```
-
-### Dependencies
-
-Declare step relationships with `depends`:
-
-```yaml
-steps:
-  - id: A
-    run: echo "First"
-
-  - id: B
-    run: echo "Second (after A)"
-    depends: A
-
-  - id: C
-    run: echo "Parallel with B"
-    depends: A  # Only depends on A, runs parallel to B
-
-  - id: D
-    run: echo "After both B and C"
-    depends: [B, C]
-```
-
-### Parameters
-
-```yaml
-params:
-  - name: env
-    type: string
-    default: dev
-    enum: [dev, staging, prod]
-    description: Target environment
-  - name: region
-    default: us-east-1
-    description: Deployment region
-
-steps:
-  - run: echo "Deploying to ${params.env} in ${params.region}"
-```
-
-Override at runtime:
-```bash
-dagu start workflow.yaml -- env=prod region=eu-west-1
-```
-
-Parameter defaults are literal by default. If you need `$VAR` or backtick evaluation for a DAG param, use `eval:` on an inline rich parameter definition. Runtime overrides from the CLI, API, and sub-DAG calls remain literal.
-
-### Variables
-
-Pass data between steps using `output`:
-
-```yaml
-steps:
-  - id: date_stamp
-    run: |
-      printf 'today=%s\n' "$(date +%Y%m%d)" >> "$DAGU_OUTPUT_FILE"
+  - id: extract
+    run: printf 'rows=%s\n' 1200 >> "$DAGU_OUTPUT_FILE"
     outputs:
-      - name: today
-  - id: backup
-    run: tar -czf backup_${steps.date_stamp.outputs.today}.tar.gz /data
-    depends: date_stamp
+      - name: rows
+
+  - id: transform
+    run: echo "transforming ${steps.extract.outputs.rows} rows"
+    depends: extract
+
+  - id: validate
+    run: echo "checking the schema"
+    depends: extract
+
+  - id: load
+    run: echo "loading the warehouse"
+    depends: [transform, validate]
 ```
-
-### Persistent State
-
-Use persistent state when one DAG run needs to remember a small JSON value for the next run:
-
-```yaml
-steps:
-  - id: load_cursor
-    action: state.get
-    output: CURSOR
-    with:
-      key: cursors/feed
-      default:
-        last_id: 0
-
-  - id: save_cursor
-    action: state.set
-    with:
-      key: cursors/feed
-      value:
-        last_id: 123
-    depends: load_cursor
-```
-
-State is versioned, stored locally by default, and can be scoped to the current DAG, the root DAG, a global namespace, or a custom shared namespace. See [Persistent State](/writing-workflows/persistent-state).
-
-### Tools
-
-Declare portable CLI dependencies at the DAG level when the workflow needs a reproducible binary version:
-
-```yaml
-tools:
-  - jqlang/jq@jq-1.7.1
-
-steps:
-  - run: jq --version
-```
-
-Dagu installs these tools before the run and exposes them to host command steps through `PATH`. See [Tools](/writing-workflows/tools) for syntax and limitations.
-
-## Status Management
-
-### Execution States
-
-- `not_started`: DAG has been defined but execution has not begun
-- `queued`: DAG is waiting to be executed
-- `running`: DAG is currently executing
-- `succeeded`: All steps completed successfully
-- `partially_succeeded`: Some steps failed but execution continued (via `continue_on`)
-- `failed`: DAG execution failed
-- `aborted`: DAG was manually aborted
-
-### Status Transitions
 
 ```mermaid
-graph LR
-    N[not_started] --> Q[queued]
-    Q --> R[running]
-    R --> S[succeeded]
-    R --> PS[partially_succeeded]
-    R --> F[failed]
-    R --> C[aborted]
+flowchart LR
+  extract --> transform --> load
+  extract --> validate --> load
 ```
 
-### Step Status
-
-- `not_started`: Step is waiting for dependencies
-- `running`: Step is executing
-- `succeeded`: Step completed successfully
-- `partially_succeeded`: Step completed with warnings or continue-on logic
-- `failed`: Step execution failed
-- `aborted`: Step was aborted
-- `skipped`: Step was skipped (precondition not met)
-
-### Status Hooks
+- **Order comes from `depends`.** Steps without `depends` start at once, in parallel. Set `type: chain` at the top of the file to run steps one after another in file order instead.
+- **Steps pass data through outputs.** `extract` writes `rows=1200` to `$DAGU_OUTPUT_FILE`, and `transform` reads it as `${steps.extract.outputs.rows}`. See [Outputs](/writing-workflows/outputs).
+- **A step runs a command or an action.** `run:` executes a shell command. `action:` calls a built-in action, such as an HTTP request, a container, or an SSH command:
 
 ```yaml
-handler_on:
-  success:
-    run: notify-team.sh "Workflow succeeded"
-  failure:
-    run: alert-oncall.sh "Workflow failed"
-  partial_success:
-    run: log-partial.sh "Some steps partially succeeded"
-```
-
-## Actions
-
-### Shell (Default)
-
-Runs commands in the system shell. Set it once per DAG or override per step:
-
-```yaml
-type: chain
-
-shell: [bash, -e]  # Default shell + args for all steps
 steps:
-  - run: echo "Hello"   # Uses DAG shell
-  - run: echo "Using zsh"
+  - id: health_check
+    action: http.request
     with:
-      shell: /usr/bin/zsh  # Per-step override
+      method: GET
+      url: https://example.com/health
 ```
 
-See [Shell](/step-types/shell) for more details.
+Built-in actions are listed under [Actions](/step-types/shell). Lifecycle handlers (`handler_on:`) run extra steps when a run succeeds, fails, or exits. See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
 
-### Docker
+## Runs
 
-Execute in containers:
+A run starts in one of these ways, and each one records its trigger:
 
-If Dagu runs in Docker, first
-[give it Docker daemon access](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
+| Trigger | How it starts a run |
+| --- | --- |
+| CLI | `dagu start etl-daily.yaml` runs it in the foreground. `dagu enqueue` adds it to a queue. |
+| Web UI and REST API | The **Start** button, or `POST /api/v1/dags/{name}/start` |
+| Schedule | A `schedule:` cron expression, while the scheduler runs |
+| Webhook | An HTTP request to the DAG's [webhook](/server-admin/authentication/webhooks) |
+| Watched folder | A file arriving in a [watched folder](/writing-workflows/watched-folders) |
+| Sub-DAG | A step in a parent DAG calls it. See [Sub-DAGs](/writing-workflows/sub-dags). |
 
-```yaml
-container:
-  image: python:3.11
-  working_dir: /app
-  volumes:
-    - /app/data:/data
-steps:
-  - run: python script.py
+A run moves through these statuses:
+
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> queued
+  [*] --> running
+  queued --> running
+  running --> waiting
+  waiting --> running
+  waiting --> rejected
+  running --> succeeded
+  running --> partially_succeeded
+  running --> failed
+  running --> aborted
 ```
 
-See [Docker](/step-types/docker) for more details.
+| Status | Meaning |
+| --- | --- |
+| `not_started` | The DAG has no run yet. |
+| `queued` | The run waits in a queue for a free slot. |
+| `running` | Steps are executing. |
+| `waiting` | A step waits for a person to approve it or complete a [human task](/writing-workflows/human-tasks). |
+| `succeeded` | Every step finished successfully. |
+| `partially_succeeded` | A step failed, `continue_on` let the run go on, and the rest finished. |
+| `failed` | A step failed and stopped the run. |
+| `aborted` | Someone stopped the run, for example with `dagu stop` or the **Stop** button. |
+| `rejected` | A person rejected a waiting step. |
 
-### SSH
+`succeeded`, `partially_succeeded`, `failed`, `aborted`, and `rejected` are final. `dagu retry` reruns a finished run under the same run ID as a new attempt, and `dagu restart` starts a running DAG again with a new run ID. See the [CLI Reference](/getting-started/cli#retry).
 
-Run on remote machines:
+## Step Lifecycle
 
-```yaml
-ssh:
-  user: ubuntu
-  host: server.example.com
-  key: ~/.ssh/id_rsa
+Each step has its own status. A step starts when every step it depends on has finished successfully:
 
-steps:
-  - run: echo "Running remote script"
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> not_started
+  not_started --> running
+  not_started --> skipped: precondition false
+  not_started --> aborted: dependency failed
+  running --> retrying: retry_policy
+  retrying --> running
+  running --> waiting: approval
+  waiting --> succeeded
+  waiting --> rejected
+  running --> succeeded
+  running --> partially_succeeded
+  running --> failed
 ```
 
-See [SSH](/step-types/ssh) for more details.
+| Step status | Meaning |
+| --- | --- |
+| `not_started` | The step waits for its dependencies. |
+| `running` | The command or action is executing. |
+| `retrying` | The step failed and waits for its next `retry_policy` attempt. |
+| `waiting` | The step waits for a person's approval or input. |
+| `succeeded` | The step finished with exit code 0, or the action succeeded. |
+| `partially_succeeded` | Some of the step's own work failed, such as some items of a loop or some runs of a sub-DAG. |
+| `failed` | The command exited non-zero or the action failed. |
+| `aborted` | The step was stopped, or did not run because a step it depends on failed. |
+| `skipped` | A [precondition](/writing-workflows/control-flow) was not met, so the step did not run. |
+| `rejected` | A person rejected the step. |
 
-### HTTP
+In the Web UI, each step's color shows its status. In this run, `render` failed, so `send` never ran and shows as aborted; `archive` was skipped by its precondition; `cleanup` succeeded; and the `onFailure` handler ran:
 
-Make API calls:
+![Run graph in the Web UI with succeeded, failed, aborted, and skipped steps, and a failure handler](/concepts-step-statuses.png)
 
-```yaml
-steps:
-  - action: http.request
-    with:
-      method: POST
-      url: https://api.example.com/trigger
-      headers:
-        Authorization: Bearer ${env.API_TOKEN}
+## Processes
+
+One `dagu` binary provides every process. A run started from the CLI executes in the `dagu start` process itself, and the server and the scheduler start each run as its own `dagu start` process. In distributed mode they hand runs to the coordinator instead, which passes them to workers and records what the workers report. Every process keeps state in files under `DAGU_HOME`; there is no database or message broker.
+
+```mermaid
+flowchart LR
+  cli["CLI<br/>dagu start"] --> local["Run on<br/>this machine"]
+  server["Server<br/>Web UI, REST API"] --> local
+  scheduler["Scheduler<br/>cron, queues"] --> local
+  server -. distributed .-> coord["Coordinator"]
+  scheduler -. distributed .-> coord
+  coord --> worker["Run on<br/>a worker"]
+  local --> files[("DAGU_HOME<br/>status, logs")]
+  coord --> files
 ```
 
-See [HTTP](/step-types/http) for more details.
+| Process | Command | Role |
+| --- | --- | --- |
+| Server | `dagu server` | Serves the Web UI, the REST API, and the MCP endpoint on port 8080. |
+| Scheduler | `dagu scheduler` | Starts runs when schedules fire, and starts queued runs as slots free up. |
+| Coordinator | `dagu coordinator` | gRPC service on port 50055 that hands runs to workers. |
+| Worker | `dagu worker` | Polls the coordinator, executes runs on its machine, and reports status and logs back. |
 
-### Git
+`dagu start-all` runs the server, the scheduler, and the coordinator in one process. Set `DAGU_COORDINATOR_ENABLED=false` to leave the coordinator out. A single machine needs nothing else. To spread runs across machines, see [Deployment Models](/overview/deployment-models) and [Architecture](/overview/architecture).
 
-Clone or update a repository during a workflow run:
+## Related
 
-```yaml
-steps:
-  - id: checkout_source
-    action: git.checkout
-    with:
-      repository: https://github.com/example/app.git
-      ref: main
-      path: ./workspace/app
-```
-
-See [Git](/step-types/git) for more details.
-
-### Wait
-
-Wait for time, file state, or HTTP readiness:
-
-```yaml
-steps:
-  - id: wait_for_api
-    action: wait.http
-    with:
-      url: https://api.example.com/health
-      status: 200
-      poll_interval: 5s
-    timeout_sec: 300
-```
-
-See [Wait](/step-types/wait) for more details.
-
-### Human Task
-
-Pause a root DAG for an acknowledgement or validated typed input:
-
-```yaml
-steps:
-  - id: release_settings
-    action: human.task
-    with:
-      prompt: Choose the deployment target
-      form:
-        type: object
-        properties:
-          environment:
-            type: string
-            enum: [staging, production]
-        required: [environment]
-
-  - id: deploy
-    depends: [release_settings]
-    run: ./deploy.sh '${steps.release_settings.outputs.environment}'
-```
-
-The Web UI renders the form, and submitted values become step outputs. See [Human Tasks](/writing-workflows/human-tasks) for acknowledgement-only tasks, richer schemas, API and CLI completion, push-back, and queue-based recovery.
-
-### Custom Actions
-
-Define reusable actions in `actions` when you want a typed wrapper around a built-in step type:
-
-```yaml
-actions:
-  greet:
-    input_schema:
-      type: object
-      additionalProperties: false
-      required: [message]
-      properties:
-        message:
-          type: string
-    template:
-      run: |
-        #!/bin/bash
-        printf '%s\n' {{ json .input.message }}
-
-steps:
-  - action: greet
-    with:
-      message: hello
-```
-
-The common case is a custom action with a templated `run` step. Schema defaults can be applied to the `with` object, the result is validated against `input_schema`, and then the template expands to a built-in step before execution. See [Custom Actions](/dagu-actions/custom) for the full rules.
-
-## Scheduling
-
-Cron-based scheduling:
-
-```yaml
-schedule: "0 2 * * *"  # Daily at 2 AM
-```
-
-Multiple schedules:
-
-```yaml
-schedule:
-  - "0 9 * * MON-FRI"  # Weekdays at 9 AM
-  - "0 14 * * SAT,SUN" # Weekends at 2 PM
-```
-
-Start/stop schedules:
-
-```yaml
-schedule:
-  start: "0 8 * * *"   # Start at 8 AM
-  stop: "0 18 * * *"   # Stop at 6 PM
-```
-
-See [Scheduling](/writing-workflows/scheduling) for more details.
-
-## Lifecycle Handlers
-
-Execute commands on workflow events:
-
-```yaml
-handler_on:
-  init:
-    run: echo "Setting up environment"  # Runs before any steps
-
-  success:
-    run: echo "Workflow succeeded"
-
-  failure:
-    run: |
-      echo "Workflow failed" | mail -s "Alert" admin@example.com
-
-  abort:
-    run: echo "Cleaning up resources"
-
-  exit:
-    run: echo "Always runs"
-```
-
-## See Also
-
-- [Writing Workflows](/writing-workflows/): Create your own workflows
-- [Examples](/writing-workflows/examples): Ready-to-use patterns
-- [CLI Reference](/getting-started/cli): Command-line usage
+- [Quickstart](/getting-started/quickstart): run a first workflow end to end
+- [Writing Workflows](/writing-workflows/): the full YAML surface
+- [CLI Reference](/getting-started/cli): every command and flag
+- [Deployment Models](/overview/deployment-models): one server, temporary workers, or distributed workers

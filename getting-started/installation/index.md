@@ -1,81 +1,89 @@
 ---
-description: Choose the supported Dagu installation method for macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or a source build.
+description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, and find where it keeps its files.
 ---
 
 # Installation
 
-Pick the guide for your platform.
+Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command.
 
-- [**macOS**](/getting-started/installation/macos): Homebrew or the guided script installer (LaunchAgent service)
-- [**Linux**](/getting-started/installation/linux): Guided script installer with systemd service, or a manual binary
-- [**npm**](/getting-started/installation/npm): Global package that downloads the Dagu binary during postinstall
-- [**Windows**](/getting-started/installation/windows): Graphical or PowerShell script installer with optional Windows service, or Scoop
-- [**Docker**](/getting-started/installation/docker): `docker run`, Compose, and mounting the host Docker socket
-- [**Kubernetes**](/getting-started/installation/kubernetes): Official Helm chart
-- [**GitHub Actions**](/getting-started/installation/github-actions): The setup-dagu action, scheduled DAGs, and workflow tests on pull requests
-- [**Build from source**](/getting-started/installation/source): Go + Node toolchain
+| Method | Platforms | Background service | First admin account | Guide |
+| --- | --- | --- | --- | --- |
+| Script installer | macOS, Linux | LaunchAgent or systemd | Created by the installer | [macOS](/getting-started/installation/macos), [Linux](/getting-started/installation/linux) |
+| Homebrew | macOS, Linux | `brew services start dagu` | On first visit | [macOS](/getting-started/installation/macos#homebrew) |
+| Graphical installer | Windows | Windows service | On first visit | [Windows](/getting-started/installation/windows) |
+| PowerShell or CMD installer | Windows | Windows service | Created by the installer | [Windows](/getting-started/installation/windows#powershell) |
+| npm | macOS, Linux, Windows | None | On first visit | [npm](/getting-started/installation/npm) |
+| Docker | Any Docker host | The container | On first visit | [Docker](/getting-started/installation/docker) |
+| Helm chart | Kubernetes | A Deployment | On first visit | [Kubernetes](/getting-started/installation/kubernetes) |
+| setup-dagu action | GitHub Actions runners | None | Not needed | [GitHub Actions](/getting-started/installation/github-actions) |
+| Source build | Any Go toolchain | None | On first visit | [Build from Source](/getting-started/installation/source) |
 
-## Which one should I use?
+**Not sure?** On a laptop, use Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, Docker, or Helm.
 
-| Situation | Install method |
-|---|---|
-| Trying Dagu locally on a laptop | **Homebrew** (macOS), **script installer** (Linux), or **graphical installer** (Windows) |
-| Running a shared server | **Script installer** with `--service yes` |
-| Running in a container | **Docker** |
-| Running on a cluster | **Kubernetes (Helm)** |
-| GitHub Actions | The [**setup-dagu**](/getting-started/installation/github-actions) action |
-| CI / reproducible setups | **npm**, **manual binary download**, or **Docker** |
-| Developing on Dagu itself | **Build from source** |
+## What the Script Installers Do
 
-## What the script installers do
+`installer.sh` (macOS, Linux), `installer.ps1`, and `installer.cmd` (Windows) run a guided setup:
 
-The `installer.sh` / `installer.ps1` / `installer.cmd` scripts open a guided wizard that can:
+1. Download the release for your OS and architecture, verify its checksum, and install `dagu`.
+2. Add the install directory to your `PATH`.
+3. Register Dagu as a background service: systemd on Linux, a LaunchAgent on macOS, or a Windows service.
+4. Create the first admin account, sign in once to confirm it works, then remove the password from the service files.
+5. Install the [Dagu AI skill](/ai/skills) for the AI coding tools it detects.
 
-- Install the `dagu` binary
-- Add it to your `PATH`
-- Set it up as a background service (systemd on Linux, LaunchAgent on macOS, Windows service on Windows)
-- Create and verify the first admin account
-- Install the [Dagu AI skill](/ai/skills) for the AI coding tools it detects
+The Windows graphical installer installs the binary, adds it to `PATH`, and registers the service. Homebrew, npm, Scoop, Docker, Helm, and manual downloads install the binary or image only; Dagu then asks for the admin account on the first visit to the Web UI.
 
-The Windows graphical installer can add Dagu to your `PATH` and set it up as a Windows service. It does not create the admin account or install the AI skill.
+### Installer Flags
 
-Homebrew, npm, Scoop, Docker, Helm, and manual downloads install without the guided wizard, service setup, or admin bootstrap.
+Flags answer the setup questions ahead of time. With `--no-prompt`, or when no terminal is attached, the installer asks nothing and installs without a service unless `--service yes` is given.
 
-## Where Dagu Keeps Things
+| `installer.sh` | `installer.ps1` / `installer.cmd` | Purpose |
+| --- | --- | --- |
+| `--version <tag>` | `-Version <tag>` | Install a release such as `v2.28.1` instead of the latest. |
+| `--install-dir <path>` | `-InstallDir <path>` | Install directory. `--prefix` is an alias. |
+| `--service yes\|no` | `-Service yes\|no` | Run Dagu as a background service. |
+| `--service-scope user\|system` | | Linux only: per-user or system-wide systemd unit. |
+| `--host <host>` | `-HostAddress <host>` | Web UI address. Default `127.0.0.1`. |
+| `--port <port>` | `-Port <port>` | Web UI port. Default `8080`. |
+| | `-CoordinatorPort <port>` | Coordinator port. Default `50055`. |
+| `--admin-username <name>` | `-AdminUsername <name>` | First admin account name. |
+| `--admin-password <pass>` | `-AdminPassword <pass>` | First admin password, at least 8 characters. |
+| `--open-browser yes\|no` | `-OpenBrowser yes\|no` | Open the Web UI when setup finishes. |
+| `--working-dir <path>` | | Directory for temporary files, when `/tmp` is small or read-only. |
+| `--no-prompt` | `-NoPrompt` | Ask no questions. |
+| `--dry-run` | `-DryRun` | Print the plan without changing anything. |
+| `--verbose` | `-VerboseMode` | Show command output. |
+| `--uninstall` | `-Uninstall` | Remove Dagu. See [Uninstall](/getting-started/installation/uninstall). |
 
-After installation, Dagu uses these paths by default. These are the main locations to know when you want to back up workflows, move storage, or inspect logs:
+## Where Dagu Keeps Files
 
-```
-~/.config/dagu/
-├── dags/          # Your workflow YAML files
-├── config.yaml    # Server configuration
-└── base.yaml      # Shared DAG defaults
+Without `DAGU_HOME`, Dagu splits configuration and data into standard per-user directories:
 
-~/.local/share/dagu/
-├── logs/          # Per-run execution logs
-└── data/          # Run history and state
-    └── suspend/   # Suspend flags
-```
+| What | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Workflows (`dags/`), `config.yaml`, `base.yaml` | `~/.config/dagu/` | `~/.config/dagu/` | `%USERPROFILE%\.config\dagu\` |
+| Run history (`data/`) and logs (`logs/`) | `~/.local/share/dagu/` | `~/Library/Application Support/dagu/` | `%LOCALAPPDATA%\dagu\` |
 
-A background service set up by an installer keeps everything in one directory instead: `~/.dagu`, `/var/lib/dagu` for a Linux system service, or `C:\ProgramData\Dagu` for a Windows service. It has the [`DAGU_HOME` layout](/server-admin/configuration#dagu-home), with workflows in `dags/`. Once `~/.dagu` exists, the `dagu` command uses it too.
+A background service set up by an installer keeps everything in one directory instead, with workflows in `dags/`:
 
-Override any path with environment variables:
+| Installed as | Directory |
+| --- | --- |
+| macOS LaunchAgent, Linux user service | `~/.dagu` |
+| Linux system service | `/var/lib/dagu` |
+| Windows service | `C:\ProgramData\Dagu` |
+| Docker image | `/var/lib/dagu` inside the container |
 
-```bash
-export DAGU_HOME=/opt/dagu              # all-in-one override
-export DAGU_DAGS_DIR=/workflows
-export DAGU_LOG_DIR=/var/log/dagu
-export DAGU_DATA_DIR=/var/lib/dagu
-```
+Once `~/.dagu` exists, the `dagu` command uses it too. Run `dagu config` to print every path Dagu resolved on your machine.
 
-## Verifying the install
+To move everything, set `DAGU_HOME`. To move one part, set `DAGU_DAGS_DIR`, `DAGU_LOG_DIR`, or `DAGU_DATA_DIR`. See [Configuration](/server-admin/configuration#dagu-home) for the full layout.
+
+## Verify
 
 ```bash
 dagu version
 ```
 
-Then run the [Quickstart](/getting-started/quickstart) to create your first workflow. If you use AI coding tools, install the bundled Dagu workflow authoring skill and connect the [Dagu MCP server](/mcp/) to operate a running Dagu server.
+```text
+2.28.1
+```
 
-## Uninstalling
-
-The script installers also uninstall. Uninstall Dagu installed by the Windows graphical installer from **Settings > Apps**. See [Uninstall](/getting-started/installation/uninstall).
+Then follow the [Quickstart](/getting-started/quickstart) to run a first workflow. To remove Dagu later, see [Uninstall](/getting-started/installation/uninstall).

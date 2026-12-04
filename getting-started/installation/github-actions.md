@@ -4,7 +4,12 @@ description: Install Dagu in GitHub Actions with setup-dagu, run DAGs on a sched
 
 # GitHub Actions
 
-The [setup-dagu](https://github.com/dagucloud/setup-dagu) action installs Dagu on a GitHub Actions runner.
+The [setup-dagu](https://github.com/dagucloud/setup-dagu) action installs Dagu on a GitHub Actions runner and adds `dagu` to `PATH`. Use it to run DAGs from a workflow, on a schedule or on demand, and to test DAG changes on pull requests.
+
+## Requirements
+
+- A GitHub-hosted or self-hosted runner on Linux, macOS, or Windows
+- `bash` on the runner (preinstalled on GitHub-hosted runners)
 
 ## Install
 
@@ -18,7 +23,26 @@ jobs:
       - run: dagu version
 ```
 
-It installs the latest release on Linux, macOS, and Windows runners. To pin a release, set `version` under `with`. See the [setup-dagu README](https://github.com/dagucloud/setup-dagu) for its inputs and outputs.
+The action installs the latest release. To pin one, set `version`:
+
+```yaml
+      - uses: dagucloud/setup-dagu@v1
+        with:
+          version: v2.28.1
+```
+
+| Input | Default | Description |
+| --- | --- | --- |
+| `version` | `latest` | Release tag to install, such as `v2.28.1` |
+
+| Output | Description |
+| --- | --- |
+| `version` | The installed version, without the leading `v` |
+| `path` | The directory that holds the `dagu` binary |
+
+## Verify
+
+The `dagu version` step in the job log prints the installed version, such as `2.28.1`.
 
 ## Run a DAG on a Schedule
 
@@ -39,17 +63,15 @@ jobs:
       - run: dagu start workflows/nightly.yaml
 ```
 
-The job fails when the DAG fails.
-
-Steps run in a per-run work directory. If they call scripts from the repository, set `working_dir: ..` in `workflows/nightly.yaml` so they run from the repository root.
+`dagu start` exits non-zero when the DAG fails, so the job fails with it. Steps run in a per-run work directory. If they call scripts from the repository, set `working_dir: ..` in `workflows/nightly.yaml` so they run from the repository root.
 
 ### Monitor Runs in Dagu Console
 
-GitHub shows the whole DAG as one step. With a run key, each run also reports to [Dagu Console](https://console.dagu.sh), which gives you:
+GitHub shows the whole DAG as one job step. With a run key, each run also reports to [Dagu Console](https://console.dagu.sh), which gives you:
 
 - the status, duration, and retries of every step
 - an alert when a run fails, or when the runner disappears mid-run
-- an alert when a scheduled run is late or never runs, which GitHub can do under load (needs a plan)
+- an alert when a scheduled run is late or never runs (needs a plan)
 - one run history across all your repositories
 
 To set it up:
@@ -64,7 +86,7 @@ To set it up:
           DAGU_CLOUD_RUN_KEY: ${{ secrets.DAGU_CLOUD_RUN_KEY }}
 ```
 
-Logs stay on GitHub, and Console links to each run. To include the failed steps' error messages in alerts, also set `DAGU_CLOUD_REPORT: errors`. The first 1,000 runs a month are free. See [Job Runs](/overview/console-job-runs) for details.
+Logs stay on GitHub, and Console links to each run. To include failed steps' error messages in alerts, also set `DAGU_CLOUD_REPORT: errors`. The first 1,000 runs a month are free. See [Job Runs](/overview/console-job-runs).
 
 ## Test DAGs on Pull Requests
 
@@ -85,13 +107,13 @@ jobs:
       - run: dagu test workflows/
 ```
 
-`dagu test` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`. A step under `real` runs its command in the job, so the tools it calls must be on the runner. See [Workflow Tests](/writing-workflows/workflow-tests).
+`dagu test workflows/` runs every test file under `workflows/` and fails the job when a case fails. Mocked steps run no commands, so the job needs no secrets unless a case lists a step under `real`; those steps run in the job and need their tools on the runner. See [Workflow Tests](/writing-workflows/workflow-tests).
 
-`dagu test workflows/` also loads every DAG the server loads from `workflows/`, with or without a test file. A DAG that does not load, such as one with a misspelled field, fails the job, so the job needs no separate `dagu validate` step. See [DAGs Without Tests](/writing-workflows/workflow-tests#dags-without-tests).
+It also loads every DAG in `workflows/` that has no test file. A DAG that does not load, such as one with a misspelled field, fails the job, so no separate `dagu validate` step is needed. See [DAGs Without Tests](/writing-workflows/workflow-tests#dags-without-tests).
 
 ### Show Results on the Pull Request
 
-To see the results on the pull request, write a JUnit report and pass it to a JUnit reporter, such as [action-junit-report](https://github.com/mikepenz/action-junit-report). It adds a check that counts the cases and shows why each failed case failed:
+Write a JUnit report and pass it to a JUnit reporter such as [action-junit-report](https://github.com/mikepenz/action-junit-report). It adds a check that counts the cases and shows why each failed case failed:
 
 ```yaml
 permissions:
@@ -111,8 +133,8 @@ jobs:
           report_paths: dagu-test.xml
 ```
 
-`if: always()` publishes the report when a case fails. See [JUnit report](/writing-workflows/workflow-test-reference#junit-report) for the format.
+`if: always()` publishes the report when a case fails. See [JUnit Report](/writing-workflows/workflow-test-reference#junit-report) for the format.
 
-## Deploy After Merge
+## Next Step
 
 Make the test job a required check on `main`. After a pull request merges, your Dagu servers pick up the change with [Git Sync](/server-admin/git-sync).

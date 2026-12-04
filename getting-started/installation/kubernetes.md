@@ -1,14 +1,23 @@
+---
+description: Install Dagu on Kubernetes with the official Helm chart, open the Web UI, and set storage and Ingress in a values file.
+---
+
 # Install on Kubernetes
 
-The official Helm chart installs Dagu in a plug-and-play standalone mode by default. One pod runs the Web UI, scheduler, and local workflow executor, so a regular `ReadWriteOnce` volume is enough for most installations.
+The official Helm chart runs Dagu in standalone mode by default: one pod runs the Web UI, the scheduler, and the workflow runs, with state on a `ReadWriteOnce` volume.
 
-## Prerequisites
+```mermaid
+flowchart LR
+  user["Browser"] -->|port-forward or Ingress| svc["Service dagu-ui"]
+  svc --> pod["Dagu pod<br/>UI, scheduler, runs"]
+  pod --> pvc[("PVC 10Gi<br/>ReadWriteOnce")]
+```
 
-- Kubernetes 1.19 or newer
+## Requirements
+
+- Kubernetes 1.19 or later
 - Helm 3
-- A default `StorageClass` that supports `ReadWriteOnce`, or the name of one to select
-
-An Ingress controller, DNS record, and TLS certificate are needed only when the UI should be reachable through Ingress.
+- A default `StorageClass` with `ReadWriteOnce` volumes, or the name of one to set in values
 
 ## Install
 
@@ -16,55 +25,38 @@ An Ingress controller, DNS record, and TLS certificate are needed only when the 
 helm repo add dagu https://dagucloud.github.io/dagu
 helm repo update
 helm upgrade --install dagu dagu/dagu \
-  --namespace dagu \
-  --create-namespace \
-  --wait
+  --namespace dagu --create-namespace --wait
 ```
 
-The default installation creates:
+The release creates a Deployment, a `ClusterIP` Service named `dagu-ui`, a ServiceAccount, and a 10 Gi PersistentVolumeClaim. The PVC is kept when the release is uninstalled.
 
-- a release-scoped Kubernetes ServiceAccount
-- one Dagu Deployment running the server, scheduler, and local executor
-- a 10 Gi `ReadWriteOnce` PersistentVolumeClaim
-- a `ClusterIP` Service for the UI and API
-
-The PVC is retained when the Helm release is uninstalled.
-
-If the cluster has no default StorageClass, save the selection in `dagu-values.yaml`:
-
-```yaml
-persistence:
-  storageClass: standard
-```
-
-Use that file for the installation and every later upgrade:
+## Verify
 
 ```bash
-helm upgrade --install dagu dagu/dagu \
-  --namespace dagu \
-  --create-namespace \
-  --values dagu-values.yaml \
-  --wait
+kubectl --namespace dagu get pods
+helm test dagu --namespace dagu
 ```
 
-## Open the UI
-
-For temporary access, forward the UI Service:
+Forward the Web UI to your machine, open <http://localhost:8080>, and create the admin account:
 
 ```bash
 kubectl --namespace dagu port-forward service/dagu-ui 8080:8080
 ```
 
-Open <http://localhost:8080> and complete the administrator setup. Run `helm get notes dagu --namespace dagu` to see access commands for the installed release.
+`helm get notes dagu --namespace dagu` prints the access commands for the installed release.
 
-## Configure Ingress
+## Set Values
 
-Create `dagu-values.yaml`, or add these settings to the existing file while preserving values such as `persistence.storageClass`. Replace the ingress class, hostname, and TLS Secret with values for the cluster:
+Keep your settings in `dagu-values.yaml` and pass it on every install and upgrade. This file picks a StorageClass and publishes the UI through Ingress:
 
 ```yaml
+persistence:
+  storageClass: standard
+  size: 20Gi
+
 ingress:
   enabled: true
-  className: your-ingress-class
+  className: nginx
   host: dagu.example.com
   tls:
     enabled: true
@@ -74,99 +66,27 @@ config:
   publicUrl: https://dagu.example.com
 ```
 
-The TLS Secret must exist in the Dagu namespace. Leave `secretName` empty only when the ingress controller supplies a default certificate.
-
-Apply the values:
-
 ```bash
 helm upgrade --install dagu dagu/dagu \
-  --namespace dagu \
-  --create-namespace \
-  --values dagu-values.yaml \
-  --wait
+  --namespace dagu --create-namespace \
+  --values dagu-values.yaml --wait
 ```
 
-Point `dagu.example.com` at the ingress controller, then check the resource:
+The TLS Secret must be in the `dagu` namespace. Leave `secretName` empty only when the Ingress controller supplies a default certificate. The UI and API share one origin, so no CORS setting is needed.
 
-```bash
-kubectl --namespace dagu get ingress dagu-ui
-```
+| Value | Default | Purpose |
+| --- | --- | --- |
+| `persistence.storageClass` | cluster default | StorageClass for the PVC |
+| `persistence.size` | `10Gi` | PVC size |
+| `persistence.existingClaim` | empty | Use a PVC you manage, in the release namespace |
+| `ingress.enabled`, `ingress.host` | `false`, `dagu.local` | Publish the UI through Ingress |
+| `config.publicUrl` | empty | External URL used in notification links |
+| `auth.mode` | `builtin` | `builtin`, `basic`, or `none`. OIDC is under `auth.oidc` |
+| `deploymentMode` | `standalone` | `distributed` runs the UI, scheduler, coordinator, and workers as separate Deployments on `ReadWriteMany` storage |
+| `image.tag` | chart `appVersion` | Dagu version to run |
 
-Open <https://dagu.example.com>. The bundled UI and API use the same origin, so no CORS setting is needed. With OIDC, use the same URL for `auth.oidc.clientUrl` and register `https://dagu.example.com/oidc-callback` with the identity provider.
+Upgrade later with `helm repo update` and the same `helm upgrade --install` command.
 
-Proxy-header authentication has a separate trust model and cannot use the chart-managed Ingress. Follow [Proxy Authentication](/server-admin/authentication/proxy) before enabling it.
+## Next Step
 
-## Customize storage
-
-Set the size or StorageClass with a values file:
-
-```yaml
-persistence:
-  size: 20Gi
-  storageClass: standard
-```
-
-To reuse a PVC managed outside the release:
-
-```yaml
-persistence:
-  existingClaim: dagu-data
-```
-
-The existing PVC must be in the release namespace. The chart does not create, resize, or delete it.
-
-## Use distributed mode
-
-Distributed mode runs the UI server, scheduler, coordinator, and workers in separate Deployments. The server-side components require shared `ReadWriteMany` storage:
-
-```yaml
-deploymentMode: distributed
-
-persistence:
-  accessMode: ReadWriteMany
-  storageClass: nfs-client
-```
-
-Workers use ephemeral local storage and report results through the coordinator. Worker pods connect over TLS once they get an invite through `worker.inviteSecret`; see [Worker Pods on TLS](/server-admin/distributed/transport-security#worker-pods-on-tls). See [Kubernetes deployment](/server-admin/deployment/kubernetes#distributed-mode) for worker pools and operational details.
-
-## Upgrade
-
-```bash
-helm repo update
-helm upgrade dagu dagu/dagu \
-  --namespace dagu \
-  --values dagu-values.yaml \
-  --wait
-```
-
-Keep the release configuration in a values file and pass the same file on every upgrade. If the release uses only chart defaults, omit the `--values` line.
-
-## Install from a source checkout
-
-From the Dagu repository root:
-
-```bash
-helm upgrade --install dagu ./charts/dagu \
-  --namespace dagu \
-  --create-namespace \
-  --wait
-```
-
-## Image version
-
-The chart uses its `appVersion` as the image tag by default. Override the tag only when a different Dagu version is required:
-
-```yaml
-image:
-  tag: "<dagu-version>"
-```
-
-## Verify
-
-```bash
-kubectl --namespace dagu get pods
-kubectl --namespace dagu get pvc
-helm test dagu --namespace dagu
-```
-
-For all chart settings, troubleshooting, and distributed configuration, see [Kubernetes deployment](/server-admin/deployment/kubernetes). To remove the release, see [Uninstall](/getting-started/installation/uninstall#helm).
+Run a first workflow with the [Quickstart](/getting-started/quickstart). Every chart setting, distributed mode, OIDC, and troubleshooting are covered in [Kubernetes (Helm)](/server-admin/deployment/kubernetes). To remove the release, see [Uninstall](/getting-started/installation/uninstall#helm).

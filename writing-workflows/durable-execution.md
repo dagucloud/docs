@@ -1,50 +1,26 @@
+---
+description: Retry failed steps inside a run with retry_policy and backoff, set a default for every step, and let the scheduler start a failed run again.
+---
+
 # Durable Execution
 
-Dagu has three automatic retry surfaces:
+Dagu retries at two levels. A step `retry_policy` reruns one step inside the current attempt. A root `retry_policy` makes the scheduler start a new attempt of the whole run after it fails.
 
-| Surface | YAML location | Scope | Creates a new DAG attempt | Requires the scheduler |
-|---------|---------------|-------|---------------------------|------------------------|
-| Step retry | `steps[].retry_policy` | One step inside the current DAG attempt | No | No |
-| Step default retry | `defaults.retry_policy` | Every step and `handler_on` step unless overridden | No | No |
-| DAG retry | root `retry_policy` | The whole DAG after a failed attempt | Yes | Yes |
-
-Manual retry through `dagu retry`, the Web UI, or the API is separate from the automatic behavior described here.
-
-To start a new run after every run, whatever its status and without a limit, use [`restart_policy`](/writing-workflows/services). It cannot be combined with a DAG-level `retry_policy`.
-
-## Step `retry_policy`
-
-Step retries run inside the current DAG attempt. They rerun the same step. They do not create a new DAG-run ID and they do not create a new DAG attempt.
-
-When a step has `retry_policy`:
-
-- `limit` is the maximum number of retries after the first failure.
-- `interval_sec` is the base delay between retries.
-- `exit_code` is optional. If omitted, any non-zero exit code is retryable.
-- `backoff` is optional.
-- `max_interval_sec` is optional.
-
-Field behavior:
-
-| Field | Required when `retry_policy` is present | Notes |
-|-------|-----------------------------------------|-------|
-| `limit` | Yes | Integer or string. `3` means at most 3 retries, so at most 4 total attempts. |
-| `interval_sec` | Yes | Integer or string. Delay is measured in seconds. |
-| `exit_code` | No | Retry only when the step exits with one of these codes. |
-| `backoff` | No | `true` means `2.0`. A positive number greater than `1.0` is used as the multiplier. `false`, `0`, or omission keeps a fixed interval. |
-| `max_interval_sec` | No | Caps the computed delay when greater than `0`. Omission means no cap. |
-
-String values for step `limit` and `interval_sec` are evaluated at runtime and must resolve to integers.
-
-Backoff uses the same delay formula used elsewhere in the runtime:
-
-```text
-interval * backoff^attemptCount
+```mermaid
+flowchart LR
+    A["attempt 1 fails"] -->|"found by a scan,<br/>every 30 s"| S["scheduler"]
+    S -->|"after interval_sec"| B["attempt 2, same run ID"]
 ```
 
-`attemptCount` starts at `0` for the first retry.
+| Level | YAML | Reruns | New attempt | Needs the scheduler |
+| --- | --- | --- | --- | --- |
+| Step | `steps[].retry_policy` | One step | No | No |
+| Step default | `defaults.retry_policy` | Every step and handler without its own policy | No | No |
+| DAG | Root `retry_policy` | The whole run, under the same run ID | Yes | Yes |
 
-Example:
+A manual retry with `dagu retry`, the Web UI, or the API is separate and does not use these budgets. To start a new run after every run ends, whatever its status, use [`restart_policy`](/writing-workflows/services); it cannot be combined with a root `retry_policy`.
+
+## Step `retry_policy` {#step-retry-policy}
 
 ```yaml
 steps:
@@ -58,115 +34,82 @@ steps:
       max_interval_sec: 30
 ```
 
-This step can run at most 6 times total:
+| Field | Required | Description |
+| --- | --- | --- |
+| `limit` | Yes | Retries after the first failure. `3` means at most 4 attempts. |
+| `interval_sec` | Yes | Seconds before the first retry. |
+| `exit_code` | No | Retry only on these exit codes. Omitted means any non-zero code. |
+| `backoff` | No | Multiply the wait after each retry. `true` means `2.0`; a number must be greater than `1.0`. Omitted, `false`, or `0` keeps the wait fixed. |
+| `max_interval_sec` | No | Cap on the wait when `backoff` is set. |
 
-- initial attempt
-- retry 1 after 2s
-- retry 2 after 4s
-- retry 3 after 8s
-- retry 4 after 16s
-- retry 5 after 30s because `max_interval_sec` caps the computed 32s delay
+`limit` and `interval_sec` also accept a reference such as `${params.retries}`, resolved when the step starts; it must resolve to an integer.
 
-If the step still fails after retries are exhausted, normal DAG failure handling continues. `continue_on` is evaluated after execution, not instead of `retry_policy`.
+### Backoff Schedule {#exponential-backoff}
 
-## `defaults.retry_policy`
+The wait before retry *n* (counting from 0) is `interval_sec × backoff^n`, capped at `max_interval_sec`. The example above runs at most 6 times:
 
-`defaults.retry_policy` uses the same step-level retry semantics described above. It is copied into each step that does not define its own `retry_policy`. It is also applied to `handler_on` steps.
+| Attempt | Wait before it |
+| --- | --- |
+| 1 (first run) | none |
+| 2 | 2 s |
+| 3 | 4 s |
+| 4 | 8 s |
+| 5 | 16 s |
+| 6 | 30 s (32 s capped) |
 
-The merge rule is simple:
+### What Is Not Retried
 
-- if a step does not define `retry_policy`, it inherits `defaults.retry_policy`
-- if a step defines `retry_policy`, the step value replaces the default object completely
-- there is no field-level merge inside `retry_policy`
+- A step that hits its own `timeout_sec`. It fails with exit code 124.
+- A step ended by the DAG `timeout_sec` or a stop request. It is `aborted`.
+- A failure whose exit code is not in `exit_code`.
 
-Example:
+After the last attempt fails, [`continue_on`](/writing-workflows/continue-on) decides whether the dependents run. The step's attempts share one [work directory](/writing-workflows/data-flow#files), so files an earlier attempt wrote are still there.
+
+## `defaults.retry_policy` {#defaults-retry-policy}
+
+`defaults.retry_policy` is copied into every step and lifecycle handler that has no `retry_policy` of its own. A step's own policy replaces the default as a whole; fields are not merged.
 
 ```yaml
+working_dir: .
 defaults:
   retry_policy:
     limit: 2
     interval_sec: 5
     exit_code: [1, 28]
 
-steps:
-  - id: fetch
-    run: curl -fsS https://api.example.com/data
-
-  - id: deploy
-    run: ./deploy.sh
-    retry_policy:
-      limit: 5
-      interval_sec: 10
-    depends: fetch
-
-  - id: notify
-    run: ./notify.sh
-    retry_policy:
-      limit: 0
-      interval_sec: 0
-    depends: deploy
-
 handler_on:
   failure:
-    run: ./alert.sh
+    run: ./alert.sh     # inherits the default
+
+steps:
+  - id: fetch
+    run: curl -fsS https://api.example.com/data   # inherits the default
+
+  - id: deploy
+    depends: fetch
+    run: ./deploy.sh
+    retry_policy:          # replaces the default
+      limit: 5
+      interval_sec: 10
+
+  - id: notify
+    depends: deploy
+    run: ./notify.sh
+    retry_policy:          # turns retries off for this step
+      limit: 0
+      interval_sec: 0
 ```
 
-Result:
+`working_dir: .` makes the `./` scripts resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
 
-- `fetch` inherits the default retry policy
-- `deploy` uses only its own retry policy
-- `notify` does not retry
-- `handler_on.failure` inherits the default retry policy
+Put `defaults.retry_policy` in [`base.yaml`](/server-admin/base-config) to apply it to every DAG.
 
-You can also place `defaults.retry_policy` in `base.yaml` to make it the default for every DAG.
+## Root `retry_policy` {#root-retry-policy}
 
-## Root `retry_policy`
-
-Root `retry_policy` is different from step retry. It applies after a DAG attempt ends in `Failed`. The scheduler scans recent failed DAG runs and queues another attempt when the retry delay has elapsed.
-
-This retry path creates a new attempt under the same DAG-run ID.
-
-Only scheduler-issued DAG retries consume this retry budget. Manual retry does not increment the DAG auto-retry counter.
-
-While DAG retries remain, a failed top-level attempt skips `handler_on.failure`. The failure handler runs only on the last allowed attempt. The `exit` handler still runs on every attempt. If the scheduler never issues the retry, the failure handler does not run for that run.
-
-Requirements:
-
-- the scheduler must be running
-- `scheduler.retry_failure_window` must be greater than `0`
-- the failed run must still be the latest attempt for that DAG-run
-- the failed run must be a top-level DAG run, not a child/sub-DAG run
-
-Current scheduler behavior:
-
-- the scan runs once when the scheduler starts
-- after that it runs every 30 seconds
-- an eligible retry may wait up to about 30 extra seconds after its computed retry time before it is queued
-
-Field behavior:
-
-| Field | Required | Notes |
-|-------|----------|-------|
-| `limit` | Yes | Non-negative integer or numeric string. This is the maximum number of scheduler-issued DAG retries. Use `0` to disable DAG-level automatic retries, for example to override an inherited base config retry policy. |
-| `interval_sec` | No | Positive integer or numeric string. Defaults to `60`. |
-| `backoff` | No | Same parsing rules as step retry: `true` means `2.0`, numbers greater than `1.0` are allowed, `false`, `0`, or omission keeps a fixed interval. |
-| `max_interval_sec` | No | Positive integer. Defaults to `3600`. |
-
-Differences from step retry:
-
-- root `retry_policy` does not support `exit_code`
-- numeric strings are parsed when the DAG is loaded, not at runtime
-- `${VAR}` and command substitution are not evaluated in root `retry_policy`
-
-The retry delay is measured from the failed attempt timestamps in this order:
-
-1. `finished_at`
-2. `created_at`
-3. `started_at`
-
-Example:
+A root `retry_policy` starts the whole run again after an attempt ends `failed`:
 
 ```yaml
+working_dir: .
 retry_policy:
   limit: 2
   interval_sec: 60
@@ -178,65 +121,33 @@ steps:
     run: ./job.sh
 ```
 
-This allows at most two scheduler-issued retries for the DAG:
+This allows two more attempts: the first about 60 s after the failure, the second about 120 s after the next failure. Each one runs every step again under the same run ID.
 
-- first DAG retry after 60s
-- second DAG retry after 120s
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `limit` | Yes | | Maximum scheduler retries. `0` turns off a policy inherited from `base.yaml`. |
+| `interval_sec` | No | `60` | Seconds to wait after the failed attempt finished. |
+| `backoff` | No | fixed | Same rules as the step field. |
+| `max_interval_sec` | No | `3600` | Cap on the wait. |
 
-If `max_interval_sec` is reached, later delays are capped.
+Values must be integers or numeric strings, fixed when the DAG loads; references are rejected. There is no `exit_code` field.
 
-## Scheduler Window
+**Requirements.** The scheduler must be running, and `scheduler.retry_failure_window` must be greater than `0`. Only a top-level run is retried, not a sub-DAG run, and only when the failed attempt is its latest one.
 
-`scheduler.retry_failure_window` controls how far back the scheduler looks for failed DAG runs to retry.
+**Timing.** The scheduler scans for failed runs when it starts and every 30 seconds after that, so a retry can start up to about 30 seconds after its wait ends. The wait is measured from the failed attempt's finish time, or its creation or start time when that is missing.
 
-- default: `24h`
-- `0` disables DAG-level retry scanning
+**Handlers and mail.** While retries remain, a failed attempt skips `handler_on.failure`; it runs only on the last allowed attempt. `handler_on.exit` runs on every attempt. Failure mail from [`mail_on`](/writing-workflows/email-notifications) is sent for every failed attempt. Only scheduler retries count against `limit`.
 
-One scheduling detail matters here:
+### Retry Window
 
-- the retry window is evaluated from the original DAG-run timestamp/day bucket, not from the most recent failed attempt
+`scheduler.retry_failure_window` in the [server configuration](/server-admin/reference#scheduler) sets how far back the scheduler looks for failed runs. The default is `24h`; `0` turns DAG retries off. The window is measured from the run's original date, not its latest attempt, so a long series of retries can fall out of it.
 
-In practice, a very old DAG run can fall out of the retry window even if its latest failure happened more recently.
+A `base.yaml` that Dagu creates on first start contains a commented-out root `retry_policy`. DAG retries stay off until you enable it.
 
-## Auto-Created `base.yaml`
+## Related Pages
 
-When Dagu auto-creates `base.yaml` for a first-time installation, root DAG retries are disabled unless configured. The generated file contains a commented example:
-
-```yaml
-# retry_policy:
-#   limit: 3
-#   interval_sec: 5
-```
-
-Existing `base.yaml` files are not rewritten, so an already active retry policy remains in effect.
-
-## Combined Example
-
-```yaml
-retry_policy:
-  limit: 3
-  interval_sec: 5
-
-defaults:
-  retry_policy:
-    limit: 2
-    interval_sec: 5
-    exit_code: [1, 28]
-
-steps:
-  - id: fetch
-    run: curl -fsS https://api.example.com/data
-
-  - id: deploy
-    run: ./deploy.sh
-    retry_policy:
-      limit: 0
-      interval_sec: 0
-    depends: fetch
-```
-
-Exact behavior:
-
-- `fetch` can retry twice inside the current DAG attempt
-- `deploy` does not retry because it overrides the default with `limit: 0`
-- if the DAG still ends in `Failed`, the scheduler can create up to three more DAG attempts, 5 seconds apart
+- [Error Handling](/writing-workflows/error-handling)
+- [Continue On](/writing-workflows/continue-on)
+- [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
+- [Timeout Control](/writing-workflows/execution-control#timeout-control)
+- [Services](/writing-workflows/services)

@@ -8,14 +8,39 @@ description: Name a connection in mcp.call and http.request steps. Covers admiss
 Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, a run that names a connection fails before its first step, except one that only mail accounts or `smtp` name, which fails only the step or email that uses it. See [Turn Connections On](/features/connections/#turn-connections-on).
 :::
 
-A step names a connection in place of an `Authorization` header. Dagu takes a token that stays valid for at least 5 minutes, or for half its lifetime when the provider issues tokens that live under 10 minutes; a token without an expiry always serves. Dagu sends it only over HTTPS to the connection's bound hosts, refreshes it once when the server answers HTTP 401, never on a 403, and masks it in the step's logs, run status, and outputs. The run page shows the connection and account each step used.
+A step names a connection in place of an `Authorization` header. For each request, Dagu hands the step a live token and sends it only where the connection allows:
+
+```mermaid
+sequenceDiagram
+    participant S as Step
+    participant D as Dagu
+    participant P as Token endpoint
+    participant A as Bound host
+    S->>D: connection: work-api
+    opt token expires soon
+        D->>P: refresh
+    end
+    D->>A: request with the token, HTTPS only
+    opt server answers 401
+        D->>P: refresh once
+        D->>A: request again
+    end
+    A-->>S: response
+```
+
+- **Fresh enough.** The token stays valid for at least 5 minutes, or half its lifetime when the provider issues tokens that live under 10 minutes. A token without an expiry always serves.
+- **Sent only to bound hosts**, over HTTPS.
+- **Refreshed once on a 401**, never on a 403. A token obtained less than a minute ago is sent again instead, since a refresh would not fix what the server refused.
+- **Masked** in the step's logs, run status, and outputs.
+
+The run page shows the connection and account each step used.
 
 Four places take a connection:
 
 | Where | Field | Connection |
 | --- | --- | --- |
 | [`mcp.call`](#mcp-call) | `with.connection` | `mcp`, or another with a `url` on its bound hosts |
-| [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. The editor warns on an `mcp` one, whose token is only for its MCP server |
+| [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. Not `mcp`, whose token is only for its MCP server: the editor warns, and the step fails |
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
 | [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | Any, when an admin allows export |
 
@@ -61,7 +86,7 @@ steps:
 - `url`, when set, must be HTTPS on the connection's bound hosts. An `mcp` connection's only bound host is its server's host.
 - `server` names a service of a provider with presets. The generic providers have none: a run that sets `server` beside an `mcp` or `oauth2` connection fails before its first step.
 - `headers` may still set other headers, but not `Authorization`.
-- A 401 reports the token once, takes the token Dagu returns, refreshed only if the refused token was still the stored one, and sends the request again. A second 401 fails with kind `auth`.
+- A 401 reports the token once, takes the token Dagu returns, refreshed only if the refused token was still the stored one and is over a minute old, and sends the request again. A second 401 fails with kind `auth`.
 - Redirects are never followed.
 
 The output and the other fields are those of [MCP Call](/step-types/mcp).
@@ -88,7 +113,8 @@ steps:
 - The token goes only over HTTPS to one of the connection's bound hosts.
 - A literal `url` off the bound hosts, or not HTTPS, fails the run before its first step. A `url` built from a reference is checked when the step sends it, and fails the step before any request.
 - A redirect is followed only to HTTPS on the same host and port. Any other redirect fails the request, and its target receives no token.
-- A 401 to the stored token refreshes it once and sends the request again. A 401 to that request is the step's response. A 401 after a redirect is not resent, since the server may have acted on the first request.
+- A 401 to the stored token refreshes it once, unless it is under a minute old, and sends the request again. A 401 to that request is the step's response. A 401 after a redirect is not resent, since the server may have acted on the first request.
+- An `mcp` connection fails the step before any request: `with.connection cannot use an mcp connection; its token is only for its MCP server, which mcp.call calls`.
 - `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, an `Authorization` or `Host` header, or a `command` or `args`. Validation fails.
 
 The other fields are those of [HTTP](/step-types/http).
@@ -132,7 +158,7 @@ An MCP server may ask a person to confirm a sensitive action, such as sending a 
 
 `mcp.call` has no person to ask. It declines the request at once and fails with kind `confirmation_required`. To let the action through:
 
-- **Approve it once with [Try it](/features/connections/authoring#try-it-and-copy-as-step)** on the connection page, or with `dagu connection call` on a terminal. Both show the server's form and send your answer. Where the form offers to remember the approval, save it, so later calls pass.
+- **Approve it once with [Try it](/features/connections/authoring#try-it-and-copy-as-step)** on the connection page, or with `dagu connection call` on a terminal. Both show the server's form and send your answer. When the form offers to remember the approval, save it, so later calls pass.
 - **Ask the MCP server's admin** to change its confirmation rules.
 - **Call the provider's REST API** with `http.request` and an `oauth2` connection, when the provider offers one. Confirmation requests belong to the MCP server.
 

@@ -1,134 +1,10 @@
+---
+description: Read a secret, or one field of a JSON secret, from Azure Key Vault with the azure provider.
+---
+
 # Azure Key Vault Provider
 
-The `azure` provider reads a value from Azure Key Vault and injects it as a secret environment variable.
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: azure
-    key: production-database
-    options:
-      vault_url: https://my-vault.vault.azure.net
-```
-
-`key` can be a secret name or a complete Azure Key Vault secret URL. Keys and option values are literal strings. They are not expanded through DAG variables, params, or dotenv values.
-
-## Authentication
-
-Dagu uses Azure SDK [`DefaultAzureCredential`](https://learn.microsoft.com/azure/developer/go/sdk/authentication/credential-chains#defaultazurecredential-overview). Credentials are not configured in the DAG or Dagu configuration, and the Azure provider does not support named profiles.
-
-`DefaultAzureCredential` attempts these authentication methods in order:
-
-1. Environment credentials
-2. Workload identity
-3. Managed identity
-4. Azure CLI
-5. Azure Developer CLI
-6. Azure PowerShell
-
-### Local Development
-
-Authenticate with one of the supported development tools before starting Dagu:
-
-```bash
-az login
-# or
-azd auth login
-```
-
-Azure PowerShell credentials created by `Connect-AzAccount` are also supported.
-
-### Service Principal
-
-Configure an application service principal through environment variables:
-
-```bash
-export AZURE_TENANT_ID=00000000-0000-0000-0000-000000000000
-export AZURE_CLIENT_ID=00000000-0000-0000-0000-000000000000
-export AZURE_CLIENT_SECRET=your-client-secret
-dagu start-all
-```
-
-Prefer workload identity or managed identity for production workloads to avoid long-lived client secrets.
-
-### Azure Runtimes
-
-On an Azure service that supports managed identities, enable a system-assigned identity or attach a user-assigned identity. For a user-assigned managed identity, set `AZURE_CLIENT_ID` to its client ID. On Azure Kubernetes Service, use Microsoft Entra Workload ID to provide an identity to the Dagu pod.
-
-To restrict `DefaultAzureCredential` to production credentials, set:
-
-```bash
-export AZURE_TOKEN_CREDENTIALS=prod
-```
-
-This restricts the chain to environment, workload identity, and managed identity credentials. A specific credential name, such as `ManagedIdentityCredential`, can also be selected with `AZURE_TOKEN_CREDENTIALS`.
-
-In distributed execution, configure credentials on every worker that resolves Azure secrets.
-
-### Sovereign Clouds
-
-`DefaultAzureCredential` authenticates against Azure Public Cloud by default. When environment credentials authenticate to Azure Government or Azure China, set the matching authority before starting Dagu:
-
-```bash
-# Azure Government
-export AZURE_AUTHORITY_HOST=https://login.microsoftonline.us/
-
-# Azure China
-export AZURE_AUTHORITY_HOST=https://login.chinacloudapi.cn/
-```
-
-Set only the authority that matches the vault endpoint. Developer-tool credentials use the cloud configured in that tool, so configure Azure CLI for the matching cloud before running `az login`.
-
-### Required Permissions
-
-The authenticated principal needs permission to read the referenced secrets. For vaults using Azure role-based access control, assign the [Key Vault Secrets User](https://learn.microsoft.com/azure/key-vault/general/rbac-guide) role at the narrowest practical scope. For vaults using legacy access policies, grant the `Get` secret permission.
-
-## Vault URL
-
-A default vault URL can be configured in Dagu `config.yaml`:
-
-```yaml
-secrets:
-  azure:
-    vault_url: https://my-vault.vault.azure.net
-```
-
-The same setting can be provided through a Dagu configuration environment variable:
-
-```bash
-export DAGU_SECRETS_AZURE_VAULT_URL=https://my-vault.vault.azure.net
-```
-
-A direct reference can override the default:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: azure
-    key: production-api-token
-    options:
-      vault_url: https://another-vault.vault.azure.net
-```
-
-Vault URLs must use HTTPS and an Azure Key Vault endpoint in Azure Public Cloud, Azure Government, or Azure China.
-
-## Secret URLs
-
-The provider accepts these key forms:
-
-| Key form | Example |
-| --- | --- |
-| Secret name | `production-api-token` |
-| Secret URL | `https://my-vault.vault.azure.net/secrets/production-api-token` |
-| Version URL | `https://my-vault.vault.azure.net/secrets/production-api-token/0123456789abcdef0123456789abcdef` |
-
-A secret name requires a vault URL from `options.vault_url` or the global Azure configuration. A complete secret URL already contains its vault, so it cannot be combined with `options.vault_url`.
-
-When the URL does not contain a version, Dagu uses `options.version` or retrieves the latest version. Azure generates each version as a 32-character identifier. A version URL cannot be combined with `options.version`.
-
-## JSON Fields
-
-Use `options.field` to select one top-level field from a JSON secret:
+The `azure` provider reads a secret from Azure Key Vault. `key` is a secret name or a full secret URL, and `options.field` picks one field of a JSON secret.
 
 ```yaml
 secrets:
@@ -138,27 +14,82 @@ secrets:
     options:
       vault_url: https://my-vault.vault.azure.net
       field: password
+
+steps:
+  - id: migrate
+    run: ./migrate.sh
 ```
 
-Given this secret value:
+Given the secret value `{"username": "app", "password": "s3cret"}`, steps get `DB_PASSWORD=s3cret`.
 
-```json
-{
-  "username": "app",
-  "password": "secret"
-}
+## Requirements and Credentials
+
+Dagu signs in with the Azure SDK's [`DefaultAzureCredential`](https://learn.microsoft.com/azure/developer/go/sdk/authentication/credential-chains#defaultazurecredential-overview) in the process that runs the DAG. Credentials never appear in the DAG or in Dagu's configuration. The chain tries, in order:
+
+| Source | Set up with |
+|---|---|
+| Environment | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, and `AZURE_CLIENT_SECRET` for a service principal |
+| Workload identity | Microsoft Entra Workload ID, such as on AKS |
+| Managed identity | A system-assigned identity, or a user-assigned one with `AZURE_CLIENT_ID` set to its client ID |
+| Developer tools | `az login`, `azd auth login`, or `Connect-AzAccount` |
+
+Prefer workload or managed identity over client secrets. `AZURE_TOKEN_CREDENTIALS=prod` limits the chain to the first three sources.
+
+The identity needs to read secrets: the **Key Vault Secrets User** role on a vault that uses Azure RBAC, or the `Get` secret permission on a vault that uses access policies.
+
+For Azure Government or Azure China with environment credentials, set `AZURE_AUTHORITY_HOST` to `https://login.microsoftonline.us/` or `https://login.chinacloudapi.cn/`. Developer tools use the cloud they are configured for.
+
+On a distributed worker, the worker reads the secret, so give each worker an identity.
+
+Set a default vault in `config.yaml`, or with `DAGU_SECRETS_AZURE_VAULT_URL`:
+
+```yaml
+secrets:
+  azure:
+    vault_url: https://my-vault.vault.azure.net
 ```
 
-Dagu injects `DB_PASSWORD=secret`. String fields are returned without JSON quotes. Other JSON values are returned in compact JSON form. Field names are matched exactly, including whitespace.
+## Fields
 
-Without `options.field`, Dagu returns the complete secret value.
+| Field | Meaning |
+|---|---|
+| `key` | Secret name, or secret URL. Required |
+| `options.vault_url` | Vault of a secret name. Default: `secrets.azure.vault_url` |
+| `options.version` | Version to read. Default: the latest |
+| `options.field` | Top-level field of a JSON secret to return |
 
-## Supported Options
+Any other option is an error. Options are literal; `${VAR}` is not expanded.
 
-| Option | Meaning |
-| --- | --- |
-| `vault_url` | Vault URL for a secret name |
-| `version` | Azure Key Vault secret version |
-| `field` | Top-level JSON field to return |
+### Key Forms
 
-Dagu normalizes vault URLs. Version identifiers and field names are preserved exactly as written. Unknown options are rejected. If the secret has no value or cannot be read, DAG initialization fails before any step starts.
+| `key` | Reads |
+|---|---|
+| `production-api-token` | That secret in `vault_url`, at `version` |
+| `https://my-vault.vault.azure.net/secrets/production-api-token` | That secret, at `version` |
+| `https://my-vault.vault.azure.net/secrets/production-api-token/0123456789abcdef0123456789abcdef` | That version |
+
+- A secret name has 1 to 127 letters, digits, or hyphens.
+- A vault URL is `https://` with a host ending in `.vault.azure.net`, `.vault.usgovcloudapi.net`, or `.vault.azure.cn`, and no path.
+- A secret URL cannot be combined with `options.vault_url`, and a version URL cannot be combined with `options.version`.
+
+### Values
+
+- **Without `field`**: the whole value.
+- **With `field`**: a string field without its JSON quotes. A number, object, or other value as compact JSON. Field names match exactly.
+
+## Troubleshooting
+
+| Error | Fix |
+|---|---|
+| `vault URL is required for Azure Key Vault secret "<name>"` | Set `options.vault_url` or `secrets.azure.vault_url`, or use a secret URL |
+| `secret "<name>" was not found in Azure Key Vault` | Check the name and the vault |
+| `failed to read Azure Key Vault secret ...: ... Forbidden` | Grant the identity **Key Vault Secrets User**, or the `Get` secret permission, and check the vault's network rules |
+| `failed to read Azure Key Vault secret ...: DefaultAzureCredential: failed to acquire a token` | No source in the chain has credentials. Set one up for the process that runs the DAG |
+| `invalid Azure Key Vault vault URL: host must be an Azure Key Vault endpoint` | Use the vault's `https://<name>.vault.azure.net` URL |
+| `secret name for Azure Key Vault must contain only 1-127 alphanumeric characters or hyphens` | Fix the name, or use a secret URL |
+| `secret value is not a JSON object` | `field` needs a JSON object secret. Remove `field` to read the whole value |
+
+## Related
+
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Secret Providers](/server-admin/reference#secret-providers): server configuration

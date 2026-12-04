@@ -12,6 +12,13 @@ Some loops run without anyone starting them: a nightly pass over a backlog, a ru
   <img src="/loops/loops-background.svg" width="720" height="256" alt="A schedule, a webhook, or a watched folder starts a run. The run gives each item its own inner loop, then a person reviews the results in a human.task step and pushes back any that need another pass. What ships changes what the next run finds." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
+## At a Glance
+
+- **Closed by:** the loops inside the run. A schedule or an event starts it.
+- **Built with:** `schedule`, webhooks, watched folders, `dagu enqueue`, and `parallel`.
+- **Each turn:** a day, or one event.
+- **Use it when:** work arrives on its own, such as a backlog, labelled issues, or files to migrate, and a person reviews the results later.
+
 A background loop has nobody watching while it runs, so everything that a person would normally catch must be a field: the check, the attempt limit, the timeouts, the sandbox, and the point where the work stops and waits.
 
 ## Overnight, Reviewed in the Morning
@@ -36,28 +43,23 @@ steps:
     working_dir: ../app-agent/${context.run.id}
     action: harness.run
     with:
-      provider: claude
-      model: sonnet
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
-      add_dir: ${context.paths.artifacts_dir}
+      provider: codex
+      sandbox: workspace-write
       prompt: |
         Take the first unchecked item in BACKLOG.md. Implement only that
-        item, then check it off in BACKLOG.md. The work is done only when
-        `make test` passes. If ${context.paths.artifacts_dir}/test.log exists,
-        it holds the output of the last failed `make test`. Read it first and
-        fix what it reports, even if the item does not mention it.
+        item, then check it off in BACKLOG.md.
     timeout_sec: 1800
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
+      on_limit: fail
 
   - id: commit
     depends: [work]
     working_dir: ../app-agent/${context.run.id}
     run: |
-      make test
+      make test > "${DAG_RUN_ARTIFACTS_DIR}/test.log" 2>&1
       git add -A
       git diff --cached --quiet || git commit -m "Implement the next BACKLOG.md item"
       git show HEAD > "${DAG_RUN_ARTIFACTS_DIR}/change.diff"
@@ -94,11 +96,11 @@ steps:
 ```
 
 - `git.worktree.add` gives each run its own branch and directory, both named after the run ID, so the agent never touches the checkout people work in. A relative `path` resolves from the repository root, and a relative step `working_dir` from the DAG's `working_dir`, so both name the same directory.
-- `repeat_policy` checks with `make test` in the worktree, because the condition runs in the step's working directory.
+- `repeat_policy` checks with `make test` in the worktree, because the condition runs in the step's working directory. Each failed check goes back to the next attempt in its prompt.
 - The run waits at `review` overnight without holding a process. A push-back reruns `work` in the same worktree, with the feedback in the prompt, and commits again.
-- `timeout_sec` at the top bounds the whole night's work; on the step it bounds each attempt.
+- `timeout_sec` at the top is the workflow timeout. On the step it bounds each attempt, and an attempt that hits it ends the loop.
 
-A DAG without a `queue` runs one instance at a time, so a schedule never starts a second run while the last one is still working. A run that waits for review does not count as working.
+The scheduler skips a scheduled time while the DAG has a run that is running or queued, so a slow night never overlaps the next one. A run that waits for review does not block the next night's run.
 
 ## One Run per Issue
 
@@ -134,23 +136,18 @@ steps:
     with:
       provider: codex
       sandbox: workspace-write
-      prompt: |
-        Resolve the issue in ${context.paths.artifacts_dir}/issue.md.
-        The work is done only when `make test` passes.
-        If ${context.paths.artifacts_dir}/test.log exists, it holds the output
-        of the last failed `make test`. Read it first and fix what it reports,
-        even if the issue does not mention it.
+      prompt: Resolve the issue in ${context.paths.artifacts_dir}/issue.md.
     timeout_sec: 1800
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 4
+      on_limit: fail
 
   - id: commit
     depends: [fix]
     working_dir: ../app-issues/${params.issue}
     run: |
-      make test
       git add -A
       git diff --cached --quiet || git commit -m "Resolve #${params.issue}"
       git diff main > "${DAG_RUN_ARTIFACTS_DIR}/change.diff"
@@ -260,10 +257,7 @@ steps:
       repeat: until
       condition: go vet ./... && go build ./...
       limit: 3
-
-  - id: builds
-    depends: [migrate]
-    run: go build ./...
+      on_limit: fail
 ```
 
 Each child is its own run with its own attempts, and `max_concurrent` bounds how many agents work at once. The children share one working tree, so tell each agent to touch only its own file, or give each child a worktree.
@@ -276,14 +270,14 @@ The batch review here is a gate: the person completes it or stops the run. A pus
 |---|---|
 | The agent damages the host or reads secrets | Run it in a [container sandbox](/step-types/harness/sandbox/) with explicit mounts and network rules, and pass only the [credentials](/step-types/harness/sandbox/credentials) it needs. |
 | An attempt hangs | `timeout_sec` on the step. |
-| A night's work runs away | `repeat_policy.limit`, `timeout_sec` at the top of the DAG, and the provider's own spend cap, such as Claude Code's `max_budget_usd`. |
+| A night's work runs away | `repeat_policy.limit`, the workflow's `timeout_sec`, and the provider's own spend cap, such as Claude Code's `max_budget_usd`. |
 | A provider hits its rate limit or goes down | `repeat_policy.interval_sec` with `backoff`, and `with.fallback` to another provider. |
 | Two runs edit the same checkout | `git.worktree.add`, and the DAG's queue. |
 | Nobody notices the run is waiting | A [notification rule](/web-ui/notifications) on the **Waiting** event, or `handler_on.wait`. See [Reach the Reviewer](./outer-loop#reach-the-reviewer). |
 
 A scheduler must be running for schedules, queued runs, and resumes after a review: `dagu scheduler`, or `dagu start-all` with the web server. With [distributed workers](/server-admin/distributed/), runs go to matching workers, and a run waiting for a person releases its worker.
 
-## See Also
+## Related
 
 - [Scheduling](/writing-workflows/scheduling): cron expressions, time zones, and catch-up.
 - [Watched Folders](/writing-workflows/watched-folders): start a run when a file arrives.

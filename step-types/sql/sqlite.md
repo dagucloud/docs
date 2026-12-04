@@ -1,442 +1,152 @@
+---
+description: Query a SQLite database file and import CSV, TSV, or JSONL files with sqlite.query and sqlite.import, using a built-in driver with no server or sqlite3 binary.
+---
+
 # SQLite
 
-Execute queries and data operations against SQLite databases. Uses a pure Go SQLite implementation with no external dependencies.
+Run SQL against a SQLite database with `sqlite.query`, and load files into a table with `sqlite.import`. The driver is built into Dagu, so the host needs no `sqlite3` binary and no database server.
+
+Use SQLite to keep small state between steps on one host. For analytics over CSV or Parquet files, use [DuckDB](/step-types/sql/duckdb).
 
 ## Basic Usage
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: query_data
+  - id: record_run
     action: sqlite.query
     with:
-      dsn: "file:./data.db"
-      query: "SELECT * FROM users"
-    output: USERS  # Capture results to variable
+      dsn: "file:./state.db"
+      query: |
+        CREATE TABLE IF NOT EXISTS runs (
+          id INTEGER PRIMARY KEY,
+          finished_at TEXT
+        );
+        INSERT INTO runs (finished_at) VALUES (datetime('now'));
+        SELECT COUNT(*) AS total_runs FROM runs;
 ```
 
-::: tip Output Destination
-Query results are written to **stdout** by default (JSONL format). Use `output: VAR_NAME` to capture small results into an environment variable. For large results, use `streaming: true` with `output_file`. When `output_file` references `${context.paths.artifacts_dir}`, artifact storage is auto-enabled and the file appears as a run artifact.
-:::
+`working_dir: .` puts `state.db` next to the DAG file, so it is created on the first run and kept for later ones. The three statements run in order, and on the first run the `SELECT` writes one row to stdout:
+
+```text
+{"total_runs":1}
+```
+
+The [SQL overview](/step-types/sql/) covers parameters, output formats, transactions, and file output for both SQLite and PostgreSQL.
 
 ## Connection String
 
-SQLite supports file-based and in-memory databases:
+| `dsn` | Database |
+|-------|----------|
+| `file:./state.db` | File under the step working directory |
+| `state.db` | Same, written as a plain path |
+| `/var/lib/etl/state.db` | Absolute path |
+| `file:./state.db?mode=ro` | Open read-only. `mode=rw` refuses to create the file. |
+| `:memory:` | In-memory database, discarded when the step ends |
 
-### File Database
+- A relative path resolves under the step working directory. Without `working_dir`, that is a new directory for each run, so later runs do not see the database. Set `working_dir: .` for the DAG file's folder, or use an absolute path.
+- If the working directory contains `?`, a relative plain path fails with `failed to resolve sqlite dsn`. Use an absolute `file:` URI.
+- Every connection sets `PRAGMA foreign_keys = ON` and `PRAGMA busy_timeout = 5000`, so a write waits up to 5 seconds for another writer.
 
-```yaml
-with:
-  dsn: "file:./myapp.db"
-```
+To share data between steps, use a file. Each step opens and closes its own connection, so a `:memory:` database never outlives its step, even with `shared_memory: true`.
 
-Or with options:
+## Bind Parameters
 
-```yaml
-with:
-  dsn: "file:./myapp.db?mode=rw&cache=shared"
-```
-
-| Parameter | Description |
-|-----------|-------------|
-| `mode` | `ro` (read-only), `rw` (read-write), `rwc` (read-write-create), `memory` |
-| `cache` | `shared` (shared cache), `private` (private cache) |
-
-### In-Memory Database
-
-```yaml
-with:
-  dsn: ":memory:"
-```
-
-::: tip In-Memory Database Sharing
-By default, each connection to `:memory:` gets its own ephemeral database. With `shared_memory: true`, connections in the same Dagu process share one in-memory database while at least one of them is open:
-
-```yaml
-with:
-  dsn: ":memory:"
-  shared_memory: true  # Enables shared cache mode
-```
-
-This converts the DSN to `file::memory:?cache=shared` internally. The database is discarded when its last connection closes, and each step closes its connection when it finishes. A later step does not see tables created by an earlier step. To share data across steps, or for persistent storage, use a file database.
-:::
-
-## Configuration
-
-```yaml
-steps:
-  - id: query
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      query: SELECT 1
-      timeout: 30           # Query timeout in seconds
-      shared_memory: false   # Set true to use shared cache for :memory: databases
-```
-
-::: tip Connection Pooling
-SQLite connection pooling is **not configurable**. Each step always uses **1 connection** (optimal for SQLite's locking model). Global pool management does not apply to SQLite, even in distributed worker mode.
-:::
-
-## Default Pragmas
-
-The SQLite driver automatically configures these pragmas for robustness:
-
-```sql
-PRAGMA foreign_keys = ON;    -- Enable foreign key enforcement
-PRAGMA busy_timeout = 5000;  -- Wait up to 5 seconds if database is locked
-```
-
-## Parameterized Queries
-
-### Named Parameters
-
-Use `:name` syntax for named parameters:
+SQLite uses `?` for positional parameters. Named `:name` parameters are converted to that form.
 
 ```yaml
 steps:
   - id: find_user
     action: sqlite.query
     with:
-      dsn: "file:./app.db"
-      params:
-        status: active
-        role: admin
-      query: |
-        SELECT * FROM users
-        WHERE status = :status AND role = :role
-```
-
-### Positional Parameters
-
-SQLite uses `?` for positional parameters:
-
-```yaml
-steps:
-  - id: find_user
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
+      dsn: "file:/srv/etl/app.db"
       params:
         - active
         - admin
-      query: "SELECT * FROM users WHERE status = ? AND role = ?"
+      query: SELECT id, name FROM users WHERE status = ? AND role = ?
 ```
 
-## Transactions
+Every `?` in the query text counts as a placeholder, including one inside a string literal. See [Pass Parameters](/step-types/sql/#pass-parameters) for the rules.
+
+## Lock the Database File
+
+`file_lock: true` takes an exclusive OS lock on `<database>.lock` next to the database file, such as `state.db.lock`, and holds it until the step ends.
 
 ```yaml
 steps:
-  - id: batch_update
+  - id: prune_cache
     action: sqlite.query
     with:
-      dsn: "file:./app.db"
-      transaction: true
-      query: |
-        UPDATE users SET last_seen = datetime('now') WHERE id = 1;
-        UPDATE users SET login_count = login_count + 1 WHERE id = 1;
-        INSERT INTO activity_log (user_id, action) VALUES (1, 'login');
-```
-
-## File Locking
-
-For exclusive access to the database file, use file locking:
-
-```yaml
-steps:
-  - id: exclusive_operation
-    action: sqlite.query
-    with:
-      dsn: "file:./shared.db"
-      file_lock: true
-      query: |
-        DELETE FROM cache WHERE expires_at < datetime('now');
-        VACUUM;
-```
-
-::: tip
-File locking creates a `.lock` file next to the database (e.g., `shared.db.lock`) and uses OS-level locking to ensure only one process can access the database at a time.
-:::
-
-### Distributed Workflow Example
-
-```yaml
-steps:
-  - id: cleanup_expired
-    action: sqlite.query
-    with:
-      dsn: "file:/shared/cache.db"
+      dsn: "file:/srv/etl/cache.db"
       file_lock: true
       transaction: true
       query: |
-        -- Safe to run from multiple workers
         DELETE FROM cache WHERE expires_at < datetime('now');
-        DELETE FROM sessions WHERE last_activity < datetime('now', '-1 day');
+        DELETE FROM sessions WHERE last_seen < datetime('now', '-1 day');
 ```
 
-## Data Import
+- The lock is taken while connecting. If another step or process holds it, the attempt is retried for about a minute, then the step fails with `database is locked by another process`.
+- It coordinates processes on the same host. In-memory databases ignore it.
 
-### CSV Import
+## Import with Conflict Handling
+
+`sqlite.import` inserts rows in batches. `on_conflict` decides what happens when a row hits a primary key or unique constraint:
+
+| `on_conflict` | Generated SQL | Effect |
+|---------------|---------------|--------|
+| `error` (default) | `INSERT` | The step fails on a duplicate. |
+| `ignore` | `INSERT OR IGNORE` | The existing row is kept. |
+| `replace` | `INSERT OR REPLACE` | The existing row is deleted and the new row inserted. |
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: import_products
+  - id: load_products
     action: sqlite.import
     with:
       dsn: "file:./inventory.db"
       import:
-        input_file: /data/products.csv
+        input_file: products.csv
         table: products
-        format: csv
-        has_header: true
-        batch_size: 500
+        on_conflict: replace
 ```
 
-### JSONL Import
+With `replace`, columns missing from the file take their default values, because SQLite deletes the old row. `conflict_target` and `update_columns` apply only to PostgreSQL. The [import field reference](/step-types/sql/#import-a-file) lists the other options.
 
-```yaml
-steps:
-  - id: import_events
-    action: sqlite.import
-    with:
-      dsn: "file:./events.db"
-      import:
-        input_file: /data/events.jsonl
-        table: events
-        format: jsonl
-```
+## Configuration
 
-### Import with Conflict Handling
+`sqlite.query` requires `dsn` and `query`. `sqlite.import` requires `dsn` and `import`. Both accept the shared fields in the [configuration table](/step-types/sql/#configuration) except `advisory_lock`.
 
-SQLite supports `INSERT OR IGNORE` and `INSERT OR REPLACE`:
+| Field | Default | Description |
+|-------|---------|-------------|
+| `dsn` | required | Database file path, `file:` URI, or `:memory:`. |
+| `query` | required for `sqlite.query` | SQL to run. Several lines are split into statements. |
+| `import` | required for `sqlite.import` | File, table, and conflict options. |
+| `file_lock` | `false` | Hold an exclusive lock file while the step runs. |
+| `shared_memory` | `false` | Open `:memory:` as `file::memory:?cache=shared`, shared by connections in one process while one stays open. |
 
-```yaml
-steps:
-  - id: upsert_data
-    action: sqlite.import
-    with:
-      dsn: "file:./app.db"
-      import:
-        input_file: /data/updates.csv
-        table: products
-        on_conflict: replace  # Uses INSERT OR REPLACE
-```
+## Output Contract
 
-| on_conflict | SQLite Behavior |
-|------------|-----------------|
-| `error` | Fail on duplicate (default) |
-| `ignore` | `INSERT OR IGNORE` - skip duplicates |
-| `replace` | `INSERT OR REPLACE` - update existing rows |
+Rows and metrics follow the [shared output contract](/step-types/sql/#output-contract). SQLite values map to JSON as follows:
 
-::: tip
-Unlike PostgreSQL, where `replace` without `conflict_target` uses `ON CONFLICT DO NOTHING`, SQLite's `replace` truly replaces existing rows using `INSERT OR REPLACE`.
-:::
+| Stored value | JSON value |
+|--------------|------------|
+| `INTEGER`, `REAL` | Number |
+| `TEXT` | String. In a column declared `DATE`, `DATETIME`, or `TIMESTAMP`, an RFC 3339 timestamp. |
+| `BLOB` | String |
+| `NULL` | `null` |
 
-## Output Formats
+## Errors and Limits
 
-### JSONL (Streaming)
+- A missing `query` or `import`, or a field the action does not define, fails `dagu validate`.
+- A write that waits more than 5 seconds for another writer fails with `database is locked`. Order writers with `depends`, or use `file_lock`.
+- A database file on a network share can corrupt under concurrent writers. Keep it on local disk.
+- Connection retries, timeouts, and step retries are described in [Errors and Limits](/step-types/sql/#errors-and-limits).
 
-```yaml
-steps:
-  - id: export_jsonl
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      output_format: jsonl
-      query: "SELECT * FROM products"
-```
+## Related
 
-Output:
-```
-{"id":1,"name":"Widget","price":9.99}
-{"id":2,"name":"Gadget","price":19.99}
-```
-
-### JSON Array
-
-```yaml
-steps:
-  - id: export_json
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      output_format: json
-      query: "SELECT * FROM products LIMIT 1000"
-```
-
-::: warning Memory Usage
-The `json` format buffers ALL rows in memory before writing. For large result sets, use `jsonl` or `csv` instead. Always use `LIMIT` or `max_rows` with `json` format.
-:::
-
-### CSV
-
-```yaml
-steps:
-  - id: export_csv
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      output_format: csv
-      headers: true
-      query: "SELECT id, name, price FROM products"
-```
-
-## Streaming Large Results
-
-```yaml
-steps:
-  - id: export_logs
-    action: sqlite.query
-    with:
-      dsn: "file:./logs.db"
-      streaming: true
-      output_file: /data/logs-export.jsonl
-      output_format: jsonl    # Use jsonl or csv for large results
-      query: "SELECT * FROM logs WHERE date >= date('now', '-7 days')"
-```
-
-::: tip Best Practices for Large Results
-- Use `output_format: jsonl` or `csv` - these formats stream rows immediately
-- Avoid `output_format: json` - it buffers all rows in memory before writing
-- Set `max_rows` as a safety limit for unbounded queries
-:::
-
-## Multiple Statements
-
-```yaml
-steps:
-  - id: setup_database
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      query: |
-        CREATE TABLE IF NOT EXISTS users (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          name TEXT NOT NULL,
-          email TEXT UNIQUE,
-          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-
-        CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-
-        CREATE TABLE IF NOT EXISTS sessions (
-          id TEXT PRIMARY KEY,
-          user_id INTEGER REFERENCES users(id),
-          expires_at DATETIME NOT NULL
-        );
-```
-
-## SQLite Functions
-
-SQLite provides many built-in functions:
-
-```yaml
-steps:
-  - id: aggregate_data
-    action: sqlite.query
-    with:
-      dsn: "file:./sales.db"
-      query: |
-        SELECT
-          date(created_at) as sale_date,
-          count(*) as order_count,
-          sum(total) as revenue,
-          avg(total) as avg_order,
-          group_concat(product_name, ', ') as products
-        FROM orders
-        WHERE created_at >= date('now', '-30 days')
-        GROUP BY date(created_at)
-        ORDER BY sale_date DESC
-```
-
-## Error Handling
-
-```yaml
-steps:
-  - id: safe_query
-    action: sqlite.query
-    with:
-      dsn: "file:./app.db"
-      timeout: 30
-      query: "SELECT * FROM large_table"
-    retry_policy:
-      limit: 3
-      interval_sec: 2
-    continue_on:
-      failure: true
-```
-
-## Complete Example
-
-```yaml
-env:
-  - DB_PATH: "./data/analytics.db"
-
-steps:
-  - id: setup_schema
-    action: sqlite.query
-    with:
-      dsn: "file:${env.DB_PATH}"
-      query: |
-        CREATE TABLE IF NOT EXISTS raw_events (
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          event_type TEXT NOT NULL,
-          payload TEXT,
-          created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-        );
-
-        CREATE TABLE IF NOT EXISTS daily_stats (
-          date TEXT PRIMARY KEY,
-          event_count INTEGER,
-          unique_types INTEGER
-        );
-
-  - id: import_events
-    action: sqlite.import
-    with:
-      dsn: "file:${env.DB_PATH}"
-      import:
-        input_file: /data/events-${env.TODAY}.jsonl
-        table: raw_events
-        format: jsonl
-        batch_size: 1000
-    depends:
-      - setup_schema
-
-  - id: calculate_stats
-    action: sqlite.query
-    with:
-      dsn: "file:${env.DB_PATH}"
-      file_lock: true
-      transaction: true
-      query: |
-        INSERT OR REPLACE INTO daily_stats (date, event_count, unique_types)
-        SELECT
-          date(created_at) as date,
-          count(*) as event_count,
-          count(DISTINCT event_type) as unique_types
-        FROM raw_events
-        WHERE date(created_at) = date('now')
-        GROUP BY date(created_at);
-    depends:
-      - import_events
-
-  - id: export_report
-    action: sqlite.query
-    with:
-      dsn: "file:${env.DB_PATH}"
-      streaming: true
-      output_file: /reports/daily-stats.json
-      output_format: json
-      query: |
-        SELECT * FROM daily_stats
-        ORDER BY date DESC
-        LIMIT 30
-    depends:
-      - calculate_stats
-```
-
-## See Also
-
-- [ETL Overview](/step-types/sql/) - Common configuration and features
-- [PostgreSQL](/step-types/sql/postgresql) - PostgreSQL-specific documentation
-- [DuckDB](/step-types/sql/duckdb) - Official DuckDB action
+- [SQL overview](/step-types/sql/)
+- [PostgreSQL](/step-types/sql/postgresql)
+- [DuckDB](/step-types/sql/duckdb)

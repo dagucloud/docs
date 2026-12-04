@@ -5,14 +5,21 @@ description: Let a person close the loop around a coding agent. Push work back w
 
 # Outer Loops
 
-An outer loop is [closed](./closed-loop) by a person. Work that passed the inner loop's checks reaches a [human task](/writing-workflows/human-tasks). The person completes it, or pushes it back with feedback. A push-back reruns the coding agent and every step after it, with the feedback added to the agent's prompt, and the task opens again with the new result.
+An outer loop is [closed](./closed-loop) by a person. Work that passed the inner loop's checks reaches a [human task](/writing-workflows/human-tasks). The person completes it, or pushes it back with feedback. A push-back reruns the coding agent and the steps that depend on it, with the feedback added to the agent's prompt, and the task opens again with the new result.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-outer-portrait.svg" width="480" height="560">
-  <img src="/loops/loops-outer.svg" width="720" height="330" alt="Work that passes the inner loop reaches a person in a human.task step. Completing the task lets the workflow ship. Pushing it back reruns the coding agent, and every step after it, with the person's feedback appended to the agent's prompt; the inner loop runs again before the task reopens." style="width: 100%; height: auto; margin: 16px 0 24px;">
+  <img src="/loops/loops-outer.svg" width="720" height="330" alt="Work that passes the inner loop reaches a person in a human.task step. Completing the task lets the workflow ship. Pushing it back reruns the coding agent, and the steps that depend on it, with the person's feedback appended to the agent's prompt; the inner loop runs again before the task reopens." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-The person's attention is the scarcest thing in the loop. The workflow should spend it only on work that machines have already checked, show it the evidence, and make sending work back as cheap as accepting it.
+## At a Glance
+
+- **Closed by:** a person, who completes a `human.task` or pushes it back.
+- **Built with:** `human.task` with `with.push_back`, around an [inner loop](./inner-loop).
+- **Each turn:** hours to days. A waiting run holds no process.
+- **Use it when:** work must be judged by a person before it ships.
+
+The person's attention is the scarcest thing in the loop. Spend it only on work that machines have already checked, show the evidence, and make sending work back as cheap as accepting it.
 
 ## Push Back to the Agent
 
@@ -27,25 +34,19 @@ steps:
     depends: [branch]
     action: harness.run
     with:
-      provider: claude
-      model: sonnet
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
-      add_dir: ${context.paths.artifacts_dir}
-      prompt: |
-        Implement the change described in TASK.md. The work is done only when
-        `make test` passes. If ${context.paths.artifacts_dir}/test.log exists,
-        it holds the output of the last failed `make test`. Read it first and
-        fix what it reports, even if TASK.md does not mention it.
+      provider: codex
+      sandbox: workspace-write
+      prompt: Implement the change described in TASK.md.
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
+      on_limit: fail
 
   - id: evidence
     depends: [implement]
     run: |
-      make test
+      make test > "${DAG_RUN_ARTIFACTS_DIR}/test.log" 2>&1
       git add -A
       git diff --cached main > "${DAG_RUN_ARTIFACTS_DIR}/change.diff"
 
@@ -78,7 +79,13 @@ steps:
       gh pr create --fill
 ```
 
-`branch` gives the work its own branch. `implement` is the [inner loop](./inner-loop): it repeats until `make test` passes. `evidence` fails the run if the inner loop ran out of attempts, and otherwise saves the diff, with new files included. The run then waits at `review` without holding a process, for minutes or for days. `open_pr` commits only after the person accepts, so a push-back never has to undo a commit.
+What happens:
+
+1. `branch` gives the work its own branch.
+2. `implement` is the [inner loop](./inner-loop): it repeats until `make test` passes, and fails the run after five failed attempts.
+3. `evidence` saves the test output and the diff, with new files included, as artifacts.
+4. The run waits at `review` without holding a process, for minutes or for days.
+5. `open_pr` commits only after the person accepts, so a push-back never has to undo a commit.
 
 The reviewer opens the run from **Cockpit**, reads `change.diff` and `test.log` on the **Actions** tab, and chooses:
 
@@ -87,15 +94,12 @@ The reviewer opens the run from **Cockpit**, reads `change.diff` and `test.log` 
 
 ### What a Push-back Does
 
-1. `implement`, `evidence`, and `review` reset to `Not Started`.
+1. `implement` and the steps that depend on it, `evidence` and `review`, reset to **Not started**.
 2. The run resumes from the queue. `implement` runs again as a fresh inner loop: `${context.step.repeat_index}` starts at `0`, and up to five attempts run until `make test` passes.
-3. Every attempt of that inner loop gets the feedback appended to its prompt:
+3. Every attempt of that inner loop gets the feedback appended to its prompt. From the second attempt on, the `## Repeat Context` of the failed check follows it:
 
    ```text
-   Implement the change described in TASK.md. The work is done only when
-   `make test` passes. If /…/test.log exists,
-   it holds the output of the last failed `make test`. Read it first and
-   fix what it reports, even if TASK.md does not mention it.
+   Implement the change described in TASK.md.
 
    ## Push-back Context
 
@@ -157,21 +161,17 @@ steps:
     with:
       provider: codex
       sandbox: workspace-write
-      prompt: |
-        Implement the approved plan in ${context.paths.artifacts_dir}/plan.md.
-        The work is done only when `make test` passes.
-        If ${context.paths.artifacts_dir}/test.log exists, it holds the output
-        of the last failed `make test`. Read it first and fix what it reports,
-        even if the plan does not mention it.
+      prompt: Implement the approved plan in ${context.paths.artifacts_dir}/plan.md.
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
+      on_limit: fail
 
   - id: evidence
     depends: [implement]
     run: |
-      make test
+      make test > "${DAG_RUN_ARTIFACTS_DIR}/test.log" 2>&1
       git add -A
       git diff --cached main > "${DAG_RUN_ARTIFACTS_DIR}/change.diff"
 
@@ -231,28 +231,24 @@ steps:
     depends: [prepare]
     action: harness.run
     with:
-      provider: claude
-      model: sonnet
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
-      add_dir: ${context.paths.artifacts_dir}
+      provider: codex
+      sandbox: workspace-write
       prompt: |
         Implement the change described in TASK.md. The work is done only when
-        `make test` passes. If ${context.paths.artifacts_dir}/test.log exists,
-        it holds the output of the last failed `make test`. Read it first and
-        fix what it reports, even if TASK.md does not mention it.
-        If you cannot finish without a decision from a person, write your
-        question to ${context.paths.artifacts_dir}/blocked.md and stop.
+        `make test` passes. If you cannot finish without a decision from a
+        person, write your question to ${context.paths.artifacts_dir}/blocked.md
+        and stop.
     repeat_policy:
       repeat: until
-      condition: test -f "${context.paths.artifacts_dir}/blocked.md" || make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: test -f "${context.paths.artifacts_dir}/blocked.md" || make test
       limit: 5
+    continue_on: failed
 
   - id: check
     depends: [implement]
     run: |
       if [ -f "${DAG_RUN_ARTIFACTS_DIR}/blocked.md" ]; then result=blocked
-      elif make test > /dev/null 2>&1; then result=pass
+      elif make test > "${DAG_RUN_ARTIFACTS_DIR}/test.log" 2>&1; then result=pass
       else result=fail
       fi
       echo "result=$result" >> "$DAGU_OUTPUT_FILE"
@@ -298,10 +294,11 @@ steps:
 ```
 
 - The condition ends the inner loop early when the agent writes `blocked.md`, so a stuck agent does not spend its remaining attempts.
+- `continue_on: failed` lets `check` run even when the agent's last attempt exits non-zero or times out, so the check, not the agent CLI, decides the outcome.
 - `check` turns the outcome into a value, and `route` sends `pass` straight on and `fail` or `blocked` to `rescue`.
 - A push-back from `rescue` reruns `prepare`, which clears the old question, and then the whole inner loop, with the guidance in the agent's prompt.
 - When the work passes, `rescue` is skipped and nobody is asked anything.
-- Completing `rescue` ends the run `Succeeded` with no pull request, because only `route` starts `open_pr`. Complete it only when you have taken the work over yourself.
+- Completing `rescue` ends the run with no pull request, because only `route` starts `open_pr`. Complete it only when you have taken the work over yourself.
 
 Giving the agent a sanctioned way to stop is not only a convenience. When agents have an explicit "needs a person" exit, they cheat on impossible tests far less often ([Zhong et al.](https://arxiv.org/abs/2510.20270)).
 
@@ -317,9 +314,9 @@ A run that waits for a person is only as fast as the person finds out:
 | [MCP](/mcp/tools#deciding-waiting-steps) | Ask an MCP client what is waiting, then complete or push back from the chat with `dagu_execute`. |
 | CLI | [`dagu human-task complete`](/getting-started/cli#human-task-complete) and [`dagu human-task push-back`](/getting-started/cli#human-task-push-back). |
 
-From a script, pass `--expected-iteration` with the iteration that was reviewed. A late or repeated push-back then fails instead of sending back work that has already been redone.
+From a script, pass `--expected-iteration` to `dagu human-task push-back` with the iteration that was reviewed. A push-back for an iteration that was already redone then fails instead of sending back new work. Sending the same feedback again before the task reopens changes nothing.
 
-## Things to Know
+## Limits
 
 - Human tasks run only in root DAGs. An inner loop in a child workflow is fine; the task that reviews it belongs to the root.
 - A waiting run holds no process and has no timeout. It stays open until someone acts or the run is stopped.
@@ -327,8 +324,9 @@ From a script, pass `--expected-iteration` with the iteration that was reviewed.
 - The feedback of one push-back is limited to 16 KiB.
 - A push-back discards the results of every step it resets, including other human tasks downstream.
 
-## See Also
+## Related
 
 - [Human Tasks](/writing-workflows/human-tasks): forms, artifacts, completion, and push-back in full.
 - [Inner Loops](./inner-loop): the automated loop that runs before the person sees the work.
 - [Background Loops](./background-loop): outer loops that a schedule or an event starts.
+- [Cockpit](/web-ui/cockpit): where waiting runs show up.

@@ -1,6 +1,10 @@
+---
+description: Read one data key of a Kubernetes Secret through the Kubernetes API with the kubernetes provider.
+---
+
 # Kubernetes Provider
 
-The `kubernetes` provider reads one data key from a Kubernetes Secret resource and injects the decoded value as a secret environment variable.
+The `kubernetes` provider reads one data key of a Kubernetes Secret through the Kubernetes API. `key` is `secret-name/data-key`.
 
 ```yaml
 secrets:
@@ -9,87 +13,17 @@ secrets:
     key: app-secrets/db-password
     options:
       namespace: production
+
+steps:
+  - id: migrate
+    run: ./migrate.sh
 ```
 
-`key` and `options` values are literal strings. They are not expanded through DAG variables, params, or dotenv values.
+To read a Secret mounted as a file instead, use the [`file` provider](/writing-workflows/secrets/file-provider).
 
-## Client Settings
+## Requirements and Credentials
 
-Global defaults are configured in Dagu `config.yaml`:
-
-```yaml
-secrets:
-  kubernetes:
-    namespace: production
-    kubeconfig: /etc/dagu/kubeconfig
-    context: prod-cluster
-```
-
-The same fields can be set with Dagu config environment variables:
-
-```bash
-export DAGU_SECRETS_KUBERNETES_NAMESPACE=production
-export DAGU_SECRETS_KUBERNETES_KUBECONFIG=/etc/dagu/kubeconfig
-export DAGU_SECRETS_KUBERNETES_CONTEXT=prod-cluster
-```
-
-Per-secret options override the global defaults for that secret:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: kubernetes
-    key: app-secrets/api-token
-    options:
-      namespace: staging
-      kubeconfig: /etc/dagu/staging-kubeconfig
-      context: staging-cluster
-```
-
-If no kubeconfig is configured, the provider uses normal Kubernetes client-go discovery: `KUBECONFIG`, `~/.kube/config`, then in-cluster configuration. If no namespace is configured, it uses `default`.
-
-## Key Parsing
-
-The provider needs both a Kubernetes Secret object name and a data key.
-
-Use `secret-name/data-key` in `key`:
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: kubernetes
-    key: app-secrets/db-password
-```
-
-Dagu reads Secret `app-secrets` and returns data key `db-password`.
-
-You can also put the Secret object name in `options.secret_name` and use `key` for the data key:
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: kubernetes
-    key: db-password
-    options:
-      secret_name: app-secrets
-```
-
-For parity with the Vault provider, `options.field` is accepted as an alias for the data key when `key` is the Secret object name:
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: kubernetes
-    key: app-secrets
-    options:
-      field: db-password
-```
-
-## Permissions
-
-The Dagu process that resolves the DAG must be allowed to `get` Secret resources in the target namespace. In distributed execution, that is the worker process.
-
-Example minimal RBAC:
+The identity Dagu uses needs `get` on Secrets in the namespace:
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -103,8 +37,61 @@ rules:
     verbs: ["get"]
 ```
 
-## Value Handling
+Dagu finds the cluster the way `kubectl` does: a configured kubeconfig, then `KUBECONFIG`, then `~/.kube/config`. With none of them, it uses the in-cluster service account of its pod. Set defaults for the server in `config.yaml`:
 
-Kubernetes Secret data is stored as bytes. The provider converts the selected data value directly to a string without trimming whitespace or newlines.
+```yaml
+secrets:
+  kubernetes:
+    namespace: production
+    kubeconfig: /etc/dagu/kubeconfig
+    context: prod-cluster
+```
 
-If the Secret or data key is missing, resolution fails before any step starts.
+Each setting also has an environment variable, such as `DAGU_SECRETS_KUBERNETES_NAMESPACE`; see [Secret Providers](/server-admin/reference#secret-providers). On a distributed worker, the worker reads the Secret, so it needs this access.
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `key` | `secret-name/data-key`, or only the data key when `options.secret_name` is set. Required |
+| `options.namespace` | Namespace. Default: the configured namespace, then `default` |
+| `options.secret_name` | Secret name. `options.name` also works |
+| `options.field` | Data key, when `key` is the Secret name. `options.secret_key` also works |
+| `options.kubeconfig` | Kubeconfig file for this secret |
+| `options.context` | Kubeconfig context for this secret |
+
+These three entries read the same value:
+
+```yaml
+secrets:
+  - name: A
+    provider: kubernetes
+    key: app-secrets/db-password
+  - name: B
+    provider: kubernetes
+    key: db-password
+    options:
+      secret_name: app-secrets
+  - name: C
+    provider: kubernetes
+    key: app-secrets
+    options:
+      field: db-password
+```
+
+The value is the decoded data, unchanged. A trailing newline stored in the Secret is part of the value.
+
+## Troubleshooting
+
+| Error | Fix |
+|---|---|
+| `kubernetes secret "<name>" not found in namespace "default"` | The namespace defaults to `default`, also inside a cluster. Set `options.namespace` or `secrets.kubernetes.namespace` |
+| `key "<key>" not found in kubernetes secret ...` | Use a data key the Secret has: `kubectl get secret <name> -o jsonpath='{.data}'` |
+| `permission denied reading kubernetes secret ...` | Grant `get` on `secrets` to Dagu's identity in that namespace |
+| `secret name and data key are required; use key as secret-name/data-key or set options.secret_name` | Write `key` as `secret-name/data-key` |
+| `kubeconfig error: ...` | Check the kubeconfig path and context. Outside a cluster, Dagu needs a kubeconfig |
+
+## Related
+
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Secret Providers](/server-admin/reference#secret-providers): server configuration

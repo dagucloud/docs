@@ -1,81 +1,99 @@
+---
+description: Install Dagu on Linux with the guided script installer and a systemd service, or with Homebrew, npm, or a release archive.
+---
+
 # Install on Linux
 
-The guided script installer is the recommended path. It can register Dagu as a systemd service and bootstrap the first admin account.
+The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account.
 
-## Script installer
+## Requirements
 
-```bash
+- Linux on amd64, arm64, armv6, armv7, 386, ppc64le, or s390x
+- `bash` and `curl` or `wget`
+- `sudo` for a system-wide service or an install under `/usr/local/bin`
+
+## Install
+
+::: code-group
+
+```bash [Script installer]
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | bash
 ```
 
-The wizard can:
-
-- add `dagu` to your `PATH`
-- register a `systemd --user` unit (per-user) or a system unit (root)
-- create and verify the first admin account
-
-A system service is the default when `sudo` is available. It installs to `/usr/local/bin` and keeps data in `/var/lib/dagu`. A user service installs to `~/.local/bin` and keeps data in `~/.dagu`. An install without a service uses `~/.local/bin`. Neither needs sudo.
-
-### Non-interactive with user service
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- \
-    --service yes \
-    --service-scope user \
-    --admin-username admin \
-    --admin-password 'change-me-now'
+```bash [Homebrew]
+brew install dagu
 ```
 
-### System-wide service
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- \
-    --service yes \
-    --service-scope system \
-    --install-dir /usr/local/bin \
-    --admin-username admin \
-    --admin-password 'change-me-now'
+```bash [npm]
+npm install -g --ignore-scripts=false @dagucloud/dagu
 ```
 
-### Common flags
-
-| Flag | Purpose |
-|---|---|
-| `--version vX.Y.Z` | Install a specific release |
-| `--install-dir /usr/local/bin` | System-wide install |
-| `--install-dir ~/bin` | Custom user location |
-| `--service yes` | Register a systemd unit |
-| `--service-scope user\|system` | Per-user vs system-wide service |
-| `--admin-username <u> --admin-password <p>` | Bootstrap first admin |
-| `--working-dir /volume1/tmp` | Override `/tmp` (useful on NAS) |
-| `--dry-run --no-prompt` | CI preview mode |
-
-### Service PATH capture
-
-When the installer registers a service, it snapshots the `PATH` from your current shell into the unit file. CLI tools on that `PATH` (such as `python`, `node`, `docker`, or custom binaries) become available to workflow steps running under the service. Rerun the installer or edit the unit file if you add tools later.
-
-## Manual binary
-
-Download the tarball for your architecture from [GitHub Releases](https://github.com/dagucloud/dagu/releases), extract, and place `dagu` on your `PATH`:
-
-```bash
-tar -xzf dagu_*_linux_amd64.tar.gz
+```bash [Release archive]
+# Pick the archive for your architecture from https://github.com/dagucloud/dagu/releases
+tar -xzf dagu_<version>_linux_amd64.tar.gz
 sudo install dagu /usr/local/bin/
 ```
 
-## Package managers
+:::
 
-- **Homebrew on Linux**: `brew install dagu`
-- **npm**: see [npm install](/getting-started/installation/npm)
-- **Docker**: see [Docker install](/getting-started/installation/docker)
+### Choose the Service Scope
+
+The script asks whether to run Dagu as a background service and, if so, which kind:
+
+| Setup | Binary | Data (`DAGU_HOME`) | Unit file |
+| --- | --- | --- | --- |
+| System service (default when `sudo` exists) | `/usr/local/bin/dagu` | `/var/lib/dagu` | `/etc/systemd/system/dagu.service` |
+| User service | `~/.local/bin/dagu` | `~/.dagu` | `~/.config/systemd/user/dagu.service` |
+| No service | `~/.local/bin/dagu` | default paths | none |
+
+Both services run `dagu start-all` and restart it if it exits. Stopping or restarting the service leaves runs in progress running. For a user service, the interactive installer offers to enable lingering (`loginctl enable-linger`) so Dagu keeps running after you log out.
+
+To install without questions, pass the answers as flags:
+
+::: code-group
+
+```bash [System service]
+curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
+  bash -s -- --service yes --service-scope system \
+    --admin-username admin --admin-password 'change-me-now' --no-prompt
+```
+
+```bash [User service]
+curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
+  bash -s -- --service yes --service-scope user \
+    --admin-username admin --admin-password 'change-me-now' --no-prompt
+```
+
+:::
+
+The service gets the `PATH` of the shell you ran the installer in, saved in `/etc/dagu/dagu.env` (system) or `~/.config/dagu/dagu.env` (user), so workflow steps find the same tools. If you install new tools later, rerun the installer or edit that file. All flags are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
 ## Verify
 
 ```bash
 dagu version
-systemctl --user status dagu    # if installed as a user service
 ```
 
-Next: [Quickstart](/getting-started/quickstart).
+```text
+2.28.1
+```
+
+If the script installer set up a service, check it:
+
+::: code-group
+
+```bash [System service]
+sudo systemctl status dagu
+```
+
+```bash [User service]
+systemctl --user status dagu
+```
+
+:::
+
+The Web UI is at <http://localhost:8080>.
+
+## Next Step
+
+Run a first workflow with the [Quickstart](/getting-started/quickstart). For a hand-written unit file, see [Linux Systemd](/server-admin/deployment/systemd).

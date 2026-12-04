@@ -4,73 +4,64 @@ description: "Dagu Cloud is the control plane for self-hosted Dagu servers: watc
 
 # Dagu Cloud
 
-Dagu Cloud is the control plane for your self-hosted Dagu servers. Connect each server once, then watch, alert on, and act on all of them from [Dagu Console](https://console.dagu.sh), or from ChatGPT, Claude, and other MCP clients through one MCP endpoint.
+Dagu Cloud is the control plane for your self-hosted Dagu servers. Connect each server once, then watch, alert on, and act on all of them from [Dagu Console](https://console.dagu.sh), or from MCP clients such as Claude and ChatGPT through one MCP endpoint.
 
-Workflows keep running only on your servers. Each server opens its own connections to Dagu Cloud; nothing connects in, and a server keeps running its workflows when Dagu Cloud is out of reach.
+Workflows run only on your servers. Each server opens its own outbound connections to Dagu Cloud, nothing connects in, and a server keeps running its workflows while Dagu Cloud is out of reach.
 
-```text
-Members ───── Dagu Console ──┐
-                             ├──▶ Dagu Cloud ◀── reports, HTTPS outbound ─── Dagu server
-MCP clients ───── MCP ───────┘        │     ─── calls, over a connection ──▶ (runs workflows)
-                                      │         the server opens
-                                      ▼
-               email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, webhook
+```mermaid
+flowchart TB
+    P[Members] -->|Dagu Console| C[Dagu Cloud]
+    A[MCP clients] -->|MCP, OAuth| C
+    S[Your Dagu servers] <-->|outbound only| C
+    C -->|alerts| N[Email, chat, PagerDuty, webhooks]
 ```
 
 ## What It Does
 
-| | What you get |
+| Area | What you get |
 | --- | --- |
-| **See** | Every server's health, runs, failures, and trends on one set of pages, with each machine's CPU, memory, load, and disk use over the last day, and each server's distributed workers. The Overview lists what needs a person: runs waiting for a decision, open alerts, and today's failures. See [Monitoring](/overview/console-monitoring). |
-| **Alert** | One alert per problem: a failed workflow, a missed deadline, a run far past its usual time, a server that stopped reporting, a disk almost full, too few workers. By email, and on a paid plan to chat channels, PagerDuty, or a webhook. See [Alerts and Email](/overview/console-monitoring-alerts). |
-| **Act** | Read a failed step's log, retry or stop a run, and approve or reject a step that waits for a person, from Dagu Console. See [Act on Runs from Dagu Console](/overview/cloud-remote-access#act-on-runs-from-dagu-console). |
-| **MCP** | One MCP endpoint, `https://console.dagu.sh/mcp`, for every server in a workspace. MCP clients read runs and logs, start and retry workflows, and edit DAGs, as each member's role and each server allow. See [MCP](/mcp/). |
-| **Audit** | Each server's audit entries, kept 90 days beside the changes made in Console, so the record of who did what outlives the server and its disk. Owners filter and download them. See [Audit Logs](/overview/console-audit-logs). |
-| **Team** | Up to 10 people per workspace on Team or Pro, each with their own sign-in, and server roles that bound what each person and the MCP clients they connect may do. See [Dagu Console Members](/overview/console-members). |
-| **Licenses** | On Team or Pro, or in a trial, each connected server gets its license from Dagu Cloud, which turns on SSO, RBAC, audit logging, and incident routing on the server. A server on free monitoring stays on Community. See [Plans and Licenses](/overview/self-host-license). |
+| **See** | Every server's health, runs, failures, and trends on one set of pages, with each machine's CPU, memory, and disk over the last day and its distributed workers. See [Monitoring](/overview/console-monitoring). |
+| **Alert** | One alert per problem: a failed workflow, a missed deadline, a run far past its usual time, a silent server, a full disk, too few workers. By email, and with a plan or trial to chat, PagerDuty, or a webhook. See [Alerts and Email](/overview/console-monitoring-alerts). |
+| **Act** | Read a failed step's log, retry or stop a run, and approve or reject a step waiting for a person, from Dagu Console. See [Act on Runs](/overview/cloud-remote-access#act-on-runs-from-dagu-console). |
+| **MCP** | One endpoint, `https://console.dagu.sh/mcp`, for every server in a workspace. Clients read runs and logs, start and retry workflows, and edit DAGs, as each member's role and each server allow. See [MCP](/mcp/). |
+| **Audit** | Each server's audit entries, kept 90 days next to the changes made in Console, so the record outlives the server's disk. See [Audit Logs](/overview/console-audit-logs). |
+| **Team** | Up to 10 people per workspace on Team or Pro, each with their own sign-in and server roles. See [Members](/overview/console-members). |
+| **Licenses** | With Team, Pro, or a trial, each connected server gets its license from Dagu Cloud, which turns on SSO, RBAC, audit logging, and incident routing on the server. See [Plans and Licenses](/overview/self-host-license). |
 
-## Connect a Server
+Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authentication/public-webhook-urls) for servers with no public address, and lets short-lived machines such as Kubernetes Jobs report [job runs](/overview/console-job-runs) without a server.
 
-1. Connect the server to Dagu Console: approve it from **Plan & features** in Dagu, run `dagu license activate`, or start it with a server key. See [Connect a Server](/overview/self-host-license#connect-a-server).
-2. Turn on monitoring so the server reports its health and runs. See [Turn It On](/overview/console-monitoring#turn-it-on).
-3. To act on runs from Dagu Console or through MCP, turn on remote access on the server and choose the highest role it allows. See [Turn It On](/overview/cloud-remote-access#turn-it-on).
+## Get Started
+
+1. **Connect the server**: approve it from **Plan & features** in Dagu, run `dagu license activate`, or start it with a server key. See [Connect a Server](/overview/self-host-license#connect-a-server).
+2. **Turn on monitoring** so the server reports its health and runs. See [Turn It On](/overview/console-monitoring#turn-it-on).
+3. **Turn on remote access** to act on runs from Dagu Console or through MCP, and choose the highest role the server allows. See [Remote Access](/overview/cloud-remote-access#turn-it-on).
+
+[Get Your First Alert](/overview/console-monitoring#get-your-first-alert) walks through steps 1 and 2 from the web UI in a few minutes.
 
 ## What Stays on Your Servers
 
-- Workflows, their commands, and their secrets run only on your servers. Dagu Cloud never runs them.
-- Reports carry metadata, and the error messages of failed steps at the level that names them. Full logs, outputs, parameters, and secrets are [never sent](/overview/console-monitoring#never-sent).
-- Audit entries are sent only after an administrator sets `cloud.audit`. Their details can carry run parameters and terminal commands, with known secrets masked. See [Audit Logs](/overview/console-audit-logs#what-is-sent).
-- Remote access is off until a server's administrator turns it on, and the server sets the highest role any call gets. Each call is signed for that request alone and recorded in the server's own audit log. See [Security](/overview/security).
-- Servers with offline licenses never connect to Dagu Cloud.
+- **Workflows**, their commands, and their secrets run only on your servers. Dagu Cloud never runs them.
+- **Reports** carry metadata, plus the error messages of failed steps only at the level that sends them. Full logs, outputs, parameters, and secrets are [never sent](/overview/console-monitoring#never-sent).
+- **Audit entries** are sent only after an administrator sets `cloud.audit`, with known secrets masked. See [Audit Logs](/overview/console-audit-logs).
+- **Remote access** is off until the server's administrator turns it on, and the server sets the highest role any call gets. Each call is signed for one request and recorded in the server's own audit log. See [Security and Data Flow](/overview/security).
+- **Offline licenses** never connect to Dagu Cloud.
 
 ## Plans
 
-| | Free | Team | Pro |
-| --- | --- | --- | --- |
-| Servers | 1, monitoring only | 3 | 15 |
-| SSO, RBAC, audit logs, and incident routing on the server | No | Yes | Yes |
-| Alerts | Email to owners and admins | Email, chat, PagerDuty, webhook | Email, chat, PagerDuty, webhook |
-| Run history | 7 days | 30 days | 30 days |
-| Machine CPU, memory, and disk, with alerts | No | Yes | Yes |
-| Server audit logs in Console | No | 90 days | 90 days |
-| Act on runs | No | Yes | Yes |
-| MCP clients | Read what the server reports | Also read logs, act on runs, and edit DAGs | Also read logs, act on runs, and edit DAGs |
-| People | Just you | Up to 10 | Up to 10 |
-| Price | Free | $50/month or $500/year | $150/month or $1,500/year |
+- **Free**: one server per workspace with [free monitoring](/overview/console-monitoring#free-and-paid): reports every 5 minutes, 7 days of run history, and alert emails to owners and admins. The server stays on Community.
+- **Team and Pro**: 3 or 15 servers with every feature above, including licenses, alerts to chat, PagerDuty, and webhooks, acting on runs, and up to 10 people.
+- **Trial**: 14 days for one server with Team's features, no card needed. Inviting people needs Team or Pro.
 
-A 14-day trial covers one server with Team's features, acting on runs and MCP included, and needs no credit card. Inviting people needs Team or Pro. See [Plans and Licenses](/overview/self-host-license), [Free and Paid](/overview/console-monitoring#free-and-paid), and [pricing](https://dagu.sh/pricing).
+Prices and the full comparison are on [Plans and Licenses](/overview/self-host-license) and the [pricing page](https://dagu.sh/pricing).
 
 ## Private Deployment
 
-Organizations that cannot connect to Dagu Cloud, or that want the control plane inside their own network, can have it deployed there. This is available on request under an Enterprise agreement. See [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
+Organizations that cannot connect to Dagu Cloud, or that want the control plane inside their own network, can have it deployed there under an Enterprise agreement. See [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
 
 ## Related Pages
 
 - [Monitoring](/overview/console-monitoring)
 - [Alerts and Email](/overview/console-monitoring-alerts)
-- [Console Pages](/overview/console-monitoring-pages)
 - [Remote Access from Dagu Cloud](/overview/cloud-remote-access)
-- [Dagu Console Members](/overview/console-members)
-- [Dagu Console Account](/overview/console-account)
 - [Plans and Licenses](/overview/self-host-license)
-- [Security](/overview/security)
+- [Security and Data Flow](/overview/security)

@@ -1,12 +1,18 @@
+---
+description: Convert small values between JSON, YAML, CSV, TSV, and text, pick one value by path, and filter rows with data.convert, data.pick, and data.filter.
+---
+
 # Data
 
-Convert and select small structured values across JSON, YAML, CSV, TSV, and text without spawning a shell.
+The data actions convert, select, and filter small structured values without a shell or an external tool. Each writes its result to stdout.
 
-`action: data.convert` reads inline data or a file, converts it, and publishes the result for later steps.
+| Action | Does | Required fields |
+| --- | --- | --- |
+| `data.convert` | Convert between JSON, YAML, CSV, TSV, and text | `from`, `to`, `data` or `input` |
+| `data.pick` | Write one value selected by a path | `from`, `select`, `data` or `input` |
+| `data.filter` | Keep the rows that meet conditions, then sort and limit them | `from`, `where`, `data` or `input` |
 
-`action: data.pick` reads inline data or a file, selects a value with a jq-style path, and writes the selected value to stdout.
-
-`action: data.filter` keeps the rows of a list that meet conditions on their values as written, such as `4,280万円` or `昭和58年5月`, then sorts and limits them. See [Filtering Rows](#filtering-rows).
+Use [`jq.filter`](/step-types/jq) for jq programs that return several results or reshape data, and [`js.run`](/step-types/js) for custom logic. For large CSV files, use `postgres.import`, `sqlite.import`, or the [`duckdb@v1` action](/step-types/sql/duckdb).
 
 ## Basic Usage
 
@@ -23,7 +29,7 @@ steps:
         Bob,25
 ```
 
-The result contains:
+stdout:
 
 ```json
 [
@@ -38,72 +44,40 @@ The result contains:
 ]
 ```
 
-## Configuration
+CSV cells are always strings. Object keys are written in sorted order.
 
-### `data.convert`
+## Read Input
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `from` | string | Yes | Input format: `json`, `yaml`, `csv`, `tsv`, or `text`. |
-| `to` | string | Yes | Output format: `json`, `yaml`, `csv`, `tsv`, or `text`. |
-| `data` | any | One of `data` or `input` | Inline data to convert. |
-| `input` | string | One of `data` or `input` | File path to read. Relative paths resolve against the step working directory. |
-| `has_header` | boolean | No | Whether CSV/TSV input has a header row. Defaults to `true`. |
-| `headers` | boolean | No | Include a header row for CSV/TSV output. Defaults to `true`. |
-| `columns` | array | No | Column names for headerless CSV/TSV input or CSV/TSV output ordering. |
-| `delimiter` | string | No | Single-character delimiter override. |
+`data` holds the value inline: a YAML value, or a string in the `from` format. `input` reads a file instead; a relative path resolves against the step working directory. Set one of them.
 
-`data` and `input` are mutually exclusive.
-
-### `data.pick`
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `from` | string | Yes | Input format: `json`, `yaml`, `csv`, `tsv`, or `text`. |
-| `select` | string | Yes | jq-style path to select, such as `.spec.image` or `.[0].name`. |
-| `data` | any | One of `data` or `input` | Inline data to read. |
-| `input` | string | One of `data` or `input` | File path to read. Relative paths resolve against the step working directory. |
-| `raw` | boolean | No | Write selected scalar values without JSON/YAML encoding. |
-| `to` | string | No | Output format: `json`, `yaml`, `csv`, `tsv`, or `text`. Defaults to `json` when `raw` is false. |
-| `has_header` | boolean | No | Whether CSV/TSV input has a header row. Defaults to `true`. |
-| `headers` | boolean | No | Include a header row for CSV/TSV output. Defaults to `true`. |
-| `columns` | array | No | Column names for headerless CSV/TSV input or CSV/TSV output ordering. |
-| `delimiter` | string | No | Single-character delimiter override. |
-
-`raw` and `to` are mutually exclusive.
-
-### `data.filter`
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `from` | string | Yes | Input format: `json`, `yaml`, `csv`, `tsv`, or `text`. |
-| `data` | any | One of `data` or `input` | Inline rows to filter. |
-| `input` | string | One of `data` or `input` | File path to read. Relative paths resolve against the step working directory. |
-| `where` | object | Yes | Each field of a row to its [condition](#conditions). A row passes when every condition holds. |
-| `select` | string | No | jq-style path to the list of rows, such as `.items`, when the input is an object. |
-| `sort` | string or array | No | Fields to order the kept rows by. `-` before a field sorts it descending. |
-| `limit` | integer | No | Most rows to keep after sorting. `0`, the default, keeps every row. |
-| `to` | string | No | Output format: `json`, `yaml`, `csv`, `tsv`, or `text`. Defaults to `json`. |
-| `has_header`, `columns`, `delimiter` | | No | CSV/TSV input options, as for `data.convert`. |
-
-## CSV and TSV
-
-CSV and TSV input with a header row becomes an array of objects:
+To read what an earlier step printed, pass its stdout file:
 
 ```yaml
 steps:
-  - id: users
+  - id: users_json
     action: data.convert
     with:
       from: csv
-      to: yaml
+      to: json
       data: |
-        name,role
-        Alice,admin
-        Bob,viewer
+        name,age
+        Alice,30
+
+  - id: first_user
+    depends: users_json
+    action: data.pick
+    with:
+      from: json
+      input: ${users_json.stdout}
+      select: .[0].name
+      raw: true
 ```
 
-For headerless CSV, provide `columns` when you want objects:
+`first_user` writes `Alice`.
+
+## Convert CSV and TSV
+
+A header row becomes object keys. For headerless input, name the columns, or get an array of arrays:
 
 ```yaml
 steps:
@@ -119,11 +93,7 @@ steps:
         Bob,25
 ```
 
-Without `columns`, headerless CSV becomes an array of arrays.
-
-## YAML to CSV
-
-Use `columns` to make CSV column order deterministic:
+For CSV or TSV output, the input must be a list of objects or a list of arrays. `columns` sets the column order; without it, columns are sorted by name:
 
 ```yaml
 steps:
@@ -132,51 +102,25 @@ steps:
     with:
       from: yaml
       to: csv
-      columns: [name, age]
-      data: |
-        - name: Alice
-          age: 30
-        - name: Bob
-          age: 25
+      columns: [name, role]
+      data:
+        - {name: Alice, role: admin}
+        - {name: Bob, role: viewer}
 ```
-
-Output:
 
 ```csv
-name,age
-Alice,30
-Bob,25
+name,role
+Alice,admin
+Bob,viewer
 ```
 
-## Combining with jq
+`delimiter` replaces the default `,` (CSV) or tab (TSV) with another single character, for input and output. `headers: false` leaves the header row out of the output.
 
-Use `data.convert` for format conversion and `data.pick` for simple selection:
+With `text`, strings pass through unchanged, null becomes empty, and other values are written as JSON. Text output adds no trailing newline.
 
-```yaml
-steps:
-  - id: users
-    action: data.convert
-    with:
-      from: csv
-      to: json
-      data: |
-        name,age
-        Alice,30
-    output: USERS
+## Pick a Value
 
-  - id: first_name
-    action: data.pick
-    with:
-      from: json
-      select: '.[0].name'
-      data: ${USERS}
-      raw: true
-    depends: users
-```
-
-Use `jq.filter` when you need full jq expressions such as filtering, grouping, or reshaping arrays.
-
-## Picking from YAML
+`select` is a jq path such as `.spec.containers[0].image`. With `raw: true`, a string is written without quotes:
 
 ```yaml
 steps:
@@ -193,9 +137,15 @@ steps:
     output: IMAGE
 ```
 
-## Filtering Rows
+The step writes `nginx:1.27`, and `output: IMAGE` stores it for later steps as `$IMAGE`.
 
-Rows that a [browser](/step-types/browser) or [computer](/step-types/computer) extract reads keep their values as the page wrote them. `data.filter` reads those values directly, so the conditions need no parsing code:
+- Without `raw`, the value is written as JSON, or in `to`. `raw` and `to` cannot be combined.
+- With `raw`, a null result writes an empty line; objects and lists are written as JSON.
+- `select` accepts any jq expression, but only its first result is written. Use [`jq.filter`](/step-types/jq) for expressions that return several results.
+
+## Filter Rows {#filtering-rows}
+
+`data.filter` reads values as a page wrote them, such as rows a [browser](/step-types/browser) or [computer](/step-types/computer) extract returns, so conditions need no parsing code:
 
 ```yaml
 params:
@@ -218,30 +168,73 @@ steps:
         address: {any: "${params.AREAS}"}
       sort: -price
       limit: 20
-    output: KEPT
 ```
 
-Only `Tenma` is kept. `Umeda` is over the price, `Juso` was built before June 1981, and `Tenroku` has no price that reads as a number. `AREAS` is empty, so `address` has no condition until the parameter is set.
+Only `Tenma` is kept: `Umeda` is over the price, `Juso` was built before June 1981, and `Tenroku` has no price that reads as a number. `AREAS` is empty, so `address` has no condition until the parameter is set. stderr shows:
+
+```text
+data.filter: kept 1 of 4 rows
+data.filter: left out 1 rows whose price did not read as a number, such as "価格未定"
+```
 
 ### Conditions
 
-Each field takes one kind of condition:
+Each field takes one kind of condition. A row passes when every field's condition holds.
 
 | Condition | The value reads as | Holds when |
-|-----------|--------------------|------------|
+| --- | --- | --- |
 | `min`, `max` | The first number in it, with 万 and 億 applied, commas dropped, and full-width digits folded. `4,280万円` reads as `42800000`, and `徒歩4分` as `4`. | The number is within the bounds, inclusive. |
 | `from`, `to` | The first date in it: `2026/11/12`, `2026-11-12`, `1983年5月`, a Japanese era date such as `昭和58年5月`, or a year. | The date is within the bounds, inclusive at the precision written. `to: 2025-03` runs to the end of March. |
-| `within` | A date, as for `from` and `to`. | The date is no more than that many days before the day the step runs: `7d`, `2w`, or `7`. |
+| `within` | A date, as for `from` and `to`. | The date is at most that many days before the day the step runs: `7d`, `2w`, or `7`. |
 | `is` | Text, with full-width letters and digits folded. | The text equals the value. |
 | `any` | Text, as for `is`. | The text contains one of the words. |
 | `none` | Text, as for `is`. | The text contains none of the words. |
 
-- A row whose value does not read as its condition's kind is left out. stderr reports `data.filter: kept N of M rows`, and for each field that left rows out, how many and one such value.
-- A bound that is empty, null, or an empty list sets no limit, and a field whose bounds are all empty has no condition. A parameter that defaults to `""` filters nothing until it is set.
-- `any` and `none` take a list, or a text whose commas (`,` or `、`) separate the words, so a parameter holding `北区,中央区` matches either.
-- A bound that does not read as its kind fails validation and names the field. A bound from a reference is read when the step runs, and fails the step the same way.
+- A row whose value does not read as its condition's kind is left out, and stderr reports how many such rows each field left out, with one example value.
+- A bound that is empty, null, or an empty list sets no limit. A field whose bounds are all empty has no condition, so a parameter that defaults to `""` filters nothing until it is set.
+- `any` and `none` take a list, or a text whose commas (`,` or `、`) separate the words: `北区,中央区` matches either.
+- `select` picks the list of rows from an object input, such as `.items`.
 - `sort` compares each field as its condition reads it, or else as the kind most of its values read as. Values that do not read as that kind come last in either direction.
 
-## Size Guidance
+## Configuration
 
-`data.convert` is intended for small values and step outputs. For large CSV files, use `postgres.import`, `sqlite.import`, or the official [`duckdb@v1` action](/step-types/sql/duckdb) with DuckDB SQL such as `read_csv_auto`.
+| Field | Actions | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `from` | All | Yes | | Input format: `json`, `yaml`, `csv`, `tsv`, or `text`. |
+| `to` | All | `convert` | `json` | Output format, same choices as `from`. |
+| `data` | All | One of `data`, `input` | | Inline value. |
+| `input` | All | One of `data`, `input` | | File to read. |
+| `select` | `pick`, `filter` | `pick` | | jq path to the value (`pick`) or to the list of rows (`filter`). |
+| `raw` | `pick` | No | `false` | Write a scalar without quotes or encoding. |
+| `where` | `filter` | Yes | | Map of row field to its [condition](#conditions). |
+| `sort` | `filter` | No | Input order | Field or list of fields. `-` before a field sorts it descending. |
+| `limit` | `filter` | No | `0` | Most rows to keep after sorting. `0` keeps every row. |
+| `has_header` | All | No | `true` | CSV or TSV input starts with a header row. |
+| `columns` | All | No | | Column names for headerless input, or column order for CSV and TSV output. |
+| `headers` | All | No | `true` | Write a header row in CSV or TSV output. |
+| `delimiter` | All | No | `,` or tab | One character that separates CSV or TSV fields. |
+
+Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+
+## Output
+
+- **stdout**: the result in the output format. JSON is indented and ends with a newline; text adds none.
+- **stderr**: `data.filter` writes its row counts. The other actions write nothing.
+- Capture the result with `output: NAME`, or publish fields from it with [object-form `output`](/writing-workflows/outputs#object-form).
+
+## Errors
+
+Validation rejects the step before the run starts when:
+
+- `from` is missing or unsupported, `to` is missing for `data.convert`, or a format is unsupported.
+- Both or neither of `data` and `input` are set.
+- `data.pick` has no `select`, or sets both `raw` and `to`.
+- `delimiter` is not one character, or `with` has an unknown field.
+- `data.filter` has no `where`, an unknown condition, a field with conditions of more than one kind, a bound that does not read as its kind, or a negative `limit`. The error names the field.
+
+These fail when the step runs:
+
+- Input that does not decode in the `from` format, such as malformed JSON, or an `input` file that cannot be read.
+- CSV or TSV output from a value that is not a list of objects or arrays.
+- A `data.pick` expression that is invalid or returns no result.
+- `data.filter` input that is not a list of objects, or a `select` that matches nothing. A bound from a reference that does not read as its kind fails here too.

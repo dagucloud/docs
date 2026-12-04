@@ -1,13 +1,12 @@
+---
+description: How an Agent DAG runs - what the model is sent each turn, context limits and aging, retries and model fallback, durability, cost, and secrets.
+---
+
 # Agent DAG Internals
 
-[Agent DAGs](/writing-workflows/agent) explains how to write an Agent DAG.
-This page explains how one runs: what the model is actually sent
-each turn, where every limit sits, which failures end a run, and what survives
-a crash or a retry. It is the page to read before putting an Agent DAG into
-production, because the conversation *is* the run: its size
-sets the cost, and its persistence sets the recovery story.
+[Agent DAGs](/writing-workflows/agent) explains how to write an Agent DAG. This page covers how one runs: what the model is sent each turn, where every limit sits, which failures end a run, and what survives a suspension or a retry. The conversation is the run: its size sets the cost, and its persistence sets the recovery.
 
-## The conversation
+## The Conversation {#the-conversation}
 
 Each turn, the agent makes one completion request built from two parts:
 
@@ -30,7 +29,7 @@ is the main cost lever: a line saved in an observation is saved once per
 remaining turn. Aging reduces the older part of the transcript, but the latest
 observations stay complete so the model can reason about recent work.
 
-## Context window
+## Context Window {#context-window}
 
 Agent context management has three settings on the root `llm` block:
 
@@ -102,7 +101,7 @@ The safeguards reduce risk, but input size still matters:
 | Proactive aging threshold | 200,000 prompt tokens | `llm.max_context_tokens` | Older observations are compacted before the next decision. |
 | Complete observations after aging | 20 most recent | `llm.observation_keep_recent` | Older observations become one-line summaries. |
 
-Three details worth knowing:
+Details:
 
 - **A rejected call still costs a turn.** Calling a tool that does not exist,
   or with arguments that do not decode, produces an error observation and
@@ -119,7 +118,7 @@ Three details worth knowing:
   their human-task records, but the copy repeated in the agent's system
   prompt is bounded by `llm.observation_max_bytes`.
 
-## Decision calls
+## Decision Calls {#decision-calls}
 
 Every turn is a single non-streaming completion. The request carries the
 model, the conversation, `temperature`, `max_tokens`, `top_p`, and the action
@@ -184,7 +183,7 @@ exhausted model and preserves the underlying errors. There is no step-level
 `retry_policy` for decisions; the agent is not a step you configure.
 `dagu retry` resumes the saved conversation rather than starting over.
 
-## Durability and recovery
+## Durability and Recovery {#durability-and-recovery}
 
 After every decision, the agent persists its state on the run: task
 statuses and reasons, the decision timeline, per-action run counts, the turn
@@ -195,6 +194,16 @@ is stored as the run's chat transcript, which is the same data the **Chat** tab 
 The selected fallback is process-local rather than persisted. A process
 created by suspension recovery or `dagu retry` starts from the configured
 primary, then uses the saved transcript to continue the conversation.
+
+```mermaid
+flowchart LR
+    d[Decision] --> p[State saved<br/>on the run]
+    p --> a[Actions run]
+    a --> d
+    a -->|human task opened| w[Run waits,<br/>process exits]
+    w -->|task completed| r[New process<br/>restores state]
+    r --> d
+```
 
 That persistence is what makes three things work:
 
@@ -210,7 +219,7 @@ That persistence is what makes three things work:
   future runs, never a run already underway. The model configuration, prompt,
   and catalog a run started with are the ones it finishes with.
 
-## Cost observability
+## Cost Observability {#cost-observability}
 
 Every decision records the provider, the model, and the prompt, completion,
 and total token counts on the assistant message. The **Chat** tab shows them
@@ -225,7 +234,7 @@ bounds each new observation; and `llm.max_context_tokens`, which starts aging
 the older part of the transcript. Need a run to stop at a spend threshold?
 [Request it](https://github.com/dagucloud/dagu/issues).
 
-## Secrets in the transcript
+## Secrets in the Transcript {#secrets-in-the-transcript}
 
 Values resolved from the run scope can include secrets, and they appear in
 prompts and observations. The copy sent to the provider is masked: the values

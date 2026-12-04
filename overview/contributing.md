@@ -1,109 +1,53 @@
 ---
 title: Contributing
-description: How to contribute to Dagu in a few clear steps.
+description: How to make a first contribution to Dagu, from claiming an issue to a merged pull request, with the build and test commands for each area.
 outline: [2, 3]
 ---
 
-Thank you for helping improve Dagu! We welcome contributions from everyone.
+# Contributing
 
-You do not need to understand the whole repository before making a useful first change.
+Dagu accepts code, documentation, examples, bug reports, reviews, and answers to other users' questions. A first pull request can be small: change only the files the issue needs and run the narrowest check for them. You do not need to learn the whole repository or run the full test suite first.
 
-## First 15 Minutes
+## First Pull Request
 
-1. Fork the repository and clone it locally.
-2. Pick a small issue, then comment on it to claim the work. Use the [Discord server](https://discord.gg/gpahPUjGRk) if you have questions or get stuck for 20 minutes; that is expected.
-3. Choose the track closest to your change:
+1. Fork and clone [dagucloud/dagu](https://github.com/dagucloud/dagu). Documentation lives in a separate repository, [dagucloud/docs](https://github.com/dagucloud/docs).
+2. Pick a small issue and comment on it to claim the work. If you are stuck for 20 minutes, ask on [Discord](https://discord.gg/gpahPUjGRk).
+3. Make the change on a branch and run the first check for your area, listed in [Where to Start](#where-to-start).
+4. Open a pull request and fill in the template.
 
-| Track | Start with | First check |
-| --- | --- | --- |
-| Docs / examples | A Markdown file or `examples/` | No build is required; validate a changed DAG with `dagu validate` if you have the binary available |
-| UI | `ui/` | Start the backend with `make run-server`, then run `cd ui && pnpm install && pnpm dev` |
-| One executor | `internal/runtime/builtin/<name>` | `make test TEST_TARGET=./internal/runtime/builtin/<name>` |
-| API / CLI | `internal/service/frontend/api/v1` or `internal/cmd` | `make test TEST_TARGET=./internal/service/frontend/api/v1` or the matching package |
+## Where to Start
 
-For a first PR, change only the files needed for the issue. You do not need to learn every package or run the full test suite before opening a focused PR.
+- **Documentation**: Markdown files in [dagucloud/docs](https://github.com/dagucloud/docs). Preview with `pnpm install && pnpm dev`, and check workflow examples with `pnpm validate:examples`.
+- **Example DAGs**: `examples/`. Check with `dagu validate <file>`.
+- **Web UI**: `ui/`. Check with `cd ui && pnpm test`.
+- **An action**: `internal/runtime/builtin/<name>`. Check with `make test TEST_TARGET=./internal/runtime/builtin/<name>`.
+- **REST API**: `api/v1/api.yaml` and `internal/service/frontend/api/v1`. Check with `make test TEST_TARGET=./internal/service/frontend/api/v1`.
+- **CLI**: `internal/cmd`. Check with `make test TEST_TARGET=./internal/cmd`.
 
-## How to Contribute
+The repository map in [AGENTS.md](https://github.com/dagucloud/dagu/blob/main/AGENTS.md) lists what each top-level directory owns.
 
-We welcome contributions of all kinds, including:
+## Prerequisites
 
-- Help other users by answering questions and providing support
-- Suggest new features or improvements
-- Improve documentation and examples, or provide use cases
-- Refactor code for better readability and maintainability
-- Fix bugs or add missing tests
-- Add new features based on issue discussions
-- Review and provide feedback on PRs
+- **Go** 1.27.4 or newer, the version in `go.mod`, for backend changes. The UI development loop also needs Go, because it builds the server.
+- **Node.js** 20 or newer and [pnpm](https://pnpm.io/installation) for UI and documentation changes.
+- Documentation-only changes do not need Go.
 
-## Development
+With [Nix](https://nixos.org/download/), `nix develop` provides Go, Node.js, pnpm, `make`, and the host tools the Makefile calls, on x86-64 and Arm64 Linux and Apple silicon macOS. The Makefile installs its own Go tools and `protoc` into `.local`. Docker and Zig, used only by the image and keepalive targets, are not included.
 
-Prerequisites depend on your track:
+## Build and Run
 
-- Go 1.27 or newer for Go and backend changes ([install Go](https://go.dev/doc/install)).
-- Node.js 20 or newer and [pnpm](https://pnpm.io/installation) for UI changes.
-- Docs-only changes do not require the Go toolchain.
+| Command | Result |
+| --- | --- |
+| `make bin` | Builds the binary at `.local/bin/dagu` |
+| `make ui` | Builds the frontend and copies the assets into the server |
+| `make build` | Runs `make ui`, then `make bin` |
+| `make run-server` | Builds the binary and starts the server on port 8080 |
 
-### Nix
-
-With [Nix](https://nixos.org/download/), the repository flake provides Go, Node.js, pnpm, `make`, and the host tools the Makefile calls:
-
-```bash
-nix develop
-```
-
-The flake supports x86-64 and Arm64 Linux and Apple silicon macOS. The Makefile installs its own Go tools and `protoc` into `.local`. Docker and Zig, used only by the image and keepalive targets, are not included.
-
-Building frontend assets:
-
-```bash
-make ui
-```
-
-Building binary:
-
-```bash
-make bin
-```
-
-## Running Tests
-
-Run the smallest relevant check first. For a Go package, pass its path through `TEST_TARGET`:
-
-```bash
-make test TEST_TARGET=./path/to/changed/package
-```
-
-For UI changes:
-
-```bash
-cd ui
-pnpm test
-```
-
-Docs-only and example-only changes do not need Go tests. If an example changes a DAG, validate it with the `dagu` binary when available. CI and maintainers run the full suite; you do not need to run it before opening a focused first PR.
-
-For the full local Go check:
-
-```bash
-make lint
-make test
-```
-
-Running test with coverage:
-
-```bash
-make test-coverage
-```
-
-## Frontend
-
-Starting the backend server on port 8080:
+For UI work, run the backend and the hot-reloading frontend side by side:
 
 ```bash
 make run-server
 ```
-
-Starting the development server:
 
 ```bash
 cd ui
@@ -111,50 +55,67 @@ pnpm install
 pnpm dev
 ```
 
-Open [http://localhost:8081](http://localhost:8081) to view the hot-reloading frontend.
+Open http://localhost:8081. The development server proxies API calls to the backend on port 8080.
 
-### Code Standards
+## Testing
 
-- Write unit tests for any new functionality
-- Aim for good test coverage on new code
-- Test error conditions and edge cases
+Run the narrowest check first. For a Go package, pass its path through `TEST_TARGET`:
 
-### Pull Requests
+```bash
+make test TEST_TARGET=./path/to/changed/package
+```
 
-Before submitting:
+| Change | Check |
+| --- | --- |
+| Go code | `make test TEST_TARGET=...`, then `make fmt` and review its diff |
+| Workflow semantics or CLI behavior | `make conformance` |
+| UI | `cd ui && pnpm test && pnpm typecheck` |
+| Documentation or examples | No Go tests; validate changed DAGs with `dagu validate` |
 
-- [ ] The smallest relevant test or validation command passes
-- [ ] `make lint` passes for Go changes when practical
-- [ ] New code includes tests when behavior changes
-- Documentation updated if applicable
-- Commit messages following the [Go Commit Message Guidelines](https://go.dev/wiki/CommitMessage)
+`make test` without `TEST_TARGET` runs every Go package except conformance, with the race detector. `make check` runs the format and lint checks for Linux, Windows, and macOS. CI runs both, so run them locally only when practical.
 
-### Review Process
+For a bug fix, add a focused regression test first and confirm it fails without the fix. Test behavior and public contracts rather than implementation details, and extend the test file that already owns the behavior.
 
-- All PRs are reviewed by [maintainers](https://github.com/dagucloud/dagu/graphs/contributors).
-- Community members are encouraged to review and provide feedback.
+## Generated Code
+
+Do not edit generated files by hand. Change the source, then regenerate:
+
+| Source | Regenerate |
+| --- | --- |
+| `api/v1/api.yaml` | `make api`, then `cd ui && pnpm gen:api` |
+| `proto/**/*.proto` | `make proto` |
+| `skills/dagu/` | `make llms`, which rewrites `llms.txt` |
+| Frontend assets served by the binary | `make ui` |
+
+Commit the generated diff together with the source change.
+
+## Pull Requests
+
+The pull request template asks for these sections:
+
+- **Summary**: the problem and why it matters.
+- **Changes**: one change per line, with user-visible behavior before and after.
+- **Core change**: the mechanism and the few lines of code that decide it.
+- **Testing**: what shows the change works. For a bug fix, the test that failed before.
+- **Performance**: either "no risk" with a one-line reason, or the cost of the change. See the Performance section in [AGENTS.md](https://github.com/dagucloud/dagu/blob/main/AGENTS.md).
+
+Write commit messages following the [Go commit message guidelines](https://go.dev/wiki/CommitMessage).
+
+### CI and Review
+
+- **Every push** runs the light checks the change covers: Go lint, Linux unit and integration tests, the frontend build, and the chart and image scans.
+- **Heavy checks** (Windows tests, conformance, browser and desktop E2E) run when a maintainer adds the `full-ci` label, usually after review. The Windows tests also run for Go code built only for Windows, or with the `windows-ci` label.
+- **Draft pull requests** run no checks. Marking one ready for review starts them.
+
+[Maintainers](https://github.com/dagucloud/dagu/graphs/contributors) review every pull request. Reviews from other community members are welcome.
 
 ## Issues
 
-### Bug Reports
+Open issues from the [templates on GitHub](https://github.com/dagucloud/dagu/issues/new/choose).
 
-When reporting bugs, please include:
-
-- Operating system and version
-- Steps to reproduce the issue (example DAG yaml is very helpful)
-- Expected behavior
-- Actual behavior
-- Relevant logs or error messages
-
-### Feature Requests
-
-When requesting features, please describe:
-
-- Clearly describe the feature and its use case
-- Explain why it would be valuable
-- Consider backward compatibility
-- Provide examples if possible
+- **Bug report**: Dagu version, OS, installation method, steps to reproduce with the DAG YAML (secrets removed), expected and actual behavior, and logs or error messages.
+- **Feature request**: the problem, the solution you want, alternatives you considered, and the use case.
 
 ## License
 
-By contributing to Dagu, you agree that your contributions will be licensed under the **GNU General Public License v3.0**.
+By contributing to Dagu, you agree that your contributions are licensed under the **GNU General Public License v3.0**.

@@ -29,7 +29,7 @@ A worker isolates tokens from DAG authors only when all of these hold:
 
 - The worker has its own data directory, as a [shared-nothing worker](/server-admin/distributed/workers/shared-nothing) does, not the server's data directory on a [shared filesystem](/server-admin/distributed/workers/shared-filesystem).
 - It has its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
-- The coordinator can tell workers apart, which needs [per-worker certificates](/server-admin/distributed/transport-security#add-workers-with-invites). See [Runs on Workers](#runs-on-workers).
+- It authenticates with a [per-worker certificate](/server-admin/distributed/transport-security#add-workers-with-invites), added with an invite, rather than the shared [peer token](/server-admin/distributed/transport-security#peer-token), which any process that reads it can use to call the coordinator. See [Runs on Workers](#runs-on-workers).
 
 Such a worker never reads the server's connection records, and receives from the coordinator only the access tokens of the connections named by the DAGs it runs. If DAG authors must not reach every connection, run their DAGs on such workers.
 
@@ -49,23 +49,27 @@ Hosts that share the data directory, such as over NFS, can read a token record o
 
 Worker code never opens the connection records and never refreshes. A run on a worker asks its coordinator for each token:
 
-```text
-worker run                      coordinator                    provider
-   | token for "tracker"?          |                              |
-   |------------------------------>| an attempt it dispatched?    |
-   |                               | DAG names the connection?    |
-   |                               | name in the run's workspace? |
-   |                               |-- refresh, when needed ----->|
-   |<-- token, lifetime, binding --|                              |
-   | enforce the bound hosts       |                              |
+```mermaid
+sequenceDiagram
+    participant W as Worker run
+    participant C as Coordinator
+    participant P as Provider
+    W->>C: token for "tracker"? (claim token or certificate)
+    Note over C: dispatched to this worker?<br/>DAG names the connection?<br/>name in the run's workspace?
+    opt token runs low
+        C->>P: refresh
+    end
+    C-->>W: token, lifetime, binding
+    Note over W: enforce the bound hosts
 ```
 
-- The coordinator answers only for a running attempt it dispatched, named by the worker ID, attempt ID, and attempt key the request carries, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
-- The coordinator checks that the caller is the worker it dispatched to only when the call carries a per-worker certificate, as [workers added with invites](/server-admin/distributed/transport-security#add-workers-with-invites) have. With the shared [peer token](/server-admin/distributed/transport-security#peer-token), or without coordinator authentication, any peer that knows a running attempt's IDs and key can get that attempt's tokens.
+- The coordinator answers only for a running attempt it dispatched to the caller, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
+- The worker proves the dispatch with the attempt's claim token, which only the worker the attempt was dispatched to receives, or with the per-worker certificate that accepted the attempt. A call with neither is refused: `a worker on the peer token must send the attempt's claim token; upgrade the worker`.
 - The answer holds the token, its lifetime in seconds, so the worker's clock does not matter, and the binding: bound hosts, resource, and whether export is allowed. The worker enforces the binding as a local run does.
 - Before the first step, a worker checks each connection with a request that returns no token.
-- A run asks again only when its token runs low, and reports a refused token through the coordinator, which refreshes once.
+- A run asks again only when its token runs low, and reports a refused token through the coordinator, which applies the same one-refresh rule as a local run.
 - Step output that a worker streams to the coordinator is masked as local output is.
+- Runs on workers use connections only in the default project. A run of another project, or of a library DAG, fails its connection checks, saying so.
 
 The coordinator needs `experimental_connections: true`. A coordinator with the switch off refuses token requests, saying connections are not enabled on it.
 
@@ -75,20 +79,22 @@ A child DAG whose file name holds a reference, such as `dag: sync-${params.team}
 
 Workers and coordinators of different versions handle connections like this:
 
-- The coordinator dispatches a DAG that names a connection only to workers that report they make token requests. A run that only older workers match waits or fails, saying the matching workers must be upgraded.
-- Workers of v2.28.0 and v2.28.1 already report that they make token requests, but their `http.request` has no `connection` field. A DAG with `http.request` and `connection` that reaches one fails validation there, without the upgrade message. Mixed versions are not safe for it.
-- A worker under an older coordinator, which cannot hand out tokens, fails each step that uses a connection, saying the coordinator must be upgraded. Steps that do not depend on those steps still run.
+| Mix | What happens |
+| --- | --- |
+| A worker that does not report a connection use the DAG has | The coordinator dispatches a DAG only to workers that report every use it has: `mcp.call`, `http.request`, a `provider: connection` secret, and mail. A run that only older workers match waits or fails, saying the matching workers must be upgraded |
+| v2.28.0 or v2.28.1 worker, current coordinator | It reports only that it makes token requests and sends no claim token. With a per-worker certificate it gets DAGs that use connections only in `mcp.call` and secrets. On the peer token it gets none, and a run in flight on it gets no token |
+| Current worker, coordinator without connection support | Each step that uses a connection fails, saying the coordinator must be upgraded. Steps that do not depend on those steps still run |
 
 So upgrade in this order:
 
-1. Upgrade the server, the scheduler, and the coordinator, and turn `experimental_connections` on.
-2. Upgrade every worker.
+1. Upgrade every worker.
+2. Upgrade the server, the scheduler, and the coordinator, and turn `experimental_connections` on.
 3. Name connections in DAGs.
 4. Only then name a connection in a [base config](/server-admin/base-config).
 
 A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each workspace that lacks the connection.
 
-Binaries before v2.28.0 reject the `connection` fields as unknown, so a DAG that uses one fails validation there. v2.28.x accepts `connection` in `mcp.call` and `provider: connection` secrets, but not in `http.request`. Before a downgrade, remove connections from the base config.
+Binaries before v2.28.0 reject the `connection` fields as unknown, so a DAG that uses one fails validation there. v2.28.x accepts `connection` in `mcp.call` and `provider: connection` secrets, but not in `http.request`, mail accounts, or `smtp`. Before a downgrade, remove connections from the base config.
 
 ## Refresh Token Limits
 

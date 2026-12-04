@@ -1,354 +1,231 @@
+---
+description: Offer DAGs to a chat.completion step as tools and skills as instructions. The model calls them in a loop, and each call runs as a child run.
+---
+
 # Tool Calling
 
-The chat executor supports function calling (also known as tool use), allowing the LLM to execute DAG workflows as tools during sessions. This enables building AI agents that can perform actions, query data, and interact with external systems.
+A `chat.completion` step can offer the model your DAGs as tools. When the model asks for one, the DAG runs as a child run with the model's arguments as parameters, and its outputs go back to the model. The loop repeats until the model answers without asking for a tool.
 
-Examples use OpenRouter; make the key reachable as shown in the [overview](/step-types/llm/#first-completion).
+Use it when the model should decide which operations to run, and in what order, inside one step. To let a model choose the order of a whole workflow, use an [Agent DAG](/writing-workflows/agent).
 
-## How It Works
+```mermaid
+sequenceDiagram
+    participant S as chat.completion step
+    participant M as Model
+    participant T as Tool DAG
+    S->>M: prompt and tool schemas
+    M-->>S: call get-weather(city: Paris)
+    S->>T: child run with city=Paris
+    T-->>S: outputs as JSON
+    S->>M: tool result
+    M-->>S: answer with no tool call
+    Note over S: answer becomes the step's stdout
+```
 
-1. Define tool DAGs with `name`, `description`, and `params`
-2. Reference tools in the `with.tools` array
-3. LLM automatically calls tools when needed
-4. Tool results feed back into session
-5. Process repeats until termination condition is met
+## Minimal Example
 
-### Execution Termination
-
-The chat step finishes in one of two ways:
-
-**1. Normal Completion (Recommended Path)**
-- LLM returns a response **without tool calls**
-- This is the final answer to the user's question
-- Session is saved and step completes successfully
-
-**2. Max Iterations Reached**
-- Loop hits `max_tool_iterations` limit (default: 10)
-- Last assistant message content is returned as output
-- Warning logged: `"Max tool iterations reached"`
-- Step still completes successfully (not treated as error)
-
-Both scenarios result in successful step completion. The step only fails if the LLM request itself encounters an error.
-
-A step with [`output_schema`](/step-types/llm/#structured-output) ends differently: the model is offered a `respond` tool next to the workflow tools, and the loop ends when it calls `respond` with a valid answer. Reaching `max_tool_iterations` without one fails that model; the next fallback model starts over, and the step fails when no model is left.
-
-## Basic Example
+The tool is a DAG. Its `description` and `params` become the tool's description and argument schema:
 
 ```yaml
-# Main DAG that uses the tool
 steps:
-  - action: chat.completion
+  - id: ask
+    action: chat.completion
     with:
       provider: openrouter
       model: deepseek/deepseek-v4-flash
-      tools:
-        - calculator
-      messages:
-        - role: user
-          content: |
-            What is 15 times 23?
+      prompt: What is the weather in Paris? Do I need a jacket?
+      dags:
+        - name: get-weather
+    output: ANSWER
 
 ---
-# Tool DAG definition
-name: calculator
-description: "Perform basic arithmetic operations"
-params: "operation a b"
-
+name: get-weather
+description: Get the current weather for a city.
+params:
+  - name: city
+    type: string
+    description: City name, such as Paris
+    required: true
 steps:
-  - id: calculate
-    run: |
-      case "${params.operation}" in
-        add) echo $((${params.a} + ${params.b})) ;;
-        multiply) echo $((${params.a} * ${params.b})) ;;
-        *) echo "Unknown operation" ;;
-      esac
-    output: RESULT
+  - id: fetch
+    run: curl -fsS "https://wttr.in/$city?format=3"
+    output: WEATHER
 ```
 
-## Tool Definition
+The model calls `get-weather` with `{"city": "Paris"}`, receives the `WEATHER` output as JSON, and writes its answer to stdout, which `ANSWER` captures. The step's **Chat** tab shows each turn:
 
-Tools are standard DAGs with special fields that the LLM uses:
+![The Chat tab of a chat.completion step: Available Tools lists get-weather with its city parameter, the assistant calls get-weather with city Paris, the tool returns the WEATHER output, and the assistant answers](/chat-tool-calling-transcript.png)
 
-| Field | Purpose | Example |
-|-------|---------|---------|
-| `name` | Function name shown to LLM | `search_tool` |
-| `description` | What the tool does | `"Search the web for information"` |
-| `params` | Parameters (auto-parsed to JSON Schema) | `"query max_results=10"` |
-| Steps with `output` | Return values to LLM | `output: RESULT` |
+The tool DAG reads the argument as `"$city"`, a shell variable. Writing `${params.city}` in the command would fail the step; see [Keep Model Text Out of Commands](#keep-model-text-out-of-commands).
 
-## Parameter Format
+## How a Tool Is Built
 
-Parameters in `params` are parsed to generate JSON Schema:
+| Part of the tool | Comes from |
+|---|---|
+| Name | The entry's `name`, with each character outside `A-Z a-z 0-9 _ -` replaced by `_`: `ops.notify` becomes `ops_notify`. At most 64 characters |
+| Description | The DAG's `description`, else `Run the DAG <name>.` |
+| Argument schema | The DAG's declared `params`. Each param's `type`, `description`, `required`, `enum`, `minimum`, `maximum`, `min_length`, `max_length`, and `pattern` carry over |
 
-```yaml
-# Format: "required_param optional=default bool=true number=42"
-params: "query max_results=10 include_images=false temperature=0.7"
+Write a `description` on the DAG and on each param. The model reads nothing else when it decides whether and how to call the tool.
 
-# Generates JSON Schema:
-# {
-#   "type": "object",
-#   "properties": {
-#     "query": {"type": "string"},
-#     "max_results": {"type": "integer", "default": 10},
-#     "include_images": {"type": "boolean", "default": false},
-#     "temperature": {"type": "number", "default": 0.7}
-#   },
-#   "required": ["query"]
-# }
-```
+A DAG with a params string instead of a list gets a schema inferred from the defaults:
 
-**Type Inference:**
-- Bare parameter → required string
-- `param=value` → optional, type inferred from value
-- Quoted strings: `name="default value"`
-- Numbers: `limit=10` (integer), `temp=0.7` (float)
-- Booleans: `verbose=true`
-- Arrays: `filters=[]`
-- Objects: `config={}`
+| Params string entry | Schema |
+|---|---|
+| `query` | Required string |
+| `limit=10` | Optional integer, default 10 |
+| `ratio=0.7` | Optional number |
+| `verbose=false` | Optional boolean |
+| `label="daily report"` | Optional string |
 
-## Tool Discovery
+Dagu looks up each DAG in the same file (after `---`) first, then in the DAGs directory. A DAG it cannot find fails the step when it starts.
 
-Tools are discovered in this order:
+## What Happens on a Call
 
-1. **Local DAGs**: DAGs defined in the same file using `---` separator
-2. **DAGs Directory**: DAGs from the configured DAG directory
+1. The model's arguments become the child run's parameters. Numbers keep decimal form (`0.00001`, not `1e-05`), and arrays and objects are passed as JSON text.
+2. The DAG runs as a child run of the step, in the parent's working directory. The step list shows the child runs, and each one opens like any other run.
+3. The tool result goes back to the model:
+   - The DAG succeeded with outputs: a JSON object of its step outputs, such as `{"WEATHER": "..."}`.
+   - The DAG succeeded without outputs: `Tool execution completed successfully`.
+   - The DAG failed: `Tool execution failed with status: failed`, or the error that stopped it.
+4. When one response asks for several tools, they run one after another.
+
+Problems in a call never fail the step. A tool name outside the catalog, an argument the schema does not list, or a failed child run sends an error message to the model, and the loop continues. An argument the schema does not list starts no child run, so the model cannot set a variable such as `PATH`.
+
+## Fix Some Inputs
+
+`params` on an entry sets inputs that the workflow controls. The model never sees a fixed input in the schema, and a model argument that names one gets an error:
 
 ```yaml
-# Main DAG
 steps:
-  - action: chat.completion
+  - id: triage
+    action: chat.completion
     with:
       provider: openrouter
       model: deepseek/deepseek-v4-flash
-      tools:
-        - local_tool      # Found in local DAGs
-        - deployed_tool   # Loaded from DAG directory
-      messages:
-        - role: user
-          content: |
-            Use the tools as needed.
+      prompt: Read the alert below and post a one-line summary for the on-call team.
+      dags:
+        - name: post-message
+          params:
+            channel: ops-alerts
+            text:
+              from_ai:
+                description: The summary to post, under 200 characters
 
 ---
-# Local tool (inline definition)
-name: local_tool
-description: "A tool defined locally"
-params: "input"
-
+name: post-message
+description: Post a message to a chat channel.
+params:
+  - name: channel
+    type: string
+    required: true
+  - name: text
+    type: string
+    required: true
 steps:
-  - run: 'echo "Processing: ${params.input}"'
-    output: RESULT
+  - id: post
+    run: ./post-message.sh "$channel" "$text"
 ```
+
+- A plain value fixes the input. It may use references such as `${params.team}`, resolved when the step starts.
+- `from_ai: true` leaves the input to the model. `from_ai.description` replaces the input's description in the schema the model sees.
+- An input that `params` does not name stays open for the model.
+- A key the DAG does not declare fails the step when it starts.
+- `dagu validate` rejects a secret reference in a fixed input, because a child run's parameters are not masked.
+
+## Keep Model Text Out of Commands
+
+A tool argument is text the model chose, and a model can be steered by what it reads. Dagu refuses a tool DAG that would run that text as code. The step fails when it starts if a command, script, precondition, or `eval` in the tool DAG writes an input as `${params.NAME}`, `${env.NAME}`, `${params}`, `"${NAME}"`, or a JSON path such as `${NAME.field}`:
+
+```text
+tool DAG "get-weather": the command of step "fetch" refers to ${params.city},
+which holds text that the model sets, and that text would run as code; read it
+as "$city" in the command, which the shell keeps as data
+```
+
+Read each input as a quoted shell variable instead:
+
+| Instead of | Write |
+|---|---|
+| `run: echo ${params.city}` | `run: echo "$city"` |
+| `run: ./lookup.sh ${params.query}` | `run: ./lookup.sh "$query"` |
+
+An `env` entry whose value reads an input counts as the input. A shell variable is safe only in a local step that a POSIX shell runs: in SSH, container, and other remote steps Dagu substitutes `$NAME` itself, so the check fails there too. Within a `foreach` body, copy the item into a step `env` entry and read that variable.
+
+## Give the Model Skills
+
+A skill is a folder of instructions that the model reads only when it needs them. `skills` names the skills a step offers:
+
+<!-- dagu-example: no-validate -->
+```yaml
+steps:
+  - id: answer
+    action: chat.completion
+    with:
+      provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      prompt: A customer asks for a refund on order 1042. Draft the reply.
+      skills:
+        - refund-policy
+```
+
+Dagu reads `skills/refund-policy/SKILL.md` from the `skills` folder at the top of the DAGs directory:
+
+```text
+dags/
+├── support-reply.yaml
+└── skills/
+    └── refund-policy/
+        ├── SKILL.md          # front matter with name and description, then instructions
+        └── references/
+            └── regions.md    # read on demand with read_skill_file
+```
+
+- The system message lists each skill as `- <name>: <description>`. The model calls the `load_skill` tool to read a skill's instructions, and `read_skill_file` for a text file under `references/` or `scripts/`.
+- Dagu never runs a skill's scripts, and fetches no skill from the network.
+- `SKILL.md` follows the [Agent Skills](https://agentskills.io/specification) format. `name` must match the folder name, and `description` is required.
+- A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or breaks the format.
+- `load_skill` and `read_skill_file` count against `max_tools`.
+
+The run keeps the version of each skill it used, so a retry reads the same instructions. Skills here are for the model in a step. To teach your coding tool to write workflows, see [Skills](/ai/skills).
+
+## When the Loop Ends
+
+| How it ends | Step result |
+|---|---|
+| The model answers without a tool call | Succeeded. The answer is the step's stdout |
+| `max_tool_iterations` rounds pass (default 10) | Succeeded, with a warning in the log. Stdout is the last assistant text, or `[Max tool iterations (10) reached. The LLM may not have provided a complete response.]` |
+| The step has `output_schema` and the model calls `respond` | Succeeded with the [structured answer](/step-types/llm/#structured-output) |
+| The step has `output_schema` and the rounds run out | That model fails. The next [fallback model](/step-types/llm/reliability) starts over, and the step fails when none is left |
+| A model request fails after its retries | Failed |
+
+Raise `max_tool_iterations` for tasks that need many calls. Each round is one model request.
 
 ## Configuration
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `tools` | string[] | `[]` | DAG names to expose as tools |
-| `max_tool_iterations` | int | `10` | Maximum tool calling loops |
+These keys go in the step's `with`, or in the DAG's `llm` block to apply to every `chat.completion` step:
 
-```yaml
-steps:
-  - action: chat.completion
-    with:
-      provider: openrouter
-      model: deepseek/deepseek-v4-flash
-      tools:
-        - search_tool
-        - calculator
-        - database_query
-      max_tool_iterations: 15  # Allow more iterations for complex tasks
-      messages:
-        - role: user
-          content: |
-            Research and analyze...
-```
+| Field | Default | Description |
+|---|---|---|
+| `dags` | None | DAGs offered as tools. Each entry has `name` and optional `params` |
+| `skills` | None | Skill names offered to the model |
+| `max_tool_iterations` | `10` | Most request and tool-call rounds |
+| `max_tools` | `64` | Most tools in the step's catalog. A larger catalog fails the step when it starts |
+| `tool_result_max_bytes` | `524288` | Most bytes of one tool result sent to the model. A longer result is cut and ends with `[truncated: N bytes omitted]`. `0` means no limit |
 
-## Multi-Tool Example
+The defaults of `max_tools` and `tool_result_max_bytes` come from the `agent_tools` block of the server's `config.yaml`, which only the file sets.
 
-```yaml
-# Main workflow
-steps:
-  - action: chat.completion
-    with:
-      provider: openrouter
-      model: deepseek/deepseek-v4-flash
-      tools:
-        - web_search
-        - analyze_data
-      messages:
-        - role: user
-          content: |
-            Search for AI trends and analyze them
+`tools`, a plain list of DAG names, is the deprecated form of `dags`. It still works, `dagu validate` warns about it, and a step cannot set both.
 
----
-# Search tool
-name: web_search
-description: "Search the web for current information"
-params: "query"
+## Providers
 
-steps:
-  - run: curl -G --data-urlencode "q=${params.query}" https://api.example.com/search
-    output: SEARCH_RESULTS
+Tool calling works with every built-in provider: `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local` when the local model supports function calling. Tool-calling requests are never streamed, whatever `stream` says.
 
----
-# Analysis tool
-name: analyze_data
-description: "Analyze data and generate insights"
-params: "data"
+With `thinking` on, or on a model that always reasons, each turn goes back to the provider exactly as it was returned, so reasoning blocks and thought signatures stay valid on the next request.
 
-tools:
-  - astral-sh/uv@0.11.14
+## Related
 
-steps:
-  - env:
-      - DATA: ${params.data}
-    run: printf '%s' "$DATA" | uv run --python 3.13.9 python analyze.py
-    output: INSIGHTS
-```
-
-The LLM can call multiple tools across multiple turns to complete the task.
-
-## Tool Execution
-
-When the LLM requests a tool call:
-
-1. **Tool DAG Execution**: The tool DAG runs as a sub-DAG with parameters passed as DAG params
-2. **Parameter Mapping**: Tool arguments → DAG parameters in `KEY=value` format, with numbers in decimal form (`0.00001`, not `1e-05`) and arrays and objects as JSON
-3. **Output Collection**: DAG `output` fields collected and returned as JSON
-4. **Result Format**: If DAG has outputs, they're returned as JSON. If no outputs, status message is returned.
-5. **Sub-DAG Tracking**: Each tool execution creates a sub-DAG run for UI drill-down
-
-## UI Features
-
-**Tool Definitions Panel:**
-- Shows all available tools with names and descriptions
-- Displays parameter schemas with types and defaults
-- Collapsible panel in message history view
-
-**Tool Call Display:**
-- Assistant messages show tool calls with function names and arguments
-- Tool result messages show outputs or errors
-- Sub-DAG run links for drilling into tool execution details
-
-**Execution Tracking:**
-- Each tool call creates a sub-DAG run
-- Full execution details available via sub-DAG run drill-down
-- Step outputs, logs, and status visible in UI
-
-## Provider Support
-
-All major providers support tool calling with automatic API mapping:
-
-| Provider | API Format | Notes |
-|----------|-----------|-------|
-| Anthropic | `tool_use` content blocks | Claude 3+, Claude 4 models |
-| OpenAI | `tool_calls` array | GPT-3.5, GPT-4, GPT-4o models |
-| Gemini | `functionCall` parts | Gemini 1.5+, Gemini 2 models |
-| OpenRouter | Provider-specific mapping | Depends on underlying model |
-| Local | OpenAI-compatible format | If model supports function calling |
-
-With `thinking` enabled, and on models that always reason, such as Claude 5 and Gemini 3, each tool-calling turn is sent back exactly as the provider returned it, so its reasoning blocks and thought signatures stay valid for the next request.
-
-## Error Handling
-
-**Tool Execution Failures:**
-- DAG execution errors are passed to LLM as tool error messages
-- LLM can retry, adjust parameters, or try alternative approaches
-- Session continues even if tool fails
-
-**Iteration Limits:**
-- When `max_tool_iterations` is reached, the last assistant message is written to stdout
-- If no assistant message exists, outputs: `"[Max tool iterations (N) reached. The LLM may not have provided a complete response.]"`
-- Warning logged but step completes successfully (not as error), unless the step has `output_schema`
-- Increase `max_tool_iterations` for complex multi-step tasks
-
-## Best Practices
-
-1. **Clear Descriptions**: Write detailed tool descriptions so LLM knows when to use them
-2. **Specific Parameters**: Use descriptive parameter names and provide defaults
-3. **Structured Output**: Return JSON from tools for easier LLM parsing
-4. **Error Messages**: Provide clear error messages when tools fail
-5. **Iteration Limits**: Set `max_tool_iterations` based on task complexity
-6. **Tool Modularity**: Keep tools focused on single responsibilities
-7. **Parameter Validation**: Validate inputs in tool DAG steps
-
-## Advanced Example: Data Pipeline Agent
-
-```yaml
-# Main agent workflow
-steps:
-  - action: chat.completion
-    with:
-      provider: openrouter
-      model: deepseek/deepseek-v4-flash
-      tools:
-        - fetch_data
-        - transform_data
-        - store_data
-      max_tool_iterations: 20
-      messages:
-        - role: user
-          content: |
-            Fetch user data, transform it to standard format, and store in database
-
----
-# Fetch data tool
-name: fetch_data
-description: "Fetch data from external API"
-params: "endpoint"
-
-steps:
-  - run: curl "https://api.example.com/${params.endpoint}"
-    output: RAW_DATA
-
----
-# Transform data tool
-name: transform_data
-description: "Transform and clean data"
-params: "data"
-
-steps:
-  - id: transform
-    action: js.run
-    with:
-      input: ${params.data}
-      format: json
-      script: |
-        const rows = Array.isArray(input) ? input : [input];
-        return rows.map((row) =>
-          Object.fromEntries(
-            Object.entries(row).map(([key, value]) => [
-              key.trim().toLowerCase(),
-              typeof value === "string" ? value.trim() : value,
-            ]),
-          ),
-        );
-    output: TRANSFORMED_DATA
----
-# Store data tool
-name: store_data
-description: "Store data in database"
-params: "data"
-
-steps:
-  - action: postgres.query
-    with:
-      dsn: ${env.DATABASE_URL}
-      params:
-        data: ${params.data}
-      query: "INSERT INTO records (data) VALUES (CAST(:data AS jsonb))"
-```
-
-The LLM orchestrates the multi-step data pipeline by calling tools in sequence.
-
-## Notes
-
-- Tool calling requires streaming to be disabled automatically (handled internally)
-- Tool DAGs execute in the same working directory as the parent DAG
-- Tool execution creates standard sub-DAG runs visible in UI
-- Session history includes all tool calls and results
-- Tool results are visible in the message history for debugging
-
-## See Also
-
-- [LLM Completion](/step-types/llm/): Completion configuration and sessions
-- [Chat Overview](/features/chat/): All chat capabilities and providers
+- [LLM Steps](/step-types/llm/): prompts, sessions, structured output, and every `chat.completion` field.
+- [Agent DAGs](/writing-workflows/agent): a model chooses the order of a whole workflow.
+- [Parameters](/writing-workflows/parameters): declaring typed params on a tool DAG.
+- [Chat & LLM Examples](/writing-workflows/examples/ai): more complete workflows.

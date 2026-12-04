@@ -4,20 +4,32 @@ description: Automate websites in a local Chrome with browser.run and browser.ex
 
 # Browser
 
-Automate websites that have no API. A browser step drives a local Chrome with natural-language instructions, uploads local files, extracts structured data into step outputs, checks page state, and can pause for a person, for example to enter a one-time code, then continue in the same browser.
+`browser.run` and `browser.extract` drive a Chrome on the host that runs the step. Write each action in plain words, such as `Click the Sign in button`. A model finds the element on the first run, and later runs replay what it did.
 
-Browser steps are powered by the [Stagehand](https://github.com/browserbase/stagehand) Go SDK. Every model request goes through Dagu's own [LLM providers](/step-types/llm/providers), so the step uses the same `llm` configuration as `chat.completion`, and API keys never enter the browser.
+| You want | Use |
+|----------|-----|
+| Data or actions on a website that has no API | `browser.run` or `browser.extract` (this page) |
+| A site or service with an HTTP API | [`http.request`](/step-types/http) |
+| A desktop application on macOS or Windows | [`computer.run`](/step-types/computer) |
+
+Browser steps run on the [Stagehand](https://github.com/browserbase/stagehand) Go SDK. Model requests go through Dagu's [LLM providers](/step-types/llm/providers), so the step uses the same `llm` configuration as `chat.completion`, and API keys never enter the browser.
 
 ## Requirements
 
 - Dagu v2.18.0 or later, and v2.23.0 or later for the [write gate](#write-gate).
-- Google Chrome or Chromium installed on the host that runs the step. Dagu uses `browser.executable`, then `CHROME_PATH`, then a standard install location. Of the container images, only [`dev`](/server-admin/deployment/docker-images) includes Chromium, on amd64 and arm64.
-- In a container, Chrome's sandbox needs a seccomp profile that allows user namespaces. Run the `dev` image with its [Compose setup](/server-admin/deployment/docker-images), which applies the bundled profile. Where the sandbox cannot start at all, `browser.sandbox: false` in the [Dagu config](/server-admin/reference) or `DAGU_BROWSER_SANDBOX=false` turns it off for every browser on the host. Without the sandbox, a page that exploits the browser runs with the permissions of the Dagu process, which in the Dagu images has `sudo`, so use it only for sites you trust. A DAG cannot change this setting. With the sandbox on, a browser step fails when `CI` is set or Dagu runs as root on Linux, because the browser would run without the sandbox there; set `DAGU_BROWSER_SANDBOX=false` to allow it.
-- A model configured with a DAG-level `llm` block or `with.llm`, unless every operation replays without one (see [How Much AI Decides](#how-much-ai-decides)). Use a model that follows tool-call schemas reliably.
+- Google Chrome or Chromium on the host that runs the step. Dagu uses `browser.executable`, then `CHROME_PATH`, then a standard install location. Of the container images, only [`dev`](/server-admin/deployment/docker-images) includes Chromium, on amd64 and arm64.
+- A model in a DAG-level `llm` block or `with.llm`, unless every operation replays without one; see [How Much AI Decides](#how-much-ai-decides). Use a model that follows tool-call schemas reliably.
 
-## Quick Start
+::: details Chrome's sandbox in containers and CI
+- In a container, Chrome's sandbox needs a seccomp profile that allows user namespaces. Run the `dev` image with its [Compose setup](/server-admin/deployment/docker-images), which applies the bundled profile.
+- With the sandbox on, a browser step fails when `CI` is set or Dagu runs as root on Linux, because the browser would run without the sandbox there.
+- Where the sandbox cannot start, `browser.sandbox: false` in the [Dagu config](/server-admin/reference) or `DAGU_BROWSER_SANDBOX=false` turns it off for every browser on the host. A DAG cannot change this setting.
+- Without the sandbox, a page that exploits the browser runs with the permissions of the Dagu process, which in the Dagu images has `sudo`. Turn it off only for sites you trust.
+:::
 
-`browser.extract` opens a page and returns structured data:
+## Basic Usage
+
+`browser.extract` opens a page and returns structured data as step outputs:
 
 ```yaml
 secrets:
@@ -51,9 +63,11 @@ steps:
     run: echo '${steps.hn.outputs.stories}'
 ```
 
-`browser.run` runs several operations in one browser session:
+`browser.run` runs a list of operations in one browser, here signing in, checking the page, reading the latest invoice, and downloading its PDF:
 
 ```yaml
+working_dir: .
+
 secrets:
   - name: VENDOR_USER
     provider: env
@@ -96,6 +110,26 @@ steps:
     run: ./book.sh "${steps.invoice.outputs.invoice_number}"
 ```
 
+The step publishes `invoice_number` and `total` from the `extract` schema, and the PDF path in `downloads`. `working_dir: .` runs `./book.sh` from the DAG file's folder; without it, steps run in a new directory for each run.
+
+## How a Browser Step Runs
+
+```mermaid
+flowchart TD
+  D[Browser step] --- F[(Profile and replay cache)]
+  D -->|starts and drives| C[Chrome + Stagehand runtime]
+  C -->|model request| D
+  D -->|llm provider| M[Model API]
+  C -.->|browser.share| N[Next step of the run]
+```
+
+- **Who starts the browser**: the step starts its own Chrome on the host that runs it, a local host or a [worker](#distributed-mode). `with.url` opens before the first operation.
+- **One browser per run of the step**: each `foreach` item gets its own browser, and a retry closes the browser its earlier attempt left open.
+- **Sharing**: steps of one DAG run that give the same [`browser.share`](#shared-browsers) name use one browser in turn, each starting on the page the step before left.
+- **Model requests**: the runtime asks the step for each model decision, and the step answers through the DAG's `llm` provider. The page never sees the API key.
+- **Across runs**: a [profile](#profiles) keeps cookies, and the [replay cache](#replay-cache) keeps recorded actions, on that host.
+- **Waiting for a person**: during an [`ask`](#human-input), the browser stays open and the step resumes in it.
+
 ## Operations
 
 `with.do` lists operations that run in order. Each item sets exactly one operation:
@@ -120,15 +154,15 @@ Any operation can also set:
 
 An `act` performs a single action. "Sign in with %user% and %password%" types into one field and stops, so write one act per field and one for the button.
 
-A browser that stops responding fails the step instead of hanging it: an operation is abandoned a few seconds after its `timeout`, and a screenshot or page check after 30 seconds.
+### Page Settling
 
-A `goto`, an `upload`, or an `act`, performed or replayed, ends once the page settles, so the next operation reads what it brought. A page it loaded waits until its network is idle, and a page it changed in place until its requests end and it stops changing for half a second. A load the page begins a moment after the action, such as a search a press posts into a frame, counts too, even when the page is slow to answer. A page that has not settled after five seconds is read as it is.
+- A `goto`, an `upload`, or an `act`, performed or replayed, ends once the page settles, so the next operation reads what it brought.
+- A page it loaded waits until its network is idle. A page it changed in place waits until its requests end and it stops changing for half a second.
+- A load the page begins a moment after the action, such as a search a press posts into a frame, counts too.
+- A page that has not settled after five seconds is read as it is.
+- A browser that stops responding fails the step instead of hanging it: an operation is abandoned a few seconds after its `timeout`, and a screenshot or page check after 30 seconds.
 
-An operation can open a window while the page behind it loads, as a search does that shows a "searching" window until its answer arrives. Operations keep working on the page that opened such a window until the window closes, or until it stays open half a second past the load. A window still open then, such as one to fill in and close, is the page later operations work on. A step that fails on a window left open in front of its page, such as a "searching" window over an error, names that page in its error and, unless `browser.screenshots` is `never`, saves it as `NN-failure-opener.png`.
-
-`with.url` is opened before the first operation.
-
-Each run of the step drives a browser of its own, unless the step [shares one](#shared-browsers). In a `foreach` body, every item gets its own browser. A retry of the step closes the browser its earlier attempt left open.
+An operation can open a window while the page behind it loads, such as a "searching" window. Operations keep working on the page behind it until the window closes, or until it stays open half a second past the load; after that, the window is the page later operations work on. A step that fails on a window left open in front of its page names that page in its error and, unless `browser.screenshots` is `never`, saves it as `NN-failure-opener.png`.
 
 ## Conditions
 
@@ -155,30 +189,6 @@ A fixed `when` reads the page once, right after the previous operation. When the
 ```
 
 A fixed `expect` keeps reading until `within`, or the operation timeout when `within` is not set.
-
-## Model
-
-Browser steps use the DAG-level `llm` block. `with.llm` replaces it entirely for one step:
-
-```yaml
-steps:
-  - id: prices
-    action: browser.extract
-    with:
-      llm:
-        provider: openrouter
-        model: deepseek/deepseek-v4-flash
-      url: https://shop.example.com
-      instruction: All product names and prices
-      schema:
-        type: object
-        properties:
-          products: { type: array }
-```
-
-A list of models under `model` is tried in order for each request. Every request asks the model for a tool call whose parameters are the expected JSON. A reply without a tool call is accepted when its text is valid JSON. Any other reply gets one correction: the same model is asked again with its reply and the reason it was rejected, and the step log shows the rejected reply after `warning: <provider>/<model> answer rejected: ...`. When the second reply is also unusable, the next listed model is tried. Choose a model that follows tool-call schemas reliably. Small local models often pick the wrong element.
-
-If an `act` fails with "the model (...) answered that no element on the page matches the instruction" while the element is plainly on the page, the model is answering "no element" for every request. The schema allows `null` for "no match", and some models always choose it; `google/gemini-2.5-flash` through OpenRouter does, while newer Gemini Flash models, `gpt-4.1-mini`, and `claude-haiku-4.5` pick the element. Try another model. See [Troubleshooting](#troubleshooting).
 
 ## Secrets and Variables
 
@@ -209,23 +219,6 @@ steps:
 - Do not write `${PORTAL_PASSWORD}` inside an instruction. The step fails before starting a browser when a model-bound text contains the value of a declared secret of four or more characters. Values that only come from `env:` are not treated as secrets.
 - A `%name%` must be a `with.variables` key or the `as` of an earlier `ask`; anything else fails validation.
 - Declared secrets and `ask` answers of four or more characters are masked in text sent to the model, in the step log, and in the timeline. Plain variables are not masked.
-
-## What Is Sent to the Model
-
-Each model request carries:
-
-- the operation's instruction, the `into` text of an upload, or the statement a model-judged condition checks;
-- a list of the page's elements with their roles and visible text;
-- the `extract` schema, and for an `act`, the names of the available variables.
-
-Requests never carry:
-
-- the values of `with.variables` or `ask` answers; the model sees `%name%`;
-- what the browser typed into fields;
-- uploaded files;
-- screenshots.
-
-Declared secrets and `ask` answers of four or more characters are replaced with `*******` wherever they appear in a request, including in the page text. Plain variables are not masked, so a value the page displays, such as a signed-in user name, reaches the model unless it comes from a declared secret. Secrets can come from any [secret provider](/writing-workflows/secrets). The model provider's API key only authenticates the request.
 
 ## Outputs
 
@@ -397,123 +390,29 @@ The step log shows how the files reached the page:
 [1/2] upload "The receipt drop area" → invoice-0312.pdf through the file picker xpath=/html[1]/body[1]/main[1]/button[2] opened (completed, 1180 tokens, 2.4s, via model)
 ```
 
-## Dialogs
+## Human Input
 
-The step answers every JavaScript dialog a page opens, so a dialog never blocks the page. `alert` and `beforeunload` are accepted, a `prompt` is answered with its default text, and a `confirm` is answered as `browser.on_confirm` says:
-
-| `on_confirm` | A `confirm` dialog is |
-|--------------|-----------------------|
-| `accept` (default) | Accepted. An act that raises "Are you sure?" goes through. |
-| `dismiss` | Canceled, and the step goes on. |
-| `fail` | Canceled, and the operation that opened it fails with the dialog's message, such as `confirm dialog "Delete the row?" was not expected`. |
-
-Each answered dialog appears in the step log and the timeline after the operation that opened it:
-
-```text
-[2/3] dialog "Delete the row?" → accepted confirm (completed, 0 tokens, 0s)
-```
-
-Under `dismiss` and `fail` the entry reads `dismissed confirm`, and under `fail` its status is `failed`. Use `fail` for a step that should never agree to a confirm, so an act that clicks the wrong button stops the step instead of confirming it.
-
-## Replay Cache
-
-An `act` records the actions it performed, and the recordings are kept when the step succeeds. The next run of the same step on the same host replays them without asking the model when the operation's position, its instruction, and the page URL (without query or fragment) match. When a replay fails because the page changed, the step asks the model again, records the new actions, and marks the operation `healed` in the log. A recorded element that is gone, or still on the page but hidden, such as a field in a closed dialog, fails the replay.
-
-- Recordings are kept only when the whole step succeeds. When an operation fails on the page after a replay, the step drops the recordings it replayed, so the next run asks the model again. A failure of the model, the browser, a download, or an `ask`, or a canceled run, leaves them.
-- The cache covers `act`, `upload`, and the `next` act of a [list across pages](#lists-across-pages). `extract` and statement conditions call the model on every run. With fixed conditions, a rerun calls the model only for `extract`.
-- A replay clicks the recorded element location. After a layout change it can hit a different element without failing, so follow important acts with an `expect`, preferably a fixed one; when the `expect` fails, the replay is dropped.
-- A recording whose actions never use a variable the instruction names, as when the page already showed the value, replays only while that variable holds the value it had when recorded. The recording keeps a salted digest of that value, never the value. With another value the model acts and its actions replace the recording, and the step log warns `not replayed: its recording does nothing with %name%, ...`; under `ai: never` the act fails. Name in an instruction only the variables its actions use.
-- To have the model act on every run, or never, set `ai`; see [How Much AI Decides](#how-much-ai-decides).
-- `dagu browser session export` writes the recordings of the acts and uploads a session ran for a step before its first run; see [Building a Step in a Browser Session](#building-a-step-in-a-browser-session).
-- `dagu browser cache clear <dag>` removes the recordings of every step of a DAG, or of one step with `--step <id>`. The REST API does the same with `DELETE /api/v1/dags/{fileName}/browser-cache`, optionally with `?step=<id>`. Removing all of a DAG's history with `dagu rm --history` also clears them. Each clears only the cache on the host that handles it.
-
-## How Much AI Decides
-
-`with.ai` chooses how much the model decides for the step's `act` operations and its `upload` operations with `into`. `ai` on an `act` or an `upload` replaces it for that operation.
-
-| `ai` | Behavior |
-|------|----------|
-| `on_miss` (default) | Replay the recording; when a replay fails, the model acts and the recording is repaired. |
-| `every_run` | The model acts on every run. A successful operation still records what it did. |
-| `never` | Replay only. No model is called. With no recording on the host, or a replay that fails, the step fails and says why. |
-
-A step whose operations never call the model needs no `llm` block. `extract` and statement conditions always ask the model, so `ai: never` on the step refuses them; fixed checks and an `upload` without `into` are allowed. A step without a model fails validation naming the first operation that needs one.
-
-To run a step with no model, such as a demo that must make no model request, record it first under `on_miss`, or export it from a [browser session](#building-a-step-in-a-browser-session), then set `ai: never`:
+`ask` pauses the step until someone answers in the Web UI:
 
 ```yaml
-steps:
-  - id: sign_in
-    action: browser.run
-    with:
-      url: https://portal.example.com/login
-      ai: never
-      do:
-        - act: Click the Sign in button
-        - expect: {text: Dashboard}
+do:
+  - act: Type %user% into the email field
+  - act: Type %password% into the password field
+  - act: Click the Sign in button
+  - ask:
+      prompt: Enter the 6-digit code sent to your phone
+      as: otp
+      timeout: 15m
+    when: {text: Verification code, within: 10s}
+  - act: Type %otp% into the code field and submit
+    when: {text: Verification code}
 ```
 
-Under `never`, the actions replayed before a miss have already run on the page. The recording is kept, so a later run under `on_miss` repairs it.
+The step enters **Waiting** with the question in the step's **Agent** tab. The browser stays open. Answering resumes the step in the same browser at the next operation, with the answer available as `%otp%`. If an act needs an answer whose `ask` was skipped, the step fails instead of typing `%otp%`. While other steps of the run are still running, answering is rejected; try again after they finish. Rejecting the question fails the step. The browser stays open for `timeout` (default `1h`). After that, the step can no longer resume: an answer is refused, or fails the step on a distributed worker. **Start clean session** runs the step again from the beginning.
 
-`cache: false`, on the step or an operation, means `every_run`. Set `ai` or `cache`, not both.
+Answers are stored in the run's history, like other human input. Use `ask` for short-lived codes, not long-term secrets.
 
-Each operation's event in the timeline and the step log records how it ran: `via element` for a replay, `via model` for a model request, and `via exact` for a fixed check.
-
-## Building a Step in a Browser Session
-
-Before writing a step for a page you have not seen, work the page in a browser session with the same operations the step will run, and look at the page after each instead of guessing its fields, buttons, or addresses. A session keeps the browser open between commands; each command runs one operation and reports what it did and what the page shows next.
-
-```bash
-dagu browser session open https://portal.example.com/login --provider openai --model gpt-5-mini
-# {"id": "ab2cd3ef4g", "outline": "form\n  textbox \"Username\"\n  textbox \"Password\"\n  button \"Sign in\"", ...}
-
-echo '{"act": "Type %user% into the Username field", "variables": {"user": "alice"}}' | dagu browser session do ab2cd3ef4g
-echo '{"act": "Type %password% into the Password field", "variables": {"password": {"env": "PORTAL_PASSWORD"}}}' | dagu browser session do ab2cd3ef4g
-echo '{"act": "Click the Sign in button"}' | dagu browser session do ab2cd3ef4g
-dagu browser session describe ab2cd3ef4g --find Orders --format text
-```
-
-When the operations do what the step should, export them:
-
-```bash
-dagu browser session export ab2cd3ef4g --dag orders --step fetch --format yaml
-```
-
-```yaml
-- id: fetch
-  action: browser.run
-  with:
-    url: https://portal.example.com/login
-    variables:
-      password: ${PORTAL_PASSWORD}
-      user: ${user}
-    do:
-    - act: Type %user% into the Username field
-    - act: Type %password% into the Password field
-    - act: Click the Sign in button
-```
-
-The step holds the operations that succeeded, in the order they ran. Export also writes their act and upload recordings to the step's [replay cache](#replay-cache), so the step's first run on this host replays them without asking the model, and heals as usual when the page changed. Declare `PORTAL_PASSWORD` under the DAG's secrets and give it a parameter `user`.
-
-- `do` reads one operation from stdin, written as an item of `with.do`; `ask` is not available. Variable values go under `variables`, never on the command line: `{"env": NAME}` is read from the environment on every command and masked like a secret, and a plain string serves one command.
-- `describe` outlines the page without a model request: headings, fields with their labels (a field labeled only by the cell before it in a table row takes that cell's text, else its `name` or `id` attribute), selects with their options, file inputs, buttons, links with their addresses, and tables and lists, with long runs of alike rows collapsed. Text typed into fields is never shown.
-- An element the outline shows with its ID can be used without a model: `{"click": ID}`, `{"type": {"into": ID, "text": TEXT}}`, `{"select": {"in": ID, "option": OPTION}}`, or `{"upload": {"into": ID, "files": PATHS}}`. The session keeps each as the act or upload the step writes, with the element as its recording. An upload's relative paths are under the command's working directory, and the exported step uploads the files the session was given until you point `files` at what each run uploads.
-- A session closes its browser when no command arrives for `--idle-timeout` (default `30m`), even with no Dagu server running. Its history can still be exported for a day; `close` removes it at once.
-- A session opened with `--profile` holds the profile: a step naming it fails until the session ends. With `--headed`, the window is visible, and a person can sign in or solve a CAPTCHA in it between commands; the browser's DevTools address in the result lets an application show the page itself.
-- With a profile, the sign-in operations of the exported step run on every run; guard them with `when` as shown in [Profiles](#profiles).
-- `open --write-gate rehearse` blocks the page's writes and reports each under `writes`, so you see what the step would send before anything is saved; see [Write Gate](#write-gate). Export keeps the writes the session's acts and uploads sent or tried to send as [commit points](#commit-points) to approve.
-
-See [`browser session`](/getting-started/cli#browser-session) for every option.
-
-## Trying One Step
-
-While you reword `act` instructions or adjust `expect` conditions, run the browser step on its own instead of the whole workflow:
-
-```bash
-dagu start --only checkout workflow.yaml
-```
-
-The other steps are recorded as skipped, and the run keeps the workflow's name, so the replay cache and `browser.profile` apply as in a full run. With a profile, a site stays signed in, so the step does not need the sign-in steps before it. When the step reads an earlier step's output, take it from a finished run with `--outputs-from <run-id>`, or take one step's outputs with `--output-from <step>=<run-id>`. See [Running One Step](/writing-workflows/outputs#running-one-step). A step that [shares a browser](#shared-browsers) gets a new browser when it runs alone, so it starts on its `url`, or on a blank page without one.
+`ask` is not supported on Windows, where the browser cannot outlive the step process. A step with an `ask` that has no `when` fails at the start. An `ask` guarded by `when` fails only when it runs, at that operation, and is skipped as on other hosts when its condition does not hold. To run such a step on Windows, sign the profile in once in a headed browser session, `dagu browser session open <url> --headed --profile <name>`, as in [Building a Step in a Browser Session](#building-a-step-in-a-browser-session); while the profile stays signed in, the site asks for no code and the `ask` is skipped.
 
 ## Profiles
 
@@ -587,173 +486,132 @@ steps:
 - A step that waits for an [`ask`](#human-input) keeps the browser to itself until it resumes and ends. Meanwhile, the next step that gives the name starts a new browser.
 - A run started with `dagu start --reuse-from` also runs every step that shares a browser with a step it runs, so a changed step still starts on the page the step before it leaves.
 
-## Refused Pages
+## Dialogs
 
-A browser without a window looks to sites like the same Chrome with one. It sends the user agent its Chrome sends with a window, never `HeadlessChrome`, and reports a screen of 1920x1080, or the viewport's size when that is larger. `headless: false` therefore does not change how a site treats the step, and a check passed in a shown window with a [profile](#profiles) holds for the headless step too, for as long as the site keeps it.
+The step answers every JavaScript dialog a page opens, so a dialog never blocks the page. `alert` and `beforeunload` are accepted, a `prompt` is answered with its default text, and a `confirm` is answered as `browser.on_confirm` says:
 
-The first time a Chrome executable runs without a window, Dagu starts it once on a temporary profile to learn its user agent, and keeps it under `browser/user-agents/` in the data directory. After Chrome updates, the next launch learns it again. When the user agent cannot be learned or kept, the step runs and warns.
+| `on_confirm` | A `confirm` dialog is |
+|--------------|-----------------------|
+| `accept` (default) | Accepted. An act that raises "Are you sure?" goes through. |
+| `dismiss` | Canceled, and the step goes on. |
+| `fail` | Canceled, and the operation that opened it fails with the dialog's message, such as `confirm dialog "Delete the row?" was not expected`. |
 
-A page counts as refused when:
-
-- its site answers with a bot check in place of it: Cloudflare's challenge, or an AWS WAF challenge or CAPTCHA;
-- it shows a reCAPTCHA, hCaptcha, or Cloudflare Turnstile challenge in a frame. A hidden frame, or an invisible reCAPTCHA badge, is not a check;
-- its site answers `403 Forbidden` or `429 Too Many Requests`.
-
-After the start URL and after every operation, a refused page adds a line to the step log and the timeline, once while the browser keeps showing it:
+Each answered dialog appears in the step log and the timeline after the operation that opened it:
 
 ```text
-[start] page refused: shop.example.com answered with a Cloudflare bot check (HTTP 403) in place of the page
-[2/4] page refused: portal.example.com shows a reCAPTCHA challenge (HTTP 200)
+[2/3] dialog "Delete the row?" → accepted confirm (completed, 0 tokens, 0s)
 ```
 
-A refused page is not one to work on. An `act`, `upload`, `expect`, or `extract` that would run on it fails before it runs, with the same sentence as its error, such as `do[1] extract failed: shop.example.com answered with a Cloudflare bot check (HTTP 403) in place of the page`. An `extract` therefore never returns empty values read from a bot check.
+Under `dismiss` and `fail` the entry reads `dismissed confirm`, and under `fail` its status is `failed`. Use `fail` for a step that should never agree to a confirm, so an act that clicks the wrong button stops the step instead of confirming it.
 
-- An operation with a `when` is skipped when the condition does not hold and runs when it holds, as on any other page. An `extract` never runs on a refused page.
-- `goto`, `wait`, `screenshot`, and `ask` run: a `goto` leaves the page, a `wait` can outlast a rate limit, a `screenshot` keeps what the page shows, and an `ask` lets a person pass the check.
-- A step whose last operation leaves a refused page, or whose `url` opens one that no operation fails on, fails at its end with the sentence.
-- A step that fails for another reason on a refused page ends its error with the sentence.
-- A step that fails on a refused page keeps the [recordings](#replay-cache) it replayed, since the refusal says nothing about them.
+## Replay Cache
 
-[Browser sessions](/getting-started/cli#browser-session-open) report the refusal as `refused`.
+An `act` records the actions it performed, and the recordings are kept when the step succeeds. The next run of the same step on the same host replays them without asking the model when the operation's position, its instruction, and the page URL (without query or fragment) match. When a replay fails because the page changed, the step asks the model again, records the new actions, and marks the operation `healed` in the log. A recorded element that is gone, or still on the page but hidden, such as a field in a closed dialog, fails the replay.
 
-When the start URL or an operation lands on a bot check, the step waits up to 10 seconds for the check to pass, as checks that need no person do. A check still showing after that is reported, and fails the operations after it, as above. To pass one that needs a person:
+- Recordings are kept only when the whole step succeeds. When an operation fails on the page after a replay, the step drops the recordings it replayed, so the next run asks the model again. A failure of the model, the browser, a download, or an `ask`, or a canceled run, leaves them.
+- The cache covers `act`, `upload`, and the `next` act of a [list across pages](#lists-across-pages). `extract` and statement conditions call the model on every run. With fixed conditions, a rerun calls the model only for `extract`.
+- A replay clicks the recorded element location. After a layout change it can hit a different element without failing, so follow important acts with an `expect`, preferably a fixed one; when the `expect` fails, the replay is dropped.
+- A recording whose actions never use a variable the instruction names, as when the page already showed the value, replays only while that variable holds the value it had when recorded. The recording keeps a salted digest of that value, never the value. With another value the model acts and its actions replace the recording, and the step log warns `not replayed: its recording does nothing with %name%, ...`; under `ai: never` the act fails. Name in an instruction only the variables its actions use.
+- To have the model act on every run, or never, set `ai`; see [How Much AI Decides](#how-much-ai-decides).
+- `dagu browser session export` writes the recordings of the acts and uploads a session ran for a step before its first run; see [Building a Step in a Browser Session](#building-a-step-in-a-browser-session).
+- `dagu browser cache clear <dag>` removes the recordings of every step of a DAG, or of one step with `--step <id>`. The REST API does the same with `DELETE /api/v1/dags/{fileName}/browser-cache`, optionally with `?step=<id>`. Removing all of a DAG's history with `dagu rm --history` also clears them. Each clears only the cache on the host that handles it.
 
-1. On the host that runs the step, open a browser session with a window and the step's profile, and pass the check in the window:
+## How Much AI Decides
 
-   ```bash
-   dagu browser session open https://shop.example.com --headed --profile shop
-   ```
+`with.ai` chooses how much the model decides for the step's `act` operations and its `upload` operations with `into`. `ai` on an `act` or an `upload` replaces it for that operation.
 
-2. Close the session so the step can use the profile: `dagu browser session close SESSION_ID`.
-3. Give the step `browser.profile: shop`.
+| `ai` | Behavior |
+|------|----------|
+| `on_miss` (default) | Replay the recording; when a replay fails, the model acts and the recording is repaired. |
+| `every_run` | The model acts on every run. A successful operation still records what it did. |
+| `never` | Replay only. No model is called. With no recording on the host, or a replay that fails, the step fails and says why. |
 
-The site may ask again later. A `403` or `429` without a bot check is not a check to pass: confirm the account may open the page and the site allows the host's network, and for `429`, run less often. If a site keeps refusing, ask its owner to allow the host, or use its API.
+A step whose operations never call the model needs no `llm` block. `extract` and statement conditions always ask the model, so `ai: never` on the step refuses them; fixed checks and an `upload` without `into` are allowed. A step without a model fails validation naming the first operation that needs one.
 
-## Client Certificates
-
-Some sites require a TLS client certificate. Chrome normally takes it from the operating system, which can ask for the certificate's password every time it is used, so the step cannot run unattended. `browser.client_certificates` gives Dagu the certificate instead:
+To run a step with no model, such as a demo that must make no model request, record it first under `on_miss`, or export it from a [browser session](#building-a-step-in-a-browser-session), then set `ai: never`:
 
 ```yaml
-secrets:
-  - name: ANTHROPIC_API_KEY
-    provider: env
-    key: ANTHROPIC_API_KEY
-  - name: PORTAL_CERT_PASSPHRASE
-    provider: env
-    key: PORTAL_CERT_PASSPHRASE
-
-llm:
-  provider: anthropic
-  model: claude-sonnet-5
-
 steps:
-  - id: portal
+  - id: sign_in
     action: browser.run
     with:
-      url: https://portal.example.com
-      browser:
-        client_certificates:
-          - hosts: [portal.example.com, "*.corp.example.com"]
-            pfx_file: certs/portal.p12
-            passphrase: ${PORTAL_CERT_PASSPHRASE}
+      url: https://portal.example.com/login
+      ai: never
       do:
+        - act: Click the Sign in button
         - expect: {text: Dashboard}
 ```
 
-Each entry names:
+Under `never`, the actions replayed before a miss have already run on the page. The recording is kept, so a later run under `on_miss` repairs it.
 
-| Field | Description |
-|-------|-------------|
-| `hosts` | Hosts the certificate is presented to: a host name or IP address, `*.example.com` for the subdomains of `example.com`, or `*` for every host. |
-| `pfx_file` | PKCS#12 (`.pfx` or `.p12`) file with the certificate, its private key, and optionally its chain. |
-| `passphrase` / `passphrase_file` | The `pfx_file` passphrase. Reference a secret rather than writing it in the DAG. |
-| `cert_file`, `key_file` | A PEM certificate (followed by its chain) and its unencrypted private key, instead of `pfx_file`. |
-| `ca_file` | Additional PEM server CAs. With the guard enabled, these are trusted for other hosts too. Use [trusted_cas](#trusted-certificate-authorities) to limit trust to specific hosts. |
+`cache: false`, on the step or an operation, means `every_run`. Set `ai` or `cache`, not both.
 
-Relative files resolve against the step's working directory. The first entry whose hosts match a request is used.
+Each operation's event in the timeline and the step log records how it ran: `via element` for a replay, `via model` for a model request, and `via exact` for a fixed check.
 
-To give every browser on a host the same certificate, including [browser sessions](#building-a-step-in-a-browser-session), set it in the [server configuration](/server-admin/reference) with `passphrase_file`; a step's own entries come first:
+## Building a Step in a Browser Session
 
-```yaml
-browser:
-  client_certificates:
-    - hosts: ["*.corp.example.com"]
-      pfx_file: /etc/dagu/certs/device.p12
-      passphrase_file: /etc/dagu/certs/device.passphrase
-```
-
-Dagu uses a local proxy to present client certificates and check server certificates. The proxy follows `browser.proxy` or the operating system's proxy settings.
-
-By default, it also guards other HTTPS sites so that Chrome never prompts for a certificate. The proxy checks each site once with a TLS handshake of its own. A site that uses TLS 1.3, asks for no client certificate, and has a publicly trusted certificate gets Chrome's own connection, so it sees the same TLS handshake as Chrome without Dagu. Every other site goes through the proxy, which presents no certificate. See [`browser.guard_client_certificates`](/server-admin/reference#browser-certificate-trust) to change this behavior.
-
-- The certificates are read before the browser starts. A wrong passphrase or an unreadable file fails the step at once, naming the entry but never the passphrase.
-- A page that does not load because of a certificate fails the operation with the reason, such as `portal.example.com rejected the client certificate ...: unknown certificate authority`. The step's log lists each host a certificate was presented to.
-- An upstream proxy that asks for credentials cannot carry requests to certificate hosts.
-- A Chrome enterprise policy that sets the proxy overrides Dagu's; the error then says so.
-- Add private server CAs with [trusted_cas](#trusted-certificate-authorities).
-
-## Trusted Certificate Authorities
-
-For a site that uses a private certificate authority (CA), add its CA certificate to `config.yaml` on the machine that runs the browser:
-
-```yaml
-browser:
-  trusted_cas:
-    - hosts: [portal.example.com]
-      ca_file: /etc/dagu/certs/company-ca.pem
-```
-
-`ca_file` holds PEM CA certificates, or a site's self-signed certificate, without private keys. It needs no password. Text around the certificates, such as openssl's `subject=` lines, is ignored. Convert DER certificates to PEM before using them.
-
-For `hosts`, use hostnames or IP addresses without a scheme, port, or path:
-
-- `portal.example.com` matches that host only.
-- `"*.example.com"` matches subdomains, but not `example.com` itself.
-- `"*"` matches every host.
-
-Add any sign-in redirect hosts separately. If several entries match a host, Dagu trusts the CAs from all of them. Localhost, loopback, and link-local website addresses are unsupported.
-
-The setting applies to all Dagu browser steps and sessions on that machine. Restart Dagu services and open a new browser after changing it. Keep old CA files until existing runs finish.
-
-CA trust verifies the site's certificate. Configure [client certificates](#client-certificates) and website login separately when required.
-
-To check the connection:
+Before writing a step for a page you have not seen, work the page in a browser session with the same operations the step will run, and look at the page after each instead of guessing its fields, buttons, or addresses. A session keeps the browser open between commands; each command runs one operation and reports what it did and what the page shows next.
 
 ```bash
-dagu browser session open https://portal.example.com/ --idle-timeout 2m
+dagu browser session open https://portal.example.com/login \
+  --provider openai --model gpt-5-mini
 ```
 
-Check `url`, `title`, `warnings`, and [`tls_verified`](/getting-started/cli#browser-session-open) in the result. Close the session using its returned `id`:
+`open` prints the session as JSON: its `id`, such as `ab2cd3ef4g`, and an `outline` of the page's fields and buttons. Run one operation per command against that `id`:
 
 ```bash
-dagu browser session close SESSION_ID --force
+S=ab2cd3ef4g
+echo '{"act": "Type %user% into the Username field",
+       "variables": {"user": "alice"}}' | dagu browser session do $S
+echo '{"act": "Type %password% into the Password field",
+       "variables": {"password": {"env": "PORTAL_PASSWORD"}}}' \
+  | dagu browser session do $S
+echo '{"act": "Click the Sign in button"}' | dagu browser session do $S
+dagu browser session describe $S --find Orders --format text
 ```
 
-These commands work without a model or scheduler. Configured client certificates may sign in automatically.
+When the operations do what the step should, export them:
 
-## Human Input
-
-`ask` pauses the step until someone answers in the Web UI:
+```bash
+dagu browser session export ab2cd3ef4g \
+  --dag orders --step fetch --format yaml
+```
 
 ```yaml
-do:
-  - act: Type %user% into the email field
-  - act: Type %password% into the password field
-  - act: Click the Sign in button
-  - ask:
-      prompt: Enter the 6-digit code sent to your phone
-      as: otp
-      timeout: 15m
-    when: {text: Verification code, within: 10s}
-  - act: Type %otp% into the code field and submit
-    when: {text: Verification code}
+- id: fetch
+  action: browser.run
+  with:
+    url: https://portal.example.com/login
+    variables:
+      password: ${PORTAL_PASSWORD}
+      user: ${user}
+    do:
+    - act: Type %user% into the Username field
+    - act: Type %password% into the Password field
+    - act: Click the Sign in button
 ```
 
-The step enters **Waiting** with the question in the step's **Agent** tab. The browser stays open. Answering resumes the step in the same browser at the next operation, with the answer available as `%otp%`. If an act needs an answer whose `ask` was skipped, the step fails instead of typing `%otp%`. While other steps of the run are still running, answering is rejected; try again after they finish. Rejecting the question fails the step. The browser stays open for `timeout` (default `1h`). After that, the step can no longer resume: an answer is refused, or fails the step on a distributed worker. **Start clean session** runs the step again from the beginning.
+The step holds the operations that succeeded, in the order they ran. Export also writes their act and upload recordings to the step's [replay cache](#replay-cache), so the step's first run on this host replays them without asking the model, and heals as usual when the page changed. Declare `PORTAL_PASSWORD` under the DAG's secrets and give it a parameter `user`.
 
-Answers are stored in the run's history, like other human input. Use `ask` for short-lived codes, not long-term secrets.
+- `do` reads one operation from stdin, written as an item of `with.do`; `ask` is not available. Variable values go under `variables`, never on the command line: `{"env": NAME}` is read from the environment on every command and masked like a secret, and a plain string serves one command.
+- `describe` outlines the page without a model request: headings, fields with their labels (a field labeled only by the cell before it in a table row takes that cell's text, else its `name` or `id` attribute), selects with their options, file inputs, buttons, links with their addresses, and tables and lists, with long runs of alike rows collapsed. Text typed into fields is never shown.
+- An element the outline shows with its ID can be used without a model: `{"click": ID}`, `{"type": {"into": ID, "text": TEXT}}`, `{"select": {"in": ID, "option": OPTION}}`, or `{"upload": {"into": ID, "files": PATHS}}`. The session keeps each as the act or upload the step writes, with the element as its recording. An upload's relative paths are under the command's working directory, and the exported step uploads the files the session was given until you point `files` at what each run uploads.
+- A session closes its browser when no command arrives for `--idle-timeout` (default `30m`), even with no Dagu server running. Its history can still be exported for a day; `close` removes it at once.
+- A session opened with `--profile` holds the profile: a step naming it fails until the session ends. With `--headed`, the window is visible, and a person can sign in or solve a CAPTCHA in it between commands; the browser's DevTools address in the result lets an application show the page itself.
+- With a profile, the sign-in operations of the exported step run on every run; guard them with `when` as shown in [Profiles](#profiles).
+- `open --write-gate rehearse` blocks the page's writes and reports each under `writes`, so you see what the step would send before anything is saved; see [Write Gate](#write-gate). Export keeps the writes the session's acts and uploads sent or tried to send as [commit points](#commit-points) to approve.
 
-`ask` is not supported on Windows, where the browser cannot outlive the step process. A step with an `ask` that has no `when` fails at the start. An `ask` guarded by `when` fails only when it runs, at that operation, and is skipped as on other hosts when its condition does not hold. To run such a step on Windows, sign the profile in once in a headed browser session, `dagu browser session open <url> --headed --profile <name>`, as in [Building a Step in a Browser Session](#building-a-step-in-a-browser-session); while the profile stays signed in, the site asks for no code and the `ask` is skipped.
+See [`browser session`](/getting-started/cli#browser-session) for every option.
+
+## Trying One Step
+
+While you reword `act` instructions or adjust `expect` conditions, run the browser step on its own instead of the whole workflow:
+
+```bash
+dagu start --only checkout workflow.yaml
+```
+
+The other steps are recorded as skipped, and the run keeps the workflow's name, so the replay cache and `browser.profile` apply as in a full run. With a profile, a site stays signed in, so the step does not need the sign-in steps before it. When the step reads an earlier step's output, take it from a finished run with `--outputs-from <run-id>`, or take one step's outputs with `--output-from <step>=<run-id>`. See [Running One Step](/writing-workflows/outputs#running-one-step). A step that [shares a browser](#shared-browsers) gets a new browser when it runs alone, so it starts on its `url`, or on a blank page without one.
 
 ## Write Gate
 
@@ -874,6 +732,195 @@ noise_hosts:
 | `noise_hosts` | Hosts whose writes are blocked without counting as the work's writes. |
 
 `host` is a host name, `*.example.com` for its subdomains, or `*`. `path` is an exact path, or one ending in `*` to match every path it starts; without `path`, a rule matches every path on the host. Only `sign_in` rules take `secret`. A browser session reads its policy from `dagu browser session open --write-policy` instead.
+
+## Refused Pages
+
+A browser without a window looks to sites like the same Chrome with one. It sends the user agent its Chrome sends with a window, never `HeadlessChrome`, and reports a screen of 1920x1080, or the viewport's size when that is larger. `headless: false` therefore does not change how a site treats the step, and a check passed in a shown window with a [profile](#profiles) holds for the headless step too, for as long as the site keeps it.
+
+The first time a Chrome executable runs without a window, Dagu starts it once on a temporary profile to learn its user agent, and keeps it under `browser/user-agents/` in the data directory. After Chrome updates, the next launch learns it again. When the user agent cannot be learned or kept, the step runs and warns.
+
+A page counts as refused when:
+
+- its site answers with a bot check in place of it: Cloudflare's challenge, or an AWS WAF challenge or CAPTCHA;
+- it shows a reCAPTCHA, hCaptcha, or Cloudflare Turnstile challenge in a frame. A hidden frame, or an invisible reCAPTCHA badge, is not a check;
+- its site answers `403 Forbidden` or `429 Too Many Requests`.
+
+After the start URL and after every operation, a refused page adds a line to the step log and the timeline, once while the browser keeps showing it:
+
+```text
+[start] page refused: shop.example.com answered with a Cloudflare bot check (HTTP 403) in place of the page
+[2/4] page refused: portal.example.com shows a reCAPTCHA challenge (HTTP 200)
+```
+
+A refused page is not one to work on. An `act`, `upload`, `expect`, or `extract` that would run on it fails before it runs, with the same sentence as its error, such as `do[1] extract failed: shop.example.com answered with a Cloudflare bot check (HTTP 403) in place of the page`. An `extract` therefore never returns empty values read from a bot check.
+
+- An operation with a `when` is skipped when the condition does not hold and runs when it holds, as on any other page. An `extract` never runs on a refused page.
+- `goto`, `wait`, `screenshot`, and `ask` run: a `goto` leaves the page, a `wait` can outlast a rate limit, a `screenshot` keeps what the page shows, and an `ask` lets a person pass the check.
+- A step whose last operation leaves a refused page, or whose `url` opens one that no operation fails on, fails at its end with the sentence.
+- A step that fails for another reason on a refused page ends its error with the sentence.
+- A step that fails on a refused page keeps the [recordings](#replay-cache) it replayed, since the refusal says nothing about them.
+
+[Browser sessions](/getting-started/cli#browser-session-open) report the refusal as `refused`.
+
+When the start URL or an operation lands on a bot check, the step waits up to 10 seconds for the check to pass, as checks that need no person do. A check still showing after that is reported, and fails the operations after it, as above. To pass one that needs a person:
+
+1. On the host that runs the step, open a browser session with a window and the step's profile, and pass the check in the window:
+
+   ```bash
+   dagu browser session open https://shop.example.com --headed --profile shop
+   ```
+
+2. Close the session so the step can use the profile: `dagu browser session close SESSION_ID`.
+3. Give the step `browser.profile: shop`.
+
+The site may ask again later. A `403` or `429` without a bot check is not a check to pass: confirm the account may open the page and the site allows the host's network, and for `429`, run less often. If a site keeps refusing, ask its owner to allow the host, or use its API.
+
+## Client Certificates
+
+Some sites require a TLS client certificate. Chrome normally takes it from the operating system, which can ask for the certificate's password every time it is used, so the step cannot run unattended. `browser.client_certificates` gives Dagu the certificate instead:
+
+```yaml
+working_dir: .
+
+secrets:
+  - name: ANTHROPIC_API_KEY
+    provider: env
+    key: ANTHROPIC_API_KEY
+  - name: PORTAL_CERT_PASSPHRASE
+    provider: env
+    key: PORTAL_CERT_PASSPHRASE
+
+llm:
+  provider: anthropic
+  model: claude-sonnet-5
+
+steps:
+  - id: portal
+    action: browser.run
+    with:
+      url: https://portal.example.com
+      browser:
+        client_certificates:
+          - hosts: [portal.example.com, "*.corp.example.com"]
+            pfx_file: certs/portal.p12
+            passphrase: ${PORTAL_CERT_PASSPHRASE}
+      do:
+        - expect: {text: Dashboard}
+```
+
+`working_dir: .` makes `certs/portal.p12` relative to the DAG file. Without it, relative files resolve in a new directory for each run.
+
+Each entry names:
+
+| Field | Description |
+|-------|-------------|
+| `hosts` | Hosts the certificate is presented to: a host name or IP address, `*.example.com` for the subdomains of `example.com`, or `*` for every host. |
+| `pfx_file` | PKCS#12 (`.pfx` or `.p12`) file with the certificate, its private key, and optionally its chain. |
+| `passphrase` / `passphrase_file` | The `pfx_file` passphrase. Reference a secret rather than writing it in the DAG. |
+| `cert_file`, `key_file` | A PEM certificate (followed by its chain) and its unencrypted private key, instead of `pfx_file`. |
+| `ca_file` | Additional PEM server CAs. With the guard enabled, these are trusted for other hosts too. Use [trusted_cas](#trusted-certificate-authorities) to limit trust to specific hosts. |
+
+Relative files resolve against the step's working directory. The first entry whose hosts match a request is used.
+
+To give every browser on a host the same certificate, including [browser sessions](#building-a-step-in-a-browser-session), set it in the [server configuration](/server-admin/reference) with `passphrase_file`; a step's own entries come first:
+
+```yaml
+browser:
+  client_certificates:
+    - hosts: ["*.corp.example.com"]
+      pfx_file: /etc/dagu/certs/device.p12
+      passphrase_file: /etc/dagu/certs/device.passphrase
+```
+
+Dagu uses a local proxy to present client certificates and check server certificates. The proxy follows `browser.proxy` or the operating system's proxy settings.
+
+By default, it also guards other HTTPS sites so that Chrome never prompts for a certificate. The proxy checks each site once with a TLS handshake of its own. A site that uses TLS 1.3, asks for no client certificate, and has a publicly trusted certificate gets Chrome's own connection, so it sees the same TLS handshake as Chrome without Dagu. Every other site goes through the proxy, which presents no certificate. See [`browser.guard_client_certificates`](/server-admin/reference#browser-certificate-trust) to change this behavior.
+
+- The certificates are read before the browser starts. A wrong passphrase or an unreadable file fails the step at once, naming the entry but never the passphrase.
+- A page that does not load because of a certificate fails the operation with the reason, such as `portal.example.com rejected the client certificate ...: unknown certificate authority`. The step's log lists each host a certificate was presented to.
+- An upstream proxy that asks for credentials cannot carry requests to certificate hosts.
+- A Chrome enterprise policy that sets the proxy overrides Dagu's; the error then says so.
+- Add private server CAs with [trusted_cas](#trusted-certificate-authorities).
+
+## Trusted Certificate Authorities
+
+For a site that uses a private certificate authority (CA), add its CA certificate to `config.yaml` on the machine that runs the browser:
+
+```yaml
+browser:
+  trusted_cas:
+    - hosts: [portal.example.com]
+      ca_file: /etc/dagu/certs/company-ca.pem
+```
+
+`ca_file` holds PEM CA certificates, or a site's self-signed certificate, without private keys. It needs no password. Text around the certificates, such as openssl's `subject=` lines, is ignored. Convert DER certificates to PEM before using them.
+
+For `hosts`, use hostnames or IP addresses without a scheme, port, or path:
+
+- `portal.example.com` matches that host only.
+- `"*.example.com"` matches subdomains, but not `example.com` itself.
+- `"*"` matches every host.
+
+Add any sign-in redirect hosts separately. If several entries match a host, Dagu trusts the CAs from all of them. Localhost, loopback, and link-local website addresses are unsupported.
+
+The setting applies to all Dagu browser steps and sessions on that machine. Restart Dagu services and open a new browser after changing it. Keep old CA files until existing runs finish.
+
+CA trust verifies the site's certificate. Configure [client certificates](#client-certificates) and website login separately when required.
+
+To check the connection:
+
+```bash
+dagu browser session open https://portal.example.com/ --idle-timeout 2m
+```
+
+Check `url`, `title`, `warnings`, and [`tls_verified`](/getting-started/cli#browser-session-open) in the result. Close the session using its returned `id`:
+
+```bash
+dagu browser session close SESSION_ID --force
+```
+
+These commands work without a model or scheduler. Configured client certificates may sign in automatically.
+
+## Model
+
+Browser steps use the DAG-level `llm` block. `with.llm` replaces it entirely for one step:
+
+```yaml
+steps:
+  - id: prices
+    action: browser.extract
+    with:
+      llm:
+        provider: openrouter
+        model: deepseek/deepseek-v4-flash
+      url: https://shop.example.com
+      instruction: All product names and prices
+      schema:
+        type: object
+        properties:
+          products: { type: array }
+```
+
+A list of models under `model` is tried in order for each request. Every request asks the model for a tool call whose parameters are the expected JSON. A reply without a tool call is accepted when its text is valid JSON. Any other reply gets one correction: the same model is asked again with its reply and the reason it was rejected, and the step log shows the rejected reply after `warning: <provider>/<model> answer rejected: ...`. When the second reply is also unusable, the next listed model is tried. Choose a model that follows tool-call schemas reliably. Small local models often pick the wrong element.
+
+If an `act` fails with "the model (...) answered that no element on the page matches the instruction" while the element is plainly on the page, the model is answering "no element" for every request. The schema allows `null` for "no match", and some models always choose it; `google/gemini-2.5-flash` through OpenRouter does, while newer Gemini Flash models, `gpt-4.1-mini`, and `claude-haiku-4.5` pick the element. Try another model. See [Troubleshooting](#troubleshooting).
+
+## What Is Sent to the Model
+
+Each model request carries:
+
+- the operation's instruction, the `into` text of an upload, or the statement a model-judged condition checks;
+- a list of the page's elements with their roles and visible text;
+- the `extract` schema, and for an `act`, the names of the available variables.
+
+Requests never carry:
+
+- the values of `with.variables` or `ask` answers; the model sees `%name%`;
+- what the browser typed into fields;
+- uploaded files;
+- screenshots.
+
+Declared secrets and `ask` answers of four or more characters are replaced with `*******` wherever they appear in a request, including in the page text. Plain variables are not masked, so a value the page displays, such as a signed-in user name, reaches the model unless it comes from a declared secret. Secrets can come from any [secret provider](/writing-workflows/secrets). The model provider's API key only authenticates the request.
 
 ## Safety
 

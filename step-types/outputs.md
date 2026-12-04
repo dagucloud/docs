@@ -1,79 +1,122 @@
+---
+description: Publish named step outputs from literal values with outputs.write, or from a command's JSON stdout with stdout.outputs, for later steps and callers.
+---
+
 # Outputs Action
 
-Publish DAG or packaged action outputs without parsing stdout in the caller.
+`action: outputs.write` publishes named outputs from values written in the step. Later steps read them as `${steps.<id>.outputs.<name>}`, and the run's **Outputs** tab lists them.
 
-Use `action: outputs.write` when a workflow needs to return a small structured result assembled from literals, parameters, or previous step outputs:
+Use it to return a small structured result assembled from literals, parameters, and earlier outputs. When a command already prints the result as JSON, use [`stdout.outputs`](#stdout-outputs) on that step instead. [Outputs](/writing-workflows/outputs) compares every way to publish a value.
+
+## Basic Usage
 
 ```yaml
+working_dir: .
+
+params:
+  - version: 1.4.2
+
 steps:
-  - id: publish_result
+  - id: deploy
+    run: ./deploy.sh "${params.version}"
+
+  - id: result
+    depends: deploy
     action: outputs.write
     with:
       values:
-        messageId: msg-123
-        status: sent
+        version: ${params.version}
+        status: deployed
+        replicas: 3
+        regions: [eu-west-1, us-east-1]
+
+  - id: notify
+    run: echo "Deployed ${steps.result.outputs.version}"
 ```
 
-The values are added to the run outputs and are available to downstream steps as:
+`notify` prints `Deployed 1.4.2`. The step writes nothing to stdout. Select **Run summary** and open **Outputs** to see the published values:
 
-```yaml
-${steps.publish_result.outputs.messageId}
-${steps.publish_result.outputs.status}
-```
+![Run Outputs tab listing regions, replicas, status, and version](/outputs-write-run-tab.png)
 
-When the step is inside an action package workflow, the parent workflow reads those fields from the action step:
+References in `values`, including nested strings, resolve before the values are published. Objects and lists are published as JSON.
+
+## Return Results From an Action
+
+Inside an [action package](/dagu-actions/third-party) workflow, `outputs.write` sets the fields the caller reads from the action step:
 
 ```yaml
 steps:
   - id: notify
     action: acme/dagu-action-notify@v1.2.0
     with:
-      text: "Deploy finished"
+      text: Deploy finished
 
   - id: audit
-    run: 'echo "Message: ${steps.notify.outputs.messageId}"'
-    depends: notify
+    run: echo "Message ${steps.notify.outputs.messageId}"
 ```
 
-## Configuration
+`outputs.write` does not check values against the package manifest. After the action workflow finishes, Dagu validates the collected outputs against the `outputs` schema in `dagu-action.yaml`.
 
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `values` | object | yes | Output fields to publish. Must contain at least one key. |
+## Publish Fields From Stdout {#stdout-outputs}
 
-Values should be small JSON-compatible values. Use [Artifacts](/writing-workflows/artifacts) for files, reports, logs, screenshots, or large JSON payloads.
-
-`outputs.write` does not validate an action manifest by itself. When the step runs inside an action package workflow, Dagu validates the final collected action output object against the `outputs` schema in `dagu-action.yaml` after the action workflow returns.
-
-## Stdout Outputs
-
-If a command already writes the boundary result to stdout, use `stdout.outputs` instead of adding a separate `outputs.write` step:
+`stdout.outputs` on any step that writes stdout publishes named outputs from that stdout, with no extra step:
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: notify
-    run: ./notify.sh
+  - id: send
+    run: ./notify.sh  # prints {"id":"msg-123","status":"sent"}
     stdout:
       outputs:
         decode: json
+
+  - id: audit
+    run: echo "Sent ${steps.send.outputs.id} with status ${steps.send.outputs.status}"
 ```
 
-Use `fields` to publish only selected values:
+| Form | Publishes |
+| --- | --- |
+| `outputs: build` | The whole stdout, trimmed, as `build`. |
+| `outputs: {decode: json}` | Each top-level key of a JSON object. `decode: yaml` reads YAML. |
+| `outputs: {field: message_id, select: .id}` | One value, `message_id`, taken from the decoded stdout. `select` implies `decode: json`. |
+| `outputs: {fields: {...}}` | Several named values, each with its own `decode` and `select`, or a literal. |
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: notify
+  - id: send
     run: ./notify.sh
     stdout:
       outputs:
         fields:
-          messageId:
+          message_id:
             decode: json
             select: .id
+          channel: email
 ```
 
-## Related
+- Without `field`, the decoded stdout must be a JSON or YAML object.
+- `fields` cannot be combined with `field`, `decode`, or `select`.
+- `stdout.outputs` and `stdout.artifact` can be set together.
 
-- [Workflow Outputs](/writing-workflows/outputs)
-- [Third-Party Actions](/dagu-actions/third-party)
-- [Artifacts](/writing-workflows/artifacts)
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `values` | Yes | | Map of output name to value. At least one entry; names must not be empty. |
+
+Keep values small. Use [Artifacts](/writing-workflows/artifacts) for files, reports, and large JSON.
+
+## Output
+
+- **stdout**: nothing.
+- **Published outputs**: one per key in `values`, readable as `${steps.<id>.outputs.<name>}` or `${<id>.outputs.<name>}`. A reference infers the dependency, so `depends` is optional.
+- The run's **Outputs** tab and `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` list them.
+
+## Errors
+
+Validation rejects the step before the run starts when `values` is missing, empty, not an object, or has an empty key, or when `with` has any other field.
+
+For `stdout.outputs`, validation rejects an unknown key, a `decode` other than `text`, `json`, or `yaml`, `select` with `decode: text`, and `fields` combined with the single-value keys. At run time, stdout that does not decode, or a decoded value that is not an object when `field` is omitted, fails the step.

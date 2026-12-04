@@ -1,44 +1,44 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to Claude Code with claude mcp add, share it through .mcp.json, and check the connection.
+---
+
 # Claude Code
 
-Claude Code supports Streamable HTTP MCP servers through `claude mcp add --transport http`.
+Claude Code adds remote MCP servers with `claude mcp add --transport http`. It signs in to Dagu Cloud with OAuth and sends an API key header to a Dagu server.
 
-## Add The Server
+## Requirements
 
-For a Dagu server without authentication:
+- Claude Code installed.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface, exported as `DAGU_MCP_URL` and `DAGU_MCP_API_KEY`. See the [Quickstart](/mcp/quickstart).
 
-```bash
-claude mcp add --transport http dagu "$DAGU_MCP_URL"
+## Add the Server
+
+::: code-group
+
+```bash [Dagu Cloud]
+claude mcp add --transport http --scope user dagu https://console.dagu.sh/mcp
 ```
 
-For a Dagu server using `builtin` authentication:
-
-```bash
-claude mcp add --transport http dagu "$DAGU_MCP_URL" \
-  --header "Authorization: Bearer ${DAGU_MCP_API_KEY}"
+```bash [Your server]
+claude mcp add --transport http --scope user dagu "$DAGU_MCP_URL" \
+  --header "Authorization: Bearer $DAGU_MCP_API_KEY"
 ```
 
-`--transport` and `--header` also accept the short forms `-t` and `-H`.
+:::
 
-## Scopes
+For Dagu Cloud, start Claude Code, run `/mcp`, select `dagu`, and sign in in the browser.
+
+`--scope` sets where the entry lives:
 
 | Scope | Loads in | Stored in |
-|-------|----------|-----------|
-| `local` (default) | Current project only, private to you | `~/.claude.json` |
-| `user` | All your projects, private to you | `~/.claude.json` |
-| `project` | Current project, shared through version control | `.mcp.json` in the project root |
+| --- | --- | --- |
+| `local` (default) | The current project, for you only | `~/.claude.json` |
+| `user` | Every project, for you only | `~/.claude.json` |
+| `project` | The current project, for everyone who clones it | `.mcp.json` in the repository root |
 
-To make Dagu available in every Claude Code project on your machine:
+## Share It Through the Repository
 
-```bash
-claude mcp add --transport http --scope user dagu "$DAGU_MCP_URL" \
-  --header "Authorization: Bearer ${DAGU_MCP_API_KEY}"
-```
-
-For the shared repository setup, see [Team Setup](./team-setup).
-
-## Configuration File
-
-The equivalent JSON entry, in `.mcp.json` for project scope or `~/.claude.json` for local and user scope:
+Commit a `.mcp.json` that reads the URL and key from each person's environment. Claude Code expands `${VAR}` and `${VAR:-default}` in `url` and `headers`:
 
 ```json
 {
@@ -54,35 +54,26 @@ The equivalent JSON entry, in `.mcp.json` for project scope or `~/.claude.json` 
 }
 ```
 
-Claude Code expands `${VAR}` and `${VAR:-default}` in `url` and `headers`, so the file can be committed while the key stays in each user's environment. If a referenced variable is unset and has no default, the server still loads and `claude mcp list` reports a missing-variable warning.
+`"type": "http"` is required: an entry with a `url` and no `type` is refused. Each person approves a project server the first time Claude Code starts in the repository. See [Team Setup](./team-setup).
 
-The `type` field is required. An entry with a `url` and no `type` is read as a stdio server, and Claude Code skips it with a configuration error. `streamable-http` is accepted as an alias for `http`.
+To fetch a short-lived token from a script instead of a fixed key, replace `headers` with `"headersHelper": "/path/to/script"`. The script prints a JSON object of headers.
 
 ## Verify
 
 ```bash
 claude mcp list
-claude mcp get dagu
 ```
 
-Inside Claude Code, use `/mcp` to inspect connection status.
+`dagu` shows `✔ Connected`. Inside a session, `/mcp` shows the same status and the tools. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`. Through Dagu Cloud, the list follows what you allowed at sign-in.
 
-Project-scoped servers from `.mcp.json` require approval the first time. Until then they appear as pending approval in `claude mcp list`. Run `claude` in the project to approve, or reset earlier choices with `claude mcp reset-project-choices`.
+## Troubleshooting
 
-## Rotating Credentials
+| Status or symptom | Fix |
+| --- | --- |
+| `! Needs authentication` | Run `/mcp`, select `dagu`, and sign in. |
+| `⏸ Pending approval` | Start `claude` in the repository and approve the project server. To ask again, run `claude mcp reset-project-choices`. |
+| `✘ Failed to connect` | Run `claude mcp get dagu` and check the URL and header. See [Troubleshooting](./#troubleshooting). |
+| Dagu Cloud never asks you to sign in | Remove any `Authorization` header from the entry. Claude Code does not start OAuth while one is set. |
+| A `${VAR}` stays literal | The variable was unset when Claude Code started. Export it, then restart Claude Code. |
 
-If Dagu tokens are issued by a script instead of a static API key, use `headersHelper` in place of `headers`. Claude Code runs the command at connection time and merges its JSON output into the request headers:
-
-```json
-{
-  "mcpServers": {
-    "dagu": {
-      "type": "http",
-      "url": "${DAGU_MCP_URL}",
-      "headersHelper": "/opt/bin/dagu-mcp-auth-header"
-    }
-  }
-}
-```
-
-Reference: [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp).
+Reference: [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)

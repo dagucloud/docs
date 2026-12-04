@@ -1,81 +1,92 @@
+---
+description: Write a resolved message to a step's log with log.write, without starting a shell. Use it for progress markers and status lines.
+---
+
 # Log
 
-Write a message to stdout without running a shell command. Use `action: log.write` for progress markers, status messages, and values you want to expose in the DAG run log without wrapping `echo` in a shell step.
+`action: log.write` writes one message to the step's stdout. No shell or process starts.
+
+Use it for progress markers and status lines. Use [`run`](/step-types/shell) when you need pipes, redirects, command substitution, or other shell features.
 
 ## Basic Usage
 
 ```yaml
 params:
-  - ENVIRONMENT: production
-
-steps:
-  - id: announce
-    action: log.write
-    with:
-      message: "Deploying to ${params.ENVIRONMENT}"
-```
-
-The step writes this line to stdout:
-
-```text
-Deploying to production
-```
-
-If `message` does not end with a newline, Dagu appends one.
-
-## Configuration
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `message` | string | Yes | Message to write to stdout. Supports Dagu variable substitution. |
-
-`log.write` only accepts `with.message`. Other `with` fields are rejected during validation.
-
-## Variables
-
-`message` is evaluated like other executor configuration fields, so it can reference params, DAG environment variables, secrets, and outputs from previous steps.
-
-```yaml
-params:
-  - ENVIRONMENT: staging
+  - target: staging
 
 steps:
   - id: version
-    run: |
-      version="$(git rev-parse --short HEAD)"
-      printf 'version=%s\n' "$version" >> "$DAGU_OUTPUT_FILE"
+    run: printf 'version=%s\n' 1.4.2 >> "$DAGU_OUTPUT_FILE"
     outputs:
       - name: version
 
   - id: announce
+    depends: version
     action: log.write
     with:
-      message: "Deploying ${steps.version.outputs.version} to ${params.ENVIRONMENT}"
-    depends: version
+      message: "Deploying ${steps.version.outputs.version} to ${params.target}"
 ```
 
-## Capturing Output
+`announce` writes `Deploying 1.4.2 to staging`. In the run, select the step to see the line in its **Log** tab:
 
-Because `log` writes to stdout, you can capture the message with `output:` and reuse it later.
+![Step list with the announce step selected and its stdout log showing Deploying 1.4.2 to staging](/log-write-step-log.png)
+
+References such as `${params.name}`, `${env.NAME}`, and `${steps.id.outputs.name}` resolve before the message is written, the same as in any other step field.
+
+## Write Several Lines
+
+A block scalar writes each line as given:
 
 ```yaml
-params:
-  - VERSION: v1.2.3
-
 steps:
-  - id: release_line
-    run: |
-      printf 'release_line=%s\n' "release=${params.VERSION}" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: release_line
-
-  - id: use_release_line
-    run: printf '%s\n' "${steps.release_line.outputs.release_line}"
-    depends: release_line
+  - id: summary
+    action: log.write
+    with:
+      message: |
+        Run summary
+        rows loaded: 1200
+        rows rejected: 3
 ```
 
-## When to Use `log`
+A message that does not end with a newline gets exactly one. A message that already ends with one, as a `|` block does, is written unchanged.
 
-Use `log.write` when the step only needs to emit text. Use `run` when you need shell features such as pipelines, redirects, command substitution, or conditional logic.
+## Capture the Message
 
-`log.write` does not support shell commands or scripts.
+The message is ordinary stdout, so `output: NAME` stores it as an environment variable for later steps:
+
+```yaml
+steps:
+  - id: banner
+    action: log.write
+    with:
+      message: "release 1.4.2"
+    output: BANNER
+
+  - id: publish
+    depends: banner
+    run: echo "Publishing $BANNER"
+```
+
+See [Capturing Stdout](/writing-workflows/outputs#capturing-stdout) for the capture rules.
+
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `message` | Yes | | Text to write to stdout. A non-empty string. |
+
+## Output
+
+- **stdout**: the resolved message, plus a trailing newline when it lacks one.
+- **stderr**: nothing.
+- **Exit**: the step succeeds once the message is written.
+
+## Errors
+
+Validation rejects the step before the run starts when:
+
+- `message` is missing: `with.message is required`.
+- `message` is empty or not a string, such as `42`: `with.message must be a non-empty string`.
+- `with` has any other field.
+
+At run time, `log.write` has no failure of its own. A cancelled step stops before it writes, as any step does.

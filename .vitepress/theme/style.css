@@ -81,19 +81,19 @@
   --vp-custom-block-tip-border: rgba(23, 138, 68, 0.38);
   --vp-custom-block-tip-text: #116636;
   --vp-custom-block-tip-bg: rgba(23, 138, 68, 0.08);
-  --vp-custom-block-tip-code-bg: var(--kiln-code-bg);
+  --vp-custom-block-tip-code-bg: var(--vp-c-bg-mute);
   --vp-custom-block-warning-border: rgba(150, 105, 15, 0.4);
   --vp-custom-block-warning-text: #7c5407;
   --vp-custom-block-warning-bg: rgba(150, 105, 15, 0.08);
-  --vp-custom-block-warning-code-bg: var(--kiln-code-bg);
+  --vp-custom-block-warning-code-bg: var(--vp-c-bg-mute);
   --vp-custom-block-danger-border: rgba(192, 58, 49, 0.4);
   --vp-custom-block-danger-text: #a32e26;
   --vp-custom-block-danger-bg: rgba(192, 58, 49, 0.07);
-  --vp-custom-block-danger-code-bg: var(--kiln-code-bg);
+  --vp-custom-block-danger-code-bg: var(--vp-c-bg-mute);
   --vp-custom-block-info-border: rgba(93, 79, 224, 0.32);
   --vp-custom-block-info-text: #4a3fb8;
   --vp-custom-block-info-bg: rgba(93, 79, 224, 0.07);
-  --vp-custom-block-info-code-bg: var(--kiln-code-bg);
+  --vp-custom-block-info-code-bg: var(--vp-c-bg-mute);
 
   /* Typography. */
   --vp-font-family-base: "Hanken Grotesk", ui-sans-serif, system-ui,
@@ -1268,4 +1268,18 @@ h1.title {
 .dark .mermaid .edgePath .path,
 .dark .mermaid .flowchart-link {
   stroke: #6d707b !important;
+}
+
+/* Edge labels sit on the page background, so they read as captions on
+   the line instead of tinted chips. */
+.mermaid .edgeLabel,
+.mermaid .edgeLabel p,
+.mermaid .edgeLabel span,
+.mermaid .labelBkg {
+  background-color: var(--vp-c-bg) !important;
+}
+
+.mermaid .edgeLabel rect {
+  fill: var(--vp-c-bg) !important;
+  stroke: none !important;
 }

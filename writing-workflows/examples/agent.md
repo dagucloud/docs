@@ -1,23 +1,27 @@
+---
+description: Copyable Agent DAGs where a model picks the steps toward stated goals, recovers from a failed step, asks a person, and calls reviewed sub-workflows with arguments.
+---
+
 # Agent DAG Examples
 
-An Agent DAG (`type: agent`) declares what a run must achieve instead of the order steps run in. Steps become a catalog of actions, `tasks` state the goals, and an LLM picks one or more independent actions per turn until every goal is settled.
+Complete Agent DAGs. In an Agent DAG (`type: agent`), steps are a catalog of actions, `tasks` state the goals, and a model picks the next actions until every task is settled. [Agent DAGs](/writing-workflows/agent) explains the loop.
 
-This page builds up the feature one capability at a time. Every example runs as-is with an `OPENROUTER_API_KEY` exported; swap the `llm` block for [any configured provider](/step-types/llm/providers), and see the [LLM configuration fields](/step-types/llm/#configuration) for everything the block accepts (model fallback, `system`, `temperature`, `thinking`, and more). For the full semantics behind these examples, see [Agent DAGs](/writing-workflows/agent).
+::: info Requirements
+Each example calls a model through OpenRouter and needs `OPENROUTER_API_KEY` in the environment of the Dagu process. To use another provider, change the `llm` block; see [Providers & Endpoints](/step-types/llm/providers).
+:::
 
-## When to reach for an Agent DAG
+| Example | What it shows |
+| --- | --- |
+| [Check a machine](#the-loop) | Steps as tools, a task as the goal |
+| [Triage and write a summary](#judgment-and-reporting) | Descriptions that steer, outputs of earlier actions |
+| [Recover from a failed check](#failure-is-an-observation) | A failure the agent reacts to |
+| [Ask which environment to clean](#asking-a-person) | `ask_user` |
+| [Deploy through a reviewed workflow](#a-catalog-of-workflows) | Sub-workflow parameters as tool arguments |
+| [When to reach for an Agent DAG](#when-to-reach-for-an-agent-dag) | Use cases and the cases a plain workflow fits better |
 
-An Agent DAG earns its cost when the decision logic, not the work, is what keeps needing maintenance. A `graph` workflow encodes *how*; an Agent DAG encodes *what must be true*. The pattern fits when the "how" varies from run to run:
+## Check a Machine {#the-loop}
 
-- **Runbook automation.** Probes and remedies as steps, the goal as a task: "service healthy, or escalated with evidence". A diagnosis tree is never finished as branching logic; as judgment against a goal it does not have to be. The [triage example](#judgment-and-reporting) is this in miniature.
-- **Self-healing operations.** Different failures need different remedies: a full disk, a stale lock, a missing directory. Because [failure is an observation](#failure-is-an-observation), remedies do not have to be wired to every way a step can break.
-- **A dispatcher over reviewed workflows.** With open parameters, tested sub-workflows become a vocabulary and goals become the interface. Power grows with the [catalog](#a-catalog-of-workflows); safety stays inside the sub-workflows.
-- **Human judgment at the right moment.** Fixed workflows gate at fixed points. The agent [asks only when it is uncertain](#asking-a-person), and a waiting run holds no process while it waits.
-
-The inverse cases matter as much. When the order is known and the branches are enumerable, a plain workflow is cheaper, faster, and reproducible. A single condition is `preconditions` or a `router` step, not an Agent DAG. The signal to switch: a workflow whose branches get edited after every incident is encoding judgment as wiring; move the goals to `tasks` and the remedies to `steps`.
-
-## The loop
-
-The smallest useful Agent DAG is a catalog of two commands and one goal.
+Check disk usage and load, in whatever order the model picks.
 
 ```yaml
 type: agent
@@ -35,6 +39,7 @@ steps:
   - name: disk
     description: Show filesystem usage.
     run: df -h
+
   - name: load
     description: Show uptime and load average.
     run: uptime
@@ -44,25 +49,19 @@ tasks:
     description: Finished when both disk and load have been checked.
 ```
 
-Each step is offered to the model as a function-calling tool, named after the step, described by its `description`. Two built-in tools are always added: `set_task_status`, which settles a task as `completed`, `skipped`, or `failed` with a reason, and `ask_user`, which puts a question to a person.
-
 ```mermaid
-graph LR
-    P[Model picks actions] --> R[Independent actions run]
-    R --> O[Ordered outcomes observed]
+flowchart LR
+    P[Model picks actions] --> R[Actions run]
+    R --> O[Results observed]
     O --> P
-    P -->|no task left open| F[Run concludes]
+    P -->|no task open| F[Run ends]
 ```
 
-Each turn the model may pick one action or several distinct, independent actions. A batch runs concurrently, a bounded tail of each action's stdout and stderr comes back in call order, and the model decides again. Set `max_active_steps` on the DAG to cap concurrent actions; `0` is unlimited and `1` is serial. `set_task_status` and `ask_user` must each be called alone.
+Each step becomes a tool named after the step, and its `description` is all the model reads about it. The model can run several independent actions in one turn, then settles `checked` with the built-in `set_task_status` tool. Steps take no `depends`. The run's **Agent** tab shows the order the model chose. See [The Loop](/writing-workflows/agent#the-loop).
 
-Steps declare no `depends`, and may not: ordering belongs to the agent. The run's **Agent** tab records the order that was actually chosen as a decision timeline, and the **Chat** tab holds the full transcript.
+## Triage and Write a Summary {#judgment-and-reporting}
 
-Actions in the same batch cannot consume one another's outputs. Each member sees outputs completed before the turn began. If one action fails, its siblings continue; if one waits for a person, the batch's observations are delivered together only after every waiting action is resolved.
-
-## Judgment and reporting
-
-Descriptions steer the agent the way a runbook steers an operator. This workflow triages the machine it runs on: the task tells the agent when digging deeper is warranted, and a `chat.completion` step turns the findings into prose.
+Check the machine, look at processes only when something looks wrong, and write a short health summary.
 
 ```yaml
 type: agent
@@ -81,13 +80,16 @@ steps:
     description: Show filesystem usage.
     run: df -h
     output: DISK
+
   - name: load
     description: Show uptime and load average.
     run: uptime
     output: LOAD
+
   - name: processes
     description: List processes with CPU and memory usage.
     run: ps aux | head -20
+
   - name: summarize
     description: Write the health summary. Run last, after the checks.
     action: chat.completion
@@ -104,33 +106,11 @@ tasks:
       written. Inspect processes only if disk or load looks unhealthy.
 ```
 
-Two mechanics carry this example:
+Every action that already finished counts as upstream of the next one, so `summarize` reads `${DISK}` and `${LOAD}` once those checks ran. `summarize` uses the DAG's `llm` block because its `with` sets only `prompt`. Steps the model never chose, such as `processes` on a healthy machine, end `skipped`. See [What the Agent Sees](/writing-workflows/agent#what-the-agent-sees).
 
-- An Agent DAG has no dependency edges, so every action that has already finished counts as upstream of the one starting now. The `output:` variables `${DISK}` and `${LOAD}` are in scope for `summarize` once those probes have run.
-- `chat.completion` steps inherit the workflow-level `llm` config, so the summary uses the same provider with no extra configuration.
+## Recover From a Failed Check {#failure-is-an-observation}
 
-On a healthy machine the agent checks disk and load, skips `processes`, writes the summary, and completes the task. Under load it inspects processes first and says so in the completion reason. Put the file on a `schedule` and it is a nightly check that explains itself.
-
-```mermaid
-flowchart LR
-    M["LLM decides"] --> D["disk"]
-    M --> L["load"]
-    M --> P["processes · only if unhealthy"]
-    D --> S["summarize"]
-    L --> S
-    P --> S
-    S --> T["task: triage"]
-    style M stroke:lightblue,stroke-width:1.6px,color:#333
-    style D stroke:lime,stroke-width:1.6px,color:#333
-    style L stroke:lime,stroke-width:1.6px,color:#333
-    style P stroke:lime,stroke-width:1.6px,color:#333
-    style S stroke:lightblue,stroke-width:1.6px,color:#333
-    style T stroke:green,stroke-width:1.6px,color:#333
-```
-
-## Failure is an observation
-
-A failed step does not abort an Agent DAG run. The failure comes back as that turn's observation, and the model decides what to do about it.
+Make sure a service is up, and start it only when a check shows it down.
 
 ```yaml
 type: agent
@@ -148,6 +128,7 @@ steps:
   - name: check-service
     description: Check that the service is responding.
     run: test -f /tmp/demo-service.pid && echo responding
+
   - name: start-service
     description: Start the service.
     run: touch /tmp/demo-service.pid
@@ -159,27 +140,25 @@ tasks:
       Do not start the service unless a check shows it down.
 ```
 
-The marker file stands in for a real service. On a fresh machine the run plays out like this:
+The marker file stands in for a real service. On a machine without it, the run goes like this:
 
 ```mermaid
 sequenceDiagram
-    participant C as Agent
+    participant A as Agent
     participant S as Steps
-    C->>S: check-service
-    S-->>C: failed, exit status 1
-    C->>S: start-service
-    S-->>C: succeeded
-    C->>S: check-service, attempt 2
-    S-->>C: responding
+    A->>S: check-service
+    S-->>A: failed, exit status 1
+    A->>S: start-service
+    S-->>A: succeeded
+    A->>S: check-service
+    S-->>A: responding
 ```
 
-The agent checked first because the task forbids blind restarts, observed the failure, ran the remedy, and re-ran the check to confirm. It then closed the task with its own account of what happened: "The service was down; I started it and verified it is now responding." Recovery paths like this normally cost explicit error-handling wiring; here the failing observation and the goal are enough. A single action may be re-run at most 5 times per run.
+A failed step does not end the run. The failure is the agent's next observation, and it runs the remedy and checks again. Because the second check passed, the run ends `succeeded`. One action runs at most 5 times per run. See [Failure and Repetition](/writing-workflows/agent#failure-and-repetition).
 
-Delete `/tmp/demo-service.pid` to watch the recovery again; while it exists, the first check succeeds and the run completes in one action.
+## Ask Which Environment to Clean {#asking-a-person}
 
-## Asking a person
-
-When the goal cannot be settled without a human decision, the agent asks one. `ask_user` opens a human task with the agent's question, the run releases its process while it waits, and the answer becomes the next observation.
+Clean the environment that an operator names, instead of guessing.
 
 ```yaml
 type: agent
@@ -197,6 +176,7 @@ steps:
   - name: clean-staging
     description: Remove temporary files from the staging area.
     run: echo cleaned staging
+
   - name: clean-production
     description: Remove temporary files from production.
     run: echo cleaned production
@@ -208,40 +188,17 @@ tasks:
       Ask which environment to clean; do not guess.
 ```
 
-Started with `dagu start`, the run ends in the `waiting` status with the question recorded:
+The agent calls the built-in `ask_user` tool, and the run ends in `waiting` with the agent's question. No process runs while it waits. Answer in the Web UI, or from the CLI:
 
-```
-ask_user [waiting]
-  prompt: Which environment would you like me to clean?
-          Options are "staging" or "production".
-```
-
-Answer it in the Web UI, or from the CLI:
-
-```sh
+```bash
 dagu human-task complete <dag-name> --run-id <run-id> --step ask_user --input answer=staging
 ```
 
-Completing the task re-queues the run; a running scheduler (or `dagu start-all`) picks it up and the agent resumes with its transcript and goal progress intact. Given the answer `staging`, it runs `clean-staging`, leaves `clean-production` untouched, and completes. The untouched step is marked `skipped`.
+A running scheduler resumes the run, and the agent runs `clean-staging` only. A run asks at most 5 questions, and an Agent DAG that runs as a sub-workflow cannot ask. See [Asking a Person](/writing-workflows/agent#asking-a-person).
 
-```mermaid
-sequenceDiagram
-    participant H as Operator
-    participant C as Agent
-    participant S as Steps
-    C->>H: Which environment should I clean?
-    Note over C,S: run reports waiting, process exits
-    H-->>C: staging
-    Note over C,S: run resumes, transcript intact
-    C->>S: clean-staging
-    S-->>C: cleaned staging
-```
+## Deploy Through a Reviewed Workflow {#a-catalog-of-workflows}
 
-An agent asks at most 5 questions per run, never repeats an answered one, and only asks when it is the root run, so agents stay composable as sub-workflows.
-
-## A catalog of workflows
-
-Plain command steps are nullary tools: the model chooses when they run, never what they run. A step that launches a sub-workflow is different. Parameters the step leaves open become tool arguments, and the agent fills them in.
+Let the agent deploy a version to staging and then production through one reviewed deploy workflow.
 
 ```yaml
 type: agent
@@ -275,37 +232,21 @@ params:
     type: string
   - name: version
     type: string
+
 steps:
-  - name: ship
+  - id: ship
     run: echo "deploying ${params.version} to ${params.env}"
 ```
 
-The `deploy` step names no `env` or `version`, so both become arguments of the `deploy` tool. Reading the goal, the agent calls it twice:
+The `deploy` step sets neither `env` nor `version`, so both become arguments of the `deploy` tool. The agent calls it twice, `env=staging` first, then `env=production`, and each call is a child run with its own logs. A parameter the step sets in `with.params` is not offered to the model. See [Actions and Arguments](/writing-workflows/agent#actions-and-arguments).
 
-```
-deploy   succeeded              env=staging     version=2.4.1
-deploy   succeeded  (attempt 2) env=production  version=2.4.1
-task deployed  completed
-```
+## When to Reach for an Agent DAG {#when-to-reach-for-an-agent-dag}
 
-Each call is a real child DAG run with its own run ID, logs, and history. A parameter the step does supply is never offered to the model: values written in the workflow are the author's decision. This is the pattern that scales: a library of reviewed, parameterized workflows as the catalog, goals as the interface.
+An Agent DAG fits when the next step depends on what earlier steps found:
 
-```mermaid
-flowchart LR
-    A["LLM decides deploy"] -->|env=staging| S1["deploy-app · child DAG"]
-    A -->|env=production| S2["deploy-app · child DAG"]
-    S1 --> T["task: deployed"]
-    S2 --> T
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style S1 stroke:lime,stroke-width:1.6px,color:#333
-    style S2 stroke:lime,stroke-width:1.6px,color:#333
-    style T stroke:green,stroke-width:1.6px,color:#333
-```
+- **Runbooks.** Probes and remedies as steps, and "healthy, or escalated with evidence" as the task.
+- **Self-healing jobs.** Different failures need different remedies, such as a full disk, a stale lock, or a missing directory.
+- **Dispatch over reviewed workflows.** Tested sub-workflows are the catalog, and goals are the interface. Safety stays inside the sub-workflows.
+- **Human judgment when needed.** The agent asks only when it cannot settle a task alone.
 
-## Cost and limits
-
-New observations are resent to the model on later turns until context aging compacts them. Each agent-facing observation is capped at 512 KiB by default, but smaller reports still reduce cost on every turn before aging; for sub-workflows, end the child with `outputs.write` to control exactly what crosses back. See [reporting](/writing-workflows/agent#reporting-from-a-sub-workflow).
-
-`llm.max_tool_iterations` caps decisions per run (default 50). A task the agent cannot achieve should be settled as `failed` with a reason rather than left to exhaust the limit.
-
-[Agent DAG Internals](/writing-workflows/agent-internals) has the full runtime accounting: observation aging defaults, one-shot overflow recovery, every limit in one table, and what survives a suspension or a retry.
+When the order is known and the branches can be listed, a `graph` workflow is cheaper, faster, and reproducible. A single condition needs [`preconditions`](/writing-workflows/control-flow) or a [router](/step-types/router), not an agent. Limits and token cost are in [Agent DAG Internals](/writing-workflows/agent-internals).

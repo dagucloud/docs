@@ -1,36 +1,52 @@
+---
+description: JP1/AJS3 のジョブネットを Dagu の DAG に移し、ユニット、カレンダー、再実行を対応付け、遅延監視を Dagu Console のアラートに置き換えます。ジョブグループ単位で移行します。
+---
+
 # JP1/AJS3 からの移行 {#migrating-from-jp1-ajs3}
 
-JP1/AJS3 のジョブネットは、Dagu の DAG に対応します。DAG は 1 つの YAML ファイルで、Git で管理できます。このページでは、JP1/AJS3 の概念と Dagu および Dagu Cloud の対応、変換したジョブネットの例、ジョブグループ単位での移行手順を説明します。
+JP1/AJS3 のジョブネットは、Dagu では DAG になります。DAG は 1 つの YAML ファイルで、Git で管理できます。ジョブはステップに、関連線は `depends` に、遅延監視は Dagu Console のアラートに対応します。ジョブグループを 1 つずつ移し、結果が一致するまで JP1/AJS3 と並行して動かします。
 
-JP1/AJS3 の定義を移行するツールが必要な場合は、[リクエストしてください](https://dagu.sh/ja/contact)。
+JP1/AJS3 の定義を変換するツールが必要な場合は、[リクエストしてください](https://dagu.sh/ja/contact)。
 
 ## 概念の対応 {#how-the-concepts-map}
 
 | JP1/AJS3 | Dagu |
 | --- | --- |
-| ジョブネット | [DAG](/writing-workflows/basics)(1 つの YAML ファイル) |
-| ジョブ | [ステップ](/writing-workflows/basics#steps) |
-| 関連線 | `depends` |
+| ジョブネット | [DAG](/writing-workflows/basics) (1 つの YAML ファイル) |
+| ジョブ | [ステップ](/writing-workflows/basics#steps) (`run:` のコマンドなど) |
+| ユニット間の関連線 | `depends` |
 | ネストジョブネット | [`dag.run`](/writing-workflows/sub-dags) ステップ |
-| リカバリージョブ | `handler_on.failure` |
-| 再実行 | 同じ実行には `dagu retry`、新しい実行には `dagu restart` |
+| リカバリーユニット | `handler_on.failure`。[Lifecycle Handlers](/writing-workflows/lifecycle-handlers) を参照 |
+| 判定ジョブ | 次のステップの `preconditions`、または [router](/step-types/router) ステップ |
 | スケジュールルール | [`schedule`](/writing-workflows/scheduling) |
-| カレンダー | [ビジネスカレンダー](/writing-workflows/business-calendars) |
-| ファイル待ちの起動条件 | [`wait.file`](/step-types/wait) ステップ |
-| エージェントホスト | [SSH](/step-types/ssh)、または `worker_selector` で選択した[ワーカー](/server-admin/distributed/) |
-| 同時実行数の制限 | 実行内では `max_active_steps`、実行をまたぐ場合は名前付きの[キュー](/server-admin/queues) |
-| 操作画面 | ブラウザで使う [Web UI](/overview/web-ui) と `dagu` CLI |
-| 操作権限 | サーバー単位またはワークスペース単位の[ロール](/server-admin/authentication/user-management)。SSO と監査ログに対応 |
-| 開始遅延・終了遅延の監視 | Dagu Console の[期限、スケジュール未実行、長時間実行のアラート](/overview/console-monitoring-alerts) |
-| 複数サーバーのジョブ監視 | [Dagu Console](/overview/console-monitoring)。すべてのサーバーの実行、失敗、マシンの状態を 1 か所で確認 |
+| 運用日と休業日のカレンダー | [ビジネスカレンダー](/writing-workflows/business-calendars) |
+| 起動条件としてのファイル監視ジョブ | [`watch`](/writing-workflows/watched-folders)。フォルダに届いたファイルごとに 1 回実行 |
+| ジョブネット内のファイル監視ジョブ | [`wait.file`](/step-types/wait) ステップ |
+| 異常終了したジョブからの再実行 | `dagu retry`。失敗したステップとその後続のステップを再実行し、成功したステップは結果を保持 |
+| 1 つのジョブだけ、または 1 つのジョブからの再実行 | `dagu retry --step <id>`。後続のステップも含める場合は `--downstream` |
+| エージェントホスト | SSH で接続するホストには [SSH](/step-types/ssh) または[ノードインベントリ](/writing-workflows/node-inventory)、または `worker_selector` で選ぶ[ワーカー](/server-admin/distributed/) |
+| 同時実行数の制限 | 実行内では `max_active_steps`、実行をまたぐ場合は[キュー](/server-admin/queues) |
+| 同じジョブネットの多重起動 | 前回の実行が実行中またはキュー待ちの間、スケジュールによる実行はスキップ |
+| 開始遅延の監視 | Dagu Console の[スケジュール未開始のアラート](#delay-monitoring-and-alerts) |
+| 終了遅延の監視 | Dagu Console の[期限と長時間実行のアラート](#delay-monitoring-and-alerts) |
+| JP1/AJS3 - View | ブラウザで使う [Web UI](/overview/web-ui) と `dagu` CLI |
+| 操作権限 | サーバー単位またはワークスペース単位の[ロール](/server-admin/authentication/user-management) |
+| 複数のマネージャーホストのジョブ監視 | [Dagu Console](/overview/console-monitoring)。すべてのサーバーの実行、失敗、マシンを 1 か所で確認 |
 | マネージャーホストのデータベース | データディレクトリ内のファイル |
 
-## 例 {#example}
+リンク先は英語のページです。
 
-ファイルを待ち、3 つのジョブを順に実行し、失敗時にリカバリージョブを呼び出す夜間ジョブネットの例です。
+## ジョブネットの変換 {#convert-a-jobnet}
+
+ファイルの到着を待ち、3 つのジョブを順に実行し、失敗時にリカバリージョブを呼び出す夜間ジョブネットを、`sales-nightly.yaml` として保存する例です。
+
+```mermaid
+flowchart TB
+  S(["平日 22:30"]) --> W["wait_for_sales_file"] --> L["load_sales"] --> A["aggregate"] --> E["export_report"]
+  F(["いずれかのステップが失敗"]) -.-> R["recover_sales.sh"]
+```
 
 ```yaml
-type: graph
 schedule: "CRON_TZ=Asia/Tokyo 30 22 * * *"
 calendar: weekdays
 
@@ -59,21 +75,39 @@ handler_on:
     run: /opt/batch/recover_sales.sh
 ```
 
-日本の祝日に対応するには、`weekdays` を[カレンダーファイル](/writing-workflows/business-calendars)に置き換えてください。
+- `calendar: weekdays` で、月曜から金曜に実行します。日本の祝日を考慮するには、代わりに[カレンダーファイル](/writing-workflows/business-calendars)を指定し、`dagu calendar fires <dag>` で次回の起動時刻を確認します。
+- `wait_for_sales_file` ステップは、1 時間たってもファイルが届かないと失敗します。これにより実行が失敗し、リカバリージョブが起動します。
+- 失敗したジョブから再実行するには、`dagu retry --run-id <run-id> sales-nightly` を実行するか、Web UI で実行を開いて **Retry** を選びます。
+
+## 遅延監視とアラート {#delay-monitoring-and-alerts}
+
+各サーバーを [Dagu Console](/overview/console-monitoring) に接続します。Dagu Console は各サーバーから実行の報告を受け取り、JP1/AJS3 の遅延監視に代わるアラートを出します。
+
+| JP1/AJS3 | Dagu Console のアラートルール |
+| --- | --- |
+| 異常終了 | **失敗した実行** (**Failed runs**) |
+| 開始遅延 | **予定どおり開始されない実行** (**Scheduled runs that do not start**)。遅れの分数を指定 |
+| 終了遅延 | 指定した曜日の時刻を期限とする **成功の期限** (**Must succeed by**)、および **実行時間が長すぎる実行** (**Runs running too long**) |
+
+アラートは、メール、Slack、Microsoft Teams、Google Chat、Discord、PagerDuty、Webhook に送られます。未解決のアラートは、サーバーをまたいで **アラート** (**Alerts**) ページに一覧表示されます。
+
+![Dagu Console の Alerts ページ。長時間実行、ミュート中のワークフローの失敗、報告が途絶えたサーバー、確認済みの失敗のアラートが並んでいる](/monitoring/alerts-light.png)
+
+スケジュール未開始、期限、長時間実行のアラートには、Team または Pro プラン、もしくはトライアルが必要です。すべてのルールと設定は [Alerts and Email](/overview/console-monitoring-alerts) (英語) を参照してください。閉域網では、[社内に置く Control Plane](/ja/server-admin/deployment/closed-network#private-control-plane) が同じ監視をネットワーク内で提供します。
 
 ## 移行後の運用 {#operations-after-the-move}
 
-- **監視とアラート。** [Dagu Console](/overview/dagu-cloud) で、すべてのサーバーの実行と失敗を確認できます。ジョブの失敗、期限超過、スケジュールどおりに開始しなかった実行、通常より大幅に長い実行をアラートとして、メール、Slack、Microsoft Teams、PagerDuty、Webhook に通知します。閉域網では、Enterprise 契約により Control Plane をお客様のネットワーク内に配置できます。[社内に置く Control Plane](/ja/server-admin/deployment/closed-network#private-control-plane) を参照してください。
-- **可用性。** [共有ストレージ上のスタンバイスケジューラ](/ja/server-admin/deployment/high-availability)が、アクティブなスケジューラの停止時に自動で引き継ぎます。
-- **運用担当者のアクセス。** `operator` ロールはジョブの実行と停止ができ、定義は編集できません。`viewer` は参照のみです。サインインは SSO でお客様の ID プロバイダーを使用し、変更は監査ログに記録されます。[プランとライセンス](/ja/overview/self-host-license)を参照してください。
-- **サポート。** Enterprise 契約には、応答目標を定めたサポートが含まれます。[サポートポリシー](/ja/server-admin/support-policy)を参照し、[お問い合わせ](https://dagu.sh/ja/contact)ください。
+- **リモートからの操作。** [リモートアクセス](/overview/cloud-remote-access)を有効にすると、メンバーは Dagu Console から実行の再試行と停止ができます。[MCP](/mcp/) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
+- **可用性。** [共有ストレージ上のスタンバイスケジューラ](/ja/server-admin/deployment/high-availability)が、アクティブなスケジューラの停止時に引き継ぎます。
+- **運用担当者のアクセス。** `operator` ロールはジョブの実行と停止ができ、定義は編集できません。`viewer` は参照のみです。サインインは SSO で自社の ID プロバイダーを使い、変更は監査ログに記録されます。これらには[ライセンス](/ja/overview/self-host-license)が必要です。
+- **サポート。** Enterprise 契約には、初回応答の目標を定めたサポートが含まれます。[サポート方針](/ja/server-admin/support-policy)を参照し、[お問い合わせ](https://dagu.sh/ja/contact)ください。
 
-## 手順 {#steps}
+## ジョブグループ単位の移行手順 {#move-job-groups-step-by-step}
 
 1. 1 つのジョブグループについて、ユニット定義をテキストでエクスポートします。
-2. DAG ファイルに変換します。ユニットはステップに、関連線は `depends` に、リカバリーユニットは `handler_on.failure` に対応付けます。スクリプトで機械的に変換できます。[MCP で接続した AI クライアント](/ai/#write-workflows-with-an-ai-tool)に任せると、DAG を書き、保存前にサーバーで検証します。
-3. 生成したすべてのファイルに対して `dagu validate` を実行します。
-4. カレンダーを再作成し、`dagu calendar fires` で次回の起動時刻を比較します。
-5. テストデータを使用して、または副作用を無効にした状態で、ジョブグループを JP1/AJS3 と並行して実行し、結果を比較します。
-6. JP1/AJS3 でジョブグループを停止し、Dagu でそのスケジュールを有効にします。
-7. 次のジョブグループを移行する前に、[バックアップ](/ja/server-admin/backup-restore)と[アラート](/overview/console-monitoring-alerts)を設定します。
+2. DAG ファイルに変換します。ジョブはステップに、関連線は `depends` に、リカバリーユニットは `handler_on.failure` に対応付けます。スクリプトで機械的に変換できます。[MCP で接続した AI クライアント](/ai/#write-workflows-with-an-ai-tool)に任せると、各 DAG を書き、保存前にサーバーで検証します。
+3. 生成したすべてのファイルに `dagu validate` を実行します。
+4. カレンダーを作り直し、`dagu calendar fires` で次回の起動時刻を比較します。
+5. テストデータを使うか副作用を無効にした状態で、ジョブグループを JP1/AJS3 と並行して実行し、結果を比較します。
+6. JP1/AJS3 でジョブグループを停止し、Dagu のスケジュールに引き継ぎます。
+7. 次のジョブグループに移る前に、[バックアップ](/ja/server-admin/backup-restore)と[アラート](/overview/console-monitoring-alerts) (英語) を設定します。

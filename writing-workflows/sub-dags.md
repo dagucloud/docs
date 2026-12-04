@@ -1,388 +1,176 @@
+---
+description: Call one workflow from another with dag.run or dag.enqueue, pass parameters, read results, and fan out one child run per item.
+---
+
 # Sub-DAGs
 
-Run another DAG from a step and compose workflows out of smaller, reusable ones.
-
-## Overview
-
-A step that uses `action: dag.run` or `action: dag.enqueue` starts a **child DAG run**. The DAG containing the step is the **parent run**, and the top of the chain is the **root run**. A child run has its own DAG-run ID, its own status, its own logs, and its own work directory, and it is linked back to the step that started it.
-
-| Action | Parent waits? | Child run | Use when |
-|--------|---------------|-----------|----------|
-| `dag.run` | Yes | Executes immediately as a sub-DAG of the parent | Later steps need the child's result |
-| `dag.enqueue` | No | Becomes its own top-level run with status `queued` | The child is fire-and-forget work |
+A step with `action: dag.run` starts another workflow as a **child run** and waits for it. Use it to split a large workflow into smaller ones, or to reuse one workflow from several parents.
 
 ```mermaid
-graph LR
-    subgraph Parent[parent]
-        A[prepare] --> B{{run_child}} --> C[report]
-    end
-    subgraph Child[child]
-        D[extract] --> E[load]
-    end
-    B -.->|dag.run| D
+flowchart LR
+  subgraph parent["parent run"]
+    prepare --> run_child["run_child: dag.run"] --> report
+  end
+  subgraph child["child run: data-processor"]
+    extract --> load
+  end
+  run_child -.->|starts and waits| extract
 ```
 
-## Calling a Child DAG
+The child run has its own run ID, status, logs, and work directory, and it stays linked to the step that started it. The parent step finishes when the child finishes, with the child's result.
+
+## Call a Child DAG
+
+The child can live in the same file after `---`, or in its own file in the DAGs directory:
 
 ```yaml
 steps:
   - id: prepare
-    run: ./prepare.sh
+    run: echo "preparing"
 
   - id: run_child
-    action: dag.run
-    with:
-      dag: child-workflow
-      params:
-        task_id: "123"
     depends: prepare
-
-  - id: report
-    run: echo "Parent completed"
-    depends: run_child
-```
-
-`with.dag` is required. `with.params` is optional. `dag.run` accepts no other `with` fields.
-
-## Resolving the Child DAG
-
-`with.dag` is resolved in this order:
-
-1. A DAG document defined in the same file after `---`.
-2. A DAG registered in the DAGs directory, by name (`child-workflow`) or by path relative to the DAGs directory (`workflows/child.yaml`).
-
-Names, paths, and the `.yaml` suffix are all accepted:
-
-```yaml
-with:
-  dag: child-workflow          # registered name
-with:
-  dag: workflows/child.yaml    # path under the DAGs directory
-```
-
-If the child cannot be resolved, the step fails during setup with `failed to find DAG "<name>"`.
-
-## Defining Child DAGs in the Same File
-
-Separate documents with `---` and call them by `name`. This keeps a small pipeline in one file.
-
-```yaml
-steps:
-  - id: process
     action: dag.run
     with:
       dag: data-processor
       params:
-        type: daily
+        source: orders
+
+  - id: report
+    depends: run_child
+    run: echo "child finished"
+
 ---
 name: data-processor
 params:
-  - name: type
-    default: batch
+  - name: source
+    default: events
 steps:
   - id: extract
-    run: echo "Extracting ${params.type} data"
+    run: echo "extracting ${params.source}"
 
-  - id: transform
-    run: echo "Transforming data"
+  - id: load
     depends: extract
+    run: echo "loading"
 ```
 
-Local DAG documents are addressable only from within the file that defines them. They are not separately registered, so they cannot be started, scheduled, or queried by name on their own. Move a child into its own file once other workflows need it.
+`with.dag` is required and `with.params` is optional. `dag.run` takes no other `with` fields.
 
-## Passing Parameters
+Dagu looks for `with.dag` in this order:
 
-Child DAGs receive input through `with.params` only. Declare the contract with `params:` in the child, and read it with `${params.<name>}`.
+1. A document in the same file whose `name` matches.
+2. A DAG in the DAGs directory, by name (`data-processor`) or by path relative to the directory (`etl/data-processor.yaml`).
 
-Map form is preferred:
+A name that resolves to nothing fails the step with `failed to find DAG "<name>"`. A document after `---` can be called only from its own file. It cannot be started, scheduled, or listed on its own, so move it to its own file once other workflows need it.
+
+## Wait or Queue
+
+| Action | Parent waits | Child run | Use when |
+| --- | --- | --- | --- |
+| `dag.run` | Yes | Runs as a child of the parent run | Later steps need the child's result |
+| `dag.enqueue` | No | Becomes its own top-level run, starting as `queued` | The child is follow-up work the parent does not wait for |
+
+See [Queue Children](#queueing-children-asynchronously) for `dag.enqueue`.
+
+## Pass Parameters {#passing-parameters}
+
+`with.params` is the child's only input. Declare the inputs with `params` in the child and read them as `${params.<name>}`.
 
 ```yaml
 steps:
-  - id: run_child
+  - id: build
+    run: printf 'version=%s\n' "1.4.2" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: version
+
+  - id: release
     action: dag.run
     with:
-      dag: child
+      dag: release-notes
       params:
-        source: production
+        version: ${steps.build.outputs.version}
         limit: 100
 ```
 
-Space-separated string form is also accepted:
+- A map is the preferred form. A string such as `"version=1.4.2 limit=100"` also works.
+- Values resolve in the parent before the child starts, so you can forward parent parameters, environment values, and step outputs.
+- Values arrive in the child as literal text. The child does not evaluate them again.
+- Integers keep every digit: `1234567890123456789` stays as written.
 
-```yaml
-with:
-  dag: child
-  params: "source=production limit=100"
-```
+See [Parameters](/writing-workflows/parameters) for declaring the child's inputs.
 
-Values are resolved in the parent before the child starts, so parent parameters, environment values, and step outputs can be forwarded:
+## Read Child Results {#reading-child-results}
 
-```yaml
-with:
-  dag: child
-  params:
-    date: ${params.date}
-    build: ${steps.build.outputs.version}
-```
-
-A number in `params` reaches the child in decimal form, with every digit of an integer kept: `1234567890123456789`, not `1.2345678901234568e+18`.
-
-Runtime overrides passed this way stay literal in the child. See [Parameters](/writing-workflows/parameters).
-
-## Passing Environment Values
-
-`params` is the normal way to give a child its inputs. When a child needs a
-value that is not part of its parameter contract, a step can hand it over with
-`pass_env`:
-
-```yaml
-steps:
-  - name: call-child
-    action: dag.run
-    with:
-      dag: child
-    pass_env: [BUILD_ID, REGION]
-```
-
-`pass_env: true` passes the values the parent workflow declared, rather than a
-named list:
-
-```yaml
-steps:
-  - name: call-child
-    action: dag.run
-    with:
-      dag: child
-    pass_env: true
-```
-
-### What This Is For
-
-A child that runs in the parent's process already observes the parent's
-environment. `pass_env` governs what reaches a child that runs **somewhere
-else** — a child dispatched to a worker starts with only its own definition.
-
-So `pass_env` adds values for a remote child. It is not a filter: a name list
-does not restrict what a local child can see.
-
-### What Each Form Carries
-
-`pass_env: [NAMES]` resolves each name against the environment visible to the
-calling step, so a name can come from the DAG `env`, a step `env`, or a
-predecessor step's output. A name that does not resolve is skipped with a
-warning.
-
-`pass_env: true` carries the values the workflow itself declared. It reads the
-run environment, so it does not include step `env` entries or step outputs, and
-it never carries:
-
-| Excluded | Why |
-|----------|-----|
-| Secrets | See below |
-| Host values such as `HOME`, `TMPDIR`, `DOCKER_HOST` | They describe the machine running the parent |
-| Dagu values such as `DAG_RUN_ID`, `DAG_RUN_WORK_DIR` | The child resolves its own |
-| Params | The child owns its params; the step passes them with `params` |
-| Runtime profile values | The child resolves its own profile |
-
-Neither form carries a name reserved by Dagu, a name managed by `tools` such as
-`PATH`, or a name that is not a valid environment variable name.
-
-### Secrets Are Not Passed
-
-`pass_env` refuses to pass a secret. Naming a secret the workflow declares fails
-validation; a value that is a secret for another reason fails the step.
-
-Declare the secret in the child instead:
-
-```yaml
-# child.yaml
-secrets:
-  - name: API_TOKEN
-    provider: env
-    key: PROD_API_TOKEN
-steps:
-  - run: ./deploy.sh
-```
-
-The child then resolves it through the secret provider, masks it in its own
-logs, and keeps the value out of the coordinator's dispatch record. A child on a
-worker resolves it through the coordinator, which authorizes the request against
-that run's lease.
-
-The refusal sees only what the calling run itself holds as a secret. A value a
-run received from *its* parent arrives as ordinary run environment, so declare
-secrets where they are used rather than relying on one reaching a nested run.
-
-### Limits
-
-`pass_env` is not supported with `action: dag.enqueue`. A queued child reads its
-own environment when it is dequeued, so these values cannot reach it.
-
-Passed values are resolved when the parent step starts the child. Retrying or
-restarting re-runs the parent step and resolves them again. A child resumed
-directly from its own state — approving a gate inside it, pushing a step back,
-resuming an agent session — does not receive them, and a later step reads
-`${NAME}` as plain text.
-
-## Reading Child Results
-
-A `dag.run` step writes the child run result to stdout as JSON. Capture it with `output:`:
+A `dag.run` step prints the child's result as JSON. Capture it with `output:` and read fields with `${NAME.field}`:
 
 ```yaml
 steps:
   - id: run_child
     action: dag.run
     with:
-      dag: child
+      dag: data-processor
     output: CHILD
 
   - id: use_result
     depends: run_child
     run: |
-      echo "run id:  ${CHILD.dagRunId}"
-      echo "status:  ${CHILD.status}"
-      echo "message: ${CHILD.outputs.MESSAGE}"
+      echo "run:    ${CHILD.dagRunId}"
+      echo "status: ${CHILD.status}"
+      echo "image:  ${CHILD.outputValues.image}"
 ```
 
-### Result Object
-
-| Field | Description |
-|-------|-------------|
+| Field | Content |
+| --- | --- |
 | `name` | Child DAG name. |
-| `dagRunId` | Child DAG-run ID. |
+| `dagRunId` | Child run ID. |
 | `params` | Parameters the child ran with. |
-| `outputs` | Values captured by `output:` on child steps. |
-| `outputValues` | Values published by `outputs.write` or `stdout.outputs` in the child. |
-| `status` | Terminal status of the child run. |
+| `outputs` | Variables set by `output: NAME` on child steps. |
+| `outputValues` | Values the child published with `outputs.write` or `stdout.outputs`. |
+| `status` | Final status of the child run. |
 
-### Publishing Values From a Child
-
-Two child-side mechanisms cross the run boundary:
+A child step's declared `outputs:` stay inside the child. To return a value to the parent, publish it with `output: NAME`, `outputs.write`, or `stdout.outputs`:
 
 ```yaml
-# child.yaml
+# data-processor.yaml
 steps:
   - id: build
-    run: ./build.sh          # prints the image tag
-    output: IMAGE            # -> ${CHILD.outputs.IMAGE}
+    run: echo "registry.example.com/app:1.4.2"
+    output: IMAGE              # parent reads ${CHILD.outputs.IMAGE}
 
   - id: publish
+    depends: build
     action: outputs.write
     with:
       values:
-        image: ${IMAGE}      # -> ${CHILD.outputValues.image}
+        image: ${IMAGE}        # parent reads ${CHILD.outputValues.image}
 ```
 
-Declared step outputs (`outputs:` with `name:`) are scoped to the DAG document that defines them. They are not visible to the parent; republish them with `outputs.write` or `stdout.outputs` when a parent needs them.
+Keep returned values small. Use [Artifacts](/writing-workflows/artifacts) for files and reports. In an [Agent DAG](/writing-workflows/agent#reporting-from-a-sub-workflow), what a child publishes with `outputs.write` is what the model is told about the child run.
 
-Keep returned values small. Use [Artifacts](/writing-workflows/artifacts) for files, reports, and large payloads.
+## Run Children in Parallel {#running-children-in-parallel}
 
-An [Agent DAG](/writing-workflows/agent#reporting-from-a-sub-workflow) treats the choice between the two as load-bearing: publishing with `outputs.write` decides what the model is told about the child run, and what it is told is resent on every later turn.
+Add `parallel` to start one child run per item. Each child gets the item as `${ITEM}`, and the step waits for all of them:
 
-## Running Children in Parallel
-
-Add `parallel` to a `dag.run` or `dag.enqueue` step to fan out one child run per item. Each child receives `${ITEM}`.
-
-```yaml
-steps:
-  - id: fanout
-    action: dag.run
-    with:
-      dag: file-processor
-      params:
-        file: ${ITEM}
-    parallel:
-      items: [a.csv, b.csv, c.csv]
-      max_concurrent: 2
-    output: RESULTS
+```mermaid
+flowchart LR
+  discover --> a & b & c
+  subgraph fanout["step: fanout"]
+    a["child run: file=a.csv"]
+    b["child run: file=b.csv"]
+    c["child run: file=c.csv"]
+  end
+  a & b & c --> reduce
 ```
-
-| Field | Description |
-|-------|-------------|
-| `parallel.items` | List of items, or a reference such as `${steps.discover.outputs.files}` whose value expands to a list at runtime. |
-| `parallel.max_concurrent` | Maximum concurrent child runs, from `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
-
-Object items expose their fields as `${ITEM.<field>}`:
-
-```yaml
-parallel:
-  items:
-    - account_id: acct_1
-      region: us-east-1
-    - account_id: acct_2
-      region: eu-west-1
-```
-
-The captured aggregate is JSON:
-
-```json
-{
-  "summary": { "total": 3, "succeeded": 3, "failed": 0 },
-  "results": [ { "name": "file-processor", "dagRunId": "...", "params": "file=a.csv", "outputs": {}, "status": "succeeded" } ],
-  "outputs": [ { "PROCESSED": "a.csv" } ]
-}
-```
-
-```yaml
-  - id: reduce
-    depends: fanout
-    run: echo "${RESULTS.summary.succeeded} of ${RESULTS.summary.total} succeeded"
-```
-
-`results` follows `parallel.items` order. `outputs` follows the same order with the failed child runs removed, so `outputs[N]` is the Nth successful child rather than the Nth item. When every child succeeds the two line up; when any child fails, later indexes shift. Include the item in each child's own output when a consumer must identify it regardless of failures.
-
-### Reading Child Outputs Without Capturing the Aggregate
-
-A finished `parallel` step also publishes the collected child outputs on its step outputs channel, so a later step in the same DAG reads them without capturing and parsing the aggregate:
-
-```yaml
-steps:
-  - id: fanout
-    action: dag.run
-    with:
-      dag: file-processor
-      params:
-        file: ${ITEM}
-    parallel:
-      items: [a.csv, b.csv, c.csv]
-
-  - id: reduce
-    depends: fanout
-    run: |
-      echo "all: ${fanout.outputs}"
-      echo "first: ${fanout.outputs[0].PROCESSED}"
-```
-
-`${fanout.outputs}` is a JSON array of per-child output maps:
-
-```json
-[{ "PROCESSED": "a.csv" }, { "PROCESSED": "b.csv" }, { "PROCESSED": "c.csv" }]
-```
-
-Rules:
-
-| Rule | Behavior |
-|------|----------|
-| Ordering | Follows `parallel.items`. A child that more than one item produces takes the position of the first of those items. |
-| Failed children | Contribute no entry, so indexes shift as described above. |
-| Empty outputs | A successful child that published nothing contributes `{}`, keeping the remaining positions stable. |
-| Contents | Merges the child's `output:` variables with values it published through `outputs.write` or `stdout.outputs`. |
-| Scope | Readable only inside the DAG that declares the step. The array does not merge into the run's collected outputs or into a calling DAG's `${step.outputs}`, because it has no names to merge under. |
-
-The channel stays empty when no child run succeeds, and when the collected array exceeds [`max_output_size`](/writing-workflows/data-flow#output-size). Dagu logs a warning and the step still succeeds. An empty channel leaves `${fanout.outputs}` in the command as literal text, which most shells reject as a bad substitution, so guard the reference or capture the aggregate instead when children are expected to fail.
-
-Discovering work at runtime uses the same shape. Here `list-files.sh` prints a one-line JSON array, and the step publishes it through `DAGU_OUTPUT_FILE`:
 
 ```yaml
 steps:
   - id: discover
-    run: |
-      printf 'files=%s\n' "$(./list-files.sh)" >> "$DAGU_OUTPUT_FILE"
+    run: echo 'files=["a.csv","b.csv","c.csv"]' >> "$DAGU_OUTPUT_FILE"
     outputs:
       - name: files
         type: json
 
-  - id: process
+  - id: fanout
     action: dag.run
     with:
       dag: file-processor
@@ -390,13 +178,70 @@ steps:
         file: ${ITEM}
     parallel:
       items: ${steps.discover.outputs.files}
-      max_concurrent: 4
-    depends: discover
+      max_concurrent: 2
+    output: RESULTS
+
+  - id: reduce
+    depends: fanout
+    run: echo "${RESULTS.summary.succeeded} of ${RESULTS.summary.total} succeeded"
 ```
 
-## Queueing Children Asynchronously
+| Field | Description |
+| --- | --- |
+| `parallel.items` | A list, or a reference that resolves to a JSON array at run time. `parallel: [a, b]` is the short form. |
+| `parallel.max_concurrent` | Child runs active at once, `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
 
-`dag.enqueue` persists and queues the child run, then lets the parent continue. The parent never sees the child's result.
+- For object items such as `{account_id: acct_1, region: us-east-1}`, read fields with `${ITEM.account_id}`.
+- Without `with.params`, each child receives the item itself as its parameters.
+- Items that resolve to the same DAG and the same parameters share one child run. Give each item distinct parameters to get one run per item.
+- The step succeeds when every child succeeds, fails when any child fails, and waits when any child waits for a person.
+
+To iterate over an inline list of steps instead of a separate DAG, use [`foreach`](/writing-workflows/control-flow).
+
+### Aggregate Result
+
+`output:` on a `parallel` step captures one JSON object:
+
+```json
+{
+  "summary": { "total": 3, "succeeded": 3, "failed": 0 },
+  "results": [{ "name": "file-processor", "dagRunId": "...", "params": "file=a.csv", "status": "succeeded" }],
+  "outputs": [{ "PROCESSED": "a.csv" }]
+}
+```
+
+`results` follows the item order. `outputs` lists only the children that succeeded, so `outputs[N]` is the Nth successful child, not the Nth item. When a consumer must match outputs to items, have each child include its item in its output.
+
+### Read Child Outputs Without the Aggregate {#reading-child-outputs-without-capturing-the-aggregate}
+
+A finished `parallel` step also publishes the children's outputs as a JSON array, read as `${<step id>.outputs}`:
+
+```yaml
+steps:
+  - id: fanout
+    action: dag.run
+    with:
+      dag: file-processor
+      params:
+        file: ${ITEM}
+    parallel:
+      items: [a.csv, b.csv, c.csv]
+
+  - id: reduce
+    depends: fanout
+    run: |
+      echo "all:   ${fanout.outputs}"
+      echo "first: ${fanout.outputs[0].PROCESSED}"
+```
+
+- Each entry merges a child's `output:` variables with the values it published through `outputs.write` or `stdout.outputs`.
+- Failed children have no entry. A successful child that published nothing contributes `{}`.
+- The array is readable only in the DAG that declares the step.
+- When no child succeeds, or the array exceeds [`max_output_size`](/writing-workflows/data-variables#output-limits), nothing is published and the reference stays as literal text, which most shells reject. Capture the aggregate instead when children are expected to fail.
+
+## Queue Children Asynchronously {#queueing-children-asynchronously}
+
+`dag.enqueue` queues the child run and lets the parent continue at once. The parent never sees the child's result.
 
 ```yaml
 steps:
@@ -405,7 +250,7 @@ steps:
     with:
       dag: customer-rollup
       params:
-        customer_id: ${params.customer_id}
+        customer_id: "42"
       queue: background
     output: QUEUED
 
@@ -414,61 +259,22 @@ steps:
     run: echo "Queued ${QUEUED.dagRunId}"
 ```
 
-`with.queue` overrides the queue for that run. Without it, Dagu uses the child DAG's own `queue`, the base-config default, or the child's local queue. A single enqueue returns `{name, dagRunId, params, queue, status}`; a `parallel` enqueue returns `{summary: {total, queued}, runs: [...]}`. The step fails with `queues are disabled in configuration` when `queues.enabled` is `false`. Queues are enabled by default.
-
-A `dag.enqueue` step also fails when its parent runs on a distributed worker, because a worker has no queue to put the child run in. Run such a parent locally with `worker_selector: local`; the child still goes to a worker through its own `worker_selector`.
-
-See [Queue Assignment](/writing-workflows/queues).
-
-## Schedule Slot
-
-A child run takes the schedule slot of a parent run that has one: `${context.run.scheduled_at}`, the [schedule window](/writing-workflows/runtime-variables#schedule-window), and its timezone. A shared child DAG with no schedule of its own then processes the same window as the scheduled parent, including when the parent reruns a past slot. A child of a parent with no slot has none.
-
-## What a Child Run Does Not Inherit
-
-### Working Directory
-
-Every child run gets its own work directory, exposed as `DAG_RUN_WORK_DIR` and `${context.paths.work_dir}`. A child that does not declare `working_dir` runs there, not in the parent's working directory. Parallel children each get a distinct directory, so relative file writes cannot collide.
-
-To pin a child to a specific directory, declare it in the child:
-
-```yaml
-# child.yaml
-working_dir: /srv/app
-steps:
-  - run: pwd    # /srv/app
-```
-
-Step-level `working_dir` inside the child takes precedence over the child's root `working_dir`. An explicit `working_dir` inherited through the child's base configuration counts as explicit and is honored.
-
-### Lifecycle Handlers
-
-Sub-DAGs do not inherit `handler_on` from base configuration. Without this, a parent's failure alert would fire again for every nested run. Declare handlers explicitly in each child that needs them. See [Sub-DAG Handler Isolation](/writing-workflows/lifecycle-handlers#sub-dag-handler-isolation).
-
-### Tools
-
-Managed `tools` are scoped to one DAG run. A child that uses a pinned external command must declare its own `tools`. See [Tools](/writing-workflows/tools#sub-dags).
-
-### Environment Values
-
-A child dispatched to a worker starts with its own DAG `env` and the `params`
-the step passed. To hand it anything else, use `pass_env`. See [Passing
-Environment Values](#passing-environment-values).
-
-### What Does Carry Over
-
-The runtime profile selected for the parent run is passed to the child run, and child retries inherit the profile recorded on that child run. See [Runtime Profiles](/writing-workflows/runtime-profiles#sub-dags).
+- `with.queue` picks the queue. Without it, the child uses its own `queue`, the base config default, or its own local queue. See [Queue Assignment](/writing-workflows/queues).
+- One enqueue returns `{name, dagRunId, params, queue, status}`. A `parallel` enqueue returns `{summary: {total, queued}, runs: [...]}`.
+- The step fails with `queues are disabled in configuration` when `queues.enabled` is `false`.
+- A parent running on a distributed worker cannot enqueue. Run that parent locally with `worker_selector: local`; the child can still go to a worker through its own `worker_selector`.
 
 ## Failure Handling
 
-A failed or aborted child run fails the parent step. A partially succeeded child produces a partially succeeded parent step.
+| Child outcome | Parent step |
+| --- | --- |
+| `succeeded` | `succeeded` |
+| `partially_succeeded` | `partially_succeeded` |
+| `failed`, `aborted`, or `rejected` | `failed` |
+| Waiting for an approval | `waiting` |
+| DAG-level `preconditions` not met | `skipped`, so its dependents are skipped unless they set `continue_on: skipped` |
 
-Two child outcomes do not fail the parent step:
-
-- A child whose DAG-level `preconditions` are not met is aborted before any step runs. The parent step is marked skipped, so its dependents are skipped unless they set `continue_on: skipped`.
-- A child that is waiting for an approval or a human task puts the parent step in waiting.
-
-Use `continue_on` when the parent should proceed anyway:
+`retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry runs the whole child again. To retry inside the child, set `retry_policy` on the child's own steps.
 
 ```yaml
 steps:
@@ -481,68 +287,75 @@ steps:
 
   - id: next
     depends: optional_child
-    run: echo "Continues even if the child failed"
+    run: echo "runs even if the child failed"
 ```
 
-Retries, timeouts, preconditions, and `repeat` apply to the parent step as usual and re-run the child as a unit. For retry behavior inside the child, configure `retry_policy` on the child's own steps.
+`approval` on a `dag.run` step pauses after the child finishes, so a reviewer can check its result before downstream steps run. See [Approval Gates](/writing-workflows/approval#gating-a-sub-dag).
 
-## Approval Gates
+## What a Child Run Inherits
 
-`approval` on a `dag.run` step gates *after* the child finishes: the child executes fully, then the step enters `Waiting` so a reviewer can inspect the result before downstream steps run.
+| Setting | Behavior |
+| --- | --- |
+| Working directory | Not inherited. A child without `working_dir` runs in its own work directory (`DAG_RUN_WORK_DIR`), so parallel children never write to the same relative path. |
+| `handler_on` from the base config | Not inherited, so a failure alert does not fire again for each child. Declare handlers in the child. See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers#sub-dag-handler-isolation). |
+| `tools` | Not inherited. Declare them in the child. See [Tools](/writing-workflows/tools#sub-dags). |
+| Environment | A child in the parent's process sees the parent's environment. A child dispatched to a worker gets only its own `env`, its parameters, and what `pass_env` sends. |
+| Runtime profile | Inherited. See [Runtime Profiles](/writing-workflows/runtime-profiles#sub-dags). |
+| Schedule slot | Inherited. See [Schedule Slot](#schedule-slot). |
+
+### Pass Environment Values {#passing-environment-values}
+
+Use `params` for a child's inputs. When a child on a worker needs a value outside its parameters, `pass_env` sends it:
 
 ```yaml
 steps:
-  - id: run_integration_tests
+  - id: call_child
     action: dag.run
     with:
-      dag: integration-test-suite
-    approval:
-      prompt: "Review test results before deploying"
-
-  - id: deploy
-    run: ./deploy.sh production
-    depends: run_integration_tests
+      dag: data-processor
+    pass_env: [BUILD_ID, REGION]
 ```
 
-See [Approval Gates](/writing-workflows/approval#gating-a-sub-dag).
+- `pass_env: [NAMES]` sends each name as the calling step sees it, from DAG `env`, step `env`, or an earlier step's output. A name that does not resolve is skipped with a warning.
+- `pass_env: true` sends the values the workflow declared at run level. It never sends step `env`, step outputs, secrets, host values such as `HOME`, Dagu values such as `DAG_RUN_ID`, parameters, or runtime profile values.
+- `pass_env` adds values. It does not restrict what a child in the parent's process can see.
+- It never sends a secret. Declare the secret in the child's own `secrets:` so the child resolves and masks it.
+- It is not supported with `dag.enqueue`.
 
-## Observing and Retrying Child Runs
+::: details Limits of passed values
+Passed values are resolved when the parent step starts the child and are not saved with the child run. A retry or restart of the parent step resolves them again. A child resumed from its own state, such as after an approval inside it or an agent session resume, does not get them, and a later step reads `${NAME}` as plain text. Take such a value as a parameter instead.
 
-In the Web UI, a run's detail page lists its child runs; selecting one opens that child run.
+A value a run received from its own parent is ordinary run environment, so a nested child can receive it through `pass_env` even when it started as a secret. Declare secrets where they are used.
+:::
 
-From the CLI:
+### Schedule Slot
+
+A child of a scheduled parent takes the parent's slot: `${context.run.scheduled_at}`, the [schedule window](/writing-workflows/runtime-variables#schedule-window), and its timezone. A shared child DAG without its own schedule then processes the same window as the parent, including when the parent reruns a past slot. A child of a parent without a slot has none.
+
+## Observe and Retry Child Runs {#observing-and-retrying-child-runs}
+
+In the Web UI, a run's detail page lists its child runs. Select one to open it.
 
 ```bash
-# Inspect a child run
-dagu status --run-id=<root-run-id> --sub-run-id=<child-run-id> my-workflow
+# Status of a child run
+dagu status --run-id=<root-run-id> --sub-run-id=<child-run-id> etl-daily
 
-# Retry the whole root run (children re-run as part of it)
-dagu retry --run-id=<root-run-id> my-workflow
+# Retry the whole root run; children run again as part of it
+dagu retry --run-id=<root-run-id> etl-daily
 
-# Retry a single step inside a persisted child run
-dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=build my-workflow
-
-# Retry the child step even if its step preconditions are no longer met
-dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=build --bypass-preconditions my-workflow
+# Retry one step inside a child run
+dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=load etl-daily
 ```
 
-`--sub-run-id` requires `--step`. Retry targets the root run: a child run cannot be retried as if it were a top-level run. See [Durable Execution](/writing-workflows/durable-execution).
-
-`--bypass-preconditions` works for child runs executed locally or dispatched to a worker. It requires a local CLI context; selecting a remote server with `--context` does not support this flag. The coordinator and workers must run a version that supports the flag.
-
-Add `--downstream` to retry and bypass step preconditions for reachable descendants inside the selected child DAG. Unrelated steps and sibling child runs retain their previous state. DAG-level preconditions and lifecycle handlers still apply. The bypass lasts only for this retry; see the [CLI reference](/getting-started/cli#retry).
-
-The REST API exposes child runs under the root run:
-
-```
-/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...
-```
+- `--sub-run-id` requires `--step`. A child run cannot be retried as a top-level run.
+- `--downstream` also retries the steps after `--step` inside the child, and `--bypass-preconditions` skips their step preconditions for this retry. See the [CLI reference](/getting-started/cli#retry).
+- The REST API serves child runs under the root run: `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...`.
 
 ## Root Run Identity
 
-A child run is stored under its root run. The CLI, the REST API, and Web UI links address it by the root run's name and ID plus the child's own run ID, never by the child's name and ID alone. A step in a child run reads the root with `${context.run.root_name}` and `${context.run.root_id}`, and its own run ID with `${context.run.id}`. At any depth, the root is the top of the chain, not the parent.
+A child run is stored under its root run, the top of the chain at any depth. The CLI, REST API, and Web UI address it by the root run's name and ID plus the child's own run ID.
 
-These references have no environment variable projection. Map them in step `env` when a script or container needs them, for example to record a link to the run that produced a result:
+Inside a child, `${context.run.root_name}` and `${context.run.root_id}` name the root run, and `${context.run.id}` is the child's own ID. They have no environment variables, so map them in step `env` when a script needs them:
 
 ```yaml
 steps:
@@ -550,28 +363,26 @@ steps:
     action: dag.run
     with:
       dag: report-builder
+
 ---
 name: report-builder
 steps:
   - id: publish
     env:
-      - ROOT_DAG_NAME: ${context.run.root_name}
       - ROOT_RUN_ID: ${context.run.root_id}
       - RUN_URL: "https://dagu.example.com/dag-runs/${context.run.root_name}/${context.run.root_id}?subDAGRunId=${context.run.id}&dagRunId=${context.run.root_id}&dagRunName=${context.run.root_name}"
     run: ./publish.sh
 ```
 
-`RUN_URL` opens the child run inside its root run in the Web UI. It is the path notifications use for a child run, after the server's [`public_url`](/web-ui/notifications#dag-run-links).
-
-In a root run, `${context.run.root_name}` and `${context.run.root_id}` are unavailable, and the reference text stays as written. Use them only in a DAG that runs as a child.
+`RUN_URL` opens the child run inside its root run in the Web UI, the same link notifications use after the server's [`public_url`](/web-ui/notifications#dag-run-links). In a root run these references are unavailable and stay as written.
 
 ## Distributed Execution
 
-`worker_selector` on a `dag.run` step routes the child run to a matching worker:
+`worker_selector` on a `dag.run` step sends the child run to a matching worker:
 
 ```yaml
 steps:
-  - id: run_on_gpu
+  - id: train
     action: dag.run
     with:
       dag: train-model
@@ -579,23 +390,21 @@ steps:
       gpu: "true"
 ```
 
-Two constraints apply:
-
-- A child DAG containing approval steps cannot be dispatched to a worker.
-- The worker must be able to resolve the child DAG. If a parent is dispatched to a worker without a local DAG cache, child resolution fails; set `worker_selector: local` on the parent, or make the child available to the worker.
+- A DAG with approval steps cannot be dispatched to a worker.
+- The worker must be able to load the child DAG. A parent dispatched to a worker without a local DAG cache cannot resolve its children; set `worker_selector: local` on the parent or make the child available to the worker.
 
 See [Distributed Execution](/server-admin/distributed/).
 
-## Limitations
+## Limits
 
-- `human.task` steps are allowed only in root DAGs. A child DAG containing one is rejected.
-- Declared step outputs do not cross a run boundary.
-- Local DAG documents cannot be started, scheduled, or queried independently.
+- A child DAG cannot contain a `human.task` step. Human tasks are allowed only in root DAGs.
+- Declared step `outputs:` do not cross a run boundary.
+- A document after `---` cannot be started, scheduled, or queried on its own.
 
 ## Related
 
-- [Control Flow](/writing-workflows/control-flow): dependencies, iteration, and routing
-- [Parameters](/writing-workflows/parameters): declaring and overriding child inputs
-- [Outputs](/writing-workflows/outputs): publishing values from steps
-- [Queue Assignment](/writing-workflows/queues): where enqueued children run
-- [YAML Specification](/writing-workflows/yaml-specification#child-dag-actions): field reference
+- [Control Flow](/writing-workflows/control-flow): `foreach`, routing, and conditions.
+- [Parameters](/writing-workflows/parameters): declare and validate the child's inputs.
+- [Outputs](/writing-workflows/outputs): publish values from steps.
+- [Queue Assignment](/writing-workflows/queues): where enqueued children run.
+- [YAML Specification](/writing-workflows/yaml-specification#child-dag-actions): field reference.

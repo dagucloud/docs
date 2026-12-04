@@ -1,69 +1,90 @@
+---
+description: スケジュール、実行、スケジューラのロック、ストレージ、サインイン、シークレットに関するよくある問題の症状、原因、対処の一覧です。
+---
+
 # トラブルシューティング {#troubleshooting}
 
-まず、稼働中のシステムが報告する情報を確認します。
+下の表から症状を探してください。各行に、よくある原因と対処を示します。ログメッセージは Dagu が出力するとおりに記載しているため、そのままログを検索できます。
+
+## 最初に確認すること {#first-checks}
 
 ```bash
 dagu version
-dagu config                         # paths in use
-dagu ps                             # runs in progress on this host
-dagu history --limit 20             # recent runs
-dagu status --run-id <run-id> <dag> # one run in detail
-journalctl -u dagu-scheduler -n 200 # service logs, on systemd
+dagu config                          # paths in use
+dagu ps                              # runs in progress on this host
+dagu history --limit 20              # recent runs
+dagu status --run-id <run-id> <dag>  # one run in detail
+journalctl -u dagu -n 200            # service logs (systemd)
 curl -s http://localhost:8090/health # dagu scheduler only, not start-all
 ```
 
-各実行のログファイルは `logs/<dag name>/` の下にあります。監査ログは `logs/admin/audit/` にあります。
+| ログ | 場所 |
+| --- | --- |
+| サーバーとスケジューラ | サービスマネージャー: `journalctl -u dagu`、`docker logs`、または Dagu を起動したコンソール |
+| 実行とそのステップ | `DAGU_HOME` の下の `logs/<dag name>/`、または Web UI の実行のページ |
+| 監査ログ | `logs/admin/audit/` |
 
-## スケジューラのロックに関するメッセージ {#scheduler-lock-messages}
+調査の間は `debug: true` (または `DAGU_DEBUG=true`) を設定すると、`DEBUG` メッセージが出力されます。[Logging](/server-admin/operations#logging) (英語) を参照してください。
 
-| ログメッセージ | 意味 | 対処方法 |
+## サーバーと Web UI {#server-and-web-ui}
+
+| 症状 | 原因 | 対処 |
 | --- | --- | --- |
-| `Waiting to acquire scheduler lock` | このインスタンスはスタンバイです。別のスケジューラがロックを保持しています。 | スタンバイでは想定どおりの動作です。単一サーバーの場合は、同じデータディレクトリを使用している、停止し忘れたスケジューラがないか確認してください。 |
-| `Acquired scheduler lock` | このインスタンスがアクティブになりました。 | 対処は不要です。 |
-| `Took over the scheduler lock from a failed instance` | 以前のアクティブなスケジューラがロックの更新を停止しました。 | そのインスタンスに障害が発生した原因を調査してください。原因はそのホストのログで確認できます。 |
-| `Failed to renew scheduler lock, will retry` | ロックの更新に失敗しました。通常は、ストレージの低速化または利用不可が原因です。 | ストレージを確認してください。失効しきい値を超えて続くと、このインスタンスは停止します。 |
-| `Failed to check scheduler lock, will retry` | スタンバイがロックを読み取れませんでした。 | ストレージを確認してください。スタンバイは待機を続けます。 |
-| `Skipping scheduler tick: scheduler lock lease expired` | インスタンスが長時間ロックを更新できず、何もディスパッチしていません。 | まもなく停止します。ストレージとホストの停滞を確認してください。 |
-| `Scheduler lock lost, self-fencing` | インスタンスがロックを保持できなくなり、異常終了します。 | 再起動の仕組みによってインスタンスが再起動されたことを確認してください。その後、ストレージとホストのログで原因を調査してください。 |
+| 起動時に `bind: address already in use` で失敗する | 別のプロセスがポートを使用しています。 | そのプロセスを停止するか、`port` (`DAGU_PORT`) を変更します。 |
+| ホスト上では Web UI が開くが、他のマシンからは開けない | `host` のデフォルトは `127.0.0.1` です。 | `host: 0.0.0.0` (`DAGU_HOST`) を設定するか、前段にリバースプロキシを置きます。[Server Configuration](/server-admin/server) (英語) を参照してください。 |
+| Web UI が管理者アカウントの作成を求める | `auth.mode` が未設定のため、ビルトイン認証が有効で、ユーザーがまだいません。 | セットアップ画面を完了します。[Authentication](/server-admin/authentication/) (英語) を参照してください。 |
+| 再起動や移行の後、全員がサインアウトされる | `data/auth/token_secret` が変わったか、永続化されていません。 | `data` ディレクトリを永続ストレージに置きます。 |
+| DAG が一覧に表示されない | ファイルが検証に失敗している、DAG ディレクトリの外にある、または `*.test.yaml` という名前です。 | `dagu validate <file>` を実行し、パスを `dagu config` の `DAGs directory` の行と比べます。`*.test.yaml` は名前を変更します。[2.27.0 以前からのアップグレード](/ja/server-admin/upgrades#upgrading-from-2-27-0-or-earlier)を参照してください。 |
 
 ## スケジュール {#schedules}
 
-**スケジュールが実行されなかった。**
-
-1. スケジューラがアクティブであることを確認します。`dagu scheduler` の場合は `curl -s 'http://localhost:8090/health?role=active'` を実行します。`dagu start-all` の場合はサービスが動いていることを確認します。
-2. DAG が一時停止されていないか確認します。
-3. スケジュールのタイムゾーンを確認します。`CRON_TZ=` はスケジュールごとに適用されます。指定がない場合は、サーバーのタイムゾーンが適用されます。
-4. `dagu calendar fires` でビジネスカレンダーを確認します。
-5. その時刻にスケジューラが稼働していなかった場合、そのスロットは実行されていません。[キャッチアップ](/writing-workflows/scheduling)と [`failover_recovery_window`](/ja/server-admin/deployment/high-availability#settings) を参照してください。
-
-**スロットが 2 回実行された。** すべてのスケジューラのホストが 2.26.0 より後のリリースであること、およびデータディレクトリがすべてのホストで同じパスであることを確認してください。[高可用性](/ja/server-admin/deployment/high-availability)を参照してください。
-
-**両方のスケジューラが `active` を報告している。** データディレクトリを共有していません。各ホストの `dagu config` を比較し、両方のホストに共有ボリュームがマウントされていることを確認してください。
+| 症状 | 原因 | 対処 |
+| --- | --- | --- |
+| スケジュールがまったく実行されない | アクティブなスケジューラがありません。 | `dagu scheduler` では `curl -s 'http://localhost:8090/health?role=active'` が `200` を返す必要があります。`dagu start-all` ではサービスが動いていることを確認します。 |
+| 特定の DAG だけ実行されず、`dagu ls -n` の次回実行が `-` になっている | DAG が一時停止 (suspend) されているか、スケジューラが[一時停止](/writing-workflows/scheduling#pausing-the-scheduler)されています。 | DAG を再開するか、**System Status** で **Resume** を選択します。 |
+| 実行の開始時刻がずれる | スケジュールはサーバーのタイムゾーン (`tz`、`DAGU_TZ`) で解釈されます。 | スケジュールごとに `CRON_TZ=` でタイムゾーンを指定します。 |
+| 一部の日だけ実行されない | [ビジネスカレンダー](/writing-workflows/business-calendars)がその日を除外しています。 | `dagu calendar fires <dag>` で予定を確認します。 |
+| 停止中に過ぎたスロットが実行されない | DAG に `catchup_window` がありません。 | [`catchup_window`](/writing-workflows/scheduling#catchup-missed-run-replay) を設定します。スタンバイ構成では [`failover_recovery_window`](/ja/server-admin/deployment/high-availability#settings) も参照してください。 |
+| 1 つのスロットが 2 回実行された | 2.26.0 以前のスケジューラのホストがあるか、データディレクトリのパスがホストごとに異なります。 | すべてのホストをアップグレードし、データディレクトリを同じパスにマウントします。[高可用性](/ja/server-admin/deployment/high-availability)を参照してください。 |
+| 両方のスケジューラが `active` を報告する | データディレクトリを共有していません。 | 各ホストの `dagu config` を比べ、両方に共有ボリュームがマウントされていることを確認します。 |
 
 ## 実行 {#runs}
 
-**実行中と表示されているが、プロセスが存在しない。** アクティブなスケジューラが、数分後にその実行を[失敗としてマーク](/writing-workflows/scheduling#zombie-detection)します。UI で実行を開くか、`dagu status` を使用すると、より早く修復できる場合があります。
+| 症状 | 原因 | 対処 |
+| --- | --- | --- |
+| 実行中と表示されるが、プロセスが存在しない | プロセスが強制終了されたか、ホストがクラッシュしました。 | スケジューラが約 4 分以内に[失敗としてマーク](/writing-workflows/scheduling#zombie-detection)し、`Confirmed zombie DAG run, updated to failed status` をログに出力します。Web UI で実行を開くか `dagu status` を実行すると、より早く修復されます。 |
+| ホストのクラッシュ後、実行が失敗としてマークされた | 障害が発生したホスト上の実行は再開されません。 | 再度開始するには、DAG レベルの [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy) を設定します。 |
+| サービスの再起動で実行が止まる | サービスマネージャーがサービスのすべてのプロセスを終了しています。 | `KillMode=process` を設定します。[再起動しても実行を続ける](/ja/server-admin/upgrades#keep-runs-across-restarts)を参照してください。 |
+| 実行がキューで待ち続ける | キューが満杯、アクティブなスケジューラがない、または条件に合うワーカーがありません。 | 実行を開くと、**Run details** に待っている理由が表示されます。[Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions) (英語) を参照してください。 |
 
-**ホストのクラッシュ後に、実行が失敗としてマークされた。** これは想定どおりの動作です。障害が発生したホスト上の実行は再開されません。自動的に再度開始するには、DAG レベルの [`retry_policy`](/writing-workflows/durable-execution) を設定してください。
+## スケジューラのロックに関するメッセージ {#scheduler-lock-messages}
 
-**スケジューラの再起動時に実行が停止する。** プロセスマネージャーが実行を終了させています。[`KillMode`](/ja/server-admin/deployment/high-availability#set-up-with-systemd) を参照してください。
+スケジューラがデータディレクトリを共有している場合に、`dagu scheduler` と `dagu start-all` が出力するメッセージです。
 
-**実行がキューで待機している。** [キュー](/server-admin/queues)の `max_concurrency` を確認してください。キューに入った実行の開始には、アクティブなスケジューラが必要です。
+| ログメッセージ | 意味 | 対処 |
+| --- | --- | --- |
+| `Waiting to acquire scheduler lock` | このインスタンスはスタンバイです。別のスケジューラがロックを保持しています。 | スタンバイでは想定どおりです。単一サーバーでは、同じデータディレクトリを使う停止し忘れたスケジューラがないか確認します。 |
+| `Acquired scheduler lock` | このインスタンスがアクティブになりました。 | 対処は不要です。 |
+| `Took over the scheduler lock from a failed instance` | 以前のアクティブなスケジューラがロックの更新を止めました。 | そのインスタンスが停止した原因を、そのホストのログで調べます。 |
+| `Failed to renew scheduler lock, will retry` | ロックの更新に失敗しました。通常はストレージの遅延または停止が原因です。 | ストレージを確認します。`scheduler.lock_stale_threshold` を超えて続くと、このインスタンスは停止します。 |
+| `Failed to check scheduler lock, will retry` | スタンバイがロックを読み取れませんでした。 | ストレージを確認します。スタンバイは待機を続けます。 |
+| `Skipping scheduler tick: scheduler lock lease expired` | 長時間ロックを更新できず、何もディスパッチしていません。 | まもなく停止します。ストレージとホストの停滞を確認します。 |
+| `Scheduler lock lost, self-fencing` | ロックを保持できなくなり、ステータス 1 で終了します。 | スーパーバイザーが再起動したことを確認し、ストレージとホストのログで原因を調べます。 |
 
 ## ストレージ {#storage}
 
-**NFS で `stale file handle` などの I/O エラーが発生する。** マウントで `hard` を使用していること、およびストレージサーバーが正常であることを確認してください。`soft` マウントでは、短時間の障害中に Dagu へエラーが返される場合があります。
-
-**ディスクまたは inode がいっぱいになった。** `df -h` と `df -i` で確認し、`hist_retention_days` を減らしてください。[運用](/server-admin/operations)を参照してください。
+| 症状 | 原因 | 対処 |
+| --- | --- | --- |
+| NFS で `stale file handle` などの I/O エラーが出る | `soft` でマウントしているか、ストレージサーバーが停止しました。 | `hard` でマウントし、ストレージサーバーを確認します。 |
+| `no space left on device` | ディスクまたは inode が不足しています。 | `df -h` と `df -i` で確認します。`hist_retention_days` を減らすか、`dagu rm --history` で古い履歴を削除します。[Log Cleanup](/server-admin/operations#log-cleanup) (英語) を参照してください。 |
 
 ## サインインとシークレット {#sign-in-and-secrets}
 
-**再起動または移動の後、全員がサインアウトされた。** `data/auth/token_secret` が変更されたか、永続化されていませんでした。`data` ディレクトリは永続ストレージに配置してください。
-
-**リストアまたは移動の後、シークレットを読み取れない。** `data/auth/encryption_key` が元のものではありません。[バックアップ](/ja/server-admin/backup-restore)からリストアしてください。
-
-**コンソールに、すべてのサーバーが使用中と表示される。** サーバーが `data/license/` を失い、新規として登録されました。[サーバーの識別情報の維持](/ja/overview/self-host-license#keep-the-server-s-identity)を参照してください。
+| 症状 | 原因 | 対処 |
+| --- | --- | --- |
+| リストアや移行の後に `secret store: decrypt ...` のエラーが出る | `data/auth/encryption_key` が元の鍵ではないか、`DAGU_ENCRYPTION_KEY` が変わりました。 | [バックアップ](/ja/server-admin/backup-restore)から元の鍵をリストアします。 |
+| Dagu Console にすべてのサーバー枠が使用中と表示される | サーバーが `data/license/` を失い、新しいサーバーとして登録されました。 | `data/license/` をリストアします。[サーバーの識別情報の維持](/ja/overview/self-host-license#keep-the-server-s-identity)を参照してください。 |
 
 ## サポートを受ける {#getting-help}
 
-[サポートポリシー](/ja/server-admin/support-policy)を参照してください。Dagu のバージョン、インストール方法、オペレーティングシステム、ストレージの種類、およびシークレットを除去した関連ログ行を含めていただくと、報告への対応が最も容易になります。
+[サポートポリシー](/ja/server-admin/support-policy)を参照してください。Dagu のバージョン、インストール方法、OS、ストレージの種類、シークレットを除いた関連するログ行があると、報告への対応が早くなります。

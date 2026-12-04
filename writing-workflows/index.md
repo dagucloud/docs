@@ -1,12 +1,12 @@
 ---
-description: Start with any command and grow it into a scheduled, observable, reliable DAG using simple YAML.
+description: Write a workflow as YAML, run it from the CLI or Web UI, and find the page for each workflow feature.
 ---
 
 # Writing Workflows
 
-A Dagu workflow is a YAML file with a `steps` list. Start with a command you already run, then add dependencies and operational behavior only when the workflow needs them.
+A workflow, or DAG, is a YAML file with a `steps` list. Each step runs a shell command or a built-in action, and `depends` sets the order. Start with one command, then add a schedule, parameters, retries, and handlers when the workflow needs them.
 
-## Start with one command
+## Start With One Command
 
 Save this as `hello.yaml`:
 
@@ -21,242 +21,139 @@ Run it:
 dagu start hello.yaml
 ```
 
-That is a complete workflow. A name, schedule, queue, parameter block, and runner configuration are not required.
+That is a complete workflow. [Workflow Basics](/writing-workflows/basics) grows it into a graph with parallel branches and explains what happens when a step fails.
 
-An `id` is optional for an isolated step. Add one when another step needs to depend on it or reference its output:
+## How a Workflow Runs
 
-```yaml
-steps:
-  - id: hello
-    run: echo "Hello from Dagu"
-
-  - run: echo "Finished"
-    depends: hello
-```
-
-## Add dependencies to build a DAG
-
-Each step's `depends` field lists the steps that must succeed first. Dagu starts every step whose dependencies are ready.
-
-```yaml
-steps:
-  - id: fetch
-    run: ./fetch.sh
-
-  - id: clean
-    run: ./clean.sh
-    depends: fetch
-
-  - id: analyze
-    run: ./analyze.sh
-    depends: fetch
-
-  - id: report
-    run: ./report.sh
-    depends: [clean, analyze]
-```
+Every trigger creates a **DAG run**: one execution of the file with its own run ID, step statuses, logs, and outputs.
 
 ```mermaid
-graph LR
-  fetch --> clean
-  fetch --> analyze
-  clean --> report
-  analyze --> report
+flowchart LR
+  cli["dagu start"] --> run
+  ui["Web UI or REST API"] --> run
+  sched["schedule"] --> run
+  watch["watched folder"] --> run
+  parent["parent DAG"] --> run
+  run(["DAG run"]) --> steps["steps, in depends order"]
+  steps --> record["status, logs, outputs"]
 ```
 
-The run proceeds in three stages:
+The scheduler, Web UI, and REST API run inside the server (`dagu start-all`). `dagu start` runs a workflow directly from the command line.
 
-1. `fetch` runs first.
-2. `clean` and `analyze` become ready together, so they run in parallel.
-3. `report` waits for both branches.
+## Anatomy of a Workflow
 
-There is no separate parallel-execution configuration. Parallelism follows directly from the graph.
+Most workflows use a few top-level fields around `steps`:
 
-## Validate, preview, and inspect runs
+```yaml
+description: Load yesterday's orders into the warehouse
+labels: [etl, team=data]
+schedule: "0 2 * * *"
+working_dir: .
 
-Use the CLI while developing a workflow:
+params:
+  - name: date
+    type: string
+    default: "2026-12-01"
 
-```bash
-dagu validate pipeline.yaml             # Check the YAML
-dagu dry pipeline.yaml                  # Show the execution plan
-dagu start pipeline.yaml                # Run it now
-dagu start --only report pipeline.yaml  # Run one step on its own
-dagu history pipeline                   # List recent runs
+steps:
+  - id: extract
+    run: ./extract.sh "${params.date}"
+    retry_policy:
+      limit: 3
+      interval_sec: 30
+
+  - id: load
+    depends: extract
+    run: ./load.sh
+
+handler_on:
+  failure:
+    run: ./notify-oncall.sh
 ```
 
-To check failure branches, retries, and handlers, write a [workflow test](/writing-workflows/workflow-tests) beside the DAG and run it with `dagu test pipeline.test.yaml`. It runs the steps listed under `real` and mocks the rest.
+| Part | Fields | Read |
+| --- | --- | --- |
+| What runs and in which order | `steps`, `depends`, `type` | [Workflow Basics](/writing-workflows/basics) |
+| When it runs | `schedule`, `watch`, `calendar` | [Scheduling](/writing-workflows/scheduling), [Watched Folders](/writing-workflows/watched-folders) |
+| Inputs | `params`, `env`, `dotenv`, `secrets` | [Parameters](/writing-workflows/parameters), [Environment Variables](/writing-workflows/environment-variables), [Secrets](/writing-workflows/secrets) |
+| Failure behavior | `retry_policy`, `continue_on`, `timeout_sec`, `handler_on` | [Durable Execution](/writing-workflows/durable-execution), [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| Where steps run | `working_dir`, `container`, `tools`, `queue` | [Container](/writing-workflows/container), [Tools](/writing-workflows/tools), [Queue Assignment](/writing-workflows/queues) |
+| Organization | `description`, `group`, `labels` | [Labels](/writing-workflows/labels) |
 
-Start the server to inspect the same workflows in the Web UI:
+The [YAML Specification](/writing-workflows/yaml-specification) lists every field.
+
+## Develop and Run
+
+| Command | What it does |
+| --- | --- |
+| `dagu validate etl.yaml` | Check fields, types, and step references without running anything. |
+| `dagu dry etl.yaml` | Simulate a run without executing commands. |
+| `dagu test etl.test.yaml` | Run [workflow tests](/writing-workflows/workflow-tests) with step actions mocked. |
+| `dagu start etl.yaml -- date=2026-12-02` | Run now, with parameter overrides after `--`. |
+| `dagu start --only load etl.yaml` | Run selected steps and record the rest as skipped. |
+| `dagu history etl` | List recent runs of a workflow. |
+
+To use the Web UI, start the server with your workflow folder and open <http://localhost:8080>:
 
 ```bash
 dagu start-all --dags .
 ```
 
-Open <http://localhost:8080> to see the graph, live step status, logs, run history, and controls for starting, stopping, and retrying runs.
+Each workflow page shows the graph, live step status, logs, run history, and buttons to start, stop, and retry runs.
 
-## Add operational behavior when needed
+![A finished etl-daily run in the Web UI: the step graph, run activity, and step timeline](/workflow-basics-run-graph.png)
 
-Top-level fields configure the workflow as a whole. Fields inside a step configure that command.
+## Commands and Actions
 
-### Schedule it and retry failures
-
-```yaml
-schedule: "0 2 * * *"
-
-steps:
-  - run: ./nightly-sync.sh
-    retry_policy:
-      limit: 3
-      interval_sec: 30
-```
-
-The scheduler starts this workflow every day at 02:00. A failed command is retried up to three times with 30 seconds between attempts. See [Scheduling](/writing-workflows/scheduling) and [Durable Execution](/writing-workflows/durable-execution).
-
-### Accept parameters
-
-```yaml
-params:
-  - ENVIRONMENT: staging
-
-steps:
-  - run: ./deploy.sh "${params.ENVIRONMENT}"
-```
-
-Override the value when starting the workflow:
-
-```bash
-dagu start deploy.yaml -- ENVIRONMENT=production
-```
-
-Parameters can also be typed and validated before a run starts. See [Parameters](/writing-workflows/parameters).
-
-::: tip Container runtime access
-Container examples require a Docker-compatible daemon. If Dagu runs in Docker,
-[mount the host socket first](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
-:::
-
-### Run the workflow in a shared container
-
-```yaml
-container:
-  image: python:3.13
-
-steps:
-  - run: python report.py
-```
-
-All steps share one workflow container and its filesystem. See [Container](/writing-workflows/container).
-
-## Use built-in actions
-
-`run` executes a command through a shell. For operations with structured inputs, set `action` and pass its configuration under `with`. Actions use the same dependencies, retries, conditions, status tracking, and logs as command steps.
-
-### Run one step in Docker
-
-Use `docker.run` when a step needs its own container:
+`run` executes shell text. For work with structured inputs, set `action` and pass its inputs under `with`. Actions use the same `depends`, retries, conditions, statuses, and logs as commands.
 
 ```yaml
 steps:
-  - id: container_job
+  - id: fetch_rates
+    action: http.request
+    with:
+      method: GET
+      url: https://api.example.com/rates
+
+  - id: report
+    depends: fetch_rates
     action: docker.run
     with:
-      image: alpine:3
-      auto_remove: true
-      command: echo "Hello from Docker"
+      image: python:3.13-slim
+      command: python -c "print('rates fetched')"
 ```
 
-The container is separate from containers used by other steps. See [Docker](/step-types/docker#executor-with-syntax).
+### Built-in Actions
 
-### Run a command over SSH
+| Need | Action | Page |
+| --- | --- | --- |
+| Run a container or a Kubernetes job | `docker.run`, `kubernetes.run` | [Docker](/step-types/docker), [Kubernetes](/step-types/kubernetes) |
+| Run commands or copy files over SSH | `ssh.run`, `sftp.upload` | [SSH](/step-types/ssh), [SFTP](/step-types/sftp) |
+| Call an API | `http.request` | [HTTP](/step-types/http) |
+| Query a database | `postgres.query`, `sqlite.query` | [SQL](/step-types/sql/) |
+| Transform JSON or data | `jq.filter`, `js.run`, `data.convert` | [jq](/step-types/jq), [JavaScript](/step-types/js), [Data](/step-types/data) |
+| Move files | `s3.upload`, `file.copy`, `archive.extract` | [S3](/step-types/s3), [File](/step-types/file), [Archive](/step-types/archive) |
+| Branch to selected steps | `router.route` | [Router](/step-types/router) |
+| Call another workflow | `dag.run` | [Sub-DAGs](/writing-workflows/sub-dags) |
+| Wait for a person | `human.task` | [Human Tasks](/writing-workflows/human-tasks) |
+| Run a coding agent or an LLM | `harness.run`, `chat.completion` | [Harness](/step-types/harness/), [LLM](/step-types/llm/) |
 
-```yaml
-steps:
-  - id: check_server
-    action: ssh.run
-    with:
-      user: deploy
-      host: app.example.com
-      command: uptime
-```
+The Actions section of the sidebar covers every action.
 
-Dagu captures the remote command's status, stdout, and stderr as a normal step result. See [SSH](/step-types/ssh).
+::: tip Container runtime access
+Container actions need a Docker-compatible daemon. If Dagu itself runs in Docker, [mount the host socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).
+:::
 
-### Route to selected steps
+## Find the Next Topic
 
-`router.route` provides switch-style branching. Target steps implicitly depend on the router; steps in unselected routes are skipped.
-
-```yaml
-type: graph
-
-params:
-  - TARGET: staging
-
-steps:
-  - id: choose_target
-    action: router.route
-    with:
-      value: ${params.TARGET}
-      routes:
-        staging: [deploy_staging]
-        production: [deploy_production]
-
-  - id: deploy_staging
-    run: ./deploy.sh staging
-
-  - id: deploy_production
-    run: ./deploy.sh production
-```
-
-Exact values, `re:` regular-expression patterns, and `num:` numeric comparisons can each select one or more target steps. See [Router](/step-types/router).
-
-### Run a coding agent
-
-`harness.run` launches an external coding-agent CLI as a workflow step:
-
-```yaml
-steps:
-  - id: review
-    action: harness.run
-    with:
-      provider: codex
-      prompt: Review the current branch and report correctness risks
-```
-
-The provider CLI must be installed and authenticated on the worker, or supplied through a containerized harness. See [Harness](/step-types/harness/) and [Sandboxed Execution](/step-types/harness/sandbox/).
-
-### Wait for a person
-
-```yaml
-steps:
-  - id: confirm
-    action: human.task
-    with:
-      prompt: Deploy to production?
-
-  - id: deploy
-    run: ./deploy.sh
-    depends: confirm
-```
-
-The run enters `Waiting` at `confirm` and releases its worker slot. Complete the task from the Web UI, REST API, or CLI to resume the same run. See [Human Tasks](/writing-workflows/human-tasks).
-
-Other built-in actions cover [HTTP requests](/step-types/http), [JavaScript transforms](/step-types/js), [jq](/step-types/jq), [SQL](/step-types/sql/), [Kubernetes jobs](/step-types/kubernetes), [S3](/step-types/s3), [Git](/step-types/git), [mailboxes](/step-types/mailbox), [Excel workbooks](/step-types/xlsx), files, archives, templates, and persistent state.
-
-## Find the next topic
-
-| When you want to… | Read |
-|---|---|
-| Learn step fields, scripts, dependencies, and defaults | [Workflow Basics](/writing-workflows/basics) |
+| When you want to | Read |
+| --- | --- |
 | Pass parameters, outputs, and files between steps | [Data & Variables](/writing-workflows/data-variables) |
-| Feed a previous step's output file into a command's standard input | [Standard Input](/writing-workflows/data-flow#standard-input) |
-| Send DAG-local scripts and configuration to distributed workers | [File Dependencies](/writing-workflows/file-dependencies) |
-| Reuse unchanged file-producing steps across runs | [Build Workflows](/writing-workflows/incremental-workflows) |
-| Add conditions, loops, parallel iteration, or sub-DAGs | [Control Flow](/writing-workflows/control-flow) |
+| Add conditions, loops, parallel iteration, or routing | [Control Flow](/writing-workflows/control-flow) |
+| Split a workflow into reusable parts | [Sub-DAGs](/writing-workflows/sub-dags) |
 | Skip holidays or run on business days | [Business Calendars](/writing-workflows/business-calendars) |
-| Start a run for each file that arrives in a folder | [Watched Folders](/writing-workflows/watched-folders) |
-| Keep a DAG running like a service | [Services](/writing-workflows/services) |
-| Configure retries, timeouts, handlers, and failure behavior | [Durable Execution](/writing-workflows/durable-execution) and [Error Handling](/writing-workflows/error-handling) |
-| Test how a DAG behaves with its commands mocked | [Workflow Tests](/writing-workflows/workflow-tests) |
-| Run HTTP, SQL, SSH, Docker, Kubernetes, or other actions | [Built-in Actions](/step-types/shell) |
-| Start from copyable workflows | [Examples](/writing-workflows/examples) |
-| Look up every supported field | [YAML Specification](/writing-workflows/yaml-specification) |
+| Keep a workflow running like a service | [Services](/writing-workflows/services) |
+| Reuse unchanged file-producing steps | [Build Workflows](/writing-workflows/incremental-workflows) |
+| Send local scripts to distributed workers | [File Dependencies](/writing-workflows/file-dependencies) |
+| Test failure paths without running real commands | [Workflow Tests](/writing-workflows/workflow-tests) |
+| Start from a copyable workflow | [Examples](/writing-workflows/examples/) |

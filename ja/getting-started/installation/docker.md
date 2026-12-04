@@ -1,81 +1,74 @@
 ---
-description: Docker または Docker Compose で Dagu を実行し、ワークフロー、履歴、ログ、設定をホストのボリュームに永続化します。
+description: Docker または Docker Compose で Dagu を実行し、ワークフローと履歴をボリュームに保存します。コンテナステップ用にホストの Docker デーモンを使う方法も説明します。
 ---
 
 # Docker でのインストール {#install-with-docker}
 
-Docker で Dagu を実行し、ワークフロー、履歴、ログ、設定をホストのボリュームに保持します。
+`ghcr.io/dagucloud/dagu` イメージは `dagu start-all` を実行し、Web UI、スケジューラ、コーディネーターを 1 つのコンテナで動かします。ワークフロー、履歴、ログを再起動後も残すには、`/var/lib/dagu` にボリュームをマウントします。
 
-::: tip 必要なアクセスの選択
-以下の標準コマンドは、ホストの Docker デーモンを公開せずに、シェルステップと組み込みステップを実行します。ワークフローで `container:`、`action: docker.run`、またはコンテナ化された `harness.run` を使用する場合は、[Dagu を Docker で実行するときにコンテナステップを実行する](#run-container-steps-when-dagu-runs-in-docker)を参照してください。
-:::
+## 要件 {#requirements}
 
-## 1 回限りの実行 {#one-off-run}
+- Docker Engine または Docker Desktop。イメージは `linux/amd64`、`linux/arm64`、`linux/arm/v7` 向けに公開しています。
+- ホストのポート 8080 が空いていること
 
-```bash
-docker run --rm \
+## インストール {#install}
+
+::: code-group
+
+```bash [docker run]
+docker run -d --name dagu \
   -p 8080:8080 \
   -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
+  ghcr.io/dagucloud/dagu:latest
 ```
 
-<http://localhost:8080> にアクセスします。
-
-## バックグラウンド実行 {#detached}
-
-```bash
-docker run -d \
-  --name dagu \
-  -p 8080:8080 \
-  -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
-```
-
-## Docker Compose {#docker-compose}
-
-```yaml
+```yaml [compose.yaml]
 services:
   dagu:
     image: ghcr.io/dagucloud/dagu:latest
     ports:
       - "8080:8080"
     environment:
-      - DAGU_TZ=America/New_York
-      - DAGU_PORT=8080        # optional, default 8080
-      - PUID=1000             # optional, default 1000
-      - PGID=1000             # optional, default 1000
+      - DAGU_TZ=Asia/Tokyo
     volumes:
       - dagu:/var/lib/dagu
 volumes:
   dagu: {}
 ```
 
-`docker compose up -d` で起動します。
+:::
 
-イメージの `DAGU_HOME` の既定値は `/var/lib/dagu` で、ボリュームのマウント先と一致しています。`DAGU_HOME` を変更する場合は、永続ボリュームを同じパスにマウントし、`PUID`/`PGID` で書き込めることを確認してください。
+Compose の場合は `docker compose up -d` で起動します。<http://localhost:8080> を開き、初回アクセス時に管理者アカウントを作成します。ワークフローのファイルは、ボリューム内の `dags/` (上の `docker run` の例では `~/.dagu/dags/`) に置くか、Web UI で作成します。
 
-リモート CLI コンテキストは、ポート `8080` で公開される HTTP API を使用します。コンテキストの URL には API パスを含めてください。
+イメージには次の既定値が設定されています。
+
+| 変数 | 既定値 | 用途 |
+| --- | --- | --- |
+| `DAGU_HOME` | `/var/lib/dagu` | ワークフロー、履歴、ログ。ボリュームはここにマウントします |
+| `DAGU_HOST`、`DAGU_PORT` | `0.0.0.0`、`8080` | コンテナ内の Web UI のアドレス |
+| `DAGU_TZ` | `Etc/UTC` | スケジュールとタイムスタンプのタイムゾーン |
+| `PUID`、`PGID` | `1000`、`1000` | `DAGU_HOME` のファイルを所有するユーザーとグループ |
+
+## 確認 {#verify}
 
 ```bash
-dagu context add docker \
-  --server http://docker-host:8080/api/v1 \
-  --api-key dagu_xxxxxxxxxxxxxxxxxxxx
-dagu context test docker
+docker exec dagu dagu version
 ```
 
-コーディネーターのポート `50055` は、リモート CLI コンテキストとは関係ありません。Compose ネットワークの外にある `dagu worker` プロセスが接続する必要がある場合にのみ公開してください。
+```text
+2.28.1
+```
+
+その他の CLI コマンドは、作成されるファイルの所有者が正しくなるよう、イメージの `dagu` ユーザーで実行します (例: `docker exec -u dagu dagu dagu start hello`)。手元のマシンからサーバーを操作するには、[リモートコンテキスト](/getting-started/cli#remote-contexts) (英語) として登録します。
 
 ## Dagu を Docker で実行するときにコンテナステップを実行する {#run-container-steps-when-dagu-runs-in-docker}
 
-コンテナステップには Docker 互換のデーモンが必要です。ホストのソケットを Dagu コンテナにマウントしてください。これにより、Dagu はホストのエンジンを通じて兄弟コンテナを作成できます。
+`container:`、`action: docker.run`、コンテナ化された `harness.run` を使うステップには、Docker デーモンが必要です。ホストのソケットをマウントすると、Dagu はホストのエンジンを通じて兄弟コンテナを作成します。
 
-### Docker Run {#docker-run}
+::: code-group
 
-```bash
-docker run -d \
-  --name dagu \
+```bash [docker run]
+docker run -d --name dagu \
   -p 8080:8080 \
   -v dagu-data:/var/lib/dagu \
   -v /var/run/docker.sock:/var/run/docker.sock \
@@ -85,11 +78,7 @@ docker run -d \
   -g -- dagu start-all
 ```
 
-名前付きデータボリュームを使うと、ホストのディレクトリに root 所有のファイルが作成されるのを避けられます。既存のインストールをこの構成に変更する場合は、既存のデータマウントを維持してください。
-
-### Docker Compose {#docker-compose-1}
-
-```yaml
+```yaml [compose.yaml]
 services:
   dagu:
     image: ghcr.io/dagucloud/dagu:latest
@@ -105,47 +94,26 @@ volumes:
   dagu-data: {}
 ```
 
-どちらの例も `/entrypoint.sh` を経由しません。そのため、ソケットのグループ所有権にかかわらず、Dagu は root として実行されます。Tini は PID 1 のまま、シグナルの転送とプロセスの回収を行います。既定のランタイムは Docker です。`DAGU_CONTAINER_RUNTIME=docker` の指定は不要です。
-
-リモートのデーモンを使用する場合は、ソケットのマウントを省略し、Dagu コンテナに `DOCKER_HOST` と必要な Docker TLS 変数を設定してください。分散構成では、コンテナステップを受け取る可能性のあるすべてのワーカーで、デーモンへのアクセスを設定してください。詳細は [Docker](/step-types/docker#docker-daemon-access)を参照してください。
-
-::: warning セキュリティ
-`/var/run/docker.sock` をマウントすると、ワークフローはホストの Docker デーモンを制御できるようになります。これには、ホストのファイルをマウントする権限や、特権コンテナを起動する権限も含まれます。認証を設定した Dagu サーバー上の、信頼できるワークフローにのみ使用してください。
 :::
 
-AI およびコーディングエージェントの CLI のサンドボックスについては、[Harness のサンドボックス実行](/step-types/harness/sandbox/)を参照してください。
+どちらの例もイメージの `/entrypoint.sh` を経由せず、Dagu を root で実行します。そのため、ソケットの所有グループにかかわらずソケットを使えます。`tini` は PID 1 のまま、シグナルの転送とプロセスの回収を行います。名前付きボリュームを使うと、ホストのディレクトリに root 所有のファイルが作られません。既存のインストールをこの構成に変える場合は、既存のデータのマウントをそのまま使ってください。
+
+リモートのデーモンを使う場合は、ソケットをマウントせず、コンテナに `DOCKER_HOST` (と必要な Docker の TLS 変数) を設定します。分散構成では、コンテナステップを実行する各ワーカーにデーモンへのアクセスを用意します。詳細は [Docker](/step-types/docker#docker-daemon-access) (英語) を参照してください。
+
+::: warning セキュリティ
+`/var/run/docker.sock` をマウントすると、ワークフローはホストの Docker デーモンを操作できます。ホストのファイルのマウントや特権コンテナの起動も含みます。認証を有効にしたサーバーで、信頼できるワークフローにだけ使ってください。
+:::
 
 ## イメージタグ {#image-tags}
 
 | タグ | 内容 |
-|---|---|
-| `latest` | 最新の安定版リリース |
-| `<version>` | 特定のリリース (例: `2.11.1`) |
-| `alpine`, `<version>-alpine` | Alpine ベースのランタイムイメージ |
-| `dev`, `<version>-dev` | コンパイラ、SDK、一般的な CLI ツール、[ブラウザステップ](/step-types/browser)用の Chromium を含む開発用イメージ (amd64 と arm64。実行オプションは [Docker イメージ](/server-admin/deployment/docker-images)を参照) |
+| --- | --- |
+| `latest`、`<version>` | Ubuntu ベースのイメージ。最新版、または `2.28.1` などの特定のリリース |
+| `alpine`、`<version>-alpine` | Alpine ベースのイメージ |
+| `dev`、`<version>-dev` | コンパイラ、SDK、一般的な CLI ツール、[ブラウザステップ](/step-types/browser)用の Chromium を追加したイメージ |
 
-全一覧: [Docker イメージ](/server-admin/deployment/docker-images)
+すべてのタグと実行オプションは [Docker イメージ](/server-admin/deployment/docker-images) (英語) を参照してください。
 
-## 1 回限りの DAG コマンドの実行 {#running-one-off-dag-commands}
+## 次のステップ {#next-step}
 
-```bash
-# Validate
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu validate hello
-
-# Start
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu start hello
-
-# History
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest \
-  dagu history hello
-```
-
-## 確認 {#verify}
-
-```bash
-docker exec dagu dagu version
-```
-
-次へ: [クイックスタート](/ja/getting-started/quickstart)
+[クイックスタート](/ja/getting-started/quickstart)で最初のワークフローを実行します。本番用の Compose ファイルは [Docker Compose](/server-admin/deployment/docker-compose) (英語) を参照してください。

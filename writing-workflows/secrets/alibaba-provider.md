@@ -1,99 +1,61 @@
+---
+description: Read a secret, or one field of a JSON secret, from Alibaba Cloud KMS Secrets Manager with the alibaba provider.
+---
+
 # Alibaba Cloud KMS Provider
 
-The `alibaba` provider reads a value from Alibaba Cloud Key Management Service (KMS) and injects it as a secret environment variable.
+The `alibaba` provider reads a secret from Alibaba Cloud Key Management Service (KMS). `key` is the secret's name or ARN, and `options.field` picks one field of a JSON secret.
 
 ```yaml
 secrets:
   - name: DB_PASSWORD
     provider: alibaba
     key: production/database
+    options:
+      region: cn-hangzhou
+      field: password
+
+steps:
+  - id: migrate
+    run: ./migrate.sh
 ```
 
-`key` can be a secret name or a complete Alibaba Cloud KMS secret ARN. Keys and option values are literal strings. They are not expanded through DAG variables, params, or dotenv values.
+Given the secret value `{"username": "app", "password": "s3cret"}`, steps get `DB_PASSWORD=s3cret`.
 
-## Authentication
+## Requirements and Credentials
 
-Dagu uses the [Alibaba Cloud Credentials default provider chain](https://www.alibabacloud.com/help/en/sdk/developer-reference/v2-manage-go-access-credentials). Credentials are not configured in the DAG or Dagu configuration.
+Dagu uses the [Alibaba Cloud default credential chain](https://www.alibabacloud.com/help/en/sdk/developer-reference/v2-manage-go-access-credentials) of the process that runs the DAG. Credentials never appear in the DAG or in Dagu's configuration. The chain checks:
 
-The credential chain supports:
-
-- `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, and optional `ALIBABA_CLOUD_SECURITY_TOKEN` environment variables
+- `ALIBABA_CLOUD_ACCESS_KEY_ID`, `ALIBABA_CLOUD_ACCESS_KEY_SECRET`, and `ALIBABA_CLOUD_SECURITY_TOKEN`
 - OIDC RAM roles
-- Alibaba Cloud CLI profiles in `~/.aliyun/config.json`
+- Alibaba Cloud CLI profiles in `~/.aliyun/config.json`, with the profile in `ALIBABA_CLOUD_PROFILE`
 - ECS instance RAM roles
 - Credential URIs
 
-Prefer temporary credentials supplied through RAM roles or federation instead of long-lived AccessKey pairs.
+Prefer RAM roles over long-lived AccessKey pairs. The identity needs [`kms:GetSecretValue`](https://www.alibabacloud.com/help/en/kms/key-management-service/developer-reference/api-getsecretvalue) on each secret, and `kms:Decrypt` on the key of a secret protected by a customer-managed key.
 
-### Named Profiles
+The profile applies to the whole process; a secret cannot choose its own. On a distributed worker, the worker reads the secret, so give each worker credentials.
 
-Select an Alibaba Cloud CLI profile for the Dagu process:
+## Region and Endpoint
 
-```bash
-export ALIBABA_CLOUD_PROFILE=production
-dagu start-all
-```
+Dagu uses the first region it finds:
 
-Profile selection is process-wide. `options.profile` is not supported. In distributed execution, configure credentials on every worker that resolves Alibaba Cloud secrets.
+1. The region in the ARN, when `key` is an ARN
+2. `options.region`
+3. `secrets.alibaba.region` in `config.yaml`, or `DAGU_SECRETS_ALIBABA_REGION`
 
-### Required Permissions
+A secret name with no region from any of these fails. Without an endpoint, the SDK uses the region's public KMS endpoint. Inside a VPC, or for a dedicated KMS instance, set the endpoint for the server:
 
-The authenticated principal needs [`kms:GetSecretValue`](https://www.alibabacloud.com/help/en/kms/key-management-service/developer-reference/api-getsecretvalue) permission for every referenced secret. A secret protected by a customer-managed key also requires `kms:Decrypt` permission for that key.
+::: code-group
 
-## Region
-
-A default region can be configured in Dagu `config.yaml`:
-
-```yaml
-secrets:
-  alibaba:
-    region: cn-hangzhou
-```
-
-The same setting can be provided through a Dagu configuration environment variable:
-
-```bash
-export DAGU_SECRETS_ALIBABA_REGION=cn-hangzhou
-```
-
-A direct reference can override the default:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: alibaba
-    key: production/api-token
-    options:
-      region: ap-southeast-1
-```
-
-For an ARN, Dagu uses the embedded region:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: alibaba
-    key: acs:kms:cn-hangzhou:1234567890123456:secret/production/api-token
-```
-
-If `options.region` is also set, it must match the ARN region. A secret name requires a region from `options.region` or the global configuration.
-
-## Gateways
-
-Without an endpoint override, the Alibaba Cloud SDK derives the shared public KMS endpoint from the region.
-
-Configure a shared VPC endpoint explicitly when Dagu runs inside an Alibaba Cloud VPC:
-
-```yaml
+```yaml [VPC endpoint]
 secrets:
   alibaba:
     region: cn-hangzhou
     endpoint: kms-vpc.cn-hangzhou.aliyuncs.com
 ```
 
-For a dedicated gateway, configure the KMS instance endpoint and its CA certificate:
-
-```yaml
+```yaml [Dedicated gateway]
 secrets:
   alibaba:
     region: cn-hangzhou
@@ -101,67 +63,44 @@ secrets:
     ca_file: /etc/dagu/alibaba-kms-ca.pem
 ```
 
-The endpoint must be a hostname without `https://` or a path. Relative CA file paths are resolved from the Dagu process working directory.
+:::
 
-An endpoint applies to every Alibaba Cloud secret resolved by the Dagu process. References cannot override the configured region when an endpoint is set.
+- `endpoint` is a host name, without `https://` or a path. It applies to every Alibaba secret the process reads, so a secret cannot name another region.
+- `ca_file` is the dedicated instance's CA certificate, from its details page in the KMS console. A relative path is resolved from the Dagu process's working directory. It requires `endpoint`.
+- The environment variables are `DAGU_SECRETS_ALIBABA_ENDPOINT` and `DAGU_SECRETS_ALIBABA_CA_FILE`. See [Secret Providers](/server-admin/reference#secret-providers).
 
-The settings can also be supplied through environment variables:
+## Fields
 
-```bash
-export DAGU_SECRETS_ALIBABA_ENDPOINT=kst-example.cryptoservice.kms.aliyuncs.com
-export DAGU_SECRETS_ALIBABA_CA_FILE=/etc/dagu/alibaba-kms-ca.pem
-```
+| Field | Meaning |
+|---|---|
+| `key` | Secret name, up to 192 characters, or ARN such as `acs:kms:cn-hangzhou:1234567890123456:secret/production/api-token`. Required |
+| `options.region` | Region for a secret name |
+| `options.field` | Top-level field of a JSON secret to return |
+| `options.version_id` | Version ID to read |
+| `options.version_stage` | Version stage to read, such as `ACSPrevious`. Default: `ACSCurrent` |
 
-Dedicated gateways are reachable only from associated private networks. The CA certificate can be downloaded from the KMS instance details page. See the [Alibaba Cloud KMS gateway documentation](https://www.alibabacloud.com/help/en/kms/key-management-service/developer-reference/sdk-usage-overview).
+Any other option is an error. Options are literal; `${VAR}` is not expanded.
 
-## JSON Fields
+### Values
 
-Use `options.field` to select one top-level field from a JSON secret:
+- **Without `field`**: the whole secret value.
+- **With `field`**: a string field without its JSON quotes. A number, object, or other value as compact JSON. Field names match exactly.
 
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: alibaba
-    key: production/database
-    options:
-      field: password
-```
+## Troubleshooting
 
-Given this secret value:
+| Error | Fix |
+|---|---|
+| `region is required for Alibaba Cloud KMS secret "<key>"` | Set `options.region` or `secrets.alibaba.region`, or use an ARN |
+| `failed to read Alibaba Cloud KMS secret "<key>": ...` | Read the cause after the colon. For a permission error, grant `kms:GetSecretValue`, and `kms:Decrypt` for a customer-managed key. For a credentials error, set up the credential chain on the host or worker that runs the DAG |
+| `failed to create Alibaba Cloud credential provider` | The credential chain is misconfigured. Check the variables and profile above |
+| `options.region "<a>" conflicts with Alibaba Cloud KMS ARN region "<b>"` | Drop `options.region`, or make it match the ARN |
+| `reference region "<a>" conflicts with configured Alibaba Cloud KMS endpoint region "<b>"` | With an endpoint set, every secret uses its region |
+| `endpoint for Alibaba Cloud KMS must be a hostname without a URL scheme` | Remove `https://` from `endpoint` |
+| `CA file for Alibaba Cloud KMS requires a configured endpoint` | Set `endpoint` with `ca_file` |
+| `unsupported option "<name>"` | Use only the options in the table above |
+| `secret value is not a JSON object` | `field` needs a JSON object secret. Remove `field` to read the whole value |
 
-```json
-{
-  "username": "app",
-  "password": "secret"
-}
-```
+## Related
 
-Dagu injects `DB_PASSWORD=secret`. String fields are returned without JSON quotes. Other JSON values are returned in compact JSON form. Field names are matched exactly, including whitespace.
-
-Without `options.field`, Dagu returns the complete secret value.
-
-## Secret Versions
-
-Alibaba Cloud KMS returns the version marked `ACSCurrent` when no version is specified. Select another version by ID or stage:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: alibaba
-    key: production/api-token
-    options:
-      version_stage: ACSPrevious
-```
-
-Supported options are:
-
-| Option | Meaning |
-| --- | --- |
-| `region` | Alibaba Cloud region for a secret name |
-| `field` | Top-level JSON field to return |
-| `version_id` | Alibaba Cloud KMS secret version ID |
-| `version_stage` | Alibaba Cloud KMS secret version stage |
-
-Dagu preserves version IDs, version stages, and field names exactly as written. Unknown options are rejected.
-
-If Alibaba Cloud KMS returns no value or the secret cannot be read, DAG initialization fails before any step starts.
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Secret Providers](/server-admin/reference#secret-providers): server configuration

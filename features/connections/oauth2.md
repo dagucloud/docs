@@ -15,6 +15,14 @@ Setting up takes two parts:
 1. An admin registers the client at the provider and adds it to Dagu as an OAuth app.
 2. A manager of the workspace creates a connection on that app and signs in.
 
+Pick the grant by who the steps act as:
+
+| Grant | Steps act as | Sign-in | Client type |
+| --- | --- | --- | --- |
+| [Authorization code](#authorization-code) | The account that signs in | Consent in a browser, then a redirect back | `web` or `desktop` |
+| [Device code](#device-code) | The account that signs in | A code entered on any device. No redirect | `public` |
+| [Client credentials](#client-credentials) | The client itself | None. Dagu fetches the client's token | `web` or `desktop`, with a secret |
+
 ## Register the Client at the Provider
 
 Create an OAuth client in the provider's developer console. Register the redirect URI that fits your server:
@@ -37,7 +45,7 @@ The UI and the CLI show the exact redirect URI before consent. Note the authoriz
 | Device authorization URL | For the device code grant | The device authorization endpoint (RFC 8628) |
 | Client ID | Yes | The client's ID at the provider |
 | Client secret | No | Leave it empty for a public client. Dagu stores it encrypted and never shows it again. The client credentials grant needs one |
-| Client type | Yes | `web` for the server callback, `desktop` for a loopback or paste sign-in, or `public` for the device code grant. The Web UI does not register a `public` client; the CLI does |
+| Client type | Yes | `web` for the server callback, `desktop` for a loopback or paste sign-in, or `public` for the device code grant. The UI labels them **Web application**, **Desktop app**, and **Public client (device code)** |
 | PKCE | On by default | Sends a PKCE challenge (`S256`) with every authorization request. Turn it off only for a server that rejects PKCE |
 | Token auth | `client_secret_basic` by default | How the client sends its secret to the token and revocation endpoints: HTTP Basic, or `client_secret_post` in the form. Dagu never tries the other way, so set it as the provider expects |
 
@@ -51,11 +59,11 @@ Every URL is HTTPS, or plain HTTP to a loopback address for local testing. A URL
 | App | Yes | The `oauth2` app to sign in through |
 | Scopes | Yes | The scopes to ask for |
 | Bound hosts | Yes | The hosts that may receive the token |
-| Grant | `authorization_code` by default | `authorization_code` signs in an account. `device_code` signs in an account with a code entered on another device, from the CLI only. `client_credentials` uses the client's own token, and needs an admin |
+| Grant | Picked from the app | `authorization_code` signs in an account. `device_code` signs in an account with a code entered on another device. `client_credentials` uses the client's own token, and needs an admin |
 
 ### Scopes
 
-Each scope is a scope token of RFC 6749: one word of printable ASCII, without quotes or backslashes. The UI separates scopes with spaces, and the CLI with commas.
+Each scope is a scope token of RFC 6749: one word of printable ASCII, without quotes or backslashes. The UI separates scopes with spaces. The CLI takes commas or spaces, and `--scopes` repeats.
 
 Add the scopes the server needs for two things Dagu relies on:
 
@@ -83,12 +91,29 @@ The connection signs in one account, as [Sign In](/features/connections/#sign-in
 
 ### Device Code
 
-The connection signs in one account with a code that its owner enters on any device (RFC 8628). It suits a CLI over SSH, with no browser on its host and no public URL on the server:
+The connection signs in one account with a code that its owner enters on any device (RFC 8628). It suits a server with no public URL, or a CLI over SSH with no browser on its host:
 
-- The app has a `public` client, with no client secret, and a device authorization URL. The Web UI does not register one; `--device-code` with the endpoint flags does.
-- Only the CLI signs in: `dagu connection add oauth2 --device-code` and `dagu connection reconnect`. The Web UI cannot start a device code sign-in, and its **Reconnect** fails, naming the `dagu connection reconnect` command.
-- The CLI prints the verification URL and the code, and, when the server gives one, a URL that holds the code. The Dagu server polls the token URL until you sign in. It waits the provider's interval between polls, and at least 5 seconds, and 5 seconds more after each `slow_down`.
-- The session ends after 10 minutes, or when the device code expires, if sooner. The account is confirmed as in other sign-ins.
+```mermaid
+sequenceDiagram
+    participant Y as You
+    participant D as Server
+    participant P as Provider
+    Y->>D: Create and sign in
+    D->>P: request a device code
+    D->>Y: code and verification URL
+    Y->>P: enter the code on any device
+    loop until signed in
+        D->>P: poll the token URL
+    end
+    D->>Y: show the signed-in account
+    Y->>D: confirm
+```
+
+- The app has a `public` client, with no client secret, and a device authorization URL. Register it in the UI as **Public client (device code)**, or with `--device-code` and the endpoint flags in the CLI.
+- In the UI, the grant is **Sign in with a code**. After **Create and sign in**, the dialog shows the code to enter and where. **Reconnect** shows a new code.
+- In the CLI, `dagu connection add oauth2 --device-code` and `dagu connection reconnect` print the verification URL and the code, and, when the provider gives one, a URL that holds the code.
+- The server polls the token URL until you sign in. It waits the provider's interval between polls, at least 5 seconds, and 5 seconds more after each `slow_down`.
+- The session ends after 10 minutes, or when the device code expires, if sooner. You confirm the account as in other sign-ins.
 - A Dagu process polls at most 16 device code sessions at once. Another start fails with `rate_limited`.
 
 ```bash
@@ -99,7 +124,7 @@ dagu connection add oauth2 lab-api --workspace ops --device-code \
 ```
 
 ```text
-On any device, open https://auth.example.com/activate and enter the code WDJB-MJHT
+On any device, open https://example.com/device and enter the code WDJB-MJHT
 ```
 
 ### Client Credentials
@@ -118,8 +143,8 @@ The connection acts as the client itself, with no account and no refresh token:
 1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
 2. Pick **Custom OAuth2**.
 3. Pick an app that fits this server. When none exists, an admin sees the **Register an OAuth2 app** form at once. When apps exist, an admin clicks **Register another app**. Fill in the [app fields](#oauth-app-fields) and click **Register app**. A manager who finds no app sees what to ask an admin for.
-4. Enter the name, scopes, and bound hosts. An admin also picks the grant.
-5. With the authorization code grant, click **Create and sign in**, consent in the popup, and confirm the account. With client credentials, click **Create**: the connection page opens with the token already fetched.
+4. Enter the name, scopes, and bound hosts. An admin also picks the grant. A manager gets the grant the app allows: **Sign in an account** when the server can receive its redirect, else **Sign in with a code**.
+5. Click **Create and sign in**, then consent in the popup, or enter the code the dialog shows, and confirm the account. With client credentials, click **Create**: the connection page opens with the token already fetched.
 
 On the connection page, **Edit scopes and hosts** changes the scopes and bound hosts. New scopes of a signed-in connection need a reconnect. Only an admin edits a client credentials connection.
 
@@ -137,7 +162,9 @@ dagu connection add oauth2 work-api --workspace ops \
   --client-id dagu
 ```
 
-On a terminal, the CLI always asks for the client secret, without echo. Leave it empty for a public client. A sign-in then reads your answers from the terminal: the account confirmation, and in paste mode the pasted address. So do not redirect stdin for the authorization code grant.
+On a terminal, the CLI asks for what its flags leave out, including the client secret of a new app, without echo. Leave the secret empty for a public client. With `--device-code` it asks for none.
+
+`--client-secret-stdin` reads the secret from a redirected stdin instead. The sign-in's questions, the account confirmation and, in paste mode, the pasted address, then go to the terminal. Without a terminal, the authorization code grant fails before it registers the app.
 
 Use an app an admin already registered, as a manager:
 
@@ -165,19 +192,19 @@ dagu connection add oauth2 reports --workspace ops --grant client_credentials \
 | Flag | Meaning |
 | --- | --- |
 | `--workspace` | The workspace that owns the connection. Default: `global` |
-| `--scopes` | Scopes, comma-separated. Required |
+| `--scopes` | Scopes, separated by commas or spaces. Repeat it for more. Required |
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--grant` | `authorization_code` (default), `device_code`, or `client_credentials` |
 | `--device-code` | The same as `--grant device_code`. With the endpoint flags, registers a `public` client, which takes no `--client-type` or client secret |
 | `--app` | An existing `oauth2` app, by ID or name. `dagu connection apps list` lists them. Cannot be combined with the flags below that register a new app |
 | `--authorize-url`, `--token-url`, `--revoke-url`, `--device-url`, `--client-id` | Register a new app, named after the connection. Needs admin. `--device-url` is the device authorization endpoint, which the device code grant needs |
-| `--client-secret-stdin` | Without a terminal, read the new app's client secret from the first line of stdin. On a terminal, the CLI asks for it either way |
+| `--client-secret-stdin` | Read the new app's client secret from the first line of stdin |
 | `--client-type` | For a new app: `web` or `desktop`. Default: `web` for client credentials, or when the server has a usable public URL, including `localhost` on the `local` context; otherwise `desktop` |
 | `--no-pkce` | For a new app: turn PKCE off for a server that rejects it |
 | `--token-auth` | For a new app: `basic` (default) or `post` |
 | `--no-browser` | Print the sign-in URL instead of opening a browser |
 
-The CLI prints the redirect URI and the client ID before consent, waits for the sign-in, asks you to confirm the account, and prints the result. Ctrl-C before the confirm cancels the session and discards its tokens.
+The CLI prints the client ID and the redirect URI before consent, waits for the sign-in, asks you to confirm the account, and prints the result. Ctrl-C before the confirm cancels the session and discards its tokens.
 
 ## Token Export
 

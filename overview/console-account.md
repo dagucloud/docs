@@ -1,46 +1,47 @@
 ---
-description: Protect your Dagu Console account with two-factor authentication from an authenticator app, and recover access if you lose the device.
+description: Set the Dagu Console theme and language, protect your account with two-factor authentication, and recover access if you lose the device.
 ---
 
-# Dagu Console Account
+# Account
 
-[Dagu Console](https://console.dagu.sh) is where you connect Dagu servers to a workspace, manage the workspace's plan, and see the servers' [monitoring](/overview/console-monitoring). This page covers how to protect the account you sign in with.
+Your Dagu Console account opens every workspace you belong to. To manage it, select your email address at the bottom of the sidebar in [Dagu Console](https://console.dagu.sh). This opens **Your account**.
 
 Signing in to Dagu Console is separate from signing in to a Dagu server. A server's own sign-in is configured on the server; see [Authentication](/server-admin/authentication/).
 
+## Appearance
+
+Under **Appearance**, choose the **Theme** (**Same as the system**, **Light**, or **Dark**) and the **Language** of the console. Both apply to the browser you set them in.
+
 ## Two-Factor Authentication
 
-Two-factor authentication asks for a code from an authenticator app when you sign in to Dagu Console. It is off by default, and each person turns it on for their own account, whatever their role in a workspace. Workspace owners cannot turn it on for members, or require it.
+Two-factor authentication asks for a code from an authenticator app each time you sign in. Each person turns it on for their own account, whatever their role in a workspace. Workspace owners cannot turn it on for members or require it.
 
-### Turn it on
+### Turn It On
 
-1. In Dagu Console, select your email address at the bottom of the sidebar to open **Your account**.
-2. Under **Two-factor authentication**, select **Turn on**.
-3. Dagu Console signs you out of every browser, so no session opened with your password alone stays signed in. Sign in again.
-4. Scan the QR code with an authenticator app, such as 1Password, Google Authenticator, or Microsoft Authenticator, and enter the six-digit code it shows.
-5. Copy the recovery code shown next and keep it somewhere safe, such as a password manager. It is the only way to sign in without the app.
+1. On **Your account**, under **Two-factor authentication**, select **Turn on**.
+2. Dagu Console signs you out of every browser, so no session opened with your password alone stays signed in. Sign in again.
+3. Scan the QR code with an authenticator app, such as 1Password, Google Authenticator, or Microsoft Authenticator, and enter the six-digit code it shows.
+4. Copy the recovery code shown next and keep it somewhere safe, such as a password manager. It is the only way to sign in without the app.
 
-From then on, signing in asks for a code from the app. **Your account** shows **On** under **Two-factor authentication**.
+**Two-factor authentication** then shows **On**, and every sign-in asks for a code.
 
-### Remembered browsers
+### Remembered Browsers
 
-When you enter a code, you can choose to have the browser remembered. That browser then signs in without a code for 30 days, even after you sign out. A new browser or device always asks for a code.
+When you enter a code, you can have the browser remembered. That browser then signs in without a code for 30 days, even after you sign out. A new browser or device always asks for a code.
 
-### Lose access to the app
+### Lose Access to the App
 
-If you lose the device or the app:
+1. At the code prompt, choose to use a recovery code instead, and enter the one you saved. You then get a new recovery code; save it, as the old one no longer works.
+2. On **Your account**, select **Turn off** under **Two-factor authentication**, then **Turn on** again, and set up the app on your new device at the next sign-in.
 
-1. At the code prompt, choose to use a recovery code instead, and enter the one you saved. You are then shown a new recovery code; save it, as the old one no longer works.
-2. In **Your account**, select **Turn off** under **Two-factor authentication**, then **Turn on** again, and set up the app on your new device at the next sign-in.
+If you have neither the app nor the recovery code, [contact the Dagu team](https://dagu.sh/contact) from the account's email address.
 
-If you have neither the app nor the recovery code, [contact the Dagu team](https://dagu.sh/contact) from the email address of the account.
+### Turn It Off
 
-### Turn it off
-
-In **Your account**, select **Turn off** under **Two-factor authentication**. Sign-in stops asking for a code, and your registered authenticator apps are removed, so turning it on again sets up a new one.
+On **Your account**, select **Turn off** under **Two-factor authentication**. Sign-in stops asking for a code, and your registered authenticator apps are removed, so turning it on again sets up a new one.
 
 ## Related Pages
 
-- [Dagu Console Members](/overview/console-members)
-- [Monitoring](/overview/console-monitoring)
+- [Members](/overview/console-members)
+- [Dagu Cloud](/overview/dagu-cloud)
 - [Plans and Licenses](/overview/self-host-license)

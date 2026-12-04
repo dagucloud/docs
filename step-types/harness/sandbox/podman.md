@@ -1,97 +1,76 @@
+---
+description: Run harness agent CLIs in Podman containers through Podman's Docker-compatible socket on rootful Linux, rootless Linux, or macOS.
+---
+
 # Harness Sandbox with Podman
 
-Dagu can run root-level and step-level harness containers with Podman through
-Podman's Docker-compatible API socket. Dagu does not use a `container.runtime`
-field in DAG YAML.
+Dagu runs containers with Podman through Podman's Docker-compatible API socket. Use it when hosts already run Podman, or when agent containers should run rootless.
 
-Podman is useful when a deployment prefers rootless containers or already uses
-Podman/Podman Compose for local or self-hosted execution.
+The DAG YAML is the same as for Docker. Two variables on the Dagu process select Podman for root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Sandboxed Execution](./).
 
-The same Podman connection is used for root-level `container:`, step-level
-`container:`, `docker.run`, and containerized `harness.run` steps.
+## Configure Dagu
 
-## Service Environment
+Set these on the Dagu server, scheduler, or worker that runs the step:
 
-Set these variables on the Dagu server, scheduler, worker, or one-off CLI
-process that executes the DAG run:
+| Variable | Required | Value |
+|---|---|---|
+| `DAGU_CONTAINER_RUNTIME` | Yes | `podman` (`docker` or unset selects Docker) |
+| `DAGU_PODMAN_HOST` | When the socket is not the default | Socket URL. Default: `unix:///run/podman/podman.sock` |
 
 ```sh
-DAGU_CONTAINER_RUNTIME=podman
-DAGU_PODMAN_HOST=unix:///path/to/podman.sock
+DAGU_CONTAINER_RUNTIME=podman \
+DAGU_PODMAN_HOST=unix:///run/user/1000/podman/podman.sock \
+dagu start-all
 ```
 
-| Variable | Required | Meaning |
-|----------|----------|---------|
-| `DAGU_CONTAINER_RUNTIME` | yes | Set to `podman` to select Podman's Docker-compatible API |
-| `DAGU_PODMAN_HOST` | often | Docker-compatible Podman API socket Dagu should connect to |
+- These are process settings. A DAG or step `env:` cannot switch the runtime or the socket.
+- In Podman mode, `DOCKER_HOST` and the Docker TLS variables are ignored, so a leftover Docker setting cannot redirect the run.
+- For a systemd service, put the variables in the unit or its environment file.
 
-If `DAGU_PODMAN_HOST` is unset, Dagu uses:
+## Enable the Socket
 
-```text
-unix:///run/podman/podman.sock
-```
+::: code-group
 
-That default is suitable for many rootful Linux Podman installations. Rootless
-Linux and macOS usually need `DAGU_PODMAN_HOST`.
-
-Runtime selection is read from the Dagu process environment only. A DAG-level or
-step-level `env:` entry cannot switch Dagu from Docker to Podman or redirect the
-daemon socket. There is no `container.runtime` field in DAG YAML.
-
-## Linux Rootful Podman
-
-Enable Podman's system socket:
-
-```sh
+```sh [Linux rootful]
 sudo systemctl enable --now podman.socket
+# Socket: unix:///run/podman/podman.sock (the default, so DAGU_PODMAN_HOST is optional)
 ```
 
-The default socket is usually:
-
-```text
-unix:///run/podman/podman.sock
-```
-
-With that socket, this is enough:
-
-```sh
-DAGU_CONTAINER_RUNTIME=podman
-```
-
-If Dagu runs as a systemd service, put the environment variable in that service
-unit or an environment file used by the unit.
-
-## Linux Rootless Podman
-
-Enable the user socket:
-
-```sh
+```sh [Linux rootless]
 systemctl --user enable --now podman.socket
+loginctl enable-linger "$USER"   # keep the socket after logout
+# Socket: unix:///run/user/<uid>/podman/podman.sock
+export DAGU_PODMAN_HOST="unix:///run/user/$(id -u)/podman/podman.sock"
 ```
 
-The rootless socket is usually under the user's runtime directory:
-
-```text
-unix:///run/user/1000/podman/podman.sock
+```sh [macOS]
+podman machine start
+podman machine inspect --format '{{ .ConnectionInfo.PodmanSocket.Path }}'
+# Prints /var/folders/.../podman-machine-default-api.sock
+export DAGU_PODMAN_HOST="unix://$(podman machine inspect --format '{{ .ConnectionInfo.PodmanSocket.Path }}')"
 ```
 
-Set both variables for the Dagu process:
+:::
+
+On macOS the socket path belongs to the user session and changes when the machine is recreated. Update `DAGU_PODMAN_HOST` before starting Dagu.
+
+## Verify the Setup
+
+Check that the Dagu user can reach the socket:
 
 ```sh
-DAGU_CONTAINER_RUNTIME=podman
-DAGU_PODMAN_HOST=unix:///run/user/1000/podman/podman.sock
+podman --url "$DAGU_PODMAN_HOST" ps
 ```
 
-Replace `1000` with the UID of the user running Dagu. If Dagu runs as a user
-systemd service and should keep working after logout, enable lingering for that
-user:
+Then run the [smoke test DAG](./docker#verify-the-setup) from the Docker page. The DAG is identical for both runtimes.
 
-```sh
-loginctl enable-linger "$USER"
-```
+## Images
 
-If Dagu itself runs inside a container, mount the socket into the Dagu container
-and set `DAGU_PODMAN_HOST` to the path as seen inside that container:
+Podman and Docker keep separate image stores. Build or pull the runner image into Podman, for example `podman build -t dagu-claude-runner:local .`, or let [`pull_policy`](/writing-workflows/container#configuration-reference) pull it from a registry.
+
+## When Dagu Runs in a Container
+
+Mount the Podman socket into the Dagu container, and set `DAGU_PODMAN_HOST` to the path inside that container:
 
 ```yaml
 services:
@@ -100,193 +79,24 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - /run/user/1000/podman/podman.sock:/run/user/1000/podman/podman.sock
-      - ./workflows:/var/lib/dagu/dags
+      - /run/user/1000/podman/podman.sock:/run/podman/podman.sock
+      - ./dags:/var/lib/dagu/dags
     environment:
       DAGU_CONTAINER_RUNTIME: podman
-      DAGU_PODMAN_HOST: unix:///run/user/1000/podman/podman.sock
+      DAGU_PODMAN_HOST: unix:///run/podman/podman.sock
     command: ["dagu", "start-all"]
 ```
 
-## macOS Podman Machine
+The Dagu process inside the container must be allowed to open the socket. Bind-mount sources in DAGs are paths on the host, not inside the Dagu container.
 
-On macOS, Podman usually runs inside a Podman machine. Start it first:
-
-```sh
-podman machine start
-```
-
-Find the forwarded Docker-compatible API socket:
-
-```sh
-podman machine inspect
-```
-
-Look for:
-
-```json
-{
-  "ConnectionInfo": {
-    "PodmanSocket": {
-      "Path": "/var/folders/.../podman/podman-machine-default-api.sock"
-    }
-  }
-}
-```
-
-Then set:
-
-```sh
-DAGU_CONTAINER_RUNTIME=podman
-DAGU_PODMAN_HOST=unix:///var/folders/.../podman/podman-machine-default-api.sock
-```
-
-The exact `/var/folders/...` path is local to the macOS user session. Do not
-copy the example path literally.
-
-You can also print just the socket path for the default machine:
-
-```sh
-podman machine inspect --format '{{ .ConnectionInfo.PodmanSocket.Path }}'
-```
-
-When the Podman machine is recreated or its forwarded port changes, refresh
-`DAGU_PODMAN_HOST` before starting Dagu.
-
-## Verify the Socket
-
-Before running a harness DAG, verify that the Dagu process can reach the same
-socket:
-
-```sh
-export DAGU_CONTAINER_RUNTIME=podman
-export DAGU_PODMAN_HOST=unix:///run/user/1000/podman/podman.sock
-
-podman --url "$DAGU_PODMAN_HOST" ps
-dagu start-all
-```
-
-On macOS, use the socket path from `podman machine inspect`. The `podman --url`
-check is only a connectivity check; the workflow still runs through Podman's
-Docker-compatible API socket.
-
-## Docker Environment Isolation
-
-When `DAGU_CONTAINER_RUNTIME=podman`, Dagu uses `DAGU_PODMAN_HOST` or the
-Podman default socket. It does not let `DOCKER_HOST` override that selected
-Podman socket.
-
-This prevents a stale Docker environment from redirecting Podman-mode harness
-steps to a different daemon.
-
-## Root-Level Shared Container
-
-Use root-level `container:` when ordinary steps and `harness.run` should share
-one workflow container:
-
-```yaml
-container:
-  image: alpine:3.20
-  pull_policy: missing
-  working_dir: /workspace
-  volumes:
-    - .:/workspace
-
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: write_file
-    run: echo "from command step" > shared.txt
-
-  - id: read_file
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        cat shared.txt
-        cat /etc/alpine-release
-```
-
-Both steps run inside the same container. The file written by `write_file` is
-visible to `read_file`.
-
-If root-level `container.env` contains credentials, every inherited step inside
-the shared container can read them.
-
-## Step-Level Container
-
-Use step-level `container:` when the harness attempt should get its own image,
-mounts, and environment:
-
-```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: inspect
-    action: harness.run
-    container:
-      image: alpine:3.20
-      pull_policy: missing
-      working_dir: /workspace
-      volumes:
-        - .:/workspace:ro
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        pwd
-        find . -maxdepth 1 -type f | sort | head
-```
-
-The DAG YAML is the same as the Docker version. The runtime is selected by the
-Dagu service environment, not by a `container.runtime` field.
-
-For a real provider, use a runner image that contains the provider binary and
-pass the provider credential with `container.env` or a mounted credentials
-directory.
-
-Provider-specific examples:
-
-- [Codex](./codex)
-- [Claude Code](./claude-code)
-- [OpenCode](./opencode)
-
-The image must exist in Podman's image store or `pull_policy` must allow Dagu to
-pull it through Podman. Docker and Podman do not necessarily share local image
-stores.
-
-## Pull Policy
-
-For a local run that must use an already-present image:
-
-```yaml
-container:
-  image: alpine:3.20
-  pull_policy: never
-```
-
-If the image is missing from Podman's image store, pull it into Podman first or
-use `pull_policy: missing`.
-
-## Runtime Checks
+## Troubleshooting
 
 | Symptom | Check |
-|---------|-------|
-| `Cannot connect to Podman` | Podman socket is active and reachable from the Dagu process |
-| connection refused on macOS | `podman machine start` is running and `DAGU_PODMAN_HOST` points at the current machine socket |
-| image not known | image exists in Podman's image store or `pull_policy` allows pulling |
-| permission denied on socket | Dagu process user has access to the Podman socket |
-| workflow still uses Docker | `DAGU_CONTAINER_RUNTIME=podman` is set on the Dagu process, not inside DAG YAML |
-| `DOCKER_HOST` points at Docker | expected; Podman mode ignores `DOCKER_HOST` for daemon selection |
-| agent binary not found | runner image contains the selected provider binary in `PATH` |
+|---|---|
+| `Cannot connect to the Docker daemon at unix:///...podman.sock` | The socket unit is running, and `DAGU_PODMAN_HOST` matches it. The message names Docker because Podman serves the Docker API |
+| Connection refused on macOS | `podman machine start` ran, and the socket path is current |
+| Permission denied on the socket | The Dagu process user owns or can read the socket |
+| Run still uses Docker | `DAGU_CONTAINER_RUNTIME=podman` is set on the Dagu process, not in DAG YAML |
+| `invalid DAGU_CONTAINER_RUNTIME` | The value is `docker` or `podman` |
+| Image not known | The image is in Podman's store, or `pull_policy` allows a pull |
+| Agent binary not found | The image has the agent CLI on `PATH`. See [Runner Images](./images) |

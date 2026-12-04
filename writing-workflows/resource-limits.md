@@ -1,93 +1,51 @@
+---
+description: Limit how many runs, steps, and parallel items execute at once, and cap how long a step or a whole DAG run may take.
+---
+
 # Resource Limits
 
-Manage workflow execution with concurrency limits.
+Concurrency limits and timeouts keep a workflow from overloading a host or running forever. Each limit has one field, and each field has a page that explains it in full.
 
-::: tip CPU and Memory Limits
-This page covers concurrency, timeout, and queue controls. For CPU and memory caps on a DAG run, see [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits).
-:::
+| To limit | Field | Scope | Details |
+|---|---|---|---|
+| Concurrent runs of a DAG or a group of DAGs | `queue` with a global queue | Across runs | [Queue Assignment](/writing-workflows/queues) |
+| Steps running at once in one run | `max_active_steps` | One run | [Execution Control](/writing-workflows/execution-control#maximum-active-steps) |
+| Items running at once in a fan-out step | `parallel.max_concurrent`, `foreach.max_concurrent` | One step | [Below](#fan-out-concurrency) |
+| Time for one step | step `timeout_sec` | One step | [Execution Control](/writing-workflows/execution-control#step-timeout-timeout-sec) |
+| Time for the whole run | DAG `timeout_sec` | One run | [Execution Control](/writing-workflows/execution-control#timeout-control) |
+| CPU and memory of a run | `resources` | One run | [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits) |
 
-## Concurrency Control
+## Fan-Out Concurrency
+
+`max_active_steps` counts steps, not the items inside one step. A `parallel` or `foreach` step sets its own limit:
 
 ```yaml
-max_active_steps: 1       # Max 1 step running concurrently within the DAG
-env:
-  - FILE_LIST: file1.csv,file2.csv,file3.csv
+working_dir: .
+max_active_steps: 2
 
 steps:
-  - run: sh -c "echo Starting heavy computation; sleep 3; echo Completed"
-  - run: echo "Processing large dataset"
-  - action: dag.run
+  - id: extract_orders
+    run: ./extract.sh orders
+
+  - id: extract_users
+    run: ./extract.sh users
+
+  - id: load_files
+    depends: [extract_orders, extract_users]
+    action: dag.run
     with:
-      dag: process-file
+      dag: load-file
       params: "file=${ITEM}"
     parallel:
-      items: ${env.FILE_LIST}
-      max_concurrent: 3  # Limit parallel I/O
----
-name: process-file
-params:
-  - name: file
-    required: true
-steps:
-  - run: echo "Processing file ${params.file}"
+      items: [orders.csv, users.csv, events.csv, refunds.csv]
+      max_concurrent: 2
 ```
 
-For controlling concurrent DAG instances, use global queues (see below).
+- **`max_active_steps: 2`**: the two extract steps run together. `load_files` counts as one step.
+- **`max_concurrent: 2`**: `load_files` starts at most two child runs at a time. Without it, a fan-out step runs up to `10` items at once. Set a DAG-wide value with [`defaults.max_concurrent`](/writing-workflows/step-defaults#supported-fields).
 
-## Timeouts
+## Related
 
-Apply execution caps at both the DAG and step level:
-
-```yaml
-timeout_sec: 600         # (Optional) Overall DAG timeout in seconds
-
-tools:
-  - astral-sh/uv@0.11.14
-
-steps:
-  - id: quick_check
-    run: curl -sf https://example.com/health
-    timeout_sec: 30      # Kills this step after 30s
-  - id: long_task
-    run: uv run --python 3.13.9 python long_task.py   # Bounded only by the DAG-level 600s
-```
-
-Behavior:
-- A step with `timeout_sec` > 0 gets its own context deadline. It can only shorten the time the step may run; the DAG-level timeout still applies.
-- If the timeout is reached, the step is terminated and marked failed with exit code `124` (standard timeout code).
-- DAG-level `timeout_sec` enforces a ceiling on total runtime for every step, including steps with a longer `timeout_sec`.
-- Use step timeouts for unreliable external calls or long-running operations to fail fast while letting other steps continue.
-
-Validation rules:
-- `timeout_sec` must be >= 0. `0` (or omitted) means "no explicit timeout" at that scope.
-- Negative values are rejected during spec validation.
-
-Tip: Combine `timeout_sec` with retries (repeat policy) so transient network delays get a fresh attempt instead of blocking the whole workflow.
-
-## Limit by Queue
-
-Control concurrent DAG instances using global queues:
-
-```yaml
-# ~/.config/dagu/config.yaml
-queues:
-  enabled: true
-  config:
-    - name: heavy-jobs
-      max_concurrency: 2
-    - name: light-jobs
-      max_concurrency: 10
-```
-
-```yaml
-# In your DAG file
-queue: heavy-jobs       # Assign to queue for concurrency control
-
-steps:
-  - run: sh -c "echo Starting intensive task; sleep 10; echo Done"
-  - run: echo "Quick task"
-```
-
-When no `queue` is specified, DAGs use a local queue with FIFO processing (concurrency of 1).
-
-See [Queue Assignment](/writing-workflows/queues) for details.
+- [Execution Control](/writing-workflows/execution-control): delays, step limits, timeouts, and how steps stop
+- [Queue Assignment](/writing-workflows/queues): limit concurrent runs
+- [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits): CPU and memory caps

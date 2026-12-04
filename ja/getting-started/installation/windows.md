@@ -1,110 +1,90 @@
+---
+description: Windows にグラフィカルインストーラ、PowerShell または CMD のスクリプトインストーラ、Scoop、リリースアーカイブで Dagu をインストールし、Windows サービスとして実行します。
+---
+
 # Windows へのインストール {#install-on-windows}
 
-Dagu には、署名付きのグラフィカルインストーラ、PowerShell スクリプト、CMD ランチャーが用意されています。いずれも、セットアップ時にダウンロードするバージョン固定の [WinSW](https://github.com/winsw/winsw) ラッパーを使用して、Dagu を Windows サービスとしてセットアップできます。
+画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。
+
+## 要件 {#requirements}
+
+- x64 の Windows。リリースアーカイブは arm64 と 386 にも対応しています。
+- Windows サービスとして登録する場合は管理者権限。インストーラは必要なときに権限の昇格を求めます。
+
+## インストール {#install}
+
+**グラフィカルインストーラ:** [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) をダウンロードして実行します。画面の内容は[次の節](#installer-recommended)で説明します。
+
+**スクリプトまたはパッケージマネージャ:**
+
+::: code-group
+
+```powershell [PowerShell]
+irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
+```
+
+```cmd [CMD]
+curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd && del installer.cmd
+```
+
+```powershell [Scoop]
+scoop bucket add dagu https://github.com/dagucloud/scoop-bucket
+scoop install dagu
+```
+
+:::
+
+Scoop と [GitHub Releases](https://github.com/dagucloud/dagu/releases) のリリースアーカイブでは、`dagu.exe` だけがインストールされます。Scoop でインストールした場合は `scoop update dagu` で更新します。
 
 ## インストーラ (推奨) {#installer-recommended}
 
-最新のインストーラをダウンロードして実行します。
+グラフィカルインストーラでは、次の 2 点を指定します。
 
-[dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe)
+1. **How should Dagu run?** *As a Windows service* (推奨) を選ぶと、Windows の起動時に Dagu が開始し、ブラウザでいつでも Web UI を開けます。*Command-line tool only* を選ぶと、`dagu.exe` だけがインストールされ、起動は利用者が行います。同じページのチェックボックスで、Dagu をシステムの `PATH` に追加します。
+2. **Network ports** (サービスの場合のみ)。Web UI のポートの既定値は 8080、コーディネーターのポートの既定値は 50055 です。他のプログラムが使用中のポートは受け付けません。
 
-インストーラには Descarty株式会社の署名が付いています。ウィザードでは次の 2 点を指定します。
+最後のページから Web UI を開けます。管理者アカウントは初回アクセス時に作成します。サービスは、ワークフロー、履歴、ログを `C:\ProgramData\Dagu` に保存します。スタートメニューには **Open Dagu** ショートカットが追加されます。
 
-- **How should Dagu run?** *As a Windows service* (推奨) を選択すると、Windows の起動時に Dagu が開始され、ブラウザで Web UI を常に利用できます。*Command-line tool only* を選択すると、`dagu.exe` がインストールされ、起動は利用者が行います。同じページにあるチェックボックス (既定でオン) で、Dagu をシステムの `PATH` に追加します。
-- **Network ports** (サービスのみ)。Web UI のポートの既定値は 8080、コーディネーターのポートの既定値は 50055 です。他のプログラムがすでに使用しているポートは、ウィザードが受け付けません。
-
-最後のページでは、ウィザードから Web UI を開くことができます。初回アクセス時に、Web UI で管理者アカウントを作成します。サービスのデータとログは `C:\ProgramData\Dagu` の下に保存されます。スタートメニューには *Open Dagu* ショートカットが追加されます。
-
-### サイレントインストール {#silent-install}
+無人でインストールするには、サイレントモードで実行します。
 
 ```powershell
 .\dagu-windows-amd64-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /TASKS=service,path /PORT=8080 /COORDINATORPORT=50055
 ```
 
-コマンドラインツールのみをインストールするには、`/TASKS=manual,path` を使用します。`PATH` を変更しない場合は、`path` を外してください。アンインストールは **設定 > アプリ** (**Settings > Apps**) から行います。サイレントでアンインストールするには、`& "C:\Program Files\Dagu\unins000.exe" /VERYSILENT` を実行します。アンインストールすると、サービスと `PATH` のエントリは削除されますが、`C:\ProgramData\Dagu` は保持されます。
+コマンドラインツールだけをインストールするには `/TASKS=manual,path` を指定します。`PATH` を変更しない場合は `path` を外します。
 
 ## PowerShell {#powershell}
 
-```powershell
-irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
-```
+PowerShell インストーラは、macOS と Linux のスクリプトと同じ対話形式のセットアップを行い、管理者アカウントも作成します。
 
-### バージョンまたはインストール先を指定する {#install-a-specific-version-or-location}
+| 構成 | バイナリ | データ |
+| --- | --- | --- |
+| Windows サービス | `C:\Program Files\Dagu` | `C:\ProgramData\Dagu` |
+| サービスなし | `%LOCALAPPDATA%\Programs\dagu` | `%LOCALAPPDATA%\Dagu` |
 
-```powershell
-$daguInstaller = [scriptblock]::Create(
-  (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
-)
-
-# Specific version
-& $daguInstaller -Version vX.Y.Z
-
-# Custom directory
-& $daguInstaller `
-  -Version latest `
-  -InstallDir "C:\tools\dagu"
-```
-
-### Windows サービスとしてインストールする {#install-as-a-windows-service}
-
-インストーラは権限の昇格を自動的に求めます。非対話でセットアップする場合は、管理者として PowerShell を起動し、次のコマンドを実行します。
+フラグを渡すには、インストーラをスクリプトブロックとして作成してから実行します。
 
 ```powershell
 $daguInstaller = [scriptblock]::Create(
   (irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1)
 )
-& $daguInstaller `
-  -Version latest `
-  -Service yes `
-  -InstallDir "C:\Program Files\Dagu" `
-  -AdminUsername admin `
-  -AdminPassword "change-me-now"
+& $daguInstaller -Service yes -AdminUsername admin -AdminPassword "change-me-now" -NoPrompt
 ```
 
-### よく使うパラメータ {#common-parameters}
-
-| パラメータ | 用途 |
-|---|---|
-| `-Version vX.Y.Z` | 特定のリリースをインストールする |
-| `-InstallDir <path>` | 任意のインストール先を指定する |
-| `-Service yes` | Windows サービスを登録する (権限の昇格が必要) |
-| `-AdminUsername <u> -AdminPassword <p>` | 最初の管理者を作成する |
-| `-DryRun -NoPrompt` | CI プレビューモード |
-
-## CMD ランチャー {#cmd-launcher}
-
-PowerShell をインラインで実行しにくい環境では、次のコマンドを使用します。
-
-```cmd
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd && del installer.cmd
-```
-
-フラグを指定する場合:
-
-```cmd
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Version vX.Y.Z && del installer.cmd
-
-curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.cmd -o installer.cmd && .\installer.cmd -Version latest -InstallDir "C:\tools\dagu" && del installer.cmd
-```
-
-## Scoop {#scoop}
-
-```powershell
-scoop bucket add dagu https://github.com/dagucloud/scoop-bucket
-scoop install dagu
-```
-
-Scoop は、サービスなしで `dagu.exe` をインストールします。アップグレードするには、`scoop update dagu` を実行します。
-
-## バイナリの手動配置 {#manual-binary}
-
-[GitHub Releases](https://github.com/dagucloud/dagu/releases) から Windows 用のアーカイブをダウンロードして `dagu.exe` を展開し、そのフォルダを `PATH` に追加します。
+CMD ランチャーは同じスクリプトをダウンロードし、同じパラメータを受け付けます (例: `.\installer.cmd -Version v2.28.1`)。すべてのパラメータは[インストーラのフラグ](/ja/getting-started/installation/#installer-flags)に記載しています。
 
 ## 確認 {#verify}
 
 ```powershell
 dagu version
-Get-Service dagu    # if installed as a Windows service
 ```
 
-次へ: [クイックスタート](/ja/getting-started/quickstart)
+```text
+2.28.1
+```
+
+サービスを登録した場合は、`Get-Service Dagu` で状態を確認し、<http://127.0.0.1:8080> を開きます。
+
+## 次のステップ {#next-step}
+
+[クイックスタート](/ja/getting-started/quickstart)で最初のワークフローを実行します。サービスの管理とアップグレードは [Windows サービス](/ja/server-admin/deployment/windows)を参照してください。削除する場合は、**設定 > アプリ** から、または[アンインストール](/getting-started/installation/uninstall) (英語) の手順で行います。

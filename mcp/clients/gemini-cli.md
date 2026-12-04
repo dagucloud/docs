@@ -1,33 +1,41 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to Gemini CLI or Antigravity CLI, sign in, and check the connection.
+---
+
 # Gemini CLI
 
-Gemini CLI supports Streamable HTTP MCP servers through `gemini mcp add` or `settings.json`.
+Gemini CLI reads MCP servers from `settings.json`: `~/.gemini/settings.json` for every project, or `.gemini/settings.json` in a repository. `gemini mcp add` writes the entry. For Antigravity CLI, which replaced Gemini CLI on some Google plans, see [Antigravity CLI](#antigravity-cli).
 
-## Add The Server
+## Requirements
 
-For a Dagu server without authentication:
+- Gemini CLI.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
 
-```bash
-gemini mcp add --transport http dagu "$DAGU_MCP_URL"
+## Add the Server
+
+::: code-group
+
+```bash [Dagu Cloud]
+gemini mcp add --transport http --scope user dagu https://console.dagu.sh/mcp
 ```
 
-For a Dagu server using `builtin` authentication:
-
-```bash
-gemini mcp add --transport http dagu "$DAGU_MCP_URL" \
-  --header "Authorization: Bearer $DAGU_MCP_API_KEY"
+```bash [Your server]
+gemini mcp add --transport http --scope user \
+  --header "Authorization: Bearer $DAGU_MCP_API_KEY" \
+  dagu "$DAGU_MCP_URL"
 ```
 
-The command shape is `gemini mcp add [options] <name> <commandOrUrl> [args...]`, and `--transport` defaults to `stdio`, so `--transport http` is required for Dagu.
+:::
 
-## Configuration File
+`--transport http` is required, since the default is `stdio`. `--scope` defaults to `project`. For Dagu Cloud, run `/mcp auth dagu` in a session and sign in in the browser.
 
-Gemini CLI stores servers in `~/.gemini/settings.json` for all projects, or `.gemini/settings.json` for one project:
+The command writes this entry. Gemini CLI expands `$VAR` and `${VAR}` in it, so a committed project file can read the key from each person's environment:
 
 ```json
 {
   "mcpServers": {
     "dagu": {
-      "httpUrl": "http://localhost:8080/mcp",
+      "httpUrl": "https://dagu.example.com/mcp",
       "headers": {
         "Authorization": "Bearer ${DAGU_MCP_API_KEY}"
       }
@@ -36,9 +44,7 @@ Gemini CLI stores servers in `~/.gemini/settings.json` for all projects, or `.ge
 }
 ```
 
-Use `httpUrl`. Gemini CLI treats `httpUrl` as Streamable HTTP and `url` as an SSE endpoint, and Dagu only serves Streamable HTTP, so an entry written with `url` fails to connect.
-
-Values can reference environment variables with `$VAR_NAME` or `${VAR_NAME}`, so a project-level settings file can be committed while the key stays in each user's environment.
+Use `httpUrl`. Gemini CLI reads `url` as an SSE endpoint, which Dagu does not serve.
 
 ## Verify
 
@@ -46,6 +52,35 @@ Values can reference environment variables with `$VAR_NAME` or `${VAR_NAME}`, so
 gemini mcp list
 ```
 
-Inside a session, `/mcp` shows the server list, connection status, and discovered tools.
+`dagu` shows as connected. Inside a session, `/mcp` lists its status and tools. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
 
-Reference: [Gemini CLI MCP documentation](https://google-gemini.github.io/gemini-cli/docs/tools/mcp-server.html).
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `dagu` is missing in another project | It was added with the default `project` scope. Add it again with `--scope user`. |
+| Connection fails with an entry written by hand | The entry uses `url`. Rename it to `httpUrl`. |
+| Dagu Cloud tools never appear | Run `/mcp auth` to see servers waiting for sign-in, then `/mcp auth dagu`. |
+
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+## Antigravity CLI
+
+Antigravity CLI reads `~/.gemini/config/mcp_config.json` for every workspace, or `.agents/mcp_config.json` in a workspace. It takes `serverUrl` and does not accept `httpUrl`:
+
+```json
+{
+  "mcpServers": {
+    "dagu": {
+      "serverUrl": "https://dagu.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer dagu_..."
+      }
+    }
+  }
+}
+```
+
+For Dagu Cloud, set `serverUrl` to `https://console.dagu.sh/mcp` without headers. Antigravity runs the OAuth sign-in itself. Type `/mcp` to open the MCP Manager, which shows each server's status and connection log.
+
+Reference: [Gemini CLI MCP documentation](https://geminicli.com/docs/tools/mcp-server/), [Antigravity MCP documentation](https://antigravity.google/docs/mcp)

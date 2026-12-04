@@ -1,135 +1,113 @@
+---
+description: Attach labels like env=prod or critical to workflows, then filter workflows and runs by them in the Web UI, the CLI, and the REST API.
+---
+
 # Labels
 
-Categorize and filter DAGs and DAG runs using labels.
-
-## Overview
-
-Labels support key-value pairs (`env=prod`) and simple labels (`critical`). Values are normalized to lowercase.
-
-## Label Format
-
-Labels are validated at DAG load time. Invalid labels cause load errors.
-
-| Component | Rules |
-|-----------|-------|
-| **Key** | 1-63 characters. Alphanumeric, `-`, `_`, `.`. Must start with letter or number. |
-| **Value** | 0-255 characters. Alphanumeric, `-`, `_`, `.`, `/`. |
-
-Valid: `env`, `my-label`, `app.version`, `path=foo/bar`
-
-Invalid: `-starts-with-dash`, `has space`, `has@special`
-
-## YAML Formats
-
-All formats below are equivalent:
+Labels are short `key=value` or `key` markers on a workflow, such as `env=prod`, `team=data`, or `critical`. Use them to find and filter workflows and their runs in the Web UI, `dagu history`, and the REST API.
 
 ```yaml
-# String: space-separated key=value
-labels: "env=prod team=platform"
+labels: [etl, team=data, env=prod]
 
-# String: comma-separated (simple labels)
-labels: "production, critical, batch"
+steps:
+  - run: ./load.sh
+```
 
-# Map notation
+The Web UI shows labels under each workflow name. Click a label to filter the list by it, or pick labels in the filter box. Here the list is filtered by `etl`:
+
+![Workflow list filtered by the etl label, showing etl-daily and orders-etl with their label chips](/labels-dag-list-filter.png)
+
+## Label Format {#label-format}
+
+| Part | Rule |
+| --- | --- |
+| Key | 1 to 63 characters: letters, digits, `-`, `_`, `.`. Starts with a letter or digit. |
+| Value | Optional. Up to 255 characters: letters, digits, `-`, `_`, `.`, `/`. Starts with a letter or digit. |
+
+- Valid: `critical`, `app.version=1.2`, `path=data/raw`.
+- Invalid: `-critical`, `has space`, `owner=@data`. The DAG fails to load.
+- Keys and values are stored in lowercase, so `Env=Prod` becomes `env=prod`.
+
+## Write Labels in YAML
+
+The list form is the most common. All of these are accepted:
+
+```yaml
+# List of strings
+labels: [etl, team=data]
+
+# Map
 labels:
+  team: data
   env: prod
-  team: platform
 
-# Array of strings
+# List of single-key maps, mixed with strings
 labels:
-  - env=prod
-  - team=platform
-  - critical
+  - etl
+  - team: data
 
-# Array of maps
-labels:
-  - env: prod
-  - team: platform
-
-# Mixed array
-labels:
-  - env=prod
-  - critical
-  - team: platform
+# One string, space-separated or comma-separated
+labels: "team=data env=prod"
 ```
 
-`tags` is accepted as a deprecated alias for compatibility with existing DAGs. Do not set both `labels` and `tags` in the same DAG.
+The label `workspace=<name>` also places a workflow in a [workspace](/web-ui/workspaces).
 
-## API Filtering
+## Filter Workflows and Runs {#filter-syntax}
 
-Filter DAGs and DAG runs using the `labels` query parameter. [`dagu history --labels`](/getting-started/cli#history) takes the same filter.
+A filter is a comma-separated list of terms. A workflow or run is selected only when it matches every term.
 
-### Filter Syntax
+| Term | Selects | Example |
+| --- | --- | --- |
+| `key` | Any label with this key | `env` |
+| `key=value` | This exact label | `env=prod` |
+| `key=` | The key with no value | `critical=` |
+| `*` and `?` | Glob in a key or value: `*` is any text, `?` one character | `region=us-*` |
+| `!term` | Items that do not match the term | `!env=dev`, `!deprecated` |
 
-| Syntax | Description |
-|--------|-------------|
-| `key` | Match any item with this key (any value) |
-| `key=value` | Match exact key-value pair |
-| `key=` | Match items with this key and no value |
-| `key*` | Wildcard: match keys starting with `key` |
-| `key=value*` | Wildcard: match values starting with `value` |
-| `te?m` | Wildcard: `?` matches single character |
-| `!` before any term | Match items that do not match the term, such as `!deprecated`, `!env=dev`, or `!region=us-*` |
+- Matching ignores case.
+- A malformed term, such as `env==prod`, `=prod`, or a lone `!`, is an error, not an empty result. The API returns `400` with `invalid label filter "<term>"`, and `dagu history` exits non-zero.
 
-Multiple filters use AND logic. Keys and values match without case.
+::: code-group
 
-A term that has none of these forms, such as `env==prod`, `=prod`, or a lone `!`, is an error. The API returns `400` with `invalid label filter "<term>"`, and `dagu history` exits non-zero.
-
-### Wildcard Patterns
-
-Use `*` (any characters) and `?` (single character) for pattern matching:
-
-```bash
-# Match env=prod, env=production, env=prod-us
-GET /api/v1/dags?labels=env=prod*
-
-# Match any value for team key
-GET /api/v1/dags?labels=team=*
-
-# Match keys starting with "env"
-GET /api/v1/dags?labels=env*
-
-# Match team or teem (single char wildcard)
-GET /api/v1/dags?labels=te?m
+```bash [CLI]
+dagu history --labels 'env=prod'            # runs labeled env=prod
+dagu history --labels 'critical,!env=dev'   # critical runs not in dev
+dagu history --labels 'region=us-*'         # any us- region
 ```
 
-### DAG Filtering
-
-```bash
-# DAGs with "env" key (any value)
-GET /api/v1/dags?labels=env
-
-# DAGs with env=prod
-GET /api/v1/dags?labels=env=prod
-
-# DAGs with env=prod AND team key
-GET /api/v1/dags?labels=env=prod,team
-
-# DAGs without "deprecated" key
-GET /api/v1/dags?labels=!deprecated
-
-# DAGs not labeled env=dev
-GET /api/v1/dags?labels=!env=dev
-
-# Combined: env=prod AND has team AND not deprecated
-GET /api/v1/dags?labels=env=prod,team,!deprecated
-```
-
-### DAG Runs Filtering
-
-Filter runs from DAGs that have the specified labels:
-
-```bash
-# Runs from DAGs with "env" key
-GET /api/v1/dag-runs?labels=env
-
-# Runs from DAGs with env=prod
+```bash [REST API]
+GET /api/v1/dags?labels=team=data,!deprecated
 GET /api/v1/dag-runs?labels=env=prod
-
-# Runs from DAGs with env=prod AND team key
-GET /api/v1/dag-runs?labels=env=prod,team
 ```
 
-## UI
+:::
 
-The label filter dropdown is available on both the DAG list and DAG runs pages. Select labels to filter; multiple labels use AND logic. A typed term follows the same syntax, and an invalid one shows the error instead of the list.
+In the Web UI, pick or type labels in the label filter on the **Workflows** and **Executions** pages.
+
+## Labels on a Run
+
+A run records the labels its workflow had when it started, and run filters match those recorded labels. Add extra labels to one run at start:
+
+::: code-group
+
+```bash [CLI]
+dagu start --labels "trigger=manual,ticket=ops-142" etl.yaml
+```
+
+```json [REST API]
+{ "labels": ["trigger=manual", "ticket=ops-142"] }
+```
+
+:::
+
+The API field goes in the body of `POST /api/v1/dags/{fileName}/start` or `/enqueue`. `dagu enqueue --labels` works the same way.
+
+## Tags {#tags}
+
+`tags` is the old name for `labels`. It accepts the same formats, and existing YAML still loads. A DAG cannot set both; `dagu validate` reports `labels and deprecated tags cannot both be set`. The `--tags` flag and the `tags` API parameter are deprecated aliases too. See [Tags](/writing-workflows/tags).
+
+## Related
+
+- [Worker Labels](/server-admin/distributed/worker-labels): route steps to workers. Worker labels are separate from workflow labels.
+- [Workspaces](/web-ui/workspaces): group workflows with `workspace=<name>`.
+- [CLI Reference](/getting-started/cli#history): every `dagu history` flag.

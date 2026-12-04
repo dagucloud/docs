@@ -1,19 +1,13 @@
+---
+description: Map identity-provider groups to Dagu roles in every workspace or in selected workspaces, and control what happens to users who match no group.
+---
+
 # OIDC Workspace Access
 
-Map identity-provider groups to organization-wide roles or workspace-scoped roles when users sign in with OIDC.
-
-This guide assumes [builtin authentication with OIDC](/server-admin/authentication/oidc) is already configured. OIDC/SSO for self-hosted Dagu requires an active self-host license.
-
-Complete builtin admin setup before testing a mapping. Dagu does not allow OIDC login while the user store is empty, so an
-OIDC-mapped account cannot become the first user or bypass creation of the recovery administrator.
-
-## Configuration
-
-The following example gives organization-wide access to Dagu administrators, limits the payments and SRE teams to their workspaces, and gives unmatched users no access to named workspaces:
+`role_mapping` turns the groups in a user's OIDC token into a Dagu role for all workspaces, or roles in selected workspaces. Dagu applies it at every OIDC login. It assumes [OIDC](./oidc) already works.
 
 ```yaml
 auth:
-  mode: builtin
   oidc:
     role_mapping:
       groups_claim: groups
@@ -27,65 +21,47 @@ auth:
           - workspace: infra
             role: operator
       default_workspace_access: none
-      role_attribute_strict: false
-      skip_org_role_sync: false
 ```
 
-Group names are exact and case-sensitive. Use the exact strings emitted in the ID token.
+With this mapping, `dagu-admins` members are admins everywhere, the payments and SRE teams work only in their workspaces, and everyone else signs in with no named workspace. Group names are exact and case-sensitive: use the strings the token carries.
 
-## Evaluation order
+## Evaluation Order
 
-Dagu evaluates mappings in this order:
+Dagu stops at the first rule that applies:
 
-1. A valid `role_attribute_path` result assigns that global role across all workspaces.
-2. Otherwise, a matching `group_mappings` entry assigns a global role across all workspaces. If several groups match, the highest role wins.
-3. Otherwise, all matching `workspace_mappings` grants are merged. If several groups grant the same workspace, the highest role wins.
-4. If nothing matches and `role_attribute_strict` is `true`, login is denied.
-5. If nothing matches and strict mode is off, `default_workspace_access` determines the fallback.
+1. `role_attribute_path` returns a valid role: that role in all workspaces.
+2. A group is in `group_mappings`: the highest matching role in all workspaces.
+3. A group is in `workspace_mappings`: `viewer`, plus the merged workspace grants.
+4. Nothing matched and `role_attribute_strict` is `true`: login denied.
+5. Nothing matched: `default_workspace_access` decides; see [Unmatched Users](#unmatched-users).
 
-Within one mapping type, role priority is `admin`, `manager`, `developer`, `operator`, then `viewer`.
+- Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. When several groups match, the highest wins, per workspace for workspace grants.
+- A global match stops evaluation. A user who matches a global `viewer` and a workspace `payments: developer` gets global `viewer` only, so avoid catch-all global mappings when workspaces must stay separate.
+- `default_role` (default `viewer`) applies only to unmatched users with `default_workspace_access: all`.
 
-::: warning Global mappings replace workspace mappings
-A `role_attribute_path` or `group_mappings` match assigns one role across all workspaces and stops evaluation. For example,
-a user matching global `viewer` and workspace `payments: developer` receives global `viewer`; the workspace grant is not
-added. Do not use a catch-all global mapping when workspace isolation is intended.
+## Unmatched Users
+
+| Setting | Result for a user who matches no mapping |
+| --- | --- |
+| `default_workspace_access: all` | `default_role` in all workspaces |
+| `default_workspace_access: none` | `viewer`, with no named workspace |
+| `role_attribute_strict: true` | Login denied |
+
+`default_workspace_access` defaults to `all` and must be set explicitly when `workspace_mappings` is not empty. Use `none` when named workspaces must stay separate by default. Workflows without a workspace label stay visible to every user through the `viewer` role, so label workflows that need isolation.
+
+::: warning Test existing users before you turn on strict mode
+`role_attribute_strict: true` applies at every login, including users who already exist. When their token no longer matches a mapping, login is denied instead of keeping their stored access.
 :::
 
-## Unmatched users
+## Workspace Grants
 
-When strict mode is off, the fallback behaves as follows:
-
-| `default_workspace_access` | Result when no mapping matches |
-|----------------------------|--------------------------------|
-| `all` | Apply `default_role` across all workspaces |
-| `none` | Assign global `viewer` and no named workspace grants |
-
-`all` is the compatible default only when `workspace_mappings` is empty. When `workspace_mappings` is non-empty,
-`default_workspace_access` is required and Dagu rejects the configuration if it is omitted. `default_role` is used only
-for an unmatched `all` fallback.
-
-Use `none` when named workspaces must be isolated by default. Unlabelled DAGs remain governed by the global `viewer` role, so label resources that require workspace isolation.
-
-Set `role_attribute_strict: true` when an unmapped user must not be allowed to sign in at all. Strict mode takes precedence over both fallback values.
-
-::: warning Test every existing user before enabling strict mode
-Strict mode applies on every OIDC login, including users that already exist in Dagu. If their current token no longer
-contains a matching role or workspace group, login is denied instead of retaining their previously stored authorization.
-:::
-
-## Workspace grant rules
-
-- Workspace-scoped users always have global role `viewer`.
-- `admin` cannot be assigned as a workspace-scoped role.
-- A group may grant access to multiple workspaces.
-- Several groups may grant the same workspace; the highest role wins.
-- A workspace does not need to exist when the mapping is configured. The grant remains dormant, login emits a warning, and creating the workspace later activates it.
-
-Example with overlapping grants:
+- Workspace-scoped users always have the top-level role `viewer`.
+- A workspace grant can be any role except `admin`.
+- One group can grant several workspaces, and several groups can grant the same workspace.
+- A grant for a workspace that does not exist yet stays inactive, and Dagu logs a warning at login. Creating the workspace activates it.
 
 ```yaml
 role_mapping:
-  groups_claim: groups
   workspace_mappings:
     engineering:
       - workspace: platform
@@ -98,102 +74,73 @@ role_mapping:
   default_workspace_access: none
 ```
 
-A user in both groups receives `developer` in `platform` and `operator` in `incidents`.
+A user in both groups gets `developer` in `platform` and `operator` in `incidents`.
 
-## Global mapping examples
+## Read Groups From the Token
 
-Use `group_mappings` for groups that should have organization-wide access:
+`groups_claim` names the claim that holds the groups, `groups` by default. Dagu reads it from the ID token, or from the userinfo response when the ID token lacks it.
 
-```yaml
-role_mapping:
-  groups_claim: groups
-  group_mappings:
-    dagu-admins: admin
-    dagu-auditors: viewer
-  default_role: viewer
-  default_workspace_access: none
-```
+- A dot reaches into nested claims: `realm_access.roles` reads `roles` inside `realm_access`. A claim whose own name contains a dot cannot be addressed.
+- The claim can be a list of strings or one space-separated string.
 
-For advanced claim structures, `role_attribute_path` accepts a jq expression:
+For other claim shapes, `role_attribute_path` takes a jq expression that returns a role name:
 
 ```yaml
 role_mapping:
   role_attribute_path: >-
-    if (.groups | contains(["dagu-admins"])) then "admin"
-    elif (.groups | contains(["dagu-developers"])) then "developer"
-    else empty
-    end
+    if (.groups | index("dagu-admins")) then "admin"
+    elif (.groups | index("dagu-developers")) then "developer"
+    else empty end
 ```
 
-Returning `empty` allows evaluation to continue to `group_mappings` and `workspace_mappings`. Returning a valid role stops evaluation and grants that role globally.
+A valid role (any letter case) grants that role in all workspaces. `empty`, an unknown role, or an error lets evaluation continue to `group_mappings` and `workspace_mappings`.
 
-## Synchronization and user management
+## Synchronization and User Management
 
-OIDC manages workspace access when `workspace_mappings` is non-empty or `default_workspace_access` is explicitly `none`.
+OIDC manages a user's workspace access when `workspace_mappings` is not empty or `default_workspace_access` is `none`. With the default `skip_org_role_sync: false`:
 
-With the default `skip_org_role_sync: false`:
+- Dagu recomputes role and workspace access at every OIDC login and overwrites manual changes.
+- **Administration** > **Users** shows **Managed by SSO**, and role and workspace access are read-only there. Administrators can still rename, disable, enable, or delete the account.
+- If Dagu cannot save the new access, the login is denied and the stored access stays.
+- Signed-in sessions use the stored access on their next request.
 
-- Role and workspace access are recomputed at every successful OIDC login.
-- Manual API changes to an OIDC user's role or workspace access are overwritten at the next login.
-- The users page marks the account **Managed by SSO** and makes role and workspace access read-only.
-- Administrators can still rename, disable, re-enable, or delete the account.
-- Existing sessions use the currently stored role and workspace access on their next request.
-- An existing user is denied login if strict mapping no longer finds a match.
-- If Dagu cannot save changed workspace authorization, login is denied and the previously stored policy remains unchanged.
+Dagu learns about a group change only at the next OIDC login. Until then, an existing session keeps the access stored at the last login; a new login usually happens when the session token expires (`auth.builtin.token.ttl`, 24 hours by default).
 
-Dagu learns about an IdP membership change only when an OIDC login runs. Once that login stores the new authorization,
-all existing Dagu sessions use it on their next request. Until another OIDC login occurs, an existing session can continue
-using the last stored authorization; the next login normally occurs when its Dagu JWT expires.
+Set `skip_org_role_sync: true` to keep the access assigned at the first login. Later logins do not change it, administrators can edit it in the Web UI, and strict mode still checks each login.
 
-Set `skip_org_role_sync: true` to keep the authorization assigned at the user's first login. Subsequent logins do not update it, and the users page leaves role and workspace access editable.
+OIDC users have no Dagu password. Keep a local administrator for recovery.
 
-::: info OIDC users authenticate through the identity provider
-OIDC users cannot sign in through the builtin password form, and administrators cannot set or reset their Dagu passwords.
-Keep recovery access in a separate builtin administrator account.
-:::
+## Configuration Reference
 
-## Configuration reference
+All keys are under `auth.oidc.role_mapping`. Each key except `group_mappings` also has an environment variable: `DAGU_AUTH_OIDC_` plus the key in upper case, such as `DAGU_AUTH_OIDC_GROUPS_CLAIM`.
 
-| Field | Description | Default |
-|-------|-------------|---------|
-| `default_role` | Role assigned across all workspaces when no mapping matches, strict mode is off, and `default_workspace_access` is `all` | `viewer` |
-| `groups_claim` | ID-token claim containing group membership | `groups` |
-| `group_mappings` | IdP group names mapped to global Dagu roles | None |
-| `workspace_mappings` | IdP group names mapped to workspace and role grant lists | None |
-| `default_workspace_access` | Unmatched-user fallback: `all` applies `default_role` globally; `none` denies access to named workspaces. Required when `workspace_mappings` is non-empty | `all` when `workspace_mappings` is empty |
-| `role_attribute_path` | jq expression for extracting a global role | None |
-| `role_attribute_strict` | Deny login when neither a global nor workspace mapping matches | `false` |
-| `skip_org_role_sync` | Keep first-login authorization instead of synchronizing on subsequent logins | `false` |
+| Key | Default | Description |
+| --- | --- | --- |
+| `groups_claim` | `groups` | Claim holding the groups. Dots address nested claims. |
+| `group_mappings` | | Group to role in all workspaces. Configuration file only. |
+| `workspace_mappings` | | Group to a list of `workspace` and `role` grants |
+| `default_workspace_access` | `all` | `all` or `none` for unmatched users. Required with `workspace_mappings`. |
+| `default_role` | `viewer` | Role for unmatched users with `all` |
+| `role_attribute_path` | | jq expression returning a role for all workspaces |
+| `role_attribute_strict` | `false` | Deny login when nothing matches |
+| `skip_org_role_sync` | `false` | Keep first-login access |
 
-## Environment variables
-
-Workspace mappings use a JSON object whose keys are IdP groups:
+`DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS` is one JSON object, set together with the fallback:
 
 ```bash
 export DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS='{"payments-team":[{"workspace":"payments","role":"developer"}]}'
 export DAGU_AUTH_OIDC_DEFAULT_WORKSPACE_ACCESS=none
 ```
 
-Set both variables together. Supplying workspace mappings without an explicit fallback is rejected.
+Dagu refuses to start on malformed JSON, unknown grant fields, blank group names, empty grant lists, invalid workspace names or roles, a workspace listed twice for one group, or a workspace-scoped `admin`.
 
-The JSON value must be one object. Unknown grant fields, malformed JSON, blank group names, empty grant lists, invalid workspace names, duplicate workspaces within a group, invalid roles, and workspace-scoped `admin` roles are rejected during configuration loading.
+## Rollout Checklist
 
-See the [configuration reference](/server-admin/reference#oidc-auth) for the remaining OIDC environment variables.
+1. Create a local recovery administrator and confirm it works.
+2. Decode the ID token of a real test login and note the exact group values.
+3. Map only the groups Dagu needs, and set `default_workspace_access` explicitly.
+4. Test a globally mapped user, each workspace group, a user in overlapping groups, an unmapped user, and a removed membership.
+5. Before turning on strict mode, confirm every existing user's token matches a mapping.
+6. Confirm unlabelled workflows hold nothing that needs workspace isolation.
 
-## Provider guides
-
-- [Test workspace access locally with Keycloak](oidc-workspace-access-keycloak)
-- [Okta group claims](oidc-okta)
-- [Microsoft Entra ID group claims](oidc-entra)
-- [Keycloak group claims](oidc-keycloak)
-
-## Rollout checklist
-
-1. Create and verify a separate builtin recovery administrator.
-2. Decode a real test login's ID token and record the exact group values.
-3. Configure only the groups Dagu needs.
-4. Explicitly set `default_workspace_access` when using `workspace_mappings`, and decide whether unmatched users should receive all workspaces or no named workspaces.
-5. Avoid catch-all global mappings when workspace isolation is required.
-6. Before enabling strict mode, test every existing OIDC user and confirm each token contains a matching value.
-7. Test a globally mapped user, each workspace group, overlapping groups, an unmapped user, malformed group claims, and membership revocation.
-8. Confirm unlabelled resources do not contain data that requires workspace isolation.
+Provider-specific group claims: [Okta](./oidc-okta#groups-and-roles), [Microsoft Entra ID](./oidc-entra#groups-and-roles), [Keycloak](./oidc-keycloak#groups-and-roles). To try a mapping locally, see [Test OIDC Workspace Access With Keycloak](./oidc-workspace-access-keycloak).

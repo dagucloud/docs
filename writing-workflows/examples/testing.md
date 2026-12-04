@@ -4,15 +4,25 @@ description: Workflow test examples for dagu test, covering real steps, stdout, 
 
 # Testing Examples
 
-Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. Steps under `real` run their commands. Mocked steps run no commands, so the scripts they name do not have to exist. Every test file starts with `default_mock: {}`, which mocks the steps a case does not name, so a step added to a DAG later does not break its tests. See [Workflow Tests](/writing-workflows/workflow-tests) for how tests work.
+Each example is a DAG and its test file. Save both in `workflows/` and run `dagu test workflows/`. [Workflow Tests](/writing-workflows/workflow-tests) explains how tests work.
 
-Most of these tests check only the part of a command, request body, or log that the case is about, so they keep passing when the other parts change.
+Every test file starts with `default_mock: {}`. It mocks each step that a case does not name, so the scripts the DAG calls do not have to exist, and a step added later does not break the tests. Steps listed under `real` run for real. Most assertions check only the part of a command, body, or log that the case is about, so they keep passing when the rest changes.
 
-<div class="examples-grid">
+| Example | Field |
+| --- | --- |
+| [Run a step for real](#run-a-step-for-real) | `real`, `called_with` |
+| [Check what a step prints](#check-what-a-step-prints) | `stdout` |
+| [Alert when the build fails](#alert-when-the-build-fails) | `handler_on.failure` |
+| [Succeed after retries](#succeed-after-retries) | `results`, `attempts` |
+| [Tag only production releases](#tag-only-production-releases) | `params`, `called_with.run` |
+| [Route on a step's output](#route-on-a-step-s-output) | `router.route` |
+| [Mock a sub-DAG](#mock-a-sub-dag) | `dag.run` |
+| [Continue after an optional step fails](#continue-after-an-optional-step-fails) | `continue_on` |
+| [Load the previous day](#load-the-previous-day) | `scheduled_at` |
 
-<div class="example-card">
+## Run a Step for Real {#run-a-step-for-real}
 
-### Run a Step for Real
+Test the script that totals the day's orders, with the fetch and the post mocked.
 
 ```yaml
 # workflows/sales.yaml
@@ -67,15 +77,19 @@ cases:
                 total: 0
 ```
 
-`total` runs its real script on the mocked orders. `fetch` and `post` are mocked, so no request is sent. The mocked `stdout` of `fetch` becomes `ORDERS`. A map under `body` reads the body as JSON and checks only the keys it lists, so the test keeps passing when the body gains a field. Without the initial value `0`, both cases fail: the first posts `{"total": [object Object]80}`, and in the second, `reduce` throws on the empty array.
+```text
+$ dagu test workflows/sales.yaml
+PASS   workflows/sales.test.yaml: posts the day's total  0.20s
+PASS   workflows/sales.test.yaml: a day without orders posts zero  0.20s
 
-<a href="/writing-workflows/workflow-tests#steps-that-run-for-real" class="learn-more">Learn more →</a>
+Cases: 2 passed
+```
 
-</div>
+`total` runs its real script on the mocked orders. `fetch` and `post` are mocked, so no request is sent. The mocked `stdout` of `fetch` becomes `ORDERS`. A map under `body` reads the body as JSON and checks only the keys it lists, so the test keeps passing when the body gains a field. Remove the initial `0` from `reduce` and both cases fail. See [Steps That Run for Real](/writing-workflows/workflow-tests#steps-that-run-for-real).
 
-<div class="example-card">
+## Check What a Step Prints {#check-what-a-step-prints}
 
-### Check What a Step Prints
+Test the line a step prints from an earlier step's output.
 
 ```yaml
 # workflows/summary.yaml
@@ -106,15 +120,11 @@ cases:
             contains: 3 files changed
 ```
 
-`summary` runs for real on the mocked count. `stdout` takes `contains`, `matches`, or both, so the test keeps passing when the step prints more lines. A mocked step prints only the `stdout` of its mock, so check the stdout of steps that run for real.
+`summary` runs for real on the mocked count. `stdout` takes `contains`, `matches`, or both, so the test keeps passing when the step prints more lines. A mocked step prints only the `stdout` of its mock, so check the stdout of steps that run for real. See [Assertions](/writing-workflows/workflow-test-reference#assertions).
 
-<a href="/writing-workflows/workflow-test-reference#assertions" class="learn-more">Learn more →</a>
+## Alert When the Build Fails {#alert-when-the-build-fails}
 
-</div>
-
-<div class="example-card">
-
-### Alert When the Build Fails
+Test that the failure handler runs only when the build fails.
 
 ```yaml
 # workflows/build.yaml
@@ -145,15 +155,11 @@ cases:
         handler_on.failure: succeeded
 ```
 
-`default_mock: {}` mocks the build and the failure handler. A case checks the handler by its key, `handler_on.failure`, and `not_started` means it never ran.
+`default_mock: {}` mocks the build and the failure handler. A case checks the handler by its key, `handler_on.failure`, and `not_started` means it never ran. See [Step Keys](/writing-workflows/workflow-test-reference#step-keys).
 
-<a href="/writing-workflows/workflow-test-reference#step-keys" class="learn-more">Learn more →</a>
+## Succeed After Retries {#succeed-after-retries}
 
-</div>
-
-<div class="example-card">
-
-### Succeed After Retries
+Test that a flaky fetch succeeds within its retries and fails once they run out.
 
 ```yaml
 # workflows/fetch.yaml
@@ -192,15 +198,11 @@ cases:
           attempts: 4
 ```
 
-`results` gives each attempt its result in turn. The test does not wait 30 seconds between retries. `limit: 3` allows three retries, so a step that keeps failing runs four times.
+`results` gives each attempt its result in turn. The test does not wait 30 seconds between retries. `limit: 3` allows three retries, so a step that keeps failing runs four times. See [Results per Execution](/writing-workflows/workflow-tests#results-per-execution).
 
-<a href="/writing-workflows/workflow-tests#results-per-execution" class="learn-more">Learn more →</a>
+## Tag Only Production Releases {#tag-only-production-releases}
 
-</div>
-
-<div class="example-card">
-
-### Tag Only Production Releases
+Test that only a `prod` run tags the release.
 
 ```yaml
 # workflows/deploy.yaml
@@ -237,15 +239,11 @@ cases:
         tag_release: succeeded
 ```
 
-A case sets its own `params`. The precondition compares values, so it is checked as in a real run. `called_with` compares the whole command `deploy` would have run, because all of it matters here: `contains: prod` would also pass `./deploy.sh preprod`.
+A case sets its own `params`. The precondition compares values, so it is checked as in a real run. `called_with` compares the whole command `deploy` would have run, because all of it matters here: `contains: prod` would also pass `./deploy.sh preprod`. See [What a Step Was Called With](/writing-workflows/workflow-tests#what-a-step-was-called-with).
 
-<a href="/writing-workflows/workflow-tests#what-a-step-was-called-with" class="learn-more">Learn more →</a>
+## Route on a Step's Output {#route-on-a-step-s-output}
 
-</div>
-
-<div class="example-card">
-
-### Route on a Step's Output
+Test that each severity reaches the right step.
 
 ```yaml
 # workflows/triage.yaml
@@ -292,15 +290,11 @@ cases:
         open_ticket: succeeded
 ```
 
-The router has no side effects, so it runs for real on the mocked `severity` and needs no mock. A step the router does not pick ends `skipped`.
+The router has no side effects, so it runs for real on the mocked `severity` and needs no mock. A step the router does not pick ends `skipped`. See [Steps That Run for Real](/writing-workflows/workflow-tests#steps-that-run-for-real).
 
-<a href="/writing-workflows/workflow-tests#steps-that-run-for-real" class="learn-more">Learn more →</a>
+## Mock a Sub-DAG {#mock-a-sub-dag}
 
-</div>
-
-<div class="example-card">
-
-### Mock a Sub-DAG
+Test what a parent passes to its child DAG, and what happens when the child fails.
 
 ```yaml
 # workflows/nightly.yaml
@@ -344,15 +338,11 @@ cases:
         report: aborted
 ```
 
-The default mock replaces the child run, so the `etl` DAG does not run and does not have to exist. `called_with` checks the params the child would have received.
+The default mock replaces the child run, so the `etl` DAG does not run and does not have to exist. `called_with` checks the params the child would have received. When `etl` fails, `report` never starts and ends `aborted`. See [Sub-DAG, Parallel, and Foreach Steps](/writing-workflows/workflow-tests#sub-dag-parallel-and-foreach-steps).
 
-<a href="/writing-workflows/workflow-tests#sub-dag-parallel-and-foreach-steps" class="learn-more">Learn more →</a>
+## Continue After an Optional Step Fails {#continue-after-an-optional-step-fails}
 
-</div>
-
-<div class="example-card">
-
-### Continue After an Optional Step Fails
+Test that a failed cache clear does not stop the backup.
 
 ```yaml
 # workflows/cleanup.yaml
@@ -380,15 +370,11 @@ cases:
         backup: succeeded
 ```
 
-A mocked step keeps its `continue_on`. The run ends `partially_succeeded` because one step failed.
+A mocked step keeps its `continue_on`. The run ends `partially_succeeded` because one step failed. See [Mocks](/writing-workflows/workflow-tests#mocks).
 
-<a href="/writing-workflows/workflow-tests#mocks" class="learn-more">Learn more →</a>
+## Load the Previous Day {#load-the-previous-day}
 
-</div>
-
-<div class="example-card">
-
-### Load the Previous Day
+Test that each scheduled run loads the day before its slot.
 
 ```yaml
 # workflows/daily-load.yaml
@@ -414,10 +400,4 @@ cases:
               contains: 2026-02-28
 ```
 
-`scheduled_at` runs the case as the run of the March 1 slot. `contains` checks only the date, so the test keeps passing when `load.sh` gains a flag. Add a case for each date the schedule must get right, such as the first day of a month or a year.
-
-<a href="/writing-workflows/workflow-test-reference#cases" class="learn-more">Learn more →</a>
-
-</div>
-
-</div>
+`scheduled_at` runs the case as the run of the March 1 slot. `contains` checks only the date, so the test keeps passing when `load.sh` gains a flag. Add a case for each date the schedule must get right, such as the first day of a month or a year. See [Cases](/writing-workflows/workflow-test-reference#cases).

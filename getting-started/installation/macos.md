@@ -1,60 +1,62 @@
+---
+description: Install Dagu on macOS with Homebrew, the guided script installer, npm, or a release archive, and run it as a background service.
+---
+
 # Install on macOS
 
-Common paths: **Homebrew** (binary only), **npm** (binary only), or the **guided script installer** (optional LaunchAgent service and admin bootstrap).
+Install Dagu with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you.
 
-## Homebrew
+## Requirements
 
-```bash
+- macOS on Apple silicon (arm64) or Intel (amd64)
+- For the script installer: `bash` and `curl` or `wget`
+
+## Install
+
+::: code-group
+
+```bash [Homebrew]
 brew install dagu
 ```
 
-Upgrade later with `brew upgrade dagu`. Homebrew installs the binary only, without setting up a service or creating an admin account. Configure those manually or use the script installer.
-
-## npm
-
-```bash
-npm install -g --ignore-scripts=false @dagucloud/dagu
-```
-
-The npm package downloads the Dagu binary during postinstall. Use the script installer if you want guided LaunchAgent service setup and admin bootstrap.
-
-## Script installer
-
-```bash
+```bash [Script installer]
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | bash
 ```
 
-The wizard can add `dagu` to your `PATH`, register a LaunchAgent, and create the first admin account.
+```bash [npm]
+npm install -g --ignore-scripts=false @dagucloud/dagu
+```
 
-### Non-interactive install with service
+```bash [Release archive]
+# Pick the archive for your Mac from https://github.com/dagucloud/dagu/releases
+tar -xzf dagu_<version>_darwin_arm64.tar.gz
+sudo install dagu /usr/local/bin/
+```
+
+:::
+
+### Homebrew
+
+Homebrew installs the binary. To keep Dagu running in the background and start it at login, use Homebrew's service:
+
+```bash
+brew services start dagu
+```
+
+Upgrade with `brew upgrade dagu`. Open <http://localhost:8080> and create the admin account on the first visit.
+
+### Script Installer
+
+The script asks a few questions, then installs `dagu` to `~/.local/bin`, adds it to your `PATH`, and can register a LaunchAgent (`local.dagu.server`) that starts Dagu at login. The service keeps its workflows, history, and logs in `~/.dagu`.
+
+To install without questions, pass the answers as flags:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
-  bash -s -- \
-    --service yes \
-    --admin-username admin \
-    --admin-password 'change-me-now'
+  bash -s -- --service yes --admin-username admin --admin-password 'change-me-now' --no-prompt
 ```
 
-### Common flags
-
-| Flag | Purpose |
-|---|---|
-| `--version vX.Y.Z` | Install a specific release |
-| `--install-dir ~/bin` | Install to a custom location |
-| `--install-dir /usr/local/bin` | Install system-wide (needs sudo) |
-| `--service yes` | Register a LaunchAgent |
-| `--admin-username <u> --admin-password <p>` | Bootstrap first admin |
-| `--working-dir /volume1/tmp` | Override `/tmp` (useful on NAS) |
-| `--dry-run --no-prompt` | CI preview mode |
-
-### Service PATH capture
-
-When the installer sets up a background service, it captures the `PATH` from the shell you ran it in. CLI tools on that `PATH` (such as `claude`, `node`, or `docker`) become available to workflow steps that run inside the service. If you add new tools later, rerun the installer or use absolute paths in steps.
-
-## Manual binary
-
-Download from [GitHub Releases](https://github.com/dagucloud/dagu/releases), unpack, and put `dagu` on your `PATH`.
+The service starts with the `PATH` of the shell you ran the installer in, so workflow steps find the same tools (`node`, `docker`, `python3`). If you install new tools later, rerun the installer or use absolute paths in steps. All flags are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
 ## Verify
 
@@ -62,4 +64,12 @@ Download from [GitHub Releases](https://github.com/dagucloud/dagu/releases), unp
 dagu version
 ```
 
-Next: [Quickstart](/getting-started/quickstart).
+```text
+2.28.1
+```
+
+If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The Web UI is at <http://localhost:8080>.
+
+## Next Step
+
+Run a first workflow with the [Quickstart](/getting-started/quickstart). To keep a server running under your own LaunchAgent, see [macOS Service](/server-admin/deployment/macos).

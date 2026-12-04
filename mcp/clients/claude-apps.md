@@ -1,39 +1,39 @@
-# Claude Desktop And claude.ai
+---
+description: Add Dagu Cloud or a Dagu server to Claude on the web, desktop, and mobile as a custom connector, or bridge Claude Desktop to a private server.
+---
 
-Claude Desktop, claude.ai, Cowork, and mobile apps add remote MCP servers as **custom connectors**. Custom connectors are available on the Free plan (limited to one connector) as well as Pro, Max, Team, and Enterprise plans.
+# Claude Desktop and Web
 
-Custom connectors support OAuth-based and unauthenticated remote servers. There is no field for a custom `Authorization` header, which shapes both setups below.
+Claude on the web, Claude Desktop, and the mobile apps add remote MCP servers as **custom connectors**. Anthropic's cloud makes the connection, not your device, so the server must be reachable from the public internet over HTTPS on port 443. Dagu Cloud meets that for every server in a workspace.
 
-## Add A Custom Connector
+## Requirements
 
-On Pro and Max:
+- A Claude plan with custom connectors. The Free plan allows one.
+- On Team and Enterprise, an owner adds the connector for the organization first.
+- For your own server: a public HTTPS URL on port 443 and an API key that accepts the `mcp` surface.
 
-1. Go to **Customize → Connectors**.
-2. Click **+**, then **Add custom connector**.
-3. Add the Dagu MCP server URL.
-4. Click **Add**.
+## Add Dagu Cloud
 
-On Team and Enterprise, an organization owner does this from **Organization settings → Connectors → Add**, hovers over **Custom**, and selects **Web**.
+1. Open **Customize**, then **Connectors**. Select **+ Add**, then **Add custom connector**.
+2. Enter `Dagu` as the name and `https://console.dagu.sh/mcp` as the URL, and select **Continue**.
+3. Keep the detected sign-in, select **Add**, and sign in to Dagu Cloud in the browser.
 
-**Advanced settings** accepts an OAuth Client ID and Client Secret, which is the path for a Dagu deployment fronted by an identity provider. See [Enterprise OIDC/SSO for MCP](/mcp/authentication#enterprise-oidc-sso-for-mcp).
+On Team and Enterprise, an owner adds it under **Organization settings** > **Connectors**: select **Add**, hover over **Custom**, and select **Web**. Members then open **Customize** > **Connectors**, find it, and select **Connect**.
 
-Use a URL the client can reach. For claude.ai and the mobile apps that means a publicly resolvable HTTPS address, not `localhost`.
+## Add Your Own Server
 
-## API Keys Without A Header Field
+Add a custom connector with your server's URL, such as `https://dagu.example.com/mcp`, and choose **No sign in** under **Authentication**. Pass the API key one of two ways:
 
-Dagu accepts a `token` query parameter on the MCP endpoint and converts it into an `Authorization: Bearer` header, which lets a connector authenticate without header support:
+- **Request headers:** add `Authorization` with the value `Bearer dagu_...`, if the dialog accepts that name.
+- **URL token:** use `https://dagu.example.com/mcp?token=dagu_...`. Dagu reads `?token=` as a bearer token.
 
-```text
-https://dagu.example.com/mcp?token=dagu_...
-```
+::: warning
+A token in a URL ends up in proxy logs and history. Use a key that accepts only the `mcp` surface, with the narrowest role that fits, and rotate it.
+:::
 
-A token in a URL is weaker than a header. Query strings are commonly written to web server access logs, proxy logs, and browser or client history, so treat the token as exposed to anything on that path. If you use this form, create a dedicated API key limited to the `mcp` surface with the narrowest role that fits the work, and rotate it on a schedule. Prefer sending headers when the client supports them.
+## Bridge Claude Desktop to a Private Server
 
-A `token` parameter is ignored when the request already carries an `Authorization` header.
-
-## Local Bridge For Claude Desktop
-
-Claude Desktop also runs local stdio MCP servers, so `mcp-remote` can bridge to a Dagu server that requires a header. Open **Settings → Developer → Edit Config**, which opens:
+Claude Desktop also runs local MCP servers, so `mcp-remote` can reach a server on your private network. Open the config file from **Settings** > **Developer** > **Edit Config**:
 
 - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
 - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
@@ -44,24 +44,28 @@ Claude Desktop also runs local stdio MCP servers, so `mcp-remote` can bridge to 
     "dagu": {
       "command": "npx",
       "args": [
-        "-y",
-        "mcp-remote@latest",
-        "https://dagu.example.com/mcp",
-        "--transport",
-        "http-only",
-        "--header",
-        "Authorization:${AUTH_HEADER}"
+        "-y", "mcp-remote@latest", "https://dagu.internal:8080/mcp",
+        "--transport", "http-only",
+        "--header", "Authorization:${AUTH_HEADER}"
       ],
-      "env": {
-        "AUTH_HEADER": "Bearer dagu_..."
-      }
+      "env": { "AUTH_HEADER": "Bearer dagu_..." }
     }
   }
 }
 ```
 
-The header is written without a space after the colon and the value is passed through `AUTH_HEADER`, which is the workaround `mcp-remote` documents for clients that mangle spaces in arguments. Add `--allow-http` when pointing at a plain `http://` URL on a trusted network. `mcp-remote` needs Node.js 18 or higher.
+Quit and reopen Claude Desktop after saving. `mcp-remote` needs Node.js 18 or later. See [Other Clients](./other-clients#stdio-only-clients) for its flags.
 
-Quit and reopen Claude Desktop after saving. MCP connection logs are written to `~/Library/Logs/Claude` on macOS and `%APPDATA%\Claude\logs` on Windows.
+## Verify
 
-Reference: [Custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp).
+In a chat, select **+** > **Connectors** and turn on the connector. Ask Claude to list your Dagu workflows. Your own server offers `dagu_read`, `dagu_change`, and `dagu_execute`. Dagu Cloud also draws answers in an interactive view; see [In the Chat](/mcp/#in-the-chat).
+
+## Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| The connector cannot reach your server | It must be public on port 443. A URL such as `:8443` fails. Use Dagu Cloud, or the bridge on Claude Desktop. |
+| **Add** reports an error for the header | The header name is not accepted. Use the URL token instead. |
+| The bridge does not start | Check the logs in `~/Library/Logs/Claude` on macOS or `%APPDATA%\Claude\logs` on Windows. |
+
+Reference: [Custom connectors using remote MCP](https://support.claude.com/en/articles/11175166-getting-started-with-custom-connectors-using-remote-mcp)

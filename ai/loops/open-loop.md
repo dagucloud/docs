@@ -12,6 +12,13 @@ In an open loop, a coding agent runs and its result is used as it is. Nothing th
   <img src="/loops/loops-open-closed.svg" width="720" height="384" alt="In an open loop, a prompt goes to a coding agent and its result is used as it is: nothing goes back to the agent. In a closed loop, the result goes to a check; a failure goes back to the agent for another attempt, and a pass lets the next step run." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
+## At a Glance
+
+- **Closed by:** nothing. The result is used as it is.
+- **Built with:** `harness.run`, `stdout.artifact`, and optionally `output_schema` or a `human.task` gate.
+- **Each turn:** one run.
+- **Use it when:** a person reads the result anyway, a bad result costs little, or fixing it by hand is cheaper than explaining the fix.
+
 Open does not mean careless. An open loop still has a schedule, retries, logs, an artifact a person can open, and optionally a gate that stops bad results from moving on. What it lacks is a path for the agent to learn what was wrong.
 
 ## A Scheduled Report
@@ -162,3 +169,10 @@ Close an open loop when:
 - The result feeds something that runs without a person, such as a deploy or a merge.
 
 [Closed Loops](./closed-loop) shows what changes. The next step is an [inner loop](./inner-loop) when a command can decide, and an [outer loop](./outer-loop) when it takes a person.
+
+## Related
+
+- [Closed Loops](./closed-loop): what a loop needs to send results back.
+- [Harness](/step-types/harness/): providers, flags, and structured output.
+- [Human Tasks](/writing-workflows/human-tasks): forms, artifacts, and completion.
+- [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands): passing agent output to commands safely.

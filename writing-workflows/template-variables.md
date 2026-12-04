@@ -1,31 +1,75 @@
+---
+description: Every ${...} reference form in workflow YAML, when each one resolves, which fields resolve them, and which value wins when names collide.
+---
+
 # Variables Reference
 
-For Dagu-managed run metadata, see [Runtime Context and Variables](/writing-workflows/runtime-variables).
-For the interaction between YAML quotes, Dagu resolution, and shell quoting,
-see [Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping).
+Workflow fields read values through `${...}` references such as `${params.region}` or `${steps.build.outputs.image}`. This page owns the reference forms, when each resolves, and which value wins when two sources define the same name.
 
-## Reference Syntax
+Run metadata such as `${context.run.id}` is listed in [Runtime Variables](/writing-workflows/runtime-variables). How YAML, Dagu, and the shell each treat quotes is in [Quoting and Escaping](/writing-workflows/quoting-and-escaping).
 
-Dagu-owned value references are scoped:
+## When Values Resolve
 
-| Form | Meaning |
-| --- | --- |
-| `${consts.name}` | Immutable workflow constant |
-| `${params.name}` | Named runtime parameter |
-| `${env.NAME}` | Value from the current environment scope |
-| `${steps.step_id.outputs.name}` | Declared output from a completed dependency step |
-| `${inputs.name}` | Final path of a declared input in a build step |
-| `${outputs.name}` | Per-attempt staging path of a declared build output |
-| `${context.run.id}` | Dagu-managed metadata for the current run, attempt, step, trigger, path, profile, or push-back scope |
-| `${node.name}` | The node a bound run runs on. See [Node References](/writing-workflows/node-targeting#node-references) |
+Dagu does not render the whole file up front. Each field resolves when it is about to be used, so a reference can only read values that exist at that moment.
 
-These forms are validated more precisely than bare `${NAME}` text. They let Dagu identify unknown params, missing environment values, unknown step ids, unknown output names, and missing dependencies.
+```mermaid
+flowchart TB
+    L["1. Load<br/>consts"]
+    R["2. Run start<br/>params, eval, env, dotenv, secrets, dates, context.run"]
+    S["3. Step start<br/>run, with, step env, steps.ID.outputs.NAME, context.step"]
+    P["4. Inside the shell<br/>$NAME, ${NAME}, $(cmd), backticks"]
+    L --> R --> S --> P
+```
 
-Bare `$NAME` and `${NAME}` are unqualified environment syntax. In `run` scripts, Dagu leaves them for the selected shell or interpreter. In fields where Dagu owns unqualified environment expansion, they read from the current environment scope.
+- **Load**: `consts` resolve while the DAG file is read. They can only reference earlier `consts`.
+- **Run start**: parameters, `eval` defaults, [dates](/writing-workflows/schedule-dates), the [runtime profile](/writing-workflows/runtime-profiles), secrets, root `env`, and dotenv files resolve before any step runs.
+- **Step start**: step fields resolve right before the step runs, so they can read outputs of steps that already finished.
+- **Inside the process**: in `run`, unqualified `$NAME`, `${NAME}`, `$(...)`, and backticks are left for the shell.
+
+Only `params[].eval` and precondition `eval` run `$(...)` or backtick commands inside Dagu. Everywhere else that text passes through unchanged.
+
+## Reference Forms
+
+| Form | Reads | Resolves | Details |
+| --- | --- | --- | --- |
+| `${consts.name}` | An immutable value from root `consts` | Load | [Constants](#constants) |
+| `${params.name}` | A named parameter | Run start | [Parameters](/writing-workflows/parameters) |
+| `${params}` | All resolved parameters as one JSON string, same as `DAG_PARAMS_JSON` | Run start | [Parameter Payload](/writing-workflows/runtime-variables#parameter-payload-dag-params-json) |
+| `${env.NAME}` | A value from the current environment scope | Run start or step start | [Environment Variables](/writing-workflows/environment-variables) |
+| `${dates.NAME}` | A date derived from the run's schedule slot | Run start | [Schedule Dates](/writing-workflows/schedule-dates) |
+| `${context.run.id}` | Run, attempt, step, trigger, path, profile, or push-back metadata | Run start or step start | [Runtime Variables](/writing-workflows/runtime-variables) |
+| `${steps.ID.outputs.NAME}` | A declared output of a finished step | Step start | [Outputs](/writing-workflows/outputs) |
+| `${foreach.item}`, `${foreach.index}`, `${foreach.key}` | The current item in a `foreach` body | Step start | [Foreach](/writing-workflows/yaml-specification#foreach) |
+| `${inputs.NAME}`, `${outputs.NAME}` | Input and staging paths in a `type: build` step | Step start | [Build Workflows](/writing-workflows/incremental-workflows) |
+| `${node.name}` | The node a bound run runs on | Run start | [Node Targeting](/writing-workflows/node-targeting) |
+| `$NAME`, `${NAME}` | Unqualified environment syntax | Depends on the field | [Unqualified Variables](#unqualified-variables) |
+
+Namespace and name rules: names match `^[A-Za-z][A-Za-z0-9_]*$`, and environment names match `^[A-Za-z_][A-Za-z0-9_]*$`. Only the braced forms above are references. `$params.name` without braces is ordinary text.
+
+```yaml
+consts:
+  - registry: registry.example.com
+
+params:
+  - name: environment
+    default: staging
+
+steps:
+  - id: build
+    run: |
+      printf 'image=%s/api:%s\n' "${consts.registry}" "${context.run.id}" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: image
+
+  - id: deploy
+    run: ./deploy.sh --env "${params.environment}" --image "${steps.build.outputs.image}"
+```
+
+`deploy` reads `build`'s output, so Dagu runs `build` first even without `depends`. See [Dependencies](/writing-workflows/outputs#dependencies).
 
 ## Constants
 
-Use `consts` for immutable values known when the workflow is loaded.
+`consts` holds values fixed when the workflow is written. Entries are a list of single-key maps with a string, number, or boolean value, and each entry can reference only earlier entries.
 
 ```yaml
 consts:
@@ -37,146 +81,104 @@ steps:
     run: echo "${consts.image_repo}"
 ```
 
-`consts` entries are evaluated in order. A const can reference only earlier consts.
+`consts` cannot read `params`, `env`, or step outputs, because none of them exist at load time. A [base configuration](/server-admin/base-config) can define shared `consts` for every DAG.
 
-## Parameters
+## Unqualified Variables
 
-Use `${params.name}` for named runtime parameters.
+`$NAME` and `${NAME}` have no namespace, so the field decides who expands them:
 
-```yaml
-params:
-  - name: environment
-    type: string
-    default: staging
-    enum: [dev, staging, prod]
+| Field | Who expands `$NAME` and `${NAME}` |
+| --- | --- |
+| `run` | The shell or script interpreter, at run time. Dagu leaves the text as written. |
+| Root `env` values, `dotenv` paths, `eval` | Dagu, from the run scope, falling back to the host process environment. |
+| Step `env`, `with` inputs, `working_dir`, `stdin`, `stdout`, container fields, sub-DAG params | Dagu, from the run or step scope only. A name not in scope stays as written. |
+| `template.render` `with.template` | No one in Dagu. Pass values through `with.data`. |
+| `params[].default`, runtime overrides, `secrets` keys | No one. The text is literal. |
 
-steps:
-  - id: deploy
-    run: ./deploy.sh --env "${params.environment}"
-```
-
-Parameter defaults are literal unless `eval` is used on an inline rich parameter.
-
-## Environment Values
-
-Use `${env.NAME}` when Dagu should resolve an environment value.
-
-```yaml
-env:
-  - BASE_DIR: /tmp/data
-  - OUTPUT_DIR: ${env.BASE_DIR}/output
-
-steps:
-  - id: process
-    run: ./process.sh --out "${env.OUTPUT_DIR}"
-```
-
-To import a host process environment value into the workflow environment, use root `env`:
+To bring a host variable into a workflow, import it in root `env`, then read it with `${env.NAME}`:
 
 ```yaml
 env:
   - AWS_REGION: ${AWS_REGION}
+
+steps:
+  - id: list
+    run: aws --region "${env.AWS_REGION}" s3 ls
 ```
 
-After import, prefer `${env.AWS_REGION}` in workflow fields.
+Inside `run`, use shell syntax for values the shell owns: loop variables, `${VAR:-default}`, arrays, and command substitution.
 
-## Built-In Run Context
+## Step Properties
 
-Use `${context.*}` for Dagu-managed run metadata in value-resolved fields.
+Before declared outputs existed, steps were read through properties of their `id`. These forms still work and are useful for logs and exit codes:
 
-```yaml
-handler_on:
-  failure:
-    action: mail.send
-    with:
-      to: oncall@example.com
-      subject: "${context.dag.name} failed"
-      message: |
-        Run ID: ${context.run.id}
-        Logs: ${context.paths.log_file}
-```
-
-Common references include:
-
-| Form | Meaning |
+| Form | Value |
 | --- | --- |
-| `${context.dag.name}` | Current DAG name |
-| `${context.run.id}` | Current DAG-run ID |
-| `${context.run.status}` | Current status in lifecycle handlers and status-aware surfaces |
-| `${context.run.root_name}` | Root DAG name in a sub-DAG run |
-| `${context.run.root_id}` | Root DAG-run ID in a sub-DAG run |
-| `${context.attempt.id}` | Current DAG-run attempt ID |
-| `${context.attempt.started_at}` | UTC timestamp for the current attempt start |
-| `${context.step.name}` | Current step or handler name |
-| `${context.step.repeat_index}` | Zero-based execution index of a step with `repeat_policy` |
-| `${context.trigger.type}` | Trigger type, such as `manual`, `scheduler`, or `webhook` |
-| `${context.paths.log_file}` | Aggregated DAG-run log file path |
-| `${context.paths.work_dir}` | Per-run work directory path |
-| `${context.paths.artifacts_dir}` | Artifact directory path when artifact storage is active |
-| `${context.paths.step_stdout_file}` | Current step stdout file path |
-| `${context.paths.step_stderr_file}` | Current step stderr file path |
-| `${context.paths.step_output_file}` | Current step output file path for declared outputs |
-| `${context.profile.name}` | Selected runtime profile name |
-| `${context.pushback.iteration}` | Approval push-back iteration |
+| `${ID.stdout}`, `${ID.stderr}` | Path of the step's stdout or stderr log file |
+| `${ID.exit_code}` | Exit code of the finished step |
+| `${ID.output}`, `${ID.output.PATH}` | Captured `output`, or a JSON path into it |
+| `${ID.outputs}`, `${ID.outputs.PATH}` | Everything the step published on its outputs channel, or a JSON path into it |
+| `${NAME.PATH}` | A JSON path into a variable that holds JSON, such as an `output: NAME` variable |
 
-Environment variables such as `DAG_RUN_ID` and `DAG_RUN_LOG_FILE` are projections for scripts and tools. Prefer `${context.*}` when Dagu is resolving a YAML field; use `$DAG_RUN_ID` or `$DAG_RUN_LOG_FILE` when the shell or subprocess should read the process environment.
+`${ID.stdout:0:20}` takes a substring: start offset, then optional length. For new values passed between steps, declare `outputs` and use `${steps.ID.outputs.NAME}`. Dagu validates that form and infers the dependency from it. See [Outputs](/writing-workflows/outputs#json-outputs) for how the strict and JSON path forms differ.
 
-Short forms such as `${run.id}`, `${dag.name}`, `${paths.log_file}`, and `${step.name}` are frozen compatibility aliases for existing workflows. New fields are added only under `${context.*}`, and arbitrary descendants such as `${step.xxx.foo}` are not Dagu-owned references.
+## Fields That Resolve References
 
-## Step Outputs
+References resolve only in value-resolved fields. The common ones:
 
-Use `${steps.step_id.outputs.name}` to read a declared output from a completed dependency.
+- Root `env`, `dotenv` paths, `working_dir`, `shell`, `shell_args`, `container`, `ssh`, and map-form `worker_selector`
+- Root and step `preconditions[].condition`
+- Step `run`, `with` (every nested string), `env`, `working_dir`, `container`, `stdin`, `stdout`, `stderr`, and artifact paths
+- String forms of `retry_policy.limit`, `retry_policy.interval_sec`, and the `repeat_policy` numbers and `condition`
+- `parallel` items, `foreach` items and `collect`, sub-DAG `with.dag` and `with.params`
+- Lifecycle handler steps
+
+Identity and control fields stay literal: `name`, `description`, `id`, `depends`, `action`, `timeout_sec`, `continue_on`, `outputs[].name`, and the root run-control fields. A reference cannot pick a step, a dependency, or an action.
+
+Dynamic evaluation runs only in `params[].eval` and precondition `eval`. Dagu resolves references first, then runs `$(...)` and backtick commands through the shell and inserts their trimmed stdout. A failed command is an error, except in a `params[].eval` that has a `default`, which falls back to the default.
+
+## Variable Precedence
+
+When the same name comes from several sources, the later source in this list wins. The run scope is built once at run start:
+
+1. Host process environment, filtered
+2. Runtime profile defaults: Global, then workspace
+3. Parameters
+4. Root `env` (base configuration entries first), then dotenv files
+5. Selected runtime profile variables
+6. Dagu-managed run variables such as `DAG_RUN_ID` (protected)
+7. Selected runtime profile secrets
+8. DAG `secrets`
+
+Each step adds its own layers on top:
+
+9. `output: NAME` variables from finished upstream steps
+10. Step `env`
+11. Container `env` and `env_file`
+12. Per-attempt values such as `DAG_RUN_STEP_STDOUT_FILE` and `DAGU_OUTPUT_FILE`
+
+So a secret overrides a DAG `env` value of the same name, and a step `env` entry overrides both for that step. Root `env`, dotenv, and profile values never replace the protected `DAG_*` run variables. See [Runtime Profiles](/writing-workflows/runtime-profiles) for how default and selected profiles combine.
+
+## Unresolved References
+
+A reference that is valid but has no value, such as a param nobody supplied or an output of a skipped step, stays in the field as written. The run does not fail on it, but whatever reads the field sees the literal `${...}` text.
 
 ```yaml
 steps:
-  - id: build
-    run: |
-      printf 'image=registry.example.com/api:v1.2.3\n' >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: image
-
-  - id: deploy
-    depends: build
-    run: ./deploy.sh "${steps.build.outputs.image}"
+  - id: literal_text
+    run: echo '${not.a.supported.reference}'
 ```
 
-Rules:
+- Braced text that is not a supported form, like the example above, is plain text and is never reported.
+- `dagu validate` reports references that no run can resolve, such as an unknown step id or a typo under `context`. Pass `--show-unresolved` to also list references that only have a value during a run.
+- `stdin` is the exception: a path that still holds a reference, or resolves to an empty value, fails the step. See [Standard Input](/writing-workflows/data-flow#standard-input).
+- A typed field can still fail on the leftover text, for example a retry `limit` that is not a number.
 
-- The producing step must have an `id`.
-- The output name must belong to the producing step's output contract, either through its `outputs` list or outputs supplied by its action.
-- The producing step must complete successfully before the consuming step starts.
-- The reference itself makes the consuming step depend on the producing step. An explicit `depends` entry is optional. See [Dependencies](/writing-workflows/outputs#dependencies).
+Dagu inserts each value once and does not scan it again, so a value that contains `${...}` stays as text.
 
-The looser `${step_id.outputs}` form reads the payload a step published on its outputs channel, including payloads that are not objects, and accepts a JSON path with array indexes. A [`parallel` step](/writing-workflows/sub-dags#reading-child-outputs-without-capturing-the-aggregate) publishes an array of per-child outputs there, read as `${fanout.outputs}` or `${fanout.outputs[0].NAME}`. See [Outputs](/writing-workflows/outputs#json-outputs) for how this form differs from the strict one.
+## Escaping a Reference
 
-## Build File Paths
-
-In a `type: build` workflow, `${inputs.name}` resolves to a declared input's absolute final path. `${outputs.name}` resolves to a fresh staging path and is available only while the owning command or shell attempt executes. After a successful commit or reuse, `${steps.step_id.outputs.name}` exposes the final output path to dependencies.
-
-```yaml
-type: build
-working_dir: /srv/build
-
-steps:
-  - id: compile
-    inputs:
-      - name: source
-        path: source.txt
-    outputs:
-      - name: binary
-        path: app.bin
-    run: compiler "${inputs.source}" -o "${outputs.binary}"
-
-  - id: inspect
-    depends: compile
-    run: file "${steps.compile.outputs.binary}"
-```
-
-See [Build Workflows](/writing-workflows/incremental-workflows) for path resolution, inferred dependencies, and reuse behavior.
-
-## Escaping Dagu References
-
-Prefix a Dagu-owned reference with a backslash when the later runtime should receive the literal reference text.
+Put a backslash before the `$` to pass a Dagu reference through as literal text. Dagu removes the backslash.
 
 ```yaml
 steps:
@@ -187,89 +189,12 @@ steps:
       JS
 ```
 
-Dagu removes its escape marker and passes `${steps.build.outputs.image}` to the script as literal text.
-
-A [`js.run`](/step-types/js) script needs no escape marker: Dagu passes `with.script` as written and resolves references only in `with.input`.
-
-Path fields, such as `working_dir`, `stdout`, and `file.*` paths, are the exception: there a backslash is path text, so `C:\out\${params.name}.log` resolves the reference. See [Backslashes in Path Fields](/writing-workflows/quoting-and-escaping#backslashes-in-path-fields).
-
-Single quotes alone do not escape Dagu-owned references. They protect
-unqualified `$NAME` and `${NAME}` only when the quote characters remain after
-YAML parsing. See
-[Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping)
-for examples.
-
-## Shell Variables
-
-Inside `run`, unqualified `$NAME` and `${NAME}` belong to the selected shell or script interpreter.
-
-```yaml
-steps:
-  - id: shell_example
-    run: |
-      tmp="${TMPDIR:-/tmp}/work"
-      mkdir -p "$tmp"
-      echo "scratch=$tmp"
-```
-
-Use shell syntax for shell-local variables, shell defaults, substring operators, arrays, and command substitution that must run inside the step process.
-
-Use scoped Dagu references when the value should be resolved by Dagu before the step starts:
-
-```yaml
-env:
-  - OUTPUT_DIR: /tmp/out
-
-steps:
-  - id: shell_and_dagu
-    run: |
-      mkdir -p "${env.OUTPUT_DIR}"
-      file="${env.OUTPUT_DIR}/result.txt"
-      echo "done" > "$file"
-```
-
-## Field Behavior
-
-Common value-resolved fields include:
-
-- root `env`
-- `dotenv` paths
-- `working_dir`
-- root and step `preconditions[].condition`
-- `steps[].run`
-- `steps[].with` nested string values
-- `steps[].env`
-- `steps[].working_dir`
-- retry and repeat numeric string fields listed in the YAML spec
-- `steps[].parallel` strings
-- `steps[].stdin`, `steps[].stdout`, `steps[].stderr`, and artifact paths
-- lifecycle handler step fields
-
-Root and step `preconditions[].eval` first resolve scoped references, then run dynamic evaluation before comparing the result with `expected`; it is valid only when `expected` is set. Dynamic evaluation supports both `$(command)` and `` `command` `` command substitution.
-
-Fields such as step identity, dependency names, parameter defaults, secret provider keys, and most root provider configuration are literal unless their owning spec opts in.
-
-## Unknown References
-
-Unsupported braced text is preserved as ordinary string content.
-
-```yaml
-steps:
-  - id: literal_text
-    run: echo '${not.a.supported.reference}'
-```
-
-Supported but unavailable references are also preserved, and inspection surfaces can report a passive notice. For example, a reference to an output name the step does not declare is preserved with an `unknown_output_name` notice.
-
-`steps[].stdin` is the exception. A path that still carries a supported reference, or that resolves to an empty value, fails the step instead of being preserved, because an empty standard input is indistinguishable from an unset field. See [Standard Input](/writing-workflows/data-flow#standard-input).
-
-Unknown fields under the reserved `context` namespace are also preserved. Inspection surfaces can report them with an `unknown_context_field` notice, so `${context.run.unknown}` stays as text at runtime but can still be surfaced as a documentation or validation issue.
+Path fields are the exception: there a backslash is a path separator, so `C:\out\${params.name}.log` resolves. See [Quoting and Escaping](/writing-workflows/quoting-and-escaping) for path fields, YAML double quotes, and shell quoting.
 
 ## Related Pages
 
-- [Outputs](/writing-workflows/outputs)
-- [Parameters](/writing-workflows/parameters)
-- [Environment Variables](/writing-workflows/environment-variables)
-- [Value References, Quoting, and Escaping](/writing-workflows/quoting-and-escaping)
-- [YAML Specification](/writing-workflows/yaml-specification)
-- [Node Targeting](/writing-workflows/node-targeting)
+- [Runtime Variables](/writing-workflows/runtime-variables): `${context.*}` and `DAG_*` variables
+- [Quoting and Escaping](/writing-workflows/quoting-and-escaping): quotes, backslashes, and untrusted values
+- [Data and Variables](/writing-workflows/data-variables): choosing where a value comes from
+- [Outputs](/writing-workflows/outputs): declaring and reading step outputs
+- [YAML Specification](/writing-workflows/yaml-specification): every field

@@ -1,10 +1,12 @@
+---
+description: Create, rotate, and disable Dagu-managed secrets on the Secret refs tab, scope them to a workspace, and reference them from DAG YAML with ref.
+---
+
 # DAG Secret Refs
 
-The **Secret refs** tab on the **Profiles & Secrets** page lets admins and managers create and rotate Dagu-managed secrets that are referenced directly from DAG YAML.
+The **Secret refs** tab of **Profiles & Secrets** stores secrets that DAGs read by name. A DAG lists the ref, and the run receives the value as a masked environment variable. The value never appears in the DAG file.
 
-For named runtime environments selected when a run starts, or for Global/workspace runtime profile defaults, use the [Profiles](/web-ui/profiles) tab on the same page. Profile secret entries are created and rotated from the Profiles tab, even though Dagu stores their values in the managed secret store internally.
-
-Secrets created here are referenced from DAG YAML with `ref`:
+![Secret refs tab with the Global scope selected, listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
 
 ```yaml
 secrets:
@@ -12,96 +14,69 @@ secrets:
     ref: prod/db-password
 ```
 
-The DAG receives `DB_PASSWORD` as an environment variable when the run starts. The plaintext value is not stored in the DAG file.
+SSH and SFTP read a key, password, or passphrase from a ref with `{ secret: <ref> }`, without exporting it as a variable. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
 
-SSH and SFTP connections can also read a private key, password, or passphrase with `{ secret: <ref> }`. Those values are not exported as environment variables. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
+For values that follow the environment an operator picks at start, use [Profiles](/web-ui/profiles) instead.
 
-```yaml
-ssh:
-  user: deploy
-  host: app.example.com
-  key: { secret: ssh/deploy-key }
+## Create a Secret {#create-a-secret}
+
+1. Open **Profiles & Secrets**, select **Secret refs**, and pick the scope: **Global** or a workspace.
+2. Select **Add secret ref**.
+3. Keep **Provider** on **Dagu Managed**.
+4. Enter the **Ref**, such as `prod/db-password`: lowercase letters, digits, and `-`, in segments separated by `/`.
+5. Enter the **Value** and select **Save**.
+
+For a value with line breaks, such as a PEM key, select **Multi-line or file**, then paste it under **Text** or choose it under **File**. The page shows only a chosen file's name and size.
+
+The value is write-only. The page and the API return the ref, status, version, and rotation time, never the value. On the Dagu host, [`dagu secret resolve`](/getting-started/cli#secret) prints it.
+
+## Scopes
+
+The scope list starts on the workspace selected in the navigation. The same ref can hold different values in **Global** and in each workspace.
+
+```mermaid
+flowchart LR
+  dag["payments DAG<br/>needs prod/db-password"] --> ws{"In payments?"}
+  ws -->|yes| use["Use it"]
+  ws -->|no| global{"In Global?"}
+  global -->|yes| use
+  global -->|no| fail["Run fails before any step"]
 ```
 
-## Secret Scopes
+A DAG without a workspace label reads only **Global**. A DAG never reads another workspace's secrets. Write only the ref in YAML, never the scope or workspace name.
 
-Secrets can be global or workspace-scoped. The same ref can exist globally and in multiple workspace scopes with different values.
+## Rotate, Disable, and Delete
 
-| Secret scope | Secret refs behavior |
+The row's actions menu has:
+
+| Action | Effect |
 | --- | --- |
-| **Global** | Manage workspace-less secrets available to all DAGs as a fallback |
-| **Named workspace** | Manage secrets for DAGs with `labels: [workspace=<name>]` |
-
-When writing DAG YAML, use only the ref value:
-
-```yaml
-ref: prod/db-password
-```
-
-Do not include the scope or workspace name in the ref. A DAG in `workspace=payments` first resolves `prod/db-password` from the `payments` workspace, then from **Global** if no workspace-specific secret exists. A DAG without a workspace label resolves it from **Global**.
-
-## Create A Secret
-
-1. Open **Profiles & Secrets** and select the **Secret refs** tab.
-2. Select **Global** or a named workspace.
-3. Click **Add secret ref**.
-4. Keep provider set to **Dagu Managed**.
-5. Enter a ref such as `prod/db-password`. Refs use lowercase slug segments separated by `/`.
-6. Enter the value and save.
-
-The value field is a masked single-line input. For a value with line breaks, such as a PEM private key, select **Multi-line or file**. Then paste the value under **Text**, or choose a file under **File**. For a file, the page shows only its name and size, never its contents. The **Rotate** dialog offers the same choice.
-
-The value is write-only. After saving, the API and UI return metadata such as ref, status, version, and timestamps, but not the plaintext value. On the Dagu host, [`dagu secret resolve`](/getting-started/cli#secret) prints it.
-
-## Rotate A Secret
-
-Use **Rotate** from the row action menu to write a new value version. New runs use the latest version. Running steps keep the environment they already received when the run started.
-
-## Enable And Disable
-
-Disable a secret to stop new runs from resolving it. A DAG run that references a disabled secret fails during initialization before any steps execute.
-
-Enable the secret again when it should be usable by new runs.
+| **Rotate** | Writes a new version. New runs and retries read it. Steps already running keep the value they started with. |
+| **Disable** | New runs that reference the secret fail before any step starts. A disabled workspace secret also blocks the fallback to **Global**. |
+| **Enable** | Makes a disabled secret usable again. |
+| **Edit** | Changes the description. |
+| **Delete** | Removes the secret and its versions. |
 
 ## External Providers
 
-External registry-backed providers such as Vault, Kubernetes, and cloud secret managers are request-based in the current UI. Use [Request access](https://dagu.sh/contact) to contact the Dagu team.
+Vault, Kubernetes, and cloud secret managers show as **By request** in **Provider**. Use **Request access** to contact the Dagu team.
 
-Existing DAG-based direct providers still work without the Web UI registry:
+A DAG can also read Vault, Kubernetes, cloud secret managers, environment variables, and files itself, with `provider:` in its YAML. See [Direct Provider Refs](/writing-workflows/secrets#direct-provider-refs).
 
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: env
-    key: PROD_DB_PASSWORD
-```
+## Profile Secrets
 
-See [Workflow Secrets](/writing-workflows/secrets) for the full YAML behavior and direct provider reference.
+Secret entries on profiles and default layers belong to the profile. Create and rotate them on the **Profiles** tab, not here. A runtime profile never reads a secret ref.
 
-## Profile-Owned Secrets
+## Storage and Backups
 
-Runtime profile secret entries are profile-owned. This includes entries on named profiles, Global profile defaults, and workspace profile defaults. Manage those values from the **Profiles** tab so the profile entry and its backing secret stay in sync.
-
-Do not create a DAG secret ref with the same intent and then expect a runtime profile to pick it up by ref. DAG secret refs are resolved only when DAG YAML references them with `secrets[].ref` or with an SSH credential's `{ secret: <ref> }`.
-
-## Storage
-
-Dagu-managed secrets are stored in Dagu's internal secret store under:
-
-```text
-<data_dir>/secrets
-```
-
-Values are encrypted at rest and versioned. The encryption key is resolved from the same data directory, so include the data directory in secure backups if you rely on Dagu-managed secrets.
+Values are encrypted and versioned under `<data_dir>/secrets`. The encryption key is `<data_dir>/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY`. Without the key, stored secrets cannot be read, so back it up with the data directory. See [Backup and Restore](/server-admin/backup-restore).
 
 ## Permissions
 
-Secret management is intended for administrative users. A user needs manager or admin permission for the selected scope before creating, rotating, enabling, disabling, or deleting secrets.
+Creating, rotating, enabling, disabling, and deleting secrets need the `manager` role or higher in the selected scope.
 
 ## Related
 
-- [Profiles](/web-ui/profiles)
-- [Runtime Profiles](/writing-workflows/runtime-profiles)
 - [Workflow Secrets](/writing-workflows/secrets)
+- [Profiles](/web-ui/profiles)
 - [Workspaces](/web-ui/workspaces)
-- [User Management](/server-admin/authentication/user-management)

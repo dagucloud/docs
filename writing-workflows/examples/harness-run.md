@@ -1,12 +1,27 @@
+---
+description: Copyable harness.run workflows that review a patch, return validated JSON, install an agent per workflow, summarize with Pi, fall back to another agent, and fix code until the tests pass.
+---
+
 # Harness Run Examples
 
-`harness.run` runs an external agent CLI as a Dagu step. The provider CLI must be installed and authenticated on the worker, provided by a containerized harness, or, for agent CLIs that authenticate with an environment variable, installed per-DAG with [`tools`](/writing-workflows/tools).
+Complete workflows that run a coding agent CLI as a step. [Harness](/step-types/harness/) explains `harness.run` and lists every provider.
 
-These examples keep the workflow shape small and store agent output as run artifacts. `stdout.artifact` and `${context.paths.artifacts_dir}` enable artifact storage automatically.
+::: info Requirements
+Each example names an agent CLI in `provider`, such as `codex`, `claude`, or `pi`. That CLI must be installed and logged in for the account that runs Dagu, unless the example installs it with `tools`. Any other provider works in its place; only the provider-specific flags change.
+:::
 
-## Codex Patch Review
+| Example | Field |
+| --- | --- |
+| [Review a patch from stdin](#codex-patch-review) | `with.stdin`, `stdout.artifact` |
+| [Return validated JSON](#validated-json-result) | `output_schema` |
+| [Install the agent per workflow](#zero-install-opencode-review) | `tools`, `managed: false` |
+| [Summarize notes with Pi](#pi-summary-from-stdin) | `model: <provider>/<model>` |
+| [Fall back to another agent](#fall-back-to-another-agent) | `with.fallback` |
+| [Fix the code until the tests pass](#loop-until-the-tests-pass) | `repeat_policy` |
 
-Pass a small patch through stdin, choose a strong coding model, tune reasoning, and retry transient CLI failures.
+## Review a Patch From Stdin {#codex-patch-review}
+
+Send a patch to Codex with high reasoning effort, keep the review as an artifact, and retry a failed CLI run.
 
 ```yaml
 steps:
@@ -14,18 +29,10 @@ steps:
     action: harness.run
     with:
       provider: codex
-      # Passed to `codex exec --model`.
       model: gpt-5.5
-      # Each entry becomes `--config key=value`.
       config:
-        # Use deeper reasoning for review-quality output.
         - model_reasoning_effort=high
-        # Return a short reasoning summary when Codex supports it.
-        - model_reasoning_summary=concise
-        # Keep the final response compact for artifact review.
-        - model_verbosity=low
-      prompt: |
-        Review this patch. Report only correctness risks and missing tests.
+      prompt: Review this patch. Report only correctness risks and missing tests.
       stdin: |
         diff --git a/main.go b/main.go
         --- a/main.go
@@ -40,30 +47,24 @@ steps:
       interval_sec: 30
 ```
 
-```mermaid
-flowchart LR
-    P["patch · stdin"] --> R["harness.run: codex · review_patch"]
-    R --> A["ai/codex-review.md · artifact"]
-    style P stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-    style A stroke:lime,stroke-width:1.6px,color:#333
-```
+`with.stdin` is text sent with the prompt, not a file path. Each `config` entry becomes `--config key=value`. The agent's final reply is the step's stdout, saved in the run's **Artifacts** tab. See [Extra Input on Stdin](/step-types/harness/#extra-input-on-stdin).
 
-## Validated JSON Result
+## Return Validated JSON {#validated-json-result}
 
-Ask the agent for one JSON object, validate the complete stdout, and use the
-decoded fields in a downstream step.
+Ask the agent for a risk rating as JSON, and use its fields in the next step.
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
   - id: analyze_auth
     action: harness.run
     with:
-      provider: codex
+      provider: claude
       prompt: |
         Review the authentication code.
         Return only one JSON object in this form:
-        {"summary":"...", "risk":"low|medium|high"}
+        {"summary": "...", "risk": "low|medium|high"}
         Do not include Markdown fences or any other text.
     output_schema:
       type: object
@@ -80,31 +81,17 @@ steps:
     depends: [analyze_auth]
     action: log.write
     with:
-      message: |
-        Risk: ${analyze_auth.output.risk}
-        ${analyze_auth.output.summary}
+      message: "Risk: ${analyze_auth.output.risk}. ${analyze_auth.output.summary}"
 ```
 
-`output_schema` validates output after the harness exits successfully. The step
-fails if stdout includes logs, Markdown fences, JSONL events, or data that does
-not match the schema. This is a step-level feature, so it works with both
-built-in providers and custom harness definitions.
+After the agent exits, Dagu decodes the whole stdout as one JSON value and checks it against the schema. The step fails when stdout holds anything else, such as logs or Markdown fences. To use a field in a shell command, pass it through `env`. See [Validated JSON](/step-types/harness/#validated-json).
 
-```mermaid
-flowchart LR
-    A["harness.run: codex · analyze_auth"] --> R["log.write · report_result"]
-    A -. "output_schema" .-> V["validated JSON"]
-    style A stroke:lightblue,stroke-width:1.6px,color:#333
-    style V stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-```
+## Install the Agent per Workflow {#zero-install-opencode-review}
 
-## Zero-Install OpenCode Review
-
-Declare the agent under DAG-level [`tools`](/writing-workflows/tools) and Dagu installs the pinned OpenCode release before the run starts, with nothing preinstalled on the worker. The reply is stored as a run artifact.
+Review the latest commit with a pinned OpenCode release that Dagu installs for the run. Needs `OPENROUTER_API_KEY` in the environment of the Dagu process.
 
 ```yaml
-working_dir: .
+working_dir: /srv/repos/app
 
 tools:
   - anomalyco/opencode@v1.18.11
@@ -119,88 +106,71 @@ steps:
     action: harness.run
     with:
       provider: opencode
-      # OpenCode expects model IDs in `provider/model` format.
+      managed: false
       model: openrouter/deepseek/deepseek-v4-flash
       prompt: |
-        Review the most recent commit in this repository.
-        Reply with: what changed, one risk, a verdict.
+        Review the most recent commit.
+        Reply with what changed, one risk, and a verdict.
     stdout:
       artifact: ai/opencode-review.md
 ```
 
-The `secrets` block is required: Dagu does not propagate arbitrary shell variables to steps, and a zero-install worker has no OpenCode auth store to fall back on.
+`tools` puts the pinned release first on the step's `PATH`. `managed: false` runs `opencode run` in the step, because a managed OpenCode session does not read the DAG's `tools` or `secrets`. See [Install Per Workflow](/step-types/harness/opencode#install-per-workflow).
 
-```mermaid
-flowchart LR
-    T["tools · opencode@v1.18.11"] --> R["harness.run: opencode · review"]
-    R --> A["ai/opencode-review.md · artifact"]
-    style T stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-    style A stroke:lime,stroke-width:1.6px,color:#333
-```
+## Summarize Notes With Pi {#pi-summary-from-stdin}
 
-## Pi Summary From Stdin
-
-Define a custom harness when the CLI has option names that need exact mapping. Pi uses `--provider` for the LLM provider, so this example maps `ai_provider` to avoid colliding with Dagu's `with.provider`.
+Summarize run notes with Pi through OpenRouter, without tools or a saved session. Needs `OPENROUTER_API_KEY` in the environment of the Dagu process.
 
 ```yaml
-harnesses:
-  pi_agent:
-    # Run the installed Pi CLI instead of the built-in Dagu `pi` adapter.
-    binary: pi
-    # `--print` makes Pi run once and exit, which is suitable for automation.
-    prefix_args: ["--print"]
-    # Pass the Dagu prompt as the final positional argument.
-    prompt_mode: arg
-    prompt_position: after_flags
-    # Rename Dagu `with` keys to exact Pi flags where needed.
-    option_flags:
-      # `provider` is reserved by Dagu, so use `ai_provider` for Pi's LLM provider.
-      ai_provider: --provider
-      no_context_files: --no-context-files
-      no_session: --no-session
-      no_tools: --no-tools
+secrets:
+  - name: OPENROUTER_API_KEY
+    provider: env
+    key: OPENROUTER_API_KEY
 
 steps:
   - id: summarize_notes
     action: harness.run
     with:
-      # Select the custom harness definition above.
-      provider: pi_agent
-      # Passed to Pi as `--provider openrouter`.
-      ai_provider: openrouter
-      # Passed to Pi as `--model openai/gpt-5.4-mini`.
-      model: openai/gpt-5.4-mini
-      # Small summarization task, so low reasoning is enough.
+      provider: pi
+      model: openrouter/openai/gpt-5.4-mini
       thinking: low
-      # Keep the run stateless and prevent file/tool access for this summary.
-      no_session: true
-      no_context_files: true
       no_tools: true
-      prompt: |
-        Summarize these run notes in three bullets.
+      no_session: true
+      prompt: Summarize these run notes in three bullets.
       stdin: |
         Import completed.
         Empty CSV rows were skipped.
-        Two malformed records were written to the quarantine report.
+        Two malformed records went to the quarantine report.
     stdout:
       artifact: ai/pi-summary.md
 ```
 
-```mermaid
-flowchart LR
-    H["harnesses: pi_agent"] --> R["harness.run: pi_agent · summarize_notes"]
-    N["run notes · stdin"] --> R
-    R --> A["ai/pi-summary.md · artifact"]
-    style H stroke:lightblue,stroke-width:1.6px,color:#333
-    style N stroke:lightblue,stroke-width:1.6px,color:#333
-    style R stroke:green,stroke-width:1.6px,color:#333
-    style A stroke:lime,stroke-width:1.6px,color:#333
+`with.provider` selects the harness, so the LLM provider goes in front of the model: Pi uses `openrouter` with `openai/gpt-5.4-mini`. Other `with` keys become flags, such as `--no-tools`. See [Pi](/step-types/harness/pi).
+
+## Fall Back to Another Agent {#fall-back-to-another-agent}
+
+Implement a change with Claude Code, and hand it to Codex when Claude Code fails.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: claude
+      permission_mode: acceptEdits
+      prompt: Implement the feature described in ISSUE.md and add tests.
+      fallback:
+        - provider: codex
+          sandbox: workspace-write
 ```
 
-## Loop Until the Tests Pass
+Each fallback entry is a full provider config, so provider-specific flags stay with their provider. Only the successful attempt's reply becomes stdout. A stop or timeout skips the remaining fallbacks. See [Fallbacks](/step-types/harness/#fallbacks).
 
-Repeat the agent until `make test` passes, give each attempt the last failure, and stop after three attempts. See [Inner Loops](/ai/loops/inner-loop) for the full pattern.
+## Fix the Code Until the Tests Pass {#loop-until-the-tests-pass}
+
+Run the agent again until `make test` passes, and fail after three attempts.
 
 ```yaml
 working_dir: /srv/repos/app
@@ -211,36 +181,20 @@ steps:
     with:
       provider: codex
       sandbox: workspace-write
-      prompt: |
-        Make `make test` pass without editing the tests.
-        If ${context.paths.artifacts_dir}/test.log exists, it holds the
-        output of the last failed run. Read it first.
+      prompt: Make `make test` pass without editing the tests.
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 3
-
-  - id: tests_pass
-    depends: [fix_tests]
-    run: make test
+      on_limit: fail
 ```
-
-`tests_pass` fails the run when three attempts were not enough, because reaching the limit does not fail the repeating step.
 
 ```mermaid
 flowchart LR
-    F["harness.run: codex · fix_tests"] --> C{"make test"}
-    C -- "fails · test.log" --> F
-    C -- "passes" --> T["tests_pass"]
-    style F stroke:lightblue,stroke-width:1.6px,color:#333
-    style C stroke:green,stroke-width:1.6px,color:#333
-    style T stroke:lime,stroke-width:1.6px,color:#333
+    A["fix_tests: agent attempt"] --> C{"make test"}
+    C -->|fails| A
+    C -->|passes| D["step succeeds"]
+    C -->|"fails 3 times"| F["step fails"]
 ```
 
-## See Also
-
-- [Agent Loops](/ai/loops/)
-- [Harness](/step-types/harness/)
-- [Harness Sandboxed Execution](/step-types/harness/sandbox/)
-- [Artifacts](/writing-workflows/artifacts)
-- [Durable Execution](/writing-workflows/durable-execution)
+When `make test` fails, Dagu saves the end of its output and appends a **Repeat Context** block to the next prompt, with the attempt number and the path of that output. `on_limit: fail` fails the step when the third attempt still fails the check. See [Repeating Until a Check Passes](/step-types/harness/#repeating-until-a-check-passes) and [Inner Loops](/ai/loops/inner-loop).

@@ -31,10 +31,20 @@ While connections are on, the DAG editor warns on each `oauth` block in `mail_ac
 
 `dagu connection import` creates a connected `oauth2` connection from a refresh token, with no consent screen. It needs `manager` or above in the workspace.
 
-1. An admin registers the client that issued the token as an [`oauth2` app](/features/connections/oauth2#oauth-app-fields) with a `web` or `desktop` client type: its authorization URL, token URL, client ID, and client secret, if it has one, as the `oauth` block names them. The import refuses an app without an authorization URL, which a reconnect uses. For Gmail, put `access_type=offline` in it, as [Gmail](/features/connections/mail#gmail) shows. With `--device-code`, the app needs a `public` client and a device authorization URL instead.
+```mermaid
+flowchart LR
+    B["oauth block"] -->|dagu connection import| C["Connection"]
+    C -->|replace the block| R["connection: in YAML"]
 
-   The import refreshes the token once. A provider that rotates refresh tokens then refuses the old one, so the `oauth` blocks that hold it fail until step 3 replaces them. Pause the DAGs that use the token until then.
-2. Import the token, naming the app, the scopes, and the mail servers as bound hosts:
+    style C stroke:#f59e0b,stroke-width:1.6px
+    style R stroke:#22c55e,stroke-width:1.6px
+```
+
+**1. Register the client.** An admin registers the client that issued the token as an [`oauth2` app](/features/connections/oauth2#oauth-app-fields) with a `web` or `desktop` client type: its authorization URL, token URL, client ID, and client secret, if it has one, as the `oauth` block names them. The import refuses an app without an authorization URL, which a reconnect uses. For Gmail, put `access_type=offline` in it, as [Gmail](/features/connections/mail#gmail) shows. With `--device-code`, the app needs a `public` client and a device authorization URL instead.
+
+The import refreshes the token once. A provider that rotates refresh tokens then refuses the old one, so the `oauth` blocks that hold it fail until step 3 replaces them. Pause the DAGs that use the token until then.
+
+**2. Import the token**, naming the app, the scopes, and the mail servers as bound hosts:
 
 ```bash
 dagu connection import ops-mail --workspace ops --app mail-client \
@@ -43,7 +53,20 @@ dagu connection import ops-mail --workspace ops --app mail-client \
   --refresh-token-stdin < token.txt
 ```
 
-3. Replace every `oauth` block that holds the token with `connection:`, and delete the token's secret:
+Dagu fetches a token with the refresh token once. When the provider accepts it, the connection is created `connected`, with the granted scopes from the token response:
+
+```text
+Imported connection ops-mail, signed in as ops@example.com.
+Replace every oauth block that holds this refresh token with:
+  connection: ops-mail
+A copy left behind refreshes on its own and stops working when its token expires.
+With a provider that revokes reused tokens, the two copies can break each other.
+```
+
+- The account comes from an ID token, which the provider returns only for the `openid` scope. Without one, the first line says the server names no account.
+- When other connections in the workspace hold the same account through the same client, the CLI adds `Warning: <names> in this workspace hold the same account through the same client.`
+
+**3. Replace every `oauth` block** that holds the token with `connection:`, and delete the token's secret:
 
 ```yaml
 labels:
@@ -62,20 +85,10 @@ steps:
       within: 24h
 ```
 
-Dagu fetches a token with the refresh token once. When the provider accepts it, the connection is created `connected`, with the granted scopes from the token response, and the CLI prints the result. The account comes from an ID token, which the provider returns only for the `openid` scope; without one, the CLI says the server names no account:
-
-```text
-Imported connection ops-mail, signed in as ops@example.com.
-Replace every oauth block that holds this refresh token with:
-  connection: ops-mail
-A copy left behind refreshes on its own and stops working when its token expires.
-With a provider that revokes reused tokens, the two copies can break each other.
-```
-
 | Flag | Meaning |
 | --- | --- |
 | `--app` | The `oauth2` app of the client that issued the token, by ID or name. Required |
-| `--scopes` | The scopes the connection asks for at a reconnect, comma-separated. Required |
+| `--scopes` | The scopes the connection asks for at a reconnect, separated by commas or spaces. Repeat it for more. Required |
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--refresh-token-stdin` | Read the token from the first line of stdin. Without a terminal it is required. On a terminal, the CLI asks for the token without echo either way |
 | `--device-code` | Create a device code connection, which [reconnects](/features/connections/oauth2#device-code) with a code. Needs an app with a `public` client and a device authorization URL |
@@ -99,7 +112,7 @@ A `provider: google` mail account with an `oauth` block reads mail through the [
 | The provider refuses the token, as after a revocation or expiry | The import fails with the provider's error. Nothing is stored | Sign in with `dagu connection add oauth2` |
 | The token fetch fails for a reason that may pass, such as HTTP 503 | The import fails. Nothing is stored | Run the import again |
 | A connection on this server holds the token, or was imported from it | Refused, even after the provider rotated it, so two connections never share one grant | Sign in with `dagu connection add oauth2`. Some providers return the same refresh token to every consent of one account and client; see [Refresh Token Limits](/features/connections/security#refresh-token-limits) |
-| No `oauth2` app for the token's client exists | Refused. A client file cannot register one yet | Ask an admin to register the app |
+| No `oauth2` app for the token's client exists | Refused. An `oauth2` app is registered from its endpoints and client ID, not from a client file | Ask an admin to register the app |
 | `microsoft` or `google_service_account` block | Nothing to import: neither holds a refresh token | See [The Editor Warning](#the-editor-warning) |
 | A Gmail API token without `https://mail.google.com/` | Imported, but IMAP and SMTP refuse it | See [The Gmail API Caveat](#the-gmail-api-caveat) |
 

@@ -4,22 +4,26 @@ description: Give a DAG's webhook a public URL through Dagu Cloud, so GitHub, St
 
 # Public Webhook URLs
 
-A [webhook](/server-admin/authentication/webhooks) is reachable only where the Dagu server is. A public URL gives the same webhook an address on the internet through Dagu Cloud, so services such as GitHub, Stripe, or Slack can start the DAG on a server behind a firewall or NAT, with no open port, tunnel, or reverse proxy.
+A [webhook](./webhooks) is reachable only where the Dagu server is. A public URL gives the same webhook an address on the internet through Dagu Cloud, so services such as GitHub, Stripe, or Slack can start the DAG on a server behind a firewall or NAT, with no open port, tunnel, or reverse proxy.
 
-```text
-GitHub, Stripe, Slack, ...
-        │  POST https://hooks.dagu.sh/<server>/<token>
-        ▼
-   Dagu Cloud  ── keeps each request until the server takes it ──┐
-                                                                 │  WebSocket, opened by the server
-                                                                 ▼
-                                              Dagu scheduler ──▶ queued webhook run
+```mermaid
+sequenceDiagram
+  participant S as GitHub, Stripe, Slack
+  participant C as Dagu Cloud
+  participant D as Dagu scheduler
+  D->>C: Open connection (outbound HTTPS)
+  S->>C: POST hooks.dagu.sh/<server>/<token>
+  C-->>S: 202 Accepted
+  Note over C: Keeps the request up to 7 days
+  C->>D: Deliver when connected
+  Note over D: Check signature, queue webhook run
+  D-->>C: Outcome
 ```
 
 - The server opens the connection, outbound over HTTPS. Nothing connects in to it.
 - Dagu Cloud stores each request until the server takes it, for up to 7 days, so requests that arrive while the server is offline or restarting still start their runs.
 - Each request starts at most one run, even when Dagu Cloud sends it again.
-- The DAG's local webhook endpoint keeps working as before. A public URL is an extra address, not a replacement.
+- The DAG's local webhook endpoint keeps working. A public URL is an extra address for the same webhook.
 
 ## Requirements
 

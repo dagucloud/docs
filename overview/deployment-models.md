@@ -1,151 +1,103 @@
+---
+description: Run Dagu on one machine, on temporary workers created for each run, or on long-running distributed workers. Compare the three and how Dagu Cloud fits each.
+---
+
 # Deployment Models
 
 Dagu runs on one machine, on temporary workers your platform creates for each run, or on workers you keep running. All three are self-hosted, and the same workflow YAML runs on any of them.
 
-## Terms
+## Choosing a Topology
 
-| Term | Meaning |
-|------|---------|
-| **Dagu server** | The Web UI, REST API, scheduler, queues, run history, logs, and coordinator service when distributed execution is enabled. If the coordinator runs as a separate process, it must be configured to use the same shared Dagu data as the other server components. |
-| **Worker** | A `dagu worker` process that connects to a coordinator and executes dispatched DAG runs. Selectable by labels. |
-| **Temporary worker** | Compute your platform provisions for a single run. It invokes `dagu start` rather than running `dagu worker`, and is destroyed when the run ends. |
-| **Execution** | The place where workflow steps actually run: the Dagu server itself, a worker you operate, or a temporary worker that your platform provisions for one run on a machine sharing the same volume. |
+| You need | Topology | What you run |
+| --- | --- | --- |
+| To try Dagu, or run scheduled work on one host | [Single server](#single-server) | `dagu start-all` |
+| Fresh compute for each run, and none held between jobs | [Temporary workers](#temporary-workers) | A server, plus `dagu start` in each job your platform launches |
+| Steps on hosts you keep running: Docker hosts, private networks, data-local machines | [Distributed workers](#distributed-workers) | A server with a coordinator, plus `dagu worker` on each host |
+| Scheduling that survives the loss of one host | Any of these, with a [standby scheduler](/server-admin/deployment/high-availability) | A second scheduler on shared storage |
 
-## Common Topologies
-
-Each topology below uses its own diagram so the labels stay readable in the docs.
-
-### Single server
+## Single Server {#single-server}
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/single-server-portrait.svg" width="480" height="610">
   <img src="/deployment-models/single-server.svg" width="720" height="450" alt="Single server: one machine runs dagu start-all; the Dagu server runs your steps and writes DAGs, run history, and logs to local files." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-Use this model when one machine is enough. `dagu start-all` runs the Web UI, scheduler, and execution engine in one process. History and logs stay on the same machine by default.
+`dagu start-all` runs the Web UI, the scheduler, and every run in one place. DAGs, history, and logs stay in local files on that machine. Use this model when one machine is enough.
 
-### Temporary workers
+## Temporary Workers {#temporary-workers}
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/temporary-workers-portrait.svg" width="480" height="712">
   <img src="/deployment-models/temporary-workers.svg" width="720" height="450" alt="Temporary workers: your launcher starts a temporary worker that runs dagu start and writes state to a shared volume; the always-on Dagu server reads the same volume, with no network path between the two." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-Use this model when each run should get its own compute, provisioned on demand and destroyed once the run finishes. Your platform starts a container or job that runs the binary and exits:
+Your platform creates a container or job for each run. It runs the binary against a volume shared with the Dagu server, then exits:
 
 ```bash
 dagu start etl.yaml
 dagu retry --run-id="$RUN_ID" etl
 ```
 
-The worker and the Dagu server share one volume and nothing else. There is no coordinator, no gRPC, and no network path between them. Status, history, and logs reach the Web UI because both read and write the same files.
+The temporary worker and the server share the volume and nothing else: no coordinator, no gRPC, no network path. Status, history, and logs appear in the Web UI because both sides read and write the same files. Capacity drops to zero between jobs and grows by starting more of them.
 
-Anything that can start a container against the volume can drive it:
+Any launcher that can start a container with the volume attached works: Cloud Run Jobs, AWS Batch, Azure Container Apps Jobs, Kubernetes Jobs, Nomad, Slurm, a CI job, or a cron or systemd timer on a host that mounts the volume.
 
-- Cloud Run Jobs, AWS Batch, or Azure Container Apps Jobs
-- Kubernetes Jobs and CronJobs with the volume attached
-- Nomad batch jobs or Slurm
-- a CI job on GitHub Actions, GitLab CI, or Jenkins
-- cron or a systemd timer on a host that already mounts the volume
+- **Run IDs.** Each run has its own ID and directory, so separate runs never contend. `dagu start` refuses an ID that already exists, so pass the launcher's job ID as `--run-id`: a restarted Kubernetes Job or a rerun CI build cannot create a duplicate. Rerun a run with `dagu retry --run-id`.
+- **Scheduling.** `schedule:` and queues take effect only where a `dagu scheduler` runs. In this model the launcher decides when runs start.
+- **Definitions.** Keep DAG files on the shared volume under `paths.dags_dir`, so the Web UI shows and edits the same files the launcher runs.
 
-Because a worker exists only while its run is in flight, execution capacity falls to zero between jobs and scales out by starting more of them. Distributed workers hold a daemon on every execution host; here a worker lives no longer than the run it was created for.
-
-**Concurrency.** Each dag-run owns a directory, and Dagu locks it by creating a directory, an operation that is atomic on POSIX filesystems and over NFS. Two processes therefore cannot operate on the same dag-run. Separate runs never contend, because each has its own ID and its own directory. Pass `--run-id` when the launcher already has a stable identifier, so a restarted Kubernetes Job or a rerun CI build resumes its run instead of creating a duplicate.
-
-**Scheduling.** The `schedule:` field and queues are handled by the scheduler process, so neither takes effect unless a `dagu scheduler` runs somewhere. In this model the launcher owns scheduling. Keep DAG definitions on the shared volume under `paths.dags_dir` so the server can render and edit the same files the launcher runs.
-
-### Distributed workers
+## Distributed Workers {#distributed-workers}
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/distributed-workers-portrait.svg" width="480" height="648">
   <img src="/deployment-models/distributed-workers.svg" width="720" height="450" alt="Distributed workers: workers on your hosts poll the coordinator in the Dagu server over outbound gRPC, so they need no inbound port; the server writes status, logs, and artifacts to Dagu data." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-Use this model when execution should sit on hosts you keep running and pick by label. The server dispatches tasks into a coordinator; workers connect outbound over gRPC, poll for tasks matching their labels, and report status, logs, and artifacts back. Nothing is pushed to a worker, so workers need no inbound port.
+A `dagu worker` process runs on each execution host and stays up between runs. Workers connect out to the coordinator over gRPC, poll for runs that match their labels, and send status, logs, and artifacts back. Workers need no inbound port and no access to the server's files; the coordinator writes what they report into the server's data.
 
-The coordinator writes worker output to the same Dagu data as the rest of the server side: run status through the DAG-run repository, plus streamed logs and artifacts under `paths.log_dir` and `paths.artifact_dir`. Workers do not access that server storage directly.
+Use workers for:
 
-Unlike temporary workers, these stay up between runs, which is what buys label routing, warm toolchains, and a fixed place for private-network access. Workers are useful for:
+- Docker steps on dedicated hosts
+- Steps that need a private network or private API
+- Custom toolchains kept warm between runs
+- Steps that must run near their data or secrets
+- Spreading heavy work across several hosts
 
-- Docker step execution on dedicated hosts
-- Access to private networks or private APIs
-- Custom toolchains and local runtimes
-- Workflows that must run near data or secrets
-- Distributing heavier workloads across multiple execution hosts
-
-## Choosing a Topology
-
-| Requirement | Topology |
-|-------------|----------|
-| Try Dagu, or run scheduled work on a single host. | Single server |
-| Give each run its own compute and hold no capacity between jobs. | Temporary workers |
-| Route Docker, private-network, or data-local steps to hosts you keep running. | Distributed workers |
-| Keep scheduling through the failure of one host. | Any of these, with a [standby scheduler](/server-admin/deployment/high-availability) |
+A DAG picks workers with `worker_selector`. See [Distributed Execution](/server-admin/distributed/) to set up the coordinator and workers.
 
 ## Where the Control Plane Runs
 
 | Option | Where it runs | Availability |
-|--------|---------------|--------------|
-| None | Run servers without a control plane. | Community |
-| Dagu Cloud | Hosted at `console.dagu.sh`. Servers connect out. | Free monitoring, Team, and Pro |
-| [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane) | Inside your own network. Nothing connects to Dagu Cloud. | On request, under an Enterprise agreement |
+| --- | --- | --- |
+| None | Servers run without a control plane. | Community |
+| Dagu Cloud | `console.dagu.sh`. Servers connect out. | Free monitoring, Team, and Pro |
+| [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane) | Inside your network. Nothing connects to Dagu Cloud. | On request, under an Enterprise agreement |
 
-## Monitoring Across Topologies
+## Dagu Cloud Across Topologies {#monitoring-across-topologies}
 
-Every topology can report to [Dagu Console](/overview/console-monitoring), which shows your servers together and alerts you by email, chat, PagerDuty, or webhook when a workflow fails, misses its deadline, or a server stops reporting. Several independent servers, such as one per site, each connect to the same workspace and appear side by side.
+Every topology can report to [Dagu Console](/overview/console-monitoring), which shows your servers together and sends alerts when a workflow fails, misses its deadline, or a server stops reporting. Independent servers, such as one per site, connect to the same workspace and appear side by side.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/console-monitoring-portrait.svg" width="480" height="804">
   <img src="/deployment-models/console-monitoring.svg" width="720" height="450" alt="Monitoring with Dagu Console: three servers, one per topology, report metadata to Dagu Console over outbound HTTPS; Dagu Console shows them together and emails you when a workflow fails or a server goes silent, while logs, outputs, and secrets stay on each server." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-The always-on Dagu server sends the reports (`dagu server` or `dagu start-all`); workers never report themselves. With Dagu v2.25.7 or later on a paid plan, the server also reports its distributed workers from their heartbeats to the coordinator. It reports the runs whose events reach its event store, `paths.event_store_dir`, which defaults to `logs/admin/events` under the Dagu home rather than under the data directory.
+| Topology | Runs reported to Dagu Console | Where runs from public webhooks and remote calls execute |
+| --- | --- | --- |
+| Single server | Every top-level run | On the server |
+| Temporary workers | Runs whose events reach the server's event store. Put `logs/admin/events` on the shared volume, not only the data directory. | On the host that runs the scheduler. The launcher starts only its own runs. |
+| Distributed workers | Every top-level run. A standalone `dagu coordinator` must use the server's event store directory. | Where the DAG's `worker_selector` routes them |
 
-| Topology | Runs reported |
-|----------|---------------|
-| **Single server** | Every top-level run. |
-| **Temporary workers** | Runs on temporary workers only when they write to the server's event store directory. Share that directory on the volume, not just the data directory. |
-| **Distributed workers** | Every top-level run: the coordinator records what workers report. A standalone `dagu coordinator` must use the same event store directory as the server. |
+- **Who connects.** `dagu server` or `dagu start-all` sends monitoring reports and holds the [remote access](/overview/cloud-remote-access) connection. The scheduler that holds the scheduler lock holds the [public webhook URL](/server-admin/authentication/public-webhook-urls) connection, so public URLs need a running scheduler.
+- **Workers need nothing extra.** Workers never report or connect to Dagu Cloud. On a paid plan, the server reports its distributed workers from their heartbeats.
+- **Sub-DAG runs** are reported as part of their top-level run, not on their own.
+- **Several replicas.** Each process that serves the Web UI opens its own remote-access connection, and calls go to the one heard from most recently, so a replica restart does not drop remote access.
 
-Sub-DAG runs are not reported on their own; their top-level run is.
+The processes that connect need outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. [Security and Data Flow](/overview/security) lists what each connection carries.
 
-## Public Webhook URLs Across Topologies
+## Related
 
-[Public webhook URLs](/server-admin/authentication/public-webhook-urls) work in every topology. The scheduler holds the connection to Dagu Cloud, so a server needs a running scheduler: `dagu start-all`, or `dagu scheduler` beside `dagu server`. With several schedulers for high availability, only the one holding the scheduler lock connects.
-
-| Topology | Where webhook runs execute |
-|----------|----------------------------|
-| **Single server** | On the server. |
-| **Temporary workers** | On a temporary worker, like any queued run. |
-| **Distributed workers** | Wherever the DAG's worker selector routes it. The worker writes `WEBHOOK_PAYLOAD_FILE` locally, so the payload file works there too. |
-
-Only the scheduler needs outbound HTTPS to `relay.dagu.sh` and `console.dagu.sh`. Workers need nothing extra.
-
-## Remote Access Across Topologies
-
-[Remote access](/overview/cloud-remote-access) works in every topology. Each process that serves the web UI, `dagu server` or `dagu start-all`, opens its own connection to Dagu Cloud while remote access is on. Calls go to the process heard from most recently, so a server with several replicas keeps taking calls while one restarts.
-
-| Topology | Where calls run |
-|----------|-----------------|
-| **Single server** | On the server. |
-| **Temporary workers** | On the server. A run that a call starts or retries is queued like any other and can run on a worker. |
-| **Distributed workers** | On the server, with runs routed as above. |
-
-The processes that serve the web UI need outbound HTTPS to `relay.dagu.sh` and `console.dagu.sh`. Workers need nothing extra. See [Dagu Cloud: Security and Data Flow](/overview/security) for every connection and what it carries.
-
-## Pricing and Licensing Links
-
-- [Community self-host](https://dagu.sh/pricing#self-host): open-source Dagu for self-hosted use.
-- [Team and Pro self-host licenses](https://dagu.sh/pricing#self-host): enterprise controls and more API keys for self-hosted Dagu servers.
-- [Plans and Licenses](/overview/self-host-license): prices and features of Community, Team, and Pro.
-- [Monitoring](/overview/console-monitoring): one view of all your Dagu servers in Dagu Console, free for one server; Team and Pro cover every licensed server.
-- [Public Webhook URLs](/server-admin/authentication/public-webhook-urls): start DAGs from GitHub, Stripe, or Slack on servers with no public address.
-- [Contact](https://dagu.sh/contact): sizing, deployment, or security review questions.
-
-For setup details and operating guides, use:
-
-- [Install Dagu](/getting-started/installation/)
-- [Deploy Dagu](/server-admin/deployment/)
-- [Distributed Execution](/server-admin/distributed/)
-- [Workers](/server-admin/distributed/workers/)
-- [Docker action](/step-types/docker)
+- [Architecture](/overview/architecture): the processes and files behind each topology
+- [Deploy Dagu](/server-admin/deployment/): service, Docker, Kubernetes, and cloud guides
+- [Workers](/server-admin/distributed/workers/): worker deployment in detail
+- [Plans and Licenses](/overview/self-host-license): Community, Team, and Pro

@@ -2,9 +2,21 @@
 description: セルフホストの Dagu サーバーが Dagu Cloud に送信する内容、Dagu Cloud が保持する内容と期間、リモート呼び出しの検証方法、Dagu Cloud の稼働環境を説明します。
 ---
 
-# Dagu Cloud: セキュリティとデータの流れ {#dagu-cloud-security-and-data-flow}
+# セキュリティとデータの流れ {#dagu-cloud-security-and-data-flow}
 
 ワークフローは、お使いのサーバーとそのワーカーでのみ実行されます。Dagu にテレメトリは含まれていません。サーバーが Dagu Cloud と通信するのは、[Dagu Console](https://console.dagu.sh) に接続した後だけです。また、以下の各機能は、サーバーの管理者が有効にするまで無効のままです。接続してはならないサーバーでは、[オフラインライセンス](/ja/overview/self-host-license#air-gapped-servers)を使用します。
+
+```mermaid
+flowchart LR
+    D["dagu server または start-all"] -->|"チェックイン · 報告 · 監査"| C["console.dagu.sh"]
+    D -->|"リモートアクセス"| R["relay.dagu.sh"]
+    S["スケジューラ<br/>(ロック保持)"] -->|"公開 Webhook"| R
+    M["MCP クライアント"] --> C
+    C -->|"署名付きの呼び出し"| R
+    H["Webhook の送信元"] --> K["hooks.dagu.sh"] --> R
+```
+
+`dagu server` とスケジューラから出る矢印は、すべてお使いのサーバーが開始する接続です。呼び出しと Webhook のリクエストは同じ接続を通って戻るため、サーバーにインバウンドのポートは必要ありません。
 
 - **外部からの接続はありません**。すべての接続は、お使いのサーバーからアウトバウンドの HTTPS で開始します。インバウンドのポート、パブリックアドレス、トンネルは必要ありません。
 - **上限を決めるのはお使いのサーバーです**。Dagu Cloud が機能を有効にしたり、許可の範囲を引き上げたりすることはできません。
@@ -50,10 +62,10 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 - **送信内容**: MCP クライアントが行う呼び出しへの応答 (サーバーのレベルの範囲内)。Dagu Cloud は、応答を保存せずに転送します。
 - **保持内容**: なし。Dagu Cloud は呼び出しのログを保持しません。各サーバーは、受信した呼び出しを自身の監査ログに記録します。その監査ログが Dagu Cloud に届くのは、サーバーが[監査ログ](#audit-logs)を送信する場合だけです。
 
-### アップグレードの確認とトレース {#upgrade-check-and-tracing}
+### その他のアウトバウンド接続 {#upgrade-check-and-tracing}
 
-- `dagu upgrade` は、実行したときにのみ GitHub でリリースを確認します。
-- トレースは、[OpenTelemetry コレクタ](/server-admin/opentelemetry)を自身で設定した場合にのみ、そのコレクタにのみ送信されます。
+- **更新の確認。** `dagu server` と `dagu start-all` は、起動時と 1 日 1 回、GitHub API に最新のリリースを問い合わせ、Web UI に更新の通知を表示します。取得するのはリリースの一覧だけで、サーバーに関する情報は送信しません。`check_updates: false` で無効にできます。`dagu upgrade` が GitHub を確認するのは、実行したときだけです。
+- **トレース。** トレースの送信先は、自身で設定した [OpenTelemetry コレクタ](/server-admin/opentelemetry)だけです。設定しなければ送信しません。
 
 ## ファイアウォール {#firewall}
 
@@ -64,6 +76,7 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 | ライセンスのチェックイン、監視、監査ログ | `dagu server` または `dagu start-all` | `console.dagu.sh` |
 | 公開 Webhook URL | スケジューラロックを保持するスケジューラ | `console.dagu.sh`、`relay.dagu.sh` |
 | リモートアクセス | Web UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
+| 更新の通知 (`check_updates`) | `dagu server` または `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` は、Webhook の送信元が POST する宛先です。お使いのサーバーがこのホストに接続することはありません。
 
@@ -106,7 +119,7 @@ MCP クライアントが Dagu Cloud を通じて実行またはそのログを�
 - **リレーと待機中の Webhook リクエスト**: Cloudflare Workers および Durable Objects。
 - **サインイン**: Auth0。**メール**: Resend。**決済**: Stripe。
 
-個人データの取り扱いについては、[プライバシーポリシー](https://dagu.sh/privacy)を参照してください。
+個人データの取り扱いについては、[プライバシーポリシー](https://dagu.sh/ja/privacy)を参照してください。
 
 ## 脆弱性の報告 {#reporting-a-vulnerability}
 
@@ -118,4 +131,4 @@ MCP クライアントが Dagu Cloud を通じて実行またはそのログを�
 - [公開 Webhook URL](/server-admin/authentication/public-webhook-urls)
 - [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access)
 - [アーキテクチャ](/overview/architecture)
-- [セルフホストプランの比較](/ja/overview/self-host-license)
+- [プランとライセンス](/ja/overview/self-host-license)

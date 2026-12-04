@@ -1,45 +1,69 @@
+---
+description: Add Dagu Cloud or a Dagu server's /mcp endpoint to GitHub Copilot in VS Code with the Copilot mcp-config.json or a workspace .mcp.json.
+---
+
 # VS Code
 
-VS Code agent mode and GitHub Copilot read MCP servers from `mcp.json`. Use `.vscode/mcp.json` for one workspace, or run **MCP: Open User Configuration** from the Command Palette to edit the `mcp.json` in your user profile, which applies to every workspace.
+GitHub Copilot in VS Code reads MCP servers from Copilot's own configuration: `~/.copilot/mcp-config.json` for every workspace, or `.mcp.json` at a workspace root to share with a team. Both use a top-level `mcpServers` object.
 
-## Configuration
+## Requirements
 
-```json
+- VS Code with GitHub Copilot, using the **Copilot** harness in chat.
+- For your own server: its MCP URL and an API key that accepts the `mcp` surface. See the [Quickstart](/mcp/quickstart).
+
+## Add the Server
+
+Run **Chat: Open Customizations**, select **MCP Servers**, then **Add Server**, and choose **Global** > **Copilot Global**. Or add the entry to the file yourself:
+
+::: code-group
+
+```json [Dagu Cloud]
 {
-  "servers": {
+  "mcpServers": {
     "dagu": {
       "type": "http",
-      "url": "http://localhost:8080/mcp",
-      "headers": {
-        "Authorization": "Bearer ${input:dagu-api-key}"
-      }
+      "url": "https://console.dagu.sh/mcp",
+      "tools": ["*"]
     }
-  },
-  "inputs": [
-    {
-      "type": "promptString",
-      "id": "dagu-api-key",
-      "description": "Dagu MCP API key",
-      "password": true
-    }
-  ]
+  }
 }
 ```
 
-The top-level key is `servers`, not `mcpServers`. HTTP servers accept `type`, `url`, `headers`, and `oauth`.
+```json [Your server]
+{
+  "mcpServers": {
+    "dagu": {
+      "type": "http",
+      "url": "https://dagu.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${DAGU_MCP_API_KEY}"
+      },
+      "tools": ["*"]
+    }
+  }
+}
+```
 
-`${input:dagu-api-key}` makes VS Code prompt for the key the first time the server starts and store it securely afterwards, which keeps the key out of a committed file. `"password": true` masks the input. Drop the `headers` block and the `inputs` array when the Dagu server runs with authentication disabled.
+:::
+
+For Dagu Cloud, select **Authenticate** in the server's actions when Copilot offers it, and sign in in the browser. For your own server, `${DAGU_MCP_API_KEY}` reads the key from the environment VS Code runs in. Use the braced form: VS Code treats a bare `$NAME` as literal text.
+
+::: info Editor-managed mcp.json
+`.vscode/mcp.json`, the profile `mcp.json`, and `code --add-mcp` write VS Code's older editor-managed format with a top-level `servers` key. Copilot does not read those files directly, and a server that uses `${input:...}` prompts never reaches it. Use the files above for a new setup.
+:::
 
 ## Verify
 
-Run **MCP: List Servers** or **MCP: Show Installed Servers** from the Command Palette, then select `dagu` to inspect its state and tools. Other useful commands:
+Open **Chat: Open Customizations** > **MCP Servers**. `dagu` is listed with its tools. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`. Ask Copilot to list your Dagu workflows to confirm a tool call works.
 
-| Command | Purpose |
-|---------|---------|
-| `MCP: Add Server` | Guided flow for adding a server |
-| `MCP: Open User Configuration` | Edit the profile-level `mcp.json` |
-| `MCP: Open Workspace Folder MCP Configuration` | Edit `.vscode/mcp.json` |
-| `MCP: Reset Cached Tools` | Re-read the tool list after a Dagu upgrade |
-| `MCP: Reset Trust` | Re-prompt for workspace server trust |
+## Troubleshooting
 
-Reference: [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration).
+| Symptom | Fix |
+| --- | --- |
+| `401 Unauthorized` from your server | `DAGU_MCP_API_KEY` was not set where VS Code runs. In a remote or Dev Container session, set it on that host. |
+| The server is missing in Copilot | The entry is in `.vscode/mcp.json` or uses `${input:...}`. Move it to `~/.copilot/mcp-config.json` or `.mcp.json`. |
+| The form for `.mcp.json` refuses `${DAGU_MCP_API_KEY}` | That form rejects `${...}`. Edit `.mcp.json` directly, or use **Other Properties**. |
+
+See [Troubleshooting](./#troubleshooting) for errors from Dagu.
+
+Reference: [VS Code MCP configuration reference](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)

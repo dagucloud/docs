@@ -1,43 +1,56 @@
+---
+description: Pause a step for a duration, until a time of day, until a file appears or disappears, or until an HTTP endpoint returns the expected status.
+---
+
 # Wait
 
-Wait for time, file state, or HTTP readiness without wrapping polling loops in shell scripts.
+The wait actions block a step until a condition holds, then succeed. They replace `sleep` and hand-written polling loops in `run:` steps.
 
-## Actions
+To start a whole DAG when a file arrives, use [Watched Folders](/writing-workflows/watched-folders) instead of a step that waits.
 
-| Action | Use for | Required fields |
-|--------|---------|-----------------|
-| `wait.duration` | Wait for a fixed duration | `duration` |
-| `wait.until` | Wait until a timestamp or time of day | `until` |
-| `wait.file` | Poll for a file path to exist or disappear | `path` |
-| `wait.http` | Poll an HTTP endpoint until it returns a status | `url` |
+| Action | Waits for | Required field |
+| --- | --- | --- |
+| `wait.duration` | A fixed length of time | `duration` |
+| `wait.until` | A timestamp or a time of day | `until` |
+| `wait.file` | A path to exist, or to disappear | `path` |
+| `wait.http` | An HTTP endpoint to return a status | `url` |
 
-All duration fields use Go duration strings such as `500ms`, `30s`, `5m`, or `1h`.
+Durations use Go syntax: `500ms`, `30s`, `5m`, `1h30m`.
 
 ## Wait for a Duration
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: give_service_time
+  - id: deploy
+    run: ./deploy.sh
+
+  - id: settle
+    depends: deploy
     action: wait.duration
     with:
       duration: 30s
 ```
 
+`settle` runs for 30 seconds and succeeds. The step writes nothing to stdout.
+
 ## Wait Until a Time
 
-`until` is an RFC3339 timestamp or an `HH:MM[:SS]` time of day.
+`until` is an RFC3339 timestamp or a time of day as `HH:MM[:SS]`.
 
 ```yaml
 steps:
-  - id: maintenance_window
+  - id: market_open
     action: wait.until
     with:
-      until: "2030-01-02T03:04:05Z"  # Example future timestamp
+      until: "09:30"
+      timezone: America/New_York
 ```
 
-A time of day resolves on the run's logical day: the date of `context.run.scheduled_at` for scheduled runs, which retries keep, otherwise the date the current attempt started. It is read in `timezone` when set, otherwise in the configured [`tz`](/server-admin/reference). It never rolls over to the next day.
+A time of day resolves on the run's logical day: the date of `context.run.scheduled_at` for scheduled runs (retries keep it), otherwise the date the current attempt started. It is read in `timezone`, or the server's [`tz`](/server-admin/reference) when unset, and never rolls over to the next day.
 
-`offset` shifts the deadline by a signed duration, so release gates can be written relative to one release time:
+`offset` shifts the deadline, so several gates can count back from one time:
 
 ```yaml
 steps:
@@ -47,7 +60,6 @@ steps:
       until: "16:30"
       offset: -3h
       timezone: Europe/London
-      if_past: fail
 
   - id: gate_1h
     depends: gate_3h
@@ -58,15 +70,19 @@ steps:
       timezone: Europe/London
 ```
 
+The step writes the resolved deadline to stderr, for example `wait: deadline 2030-01-02T16:30:00Z (zone GMT, if_past fail)`.
+
 ### Past Deadlines
 
 `if_past` decides what happens when the deadline, after `offset`, has already passed when the step starts:
 
-| `if_past` | Deadline already passed |
-|-----------|-------------------------|
-| `continue` (default) | The step succeeds immediately. |
-| `fail` | The step fails. |
-| `window` | The step succeeds if the deadline passed no more than `window` ago, and fails otherwise. |
+```mermaid
+flowchart LR
+  S{"Deadline passed?"} -->|no| W["Wait, then succeed"]
+  S -->|yes| P{"if_past"}
+  P -->|"continue (default)<br/>window, inside window"| OK["Succeed now"]
+  P -->|"fail<br/>window, window closed"| F["Fail"]
+```
 
 ```yaml
 steps:
@@ -78,42 +94,36 @@ steps:
       window: 1h
 ```
 
-This step waits until 11:30, starts immediately between 11:30 and 12:30, and fails after 12:30.
+This step waits until 11:30, succeeds at once between 11:30 and 12:30, and fails after 12:30.
 
 ### Daylight Saving Time
 
-A time of day that a daylight-saving change skips is read with the UTC offset before the change, so `02:30` on the night New York springs forward resolves to 03:30 EDT. A time that occurs twice resolves to its first occurrence.
-
-The step writes its resolved deadline to stderr, such as `wait: deadline 2030-01-02T16:30:00Z (zone GMT, if_past fail)`.
+A time of day skipped by a daylight-saving change uses the UTC offset from before the change: `02:30` on the night New York springs forward resolves to 03:30 EDT. A time that occurs twice resolves to its first occurrence.
 
 ## Wait for a File
 
-By default, `wait.file` waits for the path to exist. Use `state: missing` to wait until it disappears.
+`wait.file` waits until the path exists. `state: missing` waits until it is gone. A relative path resolves against the step working directory.
 
 ```yaml
 steps:
-  - id: wait_for_ready_file
+  - id: wait_for_export
     action: wait.file
     with:
-      path: ./ready.flag
-      poll_interval: 2s
-```
-
-```yaml
-steps:
-  - id: wait_for_lock_release
-    action: wait.file
-    with:
-      path: ./deploy.lock
-      state: missing
+      path: /data/incoming/export.done
       poll_interval: 5s
+
+  - id: wait_for_unlock
+    action: wait.file
+    with:
+      path: /data/deploy.lock
+      state: missing
 ```
 
-Relative paths resolve from the step working directory.
+The path can be a file or a directory.
 
 ## Wait for HTTP Readiness
 
-`wait.http` retries until the response status matches `status`. The default method is `GET`, and the default status is `200`.
+`wait.http` sends a request every `poll_interval` until the response status equals `status`.
 
 ```yaml
 steps:
@@ -123,66 +133,69 @@ steps:
       url: https://api.example.com/health
       status: 204
       poll_interval: 3s
-      request_timeout: 10s
+      request_timeout: 5s
 ```
 
-Headers and request bodies are supported:
+- Connection errors, timeouts, failed certificate checks, and other statuses count as "not ready" and are retried.
+- Redirects are not followed, so you can wait for a `3xx` status.
+- After a non-matching poll, the step writes one stderr line with the error or the status received. It repeats the line only when the result changes. The URL and response text are not logged.
+
+Send headers and a body for endpoints that need them:
 
 ```yaml
 steps:
-  - id: wait_for_search
+  - id: wait_for_index
     action: wait.http
     with:
       method: POST
-      url: https://api.example.com/search/ready
-      status: 200
+      url: https://search.example.com/ready
       headers:
-        Authorization: "Bearer ${env.API_TOKEN}"
+        Authorization: "Bearer ${env.SEARCH_TOKEN}"
         Content-Type: application/json
       body: '{"index":"customers"}'
 ```
 
-Network errors, connection refusals, failed certificate checks, and non-matching statuses are treated as "not ready" and retried until the step context is canceled or the DAG step times out.
+Headers and body are sent as given. Use an `https://` URL when they carry credentials.
 
-A server with a self-signed or private-CA certificate fails the certificate check on every poll. On Dagu v2.28.0 or later, `skip_tls_verify: true` accepts any server certificate. It also accepts one presented by an attacker on the network path, so use it only for a server you reach over a network you trust.
+A server with a self-signed or private-CA certificate fails the certificate check on every poll. `skip_tls_verify: true` (Dagu 2.28.0 or later) accepts any server certificate, including one from an attacker on the network path, so use it only on a network you trust.
+
+## Limit the Wait
+
+No wait action has its own overall timeout. Set `timeout_sec` on the step: when it elapses, or when the run is stopped, the wait ends with the normal timeout or abort result.
 
 ```yaml
 steps:
-  - id: wait_for_file_server
-    action: wait.http
+  - id: wait_for_export
+    action: wait.file
+    timeout_sec: 3600
     with:
-      url: https://files.internal.example/health
-      skip_tls_verify: true
+      path: /data/incoming/export.done
 ```
 
 ## Configuration
 
-| Field | Type | Default | Used by | Description |
-|-------|------|---------|---------|-------------|
-| `duration` | string | none | `wait.duration` | Fixed duration to wait. |
-| `until` | string | none | `wait.until` | RFC3339 timestamp or `HH:MM[:SS]` time of day. |
-| `offset` | string | none | `wait.until` | Signed duration added to the deadline, such as `-3h`. |
-| `timezone` | string | config `tz` | `wait.until` | IANA timezone for a time of day. Ignored for RFC3339 timestamps. |
-| `if_past` | string | `continue` | `wait.until` | `continue`, `fail`, or `window`. |
-| `window` | string | none | `wait.until` | How long after the deadline still counts as on time. Required with `if_past: window`. |
-| `path` | string | none | `wait.file` | File or directory path. |
-| `state` | string | `exists` | `wait.file` | `exists` or `missing`. |
-| `url` | string | none | `wait.http` | Absolute HTTP URL. |
-| `method` | string | `GET` | `wait.http` | HTTP method. |
-| `status` | integer or string | `200` | `wait.http` | Expected HTTP status code. |
-| `headers` | map | none | `wait.http` | HTTP request headers. |
-| `body` | string | none | `wait.http` | HTTP request body. |
-| `poll_interval` | string | `1s` | `wait.file`, `wait.http` | Interval between readiness checks. |
-| `request_timeout` | string | `10s` | `wait.http` | Per-request timeout. |
-| `skip_tls_verify` | boolean | `false` | `wait.http` | Accept any server certificate, such as a self-signed one. Dagu v2.28.0 or later. |
-
-`offset`, `timezone`, `if_past`, and `window` are only valid on `wait.until`. Use the step-level `timeout_sec` field to set an overall maximum wait time.
+| Field | Action | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `duration` | `wait.duration` | Yes | | Time to wait. Greater than zero. |
+| `until` | `wait.until` | Yes | | RFC3339 timestamp or `HH:MM[:SS]`. |
+| `offset` | `wait.until` | No | None | Signed duration added to the deadline, such as `-3h`. |
+| `timezone` | `wait.until` | No | Server `tz` | IANA zone for a time of day. Ignored for timestamps. |
+| `if_past` | `wait.until` | No | `continue` | `continue`, `fail`, or `window`. |
+| `window` | `wait.until` | With `if_past: window` | | How long after the deadline still counts as on time. |
+| `path` | `wait.file` | Yes | | File or directory path. |
+| `state` | `wait.file` | No | `exists` | `exists` or `missing`. |
+| `url` | `wait.http` | Yes | | Absolute `http://` or `https://` URL. |
+| `method` | `wait.http` | No | `GET` | HTTP method. |
+| `status` | `wait.http` | No | `200` | Expected status code, 100 to 599. |
+| `headers` | `wait.http` | No | None | Request headers. |
+| `body` | `wait.http` | No | None | Request body. |
+| `poll_interval` | `wait.file`, `wait.http` | No | `1s` | Time between checks. |
+| `request_timeout` | `wait.http` | No | `10s` | Timeout for each request. |
+| `skip_tls_verify` | `wait.http` | No | `false` | Accept any server certificate. |
 
 ## Value References
 
-Every field accepts [value references](/writing-workflows/template-variables), such as `${params.deadline}`, `${env.BASE_URL}/health`, or a previous step's output. References resolve when the step starts.
-
-A literal value is validated when the DAG is built. A value that contains a `${...}` or `$VAR` reference is validated after it resolves, when the step starts, so a bad resolved value fails the step instead of the DAG build. If the reference did not resolve, the error says so. Escape a literal `$` as `\$`.
+Every field accepts [value references](/writing-workflows/template-variables) such as `${params.deadline}` or `${env.BASE_URL}/health`, resolved when the step starts.
 
 ```yaml
 params:
@@ -194,3 +207,18 @@ steps:
     with:
       until: ${params.deadline}
 ```
+
+A literal value is checked when the DAG loads. A value with a reference is checked after it resolves, so a bad value fails the step, and the error says when a reference did not resolve. Escape a literal `$` as `\$`.
+
+## Errors
+
+Validation rejects these values before the run starts (or at step start for values with references):
+
+- `duration` that is empty, unparsable, or not greater than zero.
+- `until` that is neither RFC3339 nor `HH:MM[:SS]`; a `timezone` that is not an IANA name; an `offset` that is not a duration.
+- `if_past` other than `continue`, `fail`, or `window`; `window` without `if_past: window`, or missing with it.
+- `offset`, `timezone`, `if_past`, or `window` on any action other than `wait.until`.
+- `state` other than `exists` or `missing`; an empty `path`.
+- `url` that is not an absolute `http://` or `https://` URL; `status` outside 100 to 599.
+
+At run time, `wait.until` fails when the deadline has passed and `if_past` is `fail`, or `window` and the window has closed.

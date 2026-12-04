@@ -1,18 +1,40 @@
+---
+description: Run OpenCode as a workflow step, either as a managed session with a live Agent tab and in-browser approvals, or as a one-shot opencode run command.
+---
+
 # OpenCode
 
-[OpenCode](https://opencode.ai) is an open-source AI coding agent.
+[OpenCode](https://opencode.ai) is an open-source coding agent. A `provider: opencode` step runs in one of two modes:
 
-## Installation
+- **Managed session** (default when available): Dagu keeps an OpenCode server running and drives a session through its API. The run gets an **Agent** tab with the live timeline, tool calls, changed files, and token usage, and you answer OpenCode's permission requests and questions in the browser.
+- **CLI**: Dagu runs `opencode run "<prompt>" [flags]` once, like the other [harness providers](./).
 
-See the [OpenCode installation guide](https://opencode.ai).
+```mermaid
+flowchart LR
+  S["provider: opencode"] --> Q{"CLI forced?"}
+  Q -->|yes| CLI["CLI mode<br/>opencode run"]
+  Q -->|no| H{"Managed host?"}
+  H -->|yes| M["Managed session"]
+  H -->|no| R{"managed: true?"}
+  R -->|no| CLI
+  R -->|yes| F["Step fails"]
+```
 
-For containerized Dagu runs, see [Run OpenCode in a Container](./sandbox/opencode).
+CLI mode is forced by `managed: false`, a container, or a CLI-only option. A managed host exists in `dagu server`, `dagu start-all`, and workers.
 
-## Managed Sessions
+The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
 
-Built-in OpenCode harness steps use a host-owned OpenCode server session by default when launched by a standalone Dagu server, by `dagu start-all`, or on a distributed worker. The run gets an **Agent** tab with the live timeline, tool activity, changed files, token usage, and native controls for permission requests and questions. Each managed step has its own conversation by default; when a run has multiple managed steps, choose the conversation by step name in the Agent tab. When OpenCode needs an answer, the step enters `waiting`, and the DAG-run enters `waiting` once no other step is running. Answering resumes the same session. While other steps of the run are still running, answering and starting a clean session are rejected; try again after they finish. In a root run, answering resumes the run even while other manual steps keep waiting. If the DAG belongs to an enabled [global queue](/server-admin/queues), the resume goes through the scheduler; use `dagu start-all` so the scheduler shares the server's OpenCode host.
+## Setup
+
+1. Install OpenCode for the account that runs Dagu. See the [OpenCode docs](https://opencode.ai/docs/).
+2. Log in to a model provider as that account with `opencode auth login`. OpenCode stores the credential in `~/.local/share/opencode/auth.json`.
+3. Start Dagu with `dagu server`, `dagu start-all`, or a worker so that managed sessions are available. See [Service Setup](#service-setup) to pass API keys instead.
+
+## Basic Usage
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
   - id: implement
     action: harness.run
@@ -20,68 +42,144 @@ steps:
       provider: opencode
       model: openai/gpt-5
       variant: high
-      prompt: Implement the requested change and run the relevant tests.
+      prompt: Implement the change described in ISSUE.md and run the relevant tests.
+    output: RESULT
 ```
 
-The final assistant text is captured as step stdout. Resuming a waiting or interrupted attempt reconnects to work already submitted to OpenCode without sending the prompt twice. Retrying a step after a terminal session error starts a new session generation and submits the original prompt again. Rescheduling as a new DAG run starts an independent conversation. In distributed mode, Dagu pins retries and resumes to the worker that owns the session.
+The final assistant message is the step's stdout and is saved as `RESULT`. Open the run in the Web UI and select the **Agent** tab to follow the session.
 
-The session survives Dagu and OpenCode server restarts when the same service account, OpenCode data directory, workspace, and worker identity are retained. If the owning worker is offline or the session cannot be found, an answer remains pending and the run offers a clean-session restart.
+## Managed Sessions {#managed-sessions}
 
-### Service setup
+Each managed step has its own conversation. When a run has several, the **Agent** tab lets you pick one by step name.
 
-Install OpenCode for the Dagu service account and authenticate that same account with `opencode auth login`. OpenCode normally stores those credentials in `~/.local/share/opencode/auth.json`. Alternatively, explicitly pass selected provider credentials to the managed host:
+### Approvals and Questions
+
+```mermaid
+stateDiagram-v2
+  [*] --> running
+  running --> waiting: OpenCode asks for permission or a question
+  waiting --> running: you answer in the Agent tab
+  running --> succeeded: final reply
+  running --> failed: session error
+```
+
+When OpenCode needs an answer, the step enters `waiting`, and the run enters `waiting` once no other step is running. Answer with **Allow once**, **Allow for this Dagu session**, or **Reject**, or fill in the question form. The same session then continues.
+
+- **Allow for this Dagu session** applies the wildcard scope OpenCode proposes to the current session generation only. Dagu never stores an OpenCode-wide `always` grant.
+- While other steps of the run are still running, answering is rejected; try again when they finish.
+- If the DAG uses an enabled [global queue](/server-admin/queues), the resumed run goes through the scheduler. Run `dagu start-all` so the scheduler shares the server's OpenCode host.
+
+### Resume, Retry, and Restarts
+
+- Resuming a waiting or interrupted step reconnects to the work already sent to OpenCode, without sending the prompt again.
+- Retrying a step after a terminal session error starts a new session generation and sends the original prompt again.
+- A new run of the DAG starts an independent conversation.
+- In distributed mode, retries and resumes go to the worker that owns the session.
+- A session survives Dagu and OpenCode restarts when the service account, OpenCode data directory, workspace, and worker identity stay the same. If the owning worker is offline or the session is gone, the answer stays pending and the run offers a clean restart.
+
+**Start clean session** creates a new conversation generation and retries the step with its original prompt. It does not revert files the agent already changed.
+
+### Stop and Timeout
+
+Stopping, cancelling, or timing out a managed step interrupts its turn and waits, for a bounded time, until OpenCode reports the session idle. A stop never starts a fallback provider or the CLI mode. In a session passed with `session:`, only the turn Dagu started is interrupted.
+
+### Session Cleanup
+
+Sessions that Dagu creates or forks belong to the DAG run, not to one attempt, and remain after success, failure, abort, and retry. Deleting the run, by hand or through history retention, queues their removal; the owning server or worker deletes them when it is available. Sessions passed with `session:` are never deleted.
+
+### Managed Options
+
+Managed mode accepts these `with` keys: `agent`, `model`, `variant`, `session`, `fork`, `title`, `file`, `command`, and `format: default`. Any other key, such as `share` or `format: json`, switches the step to CLI mode.
+
+| `managed` value | Behavior |
+|-----------------|----------|
+| not set | Managed session when possible, otherwise CLI mode with a note in stderr |
+| `true` | Managed session only. The step fails if the host is unavailable or a CLI-only option is set |
+| `false` | Always CLI mode |
+
+Automatic fallback to CLI mode happens only before a managed session exists. Sharing is turned off in managed mode, so `share: true` with `managed: true` is rejected.
+
+The session's token usage and cost count toward the step's [model usage](/step-types/llm/#model-usage).
+
+## Service Setup {#service-setup}
+
+The managed OpenCode server runs as the Dagu service account and receives only a small set of environment variables, such as `HOME`, `PATH`, proxy settings, and `XDG_*` paths. Authenticate that account with `opencode auth login`, or forward provider keys explicitly in the server configuration:
 
 ```yaml
+# config.yaml
 opencode:
   executable: opencode
   env_passthrough:
     - OPENAI_API_KEY
 ```
 
-The environment equivalents are `DAGU_OPENCODE_EXECUTABLE` and comma-separated `DAGU_OPENCODE_ENV_PASSTHROUGH`. Dagu sets the managed server's sign-in itself, so `env_passthrough` rejects `OPENCODE_PASSWORD`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, and names that start with `_DAGU_INTERNAL_`; the configuration fails to load with such a name.
+| Key | Environment variable | Default | Description |
+|-----|----------------------|---------|-------------|
+| `opencode.executable` | `DAGU_OPENCODE_EXECUTABLE` | `opencode` | OpenCode command or path |
+| `opencode.env_passthrough` | `DAGU_OPENCODE_ENV_PASSTHROUGH` (comma-separated) | | Exact variable names forwarded to the server |
 
-Dagu does not add a Dagu MCP entry, install an OpenCode plugin, or modify configuration files. Existing OpenCode configuration, including user-configured MCP servers, is honored. Any environment variables referenced by those MCP servers must be included in `opencode.env_passthrough`. Add the [Dagu MCP configuration](/mcp/clients/opencode) yourself only when the agent needs to operate Dagu.
+Dagu sets the server's sign-in itself, so `env_passthrough` rejects `OPENCODE_PASSWORD`, `OPENCODE_SERVER_USERNAME`, `OPENCODE_SERVER_PASSWORD`, and names that start with `_DAGU_INTERNAL_`; the configuration fails to load with them.
 
-Managed mode supports `agent`, `model`, `variant`, `session`, `fork`, `title`, `file`, `command`, and `format: default`. OpenCode sharing is disabled in managed mode. `share: true` uses the CLI integration and may publish the conversation at a public URL; combining it with `managed: true` is rejected. Use `managed: false` for the one-shot CLI path:
+Dagu does not change OpenCode's configuration or add plugins. Existing configuration, including MCP servers, applies; add any variables those MCP servers read to `env_passthrough`. To let the agent operate Dagu, add the [Dagu MCP server](/mcp/clients/opencode) to OpenCode yourself.
 
-```yaml
-with:
-  provider: opencode
-  managed: false
-  format: json
-  prompt: Review the current branch.
-```
+DAG-level `secrets` and `tools` reach CLI-mode steps only. The managed server does not read them.
 
-Containers, non-default output formats, unsupported OpenCode flags, standalone scheduler launches, embedded-engine runs, and direct Dagu CLI execution use the CLI path automatically. Set `managed: true` when falling back would be undesirable; Dagu then reports a configuration or host-availability error. Automatic fallback occurs only before a managed session is created.
-
-"Allow for this Dagu session" applies only OpenCode's proposed wildcard scope to the current Dagu session generation. Dagu answers matching later requests once and never stores an OpenCode process-wide `always` grant.
-
-Dagu-created and forked OpenCode sessions belong to the DAG run, not to one attempt. They remain available after success, failure, abort, and retry. Manual DAG-run deletion and history retention enqueue their removal; Dagu completes that cleanup when the owning server or worker is available. Sessions supplied with `session:` are externally owned and are never deleted by Dagu.
-
-**Start clean session** creates a new conversation generation and retries the step with its original prompt. Previous generations remain registered until the DAG run is deleted. This does not revert file changes already made in the workspace.
-
-Stopping, cancelling, or timing out a managed step interrupts its turn once the turn has started, and waits, within a bound, for OpenCode to report the session idle. A stop never starts a fallback provider or the CLI path. A retry, restart, or DAG retry settles the discarded session before it creates a new one, and a prompt OpenCode has not started yet is delivered to the same session again. In a session supplied with `session:`, only Dagu's own turn is interrupted.
-
-The session's token usage and cost count toward the step's [model usage](/step-types/llm/#model-usage).
-
-The managed server shares one service identity among trusted workflows in the same Dagu process. Use separate workers or containerized CLI execution for untrusted workloads that need isolation. Dagu checks required API capabilities at host startup rather than relying on a version range; OpenCode v1.18.11 and v2.1.4 are tested releases.
+::: warning
+One managed server serves all trusted workflows of a Dagu process under one service identity. Run workflows that need isolation from each other on separate workers, or in CLI mode inside a [container](./sandbox/opencode).
+:::
 
 ### OpenCode v2
 
-Install OpenCode v2 with `npm install -g @opencode/cli@2.1.4`; the v1 package is `opencode-ai`. Dagu selects the managed protocol from the server version.
+Install v2 with `npm install -g @opencode/cli`; v1 is the `opencode-ai` package. Dagu checks the server's API capabilities at startup and picks the protocol from its version.
 
-- With v2, `variant` requires `model`. Set both, or write the variant into the model as `model: provider/model#variant`.
-- The v2 CLI does not accept the v1 `--variant` and `--command` flags. Use managed mode for the `variant` and `command` options.
-- A managed v2 `command` must submit a prompt to the current session, as configured template commands do. A command that only changes settings or starts a separate subagent produces no harness result.
+- `variant` requires `model`. Set both, or write `model: provider/model#variant`.
+- The v2 CLI does not accept `--variant` or `--command`. Use managed mode for those options.
+- A managed v2 `command` must submit a prompt to the current session, as template commands do. A command that only changes settings or starts a separate subagent produces no result.
 - A missing command, model, or location fails the step with OpenCode's error name. Only a missing session marks the session unavailable.
-- Snapshot files that the assistant records appear as patch events in the session timeline.
 
-## CLI Installation via Tools
+## CLI Mode
 
-Declare OpenCode under DAG-level [`tools`](/writing-workflows/tools) to install a pinned release for the one-shot CLI integration:
+Set `managed: false` for a one-shot run, or use a CLI-only option. Dagu runs:
+
+```text
+opencode run "<prompt>" [flags]
+```
 
 ```yaml
-working_dir: .
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: opencode
+      managed: false
+      model: openai/gpt-5
+      prompt: Review the current branch and list problems.
+```
+
+```text
+opencode run "Review the current branch and list problems." --model openai/gpt-5
+```
+
+CLI mode is also used automatically in containers, by a standalone `dagu scheduler`, by the embedded engine, and by direct `dagu start` runs.
+
+| `with` key | Flag | Description |
+|------------|------|-------------|
+| `model` | `--model` | Model as `provider/model` |
+| `agent` | `--agent` | OpenCode agent to use |
+| `variant` | `--variant` | Reasoning effort, such as `high`. v1 CLI only |
+| `auto` | `--auto` | Approve permissions that are not explicitly denied |
+| `pure` | `--pure` | Run without external plugins |
+| `format` | `--format` | `default`, or `json` for raw JSON events |
+| `share` | `--share` | Share the session; may publish it at a public URL |
+
+### Install Per Workflow
+
+Declare OpenCode under DAG-level [`tools`](/writing-workflows/tools) to install a pinned release for CLI mode, with nothing preinstalled:
+
+```yaml
+working_dir: /srv/repos/app
 
 tools:
   - anomalyco/opencode@v1.18.11
@@ -98,73 +196,14 @@ steps:
       provider: opencode
       managed: false
       model: openrouter/deepseek/deepseek-v4-flash
-      prompt: |
-        Review the most recent commit in this repository.
-        Reply with: what changed, one risk, a verdict.
+      prompt: Review the most recent commit. Reply with what changed, one risk, and a verdict.
 ```
 
-The managed toolset is prepended to the step `PATH`, so the pinned release wins for CLI execution. It does not install the long-lived process-owned managed server. The `secrets` block supplies the CLI step only; it is not an authentication source for managed mode.
+The toolset directory is put first on the step's `PATH`, so the pinned release wins. It does not change the managed server.
 
-## CLI Fallback Invocation
+## Related
 
-```text
-opencode run "<prompt>"
-```
-
-## Common Flags
-
-| Flag | Type | Description |
-|------|------|-------------|
-| `--model` | string | Model in `provider/model` format |
-| `--variant` | string | Provider-specific reasoning effort, such as `high`. OpenCode v1 only |
-| `--pure` | boolean | Run without external plugins |
-
-## Example
-
-```yaml
-steps:
-  - name: review
-    action: harness.run
-    with:
-      provider: opencode
-      prompt: |
-        Review the current branch and list problems
-      model: openai/gpt-5
-```
-
-Generated invocation:
-
-```text
-opencode run "Review the current branch and list problems" --model openai/gpt-5
-```
-
-## YOLO Mode
-
-OpenCode runs non-interactively by default when using `run` mode. For fully autonomous execution without any interactive prompts, ensure you are using the `run` subcommand and not the interactive TUI:
-
-```yaml
-steps:
-  - name: auto-implement
-    action: harness.run
-    with:
-      provider: opencode
-      prompt: |
-        Implement the feature described in the issue
-      auto: true
-```
-
-Generated invocation:
-
-```text
-opencode run "Implement the feature described in the issue" --auto
-```
-
-For CI/CD environments, you may also want to set the `OPENCODE_API_KEY` environment variable to avoid authentication prompts.
-
-## See Also
-
-- [OpenCode CLI Docs](https://opencode.ai/docs/cli/)
-- [Providers Directory](https://opencode.ai/docs/providers/)
-- [Configuration](https://opencode.ai/docs/config/)
-- [Custom Commands](https://opencode.ai/docs/commands/)
-- [OpenCode on GitHub](https://github.com/anomalyco/opencode)
+- [Harness](./): providers, fallbacks, defaults, push-back
+- [Run OpenCode in a Container](./sandbox/opencode)
+- [OpenCode CLI docs](https://opencode.ai/docs/cli/)
+- [OpenCode providers](https://opencode.ai/docs/providers/)

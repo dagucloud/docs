@@ -1,65 +1,10 @@
+---
+description: Load variables from .env files into a DAG, control which files load, and read a dotenv value as a masked secret.
+---
+
 # Dotenv Loading
 
-`dotenv:` loads key-value pairs into the DAG environment before secret resolution. It is not a secret provider by itself.
-
-Values loaded from dotenv files are normal DAG environment values. They are not masked unless a `secrets:` entry reads them through `provider: env`.
-
-## Syntax
-
-```yaml
-# Load .env automatically by default when dotenv is omitted
-steps:
-  - run: ./run.sh
-```
-
-```yaml
-# Load .env, then .env.production
-dotenv: .env.production
-```
-
-```yaml
-# Load .env, then .env.defaults, then .env.production
-dotenv:
-  - .env.defaults
-  - .env.production
-```
-
-```yaml
-# Disable dotenv loading
-dotenv: []
-```
-
-When `dotenv` is omitted, Dagu builds the DAG with `dotenv: [".env"]`. When `dotenv` is set to a non-empty string or array, Dagu prepends `.env` to the configured list and removes duplicate paths while preserving order. `dotenv: []` disables dotenv loading because the final list is empty.
-
-## File Lookup
-
-Dagu looks up relative dotenv paths in this order:
-
-1. The DAG `working_dir`.
-2. The directory containing the DAG file, when it is different from `working_dir`.
-
-Absolute paths and `~` paths are resolved directly.
-
-The dotenv path string supports environment and scoped value references before
-lookup. It does not execute command substitutions. For example:
-
-```yaml
-dotenv:
-  - ${HOME}/.config/my-app/.env
-  - ${PROJECT_DIR}/.env.local
-```
-
-`HOME` and `PROJECT_DIR` are read from DAG `env:` entries, params, or the Dagu
-process environment. A backtick or `$()` expression in a dotenv path remains
-literal path text.
-
-Missing dotenv files in a DAG are ignored. Parse errors are logged as warnings and the run continues.
-
-For `dagu exec --dotenv <path>`, the CLI resolves the path before it creates the temporary DAG. A missing file returns an error before execution starts.
-
-## Loading Order
-
-Files are loaded in list order. Later files override earlier values with the same key when the runtime environment map is built.
+`dotenv:` loads `KEY=value` files into the DAG environment before secrets resolve. The values are ordinary variables: they are not masked unless a `secrets:` entry reads them.
 
 ```dotenv
 # .env
@@ -73,23 +18,46 @@ API_HOST=https://api.example.com
 ```
 
 ```yaml
-dotenv:
-  - .env.production
+dotenv: .env.production
 
 steps:
-  - run: printenv API_HOST LOG_LEVEL
+  - id: show
+    run: printenv API_HOST LOG_LEVEL
 ```
-
-The effective values are:
 
 ```text
-API_HOST=https://api.example.com
-LOG_LEVEL=info
+https://api.example.com
+info
 ```
 
-## Dotenv Values As Secrets
+## Which Files Load
 
-A dotenv value is a secret only when it is resolved through `secrets:`.
+`.env` always loads first, unless `dotenv` is an empty list. Later files override earlier ones.
+
+| `dotenv` | Files loaded, in order |
+|---|---|
+| Omitted | `.env` |
+| `.env.production` | `.env`, `.env.production` |
+| `[.env.defaults, .env.production]` | `.env`, `.env.defaults`, `.env.production` |
+| `[]` | None |
+
+A path listed twice loads once.
+
+## File Lookup
+
+- **Relative paths**: looked up in the DAG `working_dir`, then in the DAG file's directory.
+- **Absolute and `~` paths**: used as written.
+- **Variables**: `${HOME}`, `${params.NAME}`, and other references in a path resolve from DAG `env:`, params, and the Dagu process environment. Backticks and `$()` stay literal.
+
+```yaml
+dotenv:
+  - ${HOME}/.config/my-app/.env
+  - ${PROJECT_DIR}/.env.local
+```
+
+## Read a Dotenv Value as a Secret
+
+Read the value with the [`env` provider](/writing-workflows/secrets/env-provider) to have it masked:
 
 ```dotenv
 # .env
@@ -105,27 +73,23 @@ secrets:
     key: PROD_DB_PASSWORD
 
 steps:
-  - run: ./migrate.sh
+  - id: migrate
+    run: ./migrate.sh
 ```
 
-`DB_PASSWORD` is marked as a secret and is masked in Dagu-managed log writers. `PROD_DB_PASSWORD` remains a normal DAG environment value because it came from dotenv.
+Steps get `DB_PASSWORD` as a secret, and its value is masked in logs. `PROD_DB_PASSWORD` stays an ordinary variable of the DAG.
 
-## What Dotenv Does Not Do
+## Troubleshooting
 
-Dotenv values do not template `secrets[].key` or `secrets[].options`.
+| Symptom | Cause |
+|---|---|
+| A variable from the file is missing | The file was not found. A missing file is skipped without an error. Check the lookup order above |
+| The run logs `failed to load .env file` | The file has a syntax error. The run continues without that file |
+| `${SECRET_PATH}` from `.env` is not expanded in `secrets[].key` | Secret keys and options are literal. Write the path in `key`, or put the secret itself in `.env` and read it with `provider: env` |
+| `dagu exec --dotenv` fails with `dotenv file "<path>" not found` | `dagu exec` requires each `--dotenv` file to exist |
 
-```dotenv
-# .env
-SECRET_PATH=/run/secrets/db-password
-```
+## Related
 
-```yaml
-dotenv: .env
-
-secrets:
-  - name: DB_PASSWORD
-    provider: file
-    key: ${SECRET_PATH} # literal string, not /run/secrets/db-password
-```
-
-Use a literal `file` provider path, or store the secret value itself in dotenv and read it with the `env` provider.
+- [Environment Variables](/writing-workflows/environment-variables): how `env`, dotenv, and params combine
+- [Secrets](/writing-workflows/secrets): resolution and masking
+- [Container Environment Files](/writing-workflows/container#environment-files): load a dotenv file into one container

@@ -1,108 +1,80 @@
+---
+description: Run Dagu as one Docker container with a named volume for its data, then verify, configure, and upgrade it.
+---
+
 # Docker
 
-See [Docker Images](./docker-images.md) to choose between the standard, alpine, and dev tags.
+Run Dagu as one container on a host you control. The container runs the Web UI, scheduler, and executor, and a named volume keeps its data across restarts and upgrades. To keep the settings in a file, use [Docker Compose](./docker-compose) instead.
 
-## Local Evaluation
+## Prerequisites
 
-This example is for local evaluation on a machine you control. It is intentionally minimal and should not be treated as an internet-facing production deployment.
+- Docker Engine on Linux, or Docker Desktop.
+- A [Dagu image tag](./docker-images#tags). The examples pin `2.28.1`.
+
+## Start the Container
+
+1. Start Dagu on `localhost` only:
+
+   ```bash
+   docker run -d \
+     --name dagu \
+     --restart unless-stopped \
+     -p 127.0.0.1:8080:8080 \
+     -v dagu-data:/var/lib/dagu \
+     ghcr.io/dagucloud/dagu:2.28.1
+   ```
+
+2. Open `http://localhost:8080` and create the first admin account.
+
+Builtin authentication is on by default, and the first visitor creates the admin account. Create it before you publish the port on another interface.
+
+## Verify
 
 ```bash
-docker run -d \
-  --name dagu \
-  -p 8525:8080 \
-  -v dagu-data:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest
+docker ps --filter name=dagu
+curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
-## Production-Minded Example
-
-For a self-hosted production deployment, keep authentication enabled, expose the port only to a trusted reverse proxy or private network, and persist Dagu state:
-
-```bash
-docker run -d \
-  --name dagu \
-  -p 127.0.0.1:8080:8080 \
-  -v dagu-data:/var/lib/dagu \
-  -e DAGU_HOST=0.0.0.0 \
-  -e DAGU_AUTH_MODE=builtin \
-  -e DAGU_SERVER_METRICS=private \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD='replace-with-a-strong-password' \
-  ghcr.io/dagucloud/dagu:latest
+```json
+{"status":"healthy","timestamp":"2026-12-04T06:23:35.302Z","uptime":12,"version":"2.28.1"}
 ```
 
-Recommended follow-up controls:
+## Configure
 
-- Terminate TLS at Dagu itself or at a trusted reverse proxy
-- Keep `terminal.enabled` disabled unless the instance is tightly controlled
-- Prefer API keys over shared basic-auth credentials for automation
-- Restrict who can edit DAGs if the instance is meant to execute reviewed workflows only
+Add options to the `docker run` command. Most settings have a `DAGU_*` environment variable; see [Configuration](/server-admin/configuration).
 
-## With Custom DAGs Directory
+| To | Add |
+| --- | --- |
+| Create the admin account at the first start, without the setup page | `-e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD='<strong-password>'` |
+| Edit DAG files from the host | `-v "$PWD/dags:/var/lib/dagu/dags"`, on a directory that UID `1000` can write |
+| Schedule in a time zone other than UTC | `-e DAGU_TZ=America/New_York` |
+| Let running DAG runs finish when the container stops | `-e DAGU_SIGNAL_DRAIN_TIMEOUT=5m --stop-timeout 360` |
+| Run container steps | The [socket setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker), which runs Dagu as root |
+
+`docker stop` waits 10 seconds by default before it kills the container. Keep `--stop-timeout` longer than the drain so runs can finish; see [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+
+## Expose It Beyond Localhost
+
+Publish the port on another interface only behind TLS, for example a reverse proxy that terminates HTTPS and forwards to `127.0.0.1:8080`. See [TLS/HTTPS](/server-admin/authentication/tls). Also:
+
+- Keep `terminal.enabled` off unless the server is tightly controlled.
+- Give automation [API keys](/server-admin/authentication/api-keys) instead of shared passwords.
+- Limit who can edit DAGs when the server should run reviewed workflows only. See [Builtin Auth (RBAC)](/server-admin/authentication/builtin).
+
+## Manage the Container
 
 ```bash
-docker run -d \
-  --name dagu \
-  -p 8525:8080 \
-  -v ./dags:/var/lib/dagu/dags \
-  -v dagu-data:/var/lib/dagu \
-  -e DAGU_HOST=0.0.0.0 \
-  -e DAGU_PORT=8080 \
-  ghcr.io/dagucloud/dagu:latest
+docker logs -f dagu    # Follow logs
+docker stop dagu       # Stop
+docker start dagu      # Start again
 ```
 
-## Run Container Steps
+To upgrade, replace the container and keep the volume:
 
 ```bash
-docker run -d \
-  --name dagu \
-  -p 8525:8080 \
-  -v dagu-data:/var/lib/dagu \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  --user 0:0 \
-  --entrypoint /usr/local/bin/tini \
-  ghcr.io/dagucloud/dagu:latest \
-  -g -- dagu start-all
-```
-
-The entrypoint override keeps Tini as PID 1 while running Dagu as root. Mounting
-`/var/run/docker.sock` gives workflows control of the host Docker daemon. Use
-this only for trusted workflows on an authenticated server. See the
-[container-step setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker)
-for the execution model and remote-daemon alternative.
-
-## Environment Variables
-
-```bash
-docker run -d \
-  --name dagu \
-  -p 8525:8080 \
-  -v dagu-data:/var/lib/dagu \
-  -e DAGU_HOST=0.0.0.0 \
-  -e DAGU_PORT=8080 \
-  -e DAGU_TZ=America/New_York \
-  -e DAGU_AUTH_MODE=builtin \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin \
-  -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD=replace-with-a-strong-password \
-  ghcr.io/dagucloud/dagu:latest
-```
-
-## Container Management
-
-```bash
-# View logs
-docker logs -f dagu
-
-# Stop container
-docker stop dagu
-
-# Start container
-docker start dagu
-
-# Remove container
+docker pull ghcr.io/dagucloud/dagu:<new-version>
 docker rm -f dagu
+# Run the same docker run command with the new tag.
 ```
 
-## Access
-
-Open `http://localhost:8525` in your browser, or use whichever host port you mapped with `-p`.
+See [Upgrades](/server-admin/upgrades) for version notes, and [Backup and Restore](/server-admin/backup-restore) to back up the `dagu-data` volume.

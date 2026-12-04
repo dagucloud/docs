@@ -1,13 +1,17 @@
+---
+description: Install and run Dagu in a network without internet access, license it offline, and know which features need an outside connection.
+---
+
 # Closed Networks
 
-Dagu schedules and runs workflows without internet access. It needs no external database, broker, or license server. Some optional features do need a connection, and this page lists them.
+Dagu schedules and runs workflows without internet access. It needs no external database, broker, or license server. A few features reach outside services; [What Needs a Connection](#what-needs-a-connection) lists them.
 
 ## Install
 
 On a machine with internet access, download the archive and `checksums.txt` for your platform from https://github.com/dagucloud/dagu/releases and [verify them](/server-admin/verify-releases). Then move the archive into the closed network and install the binary:
 
 ```bash
-tar -xzf dagu_2.26.0_linux_amd64.tar.gz dagu
+tar -xzf dagu_2.28.1_linux_amd64.tar.gz dagu
 sudo install -m 0755 dagu /usr/local/bin/dagu
 dagu version
 ```
@@ -15,14 +19,14 @@ dagu version
 For containers, copy the image to your own registry or load it directly:
 
 ```bash
-docker pull ghcr.io/dagucloud/dagu:2.26.0
-docker save -o dagu-2.26.0.tar ghcr.io/dagucloud/dagu:2.26.0
+docker pull ghcr.io/dagucloud/dagu:2.28.1
+docker save -o dagu-2.28.1.tar ghcr.io/dagucloud/dagu:2.28.1
 
-# inside the closed network
-docker load -i dagu-2.26.0.tar
+# Inside the closed network
+docker load -i dagu-2.28.1.tar
 ```
 
-For Kubernetes, download the chart with `helm pull dagu/dagu`, push the image to your registry, and set `image.repository` and `image.tag`. See [Images and private registries](/server-admin/deployment/kubernetes#images-and-private-registries).
+For Kubernetes, download the chart with `helm pull dagu/dagu`, push the image to your registry, and set `image.repository`. See [Images and Private Registries](./kubernetes#images-and-private-registries).
 
 ## Configure
 
@@ -32,11 +36,13 @@ Turn off the update check, which otherwise tries to reach GitHub:
 check_updates: false
 ```
 
+`DAGU_CHECK_UPDATES=false` does the same.
+
 ## License
 
 Servers that cannot reach Dagu Console use an offline license.
 
-1. From a machine with internet access, create one with **Add offline server** on the console's **Instances** page.
+1. From a machine with internet access, create one with **Add offline server** on the console's **Servers** page.
 2. Install it with `DAGU_LICENSE` or `DAGU_LICENSE_FILE`, or save it as `data/license/license.jwt`.
 
 An offline server takes a license slot until its license is revoked. Paid features keep working for 14 days after a license expires, so replace it before then.
@@ -49,7 +55,7 @@ Organizations that need central monitoring and alerts inside a closed network ca
 
 Your servers report to it instead of Dagu Cloud. Because it runs separately from them, it can also alert when a server stops reporting.
 
-## What needs a connection
+## What Needs a Connection
 
 | Feature | Needs | Without it |
 | --- | --- | --- |
@@ -61,7 +67,7 @@ Your servers report to it instead of Dagu Cloud. Because it runs separately from
 | [Dagu Actions](/dagu-actions/) | GitHub | Use built-in step types and your own commands. |
 | AI steps | The model provider | Point them at a model endpoint inside your network. |
 
-## Alerts without Dagu Console
+## Alerts Without the Console {#alerts-without-dagu-console}
 
 Deadline, late-start, and server-stopped alerts come from Dagu Console. Without a [private control plane](#private-control-plane), build the alerts you need from what runs locally:
 

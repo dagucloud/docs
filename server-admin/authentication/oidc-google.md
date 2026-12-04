@@ -1,147 +1,70 @@
+---
+description: Let people sign in to Dagu with their Google or Google Workspace account through an OAuth client in Google Cloud.
+---
+
 # Google OIDC Setup
 
-Configure Dagu with Google as OIDC provider.
+Connect [OIDC](./oidc) to Google so people sign in with their Google or Google Workspace account. OIDC needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
-::: info License
-OIDC/SSO requires an active self-host license. See the [pricing page](https://dagu.sh/pricing) for current availability.
-:::
+## What You Need
 
-## Prerequisites
+- A Google Cloud project you can edit
+- Dagu's public URL, such as `https://dagu.example.com`
+- A local Dagu administrator for recovery
 
-- Google Cloud account or Google Workspace
-- Access to Google Cloud Console
+## Create the OAuth Client
 
-## Setup Steps
+1. In the Google Cloud console, open **Google Auth Platform**. If the project has no app yet, click **Get started**, enter an **App name** and **User support email**, and choose the **Audience**: **Internal** admits only accounts in your Google Workspace organization, **External** admits any Google account.
+2. Open **Clients** and click **Create client**.
+3. For **Application type**, choose **Web application**.
+4. Under **Authorized redirect URIs**, add `https://dagu.example.com/oidc-callback`.
+5. Click **Create**, then copy the **Client ID** and the client secret. Google shows the full secret only now, so store it at once.
 
-### 1. Create OAuth 2.0 Client ID
+Redirect URI changes can take from 5 minutes to a few hours to apply at Google.
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Select or create a project
-3. Navigate to "APIs & Services" > "Credentials"
-4. Click "Create Credentials" > "OAuth client ID"
-5. Configure OAuth consent screen if prompted:
-   - User Type: Internal (for Google Workspace) or External
-   - Add required scopes: email, profile, openid
-6. Application type: "Web application"
-7. Add authorized redirect URI:
-   ```
-   http://localhost:8080/oidc-callback
-   ```
-   For production:
-   ```
-   https://dagu.example.com/oidc-callback
-   ```
-8. Save and copy the Client ID and Client Secret
+## Configure Dagu
 
-### 2. Configure Dagu
+::: code-group
 
-#### YAML Configuration
-
-```yaml
-# ~/.config/dagu/config.yaml
+```yaml [config.yaml]
 auth:
   mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
   oidc:
-    client_id: "123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com"
-    client_secret: "GOCSPX-1234567890abcdefghijklmno"
-    client_url: "http://localhost:8080"
-    issuer: "https://accounts.google.com"
-    scopes:
-      - "openid"
-      - "profile"
-      - "email"
+    client_id: 123456789012-abc123.apps.googleusercontent.com
+    client_secret_file: /run/secrets/dagu_google_client_secret
+    client_url: https://dagu.example.com
+    issuer: https://accounts.google.com
+    allowed_domains: [example.com]
 ```
 
-#### Environment Variables
-
-```bash
+```bash [Environment]
 export DAGU_AUTH_MODE=builtin
-export DAGU_AUTH_TOKEN_SECRET="replace-with-a-random-jwt-secret"
-export DAGU_AUTH_OIDC_CLIENT_ID="123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com"
-export DAGU_AUTH_OIDC_CLIENT_SECRET="GOCSPX-1234567890abcdefghijklmno"
-export DAGU_AUTH_OIDC_CLIENT_URL="http://localhost:8080"
-export DAGU_AUTH_OIDC_ISSUER="https://accounts.google.com"
-export DAGU_AUTH_OIDC_SCOPES="openid,profile,email"
-
+export DAGU_AUTH_OIDC_CLIENT_ID=123456789012-abc123.apps.googleusercontent.com
+export DAGU_AUTH_OIDC_CLIENT_SECRET_FILE=/run/secrets/dagu_google_client_secret
+export DAGU_AUTH_OIDC_CLIENT_URL=https://dagu.example.com
+export DAGU_AUTH_OIDC_ISSUER=https://accounts.google.com
+export DAGU_AUTH_OIDC_ALLOWED_DOMAINS=example.com
 dagu start-all
 ```
 
-## Google Workspace Setup
+:::
 
-### Domain-Wide Access
+The issuer for every Google account is `https://accounts.google.com`. With an **External** audience, set `allowed_domains` or `whitelist` so only your people get accounts.
 
-For Google Workspace domains:
+## Verify Sign-In
 
-```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
-  oidc:
-    client_id: "your-client-id"
-    client_secret: "your-secret"
-    client_url: "https://dagu.company.com"
-    issuer: "https://accounts.google.com"
-```
+1. Restart Dagu and open its login page.
+2. Click **Login with SSO** and choose a Google account in the allowed domain.
+3. Dagu opens with a new `viewer` account. An administrator can change its role on **Administration** > **Users**.
 
-### Specific User Access
+Google ID tokens carry no group claim, so assign roles to Google users in Dagu, or set `role_mapping.default_role`. See [User Management](./user-management).
 
-```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
-  oidc:
-    # ... google config ...
-    whitelist:
-      - "admin@company.com"
-      - "devops-team@company.com"
-      - "ci-bot@company.com"
-```
+## Troubleshooting
 
-## Production Configuration
+| Symptom | Fix |
+| --- | --- |
+| Google shows `redirect_uri_mismatch` | Add exactly `{client_url}/oidc-callback` under **Authorized redirect URIs**, and wait for the change to apply. |
+| `your email domain is not authorized` | The account's domain is not in `allowed_domains`. |
+| Google says access is blocked for the account | With an **Internal** audience, only accounts in your Workspace organization can sign in. |
 
-```yaml
-# Production with HTTPS
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
-  oidc:
-    client_id: "your-production-client-id"
-    client_secret: "your-production-secret"
-    client_url: "https://dagu.example.com"
-    issuer: "https://accounts.google.com"
-
-# Also enable TLS
-tls:
-  cert_file: "/etc/ssl/dagu.crt"
-  key_file: "/etc/ssl/dagu.key"
-```
-
-## Testing
-
-1. Start Dagu:
-   ```bash
-   dagu start-all
-   ```
-
-2. Open browser to http://localhost:8080/login
-
-3. Click **Login with SSO**
-
-4. After login, you should be redirected back to Dagu as an authenticated user
-
-## Notes
-
-- Google client IDs look like: `[numeric]-[random].apps.googleusercontent.com`
-- Client secrets start with `GOCSPX-` for newer applications
-- Google supports wildcard redirect URIs for localhost development
-- Session duration is 24 hours
-- Google issuer is always `https://accounts.google.com`
+For other login errors, see [OIDC Troubleshooting](./oidc#troubleshooting).

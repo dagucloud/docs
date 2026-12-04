@@ -1,10 +1,15 @@
 ---
-description: Install the official Dagu command-line binary through the @dagucloud/dagu npm package on supported platforms.
+description: Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.
 ---
 
-# Install via npm
+# Install with npm
 
-The `@dagucloud/dagu` package is a thin wrapper that downloads the correct Dagu binary for your platform during postinstall.
+The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.
+
+## Requirements
+
+- Node.js 14 or later and npm
+- One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)
 
 ## Install
 
@@ -12,7 +17,7 @@ The `@dagucloud/dagu` package is a thin wrapper that downloads the correct Dagu 
 npm install -g --ignore-scripts=false @dagucloud/dagu
 ```
 
-`--ignore-scripts=false` is required because the postinstall script is what downloads the binary.
+npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.
 
 ## Verify
 
@@ -20,18 +25,10 @@ npm install -g --ignore-scripts=false @dagucloud/dagu
 dagu version
 ```
 
-## Why `--ignore-scripts=false`?
-
-Some organizations set `ignore-scripts=true` in their npm config to block arbitrary postinstall scripts. For `@dagucloud/dagu` that disables the binary download, so you must opt in explicitly on the install command.
-
-## Uninstall
-
-```bash
-npm uninstall -g @dagucloud/dagu
+```text
+2.28.1
 ```
 
-## When to use npm
+## Next Step
 
-This method is useful on systems where Node.js is already the primary runtime, or in CI pipelines that already invoke npm. For most users the [script installer](/getting-started/installation/linux) or [Homebrew](/getting-started/installation/macos) is simpler.
-
-Next: [Quickstart](/getting-started/quickstart).
+Run a first workflow with the [Quickstart](/getting-started/quickstart). To remove the package, run `npm uninstall -g @dagucloud/dagu`.

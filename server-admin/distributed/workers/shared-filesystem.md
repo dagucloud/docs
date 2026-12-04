@@ -1,33 +1,36 @@
+---
+description: Move workers that mount the server's data directory to workers that connect only through the coordinator, with invites for TLS.
+---
+
 # Migrating Shared-Filesystem Workers
 
-Current `dagu worker` processes require coordinator addresses and exchange tasks, profiles, Dagu-managed secrets, status, logs, artifacts, and persistent state over gRPC.
+Workers used to mount the server's data directory. Current workers share no storage with the server: they get tasks, profiles, and Dagu-managed secrets from the coordinator, and send status, logs, artifacts, and DAG state back to it over gRPC. This page moves an existing installation to that model. For a new installation, see [Worker Deployment](./shared-nothing).
 
-This page remains at its old URL for upgrade guidance. For current setup instructions, see [Worker Deployment](./shared-nothing).
+## What Changes
 
-## Current Worker Contract
+| | Before | After |
+| --- | --- | --- |
+| How a worker finds the coordinator | Service registry on the shared volume | `worker.coordinators`, required |
+| Server data and DAG directory on the worker | Mounted | Not mounted |
+| Files beside a DAG | Read from the shared DAG directory | Declared as [`dependencies`](/writing-workflows/file-dependencies) and sent with the task |
+| TLS | From the CA on the shared volume | From an [invite](../transport-security#add-workers-with-invites) and the worker's own certificate |
 
-- Set `worker.coordinators` or `DAGU_WORKER_COORDINATORS`.
-- Give every coordinator a stable address reachable from workers.
-- Keep server data, DAG definitions, profiles, Dagu-managed secrets, logs, and artifacts off worker mounts.
-- Use worker-local or ephemeral storage for work directories and caches.
-- Declare DAG-local files with [`dependencies`](/writing-workflows/file-dependencies); Dagu transfers them with the task.
-
-Server-side processes may still share persistent storage when deployed separately. The Web UI/API server, scheduler, and coordinator need a consistent view of server-owned state.
+The server's own processes, the Web UI, scheduler, and coordinator, may still share a volume when they run separately.
 
 ## Migration
 
-1. Keep existing worker mounts while upgrading every coordinator to a version that supports coordinator-side profile and managed-secret resolution.
-2. Bind the coordinator to a worker-reachable interface and set its advertise address:
+1. Upgrade every coordinator first, and keep the worker mounts in place while you do.
+2. Let workers reach the coordinator, and advertise the address they use:
 
    ```bash
    dagu coordinator \
      --coordinator.host=0.0.0.0 \
-     --coordinator.advertise=coordinator.internal \
-     --coordinator.port=50055
+     --coordinator.advertise=coordinator.internal
    ```
 
-3. Drain and stop existing workers.
-4. Configure each worker with one or more coordinator addresses and an [invite](/server-admin/distributed/transport-security#add-workers-with-invites) from **Add worker** or `dagu worker invite`. Once a worker no longer shares the server's data directory, the invite is what gives it TLS:
+3. Declare `dependencies` on steps that read scripts or other files beside their DAG.
+4. Drain and stop the existing workers.
+5. Start each worker with coordinator addresses and an invite from **Add worker** or `dagu worker invite`. Without the shared volume, the invite is what gives the worker TLS:
 
    ```bash
    dagu worker \
@@ -36,37 +39,11 @@ Server-side processes may still share persistent storage when deployed separatel
      --worker.labels=region=us-east-1
    ```
 
-5. Remove server data and DAG-directory mounts from worker containers or pods.
-6. Keep coordinator-owned state on persistent storage when it must survive coordinator replacement.
-7. To use your own certificates instead of invites, see [Distributed Transport Security](/server-admin/distributed/transport-security).
+6. Remove the server data and DAG directory mounts from worker hosts, containers, and pods. Give workers local or ephemeral storage for run files and caches.
+7. Keep the coordinator's data, including `paths.dag_state_dir`, on persistent storage wherever the coordinator can be replaced.
+
+To use your own certificates instead of invites, see [Your Own Certificates](../transport-security#your-own-certificates).
 
 ## Docker Compose
 
-Workers on the same Compose network can use the coordinator service name:
-
-```yaml
-services:
-  dagu-coordinator:
-    image: ghcr.io/dagucloud/dagu:latest
-    command: ["dagu", "coordinator"]
-    environment:
-      - DAGU_COORDINATOR_HOST=0.0.0.0
-      - DAGU_COORDINATOR_ADVERTISE=dagu-coordinator
-      - DAGU_COORDINATOR_PORT=50055
-    volumes:
-      - dagu-data:/var/lib/dagu
-
-  dagu-worker:
-    image: ghcr.io/dagucloud/dagu:latest
-    command: ["dagu", "worker"]
-    environment:
-      - DAGU_WORKER_COORDINATORS=dagu-coordinator:50055
-      - DAGU_WORKER_INVITE=${DAGU_WORKER_INVITE}
-    depends_on:
-      - dagu-coordinator
-
-volumes:
-  dagu-data: {}
-```
-
-Set `DAGU_WORKER_INVITE` to a reusable invite, such as one from `docker compose exec dagu-coordinator dagu worker invite --reusable --address dagu-coordinator:50055`. No worker volume is required: a worker without one enrolls with the invite at each start. The coordinator keeps its data on a volume, since a coordinator that starts with an empty data directory makes a new CA and the invite no longer matches it. External workers also require publishing port `50055` and an advertise address they can resolve.
+Workers on the same Compose network reach the coordinator by its service name. [Worker Deployment](./shared-nothing#docker-compose) has a complete `compose.yaml` with a reusable invite. Remove the old `dagu-data` mount from the worker service when you switch to it.

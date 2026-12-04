@@ -1,16 +1,23 @@
 ---
 title: Inner Loops
-description: Run a coding agent until a command passes. Feed each failure back to the next attempt, keep the check out of the agent's reach, and bound the loop.
+description: Run a coding agent until a command passes. Each failure goes back to the next attempt, the check stays out of the agent's reach, and a limit bounds the loop.
 ---
 
 # Inner Loops
 
-An inner loop runs a coding agent until a command says the work is right. The agent makes an attempt, a check such as the test suite runs, and a failure goes back to the agent with the check's output. The loop is [closed](./closed-loop) by a machine, so it can run while nobody watches, and it ends on evidence instead of on the agent's claim that it has finished.
+An inner loop runs a coding agent until a command says the work is right. The agent makes an attempt, a check such as the test suite runs, and a failure goes back to the agent with the check's output. A machine [closes](./closed-loop) the loop, so it runs while nobody watches and ends on evidence instead of on the agent's claim that it has finished.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-inner-portrait.svg" width="480" height="452">
   <img src="/loops/loops-inner.svg" width="720" height="272" alt="A harness.run step makes an attempt, then its repeat_policy condition runs a check. A failing check writes its output to a feedback file and the step runs again with the next repeat_index, reading that file. A passing check lets dependent steps run. When the limit is reached first, the workflow fails or hands the work to a person." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
+
+## At a Glance
+
+- **Closed by:** a command, such as `make test`, or a reviewer agent's validated verdict.
+- **Built with:** `repeat_policy` on a `harness.run` step, or on a `dag.run` step when one attempt is several steps.
+- **Each turn:** seconds to minutes, with no person involved.
+- **Use it when:** a command can tell good work from bad.
 
 ## Run Until a Check Passes
 
@@ -23,57 +30,54 @@ steps:
   - id: fix
     action: harness.run
     with:
-      provider: claude
-      model: sonnet
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
-      add_dir: ${context.paths.artifacts_dir}
-      prompt: |
-        Make `make test` pass. Do not edit files under tests/.
-        Earlier attempts: ${context.step.repeat_index}.
-        If ${context.paths.artifacts_dir}/test.log exists, it holds the
-        output of the last failed `make test`. Read it before changing code.
+      provider: codex
+      sandbox: workspace-write
+      prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
-
-  - id: tests_pass
-    depends: [fix]
-    run: make test
+      on_limit: fail
 ```
 
 What happens:
 
-1. Claude Code makes an attempt. `permission_mode`, `allowed_tools`, and `add_dir` are Claude Code flags: it may edit files, run `make test` itself, and read the run's artifact directory, which is outside the repository. Nothing else is allowed, because nobody is there to answer a permission prompt.
-2. After the attempt, Dagu runs the condition. A condition without `expected` is a command, and exit code `0` means met. `repeat: until` stops at the first met check. Redirect the check's output instead of piping it: a pipeline exits with the status of its last command, so `make test | tee test.log` always passes.
-3. A failing check leaves its output in `test.log` in the run's artifact directory. The next attempt starts with `${context.step.repeat_index}` one higher and reads that file, so it knows what failed instead of guessing.
-4. `limit: 5` allows at most five attempts. `timeout_sec` bounds each attempt.
-5. `tests_pass` runs the check once more after the loop.
+1. Codex makes an attempt. `sandbox: workspace-write` lets it edit the repository and run commands, including `make test`.
+2. Dagu runs the condition. A condition without `expected` is a command, and exit code `0` means met. `repeat: until` stops at the first met check.
+3. When the check fails, Dagu keeps the end of its output, at most 64 KiB with secrets masked, in a file beside the step's logs. The next attempt's prompt ends with a block that names the file:
 
-`tests_pass` matters. When the limit is reached before the check passes, the repeating step still ends `Succeeded`: the limit stops the loop, it does not judge the work. Without a check after the loop, the run would carry on with failing code.
+   ```text
+   ## Repeat Context
 
-| How the loop ends | `fix` | `tests_pass` | Run |
-|---|---|---|---|
-| The check passes on some attempt | Succeeded | Succeeded | Continues |
-| Five attempts and the check still fails | Succeeded | Failed | Failed |
+   Attempt: 2 of 5
+   The check `make test` failed. Last output: <path to saved output>
+   The work is done only when this check passes. Read the output and fix what it reports, even if the task above does not mention it.
+   ```
 
-`dagu status` shows how many times a repeating step ran, so a step that used up its limit stands out: `fix (2m 11s) [succeeded] ×5`.
+4. `limit: 5` allows at most five attempts. With `on_limit: fail`, Dagu checks once more after the fifth, and the step fails with `repeat limit 5 reached; condition not met` if the tests still fail.
 
-An attempt where the agent CLI itself exits non-zero does not end the loop either: the condition still decides whether another attempt runs.
+| How the loop ends | `fix` | Run |
+|---|---|---|
+| The check passes on some attempt | Succeeded | Continues |
+| Five attempts and the check still fails | Failed | Failed |
+| An attempt hits `timeout_sec` | Failed, without running the check | Failed |
 
-`test.log` lives in the artifact directory, not in the repository, so the agent cannot commit it and a reviewer can open it from the run's **Artifacts** tab.
+Without `on_limit: fail`, the step keeps the result of its last attempt: `Succeeded` when the agent CLI exited `0`, even though the tests still fail. The limit stops the loop; it does not judge the work.
+
+`dagu status` shows how many times a repeating step ran, so a step that used up its limit stands out: `fix (2m 11s) [failed] ×5`.
+
+Write the condition as a plain command. A pipeline exits with the status of its last command, so `make test | tail` always passes, and Dagu keeps the output anyway.
 
 The condition runs outside the agent's sandbox, so a sandbox cannot change the verdict. It can stop the agent from running the check itself, though. Codex's `workspace-write` sandbox blocks writes outside the working directory and the temp directories, so `go test` fails with `operation not permitted` on Go's build cache. Point the cache at a temp directory with `env` on the step, such as `GOCACHE: /tmp/go-cache`.
 
 ## What Each Attempt Sees
 
-Each repeat starts a new agent process. Nothing carries over in the agent's memory, so each attempt starts with a fresh context window, which is the core of the [Ralph](https://ghuntley.com/ralph/) technique. What carries over is on disk:
+Each repeat starts a new agent process. Nothing carries over in the agent's memory, so each attempt starts with a fresh context window, the core of the [Ralph](https://ghuntley.com/ralph/) technique. What carries over is on disk:
 
 - **The working tree.** The previous attempt's edits are still there. The next attempt continues from them.
-- **The feedback file.** Whatever the condition wrote, such as `test.log`.
-- **The prompt, resolved again.** Dagu resolves `with`, `stdin`, and step `env` again for every repeat, so `${context.step.repeat_index}` counts up. The condition sees the index of the attempt that just finished.
+- **The failed check's output.** Named in the `## Repeat Context` block. The first attempt gets no block.
+- **The prompt, resolved again.** Dagu resolves `with`, `stdin`, and step `env` again for every repeat, so `${context.step.repeat_index}` counts up. The condition sees the index of the attempt that has finished.
 - **The account's agent config.** Agent CLIs load user-level instructions and hooks, such as a global `CLAUDE.md`, so a personal rule like "keep diffs minimal" steers the workflow's agents too. Run workflows under a dedicated account when that matters.
 
 For work that spans many attempts, ask the agent to keep notes:
@@ -92,11 +96,11 @@ Short notes in a file are cheaper and more reliable than a long session that has
 
 Sending the failure back is not enough. The prompt also has to say what to do with it. Given "Implement the change described in TASK.md" and a test failure that TASK.md does not mention, an agent can read the failure, decide it is out of scope, and leave it, attempt after attempt, until the limit runs out.
 
-State the goal as the check, and tell the agent to act on what it reports:
+On a repeating `harness.run` step, the `## Repeat Context` block says it for you. When the loop body is a child workflow, which gets no such block, state the goal as the check in the prompt, and tell the agent to act on what it reports:
 
 ```text
 Implement the change described in TASK.md. The work is done only when
-`make test` passes. If /…/test.log exists, it holds the output of the last
+`make test` passes. If /…/check.log exists, it holds the output of the last
 failed `make test`. Read it first and fix what it reports, even if TASK.md
 does not mention it.
 ```
@@ -121,26 +125,18 @@ steps:
     depends: [base]
     action: harness.run
     with:
-      provider: claude
-      model: sonnet
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
-      add_dir: ${context.paths.artifacts_dir}
-      prompt: |
-        Make `make test` pass. Do not edit files under tests/.
-        If ${context.paths.artifacts_dir}/test.log exists, read it first.
+      provider: codex
+      sandbox: workspace-write
+      prompt: Make `make test` pass. Do not edit files under tests/.
     repeat_policy:
       repeat: until
-      condition: make test > "${context.paths.artifacts_dir}/test.log" 2>&1
+      condition: make test
       limit: 5
+      on_limit: fail
 
   - id: tests_untouched
     depends: [fix]
     run: git diff --exit-code --stat ${BASE} -- tests/
-
-  - id: tests_pass
-    depends: [tests_untouched]
-    run: make test
 ```
 
 `git diff --exit-code` fails when anything under `tests/` differs from where the run started, committed or not. Stronger options, in order of effort:
@@ -206,9 +202,9 @@ steps:
 
 This form differs from the single step in three ways:
 
-- **No check after the loop is needed.** When the last allowed attempt fails, the `dag.run` step fails, and so does the run.
-- **Each attempt is its own run.** Every round has its own child run, logs, and status, so a reviewer can open round 2 and see exactly what the agent did and what failed.
-- **Values reach the child as `params`.** A child step has no repeat index of its own, so the parent passes `round`, and passes its own artifact directory as `state` so that feedback survives from one child run to the next. A child does not inherit the parent's working directory, so it declares `working_dir` from a parameter.
+- **Running out fails the step.** When the last allowed attempt fails, the `dag.run` step fails, and so does the run.
+- **Each attempt is its own run.** Every round has its own child run, logs, and status, so a reviewer can open round 2 and see what the agent did and what failed.
+- **The feedback is yours to wire.** The child's agent gets no `## Repeat Context` block. The parent passes `round` and its own artifact directory as `state`, and `check` writes its output there for the next round. A child does not inherit the parent's working directory, so it declares `working_dir` from a parameter.
 
 ## When the Check Needs Judgment
 
@@ -291,15 +287,13 @@ steps:
       test "${review.output.approved}" = "true"
 ```
 
-- **Tests run before the review.** A command is cheaper and more reliable than a reviewer, so the reviewer only sees work that already passes.
-- **A failed test goes back too.** `test` leaves its output in `test.log` and removes the file on success, so the next round sees only a failure that still stands. Without it, a failing test ends the round and the next attempt has nothing to read.
-- **The reviewer uses a different provider.** Models favour output from their own model. Codex writes and Claude Code reviews here; any two of the [supported providers](/step-types/harness/#supported-providers) work.
-- **The reviewer cannot edit.** `disallowed_tools: "Edit Write"` is a Claude Code flag that keeps it a reviewer.
+- **Tests run before the review.** A command is cheaper and more reliable than a reviewer, so the reviewer sees only work that already passes.
+- **A failed test goes back too.** `test` leaves its output in `test.log` and removes the file on success, so the next round sees only a failure that still stands.
+- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/#supported-providers) work. `disallowed_tools: "Edit Write"` is a Claude Code flag that keeps it a reviewer.
 - **The verdict is validated.** `output_schema` rejects anything but the declared JSON, so `verdict` reads a real boolean.
-- **Only blocking issues count.** A reviewer asked for every possible improvement never approves. Ask for what must change before merge.
-- **The reviewer sees its last verdict.** Each round starts a new reviewer with no memory, and one can order back what the last one asked for. `add_dir` lets it read `review.json`, which is outside the repository.
-- **The reviewer knows what the tests require.** Told only to compare against TASK.md, a reviewer can order the removal of a change the tests need. The implementer complies, the tests fail, and the two undo each other until the limit runs out.
-- **Every review is kept.** Each round writes `review-<round>.json` to the parent's artifact directory, and `review.json` is the latest, which the next round reads.
+- **Only blocking issues count.** A reviewer asked for every possible improvement never approves.
+- **The reviewer sees its last verdict, and what the tests require.** Each round starts a new reviewer with no memory. Without `review.json`, one can order back what the last one asked for. Told only to compare against TASK.md, it can order the removal of a change the tests need, and the two agents undo each other until the limit runs out.
+- **Every review is kept** as `review-<round>.json` in the parent's artifact directory.
 
 A reviewer agent is still a model judging work, and it can be wrong. Keep tests first, and keep a person on the outer loop for anything that ships: [Outer Loops](./outer-loop).
 
@@ -307,12 +301,12 @@ A reviewer agent is still a model judging work, and it can be wrong. Keep tests 
 
 | Bound | Field | Notes |
 |---|---|---|
-| Attempts | `repeat_policy.limit` | 3 to 5 is a sound default. Most of the gain comes in the first few rounds. |
-| Time per attempt | `timeout_sec` on the step | Stops an agent that hangs or wanders. |
-| Time for the whole run | `timeout_sec` at the top of the DAG | Bounds every loop in the run together. |
-| Spend per attempt | Provider flags, such as Claude Code's `max_budget_usd` | Worst case for the loop is the limit times the per-attempt cap. |
-| Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits. |
-| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/#fallbacks). |
+| Attempts | `repeat_policy.limit` | 3 to 5 is a sound default. Most of the gain comes in the first few rounds |
+| Outcome at the limit | `repeat_policy.on_limit` | `fail` fails a step whose check still fails. The default keeps the last attempt's result |
+| Time per attempt | `timeout_sec` on the step | A timed-out attempt ends the loop and fails the step |
+| Spend per attempt | Provider flags, such as Claude Code's `max_budget_usd` | Worst case for the loop is the limit times the per-attempt cap |
+| Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits |
+| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/#fallbacks) |
 
 Built-in CLI providers do not report token usage to Dagu, so the step records them under `notReported` in [model usage](/step-types/llm/#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
 
@@ -321,11 +315,11 @@ Built-in CLI providers do not report token usage to Dagu, so the step records th
 | | Single `harness.run` step | Repeated `dag.run` step |
 |---|---|---|
 | Check | One command | Several steps, a reviewer agent, a commit |
-| Running out of attempts | Add a check after the loop | The step fails by itself |
+| Feedback to the agent | The `## Repeat Context` block, automatic | A file the check writes and the prompt names |
+| Running out of attempts | `on_limit: fail` | The step fails by itself |
 | Inspecting an attempt | One step log with every attempt | One child run per attempt |
-| Repeat index | `${context.step.repeat_index}` | Passed to the child as a parameter |
 
-## See Also
+## Related
 
 - [Outer Loops](./outer-loop): send passing work to a person, and let them push it back.
 - [Repetition](/writing-workflows/control-flow#repetition): every `repeat_policy` field.

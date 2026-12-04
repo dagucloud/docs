@@ -1,27 +1,44 @@
 ---
-description: Run Dagu on exe.dev with its automatic HTTPS proxy.
+description: Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.
 ---
 
 # exe.dev
 
-exe.dev automatically proxies the exposed Dagu port to a generated `https://<vm-name>.exe.xyz` URL. It is not a fixed Dagu URL. No domain, certificate, or proxy configuration is needed.
+Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.
+
+## Prerequisites
+
+- An exe.dev account with your SSH key registered.
 
 ## Deploy
 
-```bash
-ssh exe.dev new \
-  --image=ghcr.io/dagucloud/dagu:latest \
-  --env DAGU_AUTH_MODE=builtin
-```
+1. Create the VM from the Dagu image:
 
-`ssh exe.dev new` is the exe.dev management command; it does not start an interactive setup session. Open the URL printed by the command and create the first administrator. The VM disk persists Dagu's `/var/lib/dagu` data.
+   ```bash
+   ssh exe.dev new \
+     --image=ghcr.io/dagucloud/dagu:latest \
+     --env DAGU_AUTH_MODE=builtin
+   ```
 
-The endpoint is private to users with VM access by default. Only after creating the administrator, make it public if needed:
+   The command creates the VM and prints its name and URL. It opens no interactive session.
+2. Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.
+3. Create the first Dagu administrator.
+
+The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.
+
+## Make It Public
+
+Create the administrator first, then open the URL to everyone:
 
 ```bash
 ssh exe.dev share set-public <vm-name>
 ```
 
-Use a [versioned Dagu image](../docker-images) for production.
+`ssh exe.dev share set-private <vm-name>` makes it private again.
 
-See the exe.dev [`new`](https://exe.dev/docs/cli-new), [persistent disk](https://exe.dev/docs/serverful), and [HTTPS proxy](https://exe.dev/docs/proxy) documentation.
+## Next Steps
+
+- Pin a [versioned image](../docker-images#tags) for production.
+- Back up `/var/lib/dagu` as described in [Backup and Restore](/server-admin/backup-restore).
+
+See exe.dev's [HTTPS proxy](https://exe.dev/docs/proxy) and [persistent disk](https://exe.dev/docs/serverful) documentation.

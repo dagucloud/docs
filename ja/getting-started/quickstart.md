@@ -1,10 +1,10 @@
 ---
-description: Dagu をインストールし、CLI、Web UI、Docker、npm、Homebrew を使用して、最初の YAML ワークフローを 5 分未満で実行します。
+description: Dagu をインストールし、2 ステップの YAML ワークフローを書いてターミナルから実行し、Web UI で実行結果、グラフ、ログを確認します。
 ---
 
 # クイックスタート {#quickstart}
 
-何もない状態から、5 分未満でワークフローを実行できます。
+Dagu をインストールし、2 ステップのワークフローを書き、ターミナルから実行して、Web UI で結果を確認します。所要時間は 5 分ほどです。データベース、アカウント、外部サービスは必要ありません。
 
 ## 1. インストール {#_1-install}
 
@@ -14,45 +14,41 @@ description: Dagu をインストールし、CLI、Web UI、Docker、npm、Homeb
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | bash
 ```
 
-```powershell [Windows]
-irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
+```bash [Homebrew]
+brew install dagu
 ```
 
-```bash [Docker]
-docker pull ghcr.io/dagucloud/dagu:latest
+```powershell [Windows]
+irm https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.ps1 | iex
 ```
 
 ```bash [npm]
 npm install -g --ignore-scripts=false @dagucloud/dagu
 ```
 
-```bash [Homebrew]
-brew install dagu
+```bash [Docker]
+docker pull ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
 
-スクリプトインストーラは、ガイド付きのウィザードで PATH の設定、バックグラウンドサービスのセットアップ、最初の管理者アカウントの作成を行います。Windows の[グラフィカルインストーラ](/ja/getting-started/installation/windows#installer-recommended)は、PATH とサービスのセットアップを行います。Homebrew、npm、Docker でインストールされるのは、バイナリまたはコンテナのみです。
-
-すべてのオプション (特定のバージョン、任意のディレクトリ、サービスのスコープ、アンインストール、CI/非対話) については、[インストールガイド](/ja/getting-started/installation/)を参照してください。
+スクリプトインストーラは対話形式のセットアップを開始し、`dagu` を `PATH` に追加し、Dagu をバックグラウンドサービスとして登録し、最初の管理者アカウントを作成できます。Homebrew、npm、Docker では、バイナリまたはイメージだけがインストールされます。バージョンやインストール先の指定、Windows の[グラフィカルインストーラ](/ja/getting-started/installation/windows#installer-recommended)については、[インストール](/ja/getting-started/installation/)を参照してください。
 
 インストールを確認します。
 
-::: code-group
-
-```bash [Installed binary]
+```bash
 dagu version
 ```
 
-```bash [Docker]
-docker run --rm ghcr.io/dagucloud/dagu:latest dagu version
+```text
+2.28.1
 ```
 
-:::
+Docker の場合は `docker run --rm ghcr.io/dagucloud/dagu:latest dagu version` を実行します。
 
-## 2. 最初のワークフローの作成 {#_2-write-your-first-workflow}
+## 2. 最初のワークフローを書く {#_2-write-your-first-workflow}
 
-DAG は YAML ファイルです。空のフォルダに、次の内容を `hello.yaml` として保存します。
+ワークフロー (DAG とも呼びます) は YAML ファイルです。空のフォルダに、次の内容を `hello.yaml` として保存します。
 
 ```yaml
 steps:
@@ -63,216 +59,169 @@ steps:
     depends: hello
 ```
 
-## 3. 実行 {#_3-run-it}
+- **`id`** はステップの名前です。他のステップ、ログ、UI はこの名前でステップを参照します。
+- **`run`** はステップが実行するシェルコマンドです。
+- **`depends`** を指定すると、`step_2` は `hello` が成功した後にだけ開始します。`depends` のないステップは並行して開始します。
+
+## 3. 実行する {#_3-run-it}
 
 ::: code-group
 
-```bash [Installed binary]
+```bash [インストールしたバイナリ]
 dagu start hello.yaml
 ```
 
 ```bash [Docker]
-mkdir -p ~/.dagu/dags
-cp hello.yaml ~/.dagu/dags/
-docker run --rm \
-  -v ~/.dagu:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start hello
+mkdir -p ~/.dagu/dags && cp hello.yaml ~/.dagu/dags/
+docker run --rm -v ~/.dagu:/var/lib/dagu \
+  ghcr.io/dagucloud/dagu:latest dagu start hello
 ```
 
 :::
 
-出力:
+`dagu start` はワークフローをフォアグラウンドで実行し、終了時に概要を表示します。
 
-```
-Succeeded - 2026-04-24T15:23:07+09:00
+```text
+Succeeded - 2026-12-04T15:15:04.416+09:00
 
-dag: hello (0s)
-├─log: .../logs/hello/.../dag-run....log
+dag: hello (151ms)
+├─log: .../logs/hello/dag-run_20261204_061504Z_0358h3mw.../dag-run_20261204.151504.415.0358h3mw.log
 │
-├─hello (0s) [succeeded]
+├─hello (60ms) [succeeded]
 │ ├─echo "Hello from Dagu!"
 │ │
-│ └─stdout: .../hello....out
+│ └─stdout: .../hello.20261204.151504.478.0358h3mw.out
 │     Hello from Dagu!
 │
-└─step_2 (0s) [succeeded]
+└─step_2 (29ms) [succeeded]
   ├─echo "Running step 2"
   │
-  └─stdout: .../step_2....out
+  └─stdout: .../step_2.20261204.151504.538.0358h3mw.out
       Running step 2
 
 Result: Succeeded
 ```
 
-タイムスタンプ、所要時間、ログのパスは実行ごとに異なります。
+各ステップの状態、コマンド、出力を保存したファイルが表示されます。実行が成功すると終了コード 0、失敗すると 0 以外を返すため、スクリプトや CI のジョブから結果を判定できます。
 
-その他の便利なコマンドです。
+その他のコマンドです。
 
-::: code-group
-
-```bash [Installed binary]
-dagu validate hello.yaml   # Check syntax without running
-dagu dry hello.yaml        # Show execution plan
-dagu status hello          # Last run status
-dagu history hello         # Recent runs
+```bash
+dagu validate hello.yaml   # 実行せずにファイルを検証する
+dagu dry hello.yaml        # コマンドを実行せずに実行計画をたどる
+dagu status hello          # 最新の実行を表示する
+dagu history hello         # 最近の実行を一覧表示する
 ```
 
-```bash [Docker]
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu validate hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu dry hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu status hello
-docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest dagu history hello
+```text
+$ dagu history hello
+DAG NAME  RUN ID                  STATUS     STARTED (UTC)        DURATION  PARAMS
+hello     0358h3mwbnYllsoYTjgbkm  Succeeded  2026-12-04 06:15:04  < 1s      -
 ```
 
-:::
+Docker の場合は、各コマンドの前に `docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest` を付け、ファイル名の代わりに `hello` という名前を指定します。すべてのコマンドとフラグは [CLI リファレンス](/getting-started/cli) (英語) に記載しています。
 
 ## 4. Web UI を開く {#_4-open-the-web-ui}
 
+同じフォルダで、Web UI とスケジューラを起動します。
+
 ::: code-group
 
-```bash [Installed binary]
+```bash [インストールしたバイナリ]
 dagu start-all --dags .
 ```
 
 ```bash [Docker]
-docker run --rm \
-  -v ~/.dagu:/var/lib/dagu \
-  -p 8080:8080 \
-  ghcr.io/dagucloud/dagu:latest \
-  dagu start-all
+docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
+  ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
 
-<http://localhost:8080> にアクセスします。初回起動時は、スクリプトインストーラですでに作成済みの場合を除き、管理者アカウントを作成します。**Workflows** からワークフローを開くと、ステップの状態がリアルタイムに反映されるグラフ、実行履歴、ステップごとのログを確認できます。ワークフローは、視覚的に編集することも、YAML として編集することもできます。
-`--dags .` フラグは、現在のフォルダにあるすべての YAML ファイルをワークフローとして読み込みます。そのため、`hello.yaml` を空のフォルダに置いています。
+`--dags .` を指定すると、現在のフォルダにあるすべての YAML ファイルがワークフローとして読み込まれます。そのため、`hello.yaml` は空のフォルダに置いています。サーバーは `Ctrl+C` を押すまでフォアグラウンドで動き続けます。
 
-インストーラでバックグラウンドサービスをセットアップした場合、Dagu はすでに起動しています。既定のアドレスは <http://localhost:8080> です。2 つ目のサーバーを起動せず、UI からワークフローを追加するか、`hello.yaml` をサービスの DAG ディレクトリにコピーしてください。DAG ディレクトリは、スクリプトインストーラが表示したディレクトリ、または Windows のグラフィカルインストーラの場合は `C:\ProgramData\Dagu\dags` です。
+1. <http://localhost:8080> を開きます。
+2. 初回アクセス時は、管理者アカウントを入力して **Create account** をクリックします。
+3. **Workflows** をクリックし、**hello** を開きます。
 
-DAG ディレクトリが空の状態で初めて起動すると、Dagu は 6 つのサンプルワークフロー (`example-01-basic-sequential.yaml` から `example-06-retry-on-failure.yaml` まで) を作成します。`example-06-retry-on-failure` は最初の試行が失敗し、リトライで成功します。これにより、不安定な依存先からステップが回復する様子を確認できます。インストールしたバイナリでの既定の DAG ディレクトリは `~/.config/dagu/dags/` です。スクリプトインストーラでサービスをセットアップした後など、`~/.dagu` が存在する場合は `~/.dagu/dags/` です。上記の Docker コマンドは、`~/.dagu/dags/` を `/var/lib/dagu/dags/` にマウントします。サンプルを無効にするには、`DAGU_SKIP_EXAMPLES=true` を設定するか、`config.yaml` に `skip_examples: true` を設定します。
+![Web UI の hello ワークフロー。両方のステップが成功し、hello ステップのログに "Hello from Dagu!" と表示されている](/quickstart-hello-log.png)
 
-## 基本要素 {#core-pieces}
+グラフには各ステップが状態ごとの色で表示され、**Activity** には、ターミナルから開始した実行を含む過去の実行がグラフで表示されます。下部の一覧でステップを選ぶと、そのログを読めます。右上の **Start** をクリックするとブラウザから再実行でき、YAML のパネルを開くと定義を編集できます。
 
-### 依存関係 {#dependencies}
+Web UI の表示言語は、ログイン画面またはサイドバー下部の言語メニューで日本語に切り替えられます。このドキュメントでは、既定の英語表示のラベルを記載しています。
 
-```yaml
-steps:
-  - id: extract
-    run: ./extract.sh
+::: tip サービスとしてすでに動いている場合
+インストーラでバックグラウンドサービスを登録した場合、Dagu はすでに <http://localhost:8080> で動いています。スクリプトインストーラが作成した管理者アカウントでサインインするか、初回アクセス時にアカウントを作成します。2 つ目のサーバーを起動せず、インストーラが表示した DAG ディレクトリ (Windows のグラフィカルインストーラでは `C:\ProgramData\Dagu\dags`) に `hello.yaml` をコピーしてください。DAG ディレクトリは `dagu config` で確認できます。
+:::
 
-  - id: transform_a
-    run: ./transform_a.sh
-    depends: extract
+`--dags` を指定せずに `dagu start-all` を実行すると、既定の DAG ディレクトリが読み込まれます。このディレクトリが空の場合、Dagu は `example-01-basic-sequential` から `example-06-retry-on-failure` までの 6 つのサンプルワークフローを作成します。作成しないようにするには、`DAGU_SKIP_EXAMPLES=true` を設定するか、`config.yaml` に `skip_examples: true` を設定します。
 
-  - id: transform_b
-    run: ./transform_b.sh
-    depends: extract
+## 5. ワークフローを育てる {#_5-grow-the-workflow}
 
-  - id: load
-    run: ./load.sh
-    depends: [transform_a, transform_b]
-```
-
-### パラメータ {#parameters}
+実際のワークフローでは、処理を分岐させ、入力を受け取り、リトライし、スケジュールで実行します。次の内容を `page-check.yaml` として `hello.yaml` の隣に保存します。
 
 ```yaml
+schedule: "0 2 * * *"           # 毎日 02:00
 params:
-  - SOURCE: /data
-  - DEST: /backup
+  - URL: https://example.com
 
 steps:
-  - run: tar -czf ${params.DEST}/backup.tar.gz ${params.SOURCE}
-```
-
-```bash
-dagu start backup.yaml -- SOURCE=/important DEST=/backups
-```
-
-### リトライとエラー処理 {#retries-and-error-handling}
-
-```yaml
-steps:
-  - id: download
-    run: curl -f https://example.com/data.zip -o data.zip
+  - id: fetch
+    run: curl -fsSL ${params.URL} -o page.html
     retry_policy:
       limit: 3
-      interval_sec: 30
+      interval_sec: 10
 
-  - id: process
-    run: ./process.sh data.zip
-    continue_on:
-      failure: true
-    depends: download
+  - id: size
+    run: wc -c < page.html
+    depends: fetch
 
-handler_on:
-  failure:
-    run: echo "run failed" | mail -s "alert" admin@example.com
-  exit:
-    run: rm -f data.zip
-    depends: download
+  - id: links
+    run: grep -c href page.html
+    depends: fetch
+
+  - id: report
+    run: echo "page fetched and measured"
+    depends: [size, links]
 ```
 
-### コンテナ {#containers}
-
-::: warning Docker でのインストール
-Dagu 自体を Docker で実行している場合、[ホストの Docker ソケットをマウント](/ja/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker)するまで、前述の Docker コマンドではコンテナステップを作成できません。
-:::
-
-すべてのステップを同じコンテナで実行します。
-
-```yaml
-container:
-  image: python:3.11
-  volumes:
-    - ./data:/data
-steps:
-  - id: write_file
-    run: python -c "open('/data/out.txt','w').write('hi')"
-  - id: read_file
-    run: python -c "print(open('/data/out.txt').read())"
-    depends: write_file
+```mermaid
+flowchart LR
+  fetch --> size --> report
+  fetch --> links --> report
 ```
 
-または、1 つのステップのみを専用のコンテナで実行します。
+`fetch` は 10 秒間隔で最大 3 回リトライします。`size` と `links` は `fetch` を待ってから並行して実行し、`report` は両方を待ちます。ステップは実行ごとの作業ディレクトリを共有するため、`fetch` が保存した `page.html` を後続のステップで読めます。1 回の実行だけパラメータを変えるには、`dagu start page-check.yaml -- URL=https://example.org` を実行します。スケジュールは、`dagu start-all` (または `dagu scheduler`) が動いている間だけ起動します。
 
-```yaml
-steps:
-  - name: build
-    container:
-      image: node:20-alpine
-    run: npm run build
-```
-
-### スケジュール実行 {#scheduling}
-
-```yaml
-schedule: "0 2 * * *"      # 2 AM daily
-overlap_policy: skip        # drop new runs while one is active
-timeout_sec: 3600
-steps:
-  - run: ./nightly.sh
-```
+| やりたいこと | 追加するもの | 詳細 (英語) |
+| --- | --- | --- |
+| スケジュールで実行する | cron 式を指定した `schedule:` | [Scheduling](/writing-workflows/scheduling) |
+| 入力を受け取る | `params:`。`${params.NAME}` で参照 | [Parameters](/writing-workflows/parameters) |
+| 不安定なステップをリトライする | ステップの `retry_policy:` | [Execution Control](/writing-workflows/execution-control) |
+| 失敗時の対応や後片付けをする | `failure` または `exit` を指定した `handler_on:` | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| ステップをコンテナで実行する | `image` を指定した `container:` | [Container Field](/writing-workflows/container) |
+| 作業ディレクトリを指定する | `working_dir:` | [作業ディレクトリ](#working-directory) |
 
 ### 作業ディレクトリ {#working-directory}
 
-DAG は、既定では YAML ファイルのあるディレクトリで実行されます。`working_dir` で上書きできます。
+`working_dir` を指定しない場合、実行は実行ごとに作られる作業ディレクトリで動きます。YAML ファイルの隣にあるスクリプトやファイルを使うステップでは、`working_dir` を指定してください。相対パスは、DAG ファイルのあるディレクトリを基準に解決されます。
 
 ```yaml
-working_dir: /app/project
-dotenv: .env                 # resolved from working_dir
+working_dir: .          # この YAML ファイルのあるフォルダ
+dotenv: .env            # まず working_dir から探す
 steps:
-  - run: ls -la
+  - id: build
+    run: ./build.sh
 ```
+
+::: warning Dagu を Docker で実行している場合のコンテナ
+`container:` を使うステップには Docker デーモンが必要です。Dagu 自体を Docker で実行している場合は、先に[ホストの Docker ソケットをマウント](/ja/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker)してください。
+:::
 
 ## 次のステップ {#next-steps}
 
-- [主要な概念](/getting-started/concepts): ステップ、依存関係、実行モデル
-- [デプロイモデル](/overview/deployment-models): シングルサーバー、一時ワーカー、分散ワーカー
-- [ワークフローの作成](/writing-workflows/): YAML で指定できるすべての項目
-- [ステップタイプ](/step-types/shell): 組み込みのエグゼキュータ (docker、ssh、http、wait、sql、s3、sub-DAG など)
-- [サンプル](/writing-workflows/examples): そのまま応用できるパターン
-- [CLI リファレンス](/getting-started/cli): すべてのコマンドとフラグ
-- [MCP クイックスタート](/mcp/quickstart): 外部の AI ツールを稼働中の Dagu サーバーに接続する
-- [MCP サーバー](/mcp/): MCP 対応クライアントを稼働中の Dagu サーバーに接続する
-- [監視](/overview/console-monitoring): すべてのサーバーを 1 か所で確認し、ワークフローの失敗時、期限超過時、サーバーからの報告が途絶えたときに、メール、チャット、PagerDuty、Webhook でアラートを受け取る
+- [Core Concepts](/getting-started/concepts) (英語): DAG、実行、ステップの状態、サーバーのプロセス
+- [Writing Workflows](/writing-workflows/) (英語): YAML で指定できるすべての項目
+- [Examples](/writing-workflows/examples) (英語): そのまま応用できるパターン
+- [AI Quickstart](/getting-started/quickstart-ai) (英語): AI コーディングエージェントにワークフローを書かせて実行する
+- [Linux (systemd)](/ja/server-admin/deployment/systemd)、[Windows サービス](/ja/server-admin/deployment/windows): Dagu を常駐サービスとして運用する

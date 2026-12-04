@@ -1,185 +1,118 @@
-# ETL & SQL
+---
+description: Run SQL against PostgreSQL, SQLite, ClickHouse, and DuckDB from workflow steps, with bound parameters, transactions, file imports, and rows on stdout.
+---
 
-Execute SQL queries and data operations directly in your workflows.
+# SQL
 
-PostgreSQL, SQLite, and ClickHouse are built-in SQL step types. DuckDB is available as the official [`duckdb@v1` action](/step-types/sql/duckdb), which keeps the Dagu core binary portable and cgo-free.
+Run SQL from a workflow step. Rows come back on the step's stdout as JSON lines, so a later step can read them through `output:` or a file.
 
-## Supported Databases
+| Database | Actions | Runs through |
+|----------|---------|--------------|
+| [PostgreSQL](/step-types/sql/postgresql) | `postgres.query`, `postgres.import` | Built-in driver, no client install |
+| [SQLite](/step-types/sql/sqlite) | `sqlite.query`, `sqlite.import` | Built-in driver, no server |
+| [ClickHouse](/step-types/sql/clickhouse) | `clickhouse.query` | ClickHouse HTTP interface |
+| [DuckDB](/step-types/sql/duckdb) | `duckdb@v1` | Official action that runs the DuckDB CLI |
 
-| Database | Action | Description |
-|----------|--------|-------------|
-| [PostgreSQL](/step-types/sql/postgresql) | `postgres.query`, `postgres.import` | Full-featured PostgreSQL support with advisory locks |
-| [SQLite](/step-types/sql/sqlite) | `sqlite.query`, `sqlite.import` | Lightweight embedded database with file locking |
-| [DuckDB](/step-types/sql/duckdb) | `duckdb@v1` official action | Embedded analytical database for local OLAP workflows |
-| [ClickHouse](/step-types/sql/clickhouse) | `clickhouse.query` | Queries and scripts over the ClickHouse HTTP interface |
+This page covers the fields, parameters, output formats, transactions, and imports shared by the PostgreSQL and SQLite actions. ClickHouse and DuckDB have their own options, described on their pages.
 
 ## Basic Usage
 
 ```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: env           # Read from environment variable
-    key: POSTGRES_PASSWORD  # Source variable name
+working_dir: .
 
 steps:
-  - id: query_users
-    action: postgres.query
+  - id: revenue_by_region
+    action: sqlite.query
     with:
-      dsn: "postgres://user:${env.DB_PASSWORD}@localhost:5432/mydb"
-      query: "SELECT id, name, email FROM users WHERE active = true"
-    output: USERS  # Capture results to variable
+      dsn: "file:./shop.db"
+      params:
+        min_amount: 50
+      query: |
+        SELECT region, COUNT(*) AS orders, SUM(amount) AS revenue
+        FROM orders
+        WHERE amount >= :min_amount
+        GROUP BY region
+        ORDER BY revenue DESC
+    output: REVENUE
 ```
 
-::: tip Output Destination
-Query results are written to **stdout** by default. Use `output: VAR_NAME` to capture small results into an environment variable for use in subsequent steps. For large results, use `streaming: true` with `output_file` to write directly to a file. When `output_file` references `${context.paths.artifacts_dir}`, artifact storage is auto-enabled and the file appears as a run artifact.
-:::
+Each row is one JSON object on stdout. `output: REVENUE` captures the same text into the variable `REVENUE` for later steps.
 
-Use `postgres.query` or `sqlite.query` for built-in SQL queries. Use `postgres.import` or `sqlite.import` to load CSV, TSV, or JSONL files into a table.
+`working_dir: .` makes `./shop.db` the file next to the DAG file. Without `working_dir`, steps run in a new directory for each run, so a relative input file is not found there, and a database created there is not seen by later runs.
 
-Use `clickhouse.query` for ClickHouse. It has its own options for server-side parameters and settings, and the transaction, import, streaming, and locking options on this page do not apply to it. See [ClickHouse](/step-types/sql/clickhouse).
+![Step log of a sqlite.query step showing three JSON rows](/sql-orders-report-run.png)
 
-Use `action: duckdb@v1` for DuckDB. DuckDB imports and exports are expressed with DuckDB SQL such as `read_csv_auto`, `read_json_auto`, `read_parquet`, and `COPY`.
+## How a Step Runs
 
-::: info Secrets
-Secrets are automatically masked in logs. Use `provider: file` for Kubernetes/Docker secrets. See [Secrets](/writing-workflows/secrets) for details.
-:::
-
-## Key Features
-
-- **Parameterized queries** - Prevent SQL injection with named or positional parameters
-- **Transactions** - Wrap operations in transactions with configurable isolation levels
-- **Data import** - Import CSV, TSV, or JSONL files into database tables
-- **Output formats** - Export results as JSONL, JSON, or CSV
-- **Streaming** - Handle large result sets by streaming to explicit files
-- **Locking** - Advisory locks (PostgreSQL) and file locks (SQLite) for distributed workflows
-
-## Configuration Reference
-
-### Connection
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `dsn` | string | required | Database connection string |
-
-::: info Connection Pooling
-Connection pooling is **not configurable per-step**:
-- **Non-worker mode**: Uses fixed defaults (1 connection per step)
-- **Worker mode**: Managed by global pool configuration at the worker level
-
-For distributed workers running multiple concurrent DAGs, configure PostgreSQL connection pooling via [`worker.postgres_pool`](/server-admin/distributed/workers/shared-nothing#postgresql-connection-pool-management) to prevent connection exhaustion.
-:::
-
-### Execution
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `timeout` | int | 60 | Query timeout in seconds |
-| `transaction` | bool | false | Wrap in transaction |
-| `isolation_level` | string | - | `default`, `read_committed`, `repeatable_read`, `serializable` |
-| `params` | map/array | - | Query parameters |
-
-### Output
-
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `output_format` | string | jsonl | `jsonl`, `json`, `csv` |
-| `headers` | bool | false | Include headers in CSV |
-| `null_string` | string | null | NULL representation in CSV output. JSON and JSONL always write `null` |
-| `max_rows` | int | 0 | Limit rows (0 = unlimited) |
-| `streaming` | bool | false | Stream to file |
-| `output_file` | string | - | Explicit output path for streaming results. Relative to the step working directory on Dagu v2.25.3 or later |
-
-### Locking
-
-| Field | Type | Description |
-|-------|------|-------------|
-| `advisory_lock` | string | Named lock (PostgreSQL only) |
-| `file_lock` | bool | File locking (SQLite only) |
-
-## Data Import
-
-Import data from files into database tables:
-
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: env
-    key: POSTGRES_PASSWORD
-
-steps:
-  - id: import_csv
-    action: postgres.import
-    with:
-      dsn: "postgres://user:${env.DB_PASSWORD}@localhost:5432/mydb"
-      import:
-        input_file: /data/users.csv
-        table: users
-        format: csv
-        has_header: true
-        batch_size: 1000
+```mermaid
+flowchart LR
+  A[Connect] --> B[Lock] --> C[Run statements]
+  C -- rows --> D[stdout or output_file]
+  C -- metrics --> E[stderr]
 ```
 
-### Import Configuration
+- **Connect**: the step opens one connection. Failed attempts are retried for about a minute before the step fails. `timeout` does not cover this window.
+- **Lock**, when set: `advisory_lock` (PostgreSQL) waits for a named lock. `file_lock` (SQLite) is taken while connecting, so a held lock is retried like a failed connection.
+- **Run**: statements run in order, inside one transaction when `transaction: true`. `timeout` (60 seconds by default) starts after connecting and covers the advisory lock wait, every statement, and imports.
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| `input_file` | string | required | Source file path. Relative to the step working directory on Dagu v2.25.3 or later |
-| `table` | string | required | Target table name |
-| `format` | string | auto-detect | `csv`, `tsv`, `jsonl` (detected from file extension) |
-| `has_header` | bool | true | First row is header |
-| `delimiter` | string | `,` (tab for `tsv`) | Field delimiter |
-| `columns` | []string | - | Explicit column names |
-| `null_values` | []string | `["", "NULL", "null", "\\N"]` | Values treated as NULL |
-| `batch_size` | int | 1000 | Rows per INSERT |
-| `on_conflict` | string | error | `error`, `ignore`, `replace` |
-| `conflict_target` | string | - | Column(s) for conflict detection (PostgreSQL UPSERT) |
-| `update_columns` | []string | - | Columns to update on conflict |
-| `skip_rows` | int | 0 | Skip N data rows |
-| `max_rows` | int | 0 | Limit rows (0 = unlimited) |
-| `dry_run` | bool | false | Validate without importing |
+## Pass Parameters
 
-## Parameterized Queries
-
-Use named parameters for SQL injection prevention:
+Pass values with `params` instead of writing them into the SQL text. A map binds named `:name` placeholders; a list binds positional placeholders.
 
 ```yaml
 steps:
-  - id: safe_query
+  - id: active_users
     action: postgres.query
     with:
-      dsn: "${env.DATABASE_URL}"
+      dsn: ${env.DATABASE_URL}
       params:
         status: active
         min_age: 18
       query: |
-        SELECT * FROM users
+        SELECT id, email FROM users
         WHERE status = :status AND age >= :min_age
 ```
 
-Or positional parameters:
+| Style | `params` value | PostgreSQL placeholder | SQLite placeholder |
+|-------|----------------|------------------------|--------------------|
+| Named | map | `:name` | `:name` |
+| Positional | list | `$1`, `$2` | `?` |
+
+- Every `:name` in the query must have a key in `params`, or the step fails with `parameter "name" not found in params`.
+- With a positional list, the number of placeholders must equal the number of values.
+- Named parameters are matched anywhere in the text. With named `params`, write a PostgreSQL cast as `CAST(x AS text)`, not `x::text`.
+- A `${...}` reference in `query` is substituted as text before the query runs. Use it only for trusted values, such as a validated parameter.
+
+## Run Several Statements
+
+A `query` that spans several lines is split at semicolons and each statement runs in order. Semicolons inside quotes and PostgreSQL `$$` bodies do not split. A single-line `query` runs as one statement.
 
 ```yaml
 steps:
-  - id: safe_query
+  - id: setup_schema
     action: sqlite.query
     with:
       dsn: "file:./app.db"
-      params:
-        - active
-        - 18
-      query: "SELECT * FROM users WHERE status = ? AND age >= ?"
+      query: |
+        CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT);
+        CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+        SELECT COUNT(*) AS users FROM users;
 ```
 
-## Transactions
+- Every statement that returns rows writes them to stdout, one result after another.
+- The step stops at the first failing statement. Without a transaction, earlier statements stay committed.
+- Named parameters work in every statement. Use positional parameters only with a single statement.
 
-Wrap multiple statements in a transaction:
+## Use a Transaction
+
+`transaction: true` runs all statements, or a whole import, in one transaction. A failure rolls back everything.
 
 ```yaml
 steps:
   - id: transfer_funds
     action: postgres.query
     with:
-      dsn: "${env.DATABASE_URL}"
+      dsn: ${env.DATABASE_URL}
       transaction: true
       isolation_level: serializable
       query: |
@@ -187,176 +120,152 @@ steps:
         UPDATE accounts SET balance = balance + 100 WHERE id = 2;
 ```
 
-## Output Formats
+`isolation_level` accepts `default` (the database default), `read_committed`, `repeatable_read`, and `serializable`.
 
-### JSONL (default)
+## Choose an Output Format
 
-One JSON object per line, ideal for streaming:
-
-```yaml
-steps:
-  - id: export_jsonl
-    action: postgres.query
-    with:
-      dsn: "${env.DATABASE_URL}"
-      output_format: jsonl
-      query: "SELECT * FROM orders"
-```
-
-Output:
-```
-{"id":1,"product":"Widget","price":9.99}
-{"id":2,"product":"Gadget","price":19.99}
-```
-
-### JSON
-
-Array of objects:
-
-```yaml
-steps:
-  - id: export_json
-    action: postgres.query
-    with:
-      dsn: "${env.DATABASE_URL}"
-      output_format: json
-      query: "SELECT * FROM orders"
-```
-
-::: warning Memory Usage
-The `json` format buffers ALL rows in memory before writing. For large result sets, use `jsonl` or `csv` instead to stream rows one at a time. Using `json` with millions of rows can cause out-of-memory errors.
-:::
-
-### CSV
-
-Tabular format with optional headers:
+| `output_format` | Output | Memory |
+|-----------------|--------|--------|
+| `jsonl` (default) | One JSON object per line | Streams row by row |
+| `json` | One indented JSON array | Holds every row in memory |
+| `csv` | CSV rows; add `headers: true` for a header row | Streams row by row |
 
 ```yaml
 steps:
   - id: export_csv
     action: postgres.query
     with:
-      dsn: "${env.DATABASE_URL}"
+      dsn: ${env.DATABASE_URL}
       output_format: csv
       headers: true
-      query: "SELECT * FROM orders"
+      query: SELECT id, name, email FROM users
 ```
 
-## Streaming Large Results
+Values are converted as follows:
 
-For large result sets, stream directly to a file:
+- JSON object keys are the column names in alphabetical order.
+- Timestamps are written in RFC 3339, and binary values as text.
+- `NULL` is `null` in JSON. In CSV it is the `null_string` value, `null` by default.
+
+## Write Large Results to a File
+
+Set both `streaming: true` and `output_file` to write rows to a file instead of stdout. `output_file` without `streaming` is ignored.
 
 ```yaml
 steps:
-  - id: export_large_table
+  - id: export_orders
     action: postgres.query
     with:
-      dsn: "${env.DATABASE_URL}"
+      dsn: ${env.DATABASE_URL}
       streaming: true
-      output_file: "${context.paths.artifacts_dir}/export.jsonl"
-      output_format: jsonl    # Use jsonl or csv for streaming
-      query: "SELECT * FROM large_table"
+      output_file: ${context.paths.artifacts_dir}/orders.jsonl
+      query: SELECT * FROM orders
 ```
 
-::: tip Best Practices for Large Results
-- Use `output_format: jsonl` or `csv` - these formats stream rows immediately
-- Avoid `output_format: json` - it buffers all rows in memory before writing
-- Set `max_rows` as a safety limit for unbounded queries
-- Use `streaming: true` with `output_file` to write directly to disk
-- `output_file` is an explicit target path. Existing files at that path can be replaced, so prefer run-scoped paths such as `${context.paths.artifacts_dir}/export.jsonl`; this reference auto-enables artifact storage.
-:::
+- The file is written next to the target as `<output_file>.tmp`, then renamed over it. An existing file is replaced.
+- A relative path is resolved under the step working directory, a new directory for each run unless `working_dir` is set.
+- A path under `${context.paths.artifacts_dir}` turns on artifact storage, and the file shows in the run's **Artifacts** tab. See [Artifacts](/writing-workflows/artifacts).
+- Use `jsonl` or `csv` for large results, and set `max_rows` as a safety limit.
 
-## Error Handling
+## Import a File
+
+`postgres.import` and `sqlite.import` load a CSV, TSV, or JSONL file into an existing table with batched `INSERT` statements.
 
 ```yaml
+working_dir: .
+
 steps:
-  - id: query_with_retry
-    action: postgres.query
+  - id: load_orders
+    action: sqlite.import
     with:
-      dsn: "${env.DATABASE_URL}"
-      timeout: 30
-      query: "SELECT * FROM orders"
-    retry_policy:
-      limit: 3
-      interval_sec: 5
-    continue_on:
-      failure: true
+      dsn: "file:./shop.db"
+      import:
+        input_file: orders.csv
+        table: orders
 ```
 
-Connection setup retries before the query runs. A step tries up to 30 times, with a delay that grows from 0.5 seconds to 2 seconds, so an unreachable database fails the step after about a minute. `timeout` applies to the query, not to this connection window.
+- **CSV and TSV**: the header row names the columns. `columns` replaces the header names, or names the fields when `has_header: false`. Values are sent as text and converted by the database.
+- **JSONL**: the keys of the first line become the columns. A key missing from a later line is inserted as `NULL`, and keys not in the first line are ignored.
+- **Transactions**: each batch commits on its own unless `transaction: true` is set.
+- **Conflicts**: `on_conflict` maps to each database's syntax. See [PostgreSQL upsert](/step-types/sql/postgresql#upsert-on-import) and [SQLite conflicts](/step-types/sql/sqlite#import-with-conflict-handling).
+- **Table names**: `table` is quoted as one identifier, so `analytics.events` names a table with a dot in its name, not a schema.
 
-## Fan-Out: Running Across Multiple Databases
+| `import` field | Default | Description |
+|----------------|---------|-------------|
+| `input_file` | required | Source file. A relative path is resolved under the step working directory. |
+| `table` | required | Target table. It must exist. |
+| `format` | from extension | `csv`, `tsv`, or `jsonl`. `.ndjson` is read as `jsonl`; an unknown extension as `csv`. |
+| `has_header` | `true` | The first CSV or TSV row holds column names. |
+| `delimiter` | `,` (tab for `tsv`) | Field delimiter, one character. |
+| `columns` | - | Column names that replace or supply the header. |
+| `null_values` | `["", "NULL", "null", "\N"]` | Field values inserted as `NULL`. |
+| `batch_size` | `1000` | Rows per `INSERT`. |
+| `on_conflict` | `error` | `error`, `ignore`, or `replace`. |
+| `conflict_target` | - | PostgreSQL only. Unique columns for `replace`, such as `id` or `user_id, org_id`. |
+| `update_columns` | all except the target | PostgreSQL only. Columns updated on conflict. |
+| `skip_rows` | `0` | Data rows to skip after the header. |
+| `max_rows` | `0` | Maximum rows to import. `0` means no limit. |
+| `dry_run` | `false` | Read and count rows without inserting. The step still connects to the database. |
 
-To run the same query or migration across multiple databases in parallel, use `parallel.items` with a sub-DAG. Each database gets its own run with separate logs, status, and retry tracking.
+## Configuration
 
-```yaml
-# migrate-tenants.yaml
-steps:
-  - name: migrate-all-tenants
-    parallel:
-      items:
-        - tenant_a
-        - tenant_b
-        - tenant_c
-      max_concurrent: 2
-    action: dag.run
-    with:
-      dag: run-migration
-      params:
-        SCHEMA: ${ITEM}
----
-name: run-migration
+Fields under `with:` for the PostgreSQL and SQLite actions. `dagu validate` rejects a field the action does not define and suggests the closest name.
 
-params:
-  - SCHEMA: ""
+| Field | Default | Description |
+|-------|---------|-------------|
+| `dsn` | required | Connection string. Format on the [PostgreSQL](/step-types/sql/postgresql#connection-string) and [SQLite](/step-types/sql/sqlite#connection-string) pages. |
+| `query` | required for `*.query` | SQL to run. |
+| `import` | required for `*.import` | Import settings, in the table above. |
+| `params` | - | Map for named parameters, list for positional ones. |
+| `timeout` | `60` | Seconds for the advisory lock wait, statements, and import. `0` means no limit. |
+| `transaction` | `false` | Run everything in one transaction. |
+| `isolation_level` | `default` | `default`, `read_committed`, `repeatable_read`, or `serializable`. |
+| `output_format` | `jsonl` | `jsonl`, `json`, or `csv`. |
+| `headers` | `false` | Write a header row in CSV output. |
+| `null_string` | `null` | Text for `NULL` in CSV output. |
+| `max_rows` | `0` | Stop after this many rows per statement. `0` means no limit. |
+| `streaming` | `false` | Write rows to `output_file` instead of stdout. |
+| `output_file` | - | Target file when `streaming` is `true`. |
+| `advisory_lock` | - | PostgreSQL only. Name of a lock held while the step runs. |
+| `file_lock` | `false` | SQLite only. Hold an exclusive lock file while the step runs. |
+| `shared_memory` | `false` | SQLite only. Share a `:memory:` database between connections in one process. |
 
-steps:
-  - name: migrate
-    action: postgres.query
-    with:
-      dsn: "${env.DATABASE_URL}"
-      transaction: true
-      query: |
-        SET search_path TO ${params.SCHEMA};
-        ALTER TABLE orders ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
+## Output Contract
+
+| Stream | Content |
+|--------|---------|
+| stdout | Rows of each statement that returns rows (`SELECT`, `WITH`, `VALUES`, `TABLE`, `PRAGMA`, or a statement with `RETURNING`). Empty when `streaming` writes to a file, and for imports. |
+| stderr | One JSON line per statement, or one per import. |
+
+A statement writes one line like this one, shown formatted:
+
+```json
+{
+  "query_hash": "00f283b809436bf5",
+  "started_at": "2026-12-04T06:18:08.894989Z",
+  "finished_at": "2026-12-04T06:18:08.895585Z",
+  "duration_ms": 0,
+  "rows_returned": 3,
+  "status": "success"
+}
 ```
 
-For different DSNs per tenant, pass the selected DSN string as the item value:
+A statement that changes data has `rows_affected` instead of `rows_returned`. A failed statement has `"status": "error"` and an `error` field. An import line has `rows_read`, `rows_imported`, `rows_skipped`, `batch_count`, and `status` (`completed` or `failed`).
 
-```yaml
-steps:
-  - name: migrate-all-tenants
-    parallel:
-      items:
-        - postgres://tenant_a:secret@db-a.example.com/app
-        - postgres://tenant_b:secret@db-b.example.com/app
-      max_concurrent: 2
-    action: dag.run
-    with:
-      dag: run-migration
-      params:
-        DSN: ${ITEM}
----
-name: run-migration
+`output:` captures stdout up to the DAG's `max_output_size`, 1 MB by default. See [Outputs](/writing-workflows/outputs).
 
-params:
-  - DSN: ""
+## Errors and Limits
 
-steps:
-  - name: migrate
-    action: postgres.query
-    with:
-      dsn: "${params.DSN}"
-      transaction: true
-      query: |
-        ALTER TABLE orders ADD COLUMN IF NOT EXISTS processed_at TIMESTAMPTZ;
-```
+- **Unreachable database**: connection attempts back off from 0.5 to 2 seconds for 30 tries, about one minute, then the step fails.
+- **Timeouts**: `timeout` cancels the running statement. The step-level `timeout_sec` also applies.
+- **Retries**: use the step's `retry_policy` for failures after connecting. See [Durable Execution](/writing-workflows/durable-execution).
+- **Connections**: each step uses one connection and closes it when it ends. Workers share a PostgreSQL pool; see [Connection Pool on Workers](/step-types/sql/postgresql#connection-pool-on-workers).
+- **Many databases**: to run the same SQL against several databases, pass each DSN to a sub-DAG with [`parallel`](/writing-workflows/execution-control#parallel-execution).
 
-See [parallel.items](/writing-workflows/execution-control#parallel-execution) for full fan-out options.
+## Related
 
-## See Also
-
-- [PostgreSQL](/step-types/sql/postgresql) - PostgreSQL-specific features
-- [SQLite](/step-types/sql/sqlite) - SQLite-specific features
-- [DuckDB](/step-types/sql/duckdb) - Official DuckDB action
-- [ClickHouse](/step-types/sql/clickhouse) - ClickHouse over HTTP
+- [PostgreSQL](/step-types/sql/postgresql)
+- [SQLite](/step-types/sql/sqlite)
+- [ClickHouse](/step-types/sql/clickhouse)
+- [DuckDB](/step-types/sql/duckdb)
+- [Secrets](/writing-workflows/secrets)

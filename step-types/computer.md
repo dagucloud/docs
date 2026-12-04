@@ -4,24 +4,34 @@ description: Automate desktop applications on macOS and Windows with computer.ru
 
 # Computer
 
-Automate desktop applications that have no API, such as an ERP client or a legacy Windows program. A computer step operates the desktop of the host that runs it: a model looks at screenshots and clicks and types to complete tasks described in natural language. The step can start applications, read values from the screen into step outputs, check the screen, and pause for a person, then continue where it stopped.
+`computer.run` and `computer.extract` operate the desktop of the host that runs the step, such as an ERP client or a legacy Windows program. A model looks at screenshots, then clicks and types to complete a task written in plain words. A task that succeeded replays on later runs without the model.
 
-A task that succeeded is recorded and replayed on later runs without the model, by the buttons and fields it used where the application exposes them. Checks can read the window's elements exactly instead of asking the model, so a step that repeats can run with no model at all.
+| You want | Use |
+|----------|-----|
+| A desktop application on macOS or Windows | `computer.run` or `computer.extract` (this page) |
+| A website | [`browser.run`](/step-types/browser), which reads the page instead of screenshots |
+| A command-line program | A [`run:`](/step-types/shell) step |
 
-Every model request goes through Dagu's own [LLM providers](/step-types/llm/providers), so the step uses the same `llm` configuration as `chat.completion`.
+Model requests go through Dagu's [LLM providers](/step-types/llm/providers), so the step uses the same `llm` configuration as `chat.completion`.
 
 ## Requirements
 
-- Dagu v2.18.0 or later. Dagu v2.22.3 or later is needed for [window maximizing](#window-size), [checks on values](#checks-on-values), [handlers](#screens-that-come-up-sometimes), and `check` and `uncheck`, and on macOS for [exact checks](#exact-checks), [element replay](#replaying-by-element), and [pins](#pinned-steps). `with.visible` needs v2.24.0 or later, and [outlines](#outlines), [`with.refuse`](#buttons-a-step-never-presses), and `choose` need v2.25.0 or later.
 - macOS or Windows. On other systems the step fails with `desktop automation is supported on macOS and Windows only`.
-- Dagu running in a logged-in user session with the screen unlocked. On Windows it must not run as a service. On macOS, Screen Recording and Accessibility must be granted to the application that starts Dagu, or to the `dagu` binary. See [Setting Up a Desktop Host](#setting-up-a-desktop-host).
-- A model configured with a DAG-level `llm` block or `with.llm`, unless no operation of the step can call one. See [How Much AI Decides](#how-much-ai-decides).
+- Dagu running in a logged-in user session with the screen unlocked. On Windows it must not run as a service. On macOS, grant Screen Recording and Accessibility to the application that starts Dagu, or to the `dagu` binary. See [Setting Up a Desktop Host](#setting-up-a-desktop-host).
+- A model in a DAG-level `llm` block or `with.llm`, unless no operation of the step can call one. See [How Much AI Decides](#how-much-ai-decides).
+- Dagu v2.18.0 or later. Some features need a later release:
+
+::: details Feature versions
+- v2.22.3: [window maximizing](#window-size), [checks on values](#checks-on-values), [handlers](#screens-that-come-up-sometimes), `check` and `uncheck`, and on macOS [exact checks](#exact-checks), [element replay](#replaying-by-element), and [pins](#pinned-steps).
+- v2.24.0: `with.visible`.
+- v2.25.0: [outlines](#outlines), [`with.refuse`](#buttons-a-step-never-presses), and `choose`.
+:::
 
 Run `dagu computer check` on the host to confirm it can be automated.
 
-## Quick Start
+## Basic Usage
 
-`computer.extract` reads structured data from the screen:
+`computer.extract` reads values from the screen into step outputs:
 
 ```yaml
 llm:
@@ -41,10 +51,13 @@ steps:
 
   - id: report
     depends: balance
-    run: echo "${steps.balance.outputs.balance} ${steps.balance.outputs.currency}"
+    env:
+      - BALANCE: ${steps.balance.outputs.balance}
+      - CURRENCY: ${steps.balance.outputs.currency}
+    run: echo "$BALANCE $CURRENCY"
 ```
 
-`computer.run` runs several operations on one desktop:
+`computer.run` runs a list of operations on one desktop, here starting an ERP client, posting an invoice, and reading the document number. `worker_selector` sends the run to a desktop worker:
 
 ```yaml
 secrets:
@@ -102,6 +115,23 @@ steps:
         - expect: The document shows Hello from Dagu
 ```
 
+## How a Computer Step Runs
+
+```mermaid
+flowchart TD
+  D[Computer step] -->|screenshot| M[Model]
+  M -->|clicks and keys| D
+  D -->|input| A[Applications on the desktop]
+  C[(Replay cache on this host)] --- D
+  P[Pins written in the DAG] --> D
+```
+
+- **Where**: the primary display of the logged-in desktop on the host that runs the step, a local host or a [desktop worker](#distributed-mode). One computer step at a time uses a user's desktop.
+- **First run**: an `act` sends a screenshot, performs the actions the model answers with, and repeats until the model reports the task done.
+- **Later runs**: the step replays the recorded actions, by [element](#replaying-by-element) where the application exposes one and by [pixels](#replaying-by-pixels) otherwise. The model is asked only when the screen differs.
+- **Without a model**: [exact checks](#exact-checks), [outlines](#outlines), [pinned steps](#pinned-steps), and bound extracts read the window's elements directly.
+- **A person at the desktop**: the step waits until nobody has used the mouse or keyboard for `with.idle`. See [When a Person Uses the Desktop](#when-a-person-uses-the-desktop).
+
 ## Operations
 
 `with.do` lists operations that run in order on one desktop. Each item sets exactly one operation:
@@ -142,50 +172,6 @@ The act fails when:
 - the task needs more than `max_actions` actions (`with.max_actions`, default `50`, or `max_actions` on the act);
 - the model provider asks a person to confirm the next actions and `with.on_confirmation` is `fail` (the default). With `allow`, the actions run and the approval is sent with the next screenshot. To keep a person in the loop, put an [`ask`](#human-input) before such an act instead;
 - the operation timeout passes.
-
-## When a Person Uses the Desktop
-
-A desktop that runs computer steps is often one a person also works at. Before a step launches an application, maximizes a window, replays a recorded turn, or starts an act, it waits until nobody has touched the mouse or keyboard for `with.idle` (default `5s`), and logs `Waiting until nobody has used the desktop for 5s`. On the step's timeline, this wait is a `waiting` event named `person`. Input the step sent itself does not count, and neither does input from the computer step that used the desktop before it.
-
-When a person uses the desktop while the model is choosing its next actions, the step waits for the idle period again. The actions run only when the window they land on still looks as the model saw it and the keyboard focus has not moved. Otherwise they are not run, the act brings back the application it was working in, and the model gets the new screen with a note saying why. The window the person left in front is never maximized. Skipped actions do not count toward `max_actions`.
-
-A replay, of a recording or a [pin](#pinned-steps), checks before each action, and while it waits for an element or an exact check, whether a person used the desktop since the step's own last input. If so, it waits for the idle period, brings back the application it last found an element or saw a check hold in, with that application's front window on top so an open dialog stays above its main window, and starts the wait for the element or check over. The application carries over to the next computer step of the same run, so a person who works between two steps is handled the same way. A switch to another application that the step's own action caused, such as a click that opens another application, is left as it is.
-
-Waiting for a person does not count toward the operation's `timeout`. A step that has waited an hour for someone to stop fails with `a person kept using the desktop for 1h 0m, so the step gave up waiting`. On a dedicated host, `idle: 0s` turns the waiting off, and actions are no longer skipped when someone uses the desktop:
-
-```yaml
-with:
-  idle: 0s
-  do:
-    - act: Post the invoice
-```
-
-## The Application a Step Works In
-
-A step works in the applications it launches, the one the run's previous computer step worked in, and those an exact check or a replay finds in front. Once it works in one, it never operates the windows other applications had on the screen when the step began, which are the person's, including their menus, status items, and the Dock or taskbar.
-
-- A click or a key that would reach such a window fails with `that is a window of <app>, which was open before this step and is not an app it works in; work in <app>`. The model is told and can try another way; a replay counts it as a miss.
-- When such a window comes to the front while nobody is at the desktop, the step brings its own application back before the model looks.
-- A window that opens while the step runs, such as a save panel or a page a link opens, is the step's to work in.
-
-To work in an application that is already open, `launch` it by name, which brings it forward.
-
-## Buttons a Step Never Presses
-
-`with.refuse` lists words the step never presses an element named with, such as the buttons that save or send in a run that only checks a form:
-
-```yaml
-with:
-  refuse: [Save, Submit, 保存]
-  do:
-    - act: Fill in the order form without saving it
-```
-
-- A click on such an element, or on what it holds, such as its label, fails with `button "Save" is not pressed in this step, which refuses "Save"; leave it as it is`, whether the model or a replay aims it. So do a button press with the pointer on one, a drag that starts on one, and Return, however it is sent, while one is in the window in front, since Return may press it as the window's default button. An option named with such a word is never [chosen](#pinned-steps).
-- The model is told why and can try another way; a replay counts it as a miss.
-- A Latin word matches a whole word, ignoring case and character width, so `Save` does not match `Unsaved`. Any other word matches wherever a name holds it.
-
-It limits presses only. The step still types into fields and sends other keys, so it is not a read-only mode. A host that cannot read elements cannot tell what a click lands on, so the words hold only where elements are read.
 
 ## Conditions
 
@@ -262,42 +248,6 @@ with:
 
 The timeline records a skipped operation with the reason, such as `"" is ""`. Passing the data as variables rather than writing `${params...}` into the instruction keeps the instruction the same on every run, so one [recording](#replay-cache) serves them all. An `expect` on a value fails the step when it does not hold.
 
-## Window Size
-
-Before an operation looks at the screen, a step maximizes the window in front, and during an act it maximizes each new window that comes to the front. The application is then operated at one size every run, so recordings replay and the model reads larger text.
-
-- On Windows the window is maximized as its maximize button would. On macOS it fills the main display between the menu bar and the Dock, without entering full screen, which would move it to a Space of its own. A window on another display moves to the main display, the only one captured.
-- A dialog, a sheet, a panel, a window of fixed size, and a window already maximized are left as they are.
-- Each window is maximized at most once per run, so a window a person or its application resizes afterwards keeps its size.
-- Maximizing waits for an idle desktop, as input does, and the step log names each window it maximized.
-
-`with.maximize: false` turns it off for the step, and `maximize` on an `act` or an `extract` sets it for that operation:
-
-```yaml
-with:
-  maximize: false
-  do:
-    - act: {instruction: Fill in the order form, maximize: true}
-```
-
-## Model
-
-Computer steps use the DAG-level `llm` block. `with.llm` replaces it entirely for one step.
-
-`with.mode` chooses how an `act` talks to the model:
-
-| Mode | Behavior |
-|------|----------|
-| `auto` (default) | The provider's native computer-use tool for `anthropic`, `openai`, and `gemini` models that support it; plain function tools for other providers and older models. |
-| `native` | The native tool only. A provider without one fails validation, and a model without one fails the step. |
-| `generic` | Plain function tools, which work with any tool-calling model that accepts images, such as models through OpenRouter or a local server. |
-
-Native tools are available on Claude Opus 4.8, Claude 5 models, and later; GPT-5.4 and later, except nano models; and Gemini 3.5 and later. A model ID Dagu does not recognize, such as a custom deployment name, is treated as having the native tool; set `mode: generic` for such a model when it has none.
-
-When several models are listed, an `act` moves to the next model only when a model fails before any action ran, so a half-finished task is never handed to another model. `extract` and conditions try the models in order for every request.
-
-`extract` and conditions ask the model for a `respond` tool call whose arguments are the answer. An answer with no valid JSON, in that call or as plain text, gets one correction: the same model is shown its answer and the reason and asked again, and the step log shows the rejected answer after `warning: <provider>/<model> answer rejected: <reason>`. When the corrected answer is still unusable, the next model is tried. Every call's tokens count, the rejected one's included.
-
 ## Secrets and Variables
 
 Declare secrets under `secrets:`, put them in `with.variables`, and reference them as `%name%` in `act` instructions. The model sees only the placeholder; when it types text containing `%name%`, the value is typed instead.
@@ -349,20 +299,6 @@ steps:
 ```
 
 A name in `visible` must be a `with.variables` key. The step fails before operating the desktop when a visible value contains the value of a declared secret, however short.
-
-## What Is Sent to the Model
-
-Each model request carries:
-
-- screenshots of the primary display, scaled to the size the model accepts;
-- the operation's instruction, or the statement a condition checks;
-- the `extract` schema, and for an `act`, the results of the previous actions;
-- the values of the variables `with.visible` names;
-- where the host reads elements, the names and values of the window's elements: up to 400 for an `extract`, and for an `act` in `generic` mode, up to 80 controls the model can click by id, with declared secrets masked and typed variable values written as their placeholders.
-
-Screenshots show the whole display, including other open windows and notifications, and are not masked. Keep unrelated applications closed on a desktop host, and run it under an account that holds only what the workflows need.
-
-Replays, exact checks, outlines, and extracts read from bound elements send nothing to the model.
 
 ## Outputs
 
@@ -427,6 +363,28 @@ Computer steps store screenshots as [run artifacts](/writing-workflows/artifacts
 | `never` | None. `screenshot` operations still save. |
 
 With `artifacts.enabled: false`, no screenshots are saved and a `screenshot` operation fails.
+
+## Human Input
+
+`ask` pauses the step until someone answers in the Web UI:
+
+```yaml
+do:
+  - act: Log in as clerk with password %password%
+  - ask:
+      prompt: Enter the 6-digit code sent to the clerk's phone
+      as: otp
+      timeout: 15m
+    when: {statement: A verification code prompt is shown, within: 10s}
+  - act: Type %otp% into the verification code field and continue
+    when: A verification code prompt is shown
+```
+
+The step enters **Waiting** with the question in the step's **Agent** tab. The desktop stays as it is, and other computer steps can use it while the step waits. Answering resumes the step on the same host at the next operation, with the answer available as `%otp%` and the outputs extracted before the pause. Like a variable, the answer reaches the model only as the placeholder, so the model cannot act on what it says; it can only type it. While other steps of the run are still running, answering is rejected; try again after they finish.
+
+Rejecting the question fails the step, so an `ask` before an act that is hard to undo works as an approval gate. After `timeout` (default `1h`), the step can no longer resume: an answer is refused, or fails the step on a distributed worker. **Start clean session** runs the step again from the first operation.
+
+Answers are stored in the run's history, like other human input. Use `ask` for approvals and short-lived codes, not long-term secrets.
 
 ## How Much AI Decides
 
@@ -551,6 +509,68 @@ A handler's `when` is an [exact check](#exact-checks) without `within`, and its 
 
 Write the check so that it matches only the screen to clear, such as by its message, never by something the next screen also shows.
 
+## Buttons a Step Never Presses
+
+`with.refuse` lists words the step never presses an element named with, such as the buttons that save or send in a run that only checks a form:
+
+```yaml
+with:
+  refuse: [Save, Submit, 保存]
+  do:
+    - act: Fill in the order form without saving it
+```
+
+- A click on such an element, or on what it holds, such as its label, fails with `button "Save" is not pressed in this step, which refuses "Save"; leave it as it is`, whether the model or a replay aims it. So do a button press with the pointer on one, a drag that starts on one, and Return, however it is sent, while one is in the window in front, since Return may press it as the window's default button. An option named with such a word is never [chosen](#pinned-steps).
+- The model is told why and can try another way; a replay counts it as a miss.
+- A Latin word matches a whole word, ignoring case and character width, so `Save` does not match `Unsaved`. Any other word matches wherever a name holds it.
+
+It limits presses only. The step still types into fields and sends other keys, so it is not a read-only mode. A host that cannot read elements cannot tell what a click lands on, so the words hold only where elements are read.
+
+## When a Person Uses the Desktop
+
+A desktop that runs computer steps is often one a person also works at. Before a step launches an application, maximizes a window, replays a recorded turn, or starts an act, it waits until nobody has touched the mouse or keyboard for `with.idle` (default `5s`), and logs `Waiting until nobody has used the desktop for 5s`. On the step's timeline, this wait is a `waiting` event named `person`. Input the step sent itself does not count, and neither does input from the computer step that used the desktop before it.
+
+When a person uses the desktop while the model is choosing its next actions, the step waits for the idle period again. The actions run only when the window they land on still looks as the model saw it and the keyboard focus has not moved. Otherwise they are not run, the act brings back the application it was working in, and the model gets the new screen with a note saying why. The window the person left in front is never maximized. Skipped actions do not count toward `max_actions`.
+
+A replay, of a recording or a [pin](#pinned-steps), checks before each action, and while it waits for an element or an exact check, whether a person used the desktop since the step's own last input. If so, it waits for the idle period, brings back the application it last found an element or saw a check hold in, with that application's front window on top so an open dialog stays above its main window, and starts the wait for the element or check over. The application carries over to the next computer step of the same run, so a person who works between two steps is handled the same way. A switch to another application that the step's own action caused, such as a click that opens another application, is left as it is.
+
+Waiting for a person does not count toward the operation's `timeout`. A step that has waited an hour for someone to stop fails with `a person kept using the desktop for 1h 0m, so the step gave up waiting`. On a dedicated host, `idle: 0s` turns the waiting off, and actions are no longer skipped when someone uses the desktop:
+
+```yaml
+with:
+  idle: 0s
+  do:
+    - act: Post the invoice
+```
+
+## The Application a Step Works In
+
+A step works in the applications it launches, the one the run's previous computer step worked in, and those an exact check or a replay finds in front. Once it works in one, it never operates the windows other applications had on the screen when the step began, which are the person's, including their menus, status items, and the Dock or taskbar.
+
+- A click or a key that would reach such a window fails with `that is a window of <app>, which was open before this step and is not an app it works in; work in <app>`. The model is told and can try another way; a replay counts it as a miss.
+- When such a window comes to the front while nobody is at the desktop, the step brings its own application back before the model looks.
+- A window that opens while the step runs, such as a save panel or a page a link opens, is the step's to work in.
+
+To work in an application that is already open, `launch` it by name, which brings it forward.
+
+## Window Size
+
+Before an operation looks at the screen, a step maximizes the window in front, and during an act it maximizes each new window that comes to the front. The application is then operated at one size every run, so recordings replay and the model reads larger text.
+
+- On Windows the window is maximized as its maximize button would. On macOS it fills the main display between the menu bar and the Dock, without entering full screen, which would move it to a Space of its own. A window on another display moves to the main display, the only one captured.
+- A dialog, a sheet, a panel, a window of fixed size, and a window already maximized are left as they are.
+- Each window is maximized at most once per run, so a window a person or its application resizes afterwards keeps its size.
+- Maximizing waits for an idle desktop, as input does, and the step log names each window it maximized.
+
+`with.maximize: false` turns it off for the step, and `maximize` on an `act` or an `extract` sets it for that operation:
+
+```yaml
+with:
+  maximize: false
+  do:
+    - act: {instruction: Fill in the order form, maximize: true}
+```
+
 ## Trying One Step
 
 While you reword instructions or adjust conditions, run the computer step on its own instead of the whole workflow:
@@ -561,27 +581,37 @@ dagu start --only post workflow.yaml
 
 The other steps are recorded as skipped, and the run keeps the workflow's name, so the replay cache applies as in a full run. See [Running One Step](/writing-workflows/outputs#running-one-step).
 
-## Human Input
+## Model
 
-`ask` pauses the step until someone answers in the Web UI:
+Computer steps use the DAG-level `llm` block. `with.llm` replaces it entirely for one step.
 
-```yaml
-do:
-  - act: Log in as clerk with password %password%
-  - ask:
-      prompt: Enter the 6-digit code sent to the clerk's phone
-      as: otp
-      timeout: 15m
-    when: {statement: A verification code prompt is shown, within: 10s}
-  - act: Type %otp% into the verification code field and continue
-    when: A verification code prompt is shown
-```
+`with.mode` chooses how an `act` talks to the model:
 
-The step enters **Waiting** with the question in the step's **Agent** tab. The desktop stays as it is, and other computer steps can use it while the step waits. Answering resumes the step on the same host at the next operation, with the answer available as `%otp%` and the outputs extracted before the pause. Like a variable, the answer reaches the model only as the placeholder, so the model cannot act on what it says; it can only type it. While other steps of the run are still running, answering is rejected; try again after they finish.
+| Mode | Behavior |
+|------|----------|
+| `auto` (default) | The provider's native computer-use tool for `anthropic`, `openai`, and `gemini` models that support it; plain function tools for other providers and older models. |
+| `native` | The native tool only. A provider without one fails validation, and a model without one fails the step. |
+| `generic` | Plain function tools, which work with any tool-calling model that accepts images, such as models through OpenRouter or a local server. |
 
-Rejecting the question fails the step, so an `ask` before an act that is hard to undo works as an approval gate. After `timeout` (default `1h`), the step can no longer resume: an answer is refused, or fails the step on a distributed worker. **Start clean session** runs the step again from the first operation.
+Native tools are available on Claude Opus 4.8, Claude 5 models, and later; GPT-5.4 and later, except nano models; and Gemini 3.5 and later. A model ID Dagu does not recognize, such as a custom deployment name, is treated as having the native tool; set `mode: generic` for such a model when it has none.
 
-Answers are stored in the run's history, like other human input. Use `ask` for approvals and short-lived codes, not long-term secrets.
+When several models are listed, an `act` moves to the next model only when a model fails before any action ran, so a half-finished task is never handed to another model. `extract` and conditions try the models in order for every request.
+
+`extract` and conditions ask the model for a `respond` tool call whose arguments are the answer. An answer with no valid JSON, in that call or as plain text, gets one correction: the same model is shown its answer and the reason and asked again, and the step log shows the rejected answer after `warning: <provider>/<model> answer rejected: <reason>`. When the corrected answer is still unusable, the next model is tried. Every call's tokens count, the rejected one's included.
+
+## What Is Sent to the Model
+
+Each model request carries:
+
+- screenshots of the primary display, scaled to the size the model accepts;
+- the operation's instruction, or the statement a condition checks;
+- the `extract` schema, and for an `act`, the results of the previous actions;
+- the values of the variables `with.visible` names;
+- where the host reads elements, the names and values of the window's elements: up to 400 for an `extract`, and for an `act` in `generic` mode, up to 80 controls the model can click by id, with declared secrets masked and typed variable values written as their placeholders.
+
+Screenshots show the whole display, including other open windows and notifications, and are not masked. Keep unrelated applications closed on a desktop host, and run it under an account that holds only what the workflows need.
+
+Replays, exact checks, outlines, and extracts read from bound elements send nothing to the model.
 
 ## Setting Up a Desktop Host
 
@@ -651,6 +681,7 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 | `handle` | Screens that may come up at any point, each `{name, when, recorded}`. See [Screens That Come Up Sometimes](#screens-that-come-up-sometimes). |
 | `refuse` | Words the step never presses an element named with. See [Buttons a Step Never Presses](#buttons-a-step-never-presses). |
 | `on_confirmation` | `fail` (default) or `allow`, for model provider confirmation requests. |
+| `marks` | Show a person at the desktop where each action lands, labeled with the step's name. Defaults to on at the console and off in a remote session. |
 | `idle` | How long nobody may have used the desktop before the step sends input, such as `30s`. Defaults to `5s`; `0s` turns it off. See [When a Person Uses the Desktop](#when-a-person-uses-the-desktop). |
 | `screenshots` | `on_failure`, `final`, `each`, or `never`. |
 | `cache` | `false` means `ai: every_run`. Set `ai` or `cache`, not both. |

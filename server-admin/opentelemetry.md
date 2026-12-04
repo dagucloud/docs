@@ -1,232 +1,143 @@
+---
+description: Export a trace for every DAG run over OTLP, with a span per step, sub-DAG runs in the same trace, and trace context passed to the programs steps run.
+---
+
 # OpenTelemetry Tracing
 
-Dagu supports OpenTelemetry (OTel) distributed tracing for workflow execution. You can monitor performance, debug issues, and track the flow of DAGs in your observability platform.
+Dagu can export a trace of each DAG run to any OTLP backend, such as Jaeger, Grafana Tempo, Honeycomb, or an OpenTelemetry Collector. Each run becomes one trace with a span for the run and one for each step. Sub-DAG runs, and services that your steps call, join the same trace.
 
-## Overview
-
-When OpenTelemetry is enabled, Dagu creates:
-- A root span for each DAG execution
-- Child spans for each step execution
-- Proper trace context propagation for nested DAGs
-- Trace context for the processes that steps start (`TRACEPARENT`, `TRACESTATE`)
-- Key attributes for filtering and analysis
-
-## Configuration
-
-### Basic Configuration
-
-```yaml
-otel:
-  enabled: true
-  endpoint: "localhost:4317"  # OTLP gRPC endpoint
-tools:
-  - astral-sh/uv@0.11.14
-
-steps:
-  - run: uv run --python 3.13.9 python process.py
+```mermaid
+flowchart LR
+    subgraph run[Run of etl-daily]
+        R["DAG: etl-daily"] --> A["Step: extract"]
+        R --> B["Step: load"]
+    end
+    B -- TRACEPARENT --> C["DAG: load-warehouse<br/>(sub-DAG run)"]
+    A -- TRACEPARENT --> S[Service the step calls]
+    run -- OTLP --> O[(Collector or<br/>tracing backend)]
 ```
 
-### Full Configuration
+Tracing is set per DAG with the `otel` field. Put it in [`base.yaml`](/server-admin/base-config) to trace every DAG.
+
+## Enable Tracing
 
 ```yaml
-dotenv:
-  - .env
 otel:
   enabled: true
-  endpoint: "otel-collector:4317"  # OTLP gRPC endpoint
-  # endpoint: "http://otel-collector:4318/v1/traces"  # OTLP HTTP endpoint
-  headers:
-    Authorization: "Bearer ${env.OTEL_AUTH_TOKEN}"
-  insecure: false  # Send plaintext instead of TLS (default: false)
-  timeout: 30s     # Export timeout
+  endpoint: otel-collector:4317   # OTLP over gRPC
   resource:
-    # Resource attributes (all optional)
-    service.name: "dagu-${DAG_NAME}"
-    service.version: "1.0.0"
-    deployment.environment: "production"
-    # Custom attributes
-    team: "data-engineering"
-    cost_center: "analytics"
-```
+    deployment.environment: production
 
-### Configuration Options
+working_dir: .   # run the scripts beside this file
 
-| Field | Description | Default |
-|-------|-------------|---------|
-| `enabled` | Enable/disable OpenTelemetry tracing | `false` |
-| `endpoint` | OTLP endpoint URL (gRPC or HTTP) | Required |
-| `headers` | HTTP headers for authentication | `{}` |
-| `insecure` | Allow insecure connections | `false` |
-| `timeout` | Export timeout duration | No default |
-| `resource` | Resource attributes map | `{}` |
-
-OTel resource attribute strings use environment-style expansion when the
-tracer is created. `${DAG_NAME}` is the current DAG name; other unqualified
-names read the Dagu process environment. Scoped workflow references such as
-`${context.dag.name}` and `${env.NAME}` are not supported inside `resource`.
-
-## Endpoint Configuration
-
-Dagu automatically detects the protocol based on the endpoint:
-
-- **gRPC endpoints**: `host:port` format (e.g., `localhost:4317`)
-- **HTTP endpoints**: Must end with `/v1/traces` (e.g., `http://localhost:4318/v1/traces`)
-
-An HTTP endpoint is a URL or a bare `host:port/v1/traces`, such as `localhost:4318/v1/traces`. For a URL, the scheme decides the transport and overrides `insecure`: `http://` sends plaintext and `https://` uses TLS. A bare endpoint uses TLS unless `insecure: true`. Any other scheme is an error; Dagu logs a warning and runs the DAG without tracing.
-
-## Trace Structure
-
-### Span Hierarchy
-
-```
-DAG: my-workflow (root span)
-├── Step: fetch-data
-├── Step: validate-data
-├── Step: process-batch-1
-├── Step: process-batch-2
-└── Step: aggregate-results
-```
-
-### Span Attributes
-
-#### DAG Root Span
-- `dag.name`: Name of the DAG
-- `dag.run_id`: Unique execution ID
-- `dag.parent_run_id`: Parent DAG run ID (for nested DAGs)
-- `dag.status`: Final execution status
-
-#### Step Spans
-- `step.name`: Name of the step
-- `step.status`: Step execution status
-- `step.exit_code`: Process exit code (when applicable)
-
-## Nested DAGs
-
-When a step executes another DAG, the trace context is automatically propagated:
-
-```yaml
 steps:
-  - action: dag.run
-    with:
-      dag: workflows/child-workflow.yaml
-      params: "PARAM1=value1"
+  - id: extract
+    run: ./extract.sh
+  - id: load
+    run: ./load.sh
+    depends: extract
 ```
 
-The sub-DAG root span links to the parent step span, creating a complete trace across execution levels.
+The next run sends a trace with the span `DAG: <name>` and one `Step: <name>` span per step. The service name is `dagu` unless `resource` sets `service.name`. The run's log lines carry `trace-id` and `span-id`, so you can go from a log to its trace.
 
-### Trace Context Propagation
+To try it on your machine with Jaeger, see [Test OpenTelemetry Locally](/server-admin/opentelemetry-testing).
 
-Dagu uses the W3C Trace Context standard for propagating trace information between parent and sub-DAGs:
+## Endpoints and TLS
 
-- **Automatic propagation**: Trace context passes to sub-DAGs automatically through environment variables
-- **W3C format**: Uses standard `TRACEPARENT` and `TRACESTATE` environment variables
-- **Cross-process tracing**: Supports distributed tracing across separate processes
+The endpoint decides the protocol:
 
-Example trace hierarchy:
+| `endpoint` | Protocol | Transport |
+| --- | --- | --- |
+| `collector:4317` | OTLP/gRPC | TLS, or plaintext with `insecure: true` |
+| `collector:4318/v1/traces` | OTLP/HTTP | TLS, or plaintext with `insecure: true` |
+| `http://collector:4318/v1/traces` | OTLP/HTTP | Plaintext. The scheme decides and `insecure` is ignored. |
+| `https://collector:4318/v1/traces` | OTLP/HTTP | TLS. The scheme decides and `insecure` is ignored. |
+
+An endpoint is OTLP/HTTP only when it ends with `/v1/traces`. Any other value is a gRPC `host:port`.
+
+`insecure: true` sends spans without TLS. It does not skip certificate checks on a TLS connection.
+
+## Sub-DAGs and Services
+
+### Sub-DAG Runs
+
+A [`dag.run`](/writing-workflows/sub-dags) step passes the trace to the sub-DAG run, whose `DAG:` span becomes a child of the calling step's span:
+
+```text
+DAG: etl-daily
+└── Step: load
+    └── DAG: load-warehouse
+        ├── Step: copy
+        └── Step: analyze
 ```
-DAG: parent-workflow (trace_id: abc123)
-└── Step: run-child-workflow
-    └── DAG: child-workflow (same trace_id: abc123)
-        ├── Step: child-step-1
-        └── Step: child-step-2
-```
 
-### Step Processes
+The sub-DAG must enable `otel` too. Configuring it in `base.yaml` covers both. The sub-DAG span carries `dag.parent_name` and `dag.parent_run_id`.
 
-Each step process receives the trace context of its step span in the
-`TRACEPARENT` and `TRACESTATE` environment variables (`TRACESTATE` only when
-the span has a trace state). A program that uses an OpenTelemetry SDK can read
-them to create child spans of the step span, and a script can forward the
-value to the services it calls:
+### Step Processes {#step-processes}
+
+Each step process receives the W3C trace context of its step span in `TRACEPARENT`, and in `TRACESTATE` when the span has a trace state. A program that uses an OpenTelemetry SDK can read them to create child spans, and a script can forward them to the services it calls:
 
 ```yaml
 otel:
   enabled: true
-  endpoint: "otel-collector:4317"
+  endpoint: otel-collector:4317
 
 steps:
   - id: trigger
     run: |
-      curl -fsS -X POST \
-        -H "traceparent: $TRACEPARENT" \
+      curl -fsS -X POST -H "traceparent: $TRACEPARENT" \
         http://report-service:8080/jobs
 ```
 
-The spans of the called service then join the trace of the DAG run:
+The service's spans then appear under `Step: trigger` in the same trace.
 
-```
-DAG: my-workflow
-└── Step: trigger
-    └── POST /jobs (report-service)
-```
+- The variables are set only when tracing is on for the DAG. Lifecycle handlers do not receive them.
+- A `TRACEPARENT` or `TRACESTATE` set in the step's own `env`, or its container's `env`, wins, and Dagu then sets neither. Set `TRACEPARENT` to an empty value there to give the process no trace context.
+- A `TRACEPARENT` from the DAG-level `env` is replaced by the step span's.
 
-The variables are set only when OpenTelemetry is enabled for the DAG.
-A `TRACEPARENT` or `TRACESTATE` that the step sets in its own `env`, or in
-the `env` of its container, takes precedence, and Dagu then sets neither
-variable; an inherited value of the other one becomes empty. Set
-`TRACEPARENT` to an empty value in the step `env` to give the process no
-trace context. A `TRACEPARENT` from the DAG-level `env` is replaced by the
-step span, and an inherited `TRACESTATE` becomes empty when the step span has
-none, because it belongs to another span. Lifecycle handlers do not receive
-these variables.
+### Runs Started From Outside
 
-## Using Base Configuration
+`dagu start` continues a trace when its own environment has `TRACEPARENT`, so a CI job or another traced program can make the run part of its trace.
 
-You can set default OpenTelemetry configuration in your base DAG:
+## Configuration Reference
 
-```yaml
-# base.yaml
-otel:
-  enabled: true
-  endpoint: "otel-collector:4317"
-  resource:
-    deployment.environment: "production"
-```
+| Field | Default | Description |
+| --- | --- | --- |
+| `enabled` | `false` | Turns tracing on for the DAG. |
+| `endpoint` | none, required | OTLP endpoint. See [Endpoints and TLS](#endpoints-and-tls). |
+| `headers` | none | Headers sent with each export, such as `Authorization`. Values can use `${env.NAME}`, which includes [secrets](/writing-workflows/secrets). |
+| `insecure` | `false` | Send without TLS. Ignored for `http://` and `https://` URLs. |
+| `timeout` | exporter default | Export timeout, such as `30s`. |
+| `resource` | `service.name: dagu` | Resource attributes on every span. |
 
-The workflow can override individual attributes while inheriting the remaining base configuration:
+In `resource`, `${DAG_NAME}` expands to the DAG name and other `${NAME}` references read the environment of the Dagu process. `${env.NAME}` and `${context.*}` references are not expanded there.
 
-```yaml
-otel:
-  resource:
-    service.name: "dagu-${DAG_NAME}"  # Override specific attributes
-steps:
-  - run: echo "Processing with telemetry"
-```
-
-## Integration Examples
-
-### Local Development with Jaeger
-
-1. Start Jaeger with OTLP support:
-```bash
-docker run -d --name jaeger \
-  -p 16686:16686 \
-  -p 4317:4317 \
-  jaegertracing/all-in-one:latest
-```
-
-2. Configure your DAG:
 ```yaml
 otel:
   enabled: true
-  endpoint: "localhost:4317"
-  insecure: true
-```
-
-3. View traces at http://localhost:16686
-
-### Production with OpenTelemetry Collector
-
-```yaml
-dotenv:
-  - .env
-otel:
-  enabled: true
-  endpoint: "otel-collector.monitoring:4317"
+  endpoint: https://otlp.example.com/v1/traces
   headers:
     Authorization: "Bearer ${env.OTEL_TOKEN}"
+  timeout: 30s
   resource:
     service.name: "dagu-${DAG_NAME}"
-    deployment.environment: "production"
-    service.version: "${VERSION}"
+    deployment.environment: production
+    team: data-platform
 ```
+
+A DAG can set only some fields. Fields it leaves out come from `base.yaml`.
+
+## Spans and Attributes
+
+| Span | Attributes |
+| --- | --- |
+| `DAG: <name>` | `dag.name`, `dag.run_id`, `dag.attempt_id`, `dag.status`; `dag.worker_id` on a distributed worker; `dag.parent_name` and `dag.parent_run_id` for a sub-DAG run |
+| `Step: <name>` | `step.name`, `step.status`; `step.exit_code` when it is not 0 |
+
+If the exporter cannot be created, for example because `endpoint` is empty or its scheme is not `http` or `https`, the run logs `Failed to initialize OpenTelemetry tracer` and continues without tracing.
+
+## Related
+
+- [Test OpenTelemetry Locally](/server-admin/opentelemetry-testing)
+- [Prometheus Metrics](/server-admin/prometheus-metrics)
+- [Runtime Variables](/writing-workflows/runtime-variables): `TRACEPARENT` and `TRACESTATE`

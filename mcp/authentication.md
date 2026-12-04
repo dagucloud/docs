@@ -1,63 +1,81 @@
+---
+description: How MCP clients authenticate to a Dagu server's /mcp endpoint with API keys, which role each client needs, and how to keep keys scoped to MCP.
+---
+
 # MCP Authentication
 
-The MCP endpoint uses the same authentication mode as the Dagu server.
+A Dagu server's `/mcp` endpoint uses the server's own authentication mode. With built-in authentication, give each MCP client its own API key that accepts only the `mcp` surface and carries the narrowest role that fits its work.
 
-| Dagu auth mode | MCP client setup |
-|----------------|------------------|
-| `none` | No token is required. Use this only for isolated local development. |
-| `builtin` | Create an [API key](/server-admin/authentication/api-keys) and send it as `Authorization: Bearer dagu_...`. A login JWT also works, but API keys are better for tools and automation. |
-| `basic` | Use HTTP Basic authentication if your MCP client supports it. |
+Clients connected through [Dagu Cloud](/mcp/) do not use API keys: each person signs in with OAuth, and the server's [remote access level](/overview/cloud-remote-access#levels) caps what calls may do.
 
-Prefer an `Authorization` header. Most MCP clients support sending headers to HTTP MCP servers, as listed in [Clients](/mcp/clients/#configuration-shapes). If a client cannot send headers, Dagu also accepts `?token=<token>` on stream endpoints, but headers are safer for shared or proxied environments.
+| Server auth mode | What the client sends |
+| --- | --- |
+| `builtin` | `Authorization: Bearer dagu_...` with an [API key](/server-admin/authentication/api-keys). A login token also works, but expires. |
+| `basic` | `Authorization: Basic <base64(user:password)>`, if the client can send it |
+| `none` | Nothing. Use this only on a machine no one else can reach. |
+
+## Create a Key for a Client
+
+1. Open **API Keys** under **Administration** and select **Create API Key**.
+2. Choose the **Role** (see [Roles](#roles)) and the workspaces the client may reach.
+3. Under **Accepted Surfaces**, select only **MCP**, so the key cannot call the REST API.
+4. Under **Attribution**, choose **User owned**, so the audit log names the person.
+5. Select **Create key**, then **Copy MCP setup prompt**. It copies instructions for a coding agent with this server's MCP URL and the new key, so the agent writes the setting in its own format.
+
+The secret is shown once. See [API Keys](/server-admin/authentication/api-keys) for every option.
+
+## Send the Key
+
+Put the key in a header. Every [client page](/mcp/clients/) shows how its configuration does this:
+
+```text
+Authorization: Bearer dagu_...
+```
+
+A client that cannot send headers can put the key in the URL instead. Dagu turns `?token=` into a bearer token when the request has no `Authorization` header:
+
+```text
+https://dagu.example.com/mcp?token=dagu_...
+```
+
+::: warning A token in a URL leaks
+Web server logs, proxy logs, and client history record query strings. Use this form only with an MCP-only key with the narrowest role, and rotate it.
+:::
 
 ## API Key Surfaces
 
-API keys can be limited to accepted surfaces:
-
 | Surface | Accepted by |
-|---------|-------------|
-| `rest_api` | REST API and related HTTP API surfaces |
-| `mcp` | MCP endpoint |
+| --- | --- |
+| `rest_api` | The REST API and CLI remote contexts |
+| `mcp` | The `/mcp` endpoint |
 
-Use an MCP-only key when an AI tool should not be able to call the REST API directly. Use both surfaces when the same automation identity needs REST and MCP access.
+A key without `mcp` gets `403 Forbidden` at `/mcp`, and the audit log records `mcp.request.denied`. Keys created before surfaces existed accept both.
 
-Legacy keys without surface metadata are treated as both `rest_api` and `mcp` for compatibility.
+## Roles
 
-## Roles And Workspaces
+MCP uses the same roles and workspace access as the Web UI. A call outside the key's workspaces or role fails with `unauthorized`.
 
-MCP uses the same role and workspace model as Dagu users and API keys.
+| Role | What an MCP client can do |
+| --- | --- |
+| `viewer` | Read DAGs, runs, logs, Wiki pages, and references with `dagu_read` |
+| `operator` | Also start, enqueue, retry, and stop runs, and decide steps that wait for a person, with `dagu_execute` |
+| `developer` | Also create, rename, and delete DAGs, set default profiles, and edit Wiki pages, with `dagu_change` |
+| `manager` | The same as `developer` through MCP |
+| `admin` | Also add workers with `dagu_execute` `add_worker` |
 
-| Role | MCP use |
-|------|---------|
-| `viewer` | Read DAGs, run state, logs, and reference resources. |
-| `operator` | Read state, start or enqueue runs, retry runs, stop runs, and approve, reject, or push back waiting steps. |
-| `developer` | Create or edit DAG specs in addition to run control. |
-| `manager` | Workflow administration and audit/event visibility. |
-| `admin` | Full control, including API key management. |
-
-Workspace access limits are enforced through the same API service used by the Web UI and REST API. When an MCP request includes `?workspace=<name>`, Dagu records that workspace in audit context and applies the resolved access rules for the credential.
-
-Calls from Dagu Cloud use no API key. Each runs with the lower of the server's [remote access level](/overview/cloud-remote-access#levels) and the role Dagu Cloud grants the user.
+::: warning Edit means shell access
+A `developer` key can write DAG steps that run commands on the server's host. Give it only to clients you would give shell access.
+:::
 
 ## Attribution
 
-API keys support two attribution classes:
+| Attribution | The audit log records |
+| --- | --- |
+| `user_owned` | The owning user as the actor |
+| `service_account` | The service account as the actor and credential |
 
-| Attribution | Audit subject |
-|-------------|---------------|
-| `user_owned` | The owner user is recorded as the acting subject. |
-| `service_account` | The service-account identity is recorded as the acting subject and credential. |
+Use one user-owned key per person, so each call in the [audit log](/mcp/auditability) names who made it and you can revoke one person without affecting others. Use a service account for a shared bot or CI runner.
 
-Use user-owned keys when individual accountability matters. Use service-account keys for shared automation identities such as a CI runner or team MCP bot.
+## Single Sign-On {#enterprise-oidc-sso-for-mcp}
 
-## Enterprise OIDC/SSO For MCP
-
-OIDC/SSO-backed MCP access is an enterprise deployment path for organizations that need centralized identity, access policy, and audit controls for MCP clients.
-
-Use this path when you need:
-
-- MCP actions attributed to individual SSO users instead of shared API keys
-- identity-provider policy enforcement for MCP access
-- enterprise audit requirements around who used which AI tool to read, edit, or run Dagu workflows
-
-OIDC/SSO-backed MCP access needs to match your identity provider, MCP clients, role mapping, and audit requirements. [Contact the Dagu team](https://dagu.sh/contact) to discuss the right setup for your organization.
+For per-person sign-in without API keys, connect clients through [Dagu Cloud](/mcp/#connect). Each member signs in with OAuth, and each call reaches the server's audit log with their email. To use your own identity provider for MCP on the server itself, [contact the Dagu team](https://dagu.sh/contact).

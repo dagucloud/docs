@@ -1,256 +1,125 @@
+---
+description: Run Codex as a harness.run step inside a Docker or Podman container, with a runner image, an API key or ChatGPT login, and a mounted repository.
+---
+
 # Run Codex in a Container
 
-This page describes `action: harness.run` with `provider: codex` inside a
-Docker or Podman container.
-
-The examples use an image named `dagu-codex-runner:local`. Build that image
-before running the DAG examples.
+`provider: codex` with a step `container:` runs `codex exec "<prompt>"` inside a runner image. The agent sees only the mounted repository, the image's tools, and the credential you pass. Provider options such as `model` and `sandbox` are on the [Codex](../codex) page.
 
 ## Requirements
 
-- The Dagu process can reach Docker or Podman.
-- The runner image contains `codex` in `PATH`.
-- The container can reach the network for real `codex exec` runs.
-- Authentication is provided with `CODEX_API_KEY` or a mounted Codex home.
+- A Docker or Podman daemon that the Dagu process can reach. See [Docker](./docker) or [Podman](./podman).
+- A runner image with `codex` on `PATH`, built below.
+- Outbound HTTPS from the container to the OpenAI API.
+- A credential. See [Authentication](#authentication).
 
 ## Build the Runner Image
 
-OpenAI publishes `ghcr.io/openai/codex-universal:latest` as a pullable base
-image. Install the Codex CLI on top of it:
+Codex installs from npm:
 
 ```dockerfile
-FROM ghcr.io/openai/codex-universal:latest
+FROM node:22-bookworm-slim
 
-USER root
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
+    ca-certificates git ripgrep \
   && rm -rf /var/lib/apt/lists/*
 
-ENV CODEX_NON_INTERACTIVE=1 \
-    CODEX_INSTALL_DIR=/usr/local/bin
+RUN npm install -g @openai/codex
 
-RUN curl -fsSL https://chatgpt.com/codex/install.sh | sh
-RUN codex --version
-
-WORKDIR /workspace
-ENTRYPOINT []
-CMD ["/bin/bash"]
+USER node
 ```
 
-Build and verify the image:
-
 ```sh
-docker build -t dagu-codex-runner:local -f Dockerfile .
+docker build -t dagu-codex-runner:local .
 docker run --rm dagu-codex-runner:local codex --version
 ```
 
-The empty `ENTRYPOINT` prevents the base image entrypoint from rewriting the
-command that Dagu runs.
+To check the image through Dagu without a model call, run the [smoke test](./images#smoke-test) with `IMAGE=dagu-codex-runner:local AGENT=codex`.
 
-## Verify the Image Through Dagu
-
-This DAG starts a container and calls `codex --version`. It does not call the
-Codex API.
+## Run Codex {#step-level-container}
 
 ```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
+working_dir: /srv/repos/app
 
-steps:
-  - id: codex_version
-    action: harness.run
-    container:
-      image: dagu-codex-runner:local
-      pull_policy: never
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        codex --version
-        command -v codex
-```
+secrets:
+  - name: CODEX_API_KEY
+    provider: env
+    key: CODEX_API_KEY
 
-The command must print the Codex CLI version and the path to the `codex`
-binary.
-
-## Step-Level Container
-
-Use a step-level container when only the Codex step should receive the
-workspace mount and Codex credential. DAG `env:`, `secrets:`, params, and step
-outputs reach every harness container in the DAG, so load the credential with
-`container.env_file` instead. Here `codex.env` is a dotenv file on the host
-that runs the step, containing `CODEX_API_KEY=...`.
-
-```yaml
 steps:
   - id: review
     action: harness.run
     container:
       image: dagu-codex-runner:local
-      pull_policy: never
       working_dir: /workspace
       volumes:
         - .:/workspace:ro
-      env_file: codex.env
     with:
       provider: codex
-      prompt: |
-        Review this repository and summarize the highest-risk issues.
+      prompt: Review this repository and list the highest-risk issues.
+    output: REVIEW
 ```
 
-`provider: codex` invokes `codex exec "<prompt>"`. A real run requires Codex
-authentication.
+Inside the container, Dagu runs:
 
-## Root-Level Container
+```text
+codex exec "Review this repository and list the highest-risk issues." --skip-git-repo-check
+```
 
-Use root-level `container:` when ordinary command steps and Codex should share
-the same container filesystem and toolchain.
+Dagu adds `--skip-git-repo-check` for every `codex` step unless `with` sets `skip_git_repo_check: false`. The reply is the step's stdout and is saved as `REVIEW`.
+
+To let Codex edit files, drop `:ro` from the volume and set `sandbox: workspace-write`. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
+
+## Authentication
+
+| Credential | Pass it as |
+|---|---|
+| API key | `CODEX_API_KEY` |
+| ChatGPT login | A mounted, file-based Codex home and `CODEX_HOME` |
+
+Pass the key through `secrets:` as in the example above, so it is masked in logs. To keep it from other steps, list it on the harness step with `secrets: [CODEX_API_KEY]`. See [Credentials](./credentials#step-level-visibility).
+
+### ChatGPT Login
+
+Codex can store its login in the OS keychain, which a container cannot read. Create a separate Codex home that keeps the login in a file, as the user that runs Dagu:
+
+```sh
+mkdir -p ~/.codex-dagu
+printf 'cli_auth_credentials_store = "file"\n' > ~/.codex-dagu/config.toml
+CODEX_HOME=~/.codex-dagu codex login
+```
+
+Mount it and point `CODEX_HOME` at it:
 
 ```yaml
 container:
   image: dagu-codex-runner:local
-  pull_policy: never
   working_dir: /workspace
   volumes:
-    - .:/workspace
-
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: node_tools
-    run: npm --version
-
-  - id: codex_tools
-    action: harness.run
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        codex --version
-        command -v codex
+    - .:/workspace:ro
+    - ${HOME}/.codex-dagu:/codex-home
+  env:
+    - CODEX_HOME=/codex-home
 ```
 
-This example verifies the shared container path without making a Codex API
-request. For a real Codex step, replace the `shell` provider with
-`provider: codex` and pass authentication.
+`${HOME}` resolves on the host that runs the step. Keep the mount writable so Codex can refresh the login. The same home also holds the `config.toml` that the agent loads, so put only Dagu settings in it.
 
-If the root-level container receives `CODEX_API_KEY` or a mounted Codex home,
-every inherited step in that shared container can read it.
+## Share the Run Container
 
-## Authentication
+To run tests and Codex in one container, put `container:` at the DAG root instead of on the step. See [Shared Run Container](./#root-level-shared-container). Every step in that container can then read the credential.
 
-There are two common authentication paths:
+## Troubleshooting
 
-| Auth path | Container setup |
-|-----------|-----------------|
-| API key | Set `CODEX_API_KEY` in `container.env` |
-| ChatGPT login | Mount a file-backed Codex home and set `CODEX_HOME` |
+| Symptom | Fix |
+|---|---|
+| Codex reports that it is not logged in or the key is invalid | No credential reached the container. Check the secret, or `CODEX_HOME` and its mount |
+| `Not inside a trusted directory` | `skip_git_repo_check` was set to `false`. Remove it, or mount a Git repository |
+| `executable file not found in $PATH` | The image does not have `codex` on `PATH` |
+| `Permission denied` writing to `/workspace` | Set `container.user` to the uid that owns the repository on the host |
 
-### API Key
+## Related
 
-```yaml
-env:
-  - CODEX_API_KEY: ${CODEX_API_KEY}
-
-steps:
-  - id: review
-    action: harness.run
-    container:
-      image: dagu-codex-runner:local
-      pull_policy: never
-      env:
-        - CODEX_API_KEY=${env.CODEX_API_KEY}
-    with:
-      provider: codex
-      prompt: |
-        Review this repository.
-```
-
-### ChatGPT Login
-
-If `codex login status` on the host says `Logged in using ChatGPT`, a
-containerized Dagu step can reuse that login when the login files are available
-to the container.
-
-Mount the host Codex home to a separate path and set `CODEX_HOME`:
-
-```sh
-docker run --rm \
-  -v "${HOME}/.codex:/codex-home" \
-  -e CODEX_HOME=/codex-home \
-  dagu-codex-runner:local \
-  codex login status
-```
-
-The same mount in a Dagu step:
-
-```yaml
-harnesses:
-  shell:
-    binary: sh
-    prefix_args:
-      - -c
-    prompt_mode: arg
-
-steps:
-  - id: codex_login_status
-    action: harness.run
-    container:
-      image: dagu-codex-runner:local
-      pull_policy: never
-      volumes:
-        - ${HOME}/.codex:/codex-home
-      env:
-        - CODEX_HOME=/codex-home
-    with:
-      provider: shell
-      prompt: |
-        set -eu
-        codex --version
-        codex login status
-```
-
-The command must print the Codex CLI version and the login status.
-
-Do not mount the host Codex home over `/root/.codex` in this image. The
-Dockerfile above installs the standalone Codex package under `/root/.codex`, so
-that mount hides the installed `codex` binary.
-
-If the host Codex login uses an OS keychain instead of file-backed credentials,
-the container may not be able to use it. Create a file-backed Codex home for the
-Dagu worker:
-
-```sh
-mkdir -p "${HOME}/.codex-dagu"
-printf 'cli_auth_credentials_store = "file"\n' > "${HOME}/.codex-dagu/config.toml"
-CODEX_HOME="${HOME}/.codex-dagu" codex login
-```
-
-Then mount that directory:
-
-```yaml
-volumes:
-  - ${HOME}/.codex-dagu:/codex-home
-env:
-  - CODEX_HOME=/codex-home
-```
-
-In `container.volumes`, `${HOME}` is expanded on the Dagu worker. `/codex-home`
-is the literal path inside the container.
-
-## Links
-
-- [Codex provider reference](../codex)
-- [Harness runner images](./images)
-- [Harness container credentials](./credentials)
+- [Codex](../codex): provider options and sandbox modes
+- [Runner Images](./images)
+- [Credentials](./credentials)

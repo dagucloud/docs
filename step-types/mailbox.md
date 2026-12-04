@@ -1,22 +1,18 @@
 ---
-description: Find, organize, and reply to email in an IMAP mailbox with mail.search, mail.organize, and mail.send, using accounts defined in mail_accounts.
+description: Find, organize, and reply to email in an IMAP or Gmail mailbox with mail.search, mail.organize, and mail.send, using accounts defined in mail_accounts.
 ---
 
 # Mailbox
 
-Dagu can work in an existing mailbox: find email, mark or move it, and send or reply from it. Accounts are defined once under `mail_accounts` and named by address in each step.
+Mailbox actions work in an existing mailbox: find email, mark or move it, and send or reply from it. Define each account once under `mail_accounts`, then name it by address in each step.
 
 | Action | Use it to |
-|--------|-----------|
+| --- | --- |
 | `mail.search` | Find email in a folder, with its sender, subject, text, and attachments. |
 | `mail.organize` | Mark email read, unread, flagged, or unflagged, and move it to a folder, the archive, or the trash. |
 | `mail.send` with `mailbox` | Send from the account, or reply to an email it received. |
 
-The mailbox is reached over IMAP, and mail is sent over SMTP. A `google` account that signs in with OAuth uses the [Gmail API](#gmail-api) instead. Gmail and Google Workspace, Microsoft 365 and Outlook.com, and any server that offers IMAP work.
-
-::: tip Notifications
-To be told when a run fails or succeeds, use the DAG-level `smtp` block with `mail_on`, `error_mail`, and `info_mail`; see [Email Notifications](/writing-workflows/email-notifications). Those never use `mail_accounts`.
-:::
+The mailbox is reached over IMAP and mail is sent over SMTP, so Gmail, Google Workspace, Microsoft 365, Outlook.com, and any IMAP server work. A `google` account that signs in with OAuth uses the [Gmail API](#gmail-api) instead. For emails about run status, use [Email Notifications](/writing-workflows/email-notifications), which never use `mail_accounts`.
 
 ## Quick Start
 
@@ -64,44 +60,53 @@ steps:
             mark: read
 ```
 
-- `mail.search` publishes the unread emails as `messages`, oldest first.
-- `foreach` runs its `steps` once for each email. `${foreach.email}` is the current email, and `${foreach.email.subject}` one of its fields. Keep the `foreach.` prefix: `${email.subject}` is not an item reference, and the item fails with `${email.subject} does not reference the foreach item; use ${foreach.email.subject}` unless another value named `email` supplies it.
-- The email's text reaches the script through `env`, never inside the command itself; see [Safety](#safety).
-- Marking the email read is the last step for that email, so an email whose ticket fails stays unread and the next run tries it again; see [Process Each Email Once](#process-each-email-once).
+```mermaid
+flowchart LR
+    S[mail.search<br/>unread: true] --> W[foreach email:<br/>create ticket]
+    W -->|succeeded| M[mail.organize<br/>mark: read]
+    W -->|failed| U[Stays unread:<br/>next run retries it]
+```
+
+- `mail.search` publishes the unread emails as `messages`, oldest first. Searching never marks email read.
+- `foreach` runs its `steps` once per email. Read fields as `${foreach.email.subject}`; `${email.subject}` without the `foreach.` prefix is not an item reference.
+- The email's text reaches the script through `env`, never inside the command; see [Safety](#safety).
+- Marking read comes last, so an email whose ticket fails stays unread for the next run. See [Process Each Email Once](#process-each-email-once).
 
 ## Mail Accounts
 
-`mail_accounts` is a DAG-level map keyed by email address. Each step names an account by that address in `with.mailbox`, compared case-insensitively.
+`mail_accounts` is a DAG-level map keyed by email address. A step names an account by that address in `with.mailbox`, compared case-insensitively.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `provider` | string | No | `imap` | `google`, `microsoft`, or `imap`. Sets the default servers. |
-| `imap` | object | For an `imap` account | Provider default | IMAP server: `host`, `port`, `security`, `skip_tls_verify`, and `tls_cert_sha256`. |
-| `smtp` | object | To send through an `imap` account | Provider default | SMTP server, with the same fields as `imap`. |
-| `username` | string | No | The address | Login name for a password, and the user an OAuth token signs in as. Not used by a [Gmail API](#gmail-api) account. |
-| `password` | string | One of `password`, `oauth`, or `connection` | - | Password or app password. |
-| `oauth` | object | One of `password`, `oauth`, or `connection` | - | OAuth refresh-token credentials; see [OAuth](#oauth). Deprecated while connections are on. |
-| `connection` | string | One of `password`, `oauth`, or `connection` | - | Experimental. The literal name of a connection whose token signs in; see [Connection](#connection). |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `provider` | No | `imap` | `google`, `microsoft`, or `imap`. Sets the default servers. |
+| `imap` | For an `imap` account | Provider default | IMAP server. See [Servers](#providers-and-servers). |
+| `smtp` | To send through an `imap` account | Provider default | SMTP server, with the same fields as `imap`. |
+| `username` | No | The address | Login name for a password, and the user an OAuth token signs in as. |
+| `password` | One of `password`, `oauth`, `connection` | | Password or app password. |
+| `oauth` | One of `password`, `oauth`, `connection` | | Refresh-token credentials. See [OAuth](#oauth). |
+| `connection` | One of `password`, `oauth`, `connection` | | Experimental. A connection whose token signs in. See [Connection](#connection). |
 
-Account fields resolve at run start like other DAG fields, so a password or token usually comes from a [secret](/writing-workflows/secrets). Resolved secret values are masked in logs.
+Account fields resolve at run start like other DAG fields, so read passwords and tokens from [secrets](/writing-workflows/secrets), which are masked in logs. A [base config](/server-admin/base-config#mail-accounts) can define `mail_accounts` for every DAG; a DAG's entry replaces the base entry for the same address as a whole.
+
+Gmail, iCloud, Yahoo, and Fastmail accept an app password made on the provider's site. Microsoft 365 and Outlook.com do not accept passwords over IMAP; use [OAuth](#oauth).
 
 ### Providers and Servers
 
 | Provider | IMAP | SMTP |
-|----------|------|------|
+| --- | --- | --- |
 | `google` | `imap.gmail.com:993`, `tls` | `smtp.gmail.com:465`, `tls` |
 | `microsoft` | `outlook.office365.com:993`, `tls` | `smtp.office365.com:587`, `starttls` |
 | `imap` | Set `imap.host` | Set `smtp.host` to send |
 
-A server block overrides the provider default field by field:
+An `imap` or `smtp` block overrides the provider default field by field:
 
 | Field | Default | Description |
-|-------|---------|-------------|
+| --- | --- | --- |
 | `host` | Provider default | Server host name. |
-| `port` | Standard port | 993 for IMAP or 465 for SMTP with `tls`; 143 for IMAP or 587 for SMTP with `starttls`. Changing only `security` switches to that mode's standard port. |
+| `port` | Standard port | 993 for IMAP or 465 for SMTP with `tls`; 143 or 587 with `starttls`. Changing only `security` switches to that mode's port. |
 | `security` | `tls` | `tls` connects with TLS. `starttls` upgrades the connection and fails when the server does not offer STARTTLS. |
-| `skip_tls_verify` | `false` | Accept any server certificate, such as a self-signed one. Use it only for a server you run yourself. |
-| `tls_cert_sha256` | None | Accept only the server certificate with this SHA-256 fingerprint: 64 hex characters, any case, colons allowed. The chain is not verified. Takes precedence over `skip_tls_verify`. Dagu v2.25.3 or later. |
+| `skip_tls_verify` | `false` | Accept any server certificate. Prefer `tls_cert_sha256`. |
+| `tls_cert_sha256` | | Accept only the certificate with this SHA-256 fingerprint: 64 hex characters, colons allowed. The chain is not verified. Wins over `skip_tls_verify`. |
 
 Every connection uses TLS. An account with no SMTP server can find and organize email but not send it.
 
@@ -128,11 +133,9 @@ steps:
       within: 24h
 ```
 
-Gmail, iCloud, Yahoo, and Fastmail accept an app password made on the provider's site in place of the account password. Microsoft 365 and Outlook.com no longer accept passwords over IMAP; use [OAuth](#oauth).
-
 ### Servers With Their Own Certificate
 
-A server with a self-signed or private-CA certificate fails the default certificate check. On Dagu v2.25.3 or later, pin its certificate with `tls_cert_sha256` instead of accepting any certificate with `skip_tls_verify`, which also accepts one presented by an attacker on the network path.
+A server with a self-signed or private-CA certificate fails the default check. Pin its certificate with `tls_cert_sha256` rather than accepting any certificate with `skip_tls_verify`, which also accepts one from an attacker on the network path:
 
 ```yaml
 secrets:
@@ -154,25 +157,25 @@ steps:
       within: 24h
 ```
 
-Print the fingerprint with OpenSSL, adding `-starttls imap` or `-starttls smtp` for a STARTTLS port. Copy the value after `Fingerprint=`; the colons can stay.
+Print the fingerprint with OpenSSL, adding `-starttls imap` or `-starttls smtp` for a STARTTLS port, and copy the value after `Fingerprint=`:
 
 ```bash
 openssl s_client -connect mail.internal.example.com:993 </dev/null 2>/dev/null \
   | openssl x509 -noout -fingerprint -sha256
 ```
 
-The pin names one certificate, so update it when the server's certificate is renewed. Until then, connections fail with `server certificate SHA-256 <hash> does not match tls_cert_sha256`.
+Update the pin when the server's certificate is renewed. Until then, connections fail with `server certificate SHA-256 <hash> does not match tls_cert_sha256`.
 
 ### OAuth
 
-`oauth` holds a refresh token. Before each IMAP or SMTP connection, the action exchanges it for an access token and signs in with `XOAUTH2`. A [Gmail API](#gmail-api) account sends the access token with each API request instead. Access tokens never appear in logs, outputs, or run status.
+`oauth` holds a refresh token. Before each IMAP or SMTP connection, the action exchanges it for an access token and signs in with `XOAUTH2`. Access tokens never appear in logs, outputs, or run status.
 
 | `oauth.provider` | Required fields | Optional fields |
-|------------------|-----------------|-----------------|
-| `google_refresh` | `client_id`, `client_secret`, `refresh_token` | - |
+| --- | --- | --- |
+| `google_refresh` | `client_id`, `client_secret`, `refresh_token` | |
 | `microsoft_refresh` | `client_id`, `refresh_token` | `tenant_id` (default `common`), `client_secret`, `scopes` |
 
-`microsoft_refresh` asks for `https://outlook.office.com/.default`, the mail permissions that were granted, unless `scopes` lists the scopes to ask for instead. `offline_access` is always added. `google_refresh` does not accept `scopes`.
+`microsoft_refresh` asks for `https://outlook.office.com/.default`, the mail permissions that were granted, unless `scopes` lists others. `offline_access` is always added. `google_refresh` takes no `scopes`.
 
 ```yaml
 secrets:
@@ -201,17 +204,18 @@ steps:
 A Microsoft 365 shared mailbox signs in as its own address with the token of a member who can open it, so leave `username` unset.
 
 ::: warning Keeping a refresh token current
-Dagu uses the configured refresh token and does not store a new one that the provider returns. Getting the token in the first place, with the provider's consent screen, happens outside Dagu. Some providers end a refresh token after a while even when it is used; Microsoft does after 90 days. Replace the secret with a fresh token before then.
+Dagu keeps using the configured refresh token and does not store a new one that the provider returns. Getting the token, through the provider's consent screen, happens outside Dagu. Microsoft ends a refresh token after 90 days, so replace the secret before then, or use a [connection](#connection), which stores rotated tokens.
 :::
 
 ### Connection
 
-With `experimental_connections: true` (see [Turn Connections On](/features/connections/#turn-connections-on)), an account can sign in with a connection's token instead of a password or an `oauth` block. Dagu refreshes the token and saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, over TLS with a verified certificate:
+::: warning Experimental
+Connections need `experimental_connections: true` in `config.yaml`. While they are off, a step that uses the account fails.
+:::
+
+An account can sign in with a [connection's](/features/connections/mail) token instead of a password or an `oauth` block. Dagu refreshes the token, saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, with a verified certificate:
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   support@example.com:
     imap:
@@ -228,15 +232,16 @@ steps:
       unread: true
 ```
 
-`connection` cannot be combined with `skip_tls_verify` or `tls_cert_sha256`. A `google` account with `connection` uses IMAP and SMTP, not the Gmail API. See [Use Connections for Mail](/features/connections/mail), and [Move From `oauth` Blocks](/features/connections/import) to move an `oauth` block's refresh token into a connection.
+`connection` cannot be combined with `skip_tls_verify` or `tls_cert_sha256`. A `google` account with `connection` uses IMAP and SMTP, not the Gmail API. To move an `oauth` block's refresh token into a connection, see [Move From `oauth` Blocks](/features/connections/import).
 
 ### Gmail API
 
-A `google` account with `oauth` reaches its mailbox through the Gmail API instead of IMAP and SMTP. `mail.search`, `mail.organize`, and `mail.send` all use the API.
+A `google` account with `oauth` reaches its mailbox through the Gmail API instead of IMAP and SMTP. All three actions use the API.
 
-- The account has no servers. Setting `imap`, `smtp`, or `username` fails with `imap is not used by a google account with oauth, which uses the Gmail API`, naming the field.
-- Folders are Gmail labels. The folder names Gmail shows over IMAP, such as `[Gmail]/Sent Mail` or `[Gmail]/Trash`, map to their labels.
-- The refresh token must grant `https://www.googleapis.com/auth/gmail.modify` or `https://mail.google.com/`, and the Google Cloud project of `client_id` must have the Gmail API enabled. Without the scope, steps fail with `the sign-in does not grant Gmail access`.
+- The account has no servers. Setting `imap`, `smtp`, or `username` fails validation.
+- Folders are Gmail labels. The names Gmail shows over IMAP, such as `[Gmail]/Sent Mail` or `[Gmail]/Trash`, map to their labels. Searching a folder other than Spam or Trash leaves out email in either.
+- A search examines at most the newest 2,000 emails that match `folder`, `unread`, `within`, and `has_attachments`, and returns the oldest matches among them. `truncated` is `true` when Gmail lists more.
+- The refresh token must grant `https://www.googleapis.com/auth/gmail.modify` or `https://mail.google.com/`, and the Google Cloud project of `client_id` must have the Gmail API enabled.
 
 ```yaml
 secrets:
@@ -263,61 +268,52 @@ steps:
       within: 24h
 ```
 
-### Base Configuration
-
-A [base config](/server-admin/base-config#mail-accounts) can define `mail_accounts` for every DAG. A DAG's entry replaces the base entry for the same address as a whole, and the other base entries remain.
-
 ## Find Email
 
-`action: mail.search` lists email in one folder.
+`mail.search` lists email in one folder. An email matches when it meets every filter given. The oldest matches come first, so a backlog is worked through in order.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `mailbox` | string | Yes | - | Address of an account in `mail_accounts`. |
-| `folder` | string | No | `INBOX` | Folder to search. |
-| `unread` | boolean | No | `false` | Only unread email. |
-| `from` | string | No | - | Part of the sender's name or address. |
-| `subject` | string | No | - | Part of the subject. |
-| `within` | string | No | - | Only email received within a duration such as `30m`, `24h`, or `7d`. |
-| `has_attachments` | boolean | No | `false` | Only email with at least one attachment. |
-| `save_attachments` | boolean | No | `false` | Save attachments to the run's artifacts; see [Attachments](#attachments). |
-| `limit` | integer | No | `20` | Most emails to return, from 1 to 50. |
-
-An email matches when it meets every filter given. `from` and `subject` match case-insensitively. The oldest matching emails come first, so a backlog is worked through in order. Searching never changes an email; in particular it does not mark email read.
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `mailbox` | Yes | | Address of an account in `mail_accounts`. |
+| `folder` | No | `INBOX` | Folder to search. |
+| `unread` | No | `false` | Only unread email. |
+| `from` | No | | Part of the sender's name or address, case-insensitive. |
+| `subject` | No | | Part of the subject, case-insensitive. |
+| `within` | No | | Only email received within a duration such as `30m`, `24h`, or `7d`. |
+| `has_attachments` | No | `false` | Only email with at least one attachment. |
+| `save_attachments` | No | `false` | Save attachments to the run's artifacts. See [Attachments](#attachments). |
+| `limit` | No | `20` | Most emails to return, from 1 to 50. |
 
 ### Search Outputs
 
-Read the results as `${steps.<step-id>.outputs.<field>}`. Mail actions have fixed outputs, so a `mail.search` or `mail.organize` step does not declare `output`, `outputs`, or `stdout.outputs`.
+Read the results as `${steps.<step-id>.outputs.<name>}`. The outputs are fixed, so a `mail.search` or `mail.organize` step does not declare `output`, `outputs`, or `stdout.outputs`.
 
-| Field | Type | Description |
-|-------|------|-------------|
+| Output | Type | Description |
+| --- | --- | --- |
 | `messages` | array | The emails found, oldest first. |
 | `count` | integer | How many emails `messages` holds. |
 | `truncated` | boolean | Whether any text was shortened, or any email left out, to fit the output limit. |
 
 Each email in `messages` has these fields:
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `id` | string | The email, for `mail.organize` and `in_reply_to`. See [Email IDs](#email-ids). |
-| `message_id` | string | The Message-ID header without angle brackets, or empty when the email has none. |
-| `folder` | string | The folder the email is in. |
-| `from_name` | string | Sender's display name. |
-| `from_address` | string | Sender's address. |
-| `to` | array | Recipient addresses. |
-| `cc` | array | Copied addresses. |
-| `subject` | string | Subject. |
-| `date` | string | When the email was received, in RFC 3339. |
-| `unread` | boolean | Whether the email is unread. |
-| `flagged` | boolean | Whether the email is flagged. |
-| `text` | string | The plain-text body, or the HTML body converted to text, at most 10,000 characters. |
-| `attachments` | array | `{name, content_type, size, path}` for each attachment. `path` is set only when attachments are saved. |
+| Field | Description |
+| --- | --- |
+| `id` | The email, for `mail.organize` and `in_reply_to`. See [Email IDs](#email-ids). |
+| `message_id` | The Message-ID header without angle brackets, or empty. |
+| `folder` | The folder the email is in. |
+| `from_name`, `from_address` | Sender's display name and address. |
+| `to`, `cc` | Arrays of recipient and copied addresses. |
+| `subject` | Subject. |
+| `date` | When the email was received, in RFC 3339. |
+| `unread`, `flagged` | Booleans. |
+| `text` | The plain-text body, or the HTML body converted to text, at most 10,000 characters. |
+| `attachments` | `{name, content_type, size, path}` for each attachment. `path` is set only when attachments are saved. |
 
-When the outputs would exceed the output limit (900 KiB, or the DAG's `max_output_size` less 64 KiB when that is smaller), the `text` values are shortened further. If they still do not fit, the newest emails are left out, so the oldest stay first in line for the next run.
+The output limit is 900 KiB, or the DAG's `max_output_size` less 64 KiB when that is smaller. Over it, `text` values are shortened further, then the newest emails are left out, so the oldest stay first in line for the next run.
 
 ### Attachments
 
-With `save_attachments: true`, the step writes each attachment under `mail/<step name>/` in the run's [artifacts](/writing-workflows/artifacts), and each attachment's `path` is the saved file's absolute path. File names are made safe for the file system and numbered to stay unique. Writing `save_attachments: true` in the DAG turns on artifact storage for the run, unless the DAG sets `artifacts.enabled: false`.
+With `save_attachments: true`, the step writes each attachment under `mail/<step name>/` in the run's [artifacts](/writing-workflows/artifacts), and `path` holds the saved file's absolute path. File names are made safe for the file system and numbered to stay unique. Writing `save_attachments: true` turns on artifact storage for the run.
 
 ```yaml
 secrets:
@@ -345,35 +341,29 @@ steps:
       - INVOICES: ${steps.invoices.outputs.messages}
 ```
 
-To have a model read the saved attachments, pass the same `messages` output to the [`files`](/step-types/llm/#files) of a `chat.completion` step; it reads each email's saved attachments.
+To have a model read the saved attachments, pass the same `messages` output to the [`files`](/step-types/llm/#files) of a `chat.completion` step.
 
 ## Organize Email
 
-`action: mail.organize` marks email, moves it, or both.
+`mail.organize` marks email, moves it, or both. For each email it applies `mark`, then `move`. Nothing is deleted permanently.
 
-| Field | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `mailbox` | string | Yes | - | Address of an account in `mail_accounts`. |
-| `emails` | string, object, or array | Yes | - | One email or a list; see below. |
-| `mark` | string | One of `mark` or `move` | - | `read`, `unread`, `flagged`, or `unflagged`. |
-| `move` | string | One of `mark` or `move` | - | `folder`, `archive`, or `trash`. |
-| `folder` | string | For `move: folder` | - | Destination folder, created when it does not exist. |
-| `dry_run` | boolean | No | `false` | Report what would change and change nothing. |
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `mailbox` | Yes | | Address of an account in `mail_accounts`. |
+| `emails` | Yes | | One email or a list. See below. |
+| `mark` | One of `mark`, `move` | | `read`, `unread`, `flagged`, or `unflagged`. |
+| `move` | One of `mark`, `move` | | `folder`, `archive`, or `trash`. |
+| `folder` | For `move: folder`, unless each email has `move_to` | | Destination folder, created when missing. |
+| `dry_run` | No | `false` | Report what would change and change nothing. |
 
-An item in `emails` is an email ID, or an object with an `id`, such as an email from `mail.search`. A string that holds a JSON object or array is decoded, so a whole `${steps.<id>.outputs.messages}` or `${foreach.<as>}` can be passed. An item may also carry `move_to`, which replaces `folder` for that email when `move` is `folder`. An email from `mail.search` carries `folder`, which says where it is, not where to move it.
-
-For each email the action applies `mark`, then `move`:
-
-- `folder` moves the email to the destination folder.
-- `archive` moves it to the account's archive folder: the folder marked `\Archive`, or `\All` when there is none, as on Gmail.
-- `trash` moves it to the folder marked `\Trash`.
-
-Nothing is deleted permanently. An email someone already moved or deleted is skipped and listed in `missing`; it does not fail the step.
+- **`emails`** takes email IDs, or objects with an `id`, such as emails from `mail.search`. A string holding a JSON object or array is decoded, so `${steps.<id>.outputs.messages}` or `${foreach.<as>}` can be passed whole. An object's `move_to` replaces `folder` for that email. Its `folder` field says where the email is, not where to move it.
+- **`archive`** moves to the folder marked `\Archive`, or `\All` when there is none, as on Gmail. **`trash`** moves to the folder marked `\Trash`.
+- An email someone already moved or deleted is skipped and listed in `missing`. It does not fail the step.
 
 | Output | Type | Description |
-|--------|------|-------------|
+| --- | --- | --- |
 | `changed` | integer | How many emails changed, or with `dry_run`, how many would. |
-| `missing` | array | IDs of the emails that were no longer in their folder. |
+| `missing` | array | IDs of emails that were no longer in their folder. |
 
 A step that decides where each email goes can hand its answer straight to `mail.organize`. Here a script writes `moves=` and a JSON list of `{"id": ..., "move_to": ...}` to its [output file](/writing-workflows/outputs):
 
@@ -414,13 +404,13 @@ steps:
 
 ## Send and Reply
 
-`action: mail.send` with `with.mailbox` sends through that account's SMTP server and sign-in, or through the [Gmail API](#gmail-api), instead of the DAG-level `smtp` block. `from` defaults to the mailbox address. The other fields, such as `to`, `subject`, `message`, and `attachments`, work as they do in [Mail](/step-types/mail).
+`mail.send` with `mailbox` sends through that account's SMTP server, or through the [Gmail API](#gmail-api), instead of the DAG-level `smtp` block. `from` defaults to the account's address. The other fields work as in [Mail](/step-types/mail).
 
-`with.in_reply_to` makes the message a reply to one email of the mailbox. It takes an email ID, or an email object with an `id`, and requires `mailbox`. Before sending, the action reads that email without changing it:
+`in_reply_to` makes the message a reply to one email of the account. It takes an email ID or an email object. Before sending, the action reads that email without changing it:
 
-- `to` defaults to the email's Reply-To address, or its sender when it has none.
-- `subject` defaults to `Re: ` and the email's subject, unless that subject already starts with `Re:`.
-- The reply carries `In-Reply-To` and `References`, so mail clients show it in the same conversation.
+- `to` defaults to the email's Reply-To address, or its sender.
+- `subject` defaults to `Re: ` and the email's subject, unless it already starts with `Re:`.
+- The reply carries `In-Reply-To` and `References`, so mail clients show it in the same conversation. On Gmail, it also joins the Gmail conversation.
 
 An explicit `to` or `subject` replaces the default.
 
@@ -467,47 +457,39 @@ steps:
 
 ## Process Each Email Once
 
-To handle every incoming email exactly once, search with `unread: true` and mark each email read, or move it, once its work is done:
+Search with `unread: true`, and mark each email read, or move it, once its work is done:
 
-- **Work per email**, such as a ticket or a reply: put `mail.organize` last inside the `foreach`, as in the [Quick Start](#quick-start). An email whose work fails stays unread, so the next run retries it alone, and the emails that succeeded are not handled again; the loop is partially succeeded rather than failed, so the steps after it still run and the run reports the partial success. Marking after the loop instead would leave every email unread when one fails, and the next run would repeat the work already done for the rest.
+- **Work per email**, such as a ticket or a reply: put `mail.organize` last inside the `foreach`, as in the [Quick Start](#quick-start). A failed email stays unread and the next run retries it alone. The `foreach` step is then partially succeeded, so the steps after it still run.
 - **Work on the whole batch**, such as a daily summary: one `mail.organize` step at the end with `emails: ${steps.<search-id>.outputs.messages}`.
 
-A step that succeeds just before its mark fails runs again next time. That window is one step wide.
+Marking after the loop instead of inside it leaves every email unread when one fails, so the next run repeats work already done. A step that succeeds just before its mark fails runs again next time.
 
 ### Email IDs
 
 An email ID is an opaque string. It stays valid for the same account while the email stays in its folder. After the email moves, or the server renumbers the folder, the ID no longer finds it.
 
-`message_id` does not change when the email moves. Compare it against a record of what a workflow has handled to recognize an email seen before, for example after someone marks it unread again.
+`message_id` does not change when the email moves. Compare it against a record of handled emails to recognize one seen before, for example after someone marks it unread again.
 
 ## Safety
 
 The sender of an email controls its subject, text, names, and attachment file names.
 
-- Do not put email fields inside `run` or `command`. A value substituted into a command becomes part of it, so a subject containing shell syntax would run on the host. Pass fields through `env` and read `"$NAME"`, as the examples on this page do.
-- Treat email text as untrusted input to an AI agent that can run commands or change files, since the text can instruct it. A [model call](/step-types/llm/) that only answers is safer.
+- Do not put email fields inside `run` or `command`. A substituted value becomes part of the command, so a subject with shell syntax would run on the host. Pass fields through `env` and read `"$NAME"`, as the examples on this page do.
+- Treat email text as untrusted input to an AI agent that can run commands or change files. A [model call](/step-types/llm/) that only answers is safer.
 - `save_attachments` writes files the sender chose. Inspect them before opening them with other tools.
 
 ## Troubleshooting
 
 | Error | Cause | Fix |
-|-------|-------|-----|
+| --- | --- | --- |
 | `mail account "<address>" is not configured` | `mailbox` names an address missing from `mail_accounts`. | Add the account to the DAG or its base config. |
 | `set exactly one of password or oauth` | The account has both, or neither. | Keep one. |
 | `imap.host is required` | An `imap` account without an IMAP server. | Set `imap.host`, or set `provider`. |
 | `sign-in is no longer valid (invalid_grant)` | The provider revoked or expired the refresh token. | Get a new token and update the secret. |
-| `save_attachments requires artifact storage` | The DAG sets `artifacts.enabled: false`, or `save_attachments` comes from a value, which does not turn storage on. | Remove `artifacts.enabled: false`, or set `artifacts.enabled: true`. |
-| `in_reply_to requires mailbox` | A reply without `with.mailbox`. | Name the mailbox the email was found in. |
-| `in_reply_to: the email is no longer in its folder` | The email was moved or deleted before the reply. | Reply before moving the email. |
+| `the sign-in does not grant Gmail access` | A Gmail API token without the Gmail scope. | Grant `gmail.modify` or `https://mail.google.com/`. |
+| `save_attachments requires artifact storage` | The DAG sets `artifacts.enabled: false`, or `save_attachments` comes from a reference, which does not turn storage on. | Remove `artifacts.enabled: false`, or set it to `true`. |
+| `in_reply_to requires mailbox` | A reply without `with.mailbox`. | Name the account the email was found in. |
+| `in_reply_to: the email is no longer in its folder` | The email moved or was deleted before the reply. | Reply before moving the email. |
 | `mail.organize requires with.mark or with.move` | The step neither marks nor moves. | Set `mark`, `move`, or both. |
 
 A connection that transfers nothing for two minutes fails the step. Changes `mail.organize` already made stay made.
-
-## Related
-
-- [Mail](/step-types/mail) - Send email through the DAG-level `smtp` block
-- [Email Notifications](/writing-workflows/email-notifications) - Email about runs
-- [Base Configuration](/server-admin/base-config) - Share `mail_accounts` across DAGs
-- [Secrets](/writing-workflows/secrets) - Keep passwords and tokens out of DAG files
-- [Outputs](/writing-workflows/outputs) - How later steps read action outputs
-- [Artifacts](/writing-workflows/artifacts) - Where saved attachments go

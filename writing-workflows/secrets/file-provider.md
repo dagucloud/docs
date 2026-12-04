@@ -1,96 +1,68 @@
+---
+description: Read a secret from a local file, such as a Docker or Kubernetes mounted secret, with the file provider.
+---
+
 # `file` Provider
 
-The `file` provider reads the complete contents of one local file and injects the result as a secret environment variable.
+The `file` provider reads the whole contents of one file, such as a Docker secret or a Kubernetes Secret mounted as a volume.
 
 ```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: file
-    key: /run/secrets/db-password
-```
-
-## Path Resolution
-
-`key` is the file path.
-
-Absolute paths are used as-is:
-
-```yaml
-secrets:
-  - name: API_TOKEN
-    provider: file
-    key: /run/secrets/api-token
-```
-
-Relative paths are searched in this order:
-
-1. The DAG `working_dir`, after runtime environment expansion of `working_dir`.
-2. The directory containing the DAG file.
-
-The first existing path wins. If no base directory contains the file, Dagu tries the relative path as written and returns the resulting file error.
-
-```yaml
-working_dir: /srv/app
-
-secrets:
-  - name: DB_PASSWORD
-    provider: file
-    key: secrets/db-password
-
-steps:
-  - run: ./migrate.sh
-```
-
-This checks `/srv/app/secrets/db-password` before the DAG file directory.
-
-## File Contents
-
-Dagu reads the file with `os.ReadFile` and converts the bytes to a string. The provider does not trim trailing newlines or surrounding whitespace.
-
-If the file contains:
-
-```text
-secret-value
-```
-
-with a trailing newline, the injected value also contains that newline.
-
-Empty files resolve to an empty secret value. Empty values are not masked.
-
-Unknown `options` are ignored by this provider.
-
-## Mounted Secret Example
-
-```yaml
-working_dir: /srv/app
-
 secrets:
   - name: POSTGRES_PASSWORD
     provider: file
     key: /run/secrets/postgres-password
-  - name: SERVICE_ACCOUNT_JSON
-    provider: file
-    key: /var/run/secrets/gcp/service-account.json
 
 steps:
-  - name: import
+  - id: import
     run: ./import.sh
     env:
       - DATABASE_URL: postgres://etl:${env.POSTGRES_PASSWORD}@db/warehouse
 ```
 
-The provider only reads local files visible to the Dagu process that executes the run. In distributed execution, that means the worker process must be able to read the same path.
+## Requirements
 
-## Literal Path
+The Dagu process that runs the DAG must be able to read the file. On a distributed worker, the file must exist on the worker. No credentials are involved.
 
-`key` is not templated.
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `key` | Path of the file. Required |
+| `options` | Not used |
+
+### Path Lookup
+
+- **Absolute path**: used as written.
+- **Relative path**: looked up in the DAG `working_dir`, then in the DAG file's directory. The first match wins.
 
 ```yaml
-env:
-  - SECRET_FILE: /run/secrets/token
+working_dir: /srv/app
 
 secrets:
-  - name: API_TOKEN
+  - name: DB_PASSWORD
     provider: file
-    key: ${SECRET_FILE} # literal path, not /run/secrets/token
+    key: secrets/db-password   # /srv/app/secrets/db-password
+
+steps:
+  - id: migrate
+    run: ./migrate.sh
 ```
+
+### Contents
+
+The value is the file's bytes, unchanged. A trailing newline in the file is part of the value. An empty file gives an empty value.
+
+## Troubleshooting
+
+| Error or symptom | Fix |
+|---|---|
+| `secret file not found: <path>` | Check the path. For a relative path, check `working_dir` and the DAG file's directory. On a worker, check the worker's filesystem |
+| `permission denied reading secret file: <path>` | Give the user that runs Dagu read access |
+| The value ends with a newline | Write the file without one, such as with `printf '%s' "$VALUE" > file` |
+| `~/secrets/token` is not found | `~` is not expanded. Use an absolute path |
+| `${SECRET_FILE}` in `key` is not expanded | `key` is literal. Write the path itself |
+
+## Related
+
+- [Secrets](/writing-workflows/secrets): resolution, masking, and other providers
+- [Kubernetes Provider](/writing-workflows/secrets/kubernetes-provider): read a Secret through the Kubernetes API instead of a mount

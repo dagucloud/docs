@@ -1,230 +1,90 @@
+---
+description: Let people sign in to Dagu through Auth0, including the social and enterprise connections your Auth0 tenant offers.
+---
+
 # Auth0 OIDC Setup
 
-Configure Dagu with Auth0 as OIDC provider.
+Connect [OIDC](./oidc) to Auth0 so people sign in through your Auth0 tenant, with any connection it offers, such as a database, Google, or GitHub. OIDC needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
-::: info License
-OIDC/SSO requires an active self-host license. See the [pricing page](https://dagu.sh/pricing) for current availability.
-:::
+## What You Need
 
-## Prerequisites
+- An Auth0 tenant and access to its Dashboard
+- Dagu's public URL, such as `https://dagu.example.com`
+- A local Dagu administrator for recovery
 
-- Auth0 account (free tier works)
-- Access to Auth0 Dashboard
+## Create the Application
 
-## Setup Steps
+1. In the Auth0 Dashboard, open **Applications** > **Applications** and click **Create Application**.
+2. Enter a name, such as `Dagu`, choose **Regular Web Applications**, and click **Create**.
+3. On the **Settings** tab, copy the **Domain**, **Client ID**, and **Client Secret** from **Basic Information**.
+4. Under **Application URIs**, set **Allowed Callback URLs** to `https://dagu.example.com/oidc-callback`.
+5. Click **Save Changes**.
+6. On the **Connections** tab, turn on the connections people may sign in with.
 
-### 1. Create Application in Auth0
+## Configure Dagu
 
-1. Log in to [Auth0 Dashboard](https://manage.auth0.com/)
-2. Navigate to Applications > Applications
-3. Click "Create Application"
-4. Choose:
-   - Name: `Dagu` (or your preference)
-   - Application Type: `Regular Web Applications`
-5. Click Create
+The issuer is `https://` plus the **Domain**, with a trailing slash:
 
-### 2. Configure Application
+::: code-group
 
-1. Go to Settings tab
-2. Note down:
-   - **Domain**: `your-tenant.auth0.com`
-   - **Client ID**: (shown in Basic Information)
-   - **Client Secret**: (shown in Basic Information)
-3. Configure Application URIs:
-   - **Allowed Callback URLs**: 
-     ```
-     http://localhost:8080/oidc-callback
-     ```
-     For production add:
-     ```
-     https://dagu.example.com/oidc-callback
-     ```
-   - **Allowed Logout URLs** (optional):
-     ```
-     http://localhost:8080
-     https://dagu.example.com
-     ```
-4. Save Changes
-
-### 3. Configure Dagu
-
-#### YAML Configuration
-
-```yaml
-# ~/.config/dagu/config.yaml
+```yaml [config.yaml]
 auth:
   mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
   oidc:
-    client_id: "your-auth0-client-id"
-    client_secret: "your-auth0-client-secret"
-    client_url: "http://localhost:8080"
-    issuer: "https://your-tenant.auth0.com/"
-    scopes:
-      - "openid"
-      - "profile"
-      - "email"
+    client_id: AbCdEf0123456789AbCdEf0123456789
+    client_secret_file: /run/secrets/dagu_auth0_client_secret
+    client_url: https://dagu.example.com
+    issuer: https://example.us.auth0.com/
+    allowed_domains: [example.com]
 ```
 
-#### Environment Variables
-
-```bash
+```bash [Environment]
 export DAGU_AUTH_MODE=builtin
-export DAGU_AUTH_TOKEN_SECRET="replace-with-a-random-jwt-secret"
-export DAGU_AUTH_OIDC_CLIENT_ID="your-auth0-client-id"
-export DAGU_AUTH_OIDC_CLIENT_SECRET="your-auth0-client-secret"
-export DAGU_AUTH_OIDC_CLIENT_URL="http://localhost:8080"
-export DAGU_AUTH_OIDC_ISSUER="https://your-tenant.auth0.com/"
-export DAGU_AUTH_OIDC_SCOPES="openid,profile,email"
-
+export DAGU_AUTH_OIDC_CLIENT_ID=AbCdEf0123456789AbCdEf0123456789
+export DAGU_AUTH_OIDC_CLIENT_SECRET_FILE=/run/secrets/dagu_auth0_client_secret
+export DAGU_AUTH_OIDC_CLIENT_URL=https://dagu.example.com
+export DAGU_AUTH_OIDC_ISSUER=https://example.us.auth0.com/
+export DAGU_AUTH_OIDC_ALLOWED_DOMAINS=example.com
 dagu start-all
 ```
 
-## User Management
+:::
 
-### Create Test Users
+With an Auth0 custom domain, use it in the issuer instead, such as `https://login.example.com/`. When social connections are on, set `allowed_domains` or `whitelist` so only your people get accounts.
 
-1. Go to User Management > Users
-2. Click "Create User"
-3. Choose connection: `Username-Password-Authentication`
-4. Enter email and password
-5. Click Create
+## Verify Sign-In
 
-### Email Whitelist
+1. Restart Dagu and open its login page.
+2. Click **Login with SSO** and sign in through Auth0.
+3. Dagu opens with a new `viewer` account. An administrator can change its role on **Administration** > **Users**.
 
-Restrict access to specific users:
+## Groups and Roles
+
+To map Auth0 roles, add them to the ID token with a Post Login Action. Use a claim name without dots, because Dagu reads a dot in `groups_claim` as a nested claim:
+
+```js
+exports.onExecutePostLogin = async (event, api) => {
+  api.idToken.setCustomClaim("dagu_roles", event.authorization?.roles ?? []);
+};
+```
 
 ```yaml
 auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
   oidc:
-    # ... auth0 config ...
-    whitelist:
-      - "admin@example.com"
-      - "team@example.com"
+    role_mapping:
+      groups_claim: dagu_roles
+      group_mappings:
+        dagu-admin: admin
 ```
 
-## Advanced Configuration
+Decode a test login's ID token to confirm the claim is there. See [OIDC Workspace Access](./oidc-workspace-access) for workspace mappings.
 
-### Custom Domain
+## Troubleshooting
 
-If using Auth0 custom domain:
+| Symptom | Fix |
+| --- | --- |
+| Auth0 shows a callback URL mismatch | Add exactly `{client_url}/oidc-callback` to **Allowed Callback URLs**. |
+| Dagu does not start: `failed to initialize builtin OIDC` | Check the issuer, including `https://` and the trailing slash. |
+| Users from a social connection are rejected | Their email domain is not in `allowed_domains`, or the connection releases no email. |
 
-```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
-  oidc:
-    issuer: "https://auth.yourdomain.com/"
-    # ... rest of config
-```
-
-### Additional Scopes
-
-Standard OIDC scopes used by Dagu:
-
-```yaml
-auth:
-  mode: builtin
-  builtin:
-    token:
-      secret: "replace-with-a-random-jwt-secret"
-  oidc:
-    scopes:
-      - "openid"
-      - "profile"
-      - "email"
-```
-
-Note: After an OIDC login, Dagu issues its own session token, valid for `auth.builtin.token.ttl` (24 hours by default). Signing in again starts a new session.
-
-### Organizations
-
-For Auth0 Organizations:
-
-1. Enable Organizations in Auth0
-2. Create organization
-3. Add users to organization
-4. Update callback URL to include organization:
-   ```
-   http://localhost:8080/oidc-callback?organization=ORG_ID
-   ```
-
-## Social Connections
-
-### Enable Social Login
-
-1. Go to Authentication > Social
-2. Enable desired providers (Google, GitHub, etc.)
-3. Configure each provider with their credentials
-4. No changes needed in Dagu config
-
-Users can now login with social accounts through Auth0.
-
-## Production Configuration
-
-### Security Settings
-
-1. In Auth0 Dashboard > Settings > Advanced:
-   - Enable "OIDC Conformant"
-   - Set appropriate token expiration
-   - Configure refresh token rotation
-
-2. Production Dagu config:
-   ```yaml
-   auth:
-     oidc:
-       client_id: "production-client-id"
-       client_secret: "production-secret"
-       client_url: "https://dagu.example.com"
-       issuer: "https://your-tenant.auth0.com/"
-   
-   # Enable HTTPS
-   tls:
-     cert_file: "/etc/ssl/dagu.crt"
-     key_file: "/etc/ssl/dagu.key"
-   ```
-
-### Rate Limits
-
-Auth0 has rate limits:
-- Free tier: 1,000 logins/month
-- Paid tiers: Higher limits
-
-Monitor usage in Auth0 Dashboard > Monitoring.
-
-## Testing
-
-1. Start Dagu:
-   ```bash
-   dagu start-all
-   ```
-
-2. Access http://localhost:8080
-
-3. You'll be redirected to Auth0 login
-
-4. Login with test user or social account
-
-5. After successful login, redirected back to Dagu
-
-## Troubleshooting URLs
-
-- Auth0 Dashboard: https://manage.auth0.com/
-- OpenID Configuration: https://your-tenant.auth0.com/.well-known/openid-configuration
-- Test connection: https://your-tenant.auth0.com/authorize?client_id=YOUR_CLIENT_ID
-
-## Notes
-
-- Issuer URL must include trailing slash
-- Auth0 supports standard OIDC discovery
-- Free tier sufficient for small teams
-- Dagu session duration is set by `auth.builtin.token.ttl` (24 hours by default)
-- Auth0 Universal Login provides customizable UI
+For other login errors, see [OIDC Troubleshooting](./oidc#troubleshooting).

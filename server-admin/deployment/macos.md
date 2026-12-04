@@ -1,92 +1,89 @@
+---
+description: Run Dagu on macOS as a launchd LaunchAgent that starts when you log in and restarts if it exits.
+---
+
 # macOS Service
 
-## Install Dagu via Homebrew
+Run `dagu start-all` as a launchd LaunchAgent. It starts when you log in, restarts if it exits, and runs while you stay logged in. The [script installer](/getting-started/installation/macos#script-installer) can create the same LaunchAgent with `--service yes`; this page writes it by hand.
+
+## Prerequisites
+
+- Dagu installed, for example with Homebrew:
+
+  ```bash
+  brew install dagu
+  ```
+
+## Install
+
+1. Write the LaunchAgent. The command fills in the path to `dagu`, your home directory, and your current `PATH`:
+
+   ```bash
+   mkdir -p ~/Library/LaunchAgents ~/Library/Logs/Dagu
+   cat > ~/Library/LaunchAgents/local.dagu.server.plist <<EOF
+   <?xml version="1.0" encoding="UTF-8"?>
+   <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+   <plist version="1.0">
+   <dict>
+     <key>Label</key>
+     <string>local.dagu.server</string>
+     <key>ProgramArguments</key>
+     <array>
+       <string>$(command -v dagu)</string>
+       <string>start-all</string>
+     </array>
+     <key>RunAtLoad</key>
+     <true/>
+     <key>KeepAlive</key>
+     <true/>
+     <key>EnvironmentVariables</key>
+     <dict>
+       <key>PATH</key>
+       <string>$PATH</string>
+     </dict>
+     <key>StandardOutPath</key>
+     <string>$HOME/Library/Logs/Dagu/dagu.out.log</string>
+     <key>StandardErrorPath</key>
+     <string>$HOME/Library/Logs/Dagu/dagu.err.log</string>
+   </dict>
+   </plist>
+   EOF
+   ```
+
+2. Load and start it:
+
+   ```bash
+   launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.dagu.server.plist
+   ```
+
+3. Open `http://localhost:8080` and create the first admin account.
+
+Dagu listens on `127.0.0.1:8080` and reads `~/.config/dagu/config.yaml` when it exists. See [Configuration](/server-admin/configuration) to change the address or port.
+
+## Verify
 
 ```bash
-# Install Dagu
-brew update && brew install dagu
-
-# Update Dagu
-brew update && brew upgrade dagu
+launchctl list | grep local.dagu.server
+curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
+`launchctl list` shows a process ID in the first column while Dagu runs.
 
-## Create Config File
+## Tools in Workflow Steps
 
-Create `~/.config/dagu/config.yaml`:
+launchd does not load your shell profile. Steps see only the `PATH` written into the LaunchAgent, which the command above copied from your shell. If a command works in Terminal but not in a workflow, add its directory to that `PATH` and reload the LaunchAgent, or call the command by its absolute path.
 
-```yaml
-host: 127.0.0.1
-port: 8525
-```
-
-## Create LaunchAgent
-
-Create `~/Library/LaunchAgents/local.dagu.server.plist`:
-
-```sh
-vim ~/Library/LaunchAgents/local.dagu.server.plist
-```
-
-Contents:
-
-```xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>local.dagu.server</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>/opt/homebrew/bin/dagu</string>
-        <string>start-all</string>
-    </array>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-    <key>EnvironmentVariables</key>
-    <dict>
-        <key>PATH</key>
-        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-    </dict>
-    <key>StandardOutPath</key>
-    <string>/tmp/dagu.out.log</string>
-    <key>StandardErrorPath</key>
-    <string>/tmp/dagu.err.log</string>
-</dict>
-</plist>
-```
-
-`launchd` does not load your interactive shell profile. If a command works in Terminal but not inside a Dagu workflow, add the directory that contains that command to the LaunchAgent `PATH` or use the command's absolute path in the workflow.
-
-## Start Service
+## Manage the Service
 
 ```bash
-# Load and start service
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.dagu.server.plist
-
-# Check status
-launchctl list | grep dagu
-
-# Stop service
-launchctl bootout gui/$(id -u)/local.dagu.server
-
-# Restart service
+# Restart, for example after an upgrade or a config change
 launchctl kickstart -k gui/$(id -u)/local.dagu.server
-```
 
-## Uninstall
-
-```bash
-# Stop and unload service
+# Stop and unload
 launchctl bootout gui/$(id -u)/local.dagu.server
 
-# Remove plist file
-rm ~/Library/LaunchAgents/local.dagu.server.plist
+# Follow logs
+tail -f ~/Library/Logs/Dagu/dagu.err.log
 ```
 
-## Access
-
-Open http://localhost:8525 in your browser.
+To upgrade, run `brew upgrade dagu` and restart. To remove the service, unload it and delete `~/Library/LaunchAgents/local.dagu.server.plist`.

@@ -1,270 +1,104 @@
+---
+description: Filter and reshape JSON with jq.filter, using inline data or a file, raw output, and named jq variables, without installing jq.
+---
+
 # JQ
 
-Process and transform JSON data using jq.
+`action: jq.filter` runs a jq program on JSON and writes each result to stdout. The jq engine is built in, so the host needs no `jq` binary.
+
+Use it for jq programs that filter, reshape, or aggregate. To pick one value by path or convert CSV and YAML, [Data](/step-types/data) is simpler.
 
 ## Basic Usage
 
 ```yaml
 steps:
-  - id: extract_field
-    action: jq.filter
-    with:
-      filter: '.name'
-      data: |
-        {"name": "John Doe", "age": 30, "city": "New York"}
-```
-
-Output: `"John Doe"`
-
-## Configuration
-
-| Field | Description |
-|-------|-------------|
-| `filter` | jq expression to evaluate. Required. |
-| `args` | Named jq variables. Values retain their YAML types. Supplying this map, including `{}`, makes `filter` literal jq source. |
-| `raw` | Output raw strings without JSON encoding (like `jq -r`). Default: `false`. |
-| `input` | File path to read JSON input from. Mutually exclusive with `data`. A relative path resolves from the step working directory on Dagu v2.25.3 or later, as does a `file://` path in `data`. |
-| `data` | Inline JSON value or file URL string to provide as jq input. Mutually exclusive with `input`. |
-
-### Input Sources
-
-The JQ executor accepts JSON input from one of three sources. Exactly one must be provided.
-
-**Inline JSON via `with.data`**
-
-```yaml
-steps:
-  - id: inline
-    action: jq.filter
-    with:
-      filter: '.name'
-      data: '{"name": "Alice"}'
-```
-
-**File path via `with.input`**
-
-Read JSON from a file path. The path is evaluated at runtime, so declared step outputs work:
-
-```yaml
-steps:
-  - id: producer
-    run: |
-      json_path="$DAG_RUN_WORK_DIR/items.json"
-      printf '%s\n' '{"items": [{"name": "a"}, {"name": "b"}]}' > "$json_path"
-      printf 'json_path=%s\n' "$json_path" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: json_path
-
-  - id: filter
-    action: jq.filter
-    with:
-      raw: true
-      input: "${steps.producer.outputs.json_path}"
-      filter: '.items[] | .name'
-    depends: producer
-```
-
-**File URL via `with.data`**
-
-```yaml
-steps:
-  - id: producer
-    run: |
-      json_path="$DAG_RUN_WORK_DIR/items.json"
-      printf '%s\n' '{"items": [{"name": "a"}, {"name": "b"}]}' > "$json_path"
-      printf 'json_path=%s\n' "$json_path" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: json_path
-
-  - id: filter
-    action: jq.filter
-    with:
-      raw: true
-      filter: '.items[] | .name'
-      data: "file://${steps.producer.outputs.json_path}"
-    depends: producer
-```
-
-`with.input` and `with.data` are mutually exclusive. Setting both produces a validation error.
-
-### Raw Output
-
-By default, results are returned as pretty-printed JSON. Enable raw output
-when you need jq's `-r` behavior (unquoted strings, numbers, booleans).
-
-```yaml
-steps:
-  - id: list_addresses
-    action: jq.filter
-    with:
-      raw: true
-      filter: '.users[].email'
-      data: |
-        {
-          "users": [
-            {"email": "alice@example.com"},
-            {"email": "bob@example.com"}
-          ]
-        }
-```
-
-Output:
-```text
-alice@example.com
-bob@example.com
-```
-
-## Named Arguments
-
-Named arguments require Dagu v2.17.0 or later.
-
-Use `with.args` to pass values into a filter as `$name` variables:
-
-```yaml
-steps:
-  - id: filter
-    action: jq.filter
-    with:
-      filter: '.items[] | select(. > $minimum)'
-      data: {items: [1, 5, 10]}
-      raw: true
-      args:
-        minimum: 4
-```
-
-Output:
-
-```text
-5
-10
-```
-
-Arguments accept strings, numbers, booleans, null, objects, and arrays. Numeric
-YAML values remain numbers; quoted numbers remain strings. Nested string values
-can use Dagu references, just like other `with` values.
-
-When `args` is present, the entire filter is literal jq source. Dagu does not
-expand `$name` or `${...}` inside the filter, even inside jq strings. This also
-applies to multiline filters and `args: {}`. Pass workflow values through `args`.
-Steps that omit `args` keep their existing filter interpolation behavior.
-
-Argument keys may include one leading `$`: `name` and `$name` both bind `$name`.
-Supplying both is an error. Invalid jq variable names and references to undeclared
-jq variables fail when the filter is compiled.
-
-### Parameters and Environment Variables
-
-String references remain strings after resolution. Convert numeric parameter,
-environment, or captured-output values with `tonumber` before comparing them to
-JSON numbers:
-
-```yaml
-params:
-  - MIN_PRICE: '4'
-env:
-  CATEGORY: fruit
-steps:
-  - id: filter
-    action: jq.filter
-    with:
-      filter: |
-        .items[] |
-        select(.price > ($min_price | tonumber) and .category == $category) |
-        .name
-      data:
-        items:
-          - {name: apple, price: 5, category: fruit}
-          - {name: pear, price: 3, category: fruit}
-          - {name: carrot, price: 8, category: vegetable}
-      raw: true
-      args:
-        min_price: ${params.MIN_PRICE}
-        category: ${env.CATEGORY}
-```
-
-Output: `apple`
-
-To pass a literal dollar reference as an argument, escape its dollar sign:
-`args: {text: '\$CATEGORY'}` passes the string `$CATEGORY`.
-
-### Previous Step Output
-
-```yaml
-steps:
-  - id: producer
-    action: jq.filter
-    with:
-      filter: .minimum
-      data: {minimum: 42}
-      raw: true
-    output: MINIMUM
-
-  - id: filter
-    depends: [producer]
-    action: jq.filter
-    with:
-      filter: '.items[] | select(. > ($minimum | tonumber))'
-      data: {items: [1, 5, 40, 50]}
-      raw: true
-      args:
-        minimum: ${producer.output}
-```
-
-Output from `filter`: `50`
-
-## Examples
-
-### Transform Objects
-
-```yaml
-steps:
-  - id: transform
-    action: jq.filter
-    with:
-      filter: '{id: .user_id, name: (.first + " " + .last)}'
-      data: |
-        {"user_id": 123, "first": "John", "last": "Doe"}
-```
-
-### Filter Arrays
-
-```yaml
-steps:
-  - id: filter_active
+  - id: active_emails
     action: jq.filter
     with:
       filter: '.users[] | select(.active) | .email'
-      data: |
-        {
-          "users": [
-            {"email": "alice@example.com", "active": true},
-            {"email": "bob@example.com", "active": false},
-            {"email": "carol@example.com", "active": true}
-          ]
-        }
+      raw: true
+      data:
+        users:
+          - {email: alice@example.com, active: true}
+          - {email: bob@example.com, active: false}
+          - {email: carol@example.com, active: true}
 ```
 
-### Process API Response
+stdout:
+
+```text
+alice@example.com
+carol@example.com
+```
+
+Each result goes on its own line. Without `raw: true`, results are JSON, indented with four spaces, so these would print with quotes.
+
+## Provide the Input
+
+Set one of `data` or `input`:
+
+| Form | Example | Reads |
+| --- | --- | --- |
+| YAML value | `data: {items: [1, 5, 10]}` | The value, as JSON. |
+| JSON string | `data: '{"name": "Alice"}'` | The string, parsed as JSON. |
+| `file://` string | `data: file://report.json` | The file, parsed as JSON. |
+| `input` | `input: report.json` | The file, parsed as JSON. |
+
+A relative `input` or `file://` path resolves against the step working directory, which is a fresh per-run directory unless `working_dir` is set. To filter a file an earlier step wrote, pass its path through an output:
 
 ```yaml
 steps:
-  - id: fetch_data
+  - id: export
     run: |
-      response="$(curl -fsS https://api.example.com/products)"
-      printf 'api_response=%s\n' "$response" >> "$DAGU_OUTPUT_FILE"
+      path="$DAG_RUN_WORK_DIR/items.json"
+      printf '%s\n' '{"items": [{"name": "a"}, {"name": "b"}]}' > "$path"
+      printf 'json_path=%s\n' "$path" >> "$DAGU_OUTPUT_FILE"
     outputs:
-      - name: api_response
-        type: json
+      - name: json_path
 
-  - id: extract_in_stock
+  - id: names
     action: jq.filter
     with:
-      filter: '.products | map(select(.inventory > 0) | {id, name, price})'
-      data: ${steps.fetch_data.outputs.api_response}
-    depends: fetch_data
+      input: ${steps.export.outputs.json_path}
+      filter: '.items[].name'
+      raw: true
 ```
 
-### Aggregate Data
+## Pass Values Into the Filter
+
+`args` binds jq variables. Each key becomes `$key` in the filter, and values keep their YAML type:
+
+```yaml
+params:
+  - min_price: "4"
+
+steps:
+  - id: cheap_fruit
+    action: jq.filter
+    with:
+      filter: '.items[] | select(.price > ($min | tonumber)) | .name'
+      raw: true
+      args:
+        min: ${params.min_price}
+      data:
+        items:
+          - {name: apple, price: 5}
+          - {name: pear, price: 3}
+```
+
+stdout: `apple`.
+
+- A reference such as `${params.min_price}` resolves to a string. Convert it with `tonumber` before comparing it to a JSON number. A literal `min: 4` stays a number.
+- A key may start with one `$`: `min` and `$min` bind the same variable, and giving both fails.
+- To pass a literal `$NAME`, escape it: `text: '\$NAME'`.
+
+### Keep the Filter Literal
+
+Without `args`, Dagu resolves references in the filter before jq runs, including environment variables written as `$NAME`. A filter of `'"hello $NAME"'` with `NAME: world` in the DAG `env` prints `"hello world"`.
+
+With `args`, even `args: {}`, the whole filter is passed to jq unchanged. Use `args` whenever the filter has jq variables of its own, and pass workflow values through it.
+
+## Reshape and Aggregate
 
 ```yaml
 steps:
@@ -272,16 +106,40 @@ steps:
     action: jq.filter
     with:
       filter: |
-        group_by(.category) |
-        map({
-          category: .[0].category,
-          total: map(.amount) | add,
-          count: length
-        })
-      data: |
-        [
-          {"category": "Electronics", "amount": 299.99},
-          {"category": "Clothing", "amount": 49.99},
-          {"category": "Electronics", "amount": 199.99}
-        ]
+        group_by(.category)
+        | map({category: .[0].category, total: (map(.amount) | add), count: length})
+      data:
+        - {category: Electronics, amount: 299.99}
+        - {category: Clothing, amount: 49.99}
+        - {category: Electronics, amount: 199.99}
 ```
+
+The step prints one JSON array. Capture it with `output: NAME`, or publish fields from it with [object-form `output`](/writing-workflows/outputs#object-form).
+
+## Configuration
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `filter` | Yes | | jq program. |
+| `data` | One of `data`, `input` | | Inline YAML value, JSON string, or `file://` path. |
+| `input` | One of `data`, `input` | | Path to a JSON file. |
+| `raw` | No | `false` | Write strings without quotes, like `jq -r`. |
+| `args` | No | None | Map of jq variable name to value. Its presence keeps the filter literal. |
+
+## Output
+
+- **Without `raw`**: each result as JSON, indented with four spaces, followed by a newline.
+- **With `raw`**: strings without quotes, numbers and booleans as text, and `null` as an empty line. Objects and arrays are written as compact JSON.
+- `halt` stops the program and the step succeeds. `halt_error` fails the step.
+
+## Errors
+
+Validation rejects a missing `filter`, both `data` and `input`, an empty `data` string, and an unknown field.
+
+These fail when the step runs:
+
+- Neither `data` nor `input` is set.
+- The input file cannot be read, or the input is not valid JSON.
+- The filter does not parse or compile, including a variable that `args` does not define.
+- `args` binds the same variable twice, such as `min` and `$min`.
+- The filter raises an error while it runs, such as indexing a string.

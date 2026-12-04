@@ -51,16 +51,16 @@ When it is added, start the sign-in, or tell me exactly what to run to sign in.
 | Client | Steps |
 | --- | --- |
 | Claude | Open **Customize**, then **Connectors**. Select **+ Add**, then **Add custom connector**. Paste the URL, select **Continue**, and sign in. On Team and Enterprise, an owner adds it first under **Organization settings**, then **Connectors**. |
-| ChatGPT | Open [Plugins](https://chatgpt.com/plugins). Select **+**, then **Add custom MCP server**. Paste the URL as the **Server URL**, choose OAuth, confirm, and select **Create as a plugin**. Install the plugin, then sign in. |
+| ChatGPT | Open [Plugins](https://chatgpt.com/plugins). Select **+**, then **Add custom MCP server**. Paste the URL under **Connection**, choose OAuth, check **I understand and want to continue**, and select **Create as a plugin**. Install the plugin, then sign in. |
 
 **To add it yourself:**
 
 | Client | Setup |
 | --- | --- |
-| Cursor | [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=dagu&config=eyJ1cmwiOiJodHRwczovL2NvbnNvbGUuZGFndS5zaC9tY3AifQ%3D%3D), or add `{"mcpServers":{"dagu":{"url":"https://console.dagu.sh/mcp"}}}` to `~/.cursor/mcp.json`. |
-| Claude Code | `claude mcp add --transport http --scope user dagu https://console.dagu.sh/mcp`, then run `/mcp` in Claude Code to sign in. |
-| VS Code | `code --add-mcp '{"name":"dagu","type":"http","url":"https://console.dagu.sh/mcp"}'` |
-| Other clients | Add a remote Streamable HTTP server with the URL. The client must support OAuth. |
+| [Cursor](/mcp/clients/cursor) | [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=dagu&config=eyJ1cmwiOiJodHRwczovL2NvbnNvbGUuZGFndS5zaC9tY3AifQ%3D%3D), or add `{"mcpServers":{"dagu":{"url":"https://console.dagu.sh/mcp"}}}` to `~/.cursor/mcp.json`. |
+| [Claude Code](/mcp/clients/claude-code) | `claude mcp add --transport http --scope user dagu https://console.dagu.sh/mcp`, then run `/mcp` in Claude Code to sign in. |
+| [VS Code](/mcp/clients/vscode) | Add `{"mcpServers":{"dagu":{"type":"http","url":"https://console.dagu.sh/mcp","tools":["*"]}}}` to `~/.copilot/mcp-config.json`, then select **Authenticate** on the server. |
+| [Other clients](/mcp/clients/) | Add a remote Streamable HTTP server with the URL. The client must support OAuth. |
 
 ## What a Call May Do
 
