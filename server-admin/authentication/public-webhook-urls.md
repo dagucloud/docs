@@ -78,13 +78,14 @@ GitHub's `ping`, sent when a webhook is created, never starts a run.
 
 | Variable | Contents |
 |----------|----------|
-| `WEBHOOK_PAYLOAD` | The request body exactly as the sender sent it, whatever its content type. Unlike the [local endpoint](/server-admin/authentication/webhooks#payload-handling), it is not read as a `{"payload": ...}` wrapper. Left out when the body does not fit in one environment variable or holds a NUL byte. |
+| `WEBHOOK_PAYLOAD` | The request body exactly as the sender sent it, whatever its content type. Unlike the [local endpoint](/server-admin/authentication/webhooks#payload-handling), it is not read as a `{"payload": ...}` wrapper. Left out when the body does not fit in one environment variable or, in a Dagu release after 2.28.1, contains a NUL byte. |
 | `WEBHOOK_PAYLOAD_FILE` | The path of a private file holding the body. Always set. The file is removed when the run ends. |
 | `WEBHOOK_HEADERS` | The request headers named in the DAG's `webhook.forward_headers`, as for local requests. |
 
 - The run's trigger type is `webhook`, and it uses the DAG's default [runtime profile](/writing-workflows/runtime-profiles).
 - The run ID is the delivery ID. A request Dagu Cloud sends again starts no second run; a request the sender sends again is a new delivery.
-- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or binary. One environment variable holds less than 128 KiB on Linux and macOS and 32,767 characters on Windows, and no NUL byte. A body it cannot hold is left out of `WEBHOOK_PAYLOAD`, `DAG_PARAMS_JSON` and `${params}`, and `${params.WEBHOOK_PAYLOAD}` is empty.
+- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or contain a NUL byte. The body is passed only as the file when `WEBHOOK_PAYLOAD=` and the body together take 128 KiB or more on Linux and macOS, or 32,767 bytes or more on Windows. In a Dagu release after 2.28.1, a body that contains a NUL byte is passed only as the file too, since no environment variable can hold one; in 2.28.1 and earlier, such a body stops the run's steps from starting.
+- A body passed only as the file is left out of `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON`. In a Dagu release after 2.28.1, it is withheld from every reference to the params as well: `${params.WEBHOOK_PAYLOAD}` is empty in steps, in a param's `eval`, and in the DAG's `env`, and `${params}` leaves the body out.
 
 ```yaml
 webhook:
