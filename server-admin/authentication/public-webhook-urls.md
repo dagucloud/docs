@@ -84,7 +84,7 @@ GitHub's `ping`, sent when a webhook is created, never starts a run.
 
 - The run's trigger type is `webhook`, and it uses the DAG's default [runtime profile](/writing-workflows/runtime-profiles).
 - The run ID is the delivery ID. A request Dagu Cloud sends again starts no second run; a request the sender sends again is a new delivery.
-- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or binary. One environment variable holds less than 128 KiB on Linux and macOS and 32,767 characters on Windows, and no NUL byte. A body it cannot hold is left out of `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON`.
+- Read the body from `WEBHOOK_PAYLOAD_FILE` when it may be large or binary. One environment variable holds less than 128 KiB on Linux and macOS and 32,767 characters on Windows, and no NUL byte. A body it cannot hold is left out of `WEBHOOK_PAYLOAD`, `DAG_PARAMS_JSON` and `${params}`, and `${params.WEBHOOK_PAYLOAD}` is empty.
 
 ```yaml
 webhook:

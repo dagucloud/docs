@@ -174,7 +174,7 @@ webhooks:
 
 Or with `DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE`.
 
-Dagu also writes the payload to a private file and sets `WEBHOOK_PAYLOAD_FILE` to its path (Dagu v2.20 or later). The file is removed when the run ends. A payload that one environment variable cannot hold is passed only as the file: one of 128 KiB or more on Linux and macOS or more than 32,767 characters on Windows, or one holding a NUL byte. `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON` leave it out, since a step could not start with it. Read the file when payloads may be large or binary.
+Dagu also writes the payload to a private file and sets `WEBHOOK_PAYLOAD_FILE` to its path (Dagu v2.20 or later). The file is removed when the run ends. A payload too large for one environment variable, 128 KiB or more on Linux and macOS or more than 32,767 characters on Windows, is passed only as the file: `WEBHOOK_PAYLOAD` and `DAG_PARAMS_JSON` leave it out, since a step could not start with it. Read the file when payloads may be large.
 
 If you want to set `dagRunId` without mixing it into `WEBHOOK_PAYLOAD`, use the wrapper form:
 
