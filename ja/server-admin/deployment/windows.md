@@ -43,6 +43,8 @@ Invoke-RestMethod http://127.0.0.1:8080/api/v1/health
 | `C:\ProgramData\Dagu\logs\` | 実行ログとサービスラッパーのログ |
 | `C:\ProgramData\Dagu\data\run-binaries\` | 実行が使う `dagu.exe` のコピー。実行中でもアップグレードで `dagu.exe` を置き換えられます。 |
 
+サービスはこれらのワークフローを LocalSystem として実行します。インストーラーが `C:\ProgramData\Dagu` を作成した場合、変更できるのは SYSTEM と Administrators だけで、ほかのユーザーは読み取りのみです。ワークフローは Web UI で編集するか、管理者として実行したエディターで編集します。
+
 環境変数は `config.yaml` より優先されます。アドレスやポートを変えるには、`dagu-service.xml` を編集してサービスを再起動します。
 
 ## サービスの管理 {#manage-the-service}

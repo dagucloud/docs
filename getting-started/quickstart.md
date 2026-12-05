@@ -149,7 +149,7 @@ docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
 The graph shows each step colored by its status, and **Activity** charts past runs, including the one you started from the terminal. Select a step in the list at the bottom to read its log. Click **Start** at the top right to run the workflow again from the browser, or open the YAML panel to edit it.
 
 ::: tip Already running as a service?
-If an installer set up the background service, Dagu is already serving <http://localhost:8080>. Sign in with the admin account the script installer created, or create one on the first visit. Copy `hello.yaml` into the DAGs directory the installer printed (`C:\ProgramData\Dagu\dags` for the Windows graphical installer) instead of starting a second server. Run `dagu config` to print the DAGs directory.
+If an installer set up the background service, Dagu is already serving <http://localhost:8080>. Sign in with the admin account the script installer created, or create one on the first visit. Copy `hello.yaml` into the DAGs directory the installer printed (`C:\ProgramData\Dagu\dags` for the Windows graphical installer) instead of starting a second server. On Windows, copy it from PowerShell run as Administrator, or create the workflow in the Web UI. Run `dagu config` to print the DAGs directory.
 :::
 
 `dagu start-all` without `--dags` serves the default DAGs directory. When that directory is empty, Dagu fills it with six example workflows, `example-01-basic-sequential` through `example-06-retry-on-failure`. Set `DAGU_SKIP_EXAMPLES=true` or `skip_examples: true` in `config.yaml` to turn them off.
