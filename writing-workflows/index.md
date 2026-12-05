@@ -156,4 +156,4 @@ Container actions need a Docker-compatible daemon. If Dagu itself runs in Docker
 | Reuse unchanged file-producing steps | [Build Workflows](/writing-workflows/incremental-workflows) |
 | Send local scripts to distributed workers | [File Dependencies](/writing-workflows/file-dependencies) |
 | Test failure paths without running real commands | [Workflow Tests](/writing-workflows/workflow-tests) |
-| Start from a copyable workflow | [Examples](/writing-workflows/examples/) |
+| Start from a copyable workflow | [Examples](/writing-workflows/examples) |
