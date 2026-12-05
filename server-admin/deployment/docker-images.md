@@ -39,8 +39,9 @@ flowchart LR
 1. Sets the `dagu` user's UID and GID to `PUID` and `PGID`.
 2. When `DOCKER_GID` is set, creates a `docker` group with that GID for the mounted Docker socket.
 3. Creates `DAGU_HOME`, `/var/lib/dagu` unless you set another path.
-4. Runs every executable file in `/etc/custom-init.d`, as root, in name order.
-5. Starts the command as `PUID`, with `DOCKER_GID` or `PGID` as its group.
+4. Makes `PUID` and `PGID` the owner of `DAGU_HOME` when it is empty and owned by root, as when Docker creates a missing bind-mount source.
+5. Runs every executable file in `/etc/custom-init.d`, as root, in name order.
+6. Starts the command as `PUID`, with `DOCKER_GID` or `PGID` as its group.
 
 Tini forwards stop signals to Dagu and reaps orphaned processes. Without it, a step that starts a background process can leave zombie processes in the container. Keep both when you change how the container starts:
 
@@ -61,7 +62,7 @@ For container steps, follow [Run container steps when Dagu runs in Docker](/gett
 | `DOCKER_GID` | `-1` (off) | GID of a mounted Docker socket. Dagu runs with a `docker` group of this GID instead of `PGID`. |
 | `DAGU_HOME` | `/var/lib/dagu` | Data directory. Mount a volume here that `PUID` and `PGID` can write. |
 
-The entrypoint does not change the owner of an existing `DAGU_HOME`. A volume that the platform mounts as root needs `PUID=0` or an init script in `/etc/custom-init.d` that changes its owner.
+The entrypoint changes the owner of `DAGU_HOME` only when it is empty and owned by root. A root-owned volume that already holds files, such as a `lost+found` directory, needs `PUID=0` or an init script in `/etc/custom-init.d` that changes its owner.
 
 ## Browser Steps
 
