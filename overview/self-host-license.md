@@ -13,8 +13,8 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 | Pro | $150 | $1,500 | 15 |
 
 - **Workers** do not count as servers and need no license.
-- **Yearly billing** costs ten months, and can be paid by invoice and bank transfer from **Billing** in Dagu Console.
-- **More servers or other terms**: [contact the Dagu team](https://dagu.sh/contact). The [pricing page](https://dagu.sh/pricing) lists the same prices.
+- **Yearly billing** costs ten months. Plans are paid by card.
+- **More servers, other terms, or payment by invoice and bank transfer**: [contact the Dagu team](https://dagu.sh/contact) for a custom plan. The [pricing page](https://dagu.sh/pricing) lists the same prices.
 
 ## What Each Plan Turns On
 
