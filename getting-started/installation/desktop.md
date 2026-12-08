@@ -135,7 +135,7 @@ On Linux without a tray, such as GNOME without an indicator extension, the windo
 **Stop Dagu…** asks first, then stops the background service:
 
 - Schedules stop firing, and Dagu starts no new runs. Queued runs stay queued.
-- Runs in progress keep running and record their results. A worker of the Dagu Desktop coordinator cancels its runs after 5 minutes without that coordinator; see [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
+- Runs in progress keep running and record their results. A managed OpenCode step loses its OpenCode server, which stops with Dagu; see [Resume, Retry, and Restarts](/step-types/harness/opencode#resume-retry-and-restarts). A worker of the Dagu Desktop coordinator cancels its runs after 5 minutes without that coordinator; see [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
 - Dagu stays stopped, also after you log in again, until **Start Dagu**.
 
 Updates, **Settings** changes that restart Dagu, and crashes of the app or the service never end runs either.
