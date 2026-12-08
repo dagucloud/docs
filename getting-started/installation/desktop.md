@@ -16,7 +16,7 @@ Use it on a workstation. For a server, a machine that several people use, or Dag
 | Windows | 10 version 1803 or later, 11 | x64, arm64 |
 | Linux | Ubuntu 22.04 or later, Debian 12 or later, Fedora 40 or later, with WebKitGTK 4.1 | x86_64 |
 
-The Windows installer needs no admin rights, and adds Microsoft Edge WebView2 when it is missing. The Linux packages need a systemd user manager. RHEL 9 is not supported.
+The Windows installer needs no admin rights, and adds Microsoft Edge WebView2 when it is missing. On Linux, the background service needs a systemd user manager. RHEL 9 is not supported.
 
 ## Install
 
@@ -35,7 +35,7 @@ Download the installer for your PC from the [latest release](https://github.com/
 | x64 | `dagu-desktop_<version>_windows_amd64-setup.exe` |
 | arm64 | `dagu-desktop_<version>_windows_arm64-setup.exe` |
 
-The installer's **Command Line Tool** page adds `dagu` to your `PATH`. Clear **Add dagu to PATH** to leave `PATH` unchanged.
+The installer's **Command Line Tool** page adds `dagu` to your `PATH`. Clear **Add dagu to PATH** to keep it off `PATH`.
 
 ### Linux
 
@@ -66,26 +66,26 @@ chmod +x dagu-desktop_<version>_linux_amd64.AppImage
 
 :::
 
-The repository metadata and the packages are signed with the key at <https://pkg.dagu.sh/gpg.key>. dnf asks you to accept it on the first install. Start Dagu Desktop from the application menu, or run `dagu-desktop`.
+The repository metadata and the `.rpm` packages are signed with the key at <https://pkg.dagu.sh/gpg.key>. dnf asks you to accept it on the first install. Start Dagu Desktop from the application menu, or run `dagu-desktop`.
 
 The `preview` channel holds prereleases. To get them, add a second line to `/etc/apt/sources.list.d/dagu.list` with `preview` in place of `stable`, or set `enabled=1` in the `[dagu-preview]` section of `/etc/yum.repos.d/dagu.repo`. The package manager then installs whichever version is newer.
 
 ## First Start
 
-Dagu Desktop runs the Dagu profile that your login shell gives the `dagu` command: the same config file, workflows, and data. Before it starts Dagu, it checks that profile:
+Dagu Desktop runs the Dagu profile that the `dagu` command gets in your login environment, from your login shell or, on Windows, your user environment variables: the same config file, workflows, and data. Before it starts Dagu, it checks that profile:
 
 - When the profile already holds workflows, it asks whether to run them in the background (**Run Them in the Background**) or to start with a separate, empty profile (**Use a Separate Profile**).
 - When another Dagu may serve the profile, it asks first. See [Existing Installs](#existing-installs).
 - When the profile cannot run in Dagu Desktop, it says why and offers a separate, empty profile. See [Eligible Profiles](#eligible-profiles).
 
-**Cancel** quits Dagu Desktop and records nothing, so the next start asks again.
+**Cancel** quits Dagu Desktop without a choice, so the next start asks again.
 
 Dagu Desktop then registers its background service, starts Dagu, and shows the Web UI signed in:
 
 - On a profile without users, it creates an administrator named after your OS account, or `admin` when the account has no usable name, with a random browser password that it keeps in the OS keychain.
-- On a profile with users, it asks once, in a native dialog, for the username and password of an enabled administrator, and opens the Web UI as that user.
+- On a profile with users, it asks in a native dialog for the username and password of an enabled administrator, until one signs in, and opens the Web UI as that user. On Linux, the dialog needs `zenity` or `kdialog`.
 
-A welcome panel shows the data folder and the web address, and offers to install the [command line tool](#command-line-tool). When your shell sets credentials in `DAGU_*` variables, it lists them and offers to keep them in the keychain, so that the background service gets them too. It also lists the `DAGU_*` settings of your shell that it does not pass to Dagu.
+A welcome panel shows the data folder and the web address, and, on macOS and Linux, offers to install the [command line tool](#command-line-tool). When your shell sets credentials in `DAGU_*` variables, it lists them and offers to keep them in the keychain, so that the background service gets them too. It also lists the `DAGU_*` settings of your shell that it does not pass to Dagu.
 
 ## Background Service
 
@@ -100,11 +100,11 @@ Dagu runs as a service of your OS account, outside the app. Quitting Dagu Deskto
 
 - The service restarts Dagu when it exits unexpectedly.
 - Logging out ends runs in progress, as it ends every other process of the session. For Dagu that keeps running while nobody is logged in, use a system service from the [script installer](/getting-started/installation/linux) or the [Windows service installer](/getting-started/installation/windows).
-- Without a systemd user manager, the AppImage runs Dagu only while the app is open.
+- On Linux without a systemd user manager, Dagu runs only while the app is open, and starts at login only when the app opens at login.
 - Dagu listens on `127.0.0.1` only. The first start takes port 8080, or a free port when 8080 is taken, and keeps that port.
 - The service log is `logs/service.log` in the [Dagu Desktop folder](#files). **Show Logs** opens it.
 
-The app itself also opens at login, hidden in the tray. Turn that off in **Settings**. The service starts at login either way.
+The app itself also opens at login, in the tray, or in its window when the desktop has no tray. Turn that off in **Settings**. The service starts at login either way.
 
 ## The Tray
 
@@ -120,7 +120,7 @@ Lines below them explain a failure or a wait; see [Failure Messages](#failure-me
 | Item | What it does |
 | --- | --- |
 | **Open Dagu** | Opens the window |
-| **Open in Browser** | Opens the Web UI in your browser, at `http://127.0.0.1:<port>`. Browsers sign in with the browser password |
+| **Open in Browser** | Opens the Web UI in your browser, at the address that Dagu reports, such as `http://127.0.0.1:8080`. Browsers sign in with the browser password |
 | **Stop Dagu…** or **Start Dagu** | Stops or starts the background service. See [Stop Dagu](#stop-dagu) |
 | **Open Data Folder** | Opens the profile's data folder |
 | **Show Logs** | Opens the service log |
@@ -195,16 +195,16 @@ The client acts as the API key, with its role. While Dagu is stopped, each call 
 The DMG, the Windows installer, and the AppImage update themselves:
 
 1. Dagu Desktop checks for a new version when it starts, once a day, and on **Check for Updates…**. It downloads the new version in the background and checks its signature and SHA-256 hash.
-2. The menu shows **Restart to Update to `<version>`**. Quitting without it drops the download, and the next check downloads it again.
+2. The menu shows **Restart to Update to `<version>`**. After a quit without it, the next start downloads it again.
 3. The new version takes over the background service when it starts. Scheduling pauses for a few seconds, and runs in progress keep running. Until then, the service keeps running the previous version, also across restarts.
 
 When Dagu is not ready a minute after an update, the tray shows `The updated Dagu is not ready` and offers **Get Dagu `<version>`…**, the release page of the previous version. It offers none once the new version has migrated your data, which the previous version cannot read.
 
 A new version that must migrate your data first starts no runs and waits until no run is running. The tray shows `Update waiting for <n> runs`, then `Dagu is updating its data`.
 
-The apt and dnf packages update with the system, with `sudo apt upgrade` or `sudo dnf upgrade`, and the menu shows **Update with apt** or **Update with dnf**. An upgrade restarts the service of each user on the new version; runs in progress keep running.
+The apt and dnf packages update with the system, with `sudo apt upgrade` or `sudo dnf upgrade`, and the menu shows **Update with apt** or **Update with dnf**. An upgrade restarts the running service of each user on the new version; runs in progress keep running. A service that cannot restart runs the previous version until it restarts.
 
-Dagu Desktop reads its updates from GitHub Releases: `https://github.com/dagucloud/dagu/releases/download/desktop-stable/latest.json` and its signature, `latest.json.sig`.
+Dagu Desktop reads its updates from GitHub Releases: `https://github.com/dagucloud/dagu/releases/download/desktop-stable/latest.json` and its signature, `latest.json.sig`. A prerelease build reads `desktop-preview` in place of `desktop-stable`.
 
 ## Existing Installs
 
@@ -239,7 +239,7 @@ Dagu Desktop runs a profile that signs in with Dagu's builtin authentication and
 | `This profile also reads the legacy <admin.yaml>: move its settings into <config file>` | A legacy `admin.yaml`, which Dagu Desktop does not read |
 | `This profile runs without the web UI (headless: true)` | `headless: true` |
 | `This profile runs workflows on workers (default_execution_mode: distributed)` | Distributed execution by default |
-| `This profile is served at a fixed address (public_url)` | `public_url`, or `auth.oidc.client_url` |
+| `This profile is served at a fixed address (<key>)` | `public_url`, or `auth.oidc.client_url` |
 | `This profile signs in with OIDC` | OIDC |
 | `This profile trusts proxy addresses (ip_access.trusted_proxies)` | `ip_access.trusted_proxies` |
 | `This profile has no sign-in (auth.mode: none)` | `auth.mode: none` |
@@ -255,7 +255,7 @@ The tray shows these lines below the states:
 
 | Line | Meaning | What to do |
 | --- | --- | --- |
-| `Dagu keeps stopping` | Dagu exited three times within a minute | **Show Logs** shows why, then **Start Dagu**. See the table below |
+| `Dagu keeps stopping` | Dagu failed to start or exited three times within a minute | **Show Logs** shows why, then **Start Dagu**. See the table below |
 | `Port <port> is in use by <program>`, or `Browsers cannot reach Dagu: <error>` | Another program holds the port. The window, the MCP clients, and schedules keep working over the local socket | **Retry** once the port is free, or **Use Another Port** |
 | `The window cannot reach Dagu: <error>` | The local socket does not listen. Browsers still reach Dagu | **Open in Browser**, and **Show Logs** for the reason |
 | `The window cannot sign in: <reason>` | The service refuses the desktop user, as after the user was deleted or disabled | **Open in Browser** and sign in as another administrator |
@@ -264,7 +264,7 @@ The tray shows these lines below the states:
 | `Dagu starts no runs: <reason>` | Dagu runs, but starts no run. On Windows, `Run isolation unavailable` means that Dagu runs inside a job object that would end its runs with it | **Show Logs** |
 | `Update waiting for <n> runs` | A new version waits to migrate your data | Let the runs finish |
 | `The updated Dagu is not ready` | An update did not start within a minute | **Show Logs**, or **Get Dagu `<version>`…** |
-| `Without a systemd user manager, Dagu runs only while Dagu Desktop is open` | Linux AppImage without systemd. **Quit** then reads **Quit Dagu Desktop (Dagu stops)** | Keep the app open |
+| `Without a systemd user manager, Dagu runs only while Dagu Desktop is open` | Linux without a systemd user manager. **Quit** then reads **Quit Dagu Desktop (Dagu stops)** | Keep the app open |
 
 On macOS, **Allow Dagu Desktop in Login Items** in the menu means that macOS does not let the service start. It opens System Settings, where you turn Dagu Desktop on under **Login Items**.
 
@@ -306,4 +306,4 @@ The Dagu Desktop folder holds the app's settings, the service log, and the copie
 | Linux | `~/.local/share/dagu-desktop` |
 | Windows | `%LOCALAPPDATA%\Dagu Desktop` |
 
-Workflows and run history stay in the profile's own folders, which **Open Data Folder** opens. A separate profile lives in `profile/` of the Dagu Desktop folder.
+Workflows and run history stay in the profile's own folders. **Open Data Folder** opens its data folder. A separate profile lives in `profile/` of the Dagu Desktop folder.

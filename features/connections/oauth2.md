@@ -38,10 +38,10 @@ The UI and the CLI show the exact redirect URI before consent. Note the authoriz
 
 On a server without `public_url` or a tunnel URL, a `web` app keeps the localhost callback it was created with, such as `http://localhost:8080/oauth/callback`. This applies to an app created over plain HTTP from the computer that runs Dagu, at `localhost` or a loopback address, including from the [Dagu Desktop](/getting-started/installation/desktop) window. Register that callback at the provider; the connect dialog shows it.
 
-- A sign-in started from that computer redirects to that callback, whatever address or port you reached Dagu at.
+- A sign-in started from that computer, at `localhost` or a loopback address, redirects to that callback, whatever port you reached Dagu at.
 - When Dagu no longer listens at the callback's address, as after a port change, it listens there while a sign-in waits for consent, for that callback only.
-- When another program holds that address, the sign-in of that app fails with an error that names the callback, such as `OAuth app "Google" receives its sign-in at http://localhost:8080/oauth/callback, where this server cannot listen`. Other apps still connect. Free the address and try again.
-- A sign-in started from another computer uses the server's usable public URL. HTTPS callbacks are not kept.
+- When another program holds that address, the sign-in of that app fails with an error that names the callback, such as `redirect mode is not available: OAuth app "Google" receives its sign-in at http://localhost:8080/oauth/callback, where this server cannot listen: <error>. Free that address and try again`. Apps with other callbacks still connect.
+- A sign-in started from another computer needs a usable public URL. HTTPS callbacks are not kept.
 
 ## OAuth App Fields
 

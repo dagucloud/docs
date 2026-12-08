@@ -831,9 +831,9 @@ The server is the one of [Dagu Desktop](/getting-started/installation/desktop#mc
 Dagu Desktop writes such an entry, with the full path of its `dagu`, for the clients it sets up.
 
 - The [API key](/server-admin/authentication/api-keys) comes from `DAGU_MCP_API_KEY` only, and calls act as that key. Without it, the command exits with `DAGU_MCP_API_KEY is not set`. A key that the server refuses gets `Dagu answered <status>`, with the reason.
-- A call that cannot reach Dagu gets a JSON-RPC error, such as `Dagu is not running`, and the command keeps running, so calls work again once Dagu is back. After a restart of Dagu, it opens a new MCP session on its own.
+- A call that cannot reach Dagu gets a JSON-RPC error, such as `Dagu is not running`, and the command keeps running, so calls work again once Dagu is back. After a restart of Dagu, it renews the client's MCP session on its own.
 - It exits when standard input closes. It writes only MCP messages to standard output, and diagnostics to standard error.
-- It sends nothing to a socket of another OS account or another profile. Calls then get `The local socket <path> belongs to another account`, or `... belongs to another profile`.
+- It sends neither the API key nor MCP messages to the socket of another profile or, on macOS and Linux, another OS account. Calls then get `The local socket <path> belongs to another profile`, or `... belongs to another account`.
 
 ### `config`
 

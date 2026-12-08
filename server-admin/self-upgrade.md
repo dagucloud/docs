@@ -50,8 +50,8 @@ An update is available. Run 'dagu upgrade' to update.
 | Install | Detected by | Upgrade with |
 | --- | --- | --- |
 | Binary | None of the below | `dagu upgrade` |
-| Dagu Desktop | An `install-owner` file beside the binary that names `desktop` or `managed-copy` | Dagu Desktop. See [Updates](/getting-started/installation/desktop#updates) |
-| apt, dnf | An `install-owner` file beside the binary that names `apt` or `dnf` | `sudo apt upgrade` or `sudo dnf upgrade` |
+| Dagu Desktop | An `install-owner` marker of the install that names `desktop` or `managed-copy` | Dagu Desktop. See [Updates](/getting-started/installation/desktop#updates) |
+| apt, dnf | An `install-owner` marker of the install that names `apt` or `dnf` | `sudo apt upgrade` or `sudo dnf upgrade` |
 | Homebrew | Binary path contains `/Cellar/` or `/homebrew/` | `brew upgrade dagu` |
 | Snap | Binary path starts with `/snap/`, or `SNAP` is set | `snap refresh dagu` |
 | Container | `/.dockerenv` or `/run/.containerenv` exists, or `KUBERNETES_SERVICE_HOST` is set | Pull the new image |
