@@ -120,6 +120,12 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 ## Version Notes {#version-notes}
 
+### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
+
+A worker keeps a run for 5 minutes without the coordinator that dispatched it, where it kept it for 90 seconds, and a coordinator fails a silent run after 5 minutes too. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
+
+Upgrade coordinators before workers. A new worker under an older coordinator can keep a run that the coordinator has already failed, and a retry of that run can start beside it.
+
 ### Upgrading From 2.27.0 or Earlier {#upgrading-from-2-27-0-or-earlier}
 
 A DAG file whose name ends in `.test.yaml` or `.test.yml` becomes a [workflow test](/writing-workflows/workflow-tests) file. It leaves the DAG list, the scheduler stops running it, and `dagu start` refuses it.

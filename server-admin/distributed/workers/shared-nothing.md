@@ -24,7 +24,7 @@ Resolved secrets travel over this connection, so keep it on [TLS](/server-admin/
 
 ### Logs During Outages
 
-A broken log stream does not fail the step. The worker keeps output the coordinator has not acknowledged and sends it when the stream reconnects. During a coordinator outage, it keeps the last 16 MiB of each step's stdout and stderr, and retries the final delivery for up to 3 minutes after the step ends.
+A broken log stream does not fail the step. The worker keeps output the coordinator has not acknowledged and sends it when the stream reconnects. During a coordinator outage, it keeps the last 16 MiB of each step's stdout and stderr, and retries the final delivery for up to 5 minutes after the step ends.
 
 ### Persistent State
 

@@ -120,6 +120,12 @@ helm show chart dagu/dagu | grep -E '^(version|appVersion):'
 
 ## バージョンごとの注意 {#version-notes}
 
+### 2.28.1 以前からのアップグレード {#upgrading-from-2-28-1-or-earlier}
+
+ワーカーは、実行を割り当てたコーディネーターに到達できない間も、その実行を 90 秒ではなく 5 分間続けます。コーディネーターも、報告のない実行を 5 分で失敗にします。[Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages) (英語) を参照してください。
+
+コーディネーターを先にアップグレードし、ワーカーはその後にします。古いコーディネーターの下で動く新しいワーカーは、コーディネーターがすでに失敗にした実行を続けることがあり、その実行のリトライが同時に始まる場合があります。
+
 ### 2.27.0 以前からのアップグレード {#upgrading-from-2-27-0-or-earlier}
 
 ファイル名が `.test.yaml` または `.test.yml` で終わる DAG ファイルは、[ワークフローテスト](/writing-workflows/workflow-tests)のファイルとして扱われます。DAG 一覧に表示されなくなり、スケジューラも実行せず、`dagu start` も受け付けません。

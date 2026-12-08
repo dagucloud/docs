@@ -37,12 +37,24 @@ flowchart LR
   H["Healthy"] -->|5s| W["Warning"] -->|15s| U["Unhealthy"] -->|30s| S["Stale"]
 ```
 
-The times count from the last heartbeat, and a new heartbeat makes the worker Healthy again. A stale worker leaves the list. At its next check, every 45 seconds by default (`scheduler.zombie_detection_interval`), the coordinator fails the worker's runs with `worker <id> became unresponsive`. To run them again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution).
+The times count from the last heartbeat, and a new heartbeat makes the worker Healthy again. A stale worker leaves the list. Its runs fail once the coordinator has had no report of them for 5 minutes, at the coordinator's next check, every 45 seconds by default (`scheduler.zombie_detection_interval`). The error reads `distributed run lease expired: worker <id> accepted the task claim but stopped reporting to the owner coordinator`. To run them again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution).
 
 Each worker also serves HTTP on `worker.health_port`, `8092` by default:
 
 - `GET /health` answers while the process runs.
 - `GET /ready` answers `503` until the first successful heartbeat, then `200`. Use it as a readiness probe.
+
+## Coordinator Outages {#coordinator-outages}
+
+A worker reports each run to the coordinator that dispatched it. While that coordinator is down or unreachable, the run keeps going:
+
+- The worker keeps the run's status and logs, and sends them when the coordinator is back. See [Logs During Outages](./shared-nothing#logs-during-outages).
+- After 5 minutes without that coordinator, counted from their last contact, the worker cancels the run. The coordinator fails a run it has not heard from for as long, so a retry never runs beside the original.
+- A coordinator that starts waits 5 minutes before it fails a running run, so workers can reach it first.
+- A parent run waiting for a child on a worker waits as long, then fails with `no coordinator reported the status of child workflow run <id> for 5m0s, so it may still be running`.
+- Workers retry the connection at least every 10 seconds, and waiting parents poll at least every 16 seconds, so an outage shorter than about 4 minutes 40 seconds fails no run.
+
+The 5 minutes are fixed. A worker does not move a run to another coordinator replica, so the run fails when the coordinator that dispatched it stays down for longer, even with replicas.
 
 ## Workers on System Status {#web-ui-workers-page}
 
@@ -136,4 +148,6 @@ Workers that run PostgreSQL steps share one connection pool; see [PostgreSQL Con
 | Poll backoff after failures | 1 second, growing 2 times, up to 1 minute |
 | Stale threshold | 30 seconds |
 | Stale check interval | 45 seconds (`scheduler.zombie_detection_interval`) |
+| Run kept without its coordinator | 5 minutes |
+| Reconnect backoff to a coordinator | up to 10 seconds |
 :::

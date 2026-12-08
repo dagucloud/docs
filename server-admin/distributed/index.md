@@ -83,7 +83,8 @@ sequenceDiagram
 
 - A worker keeps polling and sends a heartbeat every second. The coordinator gives a task only to a healthy worker whose labels match the DAG's `worker_selector`.
 - When no healthy worker matches, the coordinator holds the run as **Queued** for up to `coordinator.worker_wait_timeout`, `2m` by default. The first matching worker that registers in time takes it; after that, the run fails with an error that names the selector. `0` refuses the dispatch at once.
-- When a worker stops responding, its runs are marked failed. See [Worker Health](./workers/#health-monitoring).
+- When a worker stops responding, its runs are marked failed after 5 minutes. See [Worker Health](./workers/#health-monitoring).
+- When a coordinator is down, runs on workers keep going for up to 5 minutes. See [Coordinator Outages](./workers/#coordinator-outages).
 
 ## Local or Distributed
 
