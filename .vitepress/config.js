@@ -184,6 +184,7 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/getting-started/installation/" },
+          { text: "Dagu Desktop", link: "/getting-started/installation/desktop" },
           { text: "macOS", link: "/getting-started/installation/macos" },
           { text: "Linux", link: "/getting-started/installation/linux" },
           { text: "npm", link: "/getting-started/installation/npm" },
