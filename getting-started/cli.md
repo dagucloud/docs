@@ -53,6 +53,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 | Command | What it does | Remote |
 | --- | --- | --- |
 | [`context`](#context) | Add and select remote servers for the CLI | |
+| [`mcp`](#mcp) | Relay an MCP client to Dagu on this computer over the local socket | |
 | [`config`](#config) | Show resolved paths and settings | |
 | [`profile`](#profile) | Manage runtime profiles | |
 | [`secret`](#secret) | Print a secret's value | |
@@ -642,6 +643,7 @@ dagu start-all [flags]
 | `--coordinator.port` | Coordinator gRPC port (default `50055`) |
 | `--coordinator.advertise` | Address workers use to reach the coordinator (default: the host name) |
 | `--peer.*` | Peer TLS settings, as for [`coordinator`](#coordinator) |
+| `--lifeline=stdin` | Run as the service of [Dagu Desktop](/getting-started/installation/desktop), which starts it this way. Hidden from `--help`; not for use by hand |
 
 ```bash
 dagu start-all --host 0.0.0.0 --port 8080 --dags ./workflows
@@ -649,6 +651,8 @@ DAGU_COORDINATOR_ENABLED=false dagu start-all   # without the coordinator
 ```
 
 The coordinator listens on `127.0.0.1` by default. Bind it with `--coordinator.host 0.0.0.0` for workers on other hosts. Set `coordinator.enabled: false` to run without it.
+
+With `--lifeline=stdin`, `start-all` stops when its standard input closes. It first stops admitting runs: schedules stop firing, queued runs stay queued, and a request that would start a run gets `503` with `Dagu is stopping and admits no new runs`. It then exits without signaling or waiting for the runs in progress, which keep running. It also resolves the Dagu Desktop profile, serves the [local socket](/server-admin/reference#server), and starts only for a profile that [Dagu Desktop can run](/getting-started/installation/desktop#eligible-profiles). `--launch-id` and `--report-pipe`, also hidden, pass Dagu Desktop's launch ID and report pipe, and need `--lifeline=stdin`.
 
 ### `server`
 
@@ -801,6 +805,35 @@ dagu context test prod
 ```
 
 `add` and `use` change only local settings; `test` checks the URL, the key, and the network.
+
+### `mcp`
+
+Relay an MCP client to the Dagu server of this profile on this computer. The client starts the command and speaks MCP on its standard input and output. `dagu mcp` forwards each message to the server's MCP endpoint over the local socket, never over TCP, so whatever holds the TCP port never sees the API key.
+
+```bash
+DAGU_MCP_API_KEY=<api-key> dagu mcp
+```
+
+The server is the one of [Dagu Desktop](/getting-started/installation/desktop#mcp-clients), or one with [`server.local_socket: true`](/server-admin/reference#server), of the profile that the command resolves. Dagu Desktop's `dagu` resolves the Dagu Desktop profile; `--dagu-home` and `--config` select another. An MCP client runs it as a local command:
+
+```json
+{
+  "mcpServers": {
+    "dagu": {
+      "command": "dagu",
+      "args": ["mcp"],
+      "env": {"DAGU_MCP_API_KEY": "<api-key>"}
+    }
+  }
+}
+```
+
+Dagu Desktop writes such an entry, with the full path of its `dagu`, for the clients it sets up.
+
+- The [API key](/server-admin/authentication/api-keys) comes from `DAGU_MCP_API_KEY` only, and calls act as that key. Without it, the command exits with `DAGU_MCP_API_KEY is not set`. A key that the server refuses gets `Dagu answered <status>`, with the reason.
+- A call that cannot reach Dagu gets a JSON-RPC error, such as `Dagu is not running`, and the command keeps running, so calls work again once Dagu is back. After a restart of Dagu, it opens a new MCP session on its own.
+- It exits when standard input closes. It writes only MCP messages to standard output, and diagnostics to standard error.
+- It sends nothing to a socket of another OS account or another profile. Calls then get `The local socket <path> belongs to another account`, or `... belongs to another profile`.
 
 ### `config`
 
@@ -1028,7 +1061,7 @@ dagu upgrade --check
 dagu upgrade
 ```
 
-It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
+It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. It also refuses a `dagu` that Dagu Desktop or the `apt` or `dnf` package installed, with a line such as `Installed with Dagu Desktop. Update from Dagu Desktop.` When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
 
 ### `version`
 

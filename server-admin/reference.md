@@ -8,7 +8,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 
 | Section | Covers |
 | --- | --- |
-| [Server](#server) | Listen address, base path, TLS, permissions, terminal, webhooks, cache |
+| [Server](#server) | Listen address, base path, TLS, permissions, terminal, webhooks, cache, local socket |
 | [Network Access](#network-access) | Host names, origins, client IPs |
 | [Logging and Updates](#logging-and-updates) | Log format, access logs, update checks |
 | [Execution](#execution) | Execution mode, shell, timezone, environment passed to steps |
@@ -74,6 +74,8 @@ How to read the tables:
 | `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Web terminal for admins. Requires builtin auth. |
 | `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions. |
 | `webhooks.max_payload_size`<br>`DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE` | int | `1048576` | Largest webhook request body, in bytes. |
+| `server.local_socket`<br>`DAGU_SERVER_LOCAL_SOCKET` | bool | `false` | Also serve every route on a local socket in the [Dagu Desktop folder](/getting-started/installation/desktop#files), for the Dagu Desktop window and [`dagu mcp`](/getting-started/cli#mcp). On macOS and Linux it accepts only processes of the server's OS account; on Windows the folder's permissions limit it to that account. `ip_access`, `allowed_hosts`, and `cors_allowed_origins` do not apply to it. The server takes a lock on its profile, so a second server of the profile exits with `Another Dagu serves this profile (process <pid>)`. |
+| `server.local_socket_user`<br>`DAGU_SERVER_LOCAL_SOCKET_USER` | string | none | Username that a request on the local socket without a credential acts as, so that the Dagu Desktop window opens this server signed in. Without it, such a request needs a credential, as over TCP. Takes effect only with `server.local_socket: true`. |
 
 ## Network Access
 
