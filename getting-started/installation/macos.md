@@ -1,10 +1,12 @@
 ---
-description: Install Dagu on macOS with Homebrew, the guided script installer, npm, or a release archive, and run it as a background service.
+description: Install Dagu on macOS with Dagu Desktop on your own Mac, or with Homebrew, the guided script installer, npm, or a release archive, and run it as a background service.
 ---
 
 # Install on macOS
 
-Install Dagu with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you.
+On a Mac you work on, install [Dagu Desktop](/getting-started/installation/desktop#macos): download `dagu-desktop_<version>_darwin_universal.dmg` from the [latest release](https://github.com/dagucloud/dagu/releases/latest), drag **Dagu Desktop** to **Applications**, and open it. It runs Dagu in the background from login to logout, and opens the Web UI signed in.
+
+On a Mac that serves others, or to run Dagu from the terminal only, install it with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you.
 
 ## Requirements
 

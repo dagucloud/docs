@@ -1,5 +1,5 @@
 ---
-description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, and find where it keeps its files.
+description: Choose how to install Dagu, with Dagu Desktop on your own computer or with a script installer, Docker, Kubernetes, GitHub Actions, npm, or a source build elsewhere, and find where it keeps its files.
 ---
 
 # Installation
@@ -8,6 +8,7 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 
 | Method | Platforms | Background service | First admin account | Guide |
 | --- | --- | --- | --- | --- |
+| Dagu Desktop | macOS, Windows, Linux | Per-user service, with a tray icon | Created by the app | [Dagu Desktop](/getting-started/installation/desktop) |
 | Script installer | macOS, Linux | LaunchAgent or systemd | Created by the installer | [macOS](/getting-started/installation/macos), [Linux](/getting-started/installation/linux) |
 | Homebrew | macOS, Linux | `brew services start dagu` | On first visit | [macOS](/getting-started/installation/macos#homebrew) |
 | Graphical installer | Windows | Windows service | On first visit | [Windows](/getting-started/installation/windows) |
@@ -18,7 +19,7 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 | setup-dagu action | GitHub Actions runners | None | Not needed | [GitHub Actions](/getting-started/installation/github-actions) |
 | Source build | Any Go toolchain | None | On first visit | [Build from Source](/getting-started/installation/source) |
 
-**Not sure?** On a laptop, use Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, Docker, or Helm.
+**Not sure?** On the computer you work on, use [Dagu Desktop](/getting-started/installation/desktop). It runs Dagu in the background under your account and opens the Web UI signed in. On a server, or for Dagu that runs while nobody is logged in, use a script installer with a background service, the Windows service installer, Docker, or Helm.
 
 ## What the Script Installers Do
 

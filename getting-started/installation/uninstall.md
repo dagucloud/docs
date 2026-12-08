@@ -1,10 +1,21 @@
 ---
-description: Remove Dagu installed by a script installer, the Windows installer, Homebrew, npm, Scoop, Docker, or Helm, and decide whether to keep its data.
+description: Remove Dagu installed by Dagu Desktop, a script installer, the Windows installer, Homebrew, npm, Scoop, Docker, or Helm, and decide whether to keep its data.
 ---
 
 # Uninstall
 
 Remove Dagu the same way you installed it. Every method below keeps your workflows and run history unless you delete them explicitly.
+
+## Dagu Desktop
+
+| Install | Remove |
+| --- | --- |
+| macOS | In **Settings**, choose **Remove Background Service…**, then delete Dagu Desktop from **Applications** |
+| Windows | Uninstall Dagu Desktop from **Settings > Apps** |
+| Linux, package | `sudo apt remove dagu-desktop` or `sudo dnf remove dagu-desktop` |
+| Linux, AppImage | In **Settings**, choose **Remove Dagu Desktop…**, then delete the AppImage |
+
+Each stops Dagu and removes its background service. Runs in progress keep running. See [Dagu Desktop: Uninstall](/getting-started/installation/desktop#uninstall).
 
 ## Script Installers
 

@@ -1,10 +1,12 @@
 ---
-description: Install Dagu on Linux with the guided script installer and a systemd service, or with Homebrew, npm, or a release archive.
+description: Install Dagu on Linux with Dagu Desktop from apt, dnf, or an AppImage on your own computer, or with the guided script installer and a systemd service, Homebrew, npm, or a release archive.
 ---
 
 # Install on Linux
 
-The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account.
+On a Linux desktop you work on, install [Dagu Desktop](/getting-started/installation/desktop#linux), the `dagu-desktop` package from the Dagu apt or dnf repository, or its AppImage. It runs Dagu in the background from login to logout, and opens the Web UI signed in.
+
+On a server, the script installer is the usual path. It installs `dagu`, can register a systemd service, and creates the first admin account.
 
 ## Requirements
 

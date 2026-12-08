@@ -1,10 +1,12 @@
 ---
-description: Linux にガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Homebrew、npm、リリースアーカイブも使えます。
+description: 自分の Linux PC には apt、dnf、AppImage の Dagu Desktop で、サーバーにはガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Homebrew、npm、リリースアーカイブも使えます。
 ---
 
 # Linux へのインストール {#install-on-linux}
 
-Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。
+作業に使う Linux デスクトップには、[Dagu Desktop](/getting-started/installation/desktop#linux) (英語) をインストールします。Dagu の apt または dnf リポジトリの `dagu-desktop` パッケージか、AppImage を使います。ログインからログアウトまで Dagu をバックグラウンドで動かし、サインイン済みの Web UI を開きます。
+
+サーバーでは、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。
 
 ## 要件 {#requirements}
 

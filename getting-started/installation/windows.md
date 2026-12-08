@@ -1,10 +1,12 @@
 ---
-description: Install Dagu on Windows with the graphical installer, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
+description: Install Dagu on Windows with Dagu Desktop on your own PC, or with the graphical installer, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
 ---
 
 # Install on Windows
 
-Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows.
+On a PC you work on, install [Dagu Desktop](/getting-started/installation/desktop#windows): run `dagu-desktop_<version>_windows_amd64-setup.exe`, or `dagu-desktop_<version>_windows_arm64-setup.exe` on an arm64 PC, from the [latest release](https://github.com/dagucloud/dagu/releases/latest). It needs no admin rights, runs Dagu in the background while you are signed in, and shows the Web UI in its own window, already signed in.
+
+For a server, or for Dagu that runs while nobody is signed in, use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows.
 
 ## Requirements
 

@@ -1,10 +1,12 @@
 ---
-description: Windows にグラフィカルインストーラ、PowerShell または CMD のスクリプトインストーラ、Scoop、リリースアーカイブで Dagu をインストールし、Windows サービスとして実行します。
+description: 自分の Windows PC には Dagu Desktop で、サーバーにはグラフィカルインストーラ、PowerShell または CMD のスクリプトインストーラ、Scoop、リリースアーカイブで Dagu をインストールし、Windows サービスとして実行します。
 ---
 
 # Windows へのインストール {#install-on-windows}
 
-画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。
+作業に使う PC には [Dagu Desktop](/getting-started/installation/desktop#windows) (英語) をインストールします。[最新リリース](https://github.com/dagucloud/dagu/releases/latest)から `dagu-desktop_<version>_windows_amd64-setup.exe` を、arm64 の PC では `dagu-desktop_<version>_windows_arm64-setup.exe` を実行します。管理者権限は不要です。サインインしている間 Dagu をバックグラウンドで動かし、Web UI をサインイン済みの状態で専用のウィンドウに表示します。
+
+サーバーで使う場合や、誰もサインインしていないときも Dagu を動かす場合は、画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。
 
 ## 要件 {#requirements}
 
