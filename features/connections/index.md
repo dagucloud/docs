@@ -145,7 +145,7 @@ A connection with the device code grant has no redirect: you enter a code on any
 
 The UI and the CLI pick the first mode that works. The UI uses server callback or paste, and only the CLI uses loopback. Loopback needs a provider that accepts any port on a loopback redirect (RFC 8252, section 7.3). A `web` client on a server without a usable public URL cannot sign in.
 
-The usable public URL is `public_url` from `config.yaml`, else the [tunnel](/server-admin/tunnel) URL, else the request's origin when it reaches Dagu at `localhost` or a loopback address without a proxy. So the UI at `http://localhost:8080` gets `http://localhost:8080/oauth/callback`. A server behind a reverse proxy needs `public_url`.
+The usable public URL is `public_url` from `config.yaml`, else the [tunnel](/server-admin/tunnel) URL, else the request's origin when it reaches Dagu at `localhost` or a loopback address without a proxy. So the UI at `http://localhost:8080` gets `http://localhost:8080/oauth/callback`, and a `web` app created there keeps it; see [Localhost Callbacks](/features/connections/oauth2#localhost-callbacks). A server behind a reverse proxy needs `public_url`.
 
 In server callback mode, **Copy sign-in link** gives the authorization URL to the account's owner, who consents in their own browser without a Dagu login. You then confirm the account.
 
