@@ -34,7 +34,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
 
 ### Back Up
 
-[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. Take a backup before the preview, and the final one after v2 stops, as the upgrade steps show. The final backup is the rollback.
+[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. Take a backup before the preview, and the final one after every v2 process has stopped and before v3.0 starts, also on Kubernetes and Docker Compose. The final backup is the rollback.
 
 ### Preview the Migration
 
@@ -261,7 +261,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `labelled-library-dag`
 
-**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Before the upgrade, move a file that must stay private from the library into `paths.dags_dir`, keeping its label: the preview then lists it under [`file-in-place`](#file-in-place), and it runs in place as its project's, with its runs.
+**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Before the upgrade, move a file that must stay private from the library into `paths.dags_dir`, keeping its label: the preview then lists it under [`file-in-place`](#file-in-place), and it runs in place as its project's, with its runs. Remove its `schedule` first, if it has one: v2 schedules a DAG in `paths.dags_dir`, though not in the library.
 
 ### `unsettled-label`
 
@@ -309,10 +309,10 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ## After the Upgrade
 
-None of these steps is required. Each finishes the move to the v3.0 layout.
+None of these steps is required. Each finishes the move to the v3.0 layout. Below, `X` is the project's name and `W` the name of the workspace it came from; they differ only for a [renamed workspace](#renamed-workspace).
 
-- **Base config.** A project made from a workspace reads `paths.base_config`, then `<dags_dir>/workspaces/X/base.yaml`, until `<projects_dir>/X/base.yaml` exists. Then it reads that file alone, so copy into it what it needs from both files. The **Projects** page lists the global base config settings that such a project lacks.
-- **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/X/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
+- **Base config.** A project made from a workspace reads `paths.base_config`, then `<dags_dir>/workspaces/W/base.yaml`, until `<projects_dir>/X/base.yaml` exists. Then it reads that file alone, so copy into it what it needs from both files. The **Projects** page lists the global base config settings that such a project lacks.
+- **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/W/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
 - **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
