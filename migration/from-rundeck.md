@@ -242,7 +242,7 @@ A worker that sets `worker.id` is a node too, with the worker's labels. A step w
 
 ## Access and Availability
 
-- **Delegate jobs to a group.** Put the jobs in their own [project](/web-ui/projects) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to project roles with `project_mappings`; see [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access).
+- **Delegate jobs to a group.** Put the jobs in their own [project](/web-ui/projects) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to project roles with `project_mappings`; see [Access](/web-ui/projects#access).
 - **Plugins.** Use a built-in [step type](/step-types/shell), an official or [custom action](/dagu-actions/custom), or call the same tool from a command.
 - **High availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over when the active one stops.
 

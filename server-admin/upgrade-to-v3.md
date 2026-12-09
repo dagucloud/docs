@@ -34,7 +34,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
 
 ### Back Up
 
-[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`. The backup is the rollback.
+[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. The backup is the rollback.
 
 ### Preview the Migration
 

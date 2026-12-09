@@ -139,8 +139,8 @@ DAGU_PROJECT=billing dagu status invoices                   # billing
 cd /tmp && dagu start cleanup                               # default
 ```
 
-- A name matches without regard to case. A name that no project has fails the command, which changes nothing.
-- A DAG file given by path must be in the addressed project or the library. A file of another project is refused, and the error names its project.
+- A name matches without regard to case. A name that no project has fails the command.
+- A DAG file given by path must be in the addressed project, in the library, or outside every project. A file of another project is refused, and the error names its project.
 - Every step that runs on the server gets `DAGU_PROJECT` set to its run's project, so a `dagu` command in the step addresses that project. A step on a worker does not.
 - `dagu server`, `scheduler`, `coordinator`, `start-all`, and `worker` serve every project and refuse `--project`.
 - `--project` needs the local context. A remote context addresses the default project.
