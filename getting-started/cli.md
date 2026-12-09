@@ -866,7 +866,7 @@ Print what the first start of v3.0 does to a v2 install: the project each worksp
 dagu migrate workspaces [--config <file>] [--dagu-home <dir>]
 ```
 
-It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded. It exits `0` whether or not items need attention, and non-zero only when it cannot read the install. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
+It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded. It exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
 
 ### `profile`
 

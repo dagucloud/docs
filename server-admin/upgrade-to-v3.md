@@ -41,7 +41,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
 `dagu migrate workspaces` prints what the first start of v3.0 would do to an install. It changes nothing on disk and takes no lock, so it can run while v2 still serves the install.
 
 1. Unpack the v3.0 release archive from https://github.com/dagucloud/dagu/releases into a directory of its own. Do not install it over the v2 binary yet.
-2. Run its `dagu` as the service user, with the service's configuration and environment, such as the variables of a systemd `EnvironmentFile`:
+2. Run its `dagu` as the service user, from the service's working directory, with the service's configuration and environment, such as the variables of a systemd `EnvironmentFile`:
 
    ```bash
    ./dagu migrate workspaces --dagu-home /var/lib/dagu
@@ -105,14 +105,16 @@ Needs attention (4)
 - **State that moves into the default project** lists each v2 directory that moves, and the directories in it that stay, such as the audit logs.
 - **Needs attention** groups the items that need a decision, each group with what to do. The preview also lists the runs that are running now, which the first start cancels. [Items That Need Attention](#items-that-need-attention) explains each group.
 
-The command exits `0` whether or not items need attention, and non-zero only when it cannot read the install. Run it again after each change you make, until the list holds only what you accept.
+The command exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. Run it again after each change you make, until the list holds only what you accept.
 
 ### Settle What You Can
 
 - Fix every item under **Paths that stop v3.0 from starting**. v3.0 refuses to start until they are fixed. See [`path-overlap`](#path-overlap).
 - Settle [`labelled-library-dag`](#labelled-library-dag) before the upgrade when a listed file must stay private: every user can read it from the first start.
+- Settle [`shared-queue`](#shared-queue) before the upgrade when the shared limit matters: from the first start, each project's runs get a limit of their own.
 - Settle the other items now or after the upgrade. Each one says what the first start does when it is left as it is.
-- Keep `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
+- Before the upgrade, change files only in v2's DAG directories. Migration does not read `paths.projects_dir`, so a file moved there early runs in its project while its runs and settings stay in the default project.
+- Keep `paths.workspaces_dir`, `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
 - Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
 
 ## Upgrade
@@ -187,7 +189,7 @@ helm upgrade dagu dagu/dagu --namespace dagu --version 2.1.0 --values dagu-value
   --set image.tag=3.0.0 --wait --timeout 30m
 ```
 
-`helm upgrade` restores the replica counts of the chart's values. The probes pass while migration runs, so Kubernetes neither restarts a pod nor marks the upgrade failed, and a finished `helm upgrade` does not mean migration finished. [Watch the migration](#watch-the-migration) until it reports `done`.
+`helm upgrade` restores the replica counts of the chart's values. The probes pass while migration runs, so Kubernetes neither restarts a pod nor marks the upgrade failed, and a finished `helm upgrade` does not mean migration finished. [Watch the migration](#watch-the-migration) until the health endpoint reports `healthy`. Do not pass `--atomic` or `--rollback-on-failure`: a rollback would start v2 on migrated storage.
 
 ### Docker Compose
 
@@ -257,7 +259,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `labelled-library-dag`
 
-**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Move a file that must stay private into its project's DAG directory.
+**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Before the upgrade, move a file that must stay private from the library into `paths.dags_dir`, keeping its label: the preview then lists it under [`file-in-place`](#file-in-place), and it runs in place as its project's, with its runs.
 
 ### `unsettled-label`
 

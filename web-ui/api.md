@@ -104,7 +104,7 @@ List endpoints page their results in one of two ways:
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
 | `project` | Endpoints for DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, and git sync | The name of the [project](/web-ui/projects), matched without regard to case. Omitted means the default project; on DAG and Wiki search, every project the caller can see. A project the caller cannot see answers `404`, as a missing one does. |
-| `library` | DAG and run endpoints | `true` addresses the [library](/web-ui/projects#library) DAG of the name, and the runs of library DAGs in the project. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`. |
+| `library` | DAG and run endpoints | `true` addresses the [library](/web-ui/projects#library) DAG of the name, and the runs of library DAGs in the project. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`, and a start gets `409` when the project has a DAG of the same name. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 
 With `remoteNode`, the server checks the caller's local role first, then forwards the request with the node's stored credentials. An unknown node name returns `400`.

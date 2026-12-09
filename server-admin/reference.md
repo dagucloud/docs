@@ -220,7 +220,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `dag_discovery.recursive`<br>`DAGU_DAG_DISCOVERY_RECURSIVE` | bool | `false` | Load DAGs from subdirectories. See [Recursive DAG Discovery](/server-admin/configuration#recursive-dag-discovery). |
-| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks, including targets outside `dags_dir`. |
+| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks. Discovery never follows one out of a project's DAG directory or the library. |
 | `dag_discovery.skip_directories`<br>`DAGU_DAG_DISCOVERY_SKIP_DIRECTORIES` | list | none | Top-level directories that recursive discovery skips. |
 
 ## Queues
