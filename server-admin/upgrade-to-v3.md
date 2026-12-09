@@ -19,7 +19,8 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | Workspace `billing` | Project `billing`. A workspace name that breaks the [name rules](/web-ui/projects#names) gets a valid name and keeps the old one as its display name |
 | DAG labelled `workspace=billing` | A DAG of project `billing`. Its file stays where it is and runs in place |
 | DAG without a `workspace` label | A DAG of the default project |
-| Global base config, secrets, profiles, profile defaults, notification routes, and incident policies | The default project's. Each workspace's project also gets a copy of each global entry it inherited |
+| Global base config | The default project's. Each workspace's project also reads it, as on v2, until the project has a `base.yaml` of its own |
+| Global secrets, profiles, profile defaults, notification routes, and incident policies | The default project's. Each workspace's project also gets a copy of each global entry it inherited |
 | `<dags_dir>/workspaces/billing/base.yaml` | Read after the global base config, as on v2, until the project has a `base.yaml` of its own |
 | Wiki pages under `<wiki_dir>/billing/` | Project `billing`'s Wiki, read where they are until the project has a `wiki/` of its own |
 | User or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
@@ -46,7 +47,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
    ./dagu migrate workspaces --dagu-home /var/lib/dagu
    ```
 
-   Use `--config` instead when the service starts with `--config`. To preview a copy of the install, point either flag at the copy.
+   Add `--config` when the service starts with `--config`, and set in the environment or the config what the service sets with other flags, such as `--dags`. To preview a copy of the install, point the flags at the copy, and its config's absolute paths too.
 
 ::: warning Run only the preview
 Every other v3.0 command that reads state, such as `dagu status` or `dagu config`, migrates the install when it is the first v3.0 process to open it. Run only `dagu migrate workspaces` and `dagu version` until you upgrade.
@@ -109,6 +110,7 @@ The command exits `0` whether or not items need attention, and non-zero only whe
 ### Settle What You Can
 
 - Fix every item under **Paths that stop v3.0 from starting**. v3.0 refuses to start until they are fixed. See [`path-overlap`](#path-overlap).
+- Settle [`labelled-library-dag`](#labelled-library-dag) before the upgrade when a listed file must stay private: every user can read it from the first start.
 - Settle the other items now or after the upgrade. Each one says what the first start does when it is left as it is.
 - Keep `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
 - Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
@@ -163,7 +165,7 @@ Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-fir
 ### Distributed Workers
 
 1. Stop every v2 server, scheduler, and coordinator.
-2. Start the v3.0 coordinators and servers, and let migration finish.
+2. Start the v3.0 coordinators, servers, and schedulers, and let migration finish.
 3. Upgrade the workers.
 
 A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Runs of other projects wait in their queues until a v3.0 worker connects. A v3.0 worker does not connect to a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
@@ -172,14 +174,19 @@ A v3.0 coordinator gives a worker older than v3.0 only tasks of the default proj
 
 Upgrade the chart to 2.1.0 or later in the same `helm upgrade` that installs v3.0. The chart uses `/data` as both the Dagu home and `paths.data_dir`, so the default projects directory, `/data/projects`, would be where Dagu keeps project state, and v3.0 would refuse to start. Chart 2.1.0 sets `paths.projects_dir` to `/data/dag-projects`. If you set `paths.projects_dir` yourself, through `extraEnv` or a mounted `config.yaml`, keep it outside `/data/projects`.
 
-In standalone mode, the `Recreate` strategy stops the v2 pod before the v3.0 pod starts. In distributed mode, a rolling update starts v3.0 pods while v2 pods still serve, so scale the server, scheduler, and coordinator to zero first. For a release named `dagu`:
+Set `image.tag` to the v3.0 release: an empty tag uses the chart's `appVersion`, which is still a 2.x release.
+
+In standalone mode, the `Recreate` strategy stops the v2 pod before the v3.0 pod starts. In distributed mode, a rolling update starts v3.0 pods while v2 pods still serve, so scale the server, scheduler, and coordinator to zero and wait for their pods to exit first. For a release named `dagu`:
 
 ```bash
 kubectl --namespace dagu scale deployment dagu-ui dagu-scheduler dagu-coordinator --replicas=0
-helm upgrade dagu dagu/dagu --namespace dagu --values dagu-values.yaml --wait --timeout 30m
+kubectl --namespace dagu wait pod --for=delete --timeout 10m \
+  --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component in (ui,scheduler,coordinator)'
+helm upgrade dagu dagu/dagu --namespace dagu --values dagu-values.yaml \
+  --set image.tag=3.0.0 --wait --timeout 30m
 ```
 
-`helm upgrade` restores the replica counts of the chart's values. The probes pass while migration runs, so Kubernetes neither restarts a pod nor marks the upgrade failed. Give `--timeout` enough time to migrate your run history.
+`helm upgrade` restores the replica counts of the chart's values. The probes pass while migration runs, so Kubernetes neither restarts a pod nor marks the upgrade failed, and a finished `helm upgrade` does not mean migration finished. [Watch the migration](#watch-the-migration) until it reports `done`.
 
 ### Docker Compose
 
@@ -194,9 +201,11 @@ volumes:
 
 Create `projects` before you start, as you created `dags`, so it stays writable. Workers need no such mount.
 
+Stop the whole stack with `docker compose down`, which keeps named volumes, before you change the image tag. Then start it with `docker compose up -d`, so no v2 container runs beside a v3.0 one.
+
 ## Read the Migration Report
 
-Migration records its report before its first move, so the report describes the install as v2 left it, with the runs it cancelled. Read it in any of these places:
+Migration records its report before its first move, so the report describes the install as v2 left it, with the runs it cancelled. When it cannot build the report, it logs `Failed to build the report of the migration to projects` and migrates without one. Read the report in any of these places:
 
 - **Web UI**: admins open **Administration** > **Projects**, then **Open report**.
 - **Log**: the process that migrated logs one `Made a workspace into a project` line for each workspace, and one `Needs attention after the migration to projects` warning for each group, with its `kind`, `items`, and `action`.
@@ -251,11 +260,11 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `unsettled-label`
 
-**Files that stop loading.** The file's `workspace` label names no workspace, has two values, or is not a valid workspace name, as after a typo. On v2, only users with access to every workspace saw it. The file does not load, and its past runs go to the default project, where users with a role there can read them. To load it, remove the `workspace` label from the file's first document, or move the file into `<projects_dir>/X/`.
+**Files that stop loading.** The file's `workspace` label names no workspace, has two values, or is not a valid workspace name, as after a typo. On v2, only users with access to every workspace saw it. The file does not load. Each past run goes to the project of the workspace its own labels named, or to the default project, where users with a role there can read it. To load it, remove the `workspace` label from the file's first document, or move the file into `<projects_dir>/X/`.
 
 ### `hidden-label`
 
-**Files hidden from users limited to workspaces.** On an install that had no workspaces left, every `workspace` label is unsettled. These files load in the default project, as on v2, but users and API keys whose only role in the default project is the `viewer` role that migration gave them do not see them. To show them, remove the `workspace` label from the file's first document, or move the file into a project.
+**Files hidden from users limited to workspaces.** On an install that had no workspaces left, every `workspace` label is unsettled. These files load in the default project, as on v2. The kind also lists labelled files that discovery skips, such as those in a hidden directory: none is listed or scheduled, as on v2. In both cases, users and API keys whose only role in the default project is the `viewer` role that migration gave them get `404` for these files. To show them, remove the `workspace` label from the file's first document, or move the file into a project.
 
 ### `later-document`
 
@@ -301,13 +310,14 @@ None of these steps is required. Each finishes the move to the v3.0 layout.
 - **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/X/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
-- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and names the project key and value to use instead. Rename them before v3.1, which stops reading them. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back
 
 1. Stop Dagu on every host.
-2. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade: `paths.data_dir`, the DAG directories, and the log directory.
-3. Install the v2 binary, for example with `dagu upgrade --version v2.x.y --force`, and start Dagu.
+2. Install the v2 binary or image by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install), or with your package manager. Do not run any command of the v3.0 binary, `dagu upgrade` included: on restored v2 state it migrates again.
+3. Move the migrated directories aside: `DAGU_HOME`, and every path that the backup holds outside it. Restoring over them would leave v3.0's files, such as the record of the finished migration, beside the v2 state, and a later upgrade would skip the migration.
+4. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade into the empty paths, and start Dagu.
 
 Runs made since the backup are lost from the history. Do not start a v2 binary on the migrated directories: it reads v2's layout, which migration emptied, so it shows no run history, secrets, or settings.

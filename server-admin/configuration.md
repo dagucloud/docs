@@ -257,6 +257,8 @@ A project's state directory, `<paths.data_dir>/projects/<name>/`, holds its runs
 | `paths.dag_runs_dir` | Run status and history |
 | `paths.dag_run_work_dir` | Per-run working directories |
 
+The runs of library DAGs in a project go to `.projects/<name>.library/` there.
+
 A DAG directory never shares a directory with state: Dagu refuses to start when `paths.dags_dir`, `paths.projects_dir`, or `paths.alt_dags_dir` is or contains `paths.data_dir`, overlaps a state directory, or is another of them. When `paths.data_dir` is the Dagu home, set `paths.projects_dir` outside `<data_dir>/projects`. The [Configuration Reference](/server-admin/reference#paths) lists the remaining path keys, including those that only the [upgrade from v2](/server-admin/upgrade-to-v3) reads.
 
 **Per-run work directories.** A step runs in its run's directory under `paths.dag_run_work_dir` when its DAG sets no `working_dir`. The directory is removed with its run, so its size is bounded by history retention. Put it on fast local storage when steps write large intermediate files. See [Per-Run Work Directory](/writing-workflows/runtime-variables#per-run-work-directory-dag-run-work-dir).
@@ -309,9 +311,9 @@ dag_discovery:
   symlinks: true    # DAGU_DAG_DISCOVERY_SYMLINKS=true
 ```
 
-With `symlinks: true`, recursive discovery includes YAML file symlinks, and their targets can be outside `paths.dags_dir`. A DAG with an external target can be viewed, scheduled, and run, but not edited, renamed, or deleted through Dagu.
+With `symlinks: true`, recursive discovery includes YAML file symlinks. Discovery never follows a symlink out of a project's DAG directory or out of the library, whatever this setting says.
 
-Without it, top-level file symlinks whose targets stay inside `paths.dags_dir` still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
+Without it, top-level file symlinks whose targets stay inside the DAG directory still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
 
 ### Skipped Directories
 
