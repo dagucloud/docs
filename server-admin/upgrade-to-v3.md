@@ -180,16 +180,24 @@ Upgrade the chart to 2.1.0 or later in the same `helm upgrade` that installs v3.
 
 Set `image.tag` to the v3.0 release: an empty tag uses the chart's `appVersion`, which is still a 2.x release.
 
-In standalone mode, the `Recreate` strategy stops the v2 pod before the v3.0 pod starts. In distributed mode, a rolling update starts v3.0 pods while v2 pods still serve, so scale the server, scheduler, and coordinator to zero and wait for their pods to exit first. For a release named `dagu`:
+Stop v2 before `helm upgrade`, so the final backup can be taken between the two versions; in distributed mode, a rolling update would also start v3.0 pods while v2 pods still serve. For a release named `dagu`:
 
-```bash
-helm repo update dagu
-kubectl --namespace dagu scale deployment dagu-ui dagu-scheduler dagu-coordinator --replicas=0
-kubectl --namespace dagu wait pod --for=delete --timeout 10m \
-  --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component in (ui,scheduler,coordinator)' &&
-helm upgrade dagu dagu/dagu --namespace dagu --version 2.1.0 --values dagu-values.yaml \
-  --set image.tag=3.0.0 --wait --timeout 30m
-```
+1. Scale the pods that use the volume to zero and wait for them to exit. In standalone mode, that is `dagu-ui` alone:
+
+   ```bash
+   kubectl --namespace dagu scale deployment dagu-ui dagu-scheduler dagu-coordinator --replicas=0
+   kubectl --namespace dagu wait pod --for=delete --timeout 10m \
+     --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component in (ui,scheduler,coordinator)'
+   ```
+
+2. Once both commands succeed, take the final backup of the PVC.
+3. Upgrade:
+
+   ```bash
+   helm repo update dagu
+   helm upgrade dagu dagu/dagu --namespace dagu --version 2.1.0 --values dagu-values.yaml \
+     --set image.tag=3.0.0 --wait --timeout 30m
+   ```
 
 `helm upgrade` restores the replica counts of the chart's values. The probes pass while migration runs, so Kubernetes neither restarts a pod nor marks the upgrade failed, and a finished `helm upgrade` does not mean migration finished. [Watch the migration](#watch-the-migration) until the health endpoint reports `healthy`. Do not pass `--atomic` or `--rollback-on-failure`: a rollback would start v2 on migrated storage.
 
@@ -261,7 +269,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `labelled-library-dag`
 
-**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Before the upgrade, move a file that must stay private from the library into `paths.dags_dir`, keeping its label: the preview then lists it under [`file-in-place`](#file-in-place), and it runs in place as its project's, with its runs. Remove its `schedule` first, if it has one: v2 schedules a DAG in `paths.dags_dir`, though not in the library.
+**Library DAGs with a workspace label.** On v2 only the users of the labelled workspace saw these DAGs. Every user can read a library DAG's definition. Before the upgrade, move a file that must stay private from the library into `paths.dags_dir`, keeping its label, which must name its v2 workspace: the preview then lists it under [`file-in-place`](#file-in-place), and it runs in place as its project's, with its runs. Remove its `schedule` first, if it has one: v2 schedules a DAG in `paths.dags_dir`, though not in the library.
 
 ### `unsettled-label`
 
@@ -301,7 +309,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `shared-dag-file-name`
 
-**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project. A renamed file has no suspend flag or webhook of its own: suspend it again and update its webhook URLs before the scheduler picks it up.
+**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project. A renamed file is not suspended: suspend it again before the scheduler picks it up. A file renamed outside Dagu also loses its webhook; update the webhook URLs.
 
 ### `shared-queue`
 
@@ -311,11 +319,11 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 None of these steps is required. Each finishes the move to the v3.0 layout. Below, `X` is the project's name and `W` the name of the workspace it came from; they differ only for a [renamed workspace](#renamed-workspace).
 
-- **Base config.** A project made from a workspace reads `paths.base_config`, then `<dags_dir>/workspaces/W/base.yaml`, until `<projects_dir>/X/base.yaml` exists. Then it reads that file alone, so copy into it what it needs from both files. The **Projects** page lists the global base config settings that such a project lacks.
+- **Base config.** A project made from a workspace reads `paths.base_config`, then `<dags_dir>/workspaces/W/base.yaml`, until `<projects_dir>/X/base.yaml` exists. Then it reads that file alone, so copy into it what it needs from both files. The [migration report](#read-the-migration-report) lists the base config files each project reads, in order.
 - **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/W/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
-- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. On Kubernetes, keep the chart's `workspaceMappings` and `defaultWorkspaceAccess` values: chart 2.1.0 renders only the old keys. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back
