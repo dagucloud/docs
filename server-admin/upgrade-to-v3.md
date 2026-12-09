@@ -34,7 +34,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
 
 ### Back Up
 
-[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. The backup is the rollback.
+[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. Take a backup before the preview, and the final one after v2 stops, as the upgrade steps show. The final backup is the rollback.
 
 ### Preview the Migration
 
@@ -128,8 +128,9 @@ The command exits `0` whether or not items need attention, and non-zero when it 
    sudo systemctl stop dagu
    ```
 
-2. Install v3.0, as in [Upgrades](/server-admin/upgrades#single-server).
-3. Start Dagu. The first v3.0 process to start migrates the install under a lock in `paths.data_dir`. Other v3.0 processes wait for it.
+2. Once no run is left running, take the final [backup](#back-up). Nothing writes state now, so it is the rollback point.
+3. Install v3.0, as in [Upgrades](/server-admin/upgrades#single-server).
+4. Start Dagu. The first v3.0 process to start migrates the install under a lock in `paths.data_dir`. Other v3.0 processes wait for it.
 
 Migration waits while a v2 scheduler or coordinator is still running and logs what it waits for. A v2 server cannot be detected, so stopping it is up to you.
 
@@ -159,7 +160,7 @@ curl -s http://localhost:8080/api/v1/health
 - A process killed during migration resumes it on its next start.
 - A run on a worker is marked cancelled, and the coordinator stops it when the worker next connects.
 
-When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`. If Helm's `--timeout` passes first, Helm marks the release failed while migration goes on: wait for `healthy`, then run the same `helm upgrade` again.
+When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`. In distributed mode, workers stay unready until they reach a migrated coordinator, so `--wait` lasts at least as long as migration. If Helm's `--timeout` passes first, Helm marks the release failed while migration goes on: wait for `healthy`, then run the same `helm upgrade` again.
 
 ### Active and Standby Pair
 
@@ -244,7 +245,7 @@ This happens when `paths.data_dir` is the Dagu home, since `paths.projects_dir` 
 
 **Files that run in place.** Each DAG file of a workspace keeps running where it is, as its project's DAG, with the base config listed with the project. Nothing to do.
 
-To move a file into its project, move it to `<projects_dir>/X/` by hand or in git. It keeps its name and run history. A DAG that sets no `working_dir` runs in the directory of its file, so moving it changes where it runs. While both files exist, the one in `<projects_dir>/X/` runs. A project with a file that runs in place cannot be deleted.
+To move a file into its project, move it to `<projects_dir>/X/` by hand or in git. It keeps its name and run history. A relative `working_dir` or file path in it then resolves from the new directory. While both files exist, the one in `<projects_dir>/X/` runs. A project with a file that runs in place cannot be deleted.
 
 ### `copied-global-setting`
 
@@ -300,7 +301,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `shared-dag-file-name`
 
-**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project.
+**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project. A renamed file has no suspend flag or webhook of its own: suspend it again and update its webhook URLs before the scheduler picks it up.
 
 ### `shared-queue`
 
@@ -314,7 +315,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout.
 - **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/X/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
-- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back
