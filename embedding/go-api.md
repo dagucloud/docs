@@ -272,7 +272,7 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 
 | Function or method | Description |
 | --- | --- |
-| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. The engine has no projects: it keeps its runs and settings in the v2 layout of its own data directory, and resolves secrets and profiles in its own settings, never by a DAG's `workspace` label. Its runs belong to no project, so no [connection](/features/connections/) resolves: a step that names one fails, before the first step when the run checks the connection at its start. It fails on a data directory that a Dagu 3.0 server or CLI has migrated, and the error asks to set `Options.DataDir` to a directory of the engine's own. |
+| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. The engine has no projects: it keeps its runs and settings in the v2 layout of its own data directory, and resolves secrets and profiles in its own settings, never by a DAG's `workspace` label. [Connections](/features/connections/) resolve as on v2, in the engine's data directory: a DAG without a `workspace` label uses the `global` connections, and a labelled DAG uses its workspace's own, with no fallback to `global`. It fails on a data directory that a Dagu 3.0 server or CLI has migrated, and the error asks to set `Options.DataDir` to a directory of the engine's own. |
 | `RunFile(ctx, path, ...RunOption) (*Run, error)` | Loads a DAG file or name and starts it. |
 | `RunYAML(ctx, yaml, ...RunOption) (*Run, error)` | Loads a DAG from bytes and starts it. |
 | `Status`, `Outputs`, `Stop` `(ctx, RunRef)` | Operate on a local run by reference. |
