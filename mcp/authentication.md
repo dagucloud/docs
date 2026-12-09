@@ -17,7 +17,7 @@ Clients connected through [Dagu Cloud](/mcp/) do not use API keys: each person s
 ## Create a Key for a Client
 
 1. Open **API Keys** under **Administration** and select **Create API Key**.
-2. Choose the **Role** (see [Roles](#roles)) and the workspaces the client may reach.
+2. Choose a **Server-wide role**, or **Project roles** for only the projects the client may reach (see [Roles](#roles)).
 3. Under **Accepted Surfaces**, select only **MCP**, so the key cannot call the REST API.
 4. Under **Attribution**, choose **User owned**, so the audit log names the person.
 5. Select **Create key**, then **Copy MCP setup prompt**. It copies instructions for a coding agent with this server's MCP URL and the new key, so the agent writes the setting in its own format.
@@ -53,7 +53,7 @@ A key without `mcp` gets `403 Forbidden` at `/mcp`, and the audit log records `m
 
 ## Roles
 
-MCP uses the same roles and workspace access as the Web UI. A call outside the key's workspaces or role fails with `unauthorized`.
+MCP uses the same roles and [project access](/web-ui/projects#access) as the Web UI. A call beyond the key's role in the project fails with `unauthorized`, and a project in which the key has no role is not found.
 
 | Role | What an MCP client can do |
 | --- | --- |

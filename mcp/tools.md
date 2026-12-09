@@ -44,16 +44,16 @@ This is a typical agent session. The instructions the server sends each client a
 | `dag` | One DAG: schedule, next and upcoming runs, latest run, steps | `name` | |
 | `dag_spec` | The DAG's YAML and its validation errors | `name` | |
 | `dag_profile` | The DAG's default [runtime profile](/writing-workflows/runtime-profiles) | `name` | |
-| `dag_search` | DAGs whose YAML contains the text, with matching lines | `search` | `workspace`, `cursor`, `limit` |
+| `dag_search` | DAGs whose YAML contains the text, with matching lines | `search` | `cursor`, `limit` |
 | `runs` | Runs, newest first | | `query` |
 | `run` | One run: status, `attemptId`, steps, errors, outputs | `name`, `dagRunId` | `subRunId` |
 | `run_logs` | Scheduler log, and which steps wrote stdout or stderr | `name`, `dagRunId` | `query` |
 | `step_log` | stdout and stderr of one step | `name`, `dagRunId`, `stepName` | `subRunId`, `item`, `bodyStepName`, `query` |
 | `foreach_items` | Items of a foreach step, failed first, with counts per status | `name`, `dagRunId`, `stepName` | `subRunId`, `query` |
 | `foreach_item` | One foreach item and its body steps | `name`, `dagRunId`, `stepName`, `item` | `subRunId` |
-| `wiki` | Wiki page tree, or a flat list | | `workspace`, `prefix`, `query` |
-| `wiki_page` | Markdown of one Wiki page | `workspace`, `path` | |
-| `wiki_search` | Wiki pages that contain the text, with snippets | `search` | `workspace`, `prefix`, `cursor`, `limit` |
+| `wiki` | Wiki page tree, or a flat list | | `prefix`, `query` |
+| `wiki_page` | Markdown of one Wiki page | `path` | |
+| `wiki_search` | Wiki pages that contain the text, with snippets | `search` | `prefix`, `cursor`, `limit` |
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | | `query` |
 | `node` | One node, matched by name without case | `name` | |
 | `inventories` | Node inventories, with node counts | | |
@@ -66,7 +66,8 @@ What the fields hold:
 - **`name`** is a DAG name, except for `node` (a node name) and `reference` (a guide topic). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
 - **`subRunId`** reads a child run under its root run. A step's `subRuns` in a `run` result lists the child IDs.
 - **`item`** is a foreach item's index, such as `3`. For an item of a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`.
-- **`workspace`** is `all`, `default`, or a workspace name. Lists and searches default to `all`. `wiki_page` needs one workspace.
+- **`project`** names the [project](/web-ui/projects) to read, matched without regard to case, and defaults to `default`. Every target takes it except `references`, `reference`, `workbook`, `connections`, and `connection`. `dag_search` and `wiki_search` without it search every project the caller can see, and each result names its project. A project the caller cannot see is not found.
+- **`library`** set to `true` reads the [library](/web-ui/projects#library) DAGs that run in `project`, and their runs there. `dags`, `dag`, `dag_spec`, `dag_search`, and the run targets take it.
 - **`path`** is a Wiki page path without `.md`, or for `workbook` a file path the server process can read.
 - **`cursor`** continues a search. When a result has `hasMore: true`, pass its `nextCursor` and keep the other fields the same. `limit` is 1 to 50, default 20.
 
@@ -207,12 +208,12 @@ Call with `preview` first, then repeat the same call with `mode: "apply"`.
 | `rename_dag` | Rename a stored DAG. The YAML and past runs are not rewritten. | `name`, `newName` |
 | `delete_dag` | Delete a DAG definition | `name` |
 | `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server-side setting outside the YAML | `name`, `profile` |
-| `clear_dag_profile` | Remove that setting, so the workspace default applies | `name` |
-| `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `workspace`, `path`, `content` |
-| `rename_wiki_page` | Move a Wiki page or directory | `workspace`, `path`, `newPath` |
-| `delete_wiki_page` | Delete a Wiki page or directory | `workspace`, `path` |
+| `clear_dag_profile` | Remove that setting, so the project's default applies | `name` |
+| `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `path`, `content` |
+| `rename_wiki_page` | Move a Wiki page or directory | `path`, `newPath` |
+| `delete_wiki_page` | Delete a Wiki page or directory | `path` |
 
-Wiki changes take `default` or a workspace name, never `all`. A field that the type does not use is refused.
+Every change type takes `project`, which defaults to `default`: a change addresses that project's DAGs or Wiki. A field that the type does not use is refused.
 
 ### Change Examples
 
@@ -235,13 +236,13 @@ Rename a DAG:
 { "mode": "apply", "type": "rename_dag", "name": "backup-db", "newName": "backup-postgres" }
 ```
 
-Write a runbook page in the `operations` workspace:
+Write a runbook page in the `operations` project:
 
 ```json
 {
   "mode": "apply",
   "type": "upsert_wiki_page",
-  "workspace": "operations",
+  "project": "operations",
   "path": "runbooks/restart",
   "content": "# Restart the API\n\n1. Drain traffic.\n2. Restart the service.\n"
 }
@@ -265,7 +266,7 @@ A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also r
 }
 ```
 
-A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
+A Wiki change returns `project`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
 
 ## dagu_execute {#dagu-execute}
 
@@ -280,6 +281,8 @@ A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri`
 | `approve`, `reject`, `push_back` | [Decide a step that waits for a person](#deciding-waiting-steps) | `name`, `dagRunId`, `stepName` |
 | `backfill`, `backfill_resume`, `backfill_cancel` | [Run past schedule slots](#backfilling) | `name` |
 | `add_worker` | [Invite a worker on another host](#adding-a-worker) | none |
+
+Every action except `add_worker` takes `project`, which defaults to `default`. Runs that start, queue, or are retried belong to that project. `library: true` starts a library DAG, or retries or stops one of its runs, in the project.
 
 ### Start and Enqueue
 
@@ -368,7 +371,7 @@ When a `run` read shows a step with `approval` or `humanTask`, the step waits fo
 | `reject` | Rejects the step and the run, recording `reason` | Not allowed: a human task cannot be rejected |
 | `push_back` | Sends the step back to run again, with `inputs` as feedback strings | Sends the task back, with `inputs` as its feedback |
 
-- Deciding needs `operator` or above in the run's workspace, as in the Web UI. A decision resumes the run the same way.
+- Deciding needs `operator` or above in the run's project, as in the Web UI. A decision resumes the run the same way.
 - Human-task `inputs` are typed JSON values, as with `dagu human-task complete --inputs-json`.
 - `subDAGRunId` names the sub-DAG run that owns the step, when the step is inside one.
 - `attemptId` is optional on the server's own endpoint. Calls through Dagu Cloud must pass it and need [remote approvals](/overview/cloud-remote-access#approvals) on.
@@ -482,7 +485,7 @@ With `server`, the tools call that server's own tools through [remote access](/o
 
 | Tool | Available |
 | --- | --- |
-| `dagu_read` | `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `references`, `reference`, and `uri` from a server's answer. `workspace` names the workspace on that server. |
+| `dagu_read` | `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `references`, `reference`, and `uri` from a server's answer. |
 | `dagu_execute` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, and `push_back`. `wait` follows a run for up to 50 seconds. Decisions need `attemptId` and [remote approvals](/overview/cloud-remote-access#approvals). |
 | `dagu_change` | Every change type, with `mode: "preview"` before `mode: "apply"` |
 

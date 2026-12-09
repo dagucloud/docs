@@ -32,7 +32,7 @@ On the **Audit Logs** page, open **Filters**:
 | One agent call and its effects | **Correlation ID** |
 | Calls from Dagu Cloud | Credential type `cloud` (API only) |
 
-The REST endpoint `GET /api/v1/audit` takes the same filters as query parameters: `category`, `source`, `surface`, `result`, `action`, `mcpTool`, `correlationId`, `credentialId`, `credentialType`, `resourceType`, `resourceId`, `workspace`, `userId`, and `ipAddress`.
+The REST endpoint `GET /api/v1/audit` takes the same filters as query parameters: `category`, `source`, `surface`, `result`, `action`, `mcpTool`, `correlationId`, `credentialId`, `credentialType`, `resourceType`, `resourceId`, `userId`, and `ipAddress`.
 
 ```bash
 curl -H "Authorization: Bearer $DAGU_API_KEY" \
@@ -49,7 +49,7 @@ Each tool call writes a lifecycle of events:
 | `mcp.tool_call.started` | The tool began to run |
 | `mcp.tool_call.succeeded` | The tool finished. Details can include `dag_run_id`, `run_uri`, `applied`, and `valid`. |
 | `mcp.tool_call.failed` | The tool failed |
-| `mcp.tool_call.denied` | The caller's role or workspace access refused the operation |
+| `mcp.tool_call.denied` | The caller's role in the project refused the operation |
 
 When `dagu_change` applies a change or `dagu_execute` acts on a run, the domain event it causes, such as `dag_update`, `dag_execute`, or `dag_retry`, keeps `source=mcp` and the call's correlation ID. Wiki changes write `doc_create`, `doc_update`, `doc_rename`, or `doc_delete` without the Markdown content.
 
@@ -73,7 +73,7 @@ When `dagu_change` applies a change or `dagu_execute` acts on a run, the domain 
 | `mcp_tool` | `dagu_read`, `dagu_change`, or `dagu_execute` |
 | `resource_type` | What was touched, such as `dag`, `run`, `run_logs`, `dag_run_step_log`, or `mcp_request`. Resource reads use `dag_spec`, `dag_run`, `dag_run_logs`, `reference`, `mcp_app`, or `document` and `documents` for Wiki pages. |
 | `resource_id` | Its identifier, such as a DAG name, a Wiki page path, or `dagName/dagRunId` |
-| `workspace` | The workspace, for filtering |
+| `project_id`, `project` | The project the action was in: its ID, and its name at the time |
 | `credential_id`, `credential_type` | The credential that was accepted, and its kind: `api_key`, `session`, `basic`, `none`, or `cloud` |
 
 A `workbook` read records the file as `workbook_path`. A workbook password is never recorded.
