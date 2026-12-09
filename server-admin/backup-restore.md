@@ -4,33 +4,33 @@ description: What to copy from DAGU_HOME, how to take a consistent backup, and h
 
 # Backup and Restore
 
-Dagu keeps all of its state in files under `DAGU_HOME`. A backup is a copy of that directory without four directories that describe running processes. No database dump is needed.
+Dagu keeps all of its state in files under `DAGU_HOME`. A backup is a copy of that directory without the directories that describe running processes. No database dump is needed.
 
 ## What Lives Where {#what-to-back-up}
 
 ```text
 $DAGU_HOME/
 ├── config.yaml           server configuration
-├── base.yaml             shared DAG defaults
+├── base.yaml             the default project's DAG defaults
 ├── calendars/            business calendars
-├── dags/                 DAG files, and the Wiki in dags/wiki/
+├── dags/                 the default project's DAG files, and its Wiki in dags/wiki/
+├── projects/             the other projects' DAG files, base config, and Wiki
 ├── data/
 │   ├── auth/             encryption key, sign-in token secret
 │   ├── license/          server ID and license
-│   ├── secrets/          encrypted secrets
-│   ├── users/  apikeys/  webhooks/  workspaces/
-│   ├── inventories/  host-keys/
-│   ├── scheduler/        schedule and catch-up state
+│   ├── users/  apikeys/  projects.json
+│   ├── scheduler/
 │   │   └── locks/        LEAVE OUT
-│   ├── dag-runs/         run history
-│   ├── proc/             LEAVE OUT
+│   ├── projects/<name>/  each project's runs, logs, artifacts, secrets, and settings
+│   │   ├── state/proc/          LEAVE OUT
+│   │   └── library/state/proc/  LEAVE OUT
 │   ├── service-registry/ LEAVE OUT
 │   ├── cache/            LEAVE OUT
-│   └── ...               queues, artifacts, notifications, more
-└── logs/                 run logs; audit logs in logs/admin/audit/
+│   └── ...               queues, notifications, more
+└── logs/                 admin logs; audit logs in logs/admin/audit/
 ```
 
-Back up everything except the four directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/` only when [Git Sync](/server-admin/git-sync) holds every file in it.
+Back up everything except the directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/` only when [Git Sync](/server-admin/git-sync) holds every file in it.
 
 To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints every path in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir` or `paths.log_dir`, as well.
 
@@ -62,7 +62,7 @@ Secrets and other values Dagu encrypts can be read only with the key in `data/au
 ## Back Up
 
 1. Stop Dagu, so no file changes during the copy. In an active and standby pair, stop it on both hosts.
-2. Copy `DAGU_HOME`, leaving out the four directories.
+2. Copy `DAGU_HOME`, leaving out those directories.
 3. Start Dagu again.
 
 This example is for the script installer's system service, with `DAGU_HOME=/var/lib/dagu`:
@@ -71,7 +71,8 @@ This example is for the script installer's system service, with `DAGU_HOME=/var/
 sudo systemctl stop dagu
 
 sudo tar -C /var/lib -czf /backup/dagu-$(date +%F).tar.gz \
-  --exclude='dagu/data/proc' \
+  --exclude='dagu/data/projects/*/state/proc' \
+  --exclude='dagu/data/projects/*/library/state/proc' \
   --exclude='dagu/data/service-registry' \
   --exclude='dagu/data/scheduler/locks' \
   --exclude='dagu/data/cache' \
