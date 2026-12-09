@@ -217,7 +217,7 @@ const fullSidebar = [
         items: [
           { text: "Cockpit", link: "/web-ui/cockpit" },
           { text: "Wiki", link: "/web-ui/wiki" },
-          { text: "Workspaces", link: "/web-ui/workspaces" },
+          { text: "Projects", link: "/web-ui/projects" },
           { text: "Profiles", link: "/web-ui/profiles" },
           { text: "DAG Secret Refs", link: "/web-ui/secrets" },
         ],
@@ -593,6 +593,7 @@ const fullSidebar = [
           { text: "System Requirements", link: "/server-admin/system-requirements" },
           { text: "Backup and Restore", link: "/server-admin/backup-restore" },
           { text: "Upgrades", link: "/server-admin/upgrades" },
+          { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
           { text: "Verify Releases", link: "/server-admin/verify-releases" },
           { text: "Support Policy", link: "/server-admin/support-policy" },

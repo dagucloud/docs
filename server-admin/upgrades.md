@@ -120,6 +120,10 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 ## Version Notes {#version-notes}
 
+### Upgrading From 2.x to 3.0 {#upgrading-to-3-0}
+
+v3.0 replaces workspaces with projects. Its first start migrates the install, moving the runs, logs, and settings of every DAG into its project, and a v2 binary cannot read the result. Follow [Upgrade to v3.0](/server-admin/upgrade-to-v3) instead of the steps above: it previews the migration, stops every v2 server, scheduler, and coordinator before the first start, and explains the report.
+
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
 
 A worker keeps a run for 5 minutes without the coordinator that dispatched it, where it kept it for 90 seconds, and a coordinator fails a silent run after 5 minutes too. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
