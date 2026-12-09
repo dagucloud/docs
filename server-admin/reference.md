@@ -186,33 +186,34 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files. Flag `--dags`. |
-| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | Second directory searched for a DAG name. |
-| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
+| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files of the default project. Flag `--dags`. |
+| `paths.projects_dir`<br>`DAGU_PROJECTS_DIR` | path | `<config dir>/projects` | DAG directories of the other [projects](/web-ui/projects), one per project. Flag `--projects-dir`. |
+| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | The [library](/web-ui/projects#library): DAGs that every project can call, not listed or scheduled. |
+| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | The default project's Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
-| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | [Base configuration](/server-admin/base-config). |
+| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default project's [base configuration](/server-admin/base-config). |
 | `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | Business calendars. |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
-| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | `<data dir>/logs` | Run logs. |
-| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. Does not move `paths.event_store_dir`. |
-| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Event store. |
-| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data. The paths below default under it. |
-| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | `<data dir>/data/artifacts` | Run artifacts. Does not follow `paths.data_dir`. |
-| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | `{data_dir}/dag-runs` | Run history. |
-| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | `{data_dir}/dag-run-work` | Per-run working directories. |
-| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | [Persistent state](/writing-workflows/persistent-state). |
-| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Queued runs. |
-| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Heartbeats of running runs. |
-| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Suspended DAGs. See [Suspend Flag Upgrades](#suspend-flag-upgrades). |
+| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each project's state directory | Run logs. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
+| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Where v2 kept its event store. Read only by the [upgrade from v2](/server-admin/upgrade-to-v3). |
+| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data: the list of projects, each project's state in `projects/<name>/`, and server-wide state. The paths below default under it. |
+| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each project's state directory | Run artifacts. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each project's state directory | Run history. When set, each project's is in `.projects/<name>/` under it. |
+| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each project's state directory | Per-run working directories. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | Where v2 kept [persistent state](/writing-workflows/persistent-state). Read only by the upgrade from v2. |
+| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Where v2 kept queued runs. Read only by the upgrade from v2. |
+| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Where v2 kept heartbeats of running runs. Read only by the upgrade from v2. |
+| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Where v2 kept suspended DAGs. Read only by the upgrade from v2. |
 | `paths.service_registry_dir`<br>`DAGU_SERVICE_REGISTRY_DIR` | path | `{data_dir}/service-registry` | Coordinator and worker registry. |
 | `paths.tools_dir`<br>`DAGU_TOOLS_DIR` | path | `{data_dir}/tools` | Managed tool cache. |
 | `paths.users_dir`<br>`DAGU_USERS_DIR` | path | `{data_dir}/users` | Builtin auth users. |
-| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Workspaces. |
+| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Where v2 kept workspaces. Read only by the upgrade from v2. |
 | `paths.contexts_dir`<br>`DAGU_CONTEXTS_DIR` | path | `{data_dir}/contexts` | CLI contexts. |
 | `paths.api_keys_dir` | path | `{data_dir}/apikeys` | API keys. |
-| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Webhooks. |
+| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Where v2 kept webhooks. Read only by the upgrade from v2. |
 | `paths.remote_nodes_dir` | path | `{data_dir}/remote-nodes` | Remote nodes added in the UI. |
-| `paths.views_dir` | path | `{data_dir}/views` | Saved views. |
+| `paths.views_dir` | path | `{data_dir}/views` | Where v2 kept saved views. Read only by the upgrade from v2. |
 
 ### DAG Discovery
 
