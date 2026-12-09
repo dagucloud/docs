@@ -138,7 +138,7 @@ A `_file` key and its plain key cannot both be set. See [Secrets From Files](/se
 
 ### OIDC {#oidc-auth}
 
-OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access).
+OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Project Access](/server-admin/authentication/oidc-workspace-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -152,14 +152,14 @@ OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, 
 | `auth.oidc.allowed_domains`<br>`DAGU_AUTH_OIDC_ALLOWED_DOMAINS` | list | none | Email domains allowed to sign in. |
 | `auth.oidc.auto_signup`<br>`DAGU_AUTH_OIDC_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
 | `auth.oidc.button_label`<br>`DAGU_AUTH_OIDC_BUTTON_LABEL` | string | `Login with SSO` | Sign-in button text. |
-| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_project_access` is `all`. |
 | `auth.oidc.role_mapping.groups_claim`<br>`DAGU_AUTH_OIDC_GROUPS_CLAIM` | string | `groups` | Claim that holds group names. |
 | `auth.oidc.role_mapping.group_mappings` | map | none | Group name to role. Set it in the file: any value of `DAGU_AUTH_OIDC_GROUP_MAPPINGS` stops startup. |
-| `auth.oidc.role_mapping.workspace_mappings`<br>`DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.oidc.role_mapping.default_workspace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_WORKSPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` or `none`. Required with `workspace_mappings`. |
+| `auth.oidc.role_mapping.project_mappings`<br>`DAGU_AUTH_OIDC_PROJECT_MAPPINGS` | map | none | Group name to a list of `project` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.oidc.role_mapping.default_project_access`<br>`DAGU_AUTH_OIDC_DEFAULT_PROJECT_ACCESS` | string | `all` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any project. Required with `project_mappings`. `default_workspace_access` is read as this key until v3.1. |
 | `auth.oidc.role_mapping.role_attribute_path`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_PATH` | string | none | jq expression that reads the role from the claims. |
 | `auth.oidc.role_mapping.role_attribute_strict`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_STRICT` | bool | `false` | Deny sign-in when no mapping matches. |
-| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and workspace access at the first sign-in only. |
+| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and project access at the first sign-in only. |
 
 ### Proxy Authentication
 
@@ -173,10 +173,10 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.headers.user`<br>`DAGU_AUTH_PROXY_HEADERS_USER` | string | none | Header with the stable user ID. Required when enabled. |
 | `auth.proxy.headers.groups`<br>`DAGU_AUTH_PROXY_HEADERS_GROUPS` | string | none | Header with comma-separated groups. Required with mappings. |
 | `auth.proxy.auto_signup`<br>`DAGU_AUTH_PROXY_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
-| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_project_access` is `all`. |
 | `auth.proxy.role_mapping.group_mappings`<br>`DAGU_AUTH_PROXY_GROUP_MAPPINGS` | map | none | Group name to role. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.workspace_mappings`<br>`DAGU_AUTH_PROXY_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.default_workspace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_WORKSPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` or `none`. |
+| `auth.proxy.role_mapping.project_mappings`<br>`DAGU_AUTH_PROXY_PROJECT_MAPPINGS` | map | none | Group name to a list of `project` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.proxy.role_mapping.default_project_access`<br>`DAGU_AUTH_PROXY_DEFAULT_PROJECT_ACCESS` | string | `none` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any project. `default_workspace_access` is read as this key until v3.1. |
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 

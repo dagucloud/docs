@@ -1,5 +1,5 @@
 ---
-description: Let people sign in to Dagu with Microsoft Entra ID, and map Entra groups to Dagu roles and workspaces.
+description: Let people sign in to Dagu with Microsoft Entra ID, and map Entra groups to Dagu roles and projects.
 ---
 
 # Microsoft Entra ID OIDC Setup
@@ -69,16 +69,16 @@ auth:
   oidc:
     role_mapping:
       groups_claim: groups
-      default_workspace_access: none
+      default_project_access: none
       group_mappings:
         22222222-2222-2222-2222-222222222222: admin
-      workspace_mappings:
+      project_mappings:
         33333333-3333-3333-3333-333333333333:
-          - workspace: payments
+          - project: payments
             role: developer
 ```
 
-**Groups assigned to the application** includes only groups assigned to the app, by direct membership. A token holds at most 200 groups; above that, Entra leaves out the `groups` claim and Dagu sees no groups. Assigning only the groups Dagu maps keeps tokens under the limit. See [OIDC Workspace Access](./oidc-workspace-access) for how mappings are evaluated.
+**Groups assigned to the application** includes only groups assigned to the app, by direct membership. A token holds at most 200 groups; above that, Entra leaves out the `groups` claim and Dagu sees no groups. Assigning only the groups Dagu maps keeps tokens under the limit. See [OIDC Project Access](./oidc-workspace-access) for how mappings are evaluated.
 
 ## Troubleshooting
 
@@ -87,6 +87,6 @@ auth:
 | Entra shows a redirect URI mismatch (`AADSTS50011`) | Add exactly `{client_url}/oidc-callback` as a **Web** redirect URI. |
 | `email claim is required but not provided by identity provider` | Add the **email** claim to the ID token, and give the user an email address in Entra. |
 | `Authentication failed: could not exchange token` | The client secret is wrong or expired. Create a new one and update Dagu. |
-| A user gets no workspace grants | Decode their ID token and compare the `groups` values with your mapping keys. Check that the group is assigned to the enterprise app. |
+| A user gets no project roles | Decode their ID token and compare the `groups` values with your mapping keys. Check that the group is assigned to the enterprise app. |
 
 For other login errors, see [OIDC Troubleshooting](./oidc#troubleshooting).

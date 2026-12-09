@@ -1,10 +1,10 @@
 ---
-description: Create API keys for CI jobs, scripts, MCP clients, and other Dagu servers, each with its own role, workspace access, and accepted surfaces.
+description: Create API keys for CI jobs, scripts, MCP clients, and other Dagu servers, each with its own roles and accepted surfaces.
 ---
 
 # API Keys
 
-An API key lets a script, CI job, MCP client, or another Dagu server call this server without a password. Each key has its own role and workspace access, so you give automation only the access it needs and can revoke it on its own.
+An API key lets a script, CI job, MCP client, or another Dagu server call this server without a password. Each key has its own roles, server-wide or per project, so you give automation only the access it needs and can revoke it on its own.
 
 API keys need [builtin authentication](./builtin). Admins manage them on **Administration** > **API Keys**. Without a Team or Pro license, a server holds up to two keys; see [Plans and Licenses](/overview/self-host-license).
 
@@ -28,18 +28,16 @@ dagu context add prod \
 dagu --context prod status etl-daily
 ```
 
-A key acts with its own role on every request. The **Last Used** column shows when it was last accepted.
+A key acts with its own roles on every request. The **Last Used** column shows when it was last accepted.
 
 ## Create a Key
 
 1. Open **Administration** > **API Keys** and click **Create API Key**.
 2. Enter a **Name** and an optional description.
-3. Choose a **Role** and **Workspace Access**. They work as for users; see [User Management](./user-management#workspace-access).
+3. Choose a **Server-wide role**, **Project roles**, or both. They work as for users; see [User Management](./user-management#project-access).
 4. Under **Accepted Surfaces**, keep only the interfaces the key needs.
 5. Choose the **Attribution**: **Service account** or **User owned**.
 6. Click **Create key**, then copy the key. Dagu stores only a hash, so the full key is shown once.
-
-![Create API Key dialog with name, role, workspace access, accepted surfaces, and attribution](/auth-api-key-create.png)
 
 When the key accepts MCP, the dialog that shows it also offers **Copy MCP setup prompt**: instructions for a coding agent that already contain this server's MCP address and the new key. The address comes from the browser's URL; edit it if your MCP client reaches the server at another address. To set up a client later, see [MCP Clients](/mcp/clients/).
 
@@ -102,7 +100,7 @@ remote_nodes:
 
 ## Manage Keys by API
 
-All endpoints need an admin session or admin API key.
+An admin manages every key. A caller with the `manager` role in a project sees and manages only keys with no server-wide role whose project roles all name projects in which it is `manager`; a user-owned key must also be its own.
 
 | Action | Endpoint |
 | --- | --- |
@@ -112,7 +110,7 @@ All endpoints need an admin session or admin API key.
 | Change a key | `PATCH /api/v1/api-keys/{keyId}` |
 | Revoke a key | `DELETE /api/v1/api-keys/{keyId}` |
 
-Create an operator key for one workspace:
+Create an operator key for one project:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/api-keys \
@@ -122,21 +120,19 @@ curl -X POST http://localhost:8080/api/v1/api-keys \
     "name": "ci-deploy",
     "description": "GitHub Actions deploy job",
     "role": "viewer",
-    "workspaceAccess": {
-      "all": false,
-      "grants": [{ "workspace": "ops", "role": "operator" }]
-    },
+    "workspaceAccess": { "all": false, "grants": [] },
+    "projectGrants": [{ "project": "ops", "role": "operator" }],
     "allowedSurfaces": ["rest_api"],
     "attributionClass": "service_account"
   }'
 ```
 
-`name`, `role`, `allowedSurfaces`, and `attributionClass` are required. A user-owned key also needs `ownerUserId`. The response holds the key metadata in `apiKey` and the secret in `key`, returned only this once. When the two-key limit is reached, creation returns `403 Forbidden`; existing keys keep working.
+`name`, `role`, `allowedSurfaces`, and `attributionClass` are required. `role` is the server-wide role; `"workspaceAccess": { "all": false, "grants": [] }` gives the key none, so only `projectGrants` apply. A user-owned key also needs `ownerUserId`. The response holds the key metadata in `apiKey` and the secret in `key`, returned only this once. When the two-key limit is reached, creation returns `403 Forbidden`; existing keys keep working.
 
 ## Good Practice
 
 - One key per pipeline or integration, so you can revoke one without breaking others.
-- The lowest role that works, scoped to the workspaces it touches.
+- The lowest role that works, in only the projects it touches.
 - Only the surfaces it uses.
 - Keys live in a secret store, never in Git.
 - Revoke keys you no longer use. A revoked key fails at its next request.

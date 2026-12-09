@@ -122,7 +122,7 @@ Admins set each user's and API key's roles in **Users** and **API Keys**:
 
 The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`.
 
-OIDC and proxy authentication map identity-provider groups to project roles with `project_mappings` and `default_project_access`. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+OIDC and proxy authentication map identity-provider groups to project roles with `project_mappings` and `default_project_access`. See [OIDC Project Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 
 Whoever can change a project's DAG directory runs code with that project's secrets, and whoever can change the library runs code with the secrets of every project that calls it. Limit write access to those directories accordingly.
 

@@ -1,5 +1,5 @@
 ---
-description: Let people sign in to Dagu with Okta, and map Okta groups to Dagu roles and workspaces through a groups claim.
+description: Let people sign in to Dagu with Okta, and map Okta groups to Dagu roles and projects through a groups claim.
 ---
 
 # Okta OIDC Setup
@@ -69,16 +69,16 @@ auth:
     scopes: [openid, profile, email, groups]
     role_mapping:
       groups_claim: groups
-      default_workspace_access: none
+      default_project_access: none
       group_mappings:
         Dagu-Admins: admin
-      workspace_mappings:
+      project_mappings:
         Dagu-Payments:
-          - workspace: payments
+          - project: payments
             role: developer
 ```
 
-Okta refuses to issue the token when the filter matches more than 100 of a user's groups, so filter for Dagu's groups only. These steps add the claim on the org authorization server; a custom authorization server defines claims under its own **Claims** tab. See [OIDC Workspace Access](./oidc-workspace-access) for how mappings are evaluated.
+Okta refuses to issue the token when the filter matches more than 100 of a user's groups, so filter for Dagu's groups only. These steps add the claim on the org authorization server; a custom authorization server defines claims under its own **Claims** tab. See [OIDC Project Access](./oidc-workspace-access) for how mappings are evaluated.
 
 ## Troubleshooting
 
@@ -86,7 +86,7 @@ Okta refuses to issue the token when the filter matches more than 100 of a user'
 | --- | --- |
 | Okta shows `redirect_uri` is not allowed | Add exactly `{client_url}/oidc-callback` under **Sign-in redirect URIs**. |
 | Okta says the user is not assigned to the app | Assign the user, or one of their groups, under the app's **Assignments** tab. |
-| Users get no workspace grants | Check that `scopes` includes `groups`, then decode an ID token and compare its `groups` values with your mapping keys. |
+| Users get no project roles | Check that `scopes` includes `groups`, then decode an ID token and compare its `groups` values with your mapping keys. |
 | Login fails after you add a groups claim | The filter matches more than 100 groups for that user. Narrow it. |
 
 For other login errors, see [OIDC Troubleshooting](./oidc#troubleshooting).

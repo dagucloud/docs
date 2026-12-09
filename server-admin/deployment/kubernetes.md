@@ -228,7 +228,7 @@ extraEnv: []
 
 Builtin authentication is on by default. The chart also configures [basic](/server-admin/authentication/basic), [OIDC](/server-admin/authentication/oidc), and [proxy](/server-admin/authentication/proxy) authentication from values.
 
-- OIDC creates first-time users and gives unmatched users viewer access to every named workspace. Set `auth.oidc.roleMapping.defaultWorkspaceAccess: none` to isolate workspaces, and limit sign-in with `allowedDomains`, `whitelist`, or mappings.
+- OIDC creates first-time users and gives unmatched users the `viewer` role in every project. Set `auth.oidc.roleMapping.defaultProjectAccess: none` with `projectMappings` to keep projects apart, and limit sign-in with `allowedDomains`, `whitelist`, or mappings.
 - OIDC client secrets and the license key come from existing Secrets: `auth.oidc.clientSecret.existingSecret` and `license.existingSecret`.
 - The UI pod reads those Secrets at start. After you rotate one, run `kubectl --namespace dagu rollout restart deployment/dagu-ui`.
 
