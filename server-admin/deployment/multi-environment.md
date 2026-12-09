@@ -6,8 +6,8 @@ description: Run one Dagu deployment per environment, promote workflows between 
 
 Give development, staging, and production each their own Dagu deployment. Git carries reviewed workflows from one to the next, while each deployment keeps its own scheduler, workers, data, and credentials.
 
-::: warning Workspaces are not environments
-[Workspaces](/web-ui/workspaces) organize and authorize workflows inside one installation. They share its scheduler, queues, workers, storage, and Git Sync settings.
+::: warning Projects are not environments
+[Projects](/web-ui/projects) organize and authorize workflows inside one installation. They share its scheduler, workers, storage, and encryption key, and do not isolate workflow code.
 :::
 
 ```mermaid

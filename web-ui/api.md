@@ -99,11 +99,12 @@ List endpoints page their results in one of two ways:
 "pagination": {"totalRecords": 14, "currentPage": 1, "totalPages": 14, "nextPage": 2, "prevPage": 1, "hasNextPage": true}
 ```
 
-### Workspace and Remote Node Parameters
+### Project and Remote Node Parameters
 
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
-| `workspace` | List and search endpoints, Wiki, secrets | `all` (the default), `default` for resources without a workspace label, or a [workspace](/web-ui/workspaces) name. |
+| `project` | Endpoints for DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, and git sync | The name of the [project](/web-ui/projects), matched without regard to case. Omitted means the default project; on DAG and Wiki search, every project the caller can see. A project the caller cannot see answers `404`, as a missing one does. |
+| `library` | DAG and run endpoints | `true` addresses the [library](/web-ui/projects#library) DAG of the name, and the runs of library DAGs in the project. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 
 With `remoteNode`, the server checks the caller's local role first, then forwards the request with the node's stored credentials. An unknown node name returns `400`.
@@ -182,7 +183,7 @@ curl -s "$DAGU_URL/dags?labels=team%3Ddata&perPage=20" -H "$AUTH"
 | `labels` | Comma-separated terms that all must match: `key`, `key=value`, globs with `*` and `?`, and `!` to negate |
 | `active` | Only DAGs that are not suspended and have a schedule or a restart policy |
 | `sort`, `order` | `name`, `nextRun`, `status`, or `lastRun`; `asc` or `desc` |
-| `workspace`, `page`, `perPage` | See [Basics](#basics) |
+| `project`, `page`, `perPage` | See [Basics](#basics) |
 
 DAG endpoints (`/dags/{fileName}`) take the file name without `.yaml`. Run endpoints (`/dag-runs/{name}`) take the DAG name. Both are the same unless the YAML sets `name:`.
 
@@ -1090,22 +1091,19 @@ See [Distributed Execution](/server-admin/distributed/).
 | `GET` | `/license/remote-access` | How far calls from Dagu Cloud may go on this server |
 | `PUT` | `/license/remote-access` | Set how far calls from Dagu Cloud may go |
 
-### Workspaces and Projects
+### Projects
 
-Projects are a preview of v3.0. The `/projects` endpoints answer `404` while projects are off. See [Workspaces](/web-ui/workspaces).
+See [Projects](/web-ui/projects). Every endpoint but the list is for admins.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/workspaces` | List workspaces |
-| `POST` | `/workspaces` | Create a workspace |
-| `GET` | `/workspaces/{workspaceId}` | Read a workspace |
-| `PATCH` | `/workspaces/{workspaceId}` | Rename or describe a workspace |
-| `DELETE` | `/workspaces/{workspaceId}` | Delete a workspace record |
-| `GET` | `/workspaces/deprecation` | Workspace settings that v3.0 moves into projects |
-| `GET` | `/projects` | List projects |
+| `GET` | `/projects` | Projects the caller can see, with the caller's role in each |
 | `POST` | `/projects` | Create a project |
 | `PATCH` | `/projects/{projectName}` | Change a project's display name |
 | `DELETE` | `/projects/{projectName}` | Delete a project |
+| `GET` | `/projects/migration-report` | The [report](/server-admin/upgrade-to-v3#read-the-migration-report) of the upgrade from v2 |
+| `POST` | `/projects/unattached/{unattachedProjectName}/restore` | Register again the project that unattached state directories record |
+| `DELETE` | `/projects/unattached/{unattachedProjectName}` | Delete unattached state directories |
 
 ### Base Configuration, Views, and Skills
 

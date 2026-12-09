@@ -51,7 +51,7 @@ The table follows the navigation: the main pages, then the **Monitor**, **Config
 
 **Search...** at the top of the navigation, or `Ctrl`/`Cmd`+`K`, opens the command palette. It finds workflows, pages, and actions, and searches inside workflow definitions.
 
-Above it, the workspace selector narrows workspace-aware pages to **All workspaces**, **Default workspace** (items with no workspace), or one named workspace. See [Workspaces](/web-ui/workspaces).
+Above it, the project selector switches every page to another [project](/web-ui/projects). It appears when you can see more than one project.
 
 The language menu at the bottom of the navigation switches the Web UI between English, Chinese (Simplified), Japanese, German, and French. The UI starts in English, and the choice is kept in that browser.
 
@@ -243,7 +243,7 @@ remote_nodes:          # other servers to manage from this UI
 ## Related
 
 - [Authentication](/server-admin/authentication/): users, roles, and single sign-on
-- [Workspaces](/web-ui/workspaces)
+- [Projects](/web-ui/projects)
 - [Cockpit](/web-ui/cockpit)
 - [Notifications](/web-ui/notifications)
 - [REST API](/web-ui/api)

@@ -204,7 +204,7 @@ Deprecated: `call`, `command`, `config`, `exec`, `llm`, `messages`, `params`, `r
 | `name` | string | File name | Up to 40 characters matching `^[a-zA-Z0-9_.-]+$`. |
 | `description` | string | | Shown in the UI and to agents. |
 | `group` | string | | Groups related DAGs in the UI. |
-| `labels` | string, list, or map | | `team=data`, `[nightly, team=data]`, or `{team: data}`. `workspace=<name>` puts the DAG in a [workspace](/web-ui/workspaces). |
+| `labels` | string, list, or map | | `team=data`, `[nightly, team=data]`, or `{team: data}`. |
 
 ### Execution Mode
 
