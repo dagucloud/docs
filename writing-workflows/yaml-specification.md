@@ -108,7 +108,7 @@ handler_on:
 | [`hist_retention_runs`](#history-and-output-limits) | Number of runs to keep |
 | [`info_mail`](#notifications) | Success email settings |
 | [`kubernetes`](#kubernetes) | Defaults for `kubernetes.run` |
-| [`labels`](#metadata) | Labels for filtering and workspaces |
+| [`labels`](#metadata) | Labels for filtering |
 | [`llm`](#llm) | Defaults for model steps |
 | [`log_dir`](#history-and-output-limits) | Log directory |
 | [`log_output`](#history-and-output-limits) | Separate or merged stdout and stderr logs |

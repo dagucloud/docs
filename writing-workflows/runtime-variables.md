@@ -211,8 +211,8 @@ steps:
 
 | DAG | Directory |
 | --- | --- |
-| `operations` in the default workspace | `<paths.wiki_dir>/operations` |
-| `operations` in workspace `platform` | `<paths.wiki_dir>/platform/operations` |
+| `operations` in the default project | `<paths.wiki_dir>/operations` |
+| `operations` in project `platform` | `operations/` in the [Wiki directory](/web-ui/projects#what-a-project-owns) of `platform` |
 
 `DAGU_WIKI_DIR` sets the server-wide root; see [Configuration](/server-admin/configuration#wiki-directory). The deprecated `${context.paths.docs_dir}` and `DAG_DOCS_DIR` still resolve to the same directory.
 

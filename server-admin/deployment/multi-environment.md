@@ -72,7 +72,7 @@ Git Sync copies files from the repository. It does not copy secrets, runtime pro
 
 - A `staging` profile on staging, and a protected `prod` profile on production.
 - Each environment's credentials, stored only in that deployment.
-- The default runtime profile for scheduled DAGs, in that deployment's DAG or workspace settings.
+- The default runtime profile for scheduled DAGs, in that deployment's DAG or project settings.
 
 [Runtime profiles](/writing-workflows/runtime-profiles) inject variables and secrets into a run, so one DAG file works everywhere. They do not isolate the scheduler, the host, or workers.
 

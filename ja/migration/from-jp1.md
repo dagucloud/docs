@@ -30,7 +30,7 @@ JP1/AJS3 の定義を変換するツールが必要な場合は、[リクエス�
 | 開始遅延の監視 | Dagu Console の[スケジュール未開始のアラート](#delay-monitoring-and-alerts) |
 | 終了遅延の監視 | Dagu Console の[期限と長時間実行のアラート](#delay-monitoring-and-alerts) |
 | JP1/AJS3 - View | ブラウザで使う [Web UI](/overview/web-ui) と `dagu` CLI |
-| 操作権限 | サーバー単位またはワークスペース単位の[ロール](/server-admin/authentication/user-management) |
+| 操作権限 | サーバー単位または[プロジェクト](/web-ui/projects#access) (英語) 単位の[ロール](/server-admin/authentication/user-management) |
 | 複数のマネージャーホストのジョブ監視 | [Dagu Console](/overview/console-monitoring)。すべてのサーバーの実行、失敗、マシンを 1 か所で確認 |
 | マネージャーホストのデータベース | データディレクトリ内のファイル |
 

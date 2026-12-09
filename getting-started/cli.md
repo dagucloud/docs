@@ -94,7 +94,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 | `--cpu-profile` | Write a CPU profile to `cpu.pprof` |
 | `-h, --help` | Show help |
 
-`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--project`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--project`, and `migrate workspaces` no `--project`. `sync` always addresses the default project. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every project and refuse `--project`.
+`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--project`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--project`, and `migrate workspaces` takes only `--config` and `--dagu-home`. `sync` always addresses the default project. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every project and refuse `--project`.
 
 A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `restart` and `human-task` take the DAG name only.
 
@@ -598,7 +598,7 @@ dagu test --init workflows/release.yaml
 dagu test --format junit workflows/ > dagu-test.xml
 ```
 
-- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed project's DAG directory is used. A test file given by path runs in the project whose DAG directory holds it.
+- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed project's DAG directory is used, with the test files beside its DAG files that run in place. Each test file runs in the project of the DAG it tests.
 - Exit code: `0` when every case passed, `1` when a case failed, `2` when a test file, case, DAG without tests, or argument is invalid. With `--update`, a test file edited during the run is left unwritten and the command exits `1`.
 - See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
 

@@ -51,7 +51,7 @@ See [Configuration Reference](/server-admin/authentication/remote-nodes#configur
 ## How It Behaves
 
 - Requests to a remote node time out after 30 seconds. Log downloads and project deletions wait longer.
-- A user who can access only some workspaces cannot use remote nodes.
+- A user without a server-wide role cannot use remote nodes.
 - Some requests are never forwarded and return `This operation is not available on remote nodes`: sign-in, setup, password changes, metrics, webhook triggers, worker invites and removal, node inventories, OAuth apps, and connections.
 - Each server runs its own schedules. Switching nodes in the web UI changes what you see, not where workflows run.
 
