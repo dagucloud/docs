@@ -77,7 +77,7 @@ Projects (3)
     made from workspace "-ops", which stays its display name
     ...
 
-State that moves into the default project (6)
+State that moves into projects (6)
   /var/lib/dagu/data/dag-runs
     -> /var/lib/dagu/data/projects/default/runs
   /var/lib/dagu/logs
@@ -101,8 +101,8 @@ Needs attention (4)
       a project, so the file does not load. ...
 ```
 
-- **Projects** lists the default project and each project made from a workspace: its name and the workspace it came from, how many DAG files run in place as its own, the base config files it reads in order, and its state directory.
-- **State that moves into the default project** lists each v2 directory that moves, and the directories in it that stay, such as the audit logs.
+- **Projects** lists the default project, with the DAG files that belong to it, and each project made from a workspace: its name and the workspace it came from, how many DAG files run in place as its own, the base config files it reads in order, and its state directory.
+- **State that moves into projects** lists each v2 directory that moves, and the directories in it that stay, such as the audit logs.
 - **Needs attention** groups the items that need a decision, each group with what to do. The preview also lists the runs that are running now, which the first start cancels. [Items That Need Attention](#items-that-need-attention) explains each group.
 
 The command exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. Run it again after each change you make, until the list holds only what you accept.
@@ -172,7 +172,7 @@ Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-fir
 2. Start the v3.0 coordinators, servers, and schedulers, and let migration finish.
 3. Upgrade the workers.
 
-A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Runs of other projects wait in their queues until a v3.0 worker connects. A v3.0 worker takes no task from a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
+A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Queued runs of other projects wait in their queues until a v3.0 worker connects; such a run dispatched without a queue can time out, and one bound to an older worker fails. A v3.0 worker takes no task from a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
 
 ### Kubernetes
 
@@ -301,7 +301,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `cross-project-call`
 
-**Calls of a DAG in another project.** A DAG calls only DAGs of its own project and of the library, so each listed `dag.run` step fails with an error that names both projects. To keep the call, move the called DAG's file to `paths.alt_dags_dir`, where every project can call it. A library DAG runs in its caller's project, with that project's base config, secrets, and profiles. Move only a DAG meant to be shared: every user can read a library DAG's definition, and the library schedules nothing, so the DAG's own `schedule` stops.
+**Calls of a DAG in another project.** A DAG calls only DAGs of its own project and of the library, so each listed `dag.run` or `dag.enqueue` step fails: the name is looked up only in the caller's project and the library. To keep a `dag.run` call, move the called DAG's file to `paths.alt_dags_dir`, where every project can call it. A library DAG cannot be queued, so change a `dag.enqueue` step to `dag.run` before you do. A library DAG runs in its caller's project, with that project's base config, secrets, and profiles. Move only a DAG meant to be shared: every user can read a library DAG's definition, and the library schedules nothing, so the DAG's own `schedule` stops.
 
 ### `variable-call-target`
 

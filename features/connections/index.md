@@ -208,7 +208,7 @@ Remove deletes the connection, its tokens, and its tool lists, then revokes the 
 
 ## Badge and Notifications
 
-The **Connections** navigation item shows a badge while a connection of the selected project needs reconnecting, or holds a refresh token that expires within two days or has expired. Only an expiry shows a warning dot.
+The **Integrations** navigation item shows a badge, and opens Connections, while a connection of the selected project needs reconnecting, or holds a refresh token that expires within two days or has expired. Only an expiry shows a warning dot.
 
 Two notification events report status changes:
 
@@ -219,7 +219,7 @@ Two notification events report status changes:
 
 - Each change sends one plain-text message per channel, however many runs fail on it.
 - A connection's events follow its project's [notification rules](/web-ui/notifications#rules). An app's events follow the rules of each project with a connection on the app. New rules select both events; existing rules keep their event lists.
-- The message links to the connection page, `/connections/<name>?project=<project>`, when the server has a `public_url` or tunnel URL. Otherwise it names the Connections page and `dagu connection reconnect <name> --project <project>`.
+- A connection's message links to the connection page, `/connections/<name>?project=<project>`, when the server has a `public_url` or tunnel URL. Otherwise it names the Connections page and `dagu connection reconnect <name> --project <project>`. An app's message links to, or names, the Connections page.
 - A channel that receives **Connection needs attention** skips the **Failed** message of a run whose only failures were steps on that connection.
 
 A first sign-in from `pending` sends no event, and a step that fails on a `pending` connection still sends the run's failure message.

@@ -152,7 +152,7 @@ API paths that address DAGs, runs, queues, secrets, profiles, notification route
 
 ## Delete a Project
 
-Open **Administration** > **Projects**, choose **Delete project**, and type the name to confirm. Or run `dagu project delete <name>`.
+Open **Administration** > **Projects**, choose **Delete** on the project's row, type the name, and click **Delete project**. Or run `dagu project delete <name>`.
 
 Delete waits for every server, scheduler, and coordinator to let go of the project, then removes its DAG directory, its runs, logs, and settings, its role grants, and each API key left with no role. It cannot be undone. It is refused, changing nothing:
 

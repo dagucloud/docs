@@ -135,7 +135,7 @@ export DAGU_AUTH_OIDC_PROJECT_MAPPINGS='{"payments-team":[{"project":"payments",
 export DAGU_AUTH_OIDC_DEFAULT_PROJECT_ACCESS=none
 ```
 
-Dagu refuses to start on malformed JSON or unknown grant fields in that variable, blank group names, empty grant lists, invalid project names or roles, a project listed twice for one group, or an `admin` project grant.
+Dagu refuses to start on malformed JSON or unknown grant fields in that variable, blank group names, empty grant lists, invalid project names or roles, a project name listed twice, spelled the same, for one group, or an `admin` project grant.
 
 ## Rollout Checklist
 

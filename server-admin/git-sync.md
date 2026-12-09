@@ -235,7 +235,8 @@ Treat the repository as code that runs on the server. Review changes before they
 | Action | Requires, when authentication is on |
 | --- | --- |
 | View status, diffs, and settings | A role in the project it syncs |
-| Pull, publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
+| Pull | The above and the developer role or higher |
+| Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |
 
 ## CLI and REST API

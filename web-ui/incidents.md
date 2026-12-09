@@ -71,15 +71,9 @@ Message and Details take the same tokens as [notification templates](/web-ui/not
 
 ## Deduplication
 
-Each incident is keyed by a rendered dedup key. The default gives one incident per workflow name and `workspace` label:
+Dagu keys each incident by its provider, the workflow name, and the `workspace` label, and, outside the default project, the project, so the same workflow name in two projects opens two incidents. Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
 
-```text
-dagu:workspace:{{workspace}}:dag:{{dag.name}}:failure
-```
-
-Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
-
-The key template is set only through the REST API, as `dedupKeyTemplate` on a route. Changing it while an incident is open opens a new incident instead of resolving the old one.
+The `dedupKeyTemplate` field of a route is deprecated and ignored.
 
 ## Delivery
 

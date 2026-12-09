@@ -73,7 +73,7 @@ When `dagu_change` applies a change or `dagu_execute` acts on a run, the domain 
 | `mcp_tool` | `dagu_read`, `dagu_change`, or `dagu_execute` |
 | `resource_type` | What was touched, such as `dag`, `run`, `run_logs`, `dag_run_step_log`, or `mcp_request`. Resource reads use `dag_spec`, `dag_run`, `dag_run_logs`, `reference`, `mcp_app`, or `document` and `documents` for Wiki pages. |
 | `resource_id` | Its identifier, such as a DAG name, a Wiki page path, or `dagName/dagRunId` |
-| `project_id`, `project` | The project the action was in: its ID, and its name at the time. They are in the audit log files; `GET /api/v1/audit` does not return them. |
+| `project_id`, `project` | The project the action was in: its ID, and its name at the time. `GET /api/v1/audit` returns them as `projectId` and `project`. |
 | `credential_id`, `credential_type` | The credential that was accepted, and its kind: `api_key`, `session`, `basic`, `none`, or `cloud` |
 
 A `workbook` read records the file as `workbook_path`. A workbook password is never recorded.

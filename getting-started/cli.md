@@ -96,7 +96,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 
 `version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--project`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--project`, and `migrate workspaces` takes no `--project`, `--quiet`, or `--cpu-profile`. `sync` always addresses the default project. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every project and refuse `--project`.
 
-A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `restart` and `human-task` take the DAG name only.
+A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `human-task` takes the DAG name only.
 
 ## Remote Contexts
 
@@ -827,8 +827,8 @@ $ dagu config --dagu-home ~/.dagu
 Base config:              ~/.dagu/base.yaml
 DAGs directory:           ~/.dagu/dags
 Wiki directory:           ~/.dagu/dags/wiki
-DAG runs:                 ~/.dagu/data/dag-runs
-DAG-run work directory:   ~/.dagu/data/dag-run-work
+DAG runs:                 ~/.dagu/data/projects/default/runs
+DAG-run work directory:   ~/.dagu/data/projects/default/state/dag-run-work
 Data directory:           ~/.dagu/data
 ...
 ```

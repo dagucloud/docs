@@ -266,7 +266,7 @@ A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also r
 }
 ```
 
-A Wiki change returns `project`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
+A Wiki change returns `project`, `path`, `valid`, `applied`, and, except for a deletion, `wikiPageUri`; a rename also returns `newWikiPageUri`. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
 
 ## dagu_execute {#dagu-execute}
 
