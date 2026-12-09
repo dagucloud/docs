@@ -1,5 +1,5 @@
 ---
-description: Open a PagerDuty or SolarWinds incident when a workflow finally fails, and resolve it when it recovers, with Global, workspace, and DAG routing.
+description: Open a PagerDuty or SolarWinds incident when a workflow finally fails, and resolve it when it recovers, with project and DAG routing.
 ---
 
 # Incident Routing
@@ -14,7 +14,7 @@ Incident routing needs an active self-host license or trial. Existing licenses i
 
 For chat, email, or webhook messages, use [Notifications](/web-ui/notifications). Use both when a failure should post to chat and page the on-call engineer.
 
-![Incident Routing, Routing tab, Global scope set to Send incidents, with a PagerDuty Production connection at Critical severity and its message template](/incident-routing-light.png)
+![Incident Routing, Routing tab, set to Send incidents, with a PagerDuty Production connection at Critical severity and its message template](/incident-routing-light.png)
 
 ## Incident Lifecycle
 
@@ -34,8 +34,8 @@ flowchart LR
 ## Set It Up
 
 1. Set [`public_url`](/web-ui/notifications#dag-run-links) so incidents link back to the run.
-2. On the **Connections** tab, add a connection, then select **Test**.
-3. On the **Routing** tab, keep **Scope** on **Global**, choose **Send incidents**, select **Add connection**, and pick the connection.
+2. As an admin, add a connection on the **Connections** tab, then select **Test**.
+3. [Select the project](/web-ui/projects#select-a-project). On the **Routing** tab, choose **Send incidents**, select **Add connection**, and pick the connection.
 4. Set **Severity**, edit **Message** and **Details** if needed, and select **Save routing**.
 
 ## Connections
@@ -49,15 +49,14 @@ Routing keys and webhook URLs are encrypted at rest. After saving, the page show
 
 ## Routing
 
-The most specific configured level wins: workflow, then workspace, then Global.
+A workflow's own routing wins over its project's.
 
 | Level | Where | Choices |
 | --- | --- | --- |
-| Global | **Routing** tab, **Scope**: **Global** | **Send incidents** or **Off** |
-| Workspace | Select the workspace in the navigation, then **Scope**: **Workspace** | **Inherit** Global, **Send incidents** to its own connections, or **Off** |
+| Project | **Routing** tab, for the selected project | **Send incidents** or **Off** |
 | Workflow | The **Incidents** tab of a workflow's **Workflow** panel | Inherit, its own connections, or off |
 
-**Off** stops new incidents from that level. Keep most workflows inheriting; Global and workspace routes are easier to audit.
+**Off** stops new incidents from that level. Keep most workflows inheriting; project routes are easier to audit.
 
 Each route under **Send Incidents To** has:
 
@@ -72,7 +71,7 @@ Message and Details take the same tokens as [notification templates](/web-ui/not
 
 ## Deduplication
 
-Each incident is keyed by a rendered dedup key. The default gives one incident per workspace and workflow:
+Each incident is keyed by a rendered dedup key. The default gives one incident per workflow name and `workspace` label:
 
 ```text
 dagu:workspace:{{workspace}}:dag:{{dag.name}}:failure
@@ -88,7 +87,7 @@ The Dagu server opens and resolves incidents from the run events it records, so 
 
 ## Permissions
 
-Managing connections and routing needs the `developer` role or higher, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**.
+Managing routing needs the `developer` role or higher in the project, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type only.
 
 ## REST API
 
@@ -98,8 +97,7 @@ Managing connections and routing needs the `developer` role or higher, and an ac
 | Read, update, or delete a connection | `GET`, `PUT`, `DELETE /api/v1/incident-providers/{providerId}` |
 | Test a connection | `POST /api/v1/incident-providers/{providerId}/test` |
 | List routing | `GET /api/v1/incident-policies` |
-| Global routing | `GET`, `PUT /api/v1/incident-policies/global` |
-| Workspace routing | `GET`, `PUT /api/v1/incident-policies/workspaces/{workspaceName}` |
+| Project routing | `GET`, `PUT /api/v1/incident-policies/project` |
 | Workflow routing | `GET`, `PUT`, `DELETE /api/v1/dags/{fileName}/incidents` |
 
 Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
@@ -107,4 +105,4 @@ Full request and response schemas are in the Web UI's [API reference](/web-ui/ap
 ## Related
 
 - [Notifications](/web-ui/notifications)
-- [Workspaces](/web-ui/workspaces)
+- [Projects](/web-ui/projects)

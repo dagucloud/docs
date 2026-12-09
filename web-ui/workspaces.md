@@ -18,4 +18,5 @@ v3.0 replaces workspaces with [projects](/web-ui/projects). The first start of v
 | **Workspace Access**: all workspaces, or a role per selected workspace | A [server-wide role and project roles](/web-ui/projects#access) |
 | `workspace_mappings`, `default_workspace_access` | `project_mappings`, `default_project_access`. v3.0 reads the old keys, with a warning, until v3.1 |
 | Renaming a workspace | A project's name never changes. An admin changes its display name |
-| The `workspace` API parameter | The [`project` parameter](/web-ui/api#project-and-remote-node-parameters) |
+| The `workspace` API parameter | The [`project` parameter](/web-ui/api#project-and-remote-node-parameters). The workspace paths, `/workspaces`, `/settings/workspaces/{name}/base-config`, the global and workspace notification routes and incident policies, and `/profiles/_global` and `/profiles/_workspaces/{name}`, answer `404`; their [project paths](/web-ui/api) take `?project=<name>` |
+| `dagu secret resolve --workspace` | `dagu secret resolve --project` |

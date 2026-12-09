@@ -65,7 +65,7 @@ Send credentials in the `Authorization` header. Which methods work depends on th
 
 `GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
 
-A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management) or workspace access does not allow the call get `403`.
+A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management), server-wide or in the project, does not allow the call get `403`.
 
 ### Errors
 
@@ -81,7 +81,7 @@ Some errors add a `details` object, such as the [resume errors](#retry-human-tas
 | --- | --- | --- |
 | `400` | `bad_request`, `not_running` | Invalid body, parameters, or YAML, or the run is not in a state that allows the action |
 | `401` | `unauthorized` | Wrong username or password at sign-in. A missing or invalid credential gets an empty body |
-| `403` | `forbidden` | The role, a server permission, or workspace access does not allow the call |
+| `403` | `forbidden` | The role, server-wide or in the project, or a server permission does not allow the call |
 | `404` | `not_found` | The DAG, run, or step does not exist, or the caller cannot see it |
 | `409` | `already_exists`, `conflict` | A singleton or service DAG is already running, the run ID exists, or the run changed meanwhile |
 | `429` | `rate_limited` | Too many sign-in attempts |
@@ -439,7 +439,7 @@ Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at o
 
 ### Human Tasks {#human-task-endpoints}
 
-These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks) steps of a root run. They need permission to run DAGs in the run's workspace.
+These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks) steps of a root run. They need permission to run DAGs in the run's project.
 
 | Call | Body | Does |
 | --- | --- | --- |
@@ -509,7 +509,7 @@ For a [build workflow](/writing-workflows/incremental-workflows), the run detail
 
 ### Service DAGs {#list-service-dags}
 
-`GET /service-dags` lists the [DAGs that set `restart_policy`](/writing-workflows/services), each with its state. The list has no pages and takes `workspace`. `excludeServiceDAGRuns=true` on `GET /dag-runs` keeps their runs out of run lists.
+`GET /service-dags` lists the [DAGs that set `restart_policy`](/writing-workflows/services), each with its state. The list has no pages and takes `project`. `excludeServiceDAGRuns=true` on `GET /dag-runs` keeps their runs out of run lists.
 
 | `state` | Meaning |
 | --- | --- |
@@ -572,7 +572,7 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 | `POST /sync/delete-missing` | `message` | `deleted`, `message` |
 | `GET /sync/items/{itemId}/diff` | | `localContent` and `remoteContent`, or sizes for a binary file |
 
-`discard`, `forget`, and `cleanup` take no body. Reading needs access to every workspace. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
+`discard`, `forget`, and `cleanup` take no body. Reading needs a role in the project. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
 
 ### Self-Upgrade {#upgrade-from-the-web-ui}
 
@@ -847,11 +847,9 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | --- | --- | --- |
 | `GET` | `/notification-settings` | Notification settings, such as email delivery |
 | `PUT` | `/notification-settings` | Update notification settings |
-| `GET` | `/notification-routes` | Global and workspace routes |
-| `GET` | `/notification-routes/global` | Global routes |
-| `PUT` | `/notification-routes/global` | Replace the global routes |
-| `GET` | `/notification-routes/workspaces/{workspaceName}` | Routes of one workspace |
-| `PUT` | `/notification-routes/workspaces/{workspaceName}` | Replace the routes of one workspace |
+| `GET` | `/notification-routes` | List the project's route sets |
+| `GET` | `/notification-routes/project` | The project's routes |
+| `PUT` | `/notification-routes/project` | Replace the project's routes |
 | `GET` | `/notification-channels` | List channels |
 | `POST` | `/notification-channels` | Create a channel |
 | `GET` | `/notification-channels/{channelId}` | Read a channel |
@@ -882,11 +880,9 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | `PUT` | `/incident-providers/{providerId}` | Update an incident connection |
 | `DELETE` | `/incident-providers/{providerId}` | Delete an incident connection |
 | `POST` | `/incident-providers/{providerId}/test` | Send a test incident |
-| `GET` | `/incident-policies` | Global, workspace, and DAG routing |
-| `GET` | `/incident-policies/global` | Global routing |
-| `PUT` | `/incident-policies/global` | Replace the global routing |
-| `GET` | `/incident-policies/workspaces/{workspaceName}` | Routing of one workspace |
-| `PUT` | `/incident-policies/workspaces/{workspaceName}` | Replace the routing of one workspace |
+| `GET` | `/incident-policies` | Project and DAG routing |
+| `GET` | `/incident-policies/project` | The project's routing |
+| `PUT` | `/incident-policies/project` | Replace the project's routing |
 | `GET` | `/dags/{fileName}/incidents` | Routing of a DAG |
 | `PUT` | `/dags/{fileName}/incidents` | Replace a DAG's routing |
 | `DELETE` | `/dags/{fileName}/incidents` | Remove a DAG's routing |
@@ -922,7 +918,7 @@ See [Git Sync](#git-sync-endpoints) for request bodies and permissions.
 
 ### Wiki
 
-Page paths are relative to the workspace and omit `.md`. See [Wiki](/web-ui/wiki).
+Page paths are relative to the project's Wiki and omit `.md`. See [Wiki](/web-ui/wiki).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -982,16 +978,11 @@ Secret values are never returned. See [Profiles](/web-ui/profiles).
 | `PUT` | `/profiles/{profileName}/variables/{key}` | Set a variable |
 | `PUT` | `/profiles/{profileName}/secrets/{key}` | Set a secret |
 | `DELETE` | `/profiles/{profileName}/entries/{key}` | Delete a variable or secret |
-| `GET` | `/profiles/_global` | Global defaults |
-| `PATCH` | `/profiles/_global` | Update the global defaults |
-| `PUT` | `/profiles/_global/variables/{key}` | Set a global default variable |
-| `PUT` | `/profiles/_global/secrets/{key}` | Set a global default secret |
-| `DELETE` | `/profiles/_global/entries/{key}` | Delete a global default entry |
-| `GET` | `/profiles/_workspaces/{workspaceName}` | Defaults of one workspace |
-| `PATCH` | `/profiles/_workspaces/{workspaceName}` | Update a workspace's defaults |
-| `PUT` | `/profiles/_workspaces/{workspaceName}/variables/{key}` | Set a workspace default variable |
-| `PUT` | `/profiles/_workspaces/{workspaceName}/secrets/{key}` | Set a workspace default secret |
-| `DELETE` | `/profiles/_workspaces/{workspaceName}/entries/{key}` | Delete a workspace default entry |
+| `GET` | `/profiles/_defaults` | The project's defaults |
+| `PATCH` | `/profiles/_defaults` | Update the project's defaults |
+| `PUT` | `/profiles/_defaults/variables/{key}` | Set a default variable |
+| `PUT` | `/profiles/_defaults/secrets/{key}` | Set a default secret |
+| `DELETE` | `/profiles/_defaults/entries/{key}` | Delete a default entry |
 
 ### Connections
 
@@ -1109,10 +1100,8 @@ See [Projects](/web-ui/projects). Every endpoint but the list is for admins.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/settings/base-config` | Read the base DAG configuration |
-| `PUT` | `/settings/base-config` | Validate and save the base DAG configuration |
-| `GET` | `/settings/workspaces/{workspaceName}/base-config` | Read a workspace's base configuration |
-| `PUT` | `/settings/workspaces/{workspaceName}/base-config` | Save a workspace's base configuration |
+| `GET` | `/settings/base-config` | Read the project's base DAG configuration |
+| `PUT` | `/settings/base-config` | Validate and save the project's base DAG configuration |
 | `GET` | `/views` | Saved views |
 | `POST` | `/views` | Create a saved view |
 | `GET` | `/views/{viewId}` | Read a saved view |

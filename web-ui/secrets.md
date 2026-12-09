@@ -1,12 +1,12 @@
 ---
-description: Create, rotate, and disable Dagu-managed secrets on the Secret refs tab, scope them to a workspace, and reference them from DAG YAML with ref.
+description: Create, rotate, and disable Dagu-managed secrets of a project on the Secret refs tab, and reference them from DAG YAML with ref.
 ---
 
 # DAG Secret Refs
 
 The **Secret refs** tab of **Profiles & Secrets** stores secrets that DAGs read by name. A DAG lists the ref, and the run receives the value as a masked environment variable. The value never appears in the DAG file.
 
-![Secret refs tab with the Global scope selected, listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
+![Secret refs tab listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
 
 ```yaml
 secrets:
@@ -20,7 +20,7 @@ For values that follow the environment an operator picks at start, use [Profiles
 
 ## Create a Secret {#create-a-secret}
 
-1. Open **Profiles & Secrets**, select **Secret refs**, and pick the scope: **Global** or a workspace.
+1. [Select the project](/web-ui/projects#select-a-project), open **Profiles & Secrets**, and select **Secret refs**.
 2. Select **Add secret ref**.
 3. Keep **Provider** on **Dagu Managed**.
 4. Enter the **Ref**, such as `prod/db-password`: lowercase letters, digits, and `-`, in segments separated by `/`.
@@ -30,20 +30,11 @@ For a value with line breaks, such as a PEM key, select **Multi-line or file**, 
 
 The value is write-only. The page and the API return the ref, status, version, and rotation time, never the value. On the Dagu host, [`dagu secret resolve`](/getting-started/cli#secret) prints it.
 
-## Scopes
+## Projects
 
-The scope list starts on the workspace selected in the navigation. The same ref can hold different values in **Global** and in each workspace.
+Each [project](/web-ui/projects) has its own secret refs, and the tab shows the selected project's. The same ref can hold different values in different projects.
 
-```mermaid
-flowchart LR
-  dag["payments DAG<br/>needs prod/db-password"] --> ws{"In payments?"}
-  ws -->|yes| use["Use it"]
-  ws -->|no| global{"In Global?"}
-  global -->|yes| use
-  global -->|no| fail["Run fails before any step"]
-```
-
-A DAG without a workspace label reads only **Global**. A DAG never reads another workspace's secrets. Write only the ref in YAML, never the scope or workspace name.
+A DAG reads a ref only in its own project, never in another project or a server-wide store. A ref the project lacks fails the run before any step. Write only the ref in YAML, never the project name.
 
 ## Rotate, Disable, and Delete
 
@@ -52,7 +43,7 @@ The row's actions menu has:
 | Action | Effect |
 | --- | --- |
 | **Rotate** | Writes a new version. New runs and retries read it. Steps already running keep the value they started with. |
-| **Disable** | New runs that reference the secret fail before any step starts. A disabled workspace secret also blocks the fallback to **Global**. |
+| **Disable** | New runs that reference the secret fail before any step starts. |
 | **Enable** | Makes a disabled secret usable again. |
 | **Edit** | Changes the description. |
 | **Delete** | Removes the secret and its versions. |
@@ -65,18 +56,18 @@ A DAG can also read Vault, Kubernetes, cloud secret managers, environment variab
 
 ## Profile Secrets
 
-Secret entries on profiles and default layers belong to the profile. Create and rotate them on the **Profiles** tab, not here. A runtime profile never reads a secret ref.
+Secret entries on profiles and profile defaults belong to the profile. Create and rotate them on the **Profiles** tab, not here. A runtime profile never reads a secret ref.
 
 ## Storage and Backups
 
-Values are encrypted and versioned under `<data_dir>/secrets`. The encryption key is `<data_dir>/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY`. Without the key, stored secrets cannot be read, so back it up with the data directory. See [Backup and Restore](/server-admin/backup-restore).
+Values are encrypted and versioned under `<data_dir>/projects/<name>/settings/secrets`, one directory per project. The encryption key is `<data_dir>/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY`. Without the key, stored secrets cannot be read, so back it up with the data directory. See [Backup and Restore](/server-admin/backup-restore).
 
 ## Permissions
 
-Creating, rotating, enabling, disabling, and deleting secrets need the `manager` role or higher in the selected scope.
+Creating, rotating, enabling, disabling, and deleting secrets need the `manager` role or higher in the project.
 
 ## Related
 
 - [Workflow Secrets](/writing-workflows/secrets)
 - [Profiles](/web-ui/profiles)
-- [Workspaces](/web-ui/workspaces)
+- [Projects](/web-ui/projects)

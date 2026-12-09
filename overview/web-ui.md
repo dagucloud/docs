@@ -64,7 +64,7 @@ The **Workflows** page lists every workflow you can access, with its status, las
 - **Filter and sort** by name or label, and sort by name, status, or last run. Sorting by status or last run works while 300 or fewer workflows match.
 - **Open a workflow** by clicking its row. The workflow page opens over the list, at its own URL. `Up` and `Down` step through the rows, `Esc` returns to the list, and **Open workflow** keeps the workflow page as the page.
 - **Open in a new tab** with `Ctrl`/`Cmd`+click. On screens narrower than 768 pixels, a click opens the page directly.
-- **Edit** with the pencil on a row, which opens the workflow's **YAML** tab. It shows only to users who can write in the workflow's workspace.
+- **Edit** with the pencil on a row, which opens the workflow's **YAML** tab. It shows only to users who can write in the workflow's project.
 
 Runs listed on **Executions** and **Overview** open the same way, on the selected run.
 

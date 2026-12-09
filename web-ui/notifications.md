@@ -1,5 +1,5 @@
 ---
-description: Send run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command, with channels and rules set once for all DAGs, per workspace, or per DAG.
+description: Send run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command, with channels set once for the server and rules set per project or per DAG.
 ---
 
 # Notifications
@@ -8,31 +8,28 @@ Notifications send run events, such as a failed run or a step waiting for approv
 
 For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
-![Notification rules with Global defaults selected: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
+![Notification rules: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
 ## How Routing Works
 
-A **channel** is a destination, such as a Slack webhook or an email list. A **rule** sends chosen events to one channel. Rules exist at three levels, and the most specific level that is configured wins:
+A **channel** is a destination, such as a Slack webhook or an email list. Channels belong to the server. A **rule** sends chosen events to one channel. Rules belong to a [project](/web-ui/projects), and a DAG can override them:
 
 ```mermaid
 flowchart LR
   ev["Run event"] --> dag{"DAG override<br/>on?"}
   dag -->|yes| dagr["DAG rules"]
-  dag -->|no| ws{"Workspace<br/>configured?"}
-  ws -->|yes| wsr["Workspace rules"]
-  ws -->|no| gr["Global rules"]
+  dag -->|no| pr["Project rules"]
   dagr --> ch["Matching channels"]
-  wsr --> ch
-  gr --> ch
+  pr --> ch
 ```
 
-A configured level with no rules sends nothing. It does not fall back to a broader level.
+A DAG override with no rules sends nothing. It does not fall back to the project's rules.
 
 ## Set It Up
 
-1. Open the **Channels** tab, select **Add channel**, pick a type, and fill in its destination.
+1. As an admin, open the **Channels** tab, select **Add channel**, pick a type, and fill in its destination.
 2. Select **Test** on the channel to send a sample notification.
-3. Open the **Rules** tab, keep **Applies to** on **Global defaults**, and select **Add rule**.
+3. [Select the project](/web-ui/projects#select-a-project), open the **Rules** tab, and select **Add rule**.
 4. Pick the channel under **Send to**, tick the events under **Notify on**, and select **Save changes**.
 
 Adding a channel sends nothing until a rule uses it.
@@ -63,13 +60,13 @@ With [connections](/features/connections/) turned on, rules also offer **Connect
 | **Email** | Recipients, with optional Cc, Bcc, and **Attach logs** | Needs [Email Delivery](#email-delivery) |
 | **Telegram** | **Bot token**, **Chat ID**, and optional **Telegram topic ID** | The topic ID targets a forum topic. |
 | **Generic Webhook** | **Webhook endpoint URL**, with optional headers and HMAC secret | See [Webhook Payload](#generic-webhook-payload) |
-| **Local command** | A shell command on the Dagu server | Admins only. See [Local Commands](#local-commands). |
+| **Local command** | A shell command on the Dagu server | See [Local Commands](#local-commands). |
 
 For Google Chat or another service without its own type, use **Generic Webhook** with a [custom JSON body](#custom-json-body).
 
 Dagu encrypts webhook URLs, tokens, HMAC secrets, and SMTP credentials at rest. After saving, the page shows only whether each is set, or a shortened preview. Editing a channel without retyping a secret keeps it.
 
-A local command is not a secret. Anyone who can view channels can read it, so keep credentials out of it.
+A local command is not a secret. Every admin can read it, so keep credentials out of it.
 
 ### Microsoft Teams
 
@@ -120,7 +117,7 @@ The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`)
 | `FAILED_STEPS`, `PARTIALLY_SUCCEEDED_STEPS`, `ABORTED_STEPS`, `SUCCEEDED_STEPS` | Comma-separated steps with that status |
 | `RUN_PATH`, `RUN_URL`, `RUN_LINK` | Run path, and the absolute URL and `Run: ...` line when [`public_url`](#dag-run-links) is set |
 | `STARTED_AT`, `FINISHED_AT`, `OBSERVED_AT` | Run start, finish, and event times |
-| `WORKSPACE`, `WORKER_ID` | Set when present |
+| `WORKSPACE`, `WORKER_ID` | The run's `workspace` label and worker, when present |
 | `EXECUTION_LOG` | Temporary file with up to 1 MiB of the run's logs, ending in `# log truncated` when cut |
 
 ```bash
@@ -141,15 +138,14 @@ Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShel
 
 ## Rules {#rules}
 
-**Applies to** on the **Rules** tab picks the level. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
+The **Rules** tab holds the rules of the selected project. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
 
 | Level | Where | Choices |
 | --- | --- | --- |
-| Global | **Applies to**: **Global defaults** | Used by every DAG without its own rules |
-| Workspace | **Applies to**: the workspace | **Use Global rules** (the default), or **Configure workspace** to replace them |
+| Project | The **Rules** tab | Used by every DAG of the project without its own rules |
 | DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
 
-Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its workspace.
+Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its project.
 
 ## Message Templates
 
@@ -165,7 +161,7 @@ Each channel except **Local command** has a message template, and email channels
 | <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
 | <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
 | <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
-| <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | Workspace and worker, when present |
+| <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | The run's `workspace` label and worker, when present |
 | <code v-pre>{{event.type}}</code>, <code v-pre>{{event.observedAt}}</code> | Event type and time |
 
 The camelCase forms <code v-pre>{{dagName}}</code>, <code v-pre>{{dagRunId}}</code>, <code v-pre>{{status}}</code>, <code v-pre>{{error}}</code>, <code v-pre>{{runPath}}</code>, <code v-pre>{{runUrl}}</code>, <code v-pre>{{runLink}}</code>, <code v-pre>{{attemptId}}</code>, and <code v-pre>{{eventType}}</code> also work. A fan-out step appears once per item, such as `process[customer-a]`.
@@ -265,11 +261,11 @@ The Dagu server sends notifications from the run events it records, not from a w
 
 ## Permissions
 
-Managing channels and rules needs the `developer` role or higher. Local command channels need `admin` to create, edit, or test.
+Managing rules needs the `developer` role or higher in the project. Channels and **Email delivery** are server-wide, and only admins create, edit, delete, or test them. Other users see a channel's name and type only.
 
 ## Related
 
 - [Incident Routing](/web-ui/incidents)
-- [Workspaces](/web-ui/workspaces)
+- [Projects](/web-ui/projects)
 - [Email Notifications](/writing-workflows/email-notifications)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
