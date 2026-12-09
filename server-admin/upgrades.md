@@ -174,7 +174,7 @@ On Windows, the service keeps runs going through restarts once it runs the new v
 
 ## Roll Back
 
-An older version may not read state that a newer one wrote, so roll back by restoring the backup taken before the upgrade:
+An older version may not read state that a newer one wrote, so roll back by restoring the backup taken before the upgrade. To roll back from v3.0 to 2.x, follow [Roll Back](/server-admin/upgrade-to-v3#roll-back) instead: it installs v2 before it restores, since any v3.0 command migrates restored v2 state again.
 
 1. Stop Dagu on every host.
 2. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade.

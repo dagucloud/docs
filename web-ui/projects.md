@@ -147,7 +147,7 @@ cd /tmp && dagu start cleanup                               # default
 
 ### API and MCP
 
-API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that DAG and Wiki search cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
+API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
 
 ## Delete a Project
 

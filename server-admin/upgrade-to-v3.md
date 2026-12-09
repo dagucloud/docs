@@ -156,7 +156,7 @@ curl -s http://localhost:8080/api/v1/health
 - A process killed during migration resumes it on its next start.
 - A run on a worker is marked cancelled, and the coordinator stops it when the worker next connects.
 
-When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`.
+When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`. If Helm's `--timeout` passes first, Helm marks the release failed while migration goes on: wait for `healthy`, then run the same `helm upgrade` again.
 
 ### Active and Standby Pair
 
@@ -261,7 +261,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `unsettled-label`
 
-**Files that stop loading.** The file's `workspace` label names no workspace, has two values, or is not a valid workspace name, as after a typo. On v2, only users with access to every workspace saw it. The file does not load. Each past run goes to the project of the workspace its own labels named, or to the default project, where users with a role there can read it. To load it, remove the `workspace` label from the file's first document, or move the file into `<projects_dir>/X/`.
+**Files that stop loading.** The file's `workspace` label names no workspace, has two values, or is not a valid workspace name, as after a typo. On v2, only users with access to every workspace saw it. The file does not load. Each past run goes to the project of the workspace its own labels named, or to the default project, where users with a role there can read it. To load it, move the file into `<projects_dir>/X/`, or remove the `workspace` label from the file's first document, which makes it a default-project DAG that every user with a role there can read.
 
 ### `hidden-label`
 
@@ -273,7 +273,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `shadowed-in-place`
 
-**Workspace DAGs that a project's own file replaces.** `<projects_dir>/X/` already has a DAG of the same file name or name, which runs in place of the workspace's file. Remove or rename one of the two to keep both.
+**Workspace DAGs that a project's own file replaces.** `<projects_dir>/X/` already has a DAG of the same file name or name, which runs in place of the workspace's file. To keep both, move the workspace's file into `<projects_dir>/X/` under a file name and DAG name of its own, or remove one of the two.
 
 ### `missing-skill`
 
@@ -311,7 +311,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout.
 - **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/X/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
-- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back
