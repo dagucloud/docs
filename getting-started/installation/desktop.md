@@ -89,22 +89,24 @@ A welcome panel shows the data folder and the web address, and, on macOS and Lin
 
 ## Background Service
 
-Dagu runs as a service of your OS account, outside the app. Quitting Dagu Desktop closes the window and the tray icon only: schedules keep firing and runs keep running.
+Dagu runs as a service of your OS account, outside the app. Closing the window keeps Dagu running, with its icon in the menu bar or tray. **Quit Dagu Desktop** stops Dagu until the app opens again; see [The Tray](#the-tray).
 
 | OS | Service | Runs |
 | --- | --- | --- |
 | macOS | A launchd agent of `Dagu Desktop Service.app`, listed in System Settings under **Login Items** | From login to logout |
 | Windows | A Task Scheduler task named `Dagu Desktop-` and your account's SID | While you are signed in |
-| Linux, package | The systemd user unit `dagu-desktop.service` | From login to logout |
-| Linux, AppImage | The systemd user unit `dagu-desktop-appimage.service` | From login to logout |
+| Linux, package | The systemd user unit `dagu-desktop.service` | From boot, also after logout |
+| Linux, AppImage | The systemd user unit `dagu-desktop-appimage.service` | From boot, also after logout |
 
 - The service restarts Dagu when it exits unexpectedly.
-- Logging out ends runs in progress, as it ends every other process of the session. For Dagu that keeps running while nobody is logged in, use a system service from the [script installer](/getting-started/installation/linux) or the [Windows service installer](/getting-started/installation/windows).
-- On Linux without a systemd user manager, Dagu runs only while the app is open, and starts at login only when the app opens at login.
+- On macOS and Windows, logging out ends runs in progress, as it ends every other process of the session. For Dagu that keeps running while nobody is signed in to Windows, use the [Windows service installer](/getting-started/installation/windows).
+- On Linux, registering the service turns on lingering through logind, which polkit allows for your own account without a password. The systemd user manager then starts at boot and keeps running after logout. Lingering that is already on stays as it is. When logind refuses, Dagu runs from login to logout, and the tray shows `Without lingering, Dagu runs only while you are logged in`.
+- At boot on Linux, the keychain is locked. Dagu starts without the credentials kept there, and restarts with them once a login unlocks it.
+- On Linux without a systemd user manager, Dagu runs only while the app is open.
 - Dagu listens on `127.0.0.1` only. The first start takes port 8080, or a free port when 8080 is taken, and keeps that port.
 - The service log is `logs/service.log` in the [Dagu Desktop folder](#files). **Show Logs** opens it.
 
-The app itself also opens at login, in the tray, or in its window when the desktop has no tray. Turn that off in **Settings**. The service starts at login either way.
+The app itself also opens at login, in the tray, or in its window when the desktop has no tray, so that its icon shows while Dagu runs in your login session.
 
 ## The Tray
 
@@ -126,9 +128,9 @@ Lines below them explain a failure or a wait; see [Failure Messages](#failure-me
 | **Show Logs** | Opens the service log |
 | **Check for Updates…** | Checks for a new version. See [Updates](#updates) |
 | **Settings…** | Opens Settings |
-| **Quit Dagu Desktop (Dagu keeps running)** | Closes the app. The service keeps running |
+| **Quit Dagu Desktop** | While Dagu runs, asks first, then stops Dagu and closes the app. Schedules wait and runs in progress finish. Opening the app, by you or at login, starts Dagu again. Cmd+Q and **Quit** in the macOS app menu do the same |
 
-On Linux without a tray, such as GNOME without an indicator extension, the window has a **Dagu** menu with the same items.
+On Linux without a tray, such as GNOME without an indicator extension, the window has a **Dagu** menu with the same items. Its quit item only ends the app: **Quit Dagu Desktop (Dagu keeps running)**, or **Quit Dagu Desktop (Dagu stops)** without a systemd user manager.
 
 ## Stop Dagu
 
@@ -136,7 +138,7 @@ On Linux without a tray, such as GNOME without an indicator extension, the windo
 
 - Schedules stop firing, and Dagu starts no new runs. Queued runs stay queued.
 - Runs in progress keep running and record their results. A managed OpenCode step loses its OpenCode server, which stops with Dagu; see [Resume, Retry, and Restarts](/step-types/harness/opencode#resume-retry-and-restarts). A worker of the Dagu Desktop coordinator cancels its runs after 5 minutes without that coordinator; see [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
-- Dagu stays stopped, also after you log in again, until **Start Dagu**.
+- Dagu stays stopped, also after you log in again, until **Start Dagu**. The stop of **Quit Dagu Desktop** lasts only until the app opens again.
 
 Updates, **Settings** changes that restart Dagu, and crashes of the app or the service never end runs either.
 
@@ -144,7 +146,6 @@ Updates, **Settings** changes that restart Dagu, and crashes of the app or the s
 
 | Section | Settings |
 | --- | --- |
-| General | **Open Dagu Desktop in the tray at login** |
 | Web | The port of the Web UI. Saving restarts Dagu; runs in progress keep running |
 | Coordinator | **Run a coordinator for workers on this computer**. It listens on `127.0.0.1` with built-in TLS and the peer token. Settings shows its address and CA certificate, and **Show Peer Token…** shows the token that workers on this computer need |
 | Browser sign-in | **Show Password…** and **Set New Password…** for the browser password |
@@ -264,7 +265,8 @@ The tray shows these lines below the states:
 | `Dagu starts no runs: <reason>` | Dagu runs, but starts no run. On Windows, `Run isolation unavailable` means that Dagu runs inside a job object that would end its runs with it | **Show Logs** |
 | `Update waiting for <n> runs` | A new version waits to migrate your data | Let the runs finish |
 | `The updated Dagu is not ready` | An update did not start within a minute | **Show Logs**, or **Get Dagu `<version>`…** |
-| `Without a systemd user manager, Dagu runs only while Dagu Desktop is open` | Linux without a systemd user manager. **Quit** then reads **Quit Dagu Desktop (Dagu stops)** | Keep the app open |
+| `Without lingering, Dagu runs only while you are logged in` | logind did not turn on lingering, as when polkit denies it | An administrator can turn it on with `sudo loginctl enable-linger <user>` |
+| `Without a systemd user manager, Dagu runs only while Dagu Desktop is open` | Linux without a systemd user manager. Dagu stops when the app quits | Keep the app open |
 
 On macOS, **Allow Dagu Desktop in Login Items** in the menu means that macOS does not let the service start. It opens System Settings, where you turn Dagu Desktop on under **Login Items**.
 
@@ -293,6 +295,7 @@ Every method keeps your workflows and run history.
 | Linux, AppImage | In **Settings**, choose **Remove Dagu Desktop…**, then delete the AppImage |
 
 - Runs in progress keep running.
+- On Linux, **Remove Dagu Desktop…** turns off lingering that Dagu Desktop turned on. Package removal leaves it on; `loginctl disable-linger` turns it off.
 - On macOS, an app deleted without **Remove Background Service…** leaves the service running from its own copy. It stays in System Settings under **Login Items**. Install and open Dagu Desktop again, then remove the service in Settings.
 - Package removal stops the service of every user and waits for it. When a service does not stop within two minutes, removal fails and names the user and the process: end the process, then remove the package again.
 

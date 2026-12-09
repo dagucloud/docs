@@ -19,7 +19,7 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 | setup-dagu action | GitHub Actions runners | None | Not needed | [GitHub Actions](/getting-started/installation/github-actions) |
 | Source build | Any Go toolchain | None | On first visit | [Build from Source](/getting-started/installation/source) |
 
-**Not sure?** On the computer you work on, use [Dagu Desktop](/getting-started/installation/desktop). It runs Dagu in the background under your account and opens the Web UI signed in. On a server, or for Dagu that runs while nobody is logged in, use a script installer with a background service, the Windows service installer, Docker, or Helm.
+**Not sure?** On the computer you work on, use [Dagu Desktop](/getting-started/installation/desktop). It runs Dagu in the background under your account and opens the Web UI signed in. On a server, or on Windows for Dagu that runs while nobody is signed in, use a script installer with a background service, the Windows service installer, Docker, or Helm.
 
 ## What the Script Installers Do
 

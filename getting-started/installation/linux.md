@@ -4,7 +4,7 @@ description: Install Dagu on Linux with Dagu Desktop from apt, dnf, or an AppIma
 
 # Install on Linux
 
-On a Linux desktop you work on, install [Dagu Desktop](/getting-started/installation/desktop#linux), the `dagu-desktop` package from the Dagu apt or dnf repository, or its AppImage. It runs Dagu in the background from login to logout, and opens the Web UI signed in.
+On a Linux desktop you work on, install [Dagu Desktop](/getting-started/installation/desktop#linux), the `dagu-desktop` package from the Dagu apt or dnf repository, or its AppImage. It runs Dagu in the background from boot, also after you log out, and opens the Web UI signed in.
 
 On a server, the script installer is the usual path. It installs `dagu`, can register a systemd service, and creates the first admin account.
 

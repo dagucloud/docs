@@ -4,7 +4,7 @@ description: 自分の Linux PC には apt、dnf、AppImage の Dagu Desktop で
 
 # Linux へのインストール {#install-on-linux}
 
-作業に使う Linux デスクトップには、[Dagu Desktop](/getting-started/installation/desktop#linux) (英語) をインストールします。Dagu の apt または dnf リポジトリの `dagu-desktop` パッケージか、AppImage を使います。ログインからログアウトまで Dagu をバックグラウンドで動かし、サインイン済みの Web UI を開きます。
+作業に使う Linux デスクトップには、[Dagu Desktop](/getting-started/installation/desktop#linux) (英語) をインストールします。Dagu の apt または dnf リポジトリの `dagu-desktop` パッケージか、AppImage を使います。起動時から、ログアウトした後も Dagu をバックグラウンドで動かし、サインイン済みの Web UI を開きます。
 
 サーバーでは、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。
 

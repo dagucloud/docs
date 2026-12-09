@@ -15,7 +15,7 @@ Remove Dagu the same way you installed it. Every method below keeps your workflo
 | Linux, package | `sudo apt remove dagu-desktop` or `sudo dnf remove dagu-desktop` |
 | Linux, AppImage | In **Settings**, choose **Remove Dagu Desktop…**, then delete the AppImage |
 
-Each stops Dagu and removes its background service. Runs in progress keep running. See [Dagu Desktop: Uninstall](/getting-started/installation/desktop#uninstall).
+Each stops Dagu and removes its background service. Runs in progress keep running. Linux package removal leaves lingering on; `loginctl disable-linger` turns it off. See [Dagu Desktop: Uninstall](/getting-started/installation/desktop#uninstall).
 
 ## Script Installers
 

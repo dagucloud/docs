@@ -19,7 +19,7 @@ Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に�
 | setup-dagu アクション (GitHub Actions) | なし | 不要 | [GitHub Actions](/getting-started/installation/github-actions) (英語) |
 | ソースからビルド (Go) | なし | 初回アクセス時 | [Build from Source](/getting-started/installation/source) (英語) |
 
-**迷った場合:** 自分が作業する PC では [Dagu Desktop](/getting-started/installation/desktop) (英語) を使います。自分のアカウントで Dagu をバックグラウンドで動かし、サインイン済みの Web UI を開きます。サーバーで使う場合や、誰もログインしていないときも Dagu を動かす場合は、バックグラウンドサービスを登録するスクリプトインストーラ、Windows サービスのインストーラ、Docker、Helm を使います。
+**迷った場合:** 自分が作業する PC では [Dagu Desktop](/getting-started/installation/desktop) (英語) を使います。自分のアカウントで Dagu をバックグラウンドで動かし、サインイン済みの Web UI を開きます。サーバーで使う場合や、Windows で誰もサインインしていないときも Dagu を動かす場合は、バックグラウンドサービスを登録するスクリプトインストーラ、Windows サービスのインストーラ、Docker、Helm を使います。
 
 ## スクリプトインストーラの動作 {#what-the-script-installers-do}
 
