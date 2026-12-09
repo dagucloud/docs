@@ -110,6 +110,7 @@ The command exits `0` whether or not items need attention, and non-zero when it 
 ### Settle What You Can
 
 - Fix every item under **Paths that stop v3.0 from starting**. v3.0 refuses to start until they are fixed. See [`path-overlap`](#path-overlap).
+- If the install sets `paths.data_dir` to the same directory as `DAGU_HOME`, as Helm charts before 2.1.0 did, the default projects directory, `<data_dir>/projects`, is where v3.0 keeps project state. Set `paths.projects_dir`, or `DAGU_PROJECTS_DIR`, to a directory of its own before you upgrade, such as `/data/dag-projects` when both are `/data`. `dagu migrate workspaces` lists the overlap.
 - Settle [`labelled-library-dag`](#labelled-library-dag) before the upgrade when a listed file must stay private: every user can read it from the first start.
 - Settle [`shared-queue`](#shared-queue) before the upgrade when the shared limit matters: from the first start, each project's runs get a limit of their own.
 - Settle the other items now or after the upgrade. Each one says what the first start does when it is left as it is.
@@ -174,7 +175,7 @@ A v3.0 coordinator gives a worker older than v3.0 only tasks of the default proj
 
 ### Kubernetes
 
-Upgrade the chart to 2.1.0 or later in the same `helm upgrade` that installs v3.0. The chart uses `/data` as both the Dagu home and `paths.data_dir`, so the default projects directory, `/data/projects`, would be where Dagu keeps project state, and v3.0 would refuse to start. Chart 2.1.0 sets `paths.projects_dir` to `/data/dag-projects`. If you set `paths.projects_dir` yourself, through `extraEnv` or a mounted `config.yaml`, keep it outside `/data/projects`.
+Upgrade the chart to 2.1.0 or later in the same `helm upgrade` that installs v3.0. The chart uses `/data` as both the Dagu home and `paths.data_dir`, so the default projects directory, `/data/projects`, would be where Dagu keeps project state, and v3.0 would refuse to start. Chart 2.1.0 sets `paths.projects_dir` from the value `config.projectsDir`, `/data/dag-projects` by default, also on `helm upgrade --reuse-values`. If you change it, keep it on the volume and outside `/data/projects`.
 
 Set `image.tag` to the v3.0 release: an empty tag uses the chart's `appVersion`, which is still a 2.x release.
 
