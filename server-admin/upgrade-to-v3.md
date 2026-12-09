@@ -50,7 +50,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
    Add `--config` when the service starts with `--config`, and set in the environment or the config what the service sets with other flags, such as `--dags`. To preview a copy of the install, point the flags at the copy, and its config's absolute paths too. Add `--context local` when a remote CLI context is selected.
 
 ::: warning Run only the preview
-Every other v3.0 command that reads state, such as `dagu status` or `dagu config`, migrates the install when it is the first v3.0 process to open it. Run only `dagu migrate workspaces` and `dagu version` until you upgrade.
+Every v3.0 command that reads state, such as `dagu status` or `dagu start`, migrates the install when it is the first v3.0 process to open it. Run only `dagu migrate workspaces`, `dagu config`, and `dagu version` until you upgrade.
 :::
 
 The output has three parts:
@@ -114,7 +114,7 @@ The command exits `0` whether or not items need attention, and non-zero when it 
 - Settle [`labelled-library-dag`](#labelled-library-dag) before the upgrade when a listed file must stay private: every user can read it from the first start.
 - Settle [`shared-queue`](#shared-queue) before the upgrade when the shared limit matters: from the first start, each project's runs get a limit of their own.
 - Settle the other items now or after the upgrade. Each one says what the first start does when it is left as it is.
-- Before the upgrade, change files only in v2's DAG directories. Migration does not read `paths.projects_dir`, so a file moved there early runs in its project while its runs and settings stay in the default project.
+- Before the upgrade, change files only in v2's DAG directories. Migration moves the runs and settings of DAG files in v2's DAG directories only, so a file moved to `paths.projects_dir` early runs in its project while its runs and settings stay in the default project.
 - Keep `paths.workspaces_dir`, `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
 - Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
 
@@ -172,7 +172,7 @@ Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-fir
 2. Start the v3.0 coordinators, servers, and schedulers, and let migration finish.
 3. Upgrade the workers.
 
-A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Runs of other projects wait in their queues until a v3.0 worker connects. A v3.0 worker does not connect to a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
+A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Runs of other projects wait in their queues until a v3.0 worker connects. A v3.0 worker takes no task from a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
 
 ### Kubernetes
 
@@ -332,7 +332,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout. Belo
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
 - **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `project_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. On Kubernetes, chart 2.1.0 takes them as `projectMappings` and `defaultProjectAccess` under `auth.oidc.roleMapping` and `auth.proxy.roleMapping`, and still renders `workspaceMappings` and `defaultWorkspaceAccess` until v3.1. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Project Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
-- **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. The workspace paths of the REST API answer `404`, with no aliases: use `/projects`, `/settings/base-config`, `/notification-routes/project`, `/incident-policies/project`, and `/profiles/_defaults`, each with `?project=<name>`. The `workspace` parameter is ignored, and `dagu secret resolve --workspace` is an unknown flag. `dagu sync` always addresses the default project. See [Choose a Project](/web-ui/projects#choose-a-project).
+- **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. The workspace paths of the REST API answer `404`, with no aliases: use `/projects` to list and manage projects, and `/settings/base-config`, `/notification-routes/project`, `/incident-policies/project`, and `/profiles/_defaults`, each with `?project=<name>`. The `workspace` parameter is ignored, and `dagu secret resolve --workspace` is an unknown flag. `dagu sync` always addresses the default project. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back
 

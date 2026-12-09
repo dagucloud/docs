@@ -32,7 +32,7 @@ $DAGU_HOME/
 
 Back up everything except the directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/` only when [Git Sync](/server-admin/git-sync) holds every file in it.
 
-To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints every path in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir` or `paths.log_dir`, as well.
+To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints the main paths in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir`, `paths.projects_dir`, `paths.alt_dags_dir`, or `paths.log_dir`, as well.
 
 | Install | Default `DAGU_HOME` |
 | --- | --- |

@@ -65,7 +65,7 @@ Send credentials in the `Authorization` header. Which methods work depends on th
 
 `GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
 
-A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management), server-wide or in the project, does not allow the call get `403`.
+A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management), server-wide or in the project, does not allow the call get `403`, and credentials with no role in the project get `404`.
 
 ### Errors
 

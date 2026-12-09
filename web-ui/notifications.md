@@ -261,7 +261,7 @@ The Dagu server sends notifications from the run events it records, not from a w
 
 ## Permissions
 
-Managing rules needs the `developer` role or higher in the project. Channels and **Email delivery** are server-wide, and only admins create, edit, delete, or test them. Other users see a channel's name and type only.
+Managing rules needs the `developer` role or higher in the project. Channels and **Email delivery** are server-wide, and only admins create, edit, delete, or test them. Other users see a channel's name and type, not its settings.
 
 ## Related
 

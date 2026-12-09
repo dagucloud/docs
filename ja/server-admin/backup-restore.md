@@ -32,7 +32,7 @@ $DAGU_HOME/
 
 `除外` と記したディレクトリ以外をすべてバックアップします。これらはリストア後には存在しないプロセスの情報です。`dags/` を省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
 
-`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中のすべてのパスが表示されます。`paths.dags_dir` や `paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
+`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中の主なパスが表示されます。`paths.dags_dir`、`paths.projects_dir`、`paths.alt_dags_dir`、`paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
 
 | インストール方法 | デフォルトの `DAGU_HOME` |
 | --- | --- |

@@ -120,7 +120,7 @@ Admins set each user's and API key's roles in **Users** and **API Keys**:
 | **Server-wide role** | Applies in every project. `admin` is server-wide only. A user or API key may have none |
 | **Project roles** | A role below `admin` in one project, such as `developer` in `billing` and `viewer` in `default` |
 
-The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`.
+The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`, and of the keys that users own, only their own.
 
 OIDC and proxy authentication map identity-provider groups to project roles with `project_mappings` and `default_project_access`. See [OIDC Project Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 
@@ -147,7 +147,7 @@ cd /tmp && dagu start cleanup                               # default
 
 ### API and MCP
 
-API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
+API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG the project lacks names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
 
 ## Delete a Project
 

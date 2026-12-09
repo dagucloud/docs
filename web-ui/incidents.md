@@ -87,7 +87,7 @@ The Dagu server opens and resolves incidents from the run events it records, so 
 
 ## Permissions
 
-Managing routing needs the `developer` role or higher in the project, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type only.
+Managing routing needs the `developer` role or higher in the project, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type, not its settings.
 
 ## REST API
 

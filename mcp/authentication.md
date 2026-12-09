@@ -53,7 +53,7 @@ A key without `mcp` gets `403 Forbidden` at `/mcp`, and the audit log records `m
 
 ## Roles
 
-MCP uses the same roles and [project access](/web-ui/projects#access) as the Web UI. A call beyond the key's role in the project fails with `unauthorized`, and a project in which the key has no role is not found.
+MCP uses the same roles and [project access](/web-ui/projects#access) as the Web UI. A change or action beyond the key's role in the project fails with `unauthorized`, a read with `resource_unavailable`, and a project in which the key has no role is not found.
 
 | Role | What an MCP client can do |
 | --- | --- |
