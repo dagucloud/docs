@@ -128,7 +128,9 @@ Lines below them explain a failure or a wait; see [Failure Messages](#failure-me
 | **Show Logs** | Opens the service log |
 | **Check for Updates…** | Checks for a new version. See [Updates](#updates) |
 | **Settings…** | Opens Settings |
-| **Quit Dagu Desktop** | While Dagu runs, asks first, then stops Dagu and closes the app. Schedules wait and runs in progress finish. Opening the app, by you or at login, starts Dagu again. Cmd+Q and **Quit** in the macOS app menu do the same |
+| **Quit Dagu Desktop** | Stops Dagu and closes the app. Schedules wait and runs in progress finish. Opening the app, by you or at login, starts Dagu again. A Dagu stopped with **Stop Dagu…** stays stopped until **Start Dagu** |
+
+On macOS, Dagu Desktop lives in the menu bar, with no Dock icon and no entry in the Cmd+Tab switcher. Cmd+Q closes its windows and Cmd+W the current one; the app, its icon, and Dagu keep running.
 
 On Linux without a tray, such as GNOME without an indicator extension, the window has a **Dagu** menu with the same items. Its quit item only ends the app: **Quit Dagu Desktop (Dagu keeps running)**, or **Quit Dagu Desktop (Dagu stops)** without a systemd user manager.
 
