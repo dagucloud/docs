@@ -158,7 +158,7 @@ Delete waits for every server, scheduler, and coordinator to let go of the proje
 - for the default project;
 - while a run of the project is queued, running, or waiting for a person;
 - while a git checkout tracks files in the project's DAG directory;
-- while a file outside its DAG directory runs in place as the project's, as after an [upgrade from v2](/server-admin/upgrade-to-v3#file-in-place);
+- while the project has a record of a file outside its DAG directory that runs in place as the project's, as after an [upgrade from v2](/server-admin/upgrade-to-v3#file-in-place), even when the file is gone;
 - while the v2 Wiki folder of the workspace it came from still holds pages.
 
 ## Projects Page

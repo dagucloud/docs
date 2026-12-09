@@ -182,7 +182,15 @@ Set `image.tag` to the v3.0 release: an empty tag uses the chart's `appVersion`,
 
 Stop v2 before `helm upgrade`, so the final backup can be taken between the two versions; in distributed mode, a rolling update would also start v3.0 pods while v2 pods still serve. For a release named `dagu`:
 
-1. Scale the pods that use the volume to zero and wait for them to exit. In standalone mode, that is `dagu-ui` alone:
+1. Scale the pods that use the volume to zero and wait for them to exit. In standalone mode:
+
+   ```bash
+   kubectl --namespace dagu scale deployment dagu-ui --replicas=0
+   kubectl --namespace dagu wait pod --for=delete --timeout 10m \
+     --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component=ui'
+   ```
+
+   In distributed mode:
 
    ```bash
    kubectl --namespace dagu scale deployment dagu-ui dagu-scheduler dagu-coordinator --replicas=0
@@ -285,7 +293,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `shadowed-in-place`
 
-**Workspace DAGs that a project's own file replaces.** `<projects_dir>/X/` already has a DAG of the same file name or name, which runs in place of the workspace's file. To keep both, move the workspace's file into `<projects_dir>/X/` under a file name and DAG name of its own, or remove one of the two.
+**Workspace DAGs that a project's own file replaces.** `<projects_dir>/X/` already has a DAG of the same file name or name, which runs in place of the workspace's file. To keep both, move the workspace's file into `<projects_dir>/X/` under a file name and DAG name of its own. To keep only the workspace's DAG, move its file into `<projects_dir>/X/` in place of the project's file. Deleting the project's file is not enough: the workspace's file no longer runs in place.
 
 ### `missing-skill`
 
@@ -309,7 +317,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `shared-dag-file-name`
 
-**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project. A renamed file is not suspended: suspend it again before the scheduler picks it up. A file renamed outside Dagu also loses its webhook; update the webhook URLs.
+**DAG file names that several projects share.** The suspend flag, DAG settings, and webhook of the file name stayed in the default project when it has such a file, else went to the project of the file whose path sorts first. A suspended DAG stays suspended in each project. Rename the files so that each name belongs to one project. A renamed file is not suspended: suspend it again before the scheduler picks it up. A file renamed outside Dagu also loses its webhook: create the webhook again under the new name, or rename through Dagu, which keeps it.
 
 ### `shared-queue`
 
