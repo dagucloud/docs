@@ -85,12 +85,12 @@ A `workspace` label no longer places a DAG. It is an ordinary label, except that
 
 | Setting | In a project | Details |
 | --- | --- | --- |
-| Base config | The default project reads `paths.base_config`, every other project `base.yaml` in its DAG directory. No server-wide layer applies | [Base Configuration](/server-admin/base-config) |
+| Base config | The default project reads `paths.base_config`, every other project `base.yaml` in its DAG directory. No server-wide layer applies, except to a project made from a v2 workspace until it has a `base.yaml`; see [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade) | [Base Configuration](/server-admin/base-config) |
 | Secrets | A ref resolves in the DAG's project only | [DAG Secret Refs](/web-ui/secrets) |
 | Profiles | The project's defaults, then the selected profile | [Profiles](/web-ui/profiles) |
 | Notifications | The project's routes, which send to server-wide channels | [Notifications](/web-ui/notifications) |
 | Incidents | The DAG's policy, which inherits the project's | [Incident Routing](/web-ui/incidents) |
-| Wiki | `wiki/` in the project's DAG directory. The default project keeps `paths.wiki_dir` | [Wiki](/web-ui/wiki) |
+| Wiki | `wiki/` in the project's DAG directory. The default project keeps `paths.wiki_dir`. A project made from a v2 workspace reads its old pages until it has a `wiki/` | [Wiki](/web-ui/wiki) |
 | Skills | `skills/` in the project's DAG directory | |
 | Git sync | `git_sync` in `config.yaml` syncs the default project. An admin gives another project its own repository, branch, and path | [Git Sync](/server-admin/git-sync) |
 | Queues | A queue defined in `config.yaml` is shared by every project under one limit. Any other queue belongs to its project | [Queues](/server-admin/queues) |
@@ -147,7 +147,7 @@ cd /tmp && dagu start cleanup                               # default
 
 ### API and MCP
 
-API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
+API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
 
 ## Delete a Project
 
