@@ -598,7 +598,7 @@ dagu test --init workflows/release.yaml
 dagu test --format junit workflows/ > dagu-test.xml
 ```
 
-- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed project's DAG directory is used. A test file given by path runs in the project of the DAG it tests.
+- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed project's DAG directory is used. A test file given by path runs in the project whose DAG directory holds it.
 - Exit code: `0` when every case passed, `1` when a case failed, `2` when a test file, case, DAG without tests, or argument is invalid. With `--update`, a test file edited during the run is left unwritten and the command exits `1`.
 - See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
 

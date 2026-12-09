@@ -47,7 +47,7 @@ Projects other than the default one keep their DAG files in `paths.projects_dir`
    ./dagu migrate workspaces --dagu-home /var/lib/dagu
    ```
 
-   Add `--config` when the service starts with `--config`, and set in the environment or the config what the service sets with other flags, such as `--dags`. To preview a copy of the install, point the flags at the copy, and its config's absolute paths too.
+   Add `--config` when the service starts with `--config`, and set in the environment or the config what the service sets with other flags, such as `--dags`. To preview a copy of the install, point the flags at the copy, and its config's absolute paths too. Add `--context local` when a remote CLI context is selected.
 
 ::: warning Run only the preview
 Every other v3.0 command that reads state, such as `dagu status` or `dagu config`, migrates the install when it is the first v3.0 process to open it. Run only `dagu migrate workspaces` and `dagu version` until you upgrade.
@@ -132,7 +132,7 @@ Migration waits while a v2 scheduler or coordinator is still running and logs wh
 
 ### Watch the Migration
 
-While migration waits or runs, the health endpoint of each v3.0 server, scheduler, and coordinator answers `200` with its progress. Every other request gets `503` with `Retry-After: 10`, so an orchestrator neither restarts the process nor holds a rolling update.
+While migration waits or runs, the health endpoint of each v3.0 server, scheduler, and coordinator answers `200` with its progress: `/api/v1/health` on the server, and `/health` on the health port of a separate scheduler (default `8090`) or coordinator (default `8091`). Every other request gets `503` with `Retry-After: 10`, so an orchestrator neither restarts the process nor holds a rolling update.
 
 ```bash
 curl -s http://localhost:8080/api/v1/health
@@ -156,7 +156,7 @@ curl -s http://localhost:8080/api/v1/health
 - A process killed during migration resumes it on its next start.
 - A run on a worker is marked cancelled, and the coordinator stops it when the worker next connects.
 
-When migration finishes, the process starts as usual and logs the [migration report](#read-the-migration-report).
+When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`.
 
 ### Active and Standby Pair
 
@@ -179,10 +179,11 @@ Set `image.tag` to the v3.0 release: an empty tag uses the chart's `appVersion`,
 In standalone mode, the `Recreate` strategy stops the v2 pod before the v3.0 pod starts. In distributed mode, a rolling update starts v3.0 pods while v2 pods still serve, so scale the server, scheduler, and coordinator to zero and wait for their pods to exit first. For a release named `dagu`:
 
 ```bash
+helm repo update dagu
 kubectl --namespace dagu scale deployment dagu-ui dagu-scheduler dagu-coordinator --replicas=0
 kubectl --namespace dagu wait pod --for=delete --timeout 10m \
-  --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component in (ui,scheduler,coordinator)'
-helm upgrade dagu dagu/dagu --namespace dagu --values dagu-values.yaml \
+  --selector 'app.kubernetes.io/instance=dagu,app.kubernetes.io/component in (ui,scheduler,coordinator)' &&
+helm upgrade dagu dagu/dagu --namespace dagu --version 2.1.0 --values dagu-values.yaml \
   --set image.tag=3.0.0 --wait --timeout 30m
 ```
 
@@ -268,7 +269,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `later-document`
 
-**Later documents whose base config changes.** A file belongs to one project, chosen by its first document. A later document runs in that project with its base config, and its own `workspace` label is an ordinary label. To keep the base config it had, move it into a file of its own in the project its label names.
+**Later documents whose base config changes.** A file belongs to one project, chosen by its first document. A later document runs in that project with its base config, and its own `workspace` label is an ordinary label. To keep the base config it had, move it into a file of its own in the project its label names. A `dag.run` call to it from its old file then fails, as for a [`cross-project-call`](#cross-project-call).
 
 ### `shadowed-in-place`
 
@@ -280,7 +281,7 @@ To move a file into its project, move it to `<projects_dir>/X/` by hand or in gi
 
 ### `cross-project-call`
 
-**Calls of a DAG in another project.** A DAG calls only DAGs of its own project and of the library, so each listed `dag.run` step fails with an error that names both projects. To keep the call, move the called DAG's file to `paths.alt_dags_dir`, where every project can call it. A library DAG runs in its caller's project, with that project's base config, secrets, and profiles.
+**Calls of a DAG in another project.** A DAG calls only DAGs of its own project and of the library, so each listed `dag.run` step fails with an error that names both projects. To keep the call, move the called DAG's file to `paths.alt_dags_dir`, where every project can call it. A library DAG runs in its caller's project, with that project's base config, secrets, and profiles. Move only a DAG meant to be shared: every user can read a library DAG's definition, and the library schedules nothing, so the DAG's own `schedule` stops.
 
 ### `variable-call-target`
 
@@ -310,7 +311,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout.
 - **Wiki.** A project made from a workspace reads its Wiki from `<wiki_dir>/X/` until `<projects_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the project's Wiki.
 - **DAG files.** Move each file that runs in place into `<projects_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated project does not load, and the error names the project.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
-- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
+- **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `project_mappings` names each project by the name migration gave it, and needs `{project: default, role: viewer}` added to each group to keep v2's view of the default project. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. Convert each key as its warning says before v3.1, which stops reading them. Keep `default_workspace_access: none` until then: `default_project_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default project. See [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--project` or `DAGU_PROJECT` to CLI commands, and the `project` parameter to API calls, to address a project other than the default one. See [Choose a Project](/web-ui/projects#choose-a-project).
 
 ## Roll Back

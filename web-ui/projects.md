@@ -147,7 +147,7 @@ cd /tmp && dagu start cleanup                               # default
 
 ### API and MCP
 
-API paths and MCP tools that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync take a `project` parameter. Without it, a request addresses the default project. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
+API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `project` parameter. Without it, a request addresses the default project, except that DAG and Wiki search cover every project the caller can see. A request for a project the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG names the projects the caller can see that have one. See [REST API](/web-ui/api#projects) and [MCP](/mcp/).
 
 ## Delete a Project
 
@@ -165,7 +165,7 @@ Delete waits for every server, scheduler, and coordinator to let go of the proje
 
 Besides each project, **Administration** > **Projects** shows admins:
 
-- **Missing** projects, whose DAG directory is gone. They are not scheduled, and keep their runs, settings, and access until the directory returns or the project is deleted.
+- **Missing** projects, whose DAG directory is gone and that have no file running in place. They are not scheduled, and keep their runs, settings, and access until the directory returns or the project is deleted.
 - **Deleting** projects, where a delete is running or stopped partway. Delete the project again to finish it.
 - State directories of projects that are not registered, as after restoring an older backup, to restore or delete.
 - The [migration report](/server-admin/upgrade-to-v3#read-the-migration-report) of an upgrade from v2, and each file that runs in place.
