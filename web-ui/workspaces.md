@@ -14,6 +14,7 @@ v3.0 replaces workspaces with [projects](/web-ui/projects). The first start of v
 | Secret refs resolve in the workspace, then in **Global** | Secret refs resolve in the DAG's project only |
 | Global profile defaults, then the workspace's | The project's profile defaults |
 | Notification routes and incident routing inherit the global ones | Each project has its own routes and policies |
+| Connections of a workspace, or `global` ones for DAGs without a workspace label | The project's [connections](/features/connections/). The first start moves each workspace's connections into its project, and the `global` ones into the default project |
 | Wiki pages in `<paths.wiki_dir>/<name>/` | `wiki/` in the project's DAG directory. A project made from a workspace reads the old pages until it has a `wiki/` of its own |
 | **Workspace Access**: all workspaces, or a role per selected workspace | A [server-wide role and project roles](/web-ui/projects#access) |
 | `workspace_mappings`, `default_workspace_access` | `project_mappings`, `default_project_access`. v3.0 reads the old keys, with a warning, until v3.1 |

@@ -94,6 +94,7 @@ A `workspace` label no longer places a DAG. It is an ordinary label, except that
 | Skills | `skills/` in the project's DAG directory | |
 | Git sync | `git_sync` in `config.yaml` syncs the default project. An admin gives another project its own repository, branch, and path | [Git Sync](/server-admin/git-sync) |
 | Queues | A queue defined in `config.yaml` is shared by every project under one limit. Any other queue belongs to its project | [Queues](/server-admin/queues) |
+| Connections | A DAG uses its project's connections only, never another project's. OAuth apps are server-wide | [Connections](/features/connections/) |
 
 A run reads its project's settings whether it is started, retried, queued, or a sub-DAG run. Notification channels, notification settings such as SMTP, and incident providers are server-wide, and only admins change them.
 
@@ -159,7 +160,8 @@ Delete waits for every server, scheduler, and coordinator to let go of the proje
 - while a run of the project is queued, running, or waiting for a person;
 - while a git checkout tracks files in the project's DAG directory;
 - while the project has a record of a file outside its DAG directory that runs in place as the project's, as after an [upgrade from v2](/server-admin/upgrade-to-v3#file-in-place), even when the file is gone;
-- while the v2 Wiki folder of the workspace it came from still holds pages.
+- while the v2 Wiki folder of the workspace it came from still holds pages;
+- while the project owns [connections](/features/connections/); the error names them.
 
 ## Projects Page
 

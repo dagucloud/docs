@@ -13,7 +13,7 @@ The `oauth2` provider connects any OAuth 2.0 server by its endpoints. You name t
 Setting up takes two parts:
 
 1. An admin registers the client at the provider and adds it to Dagu as an OAuth app.
-2. A manager of the workspace creates a connection on that app and signs in.
+2. A manager of the project creates a connection on that app and signs in.
 
 Pick the grant by who the steps act as:
 
@@ -87,7 +87,7 @@ No step field, parameter, or tool argument changes a connection's bound hosts. A
 
 ### Authorization Code
 
-The connection signs in one account, as [Sign In](/features/connections/#sign-in) describes. Steps act as that account. A manager of the workspace creates, reconnects, and changes it.
+The connection signs in one account, as [Sign In](/features/connections/#sign-in) describes. Steps act as that account. A manager of the project creates, reconnects, and changes it.
 
 ### Device Code
 
@@ -117,7 +117,7 @@ sequenceDiagram
 - A Dagu process polls at most 16 device code sessions at once. Another start fails with `rate_limited`.
 
 ```bash
-dagu connection add oauth2 lab-api --workspace ops --device-code \
+dagu connection add oauth2 lab-api --project ops --device-code \
   --scopes openid,offline_access,read --bound-host api.example.com \
   --device-url https://auth.example.com/device \
   --token-url https://auth.example.com/token --client-id dagu-cli
@@ -140,7 +140,7 @@ The connection acts as the client itself, with no account and no refresh token:
 
 ## From the Web UI
 
-1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+1. Open **Connections** in the project that will own the connection, and click **New connection**.
 2. Pick **Custom OAuth2**.
 3. Pick an app that fits this server. When none exists, an admin sees the **Register an OAuth2 app** form at once. When apps exist, an admin clicks **Register another app**. Fill in the [app fields](#oauth-app-fields) and click **Register app**. A manager who finds no app sees what to ask an admin for.
 4. Enter the name, scopes, and bound hosts. An admin also picks the grant. A manager gets the grant the app allows: **Sign in an account** when the server can receive its redirect, else **Sign in with a code**.
@@ -153,7 +153,7 @@ On the connection page, **Edit scopes and hosts** changes the scopes and bound h
 Register a new app and sign in, as an admin, on a terminal:
 
 ```bash
-dagu connection add oauth2 work-api --workspace ops \
+dagu connection add oauth2 work-api --project ops \
   --scopes openid,offline_access,read \
   --bound-host api.example.com \
   --authorize-url https://auth.example.com/authorize \
@@ -169,21 +169,21 @@ On a terminal, the CLI asks for what its flags leave out, including the client s
 Use an app an admin already registered, as a manager:
 
 ```bash
-dagu connection add oauth2 work-api --workspace ops --app example \
+dagu connection add oauth2 work-api --project ops --app example \
   --scopes openid,offline_access,read --bound-host api.example.com
 ```
 
 Add a client credentials connection, as an admin:
 
 ```bash
-dagu connection add oauth2 reports --workspace ops --grant client_credentials \
+dagu connection add oauth2 reports --project ops --grant client_credentials \
   --app example --scopes reports.read --bound-host reports.example.com
 ```
 
 A client credentials connection asks no question after it is created, so it can run without a terminal. To register its app there too, read the secret from stdin:
 
 ```bash
-dagu connection add oauth2 reports --workspace ops --grant client_credentials \
+dagu connection add oauth2 reports --project ops --grant client_credentials \
   --token-url https://auth.example.com/token --client-id reports-bot \
   --scopes reports.read --bound-host reports.example.com \
   --client-secret-stdin < client-secret.txt
@@ -191,7 +191,7 @@ dagu connection add oauth2 reports --workspace ops --grant client_credentials \
 
 | Flag | Meaning |
 | --- | --- |
-| `--workspace` | The workspace that owns the connection. Default: `global` |
+| `--project` | The project that owns the connection. Default: `DAGU_PROJECT`, else the project of the current directory, else `default`. Not with a remote context |
 | `--scopes` | Scopes, separated by commas or spaces. Repeat it for more. Required |
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--grant` | `authorization_code` (default), `device_code`, or `client_credentials` |
@@ -211,9 +211,6 @@ The CLI prints the client ID and the redirect URI before consent, waits for the 
 A script or CLI that takes a bearer token can read the connection's access token from a secret with `provider: connection`:
 
 ```yaml
-labels:
-  - workspace=ops
-
 secrets:
   - name: API_TOKEN
     provider: connection
@@ -226,16 +223,16 @@ steps:
 ```
 
 - It works only when an admin has allowed token export on the connection. Otherwise the run fails before its first step, naming the connection.
-- `key` is the connection's name, a literal, in the run's workspace.
+- `key` is the connection's name, a literal, in the run's project.
 - `options` is not allowed for an `oauth2` connection.
 - The token is fetched once, when the run starts, and stays valid for at least 50 minutes, or half the provider's token lifetime when that is shorter. A step that runs longer should use `http.request` with `connection`, which asks for a fresh token when it needs one.
 - The value is masked in logs like any secret. Masking hides the exact value, nothing more: the script can send the token to any host, and the bound hosts do not apply.
-- Like other secrets, it resolves before the first step, so a connection that needs reconnecting fails the whole run. In a [base config](/server-admin/base-config), it would fail the runs of every workspace without the connection, so keep it in the DAG.
+- Like other secrets, it resolves before the first step, so a connection that needs reconnecting fails the whole run. In a [base config](/server-admin/base-config), it would fail the runs of every project without the connection, so keep it in the DAG.
 
 Token export has no switch in the UI or the CLI yet. `dagu connection show` prints whether it is on. An admin turns it on through the REST API:
 
 ```bash
-curl -X PATCH "https://dagu.example.com/api/v1/connections/work-api?workspace=ops" \
+curl -X PATCH "https://dagu.example.com/api/v1/connections/work-api?project=ops" \
   -H "Authorization: Bearer $DAGU_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"allowTokenExport": true}'

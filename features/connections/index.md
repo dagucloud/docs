@@ -11,9 +11,6 @@ Connections are experimental and off by default. Names, fields, and behavior may
 A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server. You sign in once, in the Web UI or the CLI. Steps, mail accounts, and `smtp` then name the connection, and the DAG holds no secret:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: open_issues
     action: mcp.call
@@ -35,9 +32,9 @@ flowchart LR
 
 Dagu stores the tokens encrypted, refreshes the access token when a step needs one, and saves a rotated refresh token. It sends a token only over HTTPS, and only to the hosts the connection is bound to. When a sign-in expires or is revoked, Dagu reports it once and offers **Reconnect**.
 
-The **Connections** page lists the connections of the selected workspace:
+The **Connections** page lists the connections of the [selected project](/web-ui/projects#select-a-project):
 
-![The Connections page with the workspace selector, the New connection button, and two connections: reports, Connected, and work-api, Not connected](/connections-list.png)
+![The Connections page with the New connection button and two connections: reports, Connected, and work-api, Not connected](/connections-list.png)
 
 | Page | Covers |
 |---|---|
@@ -67,7 +64,7 @@ While the switch is off:
 
 ## Add a Connection
 
-On **Connections**, pick the workspace, click **New connection**, and pick a tile:
+On **Connections** in the selected project, click **New connection**, and pick a tile:
 
 ![The New connection dialog with four tiles: Google Workspace, Microsoft 365 (not available yet), Any MCP server, and Custom OAuth2](/connections-new-dialog.png)
 
@@ -77,7 +74,7 @@ On **Connections**, pick the workspace, click **New connection**, and pick a til
 | **Any MCP server** | `dagu connection add mcp` | [Connect Any MCP Server](/features/connections/mcp-servers) |
 | **Google Workspace** | `dagu connection add google` | A preset for Google services such as Gmail, Calendar, and Drive. These pages cover the generic providers |
 
-The CLI runs the same flow as the UI, through the server's REST API, and `--workspace` picks the workspace. Each wizard warns that DAGs running on the server, rather than on a worker, run as Dagu's OS user, so their authors can read the connection's tokens; see [Security and Workers](/features/connections/security#local-mode).
+The CLI runs the same flow as the UI, through the server's REST API, and `--project` picks the project. Each wizard warns that DAGs running on the server, rather than on a worker, run as Dagu's OS user, so their authors can read the connection's tokens; see [Security and Workers](/features/connections/security#local-mode).
 
 ### OAuth Apps and Connections
 
@@ -86,31 +83,33 @@ A connection signs in through an OAuth app:
 | | OAuth app | Connection |
 |---|---|---|
 | What it is | A client registered at a provider: endpoints, client ID, optional secret | One signed-in account on that app, or the client itself for client credentials |
-| Scope | Server-wide. Many connections share one app | One workspace. Steps use it by name |
-| Managed by | Admins | Managers of the workspace |
+| Scope | Server-wide. Many connections share one app | One project. Steps use it by name |
+| Managed by | Admins | Managers of the project |
 | Holds | The client secret, encrypted | The refresh and access tokens, encrypted |
 
 An admin registers the client at the provider once. Each connection then signs in its own account on that app. An `mcp` connection can skip the admin step, because Dagu finds or registers a client itself; see [How Dagu Picks the Client](/features/connections/mcp-servers#how-dagu-picks-the-client).
 
-### Names and Workspaces
+### Names and Projects
 
-- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. It never changes.
-- `connection: tracker` resolves to the connection `tracker` in the run's workspace, which the DAG's `workspace` label names. DAGs without the label use the `global` connections.
-- Each workspace has its own connections. `global` is not a fallback for other workspaces, and a connection is never shared or copied. A workspace that needs the same account connects it again.
-- A workspace that owns connections cannot be deleted or renamed until its connections are removed.
+- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. It never changes. A name is unique in its project, and two projects may each have a connection of the same name.
+- `connection: tracker` resolves to the connection `tracker` in the run's project, and to nothing else. A DAG's `workspace` label chooses no connection.
+- Each project has its own connections. No project falls back to another's, the default project's included, and a connection is never shared or copied. A project that needs the same account connects it again.
+- OAuth apps are server-wide: a connection in any project may use any app of its provider, except a `dcr` app that Dagu registered for another connection.
+- A project that owns connections cannot be deleted until its connections are removed. The error names them.
+- The upgrade to v3.0 moves each v2 workspace's connections into the project made from it, and the connections of DAGs without a `workspace` label into the default project. It copies none. See [Upgrade to v3.0](/server-admin/upgrade-to-v3).
 
 ## Roles
 
 | Action | Role |
 |---|---|
-| See connections: name, provider, account, status | `viewer` or above in the workspace |
-| Test a connection, list its tools, call a tool with Try it | `developer` or above in the workspace |
-| Create, sign in, reconnect, change, or remove a connection; import a refresh token | `manager` or above in the workspace |
+| See connections: name, provider, account, status | `viewer` or above in the project |
+| Test a connection, list its tools, call a tool with Try it | `developer` or above in the project |
+| Create, sign in, reconnect, change, or remove a connection; import a refresh token | `manager` or above in the project |
 | Register, change, or delete an OAuth app | `admin` |
 | Add a client credentials connection, or change its scopes or bound hosts | `admin` |
 | Allow token export on a connection | `admin` |
-| Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above, or `admin` when projects are on |
-| Name a connection in a DAG | Whoever may edit the DAG |
+| Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | `admin`, who changes the notification settings |
+| Name a connection in a DAG | Whoever may edit the DAG. The name resolves only in the DAG's project |
 
 No role sees a token or client secret. Responses say only whether one is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.
 
@@ -153,7 +152,7 @@ In server callback mode, **Copy sign-in link** gives the authorization URL to th
 
 An OAuth 2.0 server names the account only in an OpenID Connect ID token, which it returns for the `openid` scope. Without one, the connection shows no account.
 
-A second connection in the same workspace for the same account and client is allowed, with a warning. Some providers limit how many refresh tokens one account holds per client; see [Refresh Token Limits](/features/connections/security#refresh-token-limits).
+A second connection in the same project for the same account and client is allowed, with a warning. Some providers limit how many refresh tokens one account holds per client; see [Refresh Token Limits](/features/connections/security#refresh-token-limits).
 
 ## Status
 
@@ -178,14 +177,14 @@ An OAuth app becomes `invalid` when the provider refuses its client, such as aft
 
 The connection page holds the actions:
 
-![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider, workspace, and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
+![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
 
 ### Reconnect
 
 Click **Reconnect**, or run:
 
 ```bash
-dagu connection reconnect tracker --workspace ops
+dagu connection reconnect tracker --project ops
 ```
 
 A reconnect runs the same sign-in on the existing connection, and the previous tokens stay live until you confirm. Reconnect when the status says so, and after adding scopes, which take effect only at the next sign-in. A client credentials connection fetches a new token instead.
@@ -198,7 +197,7 @@ The CLI confirms without asking only when the provider vouches for the same acco
 
 ### Remove
 
-Click **Remove** and confirm, or run `dagu connection remove tracker --workspace ops`. The CLI asks first, and needs `--yes` without a terminal.
+Click **Remove** and confirm, or run `dagu connection remove tracker --project ops`. The CLI asks first, and needs `--yes` without a terminal.
 
 Remove deletes the connection, its tokens, and its tool lists, then revokes the refresh token at the app's revocation endpoint, when the app has one:
 
@@ -209,7 +208,7 @@ Remove deletes the connection, its tokens, and its tool lists, then revokes the 
 
 ## Badge and Notifications
 
-The **Connections** navigation item shows a badge while a connection you can see needs reconnecting, or holds a refresh token that expires within two days or has expired. Only an expiry shows a warning dot.
+The **Connections** navigation item shows a badge while a connection of the selected project needs reconnecting, or holds a refresh token that expires within two days or has expired. Only an expiry shows a warning dot.
 
 Two notification events report status changes:
 
@@ -219,8 +218,8 @@ Two notification events report status changes:
 | **Connection restored** (`connection.restored`) | A connection goes from `needs_reconnect` to `connected`, or an app from `invalid` to `ok` |
 
 - Each change sends one plain-text message per channel, however many runs fail on it.
-- A connection's events follow its workspace's [notification rules](/web-ui/notifications#rules). An app's events follow the rules of each workspace with a connection on the app. New rules select both events; existing rules keep their event lists.
-- The message links to the connection page when the server has a `public_url` or tunnel URL. Otherwise it names the Connections page and `dagu connection reconnect <name>`.
+- A connection's events follow its project's [notification rules](/web-ui/notifications#rules). An app's events follow the rules of each project with a connection on the app. New rules select both events; existing rules keep their event lists.
+- The message links to the connection page, `/connections/<name>?project=<project>`, when the server has a `public_url` or tunnel URL. Otherwise it names the Connections page and `dagu connection reconnect <name> --project <project>`.
 - A channel that receives **Connection needs attention** skips the **Failed** message of a run whose only failures were steps on that connection.
 
 A first sign-in from `pending` sends no event, and a step that fails on a `pending` connection still sends the run's failure message.
@@ -244,8 +243,8 @@ With the [audit log](/server-admin/server#audit-logging) on, Dagu records app an
 | `dagu connection add mcp [NAME] --url URL` | Adds an `mcp` connection and signs it in. See [From the CLI](/features/connections/mcp-servers#from-the-cli) |
 | `dagu connection add google [NAME]` | Adds a Google Workspace connection |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
-| `dagu connection list` | Lists the workspace's connections with account and status |
-| `dagu connection show NAME` | Shows status, account, scopes, bound hosts, and whether token export is on |
+| `dagu connection list` | Lists the project's connections with account and status |
+| `dagu connection show NAME` | Shows the project, status, account, scopes, bound hosts, and whether token export is on |
 | `dagu connection test NAME` | Checks that the connection gets a live token |
 | `dagu connection reconnect NAME` | Signs in again |
 | `dagu connection remove NAME [--yes]` | Removes the connection and revokes its refresh token |
@@ -254,7 +253,7 @@ With the [audit log](/server-admin/server#audit-logging) on, Dagu records app an
 | `dagu connection apps list` | Lists the OAuth apps, without secrets |
 | `dagu connection apps remove APP` | Removes an OAuth app that no connection uses |
 
-- Every command except `providers` and `apps` takes `--workspace`. The default is `global`.
+- Every command except `providers` and `apps` acts in the project that `--project`, `DAGU_PROJECT`, or the current directory addresses, as [Choose a Project](/web-ui/projects#choose-a-project) describes. A remote context acts in its server's default project and refuses `--project`.
 - `add` and `reconnect` take `--no-browser`, which prints the sign-in URL instead of opening a browser, such as over SSH.
 - `tools` and `call` take `--server` to pick a service of a provider with presets, such as `gmail`. An `mcp` connection takes none.
 - `add` asks on a terminal for what its flags leave out, and reads secrets without echo. Without a terminal it fails, naming what is missing.

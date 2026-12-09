@@ -66,7 +66,7 @@ What the fields hold:
 - **`name`** is a DAG name, except for `node` (a node name) and `reference` (a guide topic). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
 - **`subRunId`** reads a child run under its root run. A step's `subRuns` in a `run` result lists the child IDs.
 - **`item`** is a foreach item's index, such as `3`. For an item of a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`.
-- **`project`** names the [project](/web-ui/projects) to read, matched without regard to case, and defaults to `default`. Every target takes it except `references`, `reference`, `workbook`, `connections`, and `connection`. `dag_search` and `wiki_search` without it search every project the caller can see, and each result names its project; `dag_search` with `library: true` and no `project` searches the library in the default project. A project the caller cannot see is not found.
+- **`project`** names the [project](/web-ui/projects) to read, matched without regard to case, and defaults to `default`. Every target takes it except `references`, `reference`, and `workbook`. `dag_search` and `wiki_search` without it search every project the caller can see, and each result names its project; `dag_search` with `library: true` and no `project` searches the library in the default project. A project the caller cannot see is not found.
 - **`library`** set to `true` reads the [library](/web-ui/projects#library) DAGs that run in `project`, and their runs there. `dags`, `dag`, `dag_spec`, `dag_search`, and the run targets take it.
 - **`path`** is a Wiki page path without `.md`, or for `workbook` a file path the server process can read.
 - **`cursor`** continues a search. When a result has `hasMore: true`, pass its `nextCursor` and keep the other fields the same. `limit` is 1 to 50, default 20.
@@ -188,7 +188,7 @@ For each sheet it returns the used range, the detected header row and headers, c
 
 ::: details Deprecated and experimental targets
 - `docs`, `doc`, and `doc_search` still work as aliases of `wiki`, `wiki_page`, and `wiki_search`.
-- `connections` and `connection` read [connections](/features/connections/) and exist only while the server runs with connections enabled.
+- `connections` and `connection` read the project's [connections](/features/connections/) and exist only while the server runs with connections enabled.
 :::
 
 ## dagu_change {#dagu-change}
