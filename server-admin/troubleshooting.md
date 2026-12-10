@@ -76,7 +76,7 @@ These messages come from `dagu scheduler` and `dagu start-all` when schedulers s
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `stale file handle` or other I/O errors on NFS | The mount is `soft`, or the storage server had an outage. | Mount with `hard`, and check the storage server. |
-| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, or remove old history with `dagu rm --history`. See [Log Cleanup](/server-admin/operations#log-cleanup). |
+| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, set [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) to also remove the history of DAGs that no longer run, or remove old history with `dagu rm --history`. See [Log Cleanup](/server-admin/operations#log-cleanup). |
 
 ## Sign-In and Secrets
 

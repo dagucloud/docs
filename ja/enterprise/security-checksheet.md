@@ -54,7 +54,7 @@ description: セキュリティチェックシートでよく問われる項目�
 | データの保存場所は | すべて利用者が管理するサーバーのファイルに保存します。 |
 | シークレットの保護は | AES-256-GCM で暗号化して保存します。鍵は `data/auth/encryption_key` または環境変数 `DAGU_ENCRYPTION_KEY` で管理します。 |
 | ジョブのログや成果物は暗号化されるか | 平文のファイルです。ディスク暗号化などで保護します。 |
-| データの削除は | 実行履歴は `hist_retention_days` で自動削除でき、`dagu rm --history` で手動削除もできます。 |
+| データの削除は | 実行履歴は `hist_retention_days` で自動削除できます。サーバー全体の `dag_runs.retention_days` を設定すると、実行されなくなった DAG や削除された DAG の履歴もスケジューラーが削除します。`dagu rm --history` で手動削除もできます。 |
 
 ## 外部通信
 

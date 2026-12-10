@@ -16,7 +16,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Authentication](#authentication) | Auth mode, builtin and basic auth, [OIDC](#oidc-auth), [proxy](#proxy-authentication) |
 | [Paths](#paths) | Every directory and file location, DAG discovery |
 | [Queues](#queues) | Global queues |
-| [Scheduler](#scheduler) | Locks, zombie detection, failover, backfill |
+| [Scheduler](#scheduler) | Locks, zombie detection, failover, backfill, run retention |
 | [Process Liveness and Shutdown](#process-liveness-and-shutdown) | Heartbeats, signal handling |
 | [Coordinator](#coordinator), [Worker](#worker), [Peer Connections](#peer-connections) | Distributed execution |
 | [Remote Nodes](#remote-nodes) | Other Dagu servers in the UI |
@@ -245,6 +245,7 @@ See [Queue Configuration](/server-admin/queues).
 | `scheduler.retry_failure_window`<br>`DAGU_SCHEDULER_RETRY_FAILURE_WINDOW` | duration | `24h` | How far back failed runs are scanned for automatic retry, by the run's original date. `0` turns scanning off. |
 | `scheduler.wake_hold`<br>`DAGU_SCHEDULER_WAKE_HOLD` | duration | `0` | Longest hold of ticks after the host wakes from sleep. See [Wake Hold](/writing-workflows/scheduling#wake-hold). |
 | `scheduler.backfill_max_slots`<br>`DAGU_SCHEDULER_BACKFILL_MAX_SLOTS` | int | `10000` | Most slots one backfill may cover. |
+| `dag_runs.retention_days`<br>`DAGU_DAG_RUNS_RETENTION_DAYS` | int | `0` | Least days a finished run is kept by a DAG that keeps days of runs, including a DAG that no longer runs. The scheduler removes older runs every 24 hours. `0` turns it off. See [Server-Wide Retention](/server-admin/operations#server-wide-retention). |
 
 ## Process Liveness and Shutdown
 

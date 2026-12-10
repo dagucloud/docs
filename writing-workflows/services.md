@@ -103,6 +103,8 @@ A service DAG:
 
 Each restart adds a run, so a period of days does not bound the history. A service keeps its latest 100 runs by default. `hist_retention_runs` applies from its file or the base configuration, and `hist_retention_days` only from its file.
 
+A longer [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) of the server extends a `hist_retention_days` from the file. When the scheduler removes the runs past that retention, it keeps the service's 10 newest runs, which record whether it was stopped.
+
 ## Failures
 
 - **The run process dies.** The DAG restarts once [zombie detection](/writing-workflows/scheduling#zombie-detection) marks the run failed. A process killed while it writes its status can hold the DAG's run lock until the lock goes stale, which adds to this.
