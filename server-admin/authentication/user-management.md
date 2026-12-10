@@ -1,10 +1,10 @@
 ---
-description: Add teammates, assign roles, limit people to selected workspaces, and reset, disable, or remove accounts in builtin authentication.
+description: Add teammates, assign server-wide and project roles, and reset, disable, or remove accounts in builtin authentication.
 ---
 
 # User Management
 
-Administrators manage accounts on **Administration** > **Users**. Each account has a role, which applies in every workspace or only in workspaces you choose.
+Administrators manage accounts on **Administration** > **Users**. Each account has a server-wide role, which applies in every project, roles in projects you choose, or both.
 
 User management needs [builtin authentication](./builtin). Creating, editing, disabling, and deleting users needs a Team or Pro license ([Plans and Licenses](/overview/self-host-license)); password reset works on every plan.
 
@@ -24,29 +24,28 @@ The **Auth** column shows how each person signs in: **Local** for a Dagu passwor
 
 Dagu reads the role on every request, so a change takes effect at once, even for people who are signed in. [API keys](./api-keys) use the same roles.
 
-## Workspace Access
+## Project Access
 
-Workspace access decides where a role applies.
+Project access decides where a role applies. See [Projects](/web-ui/projects#access).
 
-- **All workspaces**: the role applies everywhere.
-- **Selected workspaces**: each listed workspace gets its own role. The account's top-level role is fixed to `viewer`.
+- **Server-wide role**: applies in every project. **None, project roles only** gives the account none.
+- **Project roles**: each checked project gets its own role.
 
-For example, `bob` has `viewer` with these grants:
+In each project, the account has the higher of the two. For example, `bob` has no server-wide role and these project roles:
 
 | Where | Bob's role |
 | --- | --- |
-| Workflows in workspace `ops` | `developer` |
-| Workflows in workspace `prod` | `operator` |
-| Workflows in any other named workspace | No access |
-| Workflows without a workspace label (the `default` view) | `viewer` |
+| DAGs in project `ops` | `developer` |
+| DAGs in project `prod` | `operator` |
+| Any other project, the default project included | No access. The project does not appear for him. |
 
-Rules for grants:
+Rules for project roles:
 
-- A workspace grant can be any role except `admin`, which applies only to all workspaces.
-- The workspace must exist when you save the grant. See [Workspaces](/web-ui/workspaces).
-- Workflows without a workspace label stay visible to everyone through the top-level `viewer` role. Label workflows that must not be visible to everyone.
+- A project role can be any role except `admin`, which is server-wide only.
+- The project must exist when you save the role. See [Projects](/web-ui/projects).
+- An account needs a server-wide role or a role in at least one project.
 
-Workspace access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run separate servers.
+Project access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run separate servers.
 
 ## Manage Accounts in the Web UI
 
@@ -54,8 +53,8 @@ Workspace access narrows what each person sees and changes inside one server. To
 
 1. Open **Administration** > **Users** and click **Add user**.
 2. Enter a **Username** and a **Password** of at least 8 characters, and confirm it.
-3. Choose a **Role**.
-4. Under **Workspace Access**, choose **All workspaces**, or **Selected workspaces** and a role for each workspace.
+3. Under **Server-wide role**, choose a role, or **None, project roles only**.
+4. Under **Project roles**, check each project the person works in and choose a role for it.
 5. Click **Create**.
 
 Share the password with the person over a secure channel. They can change it with **Change Password** in the user menu.
@@ -66,7 +65,7 @@ Open the **⋯** menu on the user's row:
 
 | Action | What it does |
 | --- | --- |
-| **Edit** | Change the username, role, or workspace access. |
+| **Edit** | Change the username, server-wide role, or project roles. |
 | **Reset password** | Set a new password for a local user. Their existing sessions end. |
 | **Disable** / **Enable** | Block or restore sign-in. A disabled user's sessions stop working at their next request. History and ownership stay. |
 | **Delete** | Remove the account. |
@@ -75,7 +74,7 @@ You cannot disable or delete your own account.
 
 ### Accounts From Single Sign-On
 
-OIDC and proxy users have no Dagu password, so **Reset password** does not appear for them. When the identity provider's groups decide their access, the row shows a badge such as **Managed by SSO**, and their role and workspace access are read-only here; change the group mapping instead. See [OIDC Workspace Access](./oidc-workspace-access) and [Proxy Authentication](./proxy#access-mapping).
+OIDC and proxy users have no Dagu password, so **Reset password** does not appear for them. When the identity provider's groups decide their access, the row shows a badge such as **Managed by SSO**, and their roles are read-only here; change the group mapping instead. See [OIDC Project Access](./oidc-workspace-access) and [Proxy Authentication](./proxy#access-mapping).
 
 Deleting an SSO user does not block them: with sign-up on, their next login creates a new account. Disable the account to keep them out.
 
@@ -88,12 +87,12 @@ All user endpoints need an admin session or admin API key. Create, update, and d
 | List users | `GET /api/v1/users` |
 | Create a user | `POST /api/v1/users` |
 | Get a user | `GET /api/v1/users/{userId}` |
-| Change username, role, workspace access, or disable | `PATCH /api/v1/users/{userId}` |
+| Change username, roles, or disable | `PATCH /api/v1/users/{userId}` |
 | Delete a user | `DELETE /api/v1/users/{userId}` |
 | Reset a local user's password | `POST /api/v1/users/{userId}/reset-password` |
 | Change your own password | `POST /api/v1/auth/change-password` |
 
-Create a user limited to two workspaces:
+Create a user with roles in two projects only:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/users \
@@ -103,21 +102,19 @@ curl -X POST http://localhost:8080/api/v1/users \
     "username": "bob",
     "password": "a-long-initial-password",
     "role": "viewer",
-    "workspaceAccess": {
-      "all": false,
-      "grants": [
-        { "workspace": "ops", "role": "developer" },
-        { "workspace": "prod", "role": "operator" }
-      ]
-    }
+    "workspaceAccess": { "all": false, "grants": [] },
+    "projectGrants": [
+      { "project": "ops", "role": "developer" },
+      { "project": "prod", "role": "operator" }
+    ]
   }'
 ```
 
-For access everywhere, send `"workspaceAccess": { "all": true }` with any role. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
+`"workspaceAccess": { "all": false, "grants": [] }` gives the account no server-wide role, so only `projectGrants` apply. For a server-wide role, send it in `role` with `"workspaceAccess": { "all": true, "grants": [] }`, or leave out `workspaceAccess` when creating. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
 
 ## Related
 
 - [Builtin Auth (RBAC)](./builtin)
 - [API Keys](./api-keys)
-- [OIDC Workspace Access](./oidc-workspace-access)
-- [Workspaces](/web-ui/workspaces)
+- [OIDC Project Access](./oidc-workspace-access)
+- [Projects](/web-ui/projects)

@@ -1,10 +1,10 @@
 ---
-description: Map identity-provider groups to Dagu roles in every workspace or in selected workspaces, and control what happens to users who match no group.
+description: Map identity-provider groups to a server-wide Dagu role or to roles in selected projects, and control what happens to users who match no group.
 ---
 
-# OIDC Workspace Access
+# OIDC Project Access
 
-`role_mapping` turns the groups in a user's OIDC token into a Dagu role for all workspaces, or roles in selected workspaces. Dagu applies it at every OIDC login. It assumes [OIDC](./oidc) already works.
+`role_mapping` turns the groups in a user's OIDC token into a server-wide Dagu role, roles in selected projects, or both. Dagu applies it at every OIDC login. It assumes [OIDC](./oidc) already works. See [Projects](/web-ui/projects#access) for how server-wide and project roles combine.
 
 ```yaml
 auth:
@@ -13,65 +13,68 @@ auth:
       groups_claim: groups
       group_mappings:
         dagu-admins: admin
-      workspace_mappings:
+      project_mappings:
         payments-team:
-          - workspace: payments
+          - project: payments
             role: developer
         sre-team:
-          - workspace: infra
+          - project: infra
             role: operator
-      default_workspace_access: none
+      default_project_access: none
 ```
 
-With this mapping, `dagu-admins` members are admins everywhere, the payments and SRE teams work only in their workspaces, and everyone else signs in with no named workspace. Group names are exact and case-sensitive: use the strings the token carries.
+With this mapping, `dagu-admins` members are admins in every project, the payments and SRE teams have roles only in their projects, and everyone else signs in with no role in any project. Group names are exact and case-sensitive: use the strings the token carries.
+
+::: info Workspace keys
+`workspace_mappings` and `default_workspace_access` are read as `project_mappings` and `default_project_access` until v3.1, and the server warns at startup with how to convert each. Setting a workspace key and its project key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
+:::
 
 ## Evaluation Order
 
-Dagu stops at the first rule that applies:
-
-1. `role_attribute_path` returns a valid role: that role in all workspaces.
-2. A group is in `group_mappings`: the highest matching role in all workspaces.
-3. A group is in `workspace_mappings`: `viewer`, plus the merged workspace grants.
+1. `role_attribute_path` returns a valid role: that role server-wide.
+2. Otherwise, a group is in `group_mappings`: the highest matching role server-wide.
+3. A group is in `project_mappings`: its project grants, merged with those of the user's other groups.
 4. Nothing matched and `role_attribute_strict` is `true`: login denied.
-5. Nothing matched: `default_workspace_access` decides; see [Unmatched Users](#unmatched-users).
+5. Nothing matched: `default_project_access` decides; see [Unmatched Users](#unmatched-users).
 
-- Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. When several groups match, the highest wins, per workspace for workspace grants.
-- A global match stops evaluation. A user who matches a global `viewer` and a workspace `payments: developer` gets global `viewer` only, so avoid catch-all global mappings when workspaces must stay separate.
-- `default_role` (default `viewer`) applies only to unmatched users with `default_workspace_access: all`.
+- Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. When several groups match, the highest wins, per project for project grants.
+- In each project, a user gets the higher of the server-wide role and the project grant. A user who matches a global `viewer` and `payments: developer` is `developer` in `payments` and `viewer` in every other project.
+- A user matched only by `project_mappings` has no server-wide role and no role in any project the grants leave out, the default project included.
+- `default_role` (default `viewer`) applies only to unmatched users with `default_project_access: all`.
 
 ## Unmatched Users
 
 | Setting | Result for a user who matches no mapping |
 | --- | --- |
-| `default_workspace_access: all` | `default_role` in all workspaces |
-| `default_workspace_access: none` | `viewer`, with no named workspace |
+| `default_project_access: all` | `default_role` server-wide |
+| `default_project_access: none` | No role in any project |
 | `role_attribute_strict: true` | Login denied |
 
-`default_workspace_access` defaults to `all` and must be set explicitly when `workspace_mappings` is not empty. Use `none` when named workspaces must stay separate by default. Workflows without a workspace label stay visible to every user through the `viewer` role, so label workflows that need isolation.
+`default_project_access` defaults to `all` and must be set explicitly when `project_mappings` is not empty. Use `none` when projects must stay separate by default.
 
 ::: warning Test existing users before you turn on strict mode
 `role_attribute_strict: true` applies at every login, including users who already exist. When their token no longer matches a mapping, login is denied instead of keeping their stored access.
 :::
 
-## Workspace Grants
+## Project Grants
 
-- Workspace-scoped users always have the top-level role `viewer`.
-- A workspace grant can be any role except `admin`.
-- One group can grant several workspaces, and several groups can grant the same workspace.
-- A grant for a workspace that does not exist yet stays inactive, and Dagu logs a warning at login. Creating the workspace activates it.
+- A project grant can be any role except `admin`, which only `group_mappings` and `role_attribute_path` give.
+- `project` is a project's name. It matches the project of exactly that name, else the project of that name without regard to case. `default` names the default project.
+- One group can grant several projects, and several groups can grant the same project.
+- A grant for a project that does not exist gives no role, and Dagu logs `OIDC project grant references a nonexistent project` at login. Creating the project activates it at the user's next login.
 
 ```yaml
 role_mapping:
-  workspace_mappings:
+  project_mappings:
     engineering:
-      - workspace: platform
+      - project: platform
         role: developer
     on-call:
-      - workspace: platform
+      - project: platform
         role: operator
-      - workspace: incidents
+      - project: incidents
         role: operator
-  default_workspace_access: none
+  default_project_access: none
 ```
 
 A user in both groups gets `developer` in `platform` and `operator` in `incidents`.
@@ -93,14 +96,14 @@ role_mapping:
     else empty end
 ```
 
-A valid role (any letter case) grants that role in all workspaces. `empty`, an unknown role, or an error lets evaluation continue to `group_mappings` and `workspace_mappings`.
+A valid role (any letter case) becomes the server-wide role, and `project_mappings` still adds the grants of the user's groups. `empty`, an unknown role, or an error lets evaluation continue to `group_mappings` and `project_mappings`.
 
 ## Synchronization and User Management
 
-OIDC manages a user's workspace access when `workspace_mappings` is not empty or `default_workspace_access` is `none`. With the default `skip_org_role_sync: false`:
+OIDC manages a user's project roles when `project_mappings` is not empty or `default_project_access` is `none`. With the default `skip_org_role_sync: false`:
 
-- Dagu recomputes role and workspace access at every OIDC login and overwrites manual changes.
-- **Administration** > **Users** shows **Managed by SSO**, and role and workspace access are read-only there. Administrators can still rename, disable, enable, or delete the account.
+- Dagu recomputes the server-wide role and project roles at every OIDC login and overwrites manual changes.
+- **Administration** > **Users** shows **Managed by SSO**, and the roles are read-only there. Administrators can still rename, disable, enable, or delete the account.
 - If Dagu cannot save the new access, the login is denied and the stored access stays.
 - Signed-in sessions use the stored access on their next request.
 
@@ -117,30 +120,30 @@ All keys are under `auth.oidc.role_mapping`. Each key except `group_mappings` al
 | Key | Default | Description |
 | --- | --- | --- |
 | `groups_claim` | `groups` | Claim holding the groups. Dots address nested claims. |
-| `group_mappings` | | Group to role in all workspaces. Configuration file only. |
-| `workspace_mappings` | | Group to a list of `workspace` and `role` grants |
-| `default_workspace_access` | `all` | `all` or `none` for unmatched users. Required with `workspace_mappings`. |
-| `default_role` | `viewer` | Role for unmatched users with `all` |
-| `role_attribute_path` | | jq expression returning a role for all workspaces |
+| `group_mappings` | | Group to server-wide role. Configuration file only. |
+| `project_mappings` | | Group to a list of `project` and `role` grants |
+| `default_project_access` | `all` | `all` or `none` for unmatched users. Required with `project_mappings`. |
+| `default_role` | `viewer` | Server-wide role for unmatched users with `all` |
+| `role_attribute_path` | | jq expression returning a server-wide role |
 | `role_attribute_strict` | `false` | Deny login when nothing matches |
 | `skip_org_role_sync` | `false` | Keep first-login access |
 
-`DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS` is one JSON object, set together with the fallback:
+`DAGU_AUTH_OIDC_PROJECT_MAPPINGS` is one JSON object, set together with the default access:
 
 ```bash
-export DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS='{"payments-team":[{"workspace":"payments","role":"developer"}]}'
-export DAGU_AUTH_OIDC_DEFAULT_WORKSPACE_ACCESS=none
+export DAGU_AUTH_OIDC_PROJECT_MAPPINGS='{"payments-team":[{"project":"payments","role":"developer"}]}'
+export DAGU_AUTH_OIDC_DEFAULT_PROJECT_ACCESS=none
 ```
 
-Dagu refuses to start on malformed JSON, unknown grant fields, blank group names, empty grant lists, invalid workspace names or roles, a workspace listed twice for one group, or a workspace-scoped `admin`.
+Dagu refuses to start on malformed JSON or unknown grant fields in that variable, blank group names, empty grant lists, invalid project names or roles, a project name listed twice, spelled the same, for one group, or an `admin` project grant.
 
 ## Rollout Checklist
 
 1. Create a local recovery administrator and confirm it works.
 2. Decode the ID token of a real test login and note the exact group values.
-3. Map only the groups Dagu needs, and set `default_workspace_access` explicitly.
-4. Test a globally mapped user, each workspace group, a user in overlapping groups, an unmapped user, and a removed membership.
+3. Map only the groups Dagu needs, and set `default_project_access` explicitly.
+4. Test a user with a server-wide role, each project group, a user in overlapping groups, an unmapped user, and a removed membership.
 5. Before turning on strict mode, confirm every existing user's token matches a mapping.
-6. Confirm unlabelled workflows hold nothing that needs workspace isolation.
+6. Grant `default` to each group that needs the default project's DAGs.
 
-Provider-specific group claims: [Okta](./oidc-okta#groups-and-roles), [Microsoft Entra ID](./oidc-entra#groups-and-roles), [Keycloak](./oidc-keycloak#groups-and-roles). To try a mapping locally, see [Test OIDC Workspace Access With Keycloak](./oidc-workspace-access-keycloak).
+Provider-specific group claims: [Okta](./oidc-okta#groups-and-roles), [Microsoft Entra ID](./oidc-entra#groups-and-roles), [Keycloak](./oidc-keycloak#groups-and-roles). To try a mapping locally, see [Test OIDC Project Access With Keycloak](./oidc-workspace-access-keycloak).

@@ -61,6 +61,6 @@ A client connected to your server lists three tools: `dagu_read`, `dagu_change`,
 | `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept the `mcp` surface. Create a key with **MCP** under **Accepted Surfaces**. |
 | `404 Not Found` | The URL lacks the server's base path. A server at `/dagu` serves MCP at `/dagu/mcp`. |
 | The client reports a missing command or a stdio server | The entry has a URL but no HTTP type. Add the client's type key. |
-| Tools appear, but calls fail with `unauthorized` | The key's role or workspaces do not allow the call. See [Roles](/mcp/authentication#roles). |
+| Tools appear, but calls fail with `unauthorized` | The key's role in the project does not allow the call. See [Roles](/mcp/authentication#roles). |
 | The client only supports stdio | Use the [`mcp-remote` bridge](./other-clients#stdio-only-clients). |
 | Every call to a remote server times out | The client cannot reach the URL. Check the host, port, and TLS from the machine running the client. |

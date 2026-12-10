@@ -26,8 +26,7 @@ Both steps retry up to 3 times and time out after 600 seconds.
 
 ```mermaid
 flowchart LR
-    G[Global base.yaml] --> W[Workspace base.yaml]
-    W --> D[DAG defaults]
+    P[Project base.yaml] --> D[DAG defaults]
     D --> S[Step]
 ```
 
@@ -161,7 +160,7 @@ handler_on:
 
 ## Base Configuration Layering
 
-`defaults` can also be set in [base configuration](/server-admin/base-config). Dagu merges it field by field in the order global `base.yaml`, workspace `base.yaml`, then the DAG:
+`defaults` can also be set in [base configuration](/server-admin/base-config). Dagu merges the base config of the DAG's [project](/web-ui/projects), then the DAG, field by field:
 
 - A field set at a later level replaces the earlier value. A field a level omits keeps the earlier value, so a DAG that sets only `timeout_sec` still inherits `max_concurrent` from `base.yaml`.
 - `env` and `preconditions` add to the earlier entries. Set them to an empty list (`env: []`) to drop the inherited entries.

@@ -35,14 +35,16 @@ dagu://runs/{name}/{dagRunId}               run details
 | `.../steps/{stepName}/foreach/{item}` | JSON | One item, with the status of each body step |
 | `.../foreach/{item}/steps/{bodyStepName}/logs` | JSON | stdout and stderr of one body step |
 | `dagu://runs/{name}/{dagRunId}/sub/{subRunId}` | JSON | A child run's details and outputs |
-| `dagu://wiki` | JSON | Wiki page tree across the caller's workspaces |
-| `dagu://wiki/{workspace}` | JSON | Wiki page tree of `default` or one workspace |
-| `dagu://wiki/{workspace}/{path}` | Markdown | One Wiki page |
+| `dagu://wiki` | JSON | Wiki page tree of the default project |
+| `dagu://wiki/{project}` | JSON | Wiki page tree of one project |
+| `dagu://wiki/{project}/{path}` | Markdown | One Wiki page |
 | `dagu://reference`, `dagu://reference/{topic}` | JSON, Markdown | [Built-in guides](#built-in-references) |
 | `skill://dagu/{path}` | Markdown | Files of the [bundled skill](#bundled-skill) |
 | `ui://dagu/run-inspector/v12` | HTML app | The [run inspector](#mcp-app-run-inspector) |
 
 `latest` in place of `dagRunId` reads the newest run's details, but not its logs. Read the details first and use the `dagRunId` they return.
+
+DAG and run URIs address the default project. Add `?project=<name>` for another [project](/web-ui/projects), and `library=true` for its [library](/web-ui/projects#library) DAGs. Every URI a result returns carries them, so it reads back the same project.
 
 ## Read a Resource
 
@@ -59,7 +61,7 @@ Lists and logs take the same query parameters as their [`dagu_read` targets](/mc
 - **Wiki lists** take `page`, `perPage` (1 to 200), `flat`, `sort`, `order`, and `prefix`. In tree mode, paging selects direct children and each directory keeps its descendants; in flat mode it selects pages.
 - **Foreach items** take `status`, `parent`, `page`, and `perPage`.
 
-A Wiki page path is one URI segment, so encode its slashes. The same path in two workspaces has two URIs:
+A Wiki page path is one URI segment, so encode its slashes. The same path in two projects has two URIs:
 
 ```text
 dagu://wiki/operations/runbooks%2Frestart
@@ -123,8 +125,10 @@ Hosts that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/ov
 | --- | --- | --- |
 | `dagu_create_dag` | `goal` | Draft a DAG, preview it, then apply it |
 | `dagu_edit_dag` | `name`, `change` | Read the DAG, make a scoped edit, preview, then apply |
-| `dagu_create_wiki_page` | `workspace`, `path`, `goal` | Draft a Wiki page, preview, then create it |
-| `dagu_edit_wiki_page` | `workspace`, `path`, `change` | Read a Wiki page, make a scoped edit, preview, then apply |
+| `dagu_create_wiki_page` | `path`, `goal` | Draft a Wiki page, preview, then create it |
+| `dagu_edit_wiki_page` | `path`, `change` | Read a Wiki page, make a scoped edit, preview, then apply |
 | `dagu_debug_failed_run` | `name`, `dagRunId` | Read the run and its logs, explain the failure, and offer a retry or stop |
+
+Every prompt also takes `project`, which defaults to `default`.
 
 Dagu Cloud's endpoint has its own [prompts](/mcp/tools#prompts).

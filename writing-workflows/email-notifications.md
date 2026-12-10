@@ -19,7 +19,7 @@ flowchart LR
 
 ## Quick Start
 
-Put the SMTP server in `base.yaml`, so every DAG can use it:
+Put the SMTP server in `base.yaml`, so every DAG of the project can use it:
 
 ```yaml
 # ~/.config/dagu/base.yaml
@@ -121,7 +121,7 @@ Dagu opens a plain connection and upgrades it with STARTTLS when the server offe
 
 ### Base Configuration
 
-An `smtp` block in [`base.yaml`](/server-admin/base-config) applies to every DAG, and a DAG's own `smtp` overrides it. `error_mail`, `info_mail`, `wait_mail`, and `mail_on` can be set there too.
+An `smtp` block in a project's [`base.yaml`](/server-admin/base-config) applies to every DAG of that project, and a DAG's own `smtp` overrides it. `error_mail`, `info_mail`, `wait_mail`, and `mail_on` can be set there too.
 
 ### Credentials From Environment or Secrets
 

@@ -138,7 +138,7 @@ A `_file` key and its plain key cannot both be set. See [Secrets From Files](/se
 
 ### OIDC {#oidc-auth}
 
-OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access).
+OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Project Access](/server-admin/authentication/oidc-workspace-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -152,14 +152,14 @@ OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, 
 | `auth.oidc.allowed_domains`<br>`DAGU_AUTH_OIDC_ALLOWED_DOMAINS` | list | none | Email domains allowed to sign in. |
 | `auth.oidc.auto_signup`<br>`DAGU_AUTH_OIDC_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
 | `auth.oidc.button_label`<br>`DAGU_AUTH_OIDC_BUTTON_LABEL` | string | `Login with SSO` | Sign-in button text. |
-| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_project_access` is `all`. |
 | `auth.oidc.role_mapping.groups_claim`<br>`DAGU_AUTH_OIDC_GROUPS_CLAIM` | string | `groups` | Claim that holds group names. |
 | `auth.oidc.role_mapping.group_mappings` | map | none | Group name to role. Set it in the file: any value of `DAGU_AUTH_OIDC_GROUP_MAPPINGS` stops startup. |
-| `auth.oidc.role_mapping.workspace_mappings`<br>`DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.oidc.role_mapping.default_workspace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_WORKSPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` or `none`. Required with `workspace_mappings`. |
+| `auth.oidc.role_mapping.project_mappings`<br>`DAGU_AUTH_OIDC_PROJECT_MAPPINGS` | map | none | Group name to a list of `project` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.oidc.role_mapping.default_project_access`<br>`DAGU_AUTH_OIDC_DEFAULT_PROJECT_ACCESS` | string | `all` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any project. Required with `project_mappings`. `default_workspace_access` is read as this key until v3.1. |
 | `auth.oidc.role_mapping.role_attribute_path`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_PATH` | string | none | jq expression that reads the role from the claims. |
 | `auth.oidc.role_mapping.role_attribute_strict`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_STRICT` | bool | `false` | Deny sign-in when no mapping matches. |
-| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and workspace access at the first sign-in only. |
+| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and project access at the first sign-in only. |
 
 ### Proxy Authentication
 
@@ -173,10 +173,10 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.headers.user`<br>`DAGU_AUTH_PROXY_HEADERS_USER` | string | none | Header with the stable user ID. Required when enabled. |
 | `auth.proxy.headers.groups`<br>`DAGU_AUTH_PROXY_HEADERS_GROUPS` | string | none | Header with comma-separated groups. Required with mappings. |
 | `auth.proxy.auto_signup`<br>`DAGU_AUTH_PROXY_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
-| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_project_access` is `all`. |
 | `auth.proxy.role_mapping.group_mappings`<br>`DAGU_AUTH_PROXY_GROUP_MAPPINGS` | map | none | Group name to role. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.workspace_mappings`<br>`DAGU_AUTH_PROXY_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.default_workspace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_WORKSPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` or `none`. |
+| `auth.proxy.role_mapping.project_mappings`<br>`DAGU_AUTH_PROXY_PROJECT_MAPPINGS` | map | none | Group name to a list of `project` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.proxy.role_mapping.default_project_access`<br>`DAGU_AUTH_PROXY_DEFAULT_PROJECT_ACCESS` | string | `none` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any project. `default_workspace_access` is read as this key until v3.1. |
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 
@@ -186,40 +186,41 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files. Flag `--dags`. |
-| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | Second directory searched for a DAG name. |
-| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
+| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files of the default project. Flag `--dags`. |
+| `paths.projects_dir`<br>`DAGU_PROJECTS_DIR` | path | `<config dir>/projects` | DAG directories of the other [projects](/web-ui/projects), one per project. Flag `--projects-dir`. |
+| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | The [library](/web-ui/projects#library): DAGs that every project can call, not listed or scheduled. |
+| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | The default project's Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
-| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | [Base configuration](/server-admin/base-config). |
+| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default project's [base configuration](/server-admin/base-config). |
 | `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | Business calendars. |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
-| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | `<data dir>/logs` | Run logs. |
-| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. Does not move `paths.event_store_dir`. |
-| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Event store. |
-| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data. The paths below default under it. |
-| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | `<data dir>/data/artifacts` | Run artifacts. Does not follow `paths.data_dir`. |
-| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | `{data_dir}/dag-runs` | Run history. |
-| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | `{data_dir}/dag-run-work` | Per-run working directories. |
-| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | [Persistent state](/writing-workflows/persistent-state). |
-| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Queued runs. |
-| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Heartbeats of running runs. |
-| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Suspended DAGs. See [Suspend Flag Upgrades](#suspend-flag-upgrades). |
+| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each project's state directory | Run logs. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
+| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Where v2 kept its event store. Read only by the [upgrade from v2](/server-admin/upgrade-to-v3). |
+| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data: the list of projects, each project's state in `projects/<name>/`, and server-wide state. The paths below default under it. |
+| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each project's state directory | Run artifacts. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each project's state directory | Run history. When set, each project's is in `.projects/<name>/` under it. |
+| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each project's state directory | Per-run working directories. When set, each project's are in `.projects/<name>/` under it. |
+| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | Where v2 kept [persistent state](/writing-workflows/persistent-state). Read only by the upgrade from v2. |
+| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Where v2 kept queued runs. Read only by the upgrade from v2. |
+| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Where v2 kept heartbeats of running runs. Read only by the upgrade from v2. |
+| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Where v2 kept suspended DAGs. Read only by the upgrade from v2. |
 | `paths.service_registry_dir`<br>`DAGU_SERVICE_REGISTRY_DIR` | path | `{data_dir}/service-registry` | Coordinator and worker registry. |
 | `paths.tools_dir`<br>`DAGU_TOOLS_DIR` | path | `{data_dir}/tools` | Managed tool cache. |
 | `paths.users_dir`<br>`DAGU_USERS_DIR` | path | `{data_dir}/users` | Builtin auth users. |
-| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Workspaces. |
+| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Where v2 kept workspaces. Read only by the upgrade from v2. |
 | `paths.contexts_dir`<br>`DAGU_CONTEXTS_DIR` | path | `{data_dir}/contexts` | CLI contexts. |
 | `paths.api_keys_dir` | path | `{data_dir}/apikeys` | API keys. |
-| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Webhooks. |
+| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Where v2 kept webhooks. Read only by the upgrade from v2. |
 | `paths.remote_nodes_dir` | path | `{data_dir}/remote-nodes` | Remote nodes added in the UI. |
-| `paths.views_dir` | path | `{data_dir}/views` | Saved views. |
+| `paths.views_dir` | path | `{data_dir}/views` | Where v2 kept saved views. Read only by the upgrade from v2. |
 
 ### DAG Discovery
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `dag_discovery.recursive`<br>`DAGU_DAG_DISCOVERY_RECURSIVE` | bool | `false` | Load DAGs from subdirectories. See [Recursive DAG Discovery](/server-admin/configuration#recursive-dag-discovery). |
-| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks, including targets outside `dags_dir`. |
+| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks. Discovery never follows one out of a project's DAG directory or the library. |
 | `dag_discovery.skip_directories`<br>`DAGU_DAG_DISCOVERY_SKIP_DIRECTORIES` | list | none | Top-level directories that recursive discovery skips. |
 
 ## Queues

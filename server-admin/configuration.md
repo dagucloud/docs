@@ -236,28 +236,30 @@ Every path has its own key under `paths:` and its own variable. Paths derived fr
 
 | Key | Default | Holds |
 | --- | --- | --- |
-| `paths.dags_dir` | `<config dir>/dags` | DAG files and the scripts and templates next to them |
-| `paths.wiki_dir` | `{dags_dir}/wiki` | [Wiki](/web-ui/wiki) pages |
+| `paths.dags_dir` | `<config dir>/dags` | The default project's DAG files and the scripts and templates next to them |
+| `paths.projects_dir` | `<config dir>/projects` | The DAG directory of each other [project](/web-ui/projects), in `<name>/` |
+| `paths.wiki_dir` | `{dags_dir}/wiki` | The default project's [Wiki](/web-ui/wiki) pages |
 | `paths.calendars_dir` | `<config dir>/calendars` | [Business calendars](/writing-workflows/business-calendars) |
-| `paths.base_config` | `<config dir>/base.yaml` | Shared DAG defaults |
-| `paths.alt_dags_dir` | none | A second directory searched for a DAG name not found in `dags_dir` |
-| `paths.log_dir` | `<data dir>/logs` | Run logs |
-| `paths.admin_logs_dir` | `<data dir>/logs/admin` | Audit logs and the event store |
-| `paths.event_store_dir` | `<data dir>/logs/admin/events` | Event store files |
-| `paths.data_dir` | `<data dir>/data` | Base of the runtime data below |
-| `paths.artifact_dir` | `<data dir>/data/artifacts` | Run artifacts |
-| `paths.dag_runs_dir` | `{data_dir}/dag-runs` | Run status and history |
-| `paths.dag_run_work_dir` | `{data_dir}/dag-run-work` | Per-run working directories |
-| `paths.dag_state_dir` | `{data_dir}/dag-state` | [Persistent state](/writing-workflows/persistent-state) |
-| `paths.queue_dir` | `{data_dir}/queue` | Queued runs |
-| `paths.proc_dir` | `{data_dir}/proc` | Heartbeats of running runs |
-| `paths.suspend_flags_dir` | `{data_dir}/suspend` | Suspended DAGs |
+| `paths.base_config` | `<config dir>/base.yaml` | The default project's DAG defaults |
+| `paths.alt_dags_dir` | none | The [library](/web-ui/projects#library) of DAGs that every project can call |
+| `paths.admin_logs_dir` | `<data dir>/logs/admin` | Audit logs |
+| `paths.data_dir` | `<data dir>/data` | The list of projects, each project's state in `projects/<name>/`, and the server-wide data below |
 | `paths.tools_dir` | `{data_dir}/tools` | Managed tool cache |
 | `paths.users_dir` | `{data_dir}/users` | Builtin auth users |
-| `paths.workspaces_dir` | `{data_dir}/workspaces` | Workspaces |
 | `paths.service_registry_dir` | `{data_dir}/service-registry` | Coordinator and worker registry |
 
-`paths.log_dir`, `paths.admin_logs_dir`, `paths.event_store_dir`, and `paths.artifact_dir` keep their home-based defaults when you move `paths.data_dir` or `paths.log_dir`. Set them explicitly to move them too. The [Configuration Reference](/server-admin/reference#paths) lists the remaining path keys.
+A project's state directory, `<paths.data_dir>/projects/<name>/`, holds its runs, logs, artifacts, per-run work directories, settings, and other state. To keep one kind elsewhere, set its path:
+
+| Key | Holds, in `.projects/<name>/` for each project |
+| --- | --- |
+| `paths.log_dir` | Run logs |
+| `paths.artifact_dir` | Run artifacts |
+| `paths.dag_runs_dir` | Run status and history |
+| `paths.dag_run_work_dir` | Per-run working directories |
+
+The runs of library DAGs in a project go to `.projects/<name>.library/` there.
+
+A DAG directory never shares a directory with state: Dagu refuses to start when `paths.dags_dir`, `paths.projects_dir`, or `paths.alt_dags_dir` is or contains `paths.data_dir`, overlaps a state directory, or is another of them. When `paths.data_dir` is the Dagu home, set `paths.projects_dir` outside `<data_dir>/projects`. The [Configuration Reference](/server-admin/reference#paths) lists the remaining path keys, including those that only the [upgrade from v2](/server-admin/upgrade-to-v3) reads.
 
 **Per-run work directories.** A step runs in its run's directory under `paths.dag_run_work_dir` when its DAG sets no `working_dir`. The directory is removed with its run, so its size is bounded by history retention. Put it on fast local storage when steps write large intermediate files. See [Per-Run Work Directory](/writing-workflows/runtime-variables#per-run-work-directory-dag-run-work-dir).
 
@@ -265,14 +267,16 @@ Every path has its own key under `paths:` and its own variable. Paths derived fr
 
 ### Wiki Directory
 
-`paths.wiki_dir` (`DAGU_WIKI_DIR`) is the root of the Markdown pages that the Wiki and Git Sync manage. Default-workspace pages live at the root, and each named workspace has a subdirectory:
+`paths.wiki_dir` (`DAGU_WIKI_DIR`) is the root of the default project's Markdown pages, which the Wiki and Git Sync manage. Every other project keeps its pages in `wiki/` in its DAG directory:
 
 ```text
-/srv/dagu/wiki/
-|-- shared-runbook.md        # Default workspace
-`-- finance/
-    `-- month-end-close.md   # finance workspace
+/srv/dagu/dags/wiki/
+`-- shared-runbook.md          # default project
+/srv/dagu/projects/finance/wiki/
+`-- month-end-close.md         # finance project
 ```
+
+A project made from a v2 workspace reads its pages from `<paths.wiki_dir>/<workspace>/` until its own `wiki/` exists. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 
 - When `paths.wiki_dir` is not set, a fresh installation uses `{dags_dir}/wiki`.
 - An existing `{dags_dir}/docs` directory is used as the root when `wiki` does not exist. Startup fails when both exist, so the two are never merged.
@@ -282,9 +286,9 @@ Workflows get the per-DAG Wiki path as `${context.paths.wiki_dir}` and `DAG_WIKI
 
 ### Persistent State Directory
 
-`paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) holds the values that `state.get`, `state.set`, `state.list`, `state.diff`, and `state.delete` read and write.
+Each project keeps the values that `state.get`, `state.set`, `state.list`, `state.diff`, and `state.delete` read and write in its state directory. `paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) only tells the [upgrade from v2](/server-admin/upgrade-to-v3) where v2 kept them.
 
-Runs on distributed workers reach persistent state through the coordinator, which stores it under its own `paths.dag_state_dir`. Put that directory on persistent storage when the coordinator can be replaced. See [Persistent State](/writing-workflows/persistent-state) and [Worker Deployment](/server-admin/distributed/workers/shared-nothing#persistent-state).
+Runs on distributed workers reach persistent state through the coordinator, which stores it in the project's state directory under its own `paths.data_dir`. Put that directory on persistent storage when the coordinator can be replaced. See [Persistent State](/writing-workflows/persistent-state) and [Worker Deployment](/server-admin/distributed/workers/shared-nothing#persistent-state).
 
 ## Recursive DAG Discovery
 
@@ -307,9 +311,9 @@ dag_discovery:
   symlinks: true    # DAGU_DAG_DISCOVERY_SYMLINKS=true
 ```
 
-With `symlinks: true`, recursive discovery includes YAML file symlinks, and their targets can be outside `paths.dags_dir`. A DAG with an external target can be viewed, scheduled, and run, but not edited, renamed, or deleted through Dagu.
+With `symlinks: true`, recursive discovery includes YAML file symlinks. Discovery never follows a symlink out of a project's DAG directory or out of the library, whatever this setting says.
 
-Without it, top-level file symlinks whose targets stay inside `paths.dags_dir` still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
+Without it, top-level file symlinks whose targets stay inside the DAG directory still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
 
 ### Skipped Directories
 

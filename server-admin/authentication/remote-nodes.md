@@ -64,12 +64,12 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 | --- | --- |
 | Any signed-in user | Reads of workflows, runs, logs, queues, calendars, Wiki pages, and Git Sync status |
 | `operator` and above | Run control: start, enqueue, stop, retry, reschedule, dequeue, suspend, approvals, human tasks, and agent session actions |
-| `developer` and above | Changes to workflows, calendars, Wiki pages, and Git Sync; runs from an edited or inline spec; system status, workers, and workspace changes |
+| `developer` and above | Changes to workflows, calendars, Wiki pages, and Git Sync; runs from an edited or inline spec; system status and workers |
 | `manager` and above | Audit and event logs |
 | `admin` | Every other request, including webhook management |
 
 - A request the local role does not allow returns `403` and is not forwarded.
-- A user with access to selected workspaces only cannot use remote nodes, because local workspace grants do not map to the remote node's workspaces.
+- A user with no server-wide role, only project roles, cannot use remote nodes, because local project roles do not map to the remote node's projects.
 - Never forwarded: login, setup, and password changes; metrics; webhook triggers; worker invites and worker removal; node inventories; OAuth apps; and connections, including notification connections.
 - With `auth.mode: none` or `basic`, no roles apply, but `permissions.run_dags` and `permissions.write_dags` still apply to forwarded requests.
 

@@ -39,7 +39,7 @@ A request to `/mcp` passes these steps in order:
 2. **Token from query.** A `?token=` value becomes a bearer token when the request has no `Authorization` header.
 3. **Authentication.** The server's auth mode checks the credential. An API key must allow the `mcp` [surface](/mcp/authentication#api-key-surfaces); a denial is written to the audit log.
 4. **MCP handling.** The MCP server runs the tool, resource read, prompt, or subscription.
-5. **API service.** Tools call the internal API service, which applies the caller's role and workspace access.
+5. **API service.** Tools call the internal API service, which applies the caller's role in the project.
 
 ## Protocol
 

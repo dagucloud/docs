@@ -108,7 +108,7 @@ handler_on:
 | [`hist_retention_runs`](#history-and-output-limits) | Number of runs to keep |
 | [`info_mail`](#notifications) | Success email settings |
 | [`kubernetes`](#kubernetes) | Defaults for `kubernetes.run` |
-| [`labels`](#metadata) | Labels for filtering and workspaces |
+| [`labels`](#metadata) | Labels for filtering |
 | [`llm`](#llm) | Defaults for model steps |
 | [`log_dir`](#history-and-output-limits) | Log directory |
 | [`log_output`](#history-and-output-limits) | Separate or merged stdout and stderr logs |
@@ -204,7 +204,7 @@ Deprecated: `call`, `command`, `config`, `exec`, `llm`, `messages`, `params`, `r
 | `name` | string | File name | Up to 40 characters matching `^[a-zA-Z0-9_.-]+$`. |
 | `description` | string | | Shown in the UI and to agents. |
 | `group` | string | | Groups related DAGs in the UI. |
-| `labels` | string, list, or map | | `team=data`, `[nightly, team=data]`, or `{team: data}`. `workspace=<name>` puts the DAG in a [workspace](/web-ui/workspaces). |
+| `labels` | string, list, or map | | `team=data`, `[nightly, team=data]`, or `{team: data}`. |
 
 ### Execution Mode
 

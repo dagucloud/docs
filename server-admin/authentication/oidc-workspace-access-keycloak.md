@@ -1,10 +1,10 @@
 ---
-description: Try OIDC group-to-workspace mapping on one machine with a Keycloak container, a mapped test user, and an unmapped test user.
+description: Try OIDC group-to-project mapping on one machine with a Keycloak container, a mapped test user, and an unmapped test user.
 ---
 
-# Test OIDC Workspace Access With Keycloak
+# Test OIDC Project Access With Keycloak
 
-Run Keycloak in a container on your machine to test [OIDC workspace mapping](./oidc-workspace-access) without an account at a hosted identity provider. You create a realm, a client that puts groups in the ID token, one user mapped to a workspace, and one unmapped user.
+Run Keycloak in a container on your machine to test [OIDC project mapping](./oidc-workspace-access) without an account at a hosted identity provider. You create a realm, a client that puts groups in the ID token, one user mapped to a project, and one unmapped user.
 
 This setup is for local testing only: Keycloak development mode and the example passwords are not fit for production. End-to-end OIDC login needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
@@ -86,11 +86,11 @@ auth:
     issuer: http://localhost:8081/realms/dagu
     role_mapping:
       groups_claim: groups
-      workspace_mappings:
+      project_mappings:
         /payments-team:
-          - workspace: payments
+          - project: payments
             role: developer
-      default_workspace_access: none
+      default_project_access: none
 ```
 
 ```bash
@@ -99,17 +99,17 @@ dagu start-all
 
 Plain HTTP works here only because both services run on `localhost`.
 
-## 7. Create the Workspace
+## 7. Create the Project
 
-Sign in as `admin`, open the workspace selector, choose **New workspace**, enter `payments`, and press **Enter**. A grant for a workspace that does not exist stays inactive until you create it. See [Workspaces](/web-ui/workspaces).
+Sign in as `admin`, open **Administration** > **Projects**, choose **New project**, enter `payments` as the display name, check that the name is `payments`, and choose **Create project**. A grant for a project that does not exist gives no role until you create it. See [Projects](/web-ui/projects#create-a-project).
 
 ## 8. Check the Mapping
 
 Use a private browser window for each account, so no earlier Keycloak or Dagu session is reused.
 
-**Mapped user.** Sign in with **Login with SSO** as `payments-user`. The workspace selector lists `payments`, the account has `developer` there, and no other named workspace. Workflows without a workspace label stay visible through the top-level `viewer` role, so test with labelled workflows.
+**Mapped user.** Sign in with **Login with SSO** as `payments-user`. The account has `developer` in `payments`, no server-wide role, and no role in any other project, so the default project's DAGs do not appear.
 
-**Unmapped user.** Sign in as `unmapped-user`. Login succeeds with no named workspace. As `admin`, open **Administration** > **Users**: the account shows **Managed by SSO**, and has no **Reset password** action.
+**Unmapped user.** Sign in as `unmapped-user`. Login succeeds with no role in any project. As `admin`, open **Administration** > **Users**: the account shows **Managed by SSO**, and has no **Reset password** action.
 
 **Revocation.** In Keycloak, remove `payments-user` from `payments-team`, then sign in to Dagu again: the `payments` grant is gone. Add the user back and sign in again: the grant returns. Dagu applies group changes only at the next OIDC login; see [Synchronization and User Management](./oidc-workspace-access#synchronization-and-user-management).
 
@@ -129,12 +129,12 @@ In the client's dedicated scope, the **Evaluate** view can generate an ID token 
 | --- | --- |
 | The **Credentials** tab is missing | Turn on **Client authentication** under the client's **Settings** and save. |
 | The ID token has no `groups` claim | Check the mapper type is **Group Membership**, **Add to ID token** is on, the mapper belongs to `dagu-client`, the user joined the group in the `dagu` realm, and you signed in with a new session. |
-| Login works but the grant is missing | Compare the token's group value with the mapping key exactly, leading slash included. Check that no `group_mappings` or `role_attribute_path` match gave a global role first, and that the workspace exists. |
+| Login works but the grant is missing | Compare the token's group value with the mapping key exactly, leading slash included. Check that the `payments` project exists: Dagu logs `OIDC project grant references a nonexistent project` when it does not. |
 | A membership change does not show | Sign out of Dagu and Keycloak and sign in again. If `skip_org_role_sync` is `true`, Dagu keeps first-login access on purpose. |
 | Keycloak rejects the callback | **Valid redirect URIs** must allow exactly `http://localhost:8080/oidc-callback`. |
 
 ## Next Steps
 
-- [OIDC Workspace Access](./oidc-workspace-access): evaluation order, strict mode, and fallbacks
+- [OIDC Project Access](./oidc-workspace-access): evaluation order, strict mode, and fallbacks
 - [Keycloak OIDC Setup](./oidc-keycloak): a Keycloak realm in production
 - [Keycloak container guide](https://www.keycloak.org/server/containers): development and production modes
