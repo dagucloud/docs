@@ -968,7 +968,7 @@ export default withMermaid(
 
       socialLinks: [
         { icon: "github", link: "https://github.com/dagucloud/dagu" },
-        { icon: "x", link: "https://x.com/dagucockpit", ariaLabel: "X" },
+        { icon: "x", link: "https://x.com/dagu_sh", ariaLabel: "X" },
       ],
 
       footer: {
