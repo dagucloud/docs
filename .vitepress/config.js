@@ -595,6 +595,7 @@ const fullSidebar = [
           { text: "Upgrades", link: "/server-admin/upgrades" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
           { text: "Verify Releases", link: "/server-admin/verify-releases" },
+          { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
           { text: "Support Policy", link: "/server-admin/support-policy" },
           { text: "Git Sync", link: "/server-admin/git-sync" },
           { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
