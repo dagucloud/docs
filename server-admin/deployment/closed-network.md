@@ -45,7 +45,7 @@ Servers that cannot reach Dagu Console use an offline license.
 1. From a machine with internet access, create one with **Add offline server** on the console's **Servers** page.
 2. Install it with `DAGU_LICENSE` or `DAGU_LICENSE_FILE`, or save it as `data/license/license.jwt`.
 
-An offline server takes a license slot until its license is revoked. Paid features keep working for 14 days after a license expires, so replace it before then.
+An offline server takes a license slot until its license is revoked. On a plan, paid features keep working for 14 days after a license expires, so replace it before then.
 
 An active and standby pair that shares a data directory needs one license.
 
