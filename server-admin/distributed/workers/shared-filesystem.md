@@ -40,7 +40,7 @@ The server's own processes, the Web UI, scheduler, and coordinator, may still sh
    ```
 
 6. Remove the server data and DAG directory mounts from worker hosts, containers, and pods. Give workers local or ephemeral storage for run files and caches.
-7. Keep the coordinator's data, including `paths.dag_state_dir`, on persistent storage wherever the coordinator can be replaced.
+7. Keep the coordinator's data directory, `paths.data_dir`, which holds each project's [persistent state](/writing-workflows/persistent-state), on persistent storage wherever the coordinator can be replaced.
 
 To use your own certificates instead of invites, see [Your Own Certificates](../transport-security#your-own-certificates).
 
