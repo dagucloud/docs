@@ -53,11 +53,10 @@ Run Monitoring plans add job runs without covering any server: 10,000 runs a mon
 
 ## Trial
 
-A 14-day trial gives one server everything Team and Pro include, with three exceptions:
+A 14-day trial gives one server everything Team and Pro include, with two exceptions:
 
 - The workspace cannot invite people.
 - The server has one public webhook URL.
-- Offline licenses are not available.
 
 It needs no credit card. Start it with **Also try paid features free for 14 days** when you connect a server, with **Start free trial** on **Plan & features** for a server on free monitoring, or with **Start 14-Day Free Trial** on the **Servers** page in Dagu Console. Workspace owners get an email when the trial is about to end and another when it has ended.
 
@@ -152,13 +151,13 @@ Connected servers check in with Dagu Console every hour. **Check now** on **Plan
 
 ### Air-Gapped Servers
 
-A server that cannot reach Dagu Console uses an offline license, which never checks in. On a paid plan:
+A server that cannot reach Dagu Console uses an offline license, which never checks in. On a plan or during a trial:
 
 1. On the **Servers** page in Dagu Console, open **Add a server**, enter a **Server name** under **Offline server**, and select **Add offline server**.
 2. Copy the license token. It is shown once.
 3. Give it to the server as `DAGU_LICENSE=<token>`, or save it to a file and set `DAGU_LICENSE_FILE`. Dagu also reads `license/license.jwt` in the data directory.
 
-An offline server holds a slot until its license is revoked. For central monitoring and alerts inside an air-gapped network, see [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
+An offline server holds a slot until its license is revoked. A license made during a trial is valid until the trial ends. For central monitoring and alerts inside an air-gapped network, see [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
 
 ## When a Plan or Trial Ends
 

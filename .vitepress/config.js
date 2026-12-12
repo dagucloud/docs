@@ -596,6 +596,7 @@ const fullSidebar = [
           { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
           { text: "Verify Releases", link: "/server-admin/verify-releases" },
+          { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
           { text: "Support Policy", link: "/server-admin/support-policy" },
           { text: "Git Sync", link: "/server-admin/git-sync" },
           { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
@@ -968,7 +969,7 @@ export default withMermaid(
 
       socialLinks: [
         { icon: "github", link: "https://github.com/dagucloud/dagu" },
-        { icon: "x", link: "https://x.com/dagucockpit", ariaLabel: "X" },
+        { icon: "x", link: "https://x.com/dagu_sh", ariaLabel: "X" },
       ],
 
       footer: {

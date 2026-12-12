@@ -108,7 +108,7 @@ steps:
     run: ./sync-inventory.sh
 ```
 
-Runs older than 7 days are removed with their logs when the next run starts; the default is 30 days. `hist_retention_runs: 500` keeps a number of runs instead; a DAG cannot set both. `log_output: merged` writes stdout and stderr to one `.log` file per step. See [Log Cleanup](/server-admin/operations#log-cleanup).
+Runs older than 7 days are removed with their logs when the next run starts; the default is 30 days, and a longer [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) of the server applies in its place. `hist_retention_runs: 500` keeps a number of runs instead; a DAG cannot set both. `log_output: merged` writes stdout and stderr to one `.log` file per step. See [Log Cleanup](/server-admin/operations#log-cleanup).
 
 ## Trace Runs With OpenTelemetry {#distributed-tracing}
 

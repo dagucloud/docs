@@ -53,11 +53,10 @@ Run Monitoring プランは、サーバーを対象にせずにジョブ実行�
 
 ## トライアル {#trial}
 
-14 日間のトライアルでは、1 台のサーバーで Team と Pro のすべての機能を利用できます。ただし、次の 3 点を除きます。
+14 日間のトライアルでは、1 台のサーバーで Team と Pro のすべての機能を利用できます。ただし、次の 2 点を除きます。
 
 - ワークスペースにメンバーを招待できません。
 - 公開 Webhook URL はサーバーごとに 1 個です。
-- オフラインライセンスは利用できません。
 
 クレジットカードは不要です。サーバーの接続時に **Also try paid features free for 14 days** を選ぶか、無料の監視を利用しているサーバーの **Plan & features** で **Start free trial** を選ぶか、Dagu Console の **サーバー** (**Servers**) ページで **14 日間の無料トライアルを開始** (**Start 14-Day Free Trial**) を選んで開始します。ワークスペースのオーナーには、終了の 3 日前以内と終了時にメールが届きます。
 
@@ -156,13 +155,13 @@ license:
 
 ### 閉域網のサーバー {#air-gapped-servers}
 
-Dagu Console に到達できないサーバーは、チェックインしないオフラインライセンスを使います。有料プランで、次の手順で作成します。
+Dagu Console に到達できないサーバーは、チェックインしないオフラインライセンスを使います。プランの契約中またはトライアル中に、次の手順で作成します。
 
 1. Dagu Console の **サーバー** ページで **サーバーを追加** を開き、**オフラインサーバー** (**Offline server**) の **サーバー名** に名前を入力して **オフラインサーバーを追加** (**Add offline server**) を選びます。
 2. ライセンストークンをコピーします。トークンは一度だけ表示されます。
 3. サーバーに `DAGU_LICENSE=<token>` として渡すか、ファイルに保存して `DAGU_LICENSE_FILE` を設定します。データディレクトリの `license/license.jwt` も読み込まれます。
 
-オフラインのサーバーは、ライセンスが取り消されるまでスロットを使います。閉域網の中での集中監視とアラートについては、[社内に置く Control Plane](/ja/server-admin/deployment/closed-network#private-control-plane) を参照してください。
+オフラインのサーバーは、ライセンスが取り消されるまでスロットを使います。トライアル中に作成したライセンスは、トライアルの終了まで有効です。閉域網の中での集中監視とアラートについては、[社内に置く Control Plane](/ja/server-admin/deployment/closed-network#private-control-plane) を参照してください。
 
 ## プランやトライアルが終了したとき {#when-a-plan-or-trial-ends}
 

@@ -125,7 +125,7 @@ Each DAG keeps its run history for `hist_retention_days` days, 30 by default. Se
 hist_retention_days: 7
 ```
 
-- Old runs are removed when the DAG starts its next run. A DAG that no longer runs keeps its history until you remove it.
+- Old runs are removed when the DAG starts its next run. A DAG that no longer runs keeps its history until you remove it or set a [server-wide retention](#server-wide-retention).
 - Removal deletes the run's log, step output, status files, sub-DAG logs, and artifact directory.
 - To keep a number of runs instead of days, set `hist_retention_runs`. A DAG cannot set both.
 - `0` means the default of 30 days. A negative value is rejected.
@@ -139,6 +139,23 @@ dagu rm -H -d my-workflow                 # remove history and the DAG file
 ```
 
 The command keeps active runs, and asks before it deletes unless `--force` is set. Use [`dagu history`](/getting-started/cli#history) to review runs first, or `dagu history --format json` to export them.
+
+### Server-Wide Retention {#server-wide-retention}
+
+`dag_runs.retention_days` applies a retention to the run history of every DAG, including a DAG that no longer runs, whose file was deleted, or that ran on a worker:
+
+```yaml
+dag_runs:
+  retention_days: 90   # DAGU_DAG_RUNS_RETENTION_DAYS, default 0 (off)
+```
+
+- A finished run is kept for `retention_days` or for its DAG's `hist_retention_days`, whichever is longer. The cleanup when a run starts uses the same rule.
+- The scheduler removes the runs past retention 5 minutes after it starts and then every 24 hours, with their logs, artifacts, and work directories. With several schedulers, the one that holds the leader lock does it.
+- A run is removed only when it and its sub-runs are finished and none of them was updated within the retention.
+- A DAG that keeps a number of runs, with `hist_retention_runs` or as a [service](/writing-workflows/services#history) left at its default, is not affected. The scheduler keeps the 10 newest runs of a service that sets `hist_retention_days` in its file, which record whether it was stopped.
+- A DAG whose file is missing or fails to load keeps the retention recorded with its newest run. A history without such a record is left alone.
+- The first sweep removes the whole backlog. Scheduling and run starts continue meanwhile.
+- `0` turns it off, and a negative value is rejected. `dagu rm --history` removes what it is given, regardless of this setting.
 
 ## Alerting
 

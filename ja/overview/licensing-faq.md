@@ -16,7 +16,7 @@ Dagu のソースコードのライセンスは `GPL-3.0-or-later` です。有�
 | 委託先に Dagu の運用を任せる | [GPLv3 第 2 条](#can-a-contractor-operate-dagu-for-us)の条件のもとで、公開するものはありません |
 | 改変していない Dagu を顧客に納品する | GPL の写しと対応するソースを添付します |
 | 改変した Dagu を顧客に納品する | 同じく GPL のもとで提供し、改変した旨を告知します |
-| Dagu の Go パッケージをインポートした製品を配布する | 結合著作物全体を GPL で提供するか、別途商用契約を結びます |
+| Dagu の Go パッケージをインポートした製品を配布する | 製品全体を GPL で提供し、対応するソースを添付します |
 
 ## 組織内での運用 {#running-dagu-in-your-organization}
 
@@ -61,8 +61,8 @@ Dagu のソースコードのライセンスは `GPL-3.0-or-later` です。有�
 
 ### 配布するプロプライエタリ製品に Dagu の Go パッケージをインポートできますか? {#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute}
 
-公開ライセンスだけではできません。パッケージをインポートして配布されるアプリケーションは、GPL の対象となる結合著作物です。GPL 以外のソフトウェアとして配布するには、別途商用契約が必要です。[Embedding Licensing](/embedding/licensing) (英語) を参照してください。
+いいえ。パッケージをインポートしたアプリケーションは Dagu との結合著作物であり、配布する場合は全体を GPL でライセンスする必要があります (GPLv3 第 5 条)。製品をプロプライエタリのまま配布するには、Dagu を別個のプログラムとして実行し、CLI または REST API で利用します。一緒に納品する場合、両者は[集合物](#does-delivering-our-own-batch-jobs-alongside-dagu-put-them-under-the-gpl)になります。[Embedding Licensing](/embedding/licensing) (英語) を参照してください。
 
 ## お問い合わせ {#questions}
 
-商用条件については `company@descarty.com` までお問い合わせください。
+有料ライセンスについては `company@descarty.com` までお問い合わせください。

@@ -34,7 +34,7 @@ IPA「非機能要求グレード」の 6 つの大項目に沿って、Dagu が
 | スケジュールの粒度 | cron 形式で、最小単位は 1 分です。 | 業務の開始時刻の設計 |
 | 性能目標値 | 業務の要件に合わせて設定します。 | オンライン応答、バッチ時間の目標と測定 |
 | 拡張方式 | ワーカーの追加で実行能力を増やせます。ワーカーはライセンス数に影響しません。 | ワーカーのリソース |
-| データ量 | 実行 1 件あたりのファイル数と容量を[公開](/ja/server-admin/system-requirements#sizing)しています。 | `hist_retention_days` の値、ディスクと inode の容量 |
+| データ量 | 実行 1 件あたりのファイル数と容量を[公開](/ja/server-admin/system-requirements#sizing)しています。 | `hist_retention_days` と `dag_runs.retention_days` の値、ディスクと inode の容量 |
 
 ## 運用・保守性
 

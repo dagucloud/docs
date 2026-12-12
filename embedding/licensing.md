@@ -1,34 +1,24 @@
 ---
-description: The license terms for embedding Dagu's Go package in another application, and how to get a commercial embedding license for a non-GPL product.
+description: How the GPL applies to a program that imports Dagu's Go package, and to programs that run Dagu as a separate process.
 ---
 
 # Licensing
 
-Dagu's source code is distributed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](https://github.com/dagucloud/dagu/blob/main/LICENSE) file is the public license for the source code.
+Dagu's source code is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](https://github.com/dagucloud/dagu/blob/main/LICENSE) file holds the full terms.
 
-How the GPL applies depends on how your product uses Dagu:
+How the GPL applies depends on how your program uses Dagu:
 
-| How you use Dagu | License |
+| How you use Dagu | What the GPL asks |
 | --- | --- |
 | Run the `dagu` CLI or server as a separate program | GPL for Dagu itself. Your workflows and the programs Dagu starts are separate programs |
-| Import the [Go API](/embedding/go-api) and distribute the resulting binary under the GPL | GPL obligations apply to the combined work |
-| Import the Go API in a proprietary product you distribute | Needs a separate commercial embedding license |
+| Import the [Go API](/embedding/go-api) in a program you run only in your organization | Nothing to publish |
+| Distribute a program that imports the Go API | License the whole program under the GPL and provide its corresponding source |
 
 ## Embedded Go API
 
-The Go package `github.com/dagucloud/dagu/v2` exposes an experimental embedded API. An application that imports or links this package and distributes the resulting binary should evaluate GPL obligations for the combined work.
+The Go package `github.com/dagucloud/dagu/v2` exposes an experimental embedded API. A program that imports it forms a combined work with Dagu. When you convey that program to others, you license the whole work under the GPL (GPLv3 section 5) and provide its corresponding source (GPLv3 section 6).
 
-## Commercial Embedding License
-
-For a proprietary product that distributes Dagu as part of a non-GPL application, contact `company@descarty.com` to discuss a separate commercial embedding license.
-
-Commercial embedding rights are not granted by the public repository, this page, or the public GPL license. They require a separate written agreement with the copyright holder or an authorized licensor.
-
-## Public GPL Use
-
-Under the public GPL license, anyone may use, modify, and distribute Dagu under the GPL terms. The GPL permits commercial activity, including selling copies or services, but distribution must comply with GPL obligations.
-
-This page does not relicense any source file. Files that carry `SPDX-License-Identifier: GPL-3.0-or-later` remain GPL-licensed unless a separate written agreement says otherwise.
+Running the program in your own organization, modified or not, is not conveying, and nothing has to be published (GPLv3 section 2).
 
 ## Related Pages
 
