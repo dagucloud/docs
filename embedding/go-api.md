@@ -10,7 +10,7 @@ The Go package `github.com/dagucloud/dagu/v2` runs Dagu workflows from inside an
 The package documentation marks this API as experimental. Names, options, and behavior may change before it is declared stable.
 :::
 
-The package is licensed `GPL-3.0-or-later`. Read [Licensing](/embedding/licensing) before you distribute a binary that imports it.
+The package is licensed `GPL-3.0-or-later`, and a binary that imports it is distributed under the GPL as well. See [Licensing](/embedding/licensing).
 
 ```mermaid
 flowchart TB

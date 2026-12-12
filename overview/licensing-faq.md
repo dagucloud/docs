@@ -16,7 +16,7 @@ This page is general information for teams that run Dagu themselves or deliver i
 | Have a contractor operate Dagu for you | Nothing to publish, on the terms in [GPLv3 section 2](#can-a-contractor-operate-dagu-for-us) |
 | Deliver an unmodified Dagu to a customer | Include the GPL and the corresponding source |
 | Deliver a modified Dagu to a customer | The same, under the GPL, with notices of your changes |
-| Distribute a product that imports Dagu's Go package | GPL for the combined work, or a separate commercial agreement |
+| Distribute a product that imports Dagu's Go package | GPL for the whole product, with its corresponding source |
 
 ## Running It in Your Organization {#running-dagu-in-your-organization}
 
@@ -61,8 +61,8 @@ Separate programs delivered together on the same medium are an aggregate, and th
 
 ### Can you import Dagu's Go package into a proprietary product you distribute? {#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute}
 
-Not under the public license alone. An application that imports the package and is distributed forms a combined work subject to the GPL. Distributing it as non-GPL software needs a separate commercial agreement. See [Embedding Licensing](/embedding/licensing).
+No. An application that imports the package forms a combined work with Dagu, and distributing it means licensing the whole work under the GPL (GPLv3 section 5). To keep your product proprietary, run Dagu as a separate program and use its CLI or REST API. Delivered together, the two form an [aggregate](#does-delivering-our-own-batch-jobs-alongside-dagu-put-them-under-the-gpl). See [Embedding Licensing](/embedding/licensing).
 
 ## Questions
 
-Write to `company@descarty.com` about commercial terms.
+Write to `company@descarty.com` about paid licenses.
