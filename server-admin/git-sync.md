@@ -202,7 +202,9 @@ git_sync:
 
 :::
 
-A `repository` without a scheme, such as `github.com/acme/automation`, is cloned over HTTPS. Set `ssh_passphrase_file` only for a key that has a passphrase. For an SSH user other than `git`, put it in the URL: `deploy@git.example.com:acme/automation.git`.
+A `repository` without a scheme, such as `github.com/acme/automation`, is cloned over HTTPS. Set `ssh_passphrase_file` only for a key that has a passphrase. An SSH key signs in as the user the repository names, as in `deploy@git.example.com:acme/automation.git` or `ssh://deploy@git.example.com/acme/automation.git`, else as `git`.
+
+A repository on the server itself, given as a path such as `/srv/git/dags.git` or as a `file:///srv/git/dags.git` URL, is cloned as given. It needs `git` installed on the server, as the default Docker image has it. Only admins set a repository, in `config.yaml` or on the **Git Sync** page, so no project manager or developer can point a project at the server's disk.
 
 `token_file` and `ssh_passphrase_file` read the secret from a file, such as a mounted Docker or Kubernetes secret. Do not set both forms of one secret. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
@@ -213,7 +215,7 @@ Every key has an environment variable: `git_sync.auto_sync.interval` is `DAGU_GI
 | Key | Default | Description |
 | --- | --- | --- |
 | `enabled` | `false` | Turns on Git Sync. |
-| `repository` | none | `github.com/org/repo`, or an `https://`, `http://`, `ssh://`, or `git@` URL. |
+| `repository` | none | `github.com/org/repo`; an `https://`, `http://`, `ssh://`, `git://`, or `file://` URL; an SSH address such as `git@host:org/repo.git` or `deploy@host:org/repo.git`; or a path on the server. |
 | `branch` | `main` | Branch to pull from and push to. |
 | `path` | repository root | Subdirectory that holds the Dagu files. |
 | `inventory_path` | none | JSON file of [node inventories](#node-inventories), from the repository root. |

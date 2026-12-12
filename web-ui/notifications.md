@@ -105,7 +105,7 @@ For personal Gmail, **Password** with a Google app password is the shortest path
 A **Local command** channel runs a shell command on the Dagu server for each event, such as a desktop notifier or a script.
 
 - Only admins can create, edit, or test one. Developers and managers can add an existing one to rules.
-- The server must keep `permissions.write_dags` and `permissions.run_dags` on, as by default. Otherwise Dagu hides the type and fails deliveries.
+- The server must keep `permissions.write_dags` and `permissions.run_dags` on, as by default, and so must a scheduler that runs as its own process, which may deliver notifications. Otherwise Dagu hides the type and fails deliveries.
 
 The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`) on Windows. Template tokens are not replaced; run values arrive as environment variables:
 
@@ -117,6 +117,7 @@ The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`)
 | `FAILED_STEPS`, `PARTIALLY_SUCCEEDED_STEPS`, `ABORTED_STEPS`, `SUCCEEDED_STEPS` | Comma-separated steps with that status |
 | `RUN_PATH`, `RUN_URL`, `RUN_LINK` | Run path, and the absolute URL and `Run: ...` line when [`public_url`](#dag-run-links) is set |
 | `STARTED_AT`, `FINISHED_AT`, `OBSERVED_AT` | Run start, finish, and event times |
+| `PROJECT_NAME`, `PROJECT_DISPLAY_NAME` | The run's [project](/web-ui/projects) and its display name |
 | `WORKSPACE`, `WORKER_ID` | The run's `workspace` label and worker, when present |
 | `EXECUTION_LOG` | Temporary file with up to 1 MiB of the run's logs, ending in `# log truncated` when cut |
 
@@ -161,6 +162,7 @@ Each channel except **Local command** has a message template, and email channels
 | <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
 | <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
 | <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
+| <code v-pre>{{project.name}}</code>, <code v-pre>{{project.displayName}}</code> | The run's [project](/web-ui/projects) and its display name |
 | <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | The run's `workspace` label and worker, when present |
 | <code v-pre>{{event.type}}</code>, <code v-pre>{{event.observedAt}}</code> | Event type and time |
 
@@ -175,6 +177,16 @@ Failed steps: {{run.failed_steps}}
 
 Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an error show as written. Markup in the template itself is kept.
 
+### Project Names {#project-names}
+
+Projects share the server's channels, so a notification of a run in a project other than the default one names the project by its display name:
+
+- The title, such as an email's subject or a Teams card's title, starts with it: `Ops Team / daily-report failed`. A backfill summary's title too.
+- The default text starts with a `Project: Ops Team` line.
+- A subject or message template that places neither project token is led the same way. A template that places one, and an HTML email body that starts with its doctype, render as written.
+
+The default project's notifications name no project. A changed display name applies to the next notification, without a restart.
+
 ## DAG Run Links {#dag-run-links}
 
 Set `public_url` to the Web UI address recipients open, including any reverse-proxy subpath:
@@ -183,7 +195,7 @@ Set `public_url` to the Web UI address recipients open, including any reverse-pr
 public_url: "https://dagu.example.com"
 ```
 
-The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works.
+The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. A scheduler that runs as its own process, as with `dagu scheduler` or the Helm chart, may deliver notifications too, so give it the same `public_url`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. Each run path and link names the run's project with `?project=`.
 
 ## Generic Webhook Payload
 
@@ -193,14 +205,14 @@ With **Webhook JSON body template** blank, a webhook channel POSTs a batch of ev
 ```json
 {
   "version": "v1",
-  "message": "DAG daily-report failed: exit status 1\nRun: https://dagu.example.com/dag-runs/daily-report/019e3...",
+  "message": "DAG daily-report failed: exit status 1\nRun: https://dagu.example.com/dag-runs/daily-report/019e3...?project=default",
   "events": [
     {
       "eventType": "dag.run.failed",
       "dagName": "daily-report",
       "dagRunId": "019e3...",
-      "runPath": "/dag-runs/daily-report/019e3...",
-      "runUrl": "https://dagu.example.com/dag-runs/daily-report/019e3...",
+      "runPath": "/dag-runs/daily-report/019e3...?project=default",
+      "runUrl": "https://dagu.example.com/dag-runs/daily-report/019e3...?project=default",
       "status": "failed",
       "error": "exit status 1",
       "observedAt": "2026-05-17T10:00:00Z"
@@ -210,7 +222,7 @@ With **Webhook JSON body template** blank, a webhook channel POSTs a batch of ev
 ```
 :::
 
-With **HMAC secret** set, `X-Dagu-Signature` signs the exact request body.
+In a project other than the default one, each event also carries `project`, the project's name, and the message names the project as [Project Names](#project-names) describes. With **HMAC secret** set, `X-Dagu-Signature` signs the exact request body.
 
 ### Custom JSON Body
 
