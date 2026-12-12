@@ -8,7 +8,7 @@ Notifications send run events, such as a failed run or a step waiting for approv
 
 For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
-![Notification rules: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
+![Notification rules of the Billing project: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
 ## How Routing Works
 

@@ -8,7 +8,7 @@ An API key lets a script, CI job, MCP client, or another Dagu server call this s
 
 API keys need [builtin authentication](./builtin). Admins manage them on **Administration** > **API Keys**, and [project managers](#project-managers) manage their own projects' keys. Without a Team or Pro license, a server holds up to two keys; see [Plans and Licenses](/overview/self-host-license).
 
-![API Keys page listing two keys with their role, surfaces, identity, and prefix](/auth-api-keys.png)
+![API Keys page listing two keys with their role, surfaces, identity, and prefix: ci-deploy with project roles only, and support-mcp with the server-wide viewer role](/auth-api-keys.png)
 
 ## Use a Key
 

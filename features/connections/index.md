@@ -66,7 +66,7 @@ While the switch is off:
 
 On **Connections** in the selected project, click **New connection**, and pick a tile:
 
-![The New connection dialog with four tiles: Google Workspace, Microsoft 365 (not available yet), Any MCP server, and Custom OAuth2](/connections-new-dialog.png)
+![The New connection dialog for project Billing with three tiles: Google Workspace, Any MCP server, and Custom OAuth2](/connections-new-dialog.png)
 
 | Tile | CLI | Guide |
 |---|---|---|
@@ -177,7 +177,7 @@ An OAuth app becomes `invalid` when the provider refuses its client, such as aft
 
 The connection page holds the actions:
 
-![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
+![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider, project Billing, and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
 
 ### Reconnect
 

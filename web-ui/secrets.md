@@ -6,7 +6,7 @@ description: Create, rotate, and disable Dagu-managed secrets of a project on th
 
 The **Secret refs** tab of **Profiles & Secrets** stores secrets that DAGs read by name. A DAG lists the ref, and the run receives the value as a masked environment variable. The value never appears in the DAG file.
 
-![Secret refs tab listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
+![Secret refs tab of the Billing project, listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
 
 ```yaml
 secrets:
