@@ -23,6 +23,7 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | Global secrets, profiles, profile defaults, notification routes, and incident policies | The default project's. Each workspace's project also gets a copy of each global entry it inherited |
 | `<dags_dir>/workspaces/billing/base.yaml` | Read after the global base config, as on v2, until the project has a `base.yaml` of its own |
 | Wiki pages under `<wiki_dir>/billing/` | Project `billing`'s Wiki, read where they are until the project has a `wiki/` of its own |
+| Saved views of workspace `billing` | Project `billing`'s saved views, shown to the whole project. A view of all workspaces, or of the DAGs without one, stays in the default project |
 | User or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
 | `workspace_mappings`, `default_workspace_access` | Read as `project_mappings` and `default_project_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
