@@ -18,6 +18,11 @@ Every project shares the server's scheduler, workers, queues defined in `config.
 
 The project selector at the top of the navigation lists the projects you have a role in, by display name. It appears when you can see more than one. Every page shows the selected project, and the browser remembers it. A link with `?project=<name>` selects that project.
 
+The address of a page of one resource, such as a workflow and its runs, a queue, a Wiki page, or a connection, names its project with `?project=`, so a copied link opens the same resource for anyone with a role there. Switching projects updates it.
+
+- A link to a project that does not exist, or that you have no role in, keeps your selection. A page of one resource shows **Project not found** with a button to open that kind of list in your selected project; a list page shows your selected project's list.
+- **Workflow not found** and **Run not found** name the project shown, and link the same page in each project you can see that has a workflow of that name.
+
 ## Layout
 
 ```text
@@ -53,7 +58,7 @@ Keep `paths.projects_dir` on the same storage as `paths.dags_dir`. The server wa
 2. Enter a display name, such as `Payments Team`. Dagu suggests a name from it.
 3. Check the name and choose **Create project**.
 
-Or run `dagu project create <name>` on the server. Only admins create projects. Every server, scheduler, and coordinator starts using a new project without a restart, and the scheduler starts scheduling it.
+Or run `dagu project create <name>` on the server. Only admins create projects. Every server, scheduler, and coordinator starts using a new project without a restart, and the scheduler starts scheduling it. [Catch-up](/writing-workflows/scheduling#catchup-missed-run-replay) replays no slot from before the project was created.
 
 Dagu creates the project's DAG directory when it does not exist. A directory that already exists, such as one a git checkout brought, becomes the project's, with its DAG files, `base.yaml`, and Wiki.
 
@@ -121,7 +126,7 @@ Admins set each user's and API key's roles in **Users** and **API Keys**:
 | **Server-wide role** | Applies in every project. `admin` is server-wide only. A user or API key may have none |
 | **Project roles** | A role below `admin` in one project, such as `developer` in `billing` and `viewer` in `default` |
 
-The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`, and of the keys that users own, only their own.
+The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`, and of the keys that users own, only their own. Such a user finds **API Keys** under **Configure**; see [API Keys](/server-admin/authentication/api-keys#project-managers).
 
 OIDC and proxy authentication map identity-provider groups to project roles with `project_mappings` and `default_project_access`. See [OIDC Project Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 
@@ -140,7 +145,8 @@ DAGU_PROJECT=billing dagu status invoices                   # billing
 cd /tmp && dagu start cleanup                               # default
 ```
 
-- A name matches without regard to case. A name that no project has fails the command.
+- A name matches without regard to case. A name that no project has fails the command, and the error says whether `--project` or `DAGU_PROJECT` named it.
+- A DAG name that the addressed project lacks fails the command. When another project or the library has a DAG of that name, the error names it and the `--project` to pass, or the library DAG's file.
 - A DAG file given by path must be in the addressed project, in the library, or outside every project. A file of another project is refused, and the error names its project.
 - Every step that runs on the server gets `DAGU_PROJECT` set to its run's project, so a `dagu` command in the step addresses that project. A step on a worker does not.
 - `dagu server`, `scheduler`, `coordinator`, `start-all`, and `worker` serve every project and refuse `--project`.
@@ -152,7 +158,7 @@ API paths that address DAGs, runs, queues, secrets, profiles, notification route
 
 ## Delete a Project
 
-Open **Administration** > **Projects**, choose **Delete** on the project's row, type the name, and click **Delete project**. Or run `dagu project delete <name>`.
+Open **Administration** > **Projects**, choose **Delete** on the project's row, type the name, and click **Delete project**. Or run `dagu project delete <name>`, which asks first; pass `--yes` in scripts.
 
 Delete waits for every server, scheduler, and coordinator to let go of the project, then removes its DAG directory, its runs, logs, and settings, its role grants, and each API key left with no role. It cannot be undone. It is refused, changing nothing:
 

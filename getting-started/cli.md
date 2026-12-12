@@ -98,6 +98,15 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 
 A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `human-task` takes the DAG name only.
 
+A DAG name that the addressed project lacks fails the command. When other projects have a DAG of that name, the error names them and the `--project` to pass; when the library has one, it names the library DAG's file:
+
+```text
+$ dagu start slow
+Error: failed to load DAG from slow: DAG slow not found in project default; projects with a DAG of that name: weather. Run the command with --project weather
+```
+
+A project name that no project has fails the command too, and the error says whether `--project` or `DAGU_PROJECT` named it, so a stale `DAGU_PROJECT` is easy to spot. Run [`dagu project list`](#project) to see the projects.
+
 ## Remote Contexts
 
 A context points the CLI at another server's REST API. The built-in `local` context, always present, works on this host.
@@ -271,7 +280,7 @@ dagu stop etl
 dagu stop --run-id 0358hGcngBQM7KuBv8W6h3 etl
 ```
 
-With `--run-id`, it also cancels a pending automatic retry of that run. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
+With `--run-id`, it also cancels a pending automatic retry of that run, and ends a queued run of a DAG that runs on [workers](/server-admin/distributed/) that no worker has taken yet, as `aborted`. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
 
 ### `restart`
 
@@ -335,7 +344,7 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 dagu dequeue default --dag-run etl:batch-001
 ```
 
-The removed run is recorded as `aborted`.
+The run leaves the queue and the run history; a dequeued retry leaves the run as its earlier attempt ended. A run that a [service's](/writing-workflows/services) restart policy queued stays in the history as `aborted`, and the service stays stopped. A queued run of a DAG that runs on [workers](/server-admin/distributed/) is dropped at the coordinator too, so no worker starts it later.
 
 ### `backfill`
 
@@ -504,7 +513,7 @@ Run IDs are never truncated. JSON output has `name`, `dagRunId`, `status`, `star
 
 ### `ps`
 
-List runs on this host whose process has a fresh heartbeat.
+List runs on this host whose process has a fresh heartbeat. It lists the runs of every project and the runs of the [library](/web-ui/projects#library) DAGs that each project started. `--project` or `DAGU_PROJECT` narrows it to one project and its library runs; the current directory does not.
 
 ```bash
 dagu ps [flags]
@@ -520,7 +529,13 @@ dagu ps [flags]
 dagu ps --dag etl
 ```
 
-The table has `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. The group is the DAG's queue, or the DAG name when it has none.
+The table has `PROJECT`, `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. A library DAG's run reads `<DAG> (library)`. The group is the DAG's queue, or the DAG name when it has none. With `--format json`, each item carries `project`, and `library: true` for a library DAG's run.
+
+```text
+PROJECT  DAG                RUN_ID                  ATTEMPT  STARTED               GROUP    FRESH
+teamx    libslow (library)  035DKieC3lSC3b02ppCEpf  5ee8c2   2026-12-12T09:36:38Z  libslow  yes
+weather  slow               035DKieC3lZFcHHct18jh7  7d73d7   2026-12-12T09:36:38Z  slow     yes
+```
 
 ### `ls`
 
@@ -743,7 +758,7 @@ dagu worker --worker.coordinators 192.168.1.20:50055 --worker.invite 'dagu1.<pin
 dagu worker --worker.coordinators coordinator-1:50055 --worker.labels gpu=true,region=us-east-1
 ```
 
-`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
+`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes. It fails a coordinator older than v3.0, from which the worker takes no task; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
 
 ### `worker invite`
 
@@ -843,7 +858,7 @@ Create, list, and delete [projects](/web-ui/projects) on this host's installatio
 | --- | --- |
 | `list` | List each project with its display name, state, and DAG directory. A `missing` project's DAG directory is gone; a `deleting` project's delete is running or stopped partway |
 | `create <name>` | Register a project and create its DAG directory, `<paths.projects_dir>/<name>/`, when it does not exist. Every server, scheduler, and coordinator starts using it without a restart |
-| `delete <name>` | Remove the project's DAG directory, runs, logs, settings, and role grants, and each API key left with no role, once every server, scheduler, and coordinator has let go of it. Deleting a `deleting` project finishes its delete |
+| `delete <name>` | Remove the project's DAG directory, runs, logs, settings, and role grants, and each API key and service account left with no role, once every server, scheduler, and coordinator has let go of it. It names what it removes and asks `Continue? [y/N]` first. `-y, --yes` deletes without asking, and is required without a terminal. Deleting a `deleting` project finishes its delete |
 
 ```bash
 dagu project create billing
@@ -854,6 +869,12 @@ dagu project list
 NAME     DISPLAY NAME  STATE   DAG DIRECTORY
 default  default       active  /var/lib/dagu/dags
 billing  billing       active  /var/lib/dagu/projects/billing
+```
+
+In a script, pass `--yes`:
+
+```bash
+dagu project delete --yes billing
 ```
 
 A name is 1 to 64 ASCII letters, digits, `-`, and `_`, starting with a letter or digit, and never changes. See [Names](/web-ui/projects#names). Delete is refused, changing nothing, for the default project and in the cases [Delete a Project](/web-ui/projects#delete-a-project) lists.
