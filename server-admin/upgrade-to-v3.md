@@ -26,7 +26,8 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | User or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
 | `workspace_mappings`, `default_workspace_access` | Read as `project_mappings` and `default_project_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
-| `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each project keeps these stores in its state directory |
+| REST API workspace paths, the `workspace` parameter, and the `workspaceAccess` field of users and API keys | The paths answer `404`, the parameter is ignored, and a body with `workspaceAccess` gets `400`. See [Workspaces](/web-ui/workspaces) for what replaced each |
+| `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each project keeps these stores in its state directory, and the queues defined in `config.yaml` are kept in `<paths.data_dir>/server/` |
 
 Projects other than the default one keep their DAG files in `paths.projects_dir`, which defaults to `projects` beside the default `dags` directory. Every project keeps its state in `<paths.data_dir>/projects/<name>/`. See [Layout](/web-ui/projects#layout).
 
@@ -172,7 +173,7 @@ Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-fir
 2. Start the v3.0 coordinators, servers, and schedulers, and let migration finish.
 3. Upgrade the workers.
 
-A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Queued runs of other projects wait in their queues until a v3.0 worker connects; such a run dispatched without a queue can time out, and one bound to an older worker fails. A v3.0 worker takes no task from a coordinator older than v3.0. Each says why in its log, and the **Workers** page shows it.
+A v3.0 coordinator gives a worker older than v3.0 only tasks of the default project. Queued runs of other projects wait in their queues until a v3.0 worker connects; such a run dispatched without a queue can time out, and one bound to an older worker fails. A v3.0 worker takes no task from a coordinator older than v3.0, and `dagu worker --check` fails against one. Each says why in its log, and the **Workers** section of **System Status** shows each worker's version and marks an older one **gets only default-project runs**. See [Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page).
 
 ### Kubernetes
 

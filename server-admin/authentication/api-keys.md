@@ -6,7 +6,7 @@ description: Create API keys for CI jobs, scripts, MCP clients, and other Dagu s
 
 An API key lets a script, CI job, MCP client, or another Dagu server call this server without a password. Each key has its own roles, server-wide or per project, so you give automation only the access it needs and can revoke it on its own.
 
-API keys need [builtin authentication](./builtin). Admins manage them on **Administration** > **API Keys**. Without a Team or Pro license, a server holds up to two keys; see [Plans and Licenses](/overview/self-host-license).
+API keys need [builtin authentication](./builtin). Admins manage them on **Administration** > **API Keys**, and [project managers](#project-managers) manage their own projects' keys. Without a Team or Pro license, a server holds up to two keys; see [Plans and Licenses](/overview/self-host-license).
 
 ![API Keys page listing two keys with their role, surfaces, identity, and prefix](/auth-api-keys.png)
 
@@ -39,6 +39,8 @@ A key acts with its own roles on every request. The **Last Used** column shows w
 5. Choose the **Attribution**: **Service account** or **User owned**.
 6. Click **Create key**, then copy the key. Dagu stores only a hash, so the full key is shown once.
 
+The **Role** column shows **Project roles only** for a key with no server-wide role.
+
 When the key accepts MCP, the dialog that shows it also offers **Copy MCP setup prompt**: instructions for a coding agent that already contain this server's MCP address and the new key. The address comes from the browser's URL; edit it if your MCP client reaches the server at another address. To set up a client later, see [MCP Clients](/mcp/clients/).
 
 ### Accepted Surfaces
@@ -56,6 +58,10 @@ A key used on a surface it does not accept gets `403 Forbidden`. Give an AI agen
 | --- | --- | --- |
 | **Service account** | `service_account` | Shared automation: a CI runner, a bot, a team MCP client. The service account name defaults to the key name. |
 | **User owned** | `user_owned` | One person's agent or script. Audit entries name that user. |
+
+### Project Managers {#project-managers}
+
+A user who is `manager` in a project, and not an admin, finds **API Keys** under **Configure**. The page lists the keys they manage: keys with no server-wide role whose project roles all name projects they manage. When they create a key, the dialog offers only those projects, the server-wide role stays **None, project roles only**, and a user-owned key is their own.
 
 ## Examples
 
@@ -119,15 +125,13 @@ curl -X POST http://localhost:8080/api/v1/api-keys \
   -d '{
     "name": "ci-deploy",
     "description": "GitHub Actions deploy job",
-    "role": "viewer",
-    "workspaceAccess": { "all": false, "grants": [] },
     "projectGrants": [{ "project": "ops", "role": "operator" }],
     "allowedSurfaces": ["rest_api"],
     "attributionClass": "service_account"
   }'
 ```
 
-`name`, `role`, `allowedSurfaces`, and `attributionClass` are required. `role` is the server-wide role; `"workspaceAccess": { "all": false, "grants": [] }` gives the key none, so only `projectGrants` apply. A user-owned key also needs `ownerUserId`. The response holds the key metadata in `apiKey` and the secret in `key`, returned only this once. When the two-key limit is reached, creation returns `403 Forbidden`; existing keys keep working.
+`name`, `allowedSurfaces`, and `attributionClass` are required, with `role`, the server-wide role, or `projectGrants`, or both. Without `role`, the key has only its project roles. A user-owned key also needs `ownerUserId`. To remove a key's server-wide role, send `"clearRole": true` to `PATCH /api/v1/api-keys/{keyId}`; it cannot be sent with `role`. A key's `role` is present in responses only when it has a server-wide role. A body that carries the v2 field `workspaceAccess` gets `400`. The response holds the key metadata in `apiKey` and the secret in `key`, returned only this once. When the two-key limit is reached, creation returns `403 Forbidden`; existing keys keep working.
 
 ## Good Practice
 

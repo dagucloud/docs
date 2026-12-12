@@ -45,7 +45,8 @@ The table follows the navigation: the main pages, then the **Monitor**, **Config
 | **Webhooks** | Manage the tokens that start DAGs over HTTP. See [Webhooks](/server-admin/authentication/webhooks). |
 | **Git Sync** | Pull and publish workflows from a repository. See [Git Sync](/server-admin/git-sync). |
 | **API Reference** | Browse the REST API. See [REST API](/web-ui/api). |
-| **Users**, **API Keys** | Manage accounts and keys, with built-in authentication. |
+| **Projects** | Create projects and delete them. Admins only. See [Projects](/web-ui/projects). |
+| **Users**, **API Keys** | Manage accounts and keys, with built-in authentication. A project manager finds **API Keys** under **Configure**, for the keys of the projects they manage. |
 | **Settings** | Manage the license and plan, the connection to Dagu Cloud, and remote nodes. |
 | **Terminal** | Open a shell on the server, when [enabled](#server-settings-for-the-ui). |
 

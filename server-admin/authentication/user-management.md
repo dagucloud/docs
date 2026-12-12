@@ -10,7 +10,7 @@ User management needs [builtin authentication](./builtin). Creating, editing, di
 
 ![Users page listing accounts with their role, sign-in method, and status](/auth-users.png)
 
-The **Auth** column shows how each person signs in: **Local** for a Dagu password, **SSO** for [OIDC](./oidc), and **Proxy** for [proxy authentication](./proxy).
+The **Role** column shows the server-wide role, or **Project roles only** for an account without one. The **Auth** column shows how each person signs in: **Local** for a Dagu password, **SSO** for [OIDC](./oidc), and **Proxy** for [proxy authentication](./proxy).
 
 ## Roles
 
@@ -101,8 +101,6 @@ curl -X POST http://localhost:8080/api/v1/users \
   -d '{
     "username": "bob",
     "password": "a-long-initial-password",
-    "role": "viewer",
-    "workspaceAccess": { "all": false, "grants": [] },
     "projectGrants": [
       { "project": "ops", "role": "developer" },
       { "project": "prod", "role": "operator" }
@@ -110,7 +108,7 @@ curl -X POST http://localhost:8080/api/v1/users \
   }'
 ```
 
-`"workspaceAccess": { "all": false, "grants": [] }` gives the account no server-wide role, so only `projectGrants` apply. For a server-wide role, send it in `role` with `"workspaceAccess": { "all": true, "grants": [] }`, or leave out `workspaceAccess` when creating. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
+Without `role`, the account has only the roles in `projectGrants`. For a server-wide role, send it in `role`; a create with neither gets `400`. To remove a server-wide role later, send `{"clearRole": true}` to `PATCH /api/v1/users/{userId}`; it cannot be sent with `role`. Responses, `/api/v1/auth/me` included, carry `role` only for an account with a server-wide role. A body that carries the v2 field `workspaceAccess` gets `400`. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
 
 ## Related
 
