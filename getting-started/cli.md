@@ -96,14 +96,16 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 
 `version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--project`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--project`, and `migrate workspaces` takes no `--project`, `--quiet`, or `--cpu-profile`. `sync` always addresses the default project. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every project and refuse `--project`.
 
-A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `human-task` takes the DAG name only.
+A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused, except by [`test`](#test), which runs each test file in the project of its DAG; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `human-task` takes the DAG name only.
 
-A DAG name that the addressed project lacks fails the command. When other projects have a DAG of that name, the error names them and the `--project` to pass; when the library has one, it names the library DAG's file:
+A DAG name that the addressed project lacks fails the command. When other projects have a DAG of that name, a command that loads the DAG, such as `start`, `enqueue`, `validate`, or `stop` without `--run-id`, names them and the `--project` to pass; when the library has one, it names the library DAG's file:
 
 ```text
 $ dagu start slow
 Error: failed to load DAG from slow: DAG slow not found in project default; projects with a DAG of that name: weather. Run the command with --project weather
 ```
+
+Commands that read run history, such as `status` and `retry`, give no such hint.
 
 A project name that no project has fails the command too, and the error says whether `--project` or `DAGU_PROJECT` named it, so a stale `DAGU_PROJECT` is easy to spot. Run [`dagu project list`](#project) to see the projects.
 
@@ -330,7 +332,7 @@ dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
 
 ### `dequeue`
 
-Remove a queued run, or the oldest item of a queue.
+Remove a queued run, or the next item of a queue.
 
 ```bash
 dagu dequeue [--dag-run <dag>:<run-id>] <queue>
@@ -338,7 +340,7 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the oldest queued item is removed |
+| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the next queued item is removed |
 
 ```bash
 dagu dequeue default --dag-run etl:batch-001

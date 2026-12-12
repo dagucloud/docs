@@ -48,7 +48,7 @@ The **Queues** page in the Web UI shows each queue's slots in use, running runs,
 
 ## Which Runs Use a Queue
 
-A queue defined in `config.yaml` is a **global queue**, shared by every [project](/web-ui/projects): runs from every project wait in it, oldest first, under its one limit. Scheduled runs, catch-up runs, enqueued runs, and automatic retries of its DAGs all wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait) for the full list.
+A queue defined in `config.yaml` is a **global queue**, shared by every [project](/web-ui/projects): runs from every project wait in it under its one limit. Scheduled runs, catch-up runs, enqueued runs, and automatic retries of its DAGs all wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait) for the full list.
 
 A queue name that `config.yaml` does not define, including the queue named after a DAG without `queue:`, is a **local queue**. It belongs to the DAG's project, so two projects that use a queue of the same name have two queues. It admits one run at a time, and scheduled runs of its DAG start directly instead of waiting in it.
 
@@ -81,7 +81,7 @@ dagu enqueue --queue=batch etl-daily.yaml -- DATE=2026-01-15
 dagu dequeue batch --dag-run=etl-daily:my-run-id
 ```
 
-`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` removes a queued run from the queue and from the run history. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue) for every flag.
+`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` removes a queued run from the queue; a new run leaves no history. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue) for every flag.
 
 ## Queued Runtime Conditions
 

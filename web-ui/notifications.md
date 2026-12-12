@@ -181,7 +181,7 @@ Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an 
 
 Projects share the server's channels, so a notification of a run in a project other than the default one names the project by its display name:
 
-- The title, such as an email's subject or a Teams card's title, starts with it: `Ops Team / daily-report failed`. A backfill summary's title too.
+- The title, such as a Teams card's title, starts with it: `Ops Team / daily-report failed`, and so does a backfill summary's. An email's default subject reads `[DAGU] Ops Team / daily-report failed`.
 - The default text starts with a `Project: Ops Team` line.
 - A subject or message template that places neither project token is led the same way. A template that places one, and an HTML email body that starts with its doctype, render as written.
 

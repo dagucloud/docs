@@ -113,9 +113,9 @@ projects/intraday    forecast ──dag.run──┐
 projects/day-ahead   auction  ──dag.run──┘
 ```
 
-- `dag.run` resolves a name among the DAGs in the caller's file, then in the caller's project, then in the library. A target in another project fails the step with an error that names both projects.
+- `dag.run` resolves a name among the DAGs in the caller's file, then in the caller's project, then in the library. A target in another project fails the step: a path to another project's DAG file gets an error that names both projects, and a name that only another project has fails as missing from the caller's project and the library.
 - A library DAG runs in the project that starts it, recorded there, with that project's base config, secrets, profiles, and skills.
-- Library DAGs are not listed among a project's DAGs and are not scheduled. Every user can read them; only admins change them. The **Library** page lists them.
+- Library DAGs are not listed among a project's DAGs and are not scheduled. Every user with a role in a project can read them; only admins change them. The **Library** page lists them.
 
 ## Access
 

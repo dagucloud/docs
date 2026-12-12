@@ -237,7 +237,7 @@ A missing key has no version, so create it once first, for example with `create_
 
 ## Storage
 
-State lives in the state directory of the run's [project](/web-ui/projects), `<paths.data_dir>/projects/<name>/state/dag-state`. A [library](/web-ui/projects#library) DAG's state lives in `library/state/dag-state` there, apart from the project's own. `paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) only tells the [upgrade from v2](/server-admin/upgrade-to-v3) where v2 kept it.
+State lives in the state directory of the run's [project](/web-ui/projects), `<paths.data_dir>/projects/<name>/state/dag-state`. A [library](/web-ui/projects#library) DAG's `dag` state lives in `library/state/dag-state` there, apart from the project's own DAGs; its `root_dag` state is that of its root run's DAG, and `global` and `custom` state is the project's. `paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) only tells the [upgrade from v2](/server-admin/upgrade-to-v3) where v2 kept it.
 
 The file store is safe for concurrent processes on the same host. File names are encoded so that hierarchical keys, characters Windows rejects, and keys differing only in case do not collide. See [Configuration](/server-admin/configuration#persistent-state-directory).
 

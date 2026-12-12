@@ -44,7 +44,7 @@ dagu://runs/{name}/{dagRunId}               run details
 
 `latest` in place of `dagRunId` reads the newest run's details, but not its logs. Read the details first and use the `dagRunId` they return.
 
-DAG and run URIs address the default project. Add `?project=<name>` for another [project](/web-ui/projects), and `library=true` for its [library](/web-ui/projects#library) DAGs. Every URI a result returns carries them, so it reads back the same project.
+DAG and run URIs address the default project. Add `?project=<name>` for another [project](/web-ui/projects), and `library=true` for its [library](/web-ui/projects#library) DAGs. Every URI a result returns outside the default project carries them, so it reads back the same project.
 
 ## Read a Resource
 

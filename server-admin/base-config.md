@@ -47,7 +47,7 @@ steps:
 | Default project | `{DAGU_HOME}/base.yaml`, or `~/.config/dagu/base.yaml` in XDG mode. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | DAGs of the default project |
 | Other project | `base.yaml` in the project's DAG directory, `{paths.projects_dir}/<name>/base.yaml` | DAGs of that project |
 
-`dagu config` prints the resolved path of the default project's file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how the home directory is chosen.
+`dagu config` prints the resolved path of the addressed project's file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how the home directory is chosen.
 
 When the default project's file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
 
