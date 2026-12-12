@@ -75,7 +75,11 @@ An error response carries a machine-readable `code` and a `message`:
 {"code": "bad_request", "message": "failed to build DAG: field 'params': unknown parameter(s): \"nope\"; accepted parameters are: date, env"}
 ```
 
-Some errors add a `details` object, such as the [resume errors](#retry-human-task-resume-queue) that say what was saved.
+Some errors add a `details` object, such as the [resume errors](#retry-human-task-resume-queue) that say what was saved, and the `404` for a DAG that the [project](/web-ui/projects) lacks, whose `details.projects` names the projects the caller can see that have a DAG of that name:
+
+```json
+{"code": "not_found", "message": "DAG forecast not found in project default; projects with a DAG of that name: weather", "details": {"projects": ["weather"]}}
+```
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
@@ -352,7 +356,7 @@ curl -s -X POST "$DAGU_URL/dag-runs/etl-daily/$RUN/retry" -H "$AUTH" \
 
 Stop and retry return `200` with an empty body.
 
-- **Stop** also ends a root run that waits for an approval or a human task, as `aborted` and without running its remaining steps, and cancels a failed run that waits for a DAG-level automatic retry. A run that is not running returns `400` with code `not_running`; remove a queued run with `dequeue` instead. A waiting sub DAG run cannot be stopped alone: stop its root run.
+- **Stop** also ends a root run that waits for an approval or a human task, as `aborted` and without running its remaining steps, and cancels a failed run that waits for a DAG-level automatic retry. It also ends, as `aborted`, a queued run of a DAG that runs on [workers](/server-admin/distributed/) that no worker has taken yet. Any other run that is not running returns `400` with code `not_running`; remove a queued run with `dequeue` instead, which removes it from the run history. A waiting sub DAG run cannot be stopped alone: stop its root run.
 - **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. A run that is still active or waiting returns `409`.
 - **Reschedule** returns `{"dagRunId": "...", "queued": true}`. It takes an optional `dagRunId`, `dagName`, `scheduleTime`, `useCurrentDagFile: true` to use the DAG file as it is now instead of the YAML the run stored, and `dryRun: true` to check the request without creating the run.
 
