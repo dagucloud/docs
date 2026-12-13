@@ -92,7 +92,7 @@ The invite appears only in this dialog. Closing the dialog keeps the invite vali
 
 ### From the CLI
 
-Run `dagu worker invite` on a host whose processes have the coordinator's peer token, such as the coordinator's host:
+Run `dagu worker invite` on the coordinator's host, as the coordinator's user with its `DAGU_HOME`, so it finds the coordinator in the service registry. On another host, set `worker.coordinators` and the coordinator's `peer.token`:
 
 ```text
 $ dagu worker invite --address 192.168.1.20:50055
