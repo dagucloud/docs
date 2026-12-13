@@ -144,6 +144,7 @@ const fullSidebar = [
             items: [
               { text: "Overview", link: "/server-admin/deployment/cloud/" },
               { text: "exe.dev", link: "/server-admin/deployment/cloud/exe-dev" },
+              { text: "Weeny Cloud", link: "/server-admin/deployment/cloud/weeny-cloud" },
               {
                 text: "Virtual Machines",
                 collapsed: true,
