@@ -65,7 +65,7 @@ echo "environment=prod" | dagu start --params-stdin deploy.yaml
 
 :::
 
-Arguments after `--` win over `--params`, which wins over `--params-stdin`. A parameter you do not pass keeps its default. `dagu enqueue` accepts the same forms.
+Arguments after `--` win over `--params`, which wins over `--params-stdin`. A parameter you do not pass keeps its default, and a name the DAG does not declare is rejected. `dagu enqueue` accepts the same forms.
 
 In the Web UI, **Start** opens the **Start workflow** dialog with one field per parameter. The REST API takes the same values as a JSON string in the `params` field of `POST /api/v1/dags/{fileName}/start`. A parent DAG passes them with `dag.run` (see [Sub-DAGs](/writing-workflows/sub-dags#passing-parameters)).
 
@@ -227,7 +227,7 @@ steps:
   - run: ./deploy.sh "${params.environment}"
 ```
 
-With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and `additionalProperties: false` rejects unknown names. The Web UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
+With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and so are names outside `properties`, unless `additionalProperties` or a `patternProperties` entry admits them. A schema that declares its properties through `$ref` or `allOf` at the root decides names itself: add `unevaluatedProperties: false` to reject other names. The Web UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
 
 ::: details How Dagu decides that params is a schema
 - `type: object` together with `properties` makes a top-level schema. `properties` alone is a plain map of parameters.
