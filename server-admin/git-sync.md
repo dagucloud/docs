@@ -1,10 +1,10 @@
 ---
-description: Keep workflows, scripts, Wiki pages, and business calendars in a Git repository. Pull them into Dagu, publish edits back as commits, or run a read-only server that only follows a branch.
+description: Keep workflows, scripts, Wiki pages, business calendars, and skills in a Git repository. Pull them into Dagu, publish edits back as commits, or run a read-only server that only follows a branch.
 ---
 
 # Git Sync
 
-Git Sync keeps the server's workflows in a Git repository. A pull copies DAG files, the scripts and templates they use, Wiki pages, Wiki attachments, and business calendars from a branch into Dagu. A publish commits edits made in Dagu and pushes them to the same branch.
+Git Sync keeps the server's workflows in a Git repository. A pull copies DAG files, the scripts and templates they use, Wiki pages, Wiki attachments, business calendars, and skills from a branch into Dagu. A publish commits edits made in Dagu and pushes them to the same branch.
 
 ```mermaid
 flowchart LR
@@ -55,6 +55,7 @@ repository/
     ├── daily-report.yaml         → paths.dags_dir
     ├── scripts/generate.py       → paths.dags_dir/scripts
     ├── calendars/jp-banking.yaml → paths.calendars_dir
+    ├── skills/refund-policy/     → paths.dags_dir/skills
     └── wiki/                     → paths.wiki_dir
         ├── operations/runbook.md
         └── .attachments/…
@@ -67,6 +68,7 @@ Each synced file is an item with an ID and a kind. The web UI, `dagu sync`, and 
 | `daily-report.yaml` | `dag` | `daily-report` |
 | `scripts/generate.py` | `file` | `scripts/generate.py` |
 | `calendars/jp-banking.yaml` | `calendar` | `calendars/jp-banking` |
+| `skills/refund-policy/SKILL.md` | `skill` | `skills/refund-policy/SKILL.md` |
 | `wiki/operations/runbook.md` | `doc` | `wiki/operations/runbook` |
 | `wiki/.attachments/operations/runbook/chart.png` | `doc-asset` | `wiki/.attachments/operations/runbook/chart.png` |
 
@@ -74,6 +76,7 @@ DAG, calendar, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. O
 
 - **DAGs:** `.yaml` and `.yml` files, except `base.yaml`, which is never synced.
 - **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files.
+- **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the skills of the **Skills** page, which `chat.completion` and `harness.run` steps name. The executable bit is kept. A move keeps a skill file a skill file, and a supporting file a supporting file. Other files under `skills/` are DAGs or supporting files.
 - **Wiki:** Markdown files under `wiki/`. A repository that has `docs/` and no `wiki/` keeps using `docs/`. A repository with both fails to pull.
 - **Supporting files:** every other regular file, such as scripts, SQL, templates, certificates, and binaries. The executable bit is kept.
 - **Not synced:** symlinks, submodules, and files outside `git_sync.path`.
@@ -105,7 +108,7 @@ A pull copies every supporting file under `git_sync.path` into `paths.dags_dir`.
 
 **To resolve a conflict,** compare the two versions in the diff view, then either discard the local copy to take the repository's version, or publish with force to replace the repository's version.
 
-Dagu finds new DAG files, Wiki pages, attachments, and calendars created on the server. It does not find new supporting files. Commit those to the repository and pull.
+Dagu finds new DAG files, Wiki pages, attachments, calendars, and skill files created on the server. It does not find new supporting files. Commit those to the repository and pull.
 
 ## Read-Only Servers {#read-only-servers}
 
