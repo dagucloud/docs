@@ -34,6 +34,7 @@ harnesses:
     prompt_flag: -z
     option_flags:
       llm_provider: --provider
+      preload_skills: --skills
       ignore_rules: --ignore-rules
       ignore_user_config: --ignore-user-config
 
@@ -61,14 +62,14 @@ In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, mem
 
 ## Common Options
 
-These flags apply to one-shot mode. The last three need the `option_flags` entries shown above.
+These flags apply to one-shot mode. The last four need the `option_flags` entries shown above. `with.skills` is Dagu's own [skills](/step-types/harness/#skills) key, which custom harnesses reject, so Hermes skills go through `preload_skills`.
 
 | `with` key | Flag | Description |
 |------------|------|-------------|
 | `model` | `--model` | Model, such as `anthropic/claude-sonnet-4.6` |
 | `toolsets` | `--toolsets` | Comma-separated toolsets, such as `terminal,file,web` |
-| `skills` | `--skills` | Skills to preload |
 | `llm_provider` | `--provider` | LLM provider, such as `openrouter` or `anthropic` |
+| `preload_skills` | `--skills` | Skills to preload |
 | `ignore_rules` | `--ignore-rules` | Skip `AGENTS.md`, memory, and preloaded skills |
 | `ignore_user_config` | `--ignore-user-config` | Skip `~/.hermes/config.yaml`; credentials still load |
 
