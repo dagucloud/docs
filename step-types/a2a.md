@@ -291,6 +291,12 @@ The step error starts with `a2a.send: <kind> error:` or `a2a.get_task: <kind> er
 
 - **Timeouts.** Without `timeout_sec` on the step, the card request and the call share the DAG timeout, or 60 seconds when none applies. Stopping or timing out the local run does not cancel the remote task.
 - **Output limit.** With `output`, a result over the DAG's `max_output_size` (1 MB by default) fails with `output_limit` instead of capturing a truncated value. Raise the limit, drop `output`, or set `history_length`. For `a2a.send`, the agent already accepted the message, so the error names `message_id` and, for a Task, its `task_id`: read that task instead of sending again.
-- **Not supported.** Streaming, push notifications, canceling or listing tasks, extended Agent Cards, the gRPC and HTTP+JSON bindings, A2A versions other than 1.0, and plain `http`.
+- **Outbound A2A steps.** `a2a.send` and `a2a.get_task` do not support:
+  - streaming or push notifications
+  - canceling or listing tasks
+  - extended Agent Cards
+  - the gRPC and HTTP+JSON bindings
+  - A2A versions other than 1.0
+  - plain `http`
 
 Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).

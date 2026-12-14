@@ -190,7 +190,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | --- | --- | --- | --- |
 | `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files. Flag `--dags`. |
 | `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | Second directory searched for a DAG name. |
-| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | A2A publishing files. Must not be `dags_dir`. |
+| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | A2A publishing files. Must differ from `dags_dir` and `alt_dags_dir`. |
 | `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
 | `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | [Base configuration](/server-admin/base-config). |
