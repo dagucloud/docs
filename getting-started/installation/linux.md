@@ -123,14 +123,22 @@ sudo dnf upgrade --enablerepo=dagu-preview dagu
 
 The package does not install over the script installer's system service, which uses the same unit name and `/var/lib/dagu`:
 
-1. Remove that service and its binary with the script. This keeps `/var/lib/dagu`:
+1. Copy the service settings aside, since the uninstall deletes `/etc/dagu/dagu.env`:
+
+   ```bash
+   sudo cp /etc/dagu/dagu.env /root/dagu.env.script
+   ```
+
+2. Remove that service and its binary with the script. This keeps `/var/lib/dagu`:
 
    ```bash
    curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
      bash -s -- --uninstall --service-scope system
    ```
 
-2. Install the package. If it stops because `/var/lib/dagu` belongs to another account, give the directory to the `dagu` account with `sudo chown -R dagu:dagu /var/lib/dagu`, as its message says, then install again.
+3. Install the package. If it stops because `/var/lib/dagu` belongs to another account, give the directory to the `dagu` account with `sudo chown -R dagu:dagu /var/lib/dagu`, as its message says, then install again.
+
+4. Carry the settings you changed, such as `DAGU_PORT` or `PATH`, from `/root/dagu.env.script` into the package's `/etc/dagu/dagu.env`, then run `sudo systemctl restart dagu`.
 
 A `dagu` left in `/usr/local/bin` comes before `/usr/bin/dagu` in shells. The service always runs `/usr/bin/dagu`.
 

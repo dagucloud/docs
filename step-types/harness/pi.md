@@ -97,7 +97,7 @@ pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-m
 
 - `model` is a model ID of the connection, without a provider prefix. Dagu selects its own provider, `dagu`.
 - `effort` becomes `--thinking`, from `low` to `xhigh`.
-- Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. `--no-approve` keeps project settings, extensions, packages, and skills of the repository from loading.
+- Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. `--no-approve` keeps project settings, extensions, packages, and skills of the repository from loading. That includes skills that [`with.skills`](/step-types/harness/#skills) installs, so a Pi step on a connection runs without them.
 - `api_key`, `approve`, and `extension` fail validation with `option_conflict`.
 
 ## Common Options

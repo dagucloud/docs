@@ -173,7 +173,7 @@ steps:
 - Dagu reads the files when the step starts, joins them in order with a blank line between them, and resolves `${...}` references in the text as in an inline prompt.
 - A missing, empty, or non-UTF-8 file fails the step before the agent starts. All files together may hold at most 4 MiB.
 - `depends` is not inferred from the files, so a file that reads another step's output needs `depends` on that step.
-- On a distributed worker, also list the files under the step's [`dependencies`](/writing-workflows/file-dependencies).
+- On a distributed worker, also list the files under the DAG's [`dependencies`](/writing-workflows/file-dependencies). Those paths are relative to `working_dir`, so the DAG file must lie inside `working_dir`, or the DAG sets none; otherwise the run fails with `with.prompt_files: authored DAG must be inside the file dependency workspace`.
 
 ## Extra Input on Stdin
 

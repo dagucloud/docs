@@ -44,8 +44,11 @@ Every release publishes `checksums.txt` with the SHA-256 of each archive and of 
 3. Check the provenance with the GitHub CLI:
 
    ```bash
-   gh attestation verify "$ARCHIVE" --repo dagucloud/dagu
+   gh attestation verify "$ARCHIVE" --repo dagucloud/dagu \
+     --signer-workflow dagucloud/dagu/.github/workflows/release.yaml
    ```
+
+   `--signer-workflow` accepts only an attestation that the release workflow made, not one from another workflow of the repository.
 
 Archive names follow `dagu_<version>_<os>_<arch>.tar.gz`, such as `dagu_2.29.0_darwin_arm64.tar.gz` or `dagu_2.29.0_linux_armv7.tar.gz`. Windows builds are also published as `.zip`. The packages follow `dagu_<version>_linux_<arch>.deb` and `.rpm`, for `amd64` and `arm64`; check them the same way.
 
@@ -58,10 +61,17 @@ Dagu Packages <company@descarty.com>
 A798 D663 4599 01B2 5871  6DD0 6549 6D8F 13A4 0F12
 ```
 
-apt checks the signature of the repository index, and dnf also checks the signature of each `.rpm`. The `dagu` and `dagu-desktop` `.rpm` files on the release page are signed with the same key. To check one you downloaded:
+apt checks the signature of the repository index, and dnf also checks the signature of each `.rpm`. The `dagu` and `dagu-desktop` `.rpm` files on the release page are signed with the same key. To check one you downloaded, compare the key's fingerprint with the one above before you import it:
 
 ```bash
-sudo rpm --import https://pkg.dagu.sh/gpg.key
+curl -fsSL https://pkg.dagu.sh/gpg.key -o dagu-packages.asc
+gpg --show-keys --with-fingerprint dagu-packages.asc
+```
+
+Import the key only when the fingerprint matches, then check the package:
+
+```bash
+sudo rpm --import dagu-packages.asc
 rpm -K dagu_2.29.0_linux_amd64.rpm
 ```
 
@@ -95,21 +105,21 @@ The AppImage and the `.deb` carry no signature of their own; install the `.deb` 
 
 ## Container Images
 
-Images are published to `ghcr.io/dagucloud/dagu`. From v2.29.0, each version tag, such as `2.29.0`, `2.29.0-alpine`, and `2.29.0-dev`, has a build provenance attestation in the registry. Check it with the GitHub CLI:
+Images are published to `ghcr.io/dagucloud/dagu`. From v2.29.0, each version tag, such as `2.29.0`, `2.29.0-alpine`, and `2.29.0-dev`, has a build provenance attestation in the registry. A tag can move, so resolve its digest once, then verify and pin that digest:
 
 ```bash
-gh attestation verify oci://ghcr.io/dagucloud/dagu:2.29.0 --repo dagucloud/dagu
-```
-
-The `linux/amd64` image of each tag also has an SPDX SBOM attestation. The digest identifies the exact image, so pin it:
-
-```bash
-docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.29.0
+DIGEST=$(docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.29.0 \
+  --format '{{json .Manifest.Digest}}' | tr -d '"')
+gh attestation verify "oci://ghcr.io/dagucloud/dagu@${DIGEST}" --repo dagucloud/dagu \
+  --signer-workflow dagucloud/dagu/.github/workflows/docker.yaml
+echo "$DIGEST"
 ```
 
 ```yaml
 image: ghcr.io/dagucloud/dagu@sha256:<digest>
 ```
+
+The `linux/amd64` image of each tag also has an SPDX SBOM attestation.
 
 The project scans its images with Trivy every week, and on each change to a Dockerfile or to the Go dependencies.
 

@@ -4,7 +4,7 @@ description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubern
 
 # Installation
 
-Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command. Dagu Desktop wraps it in an app.
+Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command. Dagu Desktop wraps it in an app and puts it on `PATH` only through its [Command Line Tool](/getting-started/installation/desktop#command-line-tool) setup.
 
 | Method | Platforms | Background service | First admin account | Guide |
 | --- | --- | --- | --- | --- |

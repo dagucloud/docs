@@ -228,7 +228,7 @@ A create, a rotation, and **Test** each list the server's tools once, with the s
 
 **Rotate credentials** on the connection page asks for every value again, with the names of the current headers. The new set replaces the whole stored set, so a header the new set lacks is deleted. The dialog also takes a new URL, which needs the values in the same request, so no one can send a stored value to a URL of their choosing.
 
-The connection page's **Tools** panel, Try it, `dagu connection tools`, and `dagu connection call` work as for a connection that signs in; see [Try It and Copy as Step](/features/connections/authoring#try-it-and-copy-as-step).
+The connection page's **Tools** panel, Try it, `dagu connection tools`, and `dagu connection call` work as for a connection that signs in; see [Try It and Copy as Step](/features/connections/authoring#try-it-and-copy-as-step). **Copy as step** makes an `mcp.call` step, which fails admission on a static connection; offer the tool through [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) instead.
 
 ## Related
 

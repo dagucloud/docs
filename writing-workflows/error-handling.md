@@ -20,7 +20,7 @@ flowchart TD
 - Steps that do not depend on the failed step keep running.
 - When the run ends, `handler_on.failure` runs for a failed run and `handler_on.success` for a succeeded or partially succeeded one. `handler_on.exit` runs last.
 - `partially_succeeded` also needs at least one step that succeeded. A run whose only finished step failed ends `failed`.
-- A failed run with a root `retry_policy` is started again by the scheduler, and `handler_on.failure` waits for the last allowed attempt. See [DAG retry](/writing-workflows/durable-execution#root-retry-policy).
+- A failed run with a root `retry_policy` is started again by the scheduler, and `handler_on.failure` waits for the last allowed attempt. A run whose step failed after an unconfirmed action, such as a [computer step](/step-types/computer#safety) press, is not retried, and its `handler_on.failure` runs at once. See [DAG retry](/writing-workflows/durable-execution#root-retry-policy).
 
 ## Choose a Setting
 

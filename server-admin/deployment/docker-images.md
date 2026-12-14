@@ -10,7 +10,7 @@ Dagu publishes three images to `ghcr.io/dagucloud/dagu`. Each one runs `dagu sta
 
 | Tags | Base | Tools beside Dagu | Use for |
 | --- | --- | --- | --- |
-| `latest`, `<version>` | Ubuntu 26.04 | curl, git, jq, OpenSSH client, sudo, Tini, tzdata, unzip, CA certificates | Most deployments |
+| `latest`, `<version>` | Ubuntu 26.04 (24.04 before v2.29.0) | curl, git, jq, OpenSSH client, sudo, Tini, tzdata, unzip, CA certificates | Most deployments |
 | `alpine`, `<version>-alpine` | Alpine 3.24 | bash, jq, sudo, Tini, tzdata | The smallest image |
 | `dev`, `<version>-dev` | Ubuntu 24.04 | build-essential, Python 3 and pip, OpenJDK 17, Node.js and npm, git, curl, wget, zip, unzip, jq, tzdata, Chromium | Compilers, language runtimes, and [browser steps](/step-types/browser) |
 

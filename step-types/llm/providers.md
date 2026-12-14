@@ -37,7 +37,7 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-The step then needs no `secrets`, `env`, or `env_passthrough` entry for the key. `llm.connection` sets a connection for every chat step of the DAG; see [A DAG Default](/features/connections/models#a-dag-default).
+The step then needs no `secrets`, `env`, or `env_passthrough` entry for the key. `llm.connection` sets a connection for every chat step of the DAG that sets no `provider`, `connection`, or `model` list; see [A DAG Default](/features/connections/models#a-dag-default).
 
 ## Making the Key Reachable
 
@@ -135,7 +135,7 @@ steps:
       prompt: Summarize today's run failures.
 ```
 
-The block applies to every chat step whose `with` holds only `prompt` or `messages`. Any other `with` field replaces the whole block, so that step needs its own `provider` and `model`, or a `model` list with a provider on each entry.
+The block applies to every chat step whose `with` holds only `prompt` or `messages`. Any other `with` field replaces the whole block, so that step needs its own `provider` and `model`, or a `model` list with a provider on each entry. `llm.connection` is the exception: a step that sets no `provider`, `connection`, or `model` list still takes it, and `llm.model` with it. See [A DAG Default](/features/connections/models#a-dag-default).
 
 ## Related
 

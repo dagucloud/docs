@@ -35,12 +35,12 @@ These places take a connection:
 
 | Where | Field | Connection |
 | --- | --- | --- |
-| [`mcp.call`](#mcp-call) | `with.connection` | `mcp`, or another with a `url` on its bound hosts |
+| [`mcp.call`](#mcp-call) | `with.connection` | `mcp` that signs in, not a [static](/features/connections/mcp-servers#static-token-or-headers) one, or another with a `url` on its bound hosts |
 | [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. Not `mcp`, whose token is only for its MCP server: the editor warns, and the step fails |
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
-| [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | Any, when an admin allows export |
+| [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | `oauth2`, or `mcp` that signs in, when an admin allows export. Not `model` or a static `mcp` |
 | [`chat.completion`](/features/connections/models#use-in-chat-completion) | `with.connection`, a `model` entry's `connection`, and `llm.connection` | `model` |
-| [`harness.run`](/step-types/harness/) | `with.connection` and a `fallback` entry's `connection` | `model` |
+| [`harness.run`](/step-types/harness/) | `with.connection` and a `fallback` entry's `connection` | `model`, on Claude Code, Codex, OpenCode, and Pi |
 | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) | An entry's name, or its `connection` | `mcp`, signed in or [static](/features/connections/mcp-servers#static-token-or-headers) |
 
 A model connection's key and a static `mcp` connection's values never reach the step. A gateway adds them to each request: the [model gateway](/features/connections/models#the-model-gateway), or the MCP gateway of [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools). No other consumer takes such a connection.
@@ -128,7 +128,7 @@ Before its first step, and before its secrets resolve, a run checks every connec
 - A `server` is one of the connection's services. An `mcp` connection takes none.
 - A literal `http.request` URL is HTTPS and on the connection's bound hosts.
 - A model connection serves a protocol of each step that names it, or the check fails with `protocol_mismatch`. See [Which Protocol a Step Uses](/features/connections/models#which-protocol-a-step-uses).
-- An `mcp_servers` entry names an `mcp` connection.
+- An `mcp_servers` entry that names a connection names an `mcp` one. An inline entry names none.
 
 A failed check fails the run before its first step, naming the connection. The run reports every failed check together.
 

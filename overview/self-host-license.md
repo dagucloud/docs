@@ -85,8 +85,8 @@ The server always opens the connection. Connecting shares only the license check
 ![The Connect to Dagu Cloud card on Plan & features, with three reporting levels, a checkbox to use the server from MCP clients, a checkbox to try paid features for 14 days, and the Connect for free button](/license-connect-card.png)
 
 1. Open **Plan & features** as an administrator.
-2. On the **Connect to Dagu Cloud** card, choose what the server reports. Check **Use this server from MCP clients** to turn on [remote access](/overview/cloud-remote-access) as well, and **Also try paid features free for 14 days** to start the trial in the same step.
-3. Select **Connect for free**, or **Connect and start trial** when the trial is checked.
+2. On the **Connect to Dagu Cloud** card, choose what the server reports. Check **Remote MCP through Dagu Cloud** to turn on [remote access](/overview/cloud-remote-access) as well. **Start free trial** is checked by default; uncheck it to connect without starting the trial.
+3. Select **Connect and start trial**, or **Connect for free** when the trial is unchecked.
 4. Dagu Console opens in a new tab. Sign in or sign up, check that it shows the same code as Dagu, choose the workspace, and approve the server. Dagu waits up to an hour for the approval.
 
 Dagu loads the license within a few seconds. The **Overview** card then shows the plan, workspace, server name, and last check-in, and **Manage in Dagu Console** opens the server's page.

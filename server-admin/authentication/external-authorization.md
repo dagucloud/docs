@@ -1,10 +1,10 @@
 ---
-description: Let an access gateway sign people in and an OpenID AuthZEN policy decision point decide every operation, with Dagu verifying a signed identity token on each request.
+description: Let an access gateway sign people in and an OpenID AuthZEN policy decision point decide API, live-update, and MCP requests, with Dagu verifying a signed identity token on each request.
 ---
 
 # External Authorization
 
-External authorization is for a deployment where an access gateway already authenticates people and a policy engine already decides who may do what. The gateway sets a short signed identity token on each request. Dagu verifies the token and, before every operation, asks a policy decision point (PDP) that implements the [OpenID AuthZEN Authorization API 1.0](https://openid.net/specs/authorization-api-1_0.html). Dagu stores no users, roles, or grants for it.
+External authorization is for a deployment where an access gateway already authenticates people and a policy engine already decides who may do what. The gateway sets a short signed identity token on each request. Dagu verifies the token and, before each API operation, live update, and MCP request, asks a policy decision point (PDP) that implements the [OpenID AuthZEN Authorization API 1.0](https://openid.net/specs/authorization-api-1_0.html). Dagu stores no users, roles, or grants for it. Some requests skip the check, and some grants cover more than one operation; see [What the Hook Covers](#what-the-hook-covers).
 
 ```mermaid
 sequenceDiagram

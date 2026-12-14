@@ -86,7 +86,7 @@ So upgrade in this order:
 
 1. Upgrade every worker.
 2. Upgrade the server, the scheduler, and the coordinator.
-3. Name connections in DAGs.
+3. If `config.yaml` sets `experimental_connections: false`, remove it. Then name connections in DAGs.
 4. Only then name a connection in a [base config](/server-admin/base-config).
 
 A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each workspace that lacks the connection.

@@ -439,7 +439,7 @@ dagu status [flags] <DAG>
 | `-r, --run-id` | Run to show (default: the latest) |
 | `-s, --sub-run-id` | A sub-DAG run of `--run-id` |
 | `--recursive-output` | Expand each sub-DAG run with its steps and output |
-| `-f, --format` | `text` (default) or `json`. Not with `--recursive-output` |
+| `-f, --format` | `text` (default) or `json`. `json` does not combine with `--recursive-output` |
 
 ```bash
 dagu status hello
@@ -468,7 +468,7 @@ Result: Succeeded
 
 A step that calls a sub-DAG lists each child run as `subdag: <run-id>`. `--recursive-output` expands up to 5 levels, 20 failed children, and 30 others, failed first; a notice after the tree counts the rest and prints the `--sub-run-id` command that shows one.
 
-`--format json` writes one object to stdout, with no tree. It has the run's `name`, `dagRunId`, and `status`, and `steps` in run order, each with `name`, `status`, `stdout` and `stderr` log paths, and `error` when set. It holds no log contents or params. The command exits `0` for a failed run too.
+`--format json` writes one object to stdout, with no tree. It has the run's `name`, `dagRunId`, and `status`, and `steps` in the DAG's order, with the `init` handler first and the other lifecycle handlers last, each with `name`, `status`, `stdout` and `stderr` log paths, and `error` when set. It holds no log contents or params. The command exits `0` for a failed run too.
 
 ```bash
 dagu status --format json --run-id abc123 hello

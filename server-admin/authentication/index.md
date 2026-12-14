@@ -13,7 +13,7 @@ Dagu checks every Web UI and REST API request against one of three modes set by 
 | A team, or any server reachable from a network you do not fully control | `builtin` (default) | [Builtin Auth (RBAC)](./builtin) |
 | Sign-in through Google, Okta, Entra ID, Keycloak, Auth0, or another OpenID Connect provider | `builtin` with `auth.oidc` | [OIDC](./oidc) |
 | A reverse proxy (oauth2-proxy, a gateway) already authenticates users | `builtin` with `auth.proxy` | [Proxy Authentication](./proxy) |
-| A gateway signs people in and a policy engine decides every operation | `none` with `auth.external` | [External Authorization](./external-authorization) |
+| A gateway signs people in and a policy engine decides access to the API, the Web UI, and MCP | `none` with `auth.external` | [External Authorization](./external-authorization) |
 | One shared account for a small private server | `basic` | [Basic Auth](./basic) |
 | A single-user machine, or a network where something else controls access | `none` | [Server Configuration](/server-admin/server#allowed-host-names) |
 

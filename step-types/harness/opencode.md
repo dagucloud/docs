@@ -215,12 +215,11 @@ steps:
       provider: opencode
       connection: anthropic-main
       model: claude-sonnet-4-6
-      effort: high
       prompt: Implement the change described in ISSUE.md and run the relevant tests.
 ```
 
 - `model` is a model ID of the connection, without a provider prefix. Dagu passes it as `--model dagu/<model>`, where `dagu` is the only provider that OpenCode enables for the attempt.
-- `effort` becomes `--variant`.
+- `effort` becomes `--variant`, which the [OpenCode v2](#opencode-v2) CLI does not accept. Leave `effort` unset with v2.
 - Each attempt runs with new, empty `XDG_CONFIG_HOME` and `XDG_DATA_HOME` folders and with project configuration turned off, so no stored login, global configuration, or project configuration loads. The `.opencode` folder in the account's home still loads. Dagu removes every `OPENCODE_` variable except `OPENCODE_PERMISSION`.
 - `attach` and `managed: true` fail validation with `option_conflict`.
 

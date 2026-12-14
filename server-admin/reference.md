@@ -184,7 +184,7 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 
 ### External Authorization
 
-External authorization verifies a gateway's identity token and asks an AuthZEN policy decision point before each operation, with `auth.mode: none`. The keys have no environment variables. See [External Authorization](/server-admin/authentication/external-authorization).
+External authorization verifies a gateway's identity token and asks an AuthZEN policy decision point before each API, live-update, and MCP request, with `auth.mode: none`. Some requests skip the check; see [What the Hook Covers](/server-admin/authentication/external-authorization#what-the-hook-covers). The keys have no environment variables. See [External Authorization](/server-admin/authentication/external-authorization).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |

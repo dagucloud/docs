@@ -156,7 +156,7 @@ An `env` entry whose value reads an input counts as the input. A shell variable 
 
 ## Call MCP Tools
 
-`mcp_servers` offers the model the tools of MCP servers. Dagu's MCP gateway holds each server's credential and calls the server for the model, so the model never sees a token or a header value:
+`mcp_servers` offers the model the tools of MCP servers. For an entry that names a connection, Dagu's MCP gateway holds the credential and calls the server. An inline entry resolves its headers in the step's own process, which calls the server, also on a worker. Either way, the model never sees a token or a header value:
 
 ```yaml
 secrets:

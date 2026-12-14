@@ -99,7 +99,7 @@ A pull copies every supporting file under `git_sync.path` into `paths.dags_dir`.
 - Files that are `synced` take the repository's version.
 - `modified` files keep the local edit. If the repository also changed them, they become `conflict`.
 - A file deleted in the repository is deleted locally when it is unchanged, and becomes `conflict` when it was edited. Empty directories left behind are removed.
-- A file the sync never tracked, such as one created in Dagu before `git_sync` was turned on, keeps its content. When the repository has a different file at the same path, it becomes `conflict`. `etl.yml` and `etl.yaml` count as the same path, and the conflict takes the repository's extension.
+- A file the sync never tracked, such as one created in Dagu before `git_sync` was turned on, keeps its content. When the repository has a different file at the same path, it becomes `conflict`. A local `etl.yaml` counts as the repository's `etl.yml` when no local `etl.yml` exists, and the other way around; the conflict then takes the repository's extension.
 
 **To publish,** select items on the **Git Sync** page, or run `dagu sync publish`. Dagu commits them as `commit.author_name` and pushes to `branch`. If the push fails, the commit is rolled back.
 
@@ -122,7 +122,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull. It takes new commits through auto-sync. **Pull** on the **Git Sync** page, `POST /api/v1/sync/pull`, and `dagu sync pull` on the server host pull on demand. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull. It takes new commits through auto-sync. `dagu sync pull` on the server host pulls on demand. **Pull** on the **Git Sync** page and `POST /api/v1/sync/pull` do too, but only with `permissions.write_dags` on; with it off, only auto-sync and the CLI pull. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Supporting Files in Workflows
 
@@ -238,6 +238,8 @@ Treat the repository as code that runs on the server. Review changes before they
 | Pull | The above, the developer role or higher, and `permissions.write_dags` |
 | Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |
+
+`permissions.write_dags` applies in every authentication mode, so with it off the web UI and API refuse pulls even without authentication.
 
 ## CLI and REST API
 

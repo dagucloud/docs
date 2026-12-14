@@ -77,7 +77,7 @@ steps:
 - Roles are `system`, `user`, and `assistant`. A `system` message in `messages` takes precedence over `system`.
 
 ::: warning Any other `with` field replaces the DAG-level `llm` block
-When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again. `llm.connection` is the exception; see [A DAG Default](/features/connections/models#a-dag-default).
+When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again. `llm.connection` is the exception: such a step still takes `llm.connection`, and `llm.model` with it, unless it sets `provider`, `connection`, or a `model` list. See [A DAG Default](/features/connections/models#a-dag-default).
 :::
 
 ## Structured Output
