@@ -24,6 +24,7 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | `<dags_dir>/workspaces/billing/base.yaml` | Read after the global base config, as on v2, until the project has a `base.yaml` of its own |
 | Wiki pages under `<wiki_dir>/billing/` | Project `billing`'s Wiki, read where they are until the project has a `wiki/` of its own |
 | Saved views of workspace `billing` | Project `billing`'s saved views, shown to the whole project. A view of all workspaces, or of the DAGs without one, stays in the default project |
+| A2A agents at `/a2a/agents/{id}` | Per-project URLs, `/a2a/agents/{project}/{id}`. The old URLs keep serving the default project's agents. Each other project publishes from `a2a` in its DAG directory. See [A2A agents](/ai/a2a-agents#projects) |
 | User, service account, or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
 | `workspace_mappings`, `default_workspace_access` | Read as `project_mappings` and `default_project_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
