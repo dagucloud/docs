@@ -84,7 +84,7 @@ flowchart LR
 | `username` | No | The address | Login name for a password, and the user an OAuth token signs in as. |
 | `password` | One of `password`, `oauth`, `connection` | | Password or app password. |
 | `oauth` | One of `password`, `oauth`, `connection` | | Refresh-token credentials. See [OAuth](#oauth). |
-| `connection` | One of `password`, `oauth`, `connection` | | Experimental. A connection whose token signs in. See [Connection](#connection). |
+| `connection` | One of `password`, `oauth`, `connection` | | A connection whose token signs in. See [Connection](#connection). |
 
 Account fields resolve at run start like other DAG fields, so read passwords and tokens from [secrets](/writing-workflows/secrets), which are masked in logs. A [base config](/server-admin/base-config#mail-accounts) can define `mail_accounts` for every DAG; a DAG's entry replaces the base entry for the same address as a whole.
 
@@ -209,8 +209,8 @@ Dagu keeps using the configured refresh token and does not store a new one that 
 
 ### Connection
 
-::: warning Experimental
-Connections need `experimental_connections: true` in `config.yaml`. While they are off, a step that uses the account fails.
+::: info
+Connections are on by default. While `experimental_connections: false` in `config.yaml` turns them off, a step that uses the account fails.
 :::
 
 An account can sign in with a [connection's](/features/connections/mail) token instead of a password or an `oauth` block. Dagu refreshes the token, saves a rotated refresh token, and sends the token only to IMAP and SMTP servers on the connection's bound hosts, with a verified certificate:

@@ -42,7 +42,7 @@ The DAG-level `smtp` block serves every `mail.send` step and every [email notifi
 | `host`, `port` | SMTP server. Use the submission port, usually `587`: the connection upgrades with STARTTLS when the server offers it, and implicit TLS (port `465`) is not used. |
 | `username`, `password` | Password sign-in. Read the password from [secrets](/writing-workflows/secrets). |
 | `oauth` | OAuth 2.0 sign-in with `provider: microsoft`, `google_service_account`, or `google_refresh`, in place of `password`. |
-| `connection` | Experimental. A connection whose token signs in, in place of `password` or `oauth`. See [Use a Connection](#use-a-connection). |
+| `connection` | A connection whose token signs in, in place of `password` or `oauth`. See [Use a Connection](#use-a-connection). |
 
 `smtp` fields resolve DAG values such as `env`, `params`, and `secrets`, not OS environment variables. Import an OS variable in `env:` first, such as `- SMTP_USER: ${SMTP_USER}`.
 
@@ -159,8 +159,8 @@ steps:
 
 ## Use a Connection
 
-::: warning Experimental
-Connections need `experimental_connections: true` in `config.yaml`. While they are off, a send through `smtp.connection` fails, and the run's other steps keep running.
+::: info
+Connections are on by default. While `experimental_connections: false` in `config.yaml` turns them off, a send through `smtp.connection` fails, and the run's other steps keep running.
 :::
 
 `smtp.connection` signs in with a [connection's](/features/connections/) token in place of `password` or `oauth`. It needs `host` and `username`. `port` defaults to `587`, and port `465` uses TLS while any other uses STARTTLS. The token goes only to a host on the connection's bound hosts, with a verified certificate:

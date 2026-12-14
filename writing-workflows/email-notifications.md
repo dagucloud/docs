@@ -115,7 +115,7 @@ steps:
 | `username` | Account to sign in as. Required for OAuth. |
 | `password` | Password or app password. |
 | `oauth` | OAuth 2.0 credentials, in place of `password`; see [OAuth 2.0](#oauth-2-0). |
-| `connection` | A [connection](/features/connections/mail#a-dag-s-smtp) whose token signs in. Needs `experimental_connections: true`. |
+| `connection` | A [connection](/features/connections/mail#a-dag-s-smtp) whose token signs in. |
 
 Dagu opens a plain connection and upgrades it with STARTTLS when the server offers it. Implicit TLS on port `465` is not supported for `password` or `oauth`. The same `smtp` block sends `mail_on` notifications and [`mail.send`](/step-types/mail) steps.
 

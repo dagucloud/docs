@@ -1,14 +1,10 @@
 ---
-description: Sign in to an OAuth 2.0 or MCP server once, then name the connection in steps, mail accounts, and smtp. Dagu stores, refreshes, and binds the tokens. Experimental.
+description: Sign in to an OAuth 2.0 or MCP server, or store an MCP server's token or a model provider's API key, once, then name the connection in steps, mail accounts, and smtp. Dagu stores, refreshes, and binds the credentials.
 ---
 
 # Connections
 
-::: warning Experimental
-Connections are experimental and off by default. Names, fields, and behavior may change in any release. [Turn them on](#turn-connections-on) with `experimental_connections: true`.
-:::
-
-A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server. You sign in once, in the Web UI or the CLI. Steps, mail accounts, and `smtp` then name the connection, and the DAG holds no secret:
+A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server, a fixed token or headers of an MCP server, or a model provider's API key. You add it once, in the Web UI or the CLI. Steps, mail accounts, and `smtp` then name the connection, and the DAG holds no secret:
 
 ```yaml
 labels:
@@ -33,7 +29,7 @@ flowchart LR
     style A stroke:#22c55e,stroke-width:1.6px
 ```
 
-Dagu stores the tokens encrypted, refreshes the access token when a step needs one, and saves a rotated refresh token. It sends a token only over HTTPS, and only to the hosts the connection is bound to. When a sign-in expires or is revoked, Dagu reports it once and offers **Reconnect**.
+Dagu stores the tokens encrypted, refreshes the access token when a step needs one, and saves a rotated refresh token. It sends a token only over HTTPS, and only to the hosts the connection is bound to. When a sign-in expires or is revoked, Dagu reports it once and offers **Reconnect**. A model key and a static MCP credential never reach the step: Dagu's gateways add them to each request.
 
 The **Connections** page lists the connections of the selected workspace:
 
@@ -42,27 +38,29 @@ The **Connections** page lists the connections of the selected workspace:
 | Page | Covers |
 |---|---|
 | [Connect an OAuth 2.0 Server](/features/connections/oauth2) | The `oauth2` provider: authorization code, device code, and client credentials grants, bound hosts, token export |
-| [Connect Any MCP Server](/features/connections/mcp-servers) | The `mcp` provider: discovery and client registration for a remote MCP server |
-| [Use Connections in Steps](/features/connections/steps) | `mcp.call` and `http.request` with `connection`, checks, and errors |
+| [Connect Any MCP Server](/features/connections/mcp-servers) | The `mcp` provider: discovery and client registration for a remote MCP server, or a static token or headers |
+| [Model Connections](/features/connections/models) | The `model` provider: a model provider's API key for `chat.completion` and `harness.run`, shared keys, and the model gateway |
+| [Use Connections in Steps](/features/connections/steps) | `mcp.call`, `http.request`, and `chat.completion` with connections, checks, and errors |
 | [Use Connections for Mail](/features/connections/mail) | Mail accounts, a DAG's `smtp`, and the notification SMTP settings |
 | [Move From `oauth` Blocks](/features/connections/import) | Moving a mail `oauth` block's refresh token into a connection |
 | [Author DAGs With Connections](/features/connections/authoring) | Editor completion and warnings, Try it, and the starter DAG |
 | [Security and Workers](/features/connections/security) | What connections protect, runs on workers, and the upgrade order |
 
-## Turn Connections On
+## Turn Connections Off
 
-Set the switch in `config.yaml`:
+Connections are on by default. To turn them off, set the switch in `config.yaml`:
 
 ```yaml
-experimental_connections: true
+experimental_connections: false
 ```
 
-Or set `DAGU_EXPERIMENTAL_CONNECTIONS=true`. Set it on every process that reads the configuration: the server, the scheduler, and, in distributed mode, the coordinator, which hands tokens to workers.
+Or set `DAGU_EXPERIMENTAL_CONNECTIONS=false`. Set it on every process that reads the configuration: the server, the scheduler, and, in distributed mode, the coordinator, which hands tokens to workers.
 
 While the switch is off:
 
 - The Connections page, the connection API, the `dagu_read` connection targets, and the starter DAG do not exist, and `dagu connection` fails.
 - A run of a DAG that names a connection fails before its first step: `connections are not enabled; set experimental_connections: true to use them`. A mail account or `smtp` that names one fails only the step or email that uses it.
+- A step with `mcp_servers` fails when it starts with `gateway_unavailable`, inline entries included.
 - Stored connections are kept. Turning the switch on again restores them.
 
 ## Add a Connection
@@ -74,7 +72,8 @@ On **Connections**, pick the workspace, click **New connection**, and pick a til
 | Tile | CLI | Guide |
 |---|---|---|
 | **Custom OAuth2** | `dagu connection add oauth2` | [Connect an OAuth 2.0 Server](/features/connections/oauth2) |
-| **Any MCP server** | `dagu connection add mcp` | [Connect Any MCP Server](/features/connections/mcp-servers) |
+| **Any MCP server** | `dagu connection add mcp`, for a sign-in | [Connect Any MCP Server](/features/connections/mcp-servers) |
+| **Model API** | `dagu connection add model` | [Model Connections](/features/connections/models) |
 | **Google Workspace** | `dagu connection add google` | A preset for Google services such as Gmail, Calendar, and Drive. These pages cover the generic providers |
 
 The CLI runs the same flow as the UI, through the server's REST API, and `--workspace` picks the workspace. Each wizard warns that DAGs running on the server, rather than on a worker, run as Dagu's OS user, so their authors can read the connection's tokens; see [Security and Workers](/features/connections/security#local-mode).
@@ -104,15 +103,16 @@ An admin registers the client at the provider once. Each connection then signs i
 | Action | Role |
 |---|---|
 | See connections: name, provider, account, status | `viewer` or above in the workspace |
-| Test a connection, list its tools, call a tool with Try it | `developer` or above in the workspace |
-| Create, sign in, reconnect, change, or remove a connection; import a refresh token | `manager` or above in the workspace |
+| Test a connection, reload a model list, list its tools, call a tool with Try it | `developer` or above in the workspace |
+| Create, sign in, reconnect, rotate, change, or remove a connection; import a refresh token | `manager` or above in the workspace |
 | Register, change, or delete an OAuth app | `admin` |
+| Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys) | `admin` |
 | Add a client credentials connection, or change its scopes or bound hosts | `admin` |
 | Allow token export on a connection | `admin` |
 | Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above, or `admin` when projects are on |
 | Name a connection in a DAG | Whoever may edit the DAG |
 
-No role sees a token or client secret. Responses say only whether one is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.
+No role sees a token, key, or client secret. Responses say only whether one is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.
 
 ## Sign In
 
@@ -172,6 +172,8 @@ stateDiagram-v2
 | `needs_reconnect` | **Needs reconnect** | The provider refused the refresh token, as after a revocation or expiry | Fail with `reconnect_required`, without calling the provider |
 | `broken` | **Broken** | The token record is missing or cannot be decrypted | Fail. Remove the connection and add it again |
 
+A model connection or a static MCP connection has no sign-in. Its status follows its key or credential; see [Key Rejected](/features/connections/models#key-rejected) and [Static Status](/features/connections/mcp-servers#static-status).
+
 An OAuth app becomes `invalid` when the provider refuses its client, such as after its secret was rotated. Every connection on the app then fails without calling the provider, until an admin changes the app's client ID, client secret, token URL, or token auth.
 
 ## Reconnect, Test, and Remove
@@ -194,7 +196,7 @@ The CLI confirms without asking only when the provider vouches for the same acco
 
 ### Test
 
-**Test**, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one; see [Try It](/features/connections/authoring#try-it-and-copy-as-step).
+**Test**, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one; see [Try It](/features/connections/authoring#try-it-and-copy-as-step). A static `mcp` connection lists the server's tools instead, and a model connection reads its model list.
 
 ### Remove
 
@@ -235,19 +237,21 @@ With the [audit log](/server-admin/server#audit-logging) on, Dagu records app an
 
 ## CLI Reference
 
-`dagu connection` (alias `connections`) is hidden from `dagu --help` while connections are experimental. `dagu connection --help` works.
+`dagu connection` has the alias `connections`.
 
 | Command | Does |
 |---|---|
 | `dagu connection providers` | Lists the providers, their services, and the redirect modes this server offers |
 | `dagu connection add oauth2 [NAME]` | Adds an `oauth2` connection and signs it in. See [From the CLI](/features/connections/oauth2#from-the-cli) |
 | `dagu connection add mcp [NAME] --url URL` | Adds an `mcp` connection and signs it in. See [From the CLI](/features/connections/mcp-servers#from-the-cli) |
+| `dagu connection add model [NAME] --preset PRESET` | Adds a model connection. See [From the CLI](/features/connections/models#from-the-cli) |
 | `dagu connection add google [NAME]` | Adds a Google Workspace connection |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
-| `dagu connection list` | Lists the workspace's connections with account and status |
+| `dagu connection list` | Lists the workspace's connections with account and status, and model connections in a table of their own |
 | `dagu connection show NAME` | Shows status, account, scopes, bound hosts, and whether token export is on |
-| `dagu connection test NAME` | Checks that the connection gets a live token |
+| `dagu connection test NAME` | Checks that the connection gets a live token, or reads a model connection's model list |
 | `dagu connection reconnect NAME` | Signs in again |
+| `dagu connection rotate NAME [--key-stdin]` | Replaces the API key of a model connection |
 | `dagu connection remove NAME [--yes]` | Removes the connection and revokes its refresh token |
 | `dagu connection tools NAME [--json]` | Lists the MCP tools, with input schemas under `--json` |
 | `dagu connection call NAME --tool TOOL [--args JSON] [--yes]` | Calls one MCP tool, as Try it does |
@@ -259,4 +263,4 @@ With the [audit log](/server-admin/server#audit-logging) on, Dagu records app an
 - `tools` and `call` take `--server` to pick a service of a provider with presets, such as `gmail`. An `mcp` connection takes none.
 - `add` asks on a terminal for what its flags leave out, and reads secrets without echo. Without a terminal it fails, naming what is missing.
 - Every command calls the server's REST API: the server of a [remote context](/getting-started/cli#remote-contexts), or, on the `local` context, the server this host's configuration describes, which must be running. With builtin or OIDC authentication the `local` context has no credential, so add a context with an API key.
-- No command prints a client secret, refresh token, or access token.
+- No command prints a client secret, API key, refresh token, or access token.

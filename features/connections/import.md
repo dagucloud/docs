@@ -1,12 +1,8 @@
 ---
-description: Move the refresh token of a mail oauth block into a connection with dagu connection import, without a new consent, and replace the block with connection. Experimental.
+description: Move the refresh token of a mail oauth block into a connection with dagu connection import, without a new consent, and replace the block with connection.
 ---
 
 # Move From `oauth` Blocks
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 An `oauth` block in a [mail account](/step-types/mailbox#oauth) or in [`smtp`](/writing-workflows/email-notifications#oauth-2-0) holds a refresh token in the DAG's secrets. Dagu never stores the new refresh token a provider returns there, so each copy of the block refreshes on its own and stops working when its token expires. A [connection](/features/connections/mail) keeps one refresh token, saves each rotated one, and reports a revoked sign-in.
 

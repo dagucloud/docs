@@ -88,6 +88,7 @@ paths.wiki_dir              default
 - `auth.mode` shows the mode the server runs in.
 - Secret values are masked as `********`.
 - `--format json` prints the same rows as JSON objects with `key`, `value`, and `source`.
+- The keys of the [`ai` block](/server-admin/reference#ai) have no environment variable. They are listed too, with the source `file` or `default`.
 
 `dagu config` without `--values` prints the resolved paths: config file, DAGs, Wiki, data, logs, queue, and others.
 
