@@ -173,9 +173,9 @@ field 'steps[2].run': step "lint" refers to the secret "GIT_TOKEN", which it doe
 - Once a step lists secrets, DAG-level `env`, `dotenv`, `params`, `working_dir`, `shell`, `container`, and `preconditions` cannot reference a secret, since they reach every step. Fields only Dagu reads, such as the SSH login, `smtp`, and `registry_auths`, still can.
 - Every secret of the run is still masked in every log.
 
-## Run Agent-Written Code Without Secrets {#untrusted-steps}
+## Run Agent-Written Code Without Secrets {#agent-written-code}
 
-After a coding agent changes a repository, a step that runs its tests runs code the agent wrote. Mark that step `untrusted: true`:
+After a coding agent changes a repository, a step that runs its tests runs code the agent wrote. That step runs as the Dagu process user, with every secret it gets. List secrets only on the steps that need them, so the step that runs the agent's code gets none:
 
 ```yaml
 secrets:
@@ -200,8 +200,7 @@ steps:
   - id: test
     depends: [fix]
     working_dir: ./app
-    untrusted: true             # runs the agent's code
-    run: npm test
+    run: npm test               # runs the agent's code, gets no secret
 
   - id: push
     depends: [test]
@@ -210,15 +209,12 @@ steps:
     run: git push origin HEAD
 ```
 
-An untrusted step:
+- `test` lists no secret, so the code the agent wrote cannot read `GIT_TOKEN`.
+- `test` still runs as the Dagu process user, with that user's files and network. Dagu does not isolate it. To keep the agent's code away from them, run the checks inside a sandboxed `agent.run` step, described below, or in a separate run.
 
-- Gets no secret, and no `DAGU_` variable except `DAGU_OUTPUT_FILE`. Listing `secrets` on it fails validation.
-- Runs alone: no other step of its run runs at the same time, and the process runs one untrusted step at a time.
-- Runs as a separate Linux user when the server sets [`untrusted.uid` and `untrusted.gid`](/server-admin/reference#untrusted-steps). That user cannot change `.git`, and its processes are killed when the step ends.
-- Fails before it starts with `isolation_required` when neither those keys nor `untrusted.isolation: off` are set. Use `off` only for development: the step then runs as the Dagu process user.
-- Must use a working directory inside the run's work directory, so leave DAG `working_dir` unset.
+An `agent.run` step gets no secret of the run in any DAG, and no `DAGU_` variable except `DAGU_OUTPUT_FILE`. Listing `secrets` on it fails validation. A variable whose value holds a secret value, such as an earlier step's output, does not reach the agent CLI.
 
-`untrusted` is valid on `run` and `harness.run` steps that run on the Dagu host. It is rejected on a step that runs in a container, over SSH, or on `nodes`, in `defaults`, and in `foreach.steps`. The step's preconditions, `$(...)` substitutions, and handlers still run as the Dagu process user.
+`with.sandbox: true` on an `agent.run` step runs the agent CLI as a restricted Linux user. That user cannot read Dagu's secrets, certificates, or configuration, or change `.git`. The step needs a host with a [`sandbox` block](/server-admin/reference#sandbox), or it fails before the CLI starts. Without `with.sandbox`, the CLI runs as the Dagu process user.
 
 ## Variable Precedence
 
