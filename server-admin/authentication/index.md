@@ -34,7 +34,7 @@ flowchart TB
 ```
 
 - **Session token**: a JWT signed by the server. The browser sends it as `Authorization: Bearer <token>`. It expires after `auth.builtin.token.ttl` (24 hours by default).
-- **API key**: a long-lived credential with its own role, made by an admin. See [API Keys](./api-keys).
+- **API key**: a long-lived credential for automation. It acts as its owner, a user or a [service account](./service-accounts), and can expire. See [API Keys](./api-keys).
 - **Webhook token**: valid only for the trigger endpoint of one workflow. See [Webhooks](./webhooks).
 - A request without a valid credential gets `401 Unauthorized`. A valid credential whose role is too low gets `403 Forbidden`.
 
@@ -52,7 +52,7 @@ In `basic` mode, every request carries the shared username and password and acts
 | `operator` | Run, stop, retry, and approve workflow runs |
 | `viewer` | Read workflows, runs, and logs |
 
-Roles apply to users and API keys alike. [User Management](./user-management) covers per-workspace roles.
+Roles apply to users, service accounts, and API keys alike. [User Management](./user-management) covers per-workspace roles.
 
 ## In This Section
 
@@ -60,7 +60,8 @@ Roles apply to users and API keys alike. [User Management](./user-management) co
 | --- | --- |
 | [Builtin Auth (RBAC)](./builtin) | Token settings, first admin, password login |
 | [User Management](./user-management) | Accounts, roles, workspace access |
-| [API Keys](./api-keys) | Credentials for CI, scripts, MCP clients, and remote nodes |
+| [API Keys](./api-keys) | Credentials for CI, scripts, MCP clients, A2A callers, and remote nodes |
+| [Service Accounts](./service-accounts) | Identities for automation that hold a role and several keys |
 | [Webhooks](./webhooks) | Starting a workflow from another system |
 | [Public Webhook URLs](./public-webhook-urls) | Receiving GitHub, Stripe, or Slack events without an open port |
 | [OIDC](./oidc) and [OIDC Workspace Access](./oidc-workspace-access) | Single sign-on and group-to-role mapping |
