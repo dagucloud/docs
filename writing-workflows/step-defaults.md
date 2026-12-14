@@ -46,7 +46,7 @@ Each level replaces the fields it sets and keeps the rest. A step value always w
 | `preconditions` | string or array | Default entries come first; all must pass |
 | `max_concurrent` | integer | `parallel.max_concurrent` or `foreach.max_concurrent` replaces the default |
 
-Unknown keys fail validation. `secrets` and `untrusted` are set on each step, not in `defaults`. Field formats are in the [YAML Specification](/writing-workflows/yaml-specification#defaults), and retry behavior is in [Durable Execution](/writing-workflows/durable-execution).
+Unknown keys fail validation. `secrets` is set on each step, not in `defaults`. Field formats are in the [YAML Specification](/writing-workflows/yaml-specification#defaults), and retry behavior is in [Durable Execution](/writing-workflows/durable-execution).
 
 ## Merge Rules
 

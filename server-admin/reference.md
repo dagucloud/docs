@@ -24,7 +24,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Git Sync](#git-sync), [Tunnel](#tunnel) | Repository sync, Tailscale |
 | [License and Dagu Console](#license-and-dagu-console) | License, Console reports, remote access |
 | [Secret Providers](#secret-providers) | Defaults for Vault, Kubernetes, AWS, GCP, Azure, Alibaba |
-| [Browser](#browser), [Agent Tools](#agent-tools), [Untrusted Steps](#untrusted-steps), [OpenCode](#opencode) | Step settings of this host |
+| [Browser](#browser), [Agent Tools](#agent-tools), [Sandbox](#sandbox), [OpenCode](#opencode) | Step settings of this host |
 | [Environment Variables](#environment-variables) | Variables outside `config.yaml`, legacy names |
 
 ## Configuration File {#configuration-file}
@@ -465,25 +465,25 @@ File only: setting `DAGU_AGENT_TOOLS` stops startup, and so does an unknown key 
 | `agent_tools.max_tools` | int | `64` | Most tools in a step's catalog. A larger catalog fails the step. |
 | `agent_tools.tool_result_max_bytes` | int | `524288` | Largest tool result sent to the model. `0` means no limit. |
 
-## Untrusted Steps
+## Sandbox
 
-The restricted user that runs [untrusted steps](/writing-workflows/secrets#untrusted-steps), on Linux. File only: setting `DAGU_UNTRUSTED` stops startup.
+The restricted Linux users that run [`agent.run` steps with `with.sandbox: true`](/writing-workflows/secrets#agent-written-code). Without the block, the host has no sandbox, and such a step fails before its CLI starts. File only: setting `DAGU_SANDBOX` stops startup.
 
 ```yaml
-untrusted:
-  uid: 10001
-  gid: 10001
+sandbox:
+  mode: user
+  uid: 61000
 ```
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `untrusted.isolation` | string | `on` | `on` requires `uid` and `gid` and fails an untrusted step without them. `off` runs it as the process user, for development. |
-| `untrusted.uid` | int | none | User ID of the restricted user, 1 to 4294967294. Set with `gid`. Must differ from the process user ID. |
-| `untrusted.gid` | int | none | Group ID of the restricted user, 1 to 4294967294. Set with `uid`. Must differ from the process group ID. |
+| `sandbox.mode` | string | none | `user`, the only mode. Required in the block. |
+| `sandbox.uid` | int | `61000` | First user ID of the range of restricted users, 1 to 4294967294. The range holds no user or group ID of the process. Each user's group ID is its user ID. |
+| `sandbox.size` | int | `128` | Number of restricted users in the range, 1 to 1024. Each sandboxed step runs as a free one. |
 
-- One key without the other, a value out of range, or `isolation: off` together with `uid` and `gid` stops startup.
-- The user needs no `/etc/passwd` entry. Give each Dagu process its own restricted user, unless the processes share no PID namespace and no work directory.
-- `dagu config --values` prints the three values.
+- A value of the wrong type or out of range, `uid` or `size` without `mode`, or an unknown key stops startup.
+- The users need no `/etc/passwd` entry. Reserve the range: no account or group of the host may use an ID in it.
+- `dagu sandbox check` prints the range and checks that this process can use it.
 
 ## OpenCode
 

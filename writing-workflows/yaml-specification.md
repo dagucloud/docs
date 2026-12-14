@@ -188,7 +188,6 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`stdin`](#output) | File piped to standard input |
 | [`stdout`](#output) | Write stdout to a file, artifact, or outputs |
 | [`timeout_sec`](#execution) | Time limit for the step |
-| [`untrusted`](#execution) | Isolate agent-controlled code |
 | [`with`](#execution) | Action inputs, or shell options for `run` |
 | [`worker_selector`](#child-dag-actions) | Worker labels for a child run |
 | [`working_dir`](#execution) | Step working directory |
@@ -536,7 +535,6 @@ See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
 | `mail_on_error` | boolean | `false` | Send the error email if this step fails. |
 | `dependencies` | string or list | | Files, directories, or globs copied into the run's work directory, for local and distributed runs. See [File Dependencies](/writing-workflows/file-dependencies). |
 | `secrets` | list | | Names from the DAG's `secrets` that this step receives. Once any step has the list, a step without one receives no secrets. Not in `defaults` or `foreach`. |
-| `untrusted` | boolean | `false` | Marks a step that runs agent-controlled code. It receives no secrets and no `DAGU_` variable except `DAGU_OUTPUT_FILE`, and runs as the restricted user when the server sets `untrusted.uid` and `untrusted.gid`. For `run` and `harness.run`. See [Untrusted Steps](/writing-workflows/secrets#untrusted-steps). |
 
 ```yaml
 steps:
