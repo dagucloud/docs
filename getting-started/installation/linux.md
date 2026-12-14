@@ -4,7 +4,7 @@ description: Install Dagu on Linux with the guided script installer and a system
 
 # Install on Linux
 
-The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](#apt-and-dnf) instead. For a desktop app with a tray icon, see [Dagu Desktop](/getting-started/installation/desktop).
+The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](#apt-and-dnf) instead. For a desktop app with a tray icon, see [Dagu Desktop](/getting-started/installation/desktop), now in beta.
 
 ## Requirements
 

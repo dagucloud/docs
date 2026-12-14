@@ -22,9 +22,9 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 
 ## v2.29
 
-**v2.29.0** 2026-12-14
+**v2.29.1** 2026-12-14, the first published v2.29 release. The v2.29.0 tag has no release.
 
-- **[Dagu Desktop](/getting-started/installation/desktop):** an app for macOS, Windows, and Linux that runs Dagu in the background for your user, with a menu bar or tray icon, run notifications, updates, and setup of the `dagu` CLI and MCP clients.
+- **[Dagu Desktop](/getting-started/installation/desktop) (beta):** an app for macOS, Windows, and Linux that runs Dagu in the background for your user, with a menu bar or tray icon, run notifications, updates, and setup of the `dagu` CLI and MCP clients.
 - **[Model connections](/features/connections/models):** keep a provider API key on the server and name the connection from `chat.completion` and from Claude Code, Codex, OpenCode, and Pi `harness.run` steps. A model gateway adds the key to each request, so steps and workers never hold it. Admins can share one key across workspaces, and `ai.require_connections` makes every model step use a connection.
 - **MCP servers in steps:** `mcp_servers` gives [`chat.completion`](/features/chat/tool-calling#call-mcp-tools) and [Claude Code `harness.run`](/step-types/harness/claude#mcp-servers) steps the tools of MCP servers, through an `mcp` connection or an inline entry. MCP connections can hold a [static token or headers](/features/connections/mcp-servers).
 - **Connections** are on by default. Set `experimental_connections: false` to turn them off.

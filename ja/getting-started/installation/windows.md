@@ -4,7 +4,7 @@ description: Windows にグラフィカルインストーラ、PowerShell また
 
 # Windows へのインストール {#install-on-windows}
 
-画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。
+画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。管理者権限なしで自分のユーザーだけに Dagu を動かし、トレイにアイコンを置くアプリが必要な場合は、ベータ版の [Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
 
 ## 要件 {#requirements}
 

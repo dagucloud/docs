@@ -1,24 +1,28 @@
 ---
-description: Install Dagu Desktop on macOS, Windows, or Linux. The app runs Dagu in the background for your user account, with a menu bar or tray icon, notifications, and updates.
+description: Install Dagu Desktop, in beta, on macOS, Windows, or Linux. The app runs Dagu in the background for your user account, with a menu bar or tray icon, notifications, and updates.
 ---
 
-# Dagu Desktop
+# Dagu Desktop (Beta)
+
+::: warning Beta
+Dagu Desktop is in beta. Its settings, menus, and file locations may change in any release. Report problems on [GitHub Issues](https://github.com/dagucloud/dagu/issues).
+:::
 
 Dagu Desktop is an app that runs Dagu on your own computer. It starts Dagu as a background service for your user account, shows the Web UI in its own window, and adds an icon to the menu bar (macOS) or system tray (Windows, Linux). Schedules keep running after you close the window.
 
-Use it on a workstation. On a server, use a [script installer, package, Docker, or Helm](/getting-started/installation/). Dagu Desktop ships with each Dagu release from v2.29.0, and carries the `dagu` of the same version.
+Use it on a workstation. On a server, use a [script installer, package, Docker, or Helm](/getting-started/installation/). Dagu Desktop ships with each Dagu release from v2.29.1, and carries the `dagu` of the same version.
 
 ## Downloads
 
-Download the installer for your system from the [latest release](https://github.com/dagucloud/dagu/releases/latest). Only the apt and dnf packages need administrator rights.
+Each download link below serves the installer of the newest release. The [latest release](https://github.com/dagucloud/dagu/releases/latest) lists every file, including the `.deb` and `.rpm` packages. Only the apt and dnf packages need administrator rights.
 
-| OS | Architecture | Release asset | Requirements |
-| --- | --- | --- | --- |
-| macOS | Apple silicon and Intel | `dagu-desktop_<version>_darwin_universal.dmg` | macOS 13 or later |
-| Windows | x64 | `dagu-desktop_<version>_windows_amd64-setup.exe` | Microsoft Edge WebView2 Runtime. The installer downloads it when Windows lacks it. |
-| Windows | arm64 | `dagu-desktop_<version>_windows_arm64-setup.exe` | Same as x64 |
-| Linux | x86_64 | `dagu-desktop_<version>_linux_amd64.AppImage`, `.deb`, `.rpm` | A systemd user manager for the background service. The `.deb` and `.rpm` need WebKitGTK 4.1. |
-| Linux | arm64 | `dagu-desktop_<version>_linux_arm64.AppImage`, `.deb`, `.rpm` | Same as x86_64 |
+| OS | Architecture | Download | Release asset | Requirements |
+| --- | --- | --- | --- | --- |
+| macOS | Apple silicon and Intel | [DMG](https://dagu.sh/api/desktop-download/macos) | `dagu-desktop_<version>_darwin_universal.dmg` | macOS 13 or later |
+| Windows | x64 | [Setup](https://dagu.sh/api/desktop-download/windows-x64) | `dagu-desktop_<version>_windows_amd64-setup.exe` | Microsoft Edge WebView2 Runtime. The installer downloads it when Windows lacks it. |
+| Windows | arm64 | [Setup](https://dagu.sh/api/desktop-download/windows-arm64) | `dagu-desktop_<version>_windows_arm64-setup.exe` | Same as x64 |
+| Linux | x86_64 | [AppImage](https://dagu.sh/api/desktop-download/linux-x64) | `dagu-desktop_<version>_linux_amd64.AppImage`, `.deb`, `.rpm` | A systemd user manager for the background service. The `.deb` and `.rpm` need WebKitGTK 4.1. |
+| Linux | arm64 | [AppImage](https://dagu.sh/api/desktop-download/linux-arm64) | `dagu-desktop_<version>_linux_arm64.AppImage`, `.deb`, `.rpm` | Same as x86_64 |
 
 The macOS app is signed and notarized, and the Windows installers are signed. See [Verify Releases](/server-admin/verify-releases#dagu-desktop).
 

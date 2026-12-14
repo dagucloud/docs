@@ -4,7 +4,7 @@ description: Linux にガイド付きのスクリプトインストーラと sys
 
 # Linux へのインストール {#install-on-linux}
 
-Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。
+Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。トレイにアイコンを置くデスクトップアプリが必要な場合は、ベータ版の [Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
 
 ## 要件 {#requirements}
 

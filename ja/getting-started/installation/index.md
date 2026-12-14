@@ -1,13 +1,14 @@
 ---
-description: macOS、Linux、Windows、Docker、Kubernetes、GitHub Actions、npm、ソースビルドから Dagu のインストール方法を選び、ファイルの保存場所を確認します。
+description: macOS、Linux、Windows、Docker、Kubernetes、GitHub Actions、npm、ソースビルド、Dagu Desktop (ベータ) から Dagu のインストール方法を選び、ファイルの保存場所を確認します。
 ---
 
 # インストール {#installation}
 
-Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に合わせて方法を選んでください。どの方法でも、同じ `dagu` コマンドがインストールされます。表の「常駐」は Dagu をバックグラウンドで動かす仕組み、「最初の管理者」は最初の管理者アカウントを作成するタイミングです。
+Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に合わせて方法を選んでください。どの方法でも、同じ `dagu` コマンドがインストールされます。Dagu Desktop はこれをアプリにまとめたもので、`PATH` には[コマンドラインツール](/getting-started/installation/desktop#command-line-tool) (英語) の設定でのみ追加します。表の「常駐」は Dagu をバックグラウンドで動かす仕組み、「最初の管理者」は最初の管理者アカウントを作成するタイミングです。
 
 | 方法 | 常駐 | 最初の管理者 | ガイド |
 | --- | --- | --- | --- |
+| Dagu Desktop (ベータ、macOS、Windows、Linux) | ユーザーごとのサービス。メニューバーまたはトレイにアイコン | アプリが作成 | [Dagu Desktop](/getting-started/installation/desktop) (英語) |
 | スクリプトインストーラ (macOS、Linux) | LaunchAgent、systemd | インストーラで作成 | [macOS](/getting-started/installation/macos) (英語)、[Linux](/ja/getting-started/installation/linux) |
 | Homebrew (macOS、Linux) | `brew services` | 初回アクセス時 | [macOS](/getting-started/installation/macos#homebrew) (英語) |
 | グラフィカルインストーラ (Windows) | Windows サービス | 初回アクセス時 | [Windows](/ja/getting-started/installation/windows) |
@@ -18,7 +19,7 @@ Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に�
 | setup-dagu アクション (GitHub Actions) | なし | 不要 | [GitHub Actions](/getting-started/installation/github-actions) (英語) |
 | ソースからビルド (Go) | なし | 初回アクセス時 | [Build from Source](/getting-started/installation/source) (英語) |
 
-**迷った場合:** ノート PC では Homebrew (macOS)、スクリプトインストーラ (Linux)、グラフィカルインストーラ (Windows) を使います。共有サーバーでは、バックグラウンドサービスを登録するスクリプトインストーラ、Docker、Helm を使います。
+**迷った場合:** ノート PC では Dagu Desktop (ベータ)、または Homebrew (macOS)、スクリプトインストーラ (Linux)、グラフィカルインストーラ (Windows) を使います。共有サーバーでは、バックグラウンドサービスを登録するスクリプトインストーラ、Docker、Helm を使います。
 
 ## スクリプトインストーラの動作 {#what-the-script-installers-do}
 
