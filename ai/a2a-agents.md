@@ -306,7 +306,7 @@ paths.a2a_dir/summarize.yaml               ──▶  /a2a/agents/default/summar
 - `dag` in a publishing file names a DAG of its project. A [library](/web-ui/projects#library) DAG cannot be published, since its runs cannot be queued. The client gets `404`, as for a missing DAG, and the server log says the DAG is a library DAG.
 - A run that an agent starts belongs to the agent's project and waits in that project's queue.
 - A project's `a2a` folder syncs with the project's [Git Sync](/server-admin/git-sync), together with its DAGs.
-- A caller needs permission to run the DAG in the agent's project, from a server-wide role or a role in that project. A project the caller cannot see, and one that does not exist, answer `404` on every path, as an unknown agent does.
+- The Agent Card, the catalog entry, and `SendMessage` need permission to run the DAG in the agent's project, from a server-wide role or a role in that project. A project the caller cannot see, and one that does not exist, answer `404` on every path, as an unknown agent does.
 
 Check a project's publishing file on the server host:
 
