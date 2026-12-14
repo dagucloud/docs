@@ -24,7 +24,7 @@ Every release publishes `checksums.txt` with the SHA-256 of each archive and of 
 1. Download the archive and the checksum list:
 
    ```bash
-   VERSION=2.29.0
+   VERSION=2.29.1
    ARCHIVE="dagu_${VERSION}_linux_amd64.tar.gz"
    BASE="https://github.com/dagucloud/dagu/releases/download/v${VERSION}"
    curl -fsSLO "${BASE}/${ARCHIVE}"
@@ -38,7 +38,7 @@ Every release publishes `checksums.txt` with the SHA-256 of each archive and of 
    ```
 
    ```text
-   dagu_2.29.0_linux_amd64.tar.gz: OK
+   dagu_2.29.1_linux_amd64.tar.gz: OK
    ```
 
 3. Check the provenance with the GitHub CLI:
@@ -50,7 +50,7 @@ Every release publishes `checksums.txt` with the SHA-256 of each archive and of 
 
    `--signer-workflow` accepts only an attestation that the release workflow made, not one from another workflow of the repository.
 
-Archive names follow `dagu_<version>_<os>_<arch>.tar.gz`, such as `dagu_2.29.0_darwin_arm64.tar.gz` or `dagu_2.29.0_linux_armv7.tar.gz`. Windows builds are also published as `.zip`. The packages follow `dagu_<version>_linux_<arch>.deb` and `.rpm`, for `amd64` and `arm64`; check them the same way.
+Archive names follow `dagu_<version>_<os>_<arch>.tar.gz`, such as `dagu_2.29.1_darwin_arm64.tar.gz` or `dagu_2.29.1_linux_armv7.tar.gz`. Windows builds are also published as `.zip`. The packages follow `dagu_<version>_linux_<arch>.deb` and `.rpm`, for `amd64` and `arm64`; check them the same way.
 
 ## Linux Packages
 
@@ -72,7 +72,7 @@ Import the key only when the fingerprint matches, then check the package:
 
 ```bash
 sudo rpm --import dagu-packages.asc
-rpm -K dagu_2.29.0_linux_amd64.rpm
+rpm -K dagu_2.29.1_linux_amd64.rpm
 ```
 
 The output ends with `digests signatures OK`.
@@ -94,7 +94,7 @@ The macOS app and its DMG are signed with an Apple Developer ID and notarized. C
 
 ```bash
 spctl --assess --type open --context context:primary-signature --verbose=2 \
-  dagu-desktop_2.29.0_darwin_universal.dmg
+  dagu-desktop_2.29.1_darwin_universal.dmg
 ```
 
 The output says `accepted` and `source=Notarized Developer ID`.
@@ -105,10 +105,10 @@ The AppImage and the `.deb` carry no signature of their own; install the `.deb` 
 
 ## Container Images
 
-Images are published to `ghcr.io/dagucloud/dagu`. From v2.29.0, each version tag, such as `2.29.0`, `2.29.0-alpine`, and `2.29.0-dev`, has a build provenance attestation in the registry. A tag can move, so resolve its digest once, then verify and pin that digest:
+Images are published to `ghcr.io/dagucloud/dagu`. From v2.29.1, each version tag, such as `2.29.1`, `2.29.1-alpine`, and `2.29.1-dev`, has a build provenance attestation in the registry. A tag can move, so resolve its digest once, then verify and pin that digest:
 
 ```bash
-DIGEST=$(docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.29.0 \
+DIGEST=$(docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.29.1 \
   --format '{{json .Manifest.Digest}}' | tr -d '"')
 gh attestation verify "oci://ghcr.io/dagucloud/dagu@${DIGEST}" --repo dagucloud/dagu \
   --signer-workflow dagucloud/dagu/.github/workflows/docker.yaml
@@ -133,7 +133,7 @@ npm audit signatures
 
 ## Software Bill of Materials
 
-From v2.29.0, each release archive has an SPDX SBOM on the release page, named `<archive>.spdx.json`, such as `dagu_2.29.0_linux_amd64.tar.gz.spdx.json`. For container images, see the SBOM attestation in [Container Images](#container-images).
+From v2.29.1, each release archive has an SPDX SBOM on the release page, named `<archive>.spdx.json`, such as `dagu_2.29.1_linux_amd64.tar.gz.spdx.json`. For container images, see the SBOM attestation in [Container Images](#container-images).
 
 ## Third-Party Notices
 
