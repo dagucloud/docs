@@ -4,7 +4,7 @@ description: Add single sign-on through Google, Okta, Entra ID, Keycloak, Auth0,
 
 # OIDC
 
-OIDC adds single sign-on to [builtin authentication](./builtin). People sign in through your OpenID Connect provider, and Dagu keeps their account, role, and workspace access. Local login and [API keys](./api-keys) keep working.
+OIDC adds single sign-on to [builtin authentication](./builtin). People sign in through your OpenID Connect provider, and Dagu keeps their account and roles. Local login and [API keys](./api-keys) keep working.
 
 OIDC needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
@@ -75,9 +75,9 @@ An address passes when it matches either list. Domains and addresses are compare
 
 Dagu matches an account by the provider's issuer and the user's subject ID. A new account takes its username from `preferred_username`, or from the part of the email before `@`, with a number added when the name is taken. OIDC accounts are separate from local accounts with the same name and have no Dagu password.
 
-## Roles and Workspaces
+## Roles and Projects
 
-New OIDC users get `viewer` in every workspace. To set roles from provider groups, add `role_mapping`:
+New OIDC users get `viewer` server-wide, in every project. To set roles from provider groups, add `role_mapping`:
 
 ```yaml
 auth:
@@ -86,14 +86,14 @@ auth:
       groups_claim: groups
       group_mappings:
         dagu-admins: admin
-      workspace_mappings:
+      project_mappings:
         payments-team:
-          - workspace: payments
+          - project: payments
             role: developer
-      default_workspace_access: none
+      default_project_access: none
 ```
 
-Dagu applies the mapping at each OIDC login. See [OIDC Workspace Access](./oidc-workspace-access) for the evaluation order, strict mode, and synchronization.
+Dagu applies the mapping at each OIDC login. See [OIDC Project Access](./oidc-workspace-access) for the evaluation order, strict mode, and synchronization.
 
 `auto_signup`, `allowed_domains`, `whitelist`, and `role_mapping` are read again from the configuration file at every OIDC login, so changes apply without a restart. If the new values are invalid, Dagu keeps the last valid ones and logs `OIDC authorization policy reload rejected`. The other fields take effect at restart.
 
@@ -113,7 +113,7 @@ All keys are under `auth.oidc`. Each has an environment variable: `DAGU_AUTH_OID
 | `whitelist` | | Allowed email addresses |
 | `auto_signup` | `true` | Create accounts at first login |
 | `button_label` | `Login with SSO` | Login-page button text |
-| `role_mapping` | | Roles and workspace access from claims. See [OIDC Workspace Access](./oidc-workspace-access#configuration-reference). |
+| `role_mapping` | | Server-wide and project roles from claims. See [OIDC Project Access](./oidc-workspace-access#configuration-reference). |
 
 ## Troubleshooting
 
@@ -126,7 +126,7 @@ Login errors appear on the Dagu login page.
 | `email claim is required but not provided by identity provider` | Request the `email` scope and make the provider release the user's email. |
 | `your email domain is not authorized` | Add the domain to `allowed_domains` or the address to `whitelist`. |
 | `automatic account creation is disabled, contact administrator` | Set `auto_signup: true`, or have the person sign in once while it is on. |
-| `no valid role found from OIDC claims` | Strict mapping found no match; see [OIDC Workspace Access](./oidc-workspace-access). |
+| `no valid role found from OIDC claims` | Strict mapping found no match; see [OIDC Project Access](./oidc-workspace-access). |
 | `SSO requires an active Dagu license` | Configure a Team or Pro license. |
 | Dagu does not start: `failed to initialize builtin OIDC` | The server cannot read the discovery document. Check `issuer` and that the server can reach it over IPv4. |
 
@@ -139,5 +139,5 @@ Login errors appear on the Dagu login page.
 | Google | [Google OIDC Setup](./oidc-google) |
 | Microsoft Entra ID | [Microsoft Entra ID OIDC Setup](./oidc-entra) |
 | Okta | [Okta OIDC Setup](./oidc-okta) |
-| Keycloak | [Keycloak OIDC Setup](./oidc-keycloak) and a [local test with workspace mapping](./oidc-workspace-access-keycloak) |
+| Keycloak | [Keycloak OIDC Setup](./oidc-keycloak) and a [local test with project mapping](./oidc-workspace-access-keycloak) |
 | Auth0 | [Auth0 OIDC Setup](./oidc-auth0) |

@@ -61,4 +61,4 @@ Claude Code asks each person to approve a project server the first time it start
 
 ## Several People, One Server
 
-Give each person the role their work needs, rather than one broad key for everyone. A reviewer who reads runs needs `viewer`; an on-call operator needs `operator`. Workspace access applies to MCP calls as it does in the Web UI, so a client sees only what its key may see.
+Give each person the role their work needs, rather than one broad key for everyone. A reviewer who reads runs needs `viewer`; an on-call operator needs `operator`. [Project access](/web-ui/projects#access) applies to MCP calls as it does in the Web UI, so a client sees only what its key may see.

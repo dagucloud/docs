@@ -47,9 +47,6 @@ An `mcp` connection's token is issued for its MCP server alone, so do not name o
 Name the connection in place of `password` or `oauth`:
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   support@example.com:
     imap:
@@ -73,16 +70,13 @@ steps:
 - A `google` account with `connection` reads mail over IMAP and SMTP, not the [Gmail API](/step-types/mailbox#gmail-api) that a `google` account with `oauth` uses. See [Gmail](#gmail).
 - Dagu checks no mail address against the connection's account. The mail server decides which mailboxes the token opens.
 
-`mail_accounts` in a [base config](/server-admin/base-config#mail-accounts) may name a connection too. Each run resolves the name in its own workspace.
+`mail_accounts` in a [base config](/server-admin/base-config#mail-accounts) may name a connection too. Each run resolves the name in its own project.
 
 ## A DAG's `smtp`
 
 `smtp.connection` signs in `mail.send` steps without `mailbox`, and the emails that `mail_on` sends:
 
 ```yaml
-labels:
-  - workspace=ops
-
 smtp:
   host: smtp.example.com
   username: alerts@example.com
@@ -108,13 +102,13 @@ steps:
 - `host` and `username` are required. `password` and `oauth` are not allowed.
 - `port` defaults to 587. The port picks the transport: TLS from the first byte on 465, and STARTTLS on any other port.
 - `host` must be one of the connection's bound hosts.
-- A DAG's `smtp` that names a connection replaces a base config's `smtp` as a whole, as an `oauth` block does. A base config's `smtp.connection` resolves in each run's workspace.
+- A DAG's `smtp` that names a connection replaces a base config's `smtp` as a whole, as an `oauth` block does. A base config's `smtp.connection` resolves in each run's project.
 
 ## Checks at Use
 
 A run does not check mail connections before its first step. A step or an email that uses one checks it when it signs in:
 
-- The name resolves in the run's workspace. A DAG that never sends mail through the account or `smtp` runs as before, even when its workspace lacks the connection.
+- The name resolves in the run's project. A DAG that never sends mail through the account or `smtp` runs as before, even when its project lacks the connection.
 - A `pending` or `needs_reconnect` connection, or one whose app is `invalid`, fails the step with `reconnect required: connection "<name>": <reason>`, without calling the provider. Steps that depend on it do not run and are marked `aborted`, unless [`continue_on`](/writing-workflows/continue-on) says otherwise. Steps that do not depend on it keep running.
 - A server off the bound hosts, or one without a verified certificate, fails the step before the token is sent.
 - An IMAP or SMTP server that refuses the token is handled as an HTTP 401: Dagu refreshes once, when the refused token is still the stored one and over a minute old, and signs in again. A second refusal fails the step.
@@ -132,9 +126,6 @@ A generic `oauth2` connection signs in to Gmail over IMAP and SMTP. Gmail's IMAP
 - Google returns a refresh token only when the authorization request asks for offline access. Register the app's authorization URL with `access_type=offline` in its query, such as `https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent`.
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   ops@example.com:
     provider: google
@@ -154,8 +145,8 @@ steps:
 
 The Web UI's email channels send through the **Email delivery** settings on the Notifications page, which can sign in through the notification connection:
 
-- The notification connection is one `oauth2` connection that belongs to no workspace. No DAG can name it.
-- Whoever may change the notification settings manages it: `developer` or above, or `admin` when projects are on.
+- The notification connection is one `oauth2` connection that belongs to no project. No DAG can name it.
+- Only admins manage it, as only admins change the notification settings.
 - It takes the authorization code grant or, added by an admin, the client credentials grant. It does not take the device code grant.
 
 To set it up:
@@ -173,7 +164,7 @@ The panel shows the connection's status, account, and bound hosts:
 
 The process that sends notifications takes the token through the token broker and caches it, so a burst of notifications reads the token state once.
 
-Its **Connection needs attention** and **Connection restored** events go through the global rules to every channel except email, since email would sign in through the broken connection. The message names the notification settings page as the place to reconnect.
+Its **Connection needs attention** and **Connection restored** events go through the default project's rules to every channel except email, since email would sign in through the broken connection. The message names the notification settings page as the place to reconnect.
 
 The REST API serves it at `/notification-settings/connection`, with `authorization` paths that work as those of `/connections/{name}`. `POST /notification-settings/connection/token` fetches a client credentials token again and needs `admin`. `dagu connection` does not manage it yet.
 

@@ -1,12 +1,12 @@
 ---
-description: Let people sign in to Dagu with Keycloak, and map Keycloak groups to Dagu roles and workspaces through a groups claim.
+description: Let people sign in to Dagu with Keycloak, and map Keycloak groups to Dagu roles and projects through a groups claim.
 ---
 
 # Keycloak OIDC Setup
 
 Connect [OIDC](./oidc) to a Keycloak realm so people sign in with their Keycloak account. Roles can come from Keycloak groups. OIDC needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
-To try this on a laptop with a Keycloak container first, follow [Test OIDC Workspace Access With Keycloak](./oidc-workspace-access-keycloak).
+To try this on a laptop with a Keycloak container first, follow [Test OIDC Project Access With Keycloak](./oidc-workspace-access-keycloak).
 
 ## What You Need
 
@@ -74,16 +74,16 @@ auth:
   oidc:
     role_mapping:
       groups_claim: groups
-      default_workspace_access: none
+      default_project_access: none
       group_mappings:
         /dagu-admins: admin
-      workspace_mappings:
+      project_mappings:
         /Engineering/Backend:
-          - workspace: backend
+          - project: backend
             role: developer
 ```
 
-Moving or renaming a group changes its path, so update the mapping with it. To map realm roles instead, turn on **Add to ID token** for the **realm roles** mapper in the **roles** client scope, and set `groups_claim: realm_access.roles`; Dagu reads the nested claim. See [OIDC Workspace Access](./oidc-workspace-access) for how mappings are evaluated.
+Moving or renaming a group changes its path, so update the mapping with it. To map realm roles instead, turn on **Add to ID token** for the **realm roles** mapper in the **roles** client scope, and set `groups_claim: realm_access.roles`; Dagu reads the nested claim. See [OIDC Project Access](./oidc-workspace-access) for how mappings are evaluated.
 
 ## Troubleshooting
 
@@ -91,7 +91,7 @@ Moving or renaming a group changes its path, so update the mapping with it. To m
 | --- | --- |
 | Keycloak shows `Invalid parameter: redirect_uri` | Add exactly `{client_url}/oidc-callback` to **Valid redirect URIs**. |
 | The **Credentials** tab is missing | Turn on **Client authentication** in the client's **Settings** and save. |
-| Users get no workspace grants | Decode an ID token and compare its `groups` values with your mapping keys, including the leading slash. |
+| Users get no project roles | Decode an ID token and compare its `groups` values with your mapping keys, including the leading slash. |
 | `email claim is required but not provided by identity provider` | Give the user an email address in Keycloak. |
 
 For other login errors, see [OIDC Troubleshooting](./oidc#troubleshooting).

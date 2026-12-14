@@ -127,7 +127,7 @@ The same forms work in DAG-level `ssh`, under `with` for `ssh.run`, `sftp.upload
 | `password` | A string or `{ secret: <ref> }` |
 | `passphrase` | A string or `{ secret: <ref> }` |
 
-`<ref>` names a Dagu-managed secret, such as `ssh/deploy-key`. It resolves in the DAG's workspace first and then in **Global**, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) does. The ref is literal: Dagu does not resolve `${...}` inside it.
+`<ref>` names a Dagu-managed secret, such as `ssh/deploy-key`. It resolves in the DAG's project, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) does. The ref is literal: Dagu does not resolve `${...}` inside it.
 
 ### Authentication Method
 

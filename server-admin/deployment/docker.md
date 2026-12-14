@@ -46,7 +46,7 @@ Add options to the `docker run` command. Most settings have a `DAGU_*` environme
 | To | Add |
 | --- | --- |
 | Create the admin account at the first start, without the setup page | `-e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD='<strong-password>'` |
-| Edit DAG files from the host | `-v "$PWD/dags:/var/lib/dagu/dags"`, on a directory that UID `1000` can write |
+| Edit DAG files from the host | `-v "$PWD/dags:/var/lib/dagu/dags" -v "$PWD/projects:/var/lib/dagu/projects"`, on directories that UID `1000` can write. `projects` holds the DAG files of each [project](/web-ui/projects) other than the default one |
 | Schedule in a time zone other than UTC | `-e DAGU_TZ=America/New_York` |
 | Let running DAG runs finish when the container stops | `-e DAGU_SIGNAL_DRAIN_TIMEOUT=5m --stop-timeout 360` |
 | Run container steps | The [socket setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker), which runs Dagu as root |

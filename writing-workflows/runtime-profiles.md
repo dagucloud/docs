@@ -1,5 +1,5 @@
 ---
-description: Run the same DAG against dev, staging, or prod by choosing a named set of variables and secrets at launch, with default layers, selection rules, and precedence.
+description: Run the same DAG against dev, staging, or prod by choosing a named set of variables and secrets at launch, with project defaults, selection rules, and precedence.
 ---
 
 # Runtime Profiles
@@ -17,54 +17,41 @@ dagu start deploy.yaml --profile prod
 
 Every step of that run sees `API_BASE_URL` and `API_TOKEN` as environment variables, and the token is masked in logs.
 
-Profiles are stored on the server, not in the DAG file. They change the values a run receives, not where it runs: the scheduler, workers, queues, and storage stay shared. Use [separate deployments](/server-admin/deployment/multi-environment) when environments need isolated infrastructure.
+Profiles are stored on the server, not in the DAG file, and each [project](/web-ui/projects) has its own. They change the values a run receives, not where it runs: the scheduler, workers, queues, and storage stay shared. Use [separate deployments](/server-admin/deployment/multi-environment) when environments need isolated infrastructure.
 
 ## When to Use a Profile
 
 | The value | Put it in |
 | --- | --- |
 | Depends on the target environment, and the operator picks it at launch | A runtime profile |
-| Is shared by every DAG, or every DAG of a team | A [default layer](#default-layers) |
+| Is shared by every DAG of a project | The [project's defaults](#project-defaults) |
 | Belongs to the workflow itself | DAG [`env`](/writing-workflows/environment-variables) |
 | Is one run's business input, such as a date or an account ID | [`params`](/writing-workflows/parameters) |
 | Is a credential the DAG always reads from the same place | DAG [`secrets`](/writing-workflows/secrets) |
 
 ## How Values Are Layered
 
-A run can receive values from up to three profile layers. Later layers override earlier ones for the same key.
+A run can receive values from up to two profile layers. Later layers override earlier ones for the same key.
 
 ```mermaid
 flowchart TB
-    G["Global defaults"]
-    W["Workspace defaults"]
+    G["Project defaults"]
     D["DAG params, env, dotenv"]
     P["Selected profile"]
     S["DAG secrets"]
-    G --> W --> D --> P --> S
+    G --> D --> P --> S
 ```
 
-- **Default layers** are fallbacks. DAG `params`, `env`, and dotenv values override them.
+- **The project's defaults** are fallbacks. DAG `params`, `env`, and dotenv values override them.
 - **The selected profile** overrides DAG `env` and dotenv values of the same name, but not DAG `secrets`.
 - **Step `env`** overrides all of them for that step.
 - Dagu-managed variables such as `DAG_RUN_ID` cannot be replaced by any layer.
 
 The full order, including step-level layers, is in [Variable Precedence](/writing-workflows/template-variables#variable-precedence).
 
-## Default Layers
+## Project Defaults
 
-Default layers apply without being selected.
-
-| Layer | Applies to | Manage it in |
-| --- | --- | --- |
-| Global defaults | Every run | Web UI **Global environment** row, or `/api/v1/profiles/_global` |
-| Workspace defaults | Runs of DAGs labeled `workspace=<name>` | Web UI with that workspace selected, or `/api/v1/profiles/_workspaces/<name>` |
-
-```yaml
-labels:
-  - workspace=ops
-```
-
-A DAG with this label receives Global defaults, then `ops` defaults. A DAG without a workspace label receives only Global defaults. The CLI manages named profiles only.
+A project's defaults apply to every run of its DAGs without being selected. No server-wide layer applies. Manage them in the `_defaults` row of the Web UI **Profiles** tab, or at `/api/v1/profiles/_defaults?project=<name>`. The CLI manages named profiles only.
 
 ## How a Run Gets Its Profile
 
@@ -72,8 +59,8 @@ Dagu picks the selected profile in this order and stops at the first match:
 
 1. **Chosen at launch**: `--profile` on the CLI, `profile` in the REST API, the **Profile** selector in the Web UI, or a webhook's profile header or token.
 2. **The DAG's default profile**: set in the workflow's **Overview** tab under **Runtime profile**, or with `PUT /api/v1/dags/<file>/settings` and `{"profile": "prod"}`.
-3. **The workspace's default profile**: set on the **Profiles** tab with the workspace selected, or with `PATCH /api/v1/profiles/_workspaces/<name>` and `{"defaultProfile": "prod"}`.
-4. Otherwise the run has no selected profile and receives only the default layers.
+3. **The project's default profile**: set in the **Default profile** row of the **Profiles** tab, or with `PATCH /api/v1/profiles/_defaults?project=<name>` and `{"defaultProfile": "prod"}`.
+4. Otherwise the run has no selected profile and receives only the project's defaults.
 
 The profile must exist and be active. The run records its profile name, shown as `${context.profile.name}`, and which entries it received. Values are read again at the start of every attempt.
 
@@ -128,7 +115,7 @@ A request without the header uses the default selection. Webhook credentials can
 
 ## Scheduled Runs
 
-A schedule entry with `profile` fires only when that name is the DAG's effective default profile, from the DAG or its workspace. The scheduled run then uses that default profile.
+A schedule entry with `profile` fires only when that name is the DAG's effective default profile, from the DAG or its project. The scheduled run then uses that default profile.
 
 ```yaml
 schedule:
@@ -147,7 +134,7 @@ A retry keeps the profile of the run it retries. `dagu retry` has no `--profile`
 
 ## Sub-DAGs
 
-A sub-DAG run uses its parent's selected profile, and its retries keep it. Default layers are resolved for each child, so a child in another workspace receives that workspace's defaults.
+A sub-DAG run uses its parent's selected profile, and its retries keep it. A child runs in its parent's project and receives that project's defaults.
 
 ## Distributed Runs
 
@@ -162,9 +149,9 @@ Mark a profile as protected for production credentials or other high-risk values
 | Create, view, edit, delete | Manager or admin | Admin |
 | Select explicitly for a run | Anyone who can run the DAG | Admin |
 | Set as a DAG's default | Manager or admin | Admin |
-| Set as a workspace default | Developer or higher in that workspace | Admin |
+| Set as a project's default | Developer or higher in that project; admin in the default project | Admin |
 
-Protection controls who may choose a profile. A run that receives a protected profile as the DAG's or workspace's default, or keeps it on retry, uses it whoever starts that run. Protection is not an approval step; use [audit logs](/server-admin/server#audit-logging) to review changes.
+Protection controls who may choose a profile. A run that receives a protected profile as the DAG's or project's default, or keeps it on retry, uses it whoever starts that run. Protection is not an approval step; use [audit logs](/server-admin/server#audit-logging) to review changes.
 
 ## Profiles and DAG Secrets
 
@@ -177,19 +164,18 @@ Manage profile secrets through the profile CLI, API, or UI, not as standalone se
 
 ## REST API
 
-All paths are under `/api/v1`. A named profile, the Global defaults, and a workspace's defaults share the same entry routes:
+All paths are under `/api/v1` and take `project`; without it, they address the default project. A named profile and the project's defaults share the same entry routes:
 
 | Method and path | Purpose |
 | --- | --- |
 | `GET`, `POST` `/profiles` | List, or create a named profile |
 | `GET`, `PATCH`, `DELETE` `/profiles/{name}` | Read, update description, status, or protection, or delete |
-| `GET`, `PATCH` `/profiles/_global` | Read or update Global defaults |
-| `GET`, `PATCH` `/profiles/_workspaces/{workspace}` | Read or update a workspace's defaults and default profile |
+| `GET`, `PATCH` `/profiles/_defaults` | Read or update the project's defaults and default profile |
 | `PUT` `{layer}/variables/{key}` | Set a variable |
 | `PUT` `{layer}/secrets/{key}` | Set or rotate a secret |
 | `DELETE` `{layer}/entries/{key}` | Delete an entry |
 
-`{layer}` is one of `/profiles/{name}`, `/profiles/_global`, or `/profiles/_workspaces/{workspace}`.
+`{layer}` is `/profiles/{name}` or `/profiles/_defaults`.
 
 ```bash
 curl -X POST "http://localhost:8080/api/v1/profiles" \
@@ -197,7 +183,7 @@ curl -X POST "http://localhost:8080/api/v1/profiles" \
   -d '{"name": "prod", "protected": true}'
 
 curl -X PUT \
-  "http://localhost:8080/api/v1/profiles/_global/variables/REGION" \
+  "http://localhost:8080/api/v1/profiles/_defaults/variables/REGION" \
   -H "Content-Type: application/json" \
   -d '{"value": "us-east-1"}'
 ```
@@ -209,5 +195,5 @@ The full schema is in the [REST API reference](/web-ui/api).
 - [Profiles](/web-ui/profiles): managing profiles in the Web UI
 - [Variables Reference](/writing-workflows/template-variables): where profile values sit in the full precedence order
 - [Secrets](/writing-workflows/secrets): DAG `secrets` and providers
-- [Workspaces](/web-ui/workspaces): workspace labels and their defaults
+- [Projects](/web-ui/projects): what each project owns
 - [Multi-Environment Deployments](/server-admin/deployment/multi-environment): separate infrastructure per environment

@@ -12,7 +12,7 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 - A refresh token or client secret is stored only encrypted, with the server's key: `DAGU_ENCRYPTION_KEY`, or `auth/encryption_key` in the data directory. The connection directories are readable only by Dagu's user. No API response, CLI command, or MCP tool returns a token or secret, and the coordinator never sends a worker the key, a refresh token, or a client secret.
 - Over HTTP, Dagu sends an access token only to the connection's bound hosts, over HTTPS, and never follows a redirect to another host or to plain HTTP. Two paths fall outside this: an [exported token](#exported-tokens) goes wherever the script sends it, and a worker receives its tokens from the coordinator over gRPC, which is plaintext unless [transport security](/server-admin/distributed/transport-security) is set up.
-- A run gets a token only for a connection its DAG names, and only from its own workspace.
+- A run gets a token only for a connection its DAG names, and only from its own project.
 - Dagu never copies a sign-in between connections. Each connection signs in on its own.
 - A token that a step uses is masked in its logs, run status, and outputs, also on a worker.
 - A refresh never overwrites a newer reconnect, and a rotated refresh token is never lost.
@@ -23,7 +23,7 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 ### Local Mode
 
-Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Workspaces, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author on the server's host.
+Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Projects, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author on the server's host.
 
 A worker isolates tokens from DAG authors only when all of these hold:
 
@@ -55,7 +55,7 @@ sequenceDiagram
     participant C as Coordinator
     participant P as Provider
     W->>C: token for "tracker"? (claim token or certificate)
-    Note over C: dispatched to this worker?<br/>DAG names the connection?<br/>name in the run's workspace?
+    Note over C: dispatched to this worker?<br/>DAG names the connection?<br/>name in the run's project?
     opt token runs low
         C->>P: refresh
     end
@@ -63,13 +63,12 @@ sequenceDiagram
     Note over W: enforce the bound hosts
 ```
 
-- The coordinator answers only for a running attempt it dispatched to the caller, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
+- The coordinator answers only for a running attempt it dispatched to the caller, for a connection the run's DAG names, in the run's project. Any other request is refused, and the step fails.
 - The worker proves the dispatch with the attempt's claim token, which only the worker the attempt was dispatched to receives, or with the per-worker certificate that accepted the attempt. A call with neither is refused: `a worker on the peer token must send the attempt's claim token; upgrade the worker`.
 - The answer holds the token, its lifetime in seconds, so the worker's clock does not matter, and the binding: bound hosts, resource, and whether export is allowed. The worker enforces the binding as a local run does.
 - Before the first step, a worker checks each connection with a request that returns no token.
 - A run asks again only when its token runs low, and reports a refused token through the coordinator, which applies the same one-refresh rule as a local run.
 - Step output that a worker streams to the coordinator is masked as local output is.
-- Runs on workers use connections only in the default project. A run of another project, or of a library DAG, fails its connection checks, saying so.
 
 The coordinator needs `experimental_connections: true`. A coordinator with the switch off refuses token requests, saying connections are not enabled on it.
 
@@ -92,7 +91,7 @@ So upgrade in this order:
 3. Name connections in DAGs.
 4. Only then name a connection in a [base config](/server-admin/base-config).
 
-A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each workspace that lacks the connection.
+A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each project that lacks the connection.
 
 Binaries before v2.28.0 reject the `connection` fields as unknown, so a DAG that uses one fails validation there. v2.28.x accepts `connection` in `mcp.call` and `provider: connection` secrets, but not in `http.request`, mail accounts, or `smtp`. Before a downgrade, remove connections from the base config.
 
@@ -104,7 +103,7 @@ For the `oauth2` and `mcp` providers, Dagu cannot tell whether revoking one refr
 
 To stay under such a limit:
 
-- Keep one connection per account and client in a workspace. Dagu warns when a sign-in duplicates one.
+- Keep one connection per account and client in a project. Dagu warns when a sign-in duplicates one.
 - Reconnect only when the connection needs it.
 - Connect the account on as few servers as you need. Each server holds its own refresh token.
 

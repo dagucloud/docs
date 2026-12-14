@@ -40,7 +40,7 @@ Rundeck のジョブ定義を変換するツールや、お使いの Rundeck の
 | ジョブ参照 | [`dag.run`](/writing-workflows/sub-dags) ステップ |
 | Key Storage | [シークレット](/writing-workflows/secrets)。インベントリのノードからは `{"secret": "<ref>"}` で参照 |
 | Webhook | [Webhook](/server-admin/authentication/webhooks) |
-| プロジェクト | [ワークスペース](/web-ui/workspaces) |
+| プロジェクト | [プロジェクト](/web-ui/projects) (英語) |
 | データベース内のジョブ定義 | Git で管理するファイル。`dagu validate` で検証 |
 
 リンク先は英語のページです。
@@ -244,7 +244,7 @@ SSH ノードに割り当てられた実行では、アクションのないス�
 
 ## アクセス制御と可用性 {#access-and-availability}
 
-- **グループへのジョブの委任。** 対象のジョブを専用の[ワークスペース](/web-ui/workspaces)に置き、そのワークスペースでグループに `operator` ロールを付与します。operator はジョブの実行と停止ができ、定義は編集できません。ID プロバイダーのグループは、[OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) (英語) でワークスペースのロールに対応付けます。`nodes` または `node: required` を使う DAG には `workspace` ラベルを付けられない (検証で拒否される) ため、これらの DAG はワークスペースの外に置きます。
+- **グループへのジョブの委任。** 対象のジョブを専用の[プロジェクト](/web-ui/projects) (英語) に置き、そのプロジェクトでグループに `operator` ロールを付与します。operator はジョブの実行と停止ができ、定義は編集できません。ID プロバイダーのグループは `project_mappings` でプロジェクトのロールに対応付けます。[アクセス](/web-ui/projects#access) (英語) を参照してください。
 - **プラグイン。** 組み込みの[ステップタイプ](/step-types/shell)、公式アクションや[カスタムアクション](/dagu-actions/custom)を使うか、コマンドから同じツールを呼び出します。
 - **高可用性。** [共有ストレージ上のスタンバイスケジューラ](/ja/server-admin/deployment/high-availability)が、アクティブなスケジューラの停止時に引き継ぎます。
 

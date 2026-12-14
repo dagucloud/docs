@@ -203,7 +203,7 @@ steps:
 
 ## Completing a Task
 
-Input is validated against the form stored with the run. A valid completion marks the step `Succeeded` and publishes its outputs in one change. It requires permission to run DAGs in the task's workspace.
+Input is validated against the form stored with the run. A valid completion marks the step `Succeeded` and publishes its outputs in one change. It requires permission to run DAGs in the task's project.
 
 **Web UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**. While the run is queued or running, open tasks are read-only.
 

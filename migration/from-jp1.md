@@ -30,7 +30,7 @@ If you want a converter for your JP1/AJS3 definitions, [request it](https://dagu
 | Start delay monitoring | [Missed-schedule alerts](#delay-monitoring-and-alerts) in Dagu Console |
 | End delay monitoring | [Deadline and running-too-long alerts](#delay-monitoring-and-alerts) in Dagu Console |
 | JP1/AJS3 - View | [Web UI](/overview/web-ui) in a browser, and the `dagu` CLI |
-| Operator permissions | [Roles](/server-admin/authentication/user-management) per server or per workspace |
+| Operator permissions | [Roles](/server-admin/authentication/user-management) per server or per [project](/web-ui/projects#access) |
 | Monitoring jobs across manager hosts | [Dagu Console](/overview/console-monitoring): every server's runs, failures, and machines in one place |
 | Manager host database | Files in the data directory |
 

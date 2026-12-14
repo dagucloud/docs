@@ -24,17 +24,9 @@ A card shows the workflow name, status, duration, the scheduled time of a schedu
 
 Today's and yesterday's rows update live. Scroll down, or select **Load older day**, to load earlier days.
 
-## Workspaces
+## Projects
 
-The board follows the workspace selector at the top of the navigation:
-
-| Selection | Runs shown |
-| --- | --- |
-| **All workspaces** | Every workspace you can access |
-| **Default workspace** | Workflows without a workspace label |
-| A named workspace | That workspace only |
-
-See [Workspaces](/web-ui/workspaces).
+The board shows the runs of the project selected at the top of the navigation. See [Select a Project](/web-ui/projects#select-a-project).
 
 ## Service DAGs
 
@@ -58,7 +50,7 @@ On screens narrower than 768 pixels, a click opens the workflow page directly.
 2. Select a workflow. Its workflow page opens over the board.
 3. Select **Start**, fill in the parameters, then select **Start** or **Enqueue**.
 
-The template list follows the workspace selector, and the run gets that workspace.
+The template list shows the selected project's workflows, and the run starts in that project.
 
 ## Custom Views
 
@@ -67,7 +59,6 @@ Users with write access can add boards of their own. Select **New view** on **Ov
 | Field | Effect |
 | --- | --- |
 | **Name** | The tab's title |
-| **Workspace** | One workspace, or **All workspaces** |
 | **Labels**, **DAG name filter** | Which workflows' runs appear |
 | **Interval (days per row)** | How many days each row covers |
 | **Columns** | Which columns show, and in what order |
@@ -78,5 +69,5 @@ Each view opens as its own tab on **Overview**. A view's board includes service 
 ## Related
 
 - [Web UI Overview](/overview/web-ui)
-- [Workspaces](/web-ui/workspaces)
+- [Projects](/web-ui/projects)
 - [Workflow Page](/overview/web-ui#workflow-page)

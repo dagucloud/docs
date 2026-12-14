@@ -76,7 +76,7 @@ A key that is set wins over the web UI, `off` and `false` included. The section 
 | `operator` | Also start, enqueue, retry, and stop runs of existing DAGs, with any parameters those DAGs take |
 | `developer` | Also change DAG definitions and run inline specs |
 
-No level reaches `manager` or `admin`. The level applies in every workspace on the server, and also on a server with `auth.mode: none` or `basic`, which checks no roles for its own users.
+No level reaches `manager` or `admin`. The level applies in every project on the server, and also on a server with `auth.mode: none` or `basic`, which checks no roles for its own users.
 
 ::: warning Developer runs any command
 DAG steps run commands, so `developer` lets the Dagu Cloud users it reaches run any command on the host, as the OS user Dagu runs as. Choose it only where you would give those users a shell on the host.

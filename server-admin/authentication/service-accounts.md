@@ -1,10 +1,10 @@
 ---
-description: Give CI jobs, bots, and agents their own identity with service accounts. Each account holds a role and workspace access, and its API keys prove who is calling.
+description: Give CI jobs, bots, and agents their own identity with service accounts. Each account holds a server-wide role, project roles, or both, and its API keys prove who is calling.
 ---
 
 # Service Accounts
 
-A service account is an identity for automation, such as a CI (continuous integration) job, a bot, or an AI agent. It holds the role and workspace access. Its [API keys](./api-keys) only prove that the caller is the account.
+A service account is an identity for automation, such as a CI (continuous integration) job, a bot, or an AI agent. It holds the access: a server-wide role, project roles, or both. Its [API keys](./api-keys) only prove that the caller is the account.
 
 ```text
 service account "ci-bot"      role: operator
@@ -21,15 +21,15 @@ A service account never signs in to the Web UI. Service accounts need [builtin a
 ## Who Can Manage Them
 
 - **Admins** manage every account on **Administration** > **Service Accounts**.
-- **Project managers** open **Service Accounts** from the sidebar while projects are turned on. They manage accounts whose only access is on projects they manage.
+- **Project managers**, users with the `manager` role in a project, find **Service Accounts** under **Configure** in the sidebar. They manage accounts whose only roles are in projects they manage.
 
-An account with a server-wide role or workspace access needs an admin. Accounts a project manager cannot manage are not listed.
+An account with a server-wide role needs an admin. Accounts a project manager cannot manage are not listed.
 
 ## Create an Account
 
 1. Open **Service Accounts** and click **Create account**.
 2. Enter a **Name** and an optional description. Names are unique, ignoring case, and up to 64 characters.
-3. Choose the account's access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access).
+3. Choose the account's access: a **Server-wide role**, **Project roles**, or both. They work as for users; see [User Management](./user-management#project-access).
 4. Click **Create account**.
 
 The account's page opens. The account starts enabled and with no keys.
@@ -101,6 +101,8 @@ A key of a disabled account gets `401 Unauthorized`, the same answer as an unkno
 
 Runs and audit entries keep the account's ID after it is deleted.
 
+Deleting a project removes the account's roles in it. An account left with no role is deleted with its keys.
+
 ## Audit Entries
 
 When [audit logging](/server-admin/server#audit-logging) is on and licensed, every change is recorded under the `api_key` category. No entry holds a key secret.
@@ -130,7 +132,7 @@ The endpoints need an admin, or a project manager for the accounts they manage.
 
 `ADMIN_TOKEN` below is an admin's API key, or a session token from [`POST /api/v1/auth/login`](/web-ui/api#sign-in-for-a-token).
 
-Create an account. `name` and `role` are required:
+Create an account. `name` is required, with `role`, the server-wide role, or `projectGrants`, or both:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/service-accounts \
@@ -150,11 +152,12 @@ curl -X POST "http://localhost:8080/api/v1/service-accounts/$ACCOUNT_ID/keys" \
 
 - The key response holds the secret in `key`, returned only this once.
 - `expiresAt` on a key is optional. See [Key Expiry](./api-keys#key-expiry).
-- `PATCH` changes only the fields you send. Send `{"disabled": true}` to disable an account.
+- `PATCH` changes only the fields you send. Send `{"disabled": true}` to disable an account, or `{"clearRole": true}` to remove its server-wide role.
+- A body with the v2 field `workspaceAccess` gets `400`.
 
 | Answer | When |
 | --- | --- |
-| `400` | A name, role, access, or surface is invalid. |
+| `400` | A name, role, grant, or surface is invalid, or a grant names a project the caller cannot see. |
 | `403` | The caller may not manage accounts, or the change would leave an account the caller cannot manage. Also the 2-key limit without a license. |
 | `404` | The account or key does not exist, or the caller cannot manage it. |
 | `409` | The account name or key name is taken, or the account already holds 10 keys. |

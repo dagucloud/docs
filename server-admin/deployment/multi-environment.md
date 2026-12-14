@@ -6,8 +6,8 @@ description: Run one Dagu deployment per environment, promote workflows between 
 
 Give development, staging, and production each their own Dagu deployment. Git carries reviewed workflows from one to the next, while each deployment keeps its own scheduler, workers, data, and credentials.
 
-::: warning Workspaces are not environments
-[Workspaces](/web-ui/workspaces) organize and authorize workflows inside one installation. They share its scheduler, queues, workers, storage, and Git Sync settings.
+::: warning Projects are not environments
+[Projects](/web-ui/projects) organize and authorize workflows inside one installation. They share its scheduler, workers, storage, and encryption key, and do not isolate workflow code.
 :::
 
 ```mermaid
@@ -72,7 +72,7 @@ Git Sync copies files from the repository. It does not copy secrets, runtime pro
 
 - A `staging` profile on staging, and a protected `prod` profile on production.
 - Each environment's credentials, stored only in that deployment.
-- The default runtime profile for scheduled DAGs, in that deployment's DAG or workspace settings.
+- The default runtime profile for scheduled DAGs, in that deployment's DAG or project settings.
 
 [Runtime profiles](/writing-workflows/runtime-profiles) inject variables and secrets into a run, so one DAG file works everywhere. They do not isolate the scheduler, the host, or workers.
 

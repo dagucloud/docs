@@ -91,7 +91,7 @@ A gate step that fails never waits. It fails like any other step.
 | MCP | [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, `reject` | [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back` |
 | CLI | Not available; [request it](https://github.com/dagucloud/dagu/issues) | [`dagu human-task complete`](/getting-started/cli#human-task-complete), [`push-back`](/getting-started/cli#human-task-push-back) |
 
-Acting on a waiting step requires permission to run DAGs in its workspace. The run records who acted: the authenticated user for the Web UI, REST API, and MCP, and the OS user for the local CLI.
+Acting on a waiting step requires permission to run DAGs in its project. The run records who acted: the authenticated user for the Web UI, REST API, and MCP, and the OS user for the local CLI.
 
 ## Notifying Reviewers
 

@@ -359,7 +359,12 @@ Coordinator 127.0.0.1:50055
 Every coordinator passed the check
 ```
 
-It never registers a worker, takes a task, or changes a fallback window, so it is safe beside a running worker. It exits with code 0 when every coordinator passes and 1 otherwise.
+It never registers a worker, takes a task, or changes a fallback window, so it is safe beside a running worker. It exits with code 0 when every coordinator passes and 1 otherwise. A coordinator older than v3.0 fails the check, because the worker takes no task from it:
+
+```text
+  Coordinator answered: serving, but the worker takes no task from it: it answers without projects, as it runs a Dagu version older than this worker's; upgrade it to the worker's version
+Error: 1 of 1 coordinators did not pass the check
+```
 
 ::: details More examples
 Behind a proxy that expects plaintext gRPC:

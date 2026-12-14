@@ -60,9 +60,9 @@ The 5 minutes are fixed. A worker does not move a run to another coordinator rep
 
 Open **System Status** in the Web UI. Its **Workers** section lists each worker with:
 
-- A health dot, the worker ID, and its Dagu version, marked when it is older or newer than the server
+- A health dot, the worker ID, and its Dagu version, marked when it is older or newer than the server. A worker older than v3.0 is marked **gets only default-project runs**: the coordinator gives it only runs of the default [project's](/web-ui/projects) own DAGs.
 - Its connection: `Certificate`, `TLS`, or `Plaintext` with the reason and the change that moves it to TLS. See [Plaintext Connections on System Status](../transport-security#plaintext-connections-on-system-status).
-- Its labels, busy pollers, and running runs, which expand to show each run with its root and parent DAG
+- Its labels, busy pollers, and running runs, which expand to show each run with its root and parent DAG. A run of another project than the one selected shows its project and opens there. Runs of projects you have no role in are left out.
 
 Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** for workers that joined with an invite. See [Add Workers With Invites](../transport-security#add-workers-with-invites) and [Remove a Worker](../transport-security#remove-a-worker).
 
@@ -91,6 +91,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
         {
           "dagName": "train-model",
           "dagRunId": "20261204_060000",
+          "project": "ml",
           "rootDagRunName": "train-model",
           "startedAt": "2026-12-04T06:00:00Z"
         }
@@ -104,6 +105,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
 - `connection` is `certificate`, `tls`, or `plaintext`. A `plaintext` worker also has `plaintextReason`.
 - A `certificate` worker has `certificateId` and `inviteId`, and `removing` while its removal waits for its runs.
 - `environment` is `host`, `container`, or `kubernetes`.
+- Each running task's `project` names the project of its run. Tasks of projects the caller has no role in are left out.
+- `defaultProjectOnly` is `true` for a worker older than v3.0, which gets only runs of the default project's own DAGs.
 :::
 
 ### Console Monitoring

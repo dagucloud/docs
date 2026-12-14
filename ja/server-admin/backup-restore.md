@@ -4,35 +4,35 @@ description: DAGU_HOME のどこをコピーするか、整合性のあるバッ
 
 # バックアップとリストア {#backup-and-restore}
 
-Dagu はすべての状態を `DAGU_HOME` の下のファイルに保存します。バックアップは、実行中のプロセスを表す 4 つのディレクトリを除いた、このディレクトリのコピーです。データベースのダンプは必要ありません。
+Dagu はすべての状態を `DAGU_HOME` の下のファイルに保存します。バックアップは、実行中のプロセスを表すディレクトリを除いた、このディレクトリのコピーです。データベースのダンプは必要ありません。
 
 ## 保存場所 {#what-to-back-up}
 
 ```text
 $DAGU_HOME/
 ├── config.yaml           サーバーの設定
-├── base.yaml             DAG の共通デフォルト
+├── base.yaml             デフォルトプロジェクトの DAG の共通デフォルト
 ├── calendars/            ビジネスカレンダー
-├── dags/                 DAG ファイル。Wiki は dags/wiki/
+├── dags/                 デフォルトプロジェクトの DAG ファイル。Wiki は dags/wiki/
+├── projects/             その他のプロジェクトの DAG ファイル、ベース設定、Wiki
 ├── data/
 │   ├── auth/             暗号鍵、サインイントークンのシークレット
 │   ├── license/          サーバー ID とライセンス
-│   ├── secrets/          暗号化されたシークレット
-│   ├── users/  apikeys/  webhooks/  workspaces/
-│   ├── inventories/  host-keys/
-│   ├── scheduler/        スケジュールとキャッチアップの状態
+│   ├── users/  apikeys/  projects.json
+│   ├── scheduler/
 │   │   └── locks/        除外
-│   ├── dag-runs/         実行履歴
-│   ├── proc/             除外
+│   ├── projects/<name>/  各プロジェクトの実行履歴、ログ、アーティファクト、シークレット、設定
+│   │   ├── state/proc/          除外
+│   │   └── library/state/proc/  除外
 │   ├── service-registry/ 除外
 │   ├── cache/            除外
-│   └── ...               キュー、アーティファクト、通知など
-└── logs/                 実行ログ。監査ログは logs/admin/audit/
+│   └── ...               キュー、通知など
+└── logs/                 管理ログ。監査ログは logs/admin/audit/
 ```
 
-`除外` と記した 4 つのディレクトリ以外をすべてバックアップします。これらはリストア後には存在しないプロセスの情報です。`dags/` を省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
+`除外` と記したディレクトリ以外をすべてバックアップします。これらはリストア後には存在しないプロセスの情報です。`dags/` を省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
 
-`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中のすべてのパスが表示されます。`paths.dags_dir` や `paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
+`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中の主なパスが表示されます。`paths.dags_dir`、`paths.projects_dir`、`paths.alt_dags_dir`、`paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
 
 | インストール方法 | デフォルトの `DAGU_HOME` |
 | --- | --- |
@@ -62,7 +62,7 @@ $DAGU_HOME/
 ## バックアップの手順 {#back-up}
 
 1. コピー中にファイルが変わらないよう、Dagu を停止します。アクティブ/スタンバイのペアでは、両方のホストで停止します。
-2. 4 つのディレクトリを除いて `DAGU_HOME` をコピーします。
+2. それらのディレクトリを除いて `DAGU_HOME` をコピーします。
 3. Dagu を起動します。
 
 スクリプトインストーラーのシステムサービス (`DAGU_HOME=/var/lib/dagu`) の例です。
@@ -71,7 +71,8 @@ $DAGU_HOME/
 sudo systemctl stop dagu
 
 sudo tar -C /var/lib -czf /backup/dagu-$(date +%F).tar.gz \
-  --exclude='dagu/data/proc' \
+  --exclude='dagu/data/projects/*/state/proc' \
+  --exclude='dagu/data/projects/*/library/state/proc' \
   --exclude='dagu/data/service-registry' \
   --exclude='dagu/data/scheduler/locks' \
   --exclude='dagu/data/cache' \

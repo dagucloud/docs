@@ -54,6 +54,8 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 | --- | --- | --- |
 | [`context`](#context) | Add and select remote servers for the CLI | |
 | [`config`](#config) | Show resolved paths and settings | |
+| [`project`](#project) | Create, list, and delete projects | |
+| [`migrate workspaces`](#migrate-workspaces) | Preview the upgrade of a v2 install to projects | |
 | [`profile`](#profile) | Manage runtime profiles | |
 | [`secret`](#secret) | Print a secret's value | |
 | [`nodes`](#nodes) | Manage SSH node inventories and worker nodes | yes |
@@ -87,13 +89,25 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 | `--context <name>` | CLI context to use (default: the current context, or `local`) |
 | `-c, --config <file>` | Configuration file (default: `~/.config/dagu/config.yaml`) |
 | `--dagu-home <dir>` | Use this directory as `DAGU_HOME` for this command |
+| `--project <name>` | [Project](/web-ui/projects) the command addresses (default: `DAGU_PROJECT`, else the project whose DAG directory holds the current directory, else `default`) |
 | `-q, --quiet` | Suppress output |
 | `--cpu-profile` | Write a CPU profile to `cpu.pprof` |
 | `-h, --help` | Show help |
 
-`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet`.
+`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--project`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--project`, and `migrate workspaces` takes no `--project`, `--quiet`, or `--cpu-profile`. `sync` always addresses the default project. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every project and refuse `--project`.
 
-A DAG argument is a DAG name, resolved in the DAGs directory, or a path to a YAML file. `restart` and `human-task` take the DAG name only.
+A DAG argument is a DAG name, resolved in the addressed project, or a path to a YAML file. A file of another project is refused, except by [`test`](#test), which runs each test file in the project of its DAG; a file in the [library](/web-ui/projects#library) or outside every project runs in the addressed project. `human-task` takes the DAG name only.
+
+A DAG name that the addressed project lacks fails the command. When other projects have a DAG of that name, a command that loads the DAG, such as `start`, `enqueue`, `validate`, or `stop` without `--run-id`, names them and the `--project` to pass; when the library has one, it names the library DAG's file:
+
+```text
+$ dagu start slow
+Error: failed to load DAG from slow: DAG slow not found in project default; projects with a DAG of that name: weather. Run the command with --project weather
+```
+
+Commands that read run history, such as `status` and `retry`, give no such hint.
+
+A project name that no project has fails the command too, and the error says whether `--project` or `DAGU_PROJECT` named it, so a stale `DAGU_PROJECT` is easy to spot. Run [`dagu project list`](#project) to see the projects.
 
 ## Remote Contexts
 
@@ -112,6 +126,7 @@ dagu --context staging status nightly-backup
 
 - `--server` is the API base URL, not the Web UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
 - Remote commands act on DAGs that exist on that server. Pass the DAG's file name or unique name; a local path such as `./job.yaml` is rejected.
+- `--project` works only in the local context. A remote context addresses the server's default project.
 - `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the Web UI or the REST API `profile` field.
 - Contexts are stored under `paths.contexts_dir`, with API keys encrypted at rest. Manage them with [`context`](#context).
 
@@ -267,7 +282,7 @@ dagu stop etl
 dagu stop --run-id 0358hGcngBQM7KuBv8W6h3 etl
 ```
 
-With `--run-id`, it also cancels a pending automatic retry of that run. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
+With `--run-id`, it also cancels a pending automatic retry of that run, and ends a queued run of a DAG that runs on [workers](/server-admin/distributed/) that no worker has taken yet, as `aborted`. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
 
 ### `restart`
 
@@ -317,7 +332,7 @@ dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
 
 ### `dequeue`
 
-Remove a queued run, or the oldest item of a queue.
+Remove a queued run, or the next item of a queue.
 
 ```bash
 dagu dequeue [--dag-run <dag>:<run-id>] <queue>
@@ -325,13 +340,13 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the oldest queued item is removed |
+| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the next queued item is removed |
 
 ```bash
 dagu dequeue default --dag-run etl:batch-001
 ```
 
-The removed run is recorded as `aborted`.
+The run leaves the queue and the run history; a dequeued retry leaves the run as its earlier attempt ended. A run that a [service's](/writing-workflows/services) restart policy queued stays in the history as `aborted`, and the service stays stopped. A queued run of a DAG that runs on [workers](/server-admin/distributed/) is dropped at the coordinator too, so no worker starts it later.
 
 ### `backfill`
 
@@ -500,7 +515,7 @@ Run IDs are never truncated. JSON output has `name`, `dagRunId`, `status`, `star
 
 ### `ps`
 
-List runs on this host whose process has a fresh heartbeat.
+List runs on this host whose process has a fresh heartbeat. It lists the runs of every project and the runs of the [library](/web-ui/projects#library) DAGs that each project started. `--project` or `DAGU_PROJECT` narrows it to one project and its library runs; the current directory does not.
 
 ```bash
 dagu ps [flags]
@@ -516,7 +531,13 @@ dagu ps [flags]
 dagu ps --dag etl
 ```
 
-The table has `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. The group is the DAG's queue, or the DAG name when it has none.
+The table has `PROJECT`, `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. A library DAG's run reads `<DAG> (library)`. The group is the DAG's queue, or the DAG name when it has none. With `--format json`, each item carries `project`, and `library: true` for a library DAG's run.
+
+```text
+PROJECT  DAG                RUN_ID                  ATTEMPT  STARTED               GROUP    FRESH
+teamx    libslow (library)  035DKieC3lSC3b02ppCEpf  5ee8c2   2026-12-12T09:36:38Z  libslow  yes
+weather  slow               035DKieC3lZFcHHct18jh7  7d73d7   2026-12-12T09:36:38Z  slow     yes
+```
 
 ### `ls`
 
@@ -594,7 +615,7 @@ dagu test --init workflows/release.yaml
 dagu test --format junit workflows/ > dagu-test.xml
 ```
 
-- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the DAGs directory is used.
+- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed project's DAG directory is used, with the test files beside its DAG files that run in place. Each test file runs in the project of the DAG it tests.
 - Exit code: `0` when every case passed, `1` when a case failed, `2` when a test file, case, DAG without tests, or argument is invalid. With `--update`, a test file edited during the run is left unwritten and the command exits `1`.
 - See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
 
@@ -637,7 +658,8 @@ dagu start-all [flags]
 | --- | --- |
 | `-s, --host` | Web UI bind address (default `127.0.0.1`) |
 | `-p, --port` | Web UI port (default `8080`) |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default project |
+| `--projects-dir` | Directory that holds the DAG directories of the other [projects](/web-ui/projects) |
 | `--coordinator.host` | Coordinator bind address (default `127.0.0.1`) |
 | `--coordinator.port` | Coordinator gRPC port (default `50055`) |
 | `--coordinator.advertise` | Address workers use to reach the coordinator (default: the host name) |
@@ -662,7 +684,8 @@ dagu server [flags]
 | --- | --- |
 | `-s, --host` | Bind address (default `127.0.0.1`) |
 | `-p, --port` | Port (default `8080`) |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default project |
+| `--projects-dir` | Directory that holds the DAG directories of the other projects |
 | `-t, --tunnel` | Turn on [tunnel mode](/server-admin/tunnel) for remote access |
 | `--tunnel-token` | Tailscale auth key for headless sign-in |
 | `--tunnel-https` | Use HTTPS on Tailscale (HTTPS must be enabled in the Tailscale admin console) |
@@ -677,12 +700,13 @@ dagu server --host 0.0.0.0 --port 9000
 Run the scheduler in the foreground. It starts runs on their schedules and drains the queues.
 
 ```bash
-dagu scheduler [-d <dags-dir>]
+dagu scheduler [-d <dags-dir>] [--projects-dir <dir>]
 ```
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default project |
+| `--projects-dir` | Directory that holds the DAG directories of the other projects |
 
 ### `coordinator`
 
@@ -736,7 +760,7 @@ dagu worker --worker.coordinators 192.168.1.20:50055 --worker.invite 'dagu1.<pin
 dagu worker --worker.coordinators coordinator-1:50055 --worker.labels gpu=true,region=us-east-1
 ```
 
-`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
+`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes. It fails a coordinator older than v3.0, from which the worker takes no task; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
 
 ### `worker invite`
 
@@ -820,17 +844,56 @@ $ dagu config --dagu-home ~/.dagu
 Base config:              ~/.dagu/base.yaml
 DAGs directory:           ~/.dagu/dags
 Wiki directory:           ~/.dagu/dags/wiki
-DAG runs:                 ~/.dagu/data/dag-runs
-DAG-run work directory:   ~/.dagu/data/dag-run-work
+DAG runs:                 ~/.dagu/data/projects/default/runs
+DAG-run work directory:   ~/.dagu/data/projects/default/state/dag-run-work
 Data directory:           ~/.dagu/data
 ...
 ```
 
 Values are shown before Dagu derives its own, so a derived setting can be empty. See [Check Effective Settings](/server-admin/configuration#check-effective-settings).
 
+### `project`
+
+Create, list, and delete [projects](/web-ui/projects) on this host's installation.
+
+| Subcommand | What it does |
+| --- | --- |
+| `list` | List each project with its display name, state, and DAG directory. A `missing` project's DAG directory is gone; a `deleting` project's delete is running or stopped partway |
+| `create <name>` | Register a project and create its DAG directory, `<paths.projects_dir>/<name>/`, when it does not exist. Every server, scheduler, and coordinator starts using it without a restart |
+| `delete <name>` | Remove the project's DAG directory, runs, logs, settings, and role grants, and each API key and service account left with no role, once every server, scheduler, and coordinator has let go of it. It names what it removes and asks `Continue? [y/N]` first. `-y, --yes` deletes without asking, and is required without a terminal. Deleting a `deleting` project finishes its delete |
+
+```bash
+dagu project create billing
+dagu project list
+```
+
+```text
+NAME     DISPLAY NAME  STATE   DAG DIRECTORY
+default  default       active  /var/lib/dagu/dags
+billing  billing       active  /var/lib/dagu/projects/billing
+```
+
+In a script, pass `--yes`:
+
+```bash
+dagu project delete --yes billing
+```
+
+A name is 1 to 64 ASCII letters, digits, `-`, and `_`, starting with a letter or digit, and never changes. See [Names](/web-ui/projects#names). Delete is refused, changing nothing, for the default project and in the cases [Delete a Project](/web-ui/projects#delete-a-project) lists.
+
+### `migrate workspaces`
+
+Print what the first start of v3.0 does to a v2 install: the project each workspace becomes, the DAG files that run in place, the paths of state that move, and each item that needs attention, with what to do.
+
+```bash
+dagu migrate workspaces [--config <file>] [--dagu-home <dir>]
+```
+
+It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded. It exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
+
 ### `profile`
 
-Manage [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the Web UI](/web-ui/profiles) or the REST API.
+Manage the addressed project's [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the Web UI](/web-ui/profiles) or the REST API.
 
 | Subcommand | What it does |
 | --- | --- |
@@ -850,21 +913,17 @@ printf '%s\n' "$PROD_API_TOKEN" | dagu profile set-secret prod API_TOKEN --value
 
 ### `secret`
 
-Print the value of a [secret ref](/web-ui/secrets) from this host's data directory.
+Print the value of the addressed project's [secret ref](/web-ui/secrets) from this host's data directory, as the project's runs resolve it.
 
 ```bash
-dagu secret resolve <ref> [--workspace <name>]
+dagu secret resolve <ref>
 ```
-
-| Flag | Description |
-| --- | --- |
-| `--workspace` | Look in this workspace first, then Global, as a run does (default: Global) |
 
 ```bash
-export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
+export OPENAI_API_KEY="$(dagu secret resolve --project billing prod/openai-api-key)"
 ```
 
-The value is printed without a trailing newline. The command fails for an unknown workspace and for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The Web UI and REST API never return secret values.
+The value is printed without a trailing newline. The command fails for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The Web UI and REST API never return secret values.
 
 ### `nodes`
 
@@ -904,7 +963,7 @@ With a [remote context](#remote-contexts), `add` and `test` connect from the ser
 
 ### `sync`
 
-Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). Requires `git_sync.enabled: true`.
+Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). Requires `git_sync.enabled: true`. `git_sync` syncs the default project; an admin sets up another project's git sync in the Web UI or REST API.
 
 | Subcommand | What it does |
 | --- | --- |

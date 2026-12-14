@@ -29,7 +29,7 @@ While connections are on, the DAG editor warns on each `oauth` block in `mail_ac
 
 ## Import a Refresh Token
 
-`dagu connection import` creates a connected `oauth2` connection from a refresh token, with no consent screen. It needs `manager` or above in the workspace.
+`dagu connection import` creates a connected `oauth2` connection from a refresh token, with no consent screen. It needs `manager` or above in the project.
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ The import refreshes the token once. A provider that rotates refresh tokens then
 **2. Import the token**, naming the app, the scopes, and the mail servers as bound hosts:
 
 ```bash
-dagu connection import ops-mail --workspace ops --app mail-client \
+dagu connection import ops-mail --project ops --app mail-client \
   --scopes openid,email,https://mail.google.com/ \
   --bound-host imap.gmail.com --bound-host smtp.gmail.com \
   --refresh-token-stdin < token.txt
@@ -64,14 +64,11 @@ With a provider that revokes reused tokens, the two copies can break each other.
 ```
 
 - The account comes from an ID token, which the provider returns only for the `openid` scope. Without one, the first line says the server names no account.
-- When other connections in the workspace hold the same account through the same client, the CLI adds `Warning: <names> in this workspace hold the same account through the same client.`
+- When other connections in the project hold the same account through the same client, the CLI adds `Warning: <names> in this project hold the same account through the same client.`
 
 **3. Replace every `oauth` block** that holds the token with `connection:`, and delete the token's secret:
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   ops@example.com:
     provider: google
@@ -92,7 +89,7 @@ steps:
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--refresh-token-stdin` | Read the token from the first line of stdin. Without a terminal it is required. On a terminal, the CLI asks for the token without echo either way |
 | `--device-code` | Create a device code connection, which [reconnects](/features/connections/oauth2#device-code) with a code. Needs an app with a `public` client and a device authorization URL |
-| `--workspace` | The workspace that owns the connection. Default: `global` |
+| `--project` | The project that owns the connection. Default: `DAGU_PROJECT`, else the project of the current directory, else `default`. Not with a remote context |
 
 `POST /connections/{name}/import` does the same through the REST API. The Web UI has no import.
 

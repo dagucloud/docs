@@ -28,9 +28,9 @@ A broken log stream does not fail the step. The worker keeps output the coordina
 
 ### Persistent State
 
-`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it under `paths.dag_state_dir`, `{data_dir}/dag-state` by default.
+`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it in the state directory of the run's [project](/web-ui/projects), as [Persistent State](/writing-workflows/persistent-state#storage) describes.
 
-With several coordinators, each state scope and namespace always goes to the same coordinator, so every worker sees one keyspace. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
+With several coordinators, each state scope and namespace always goes to the same coordinator, so every worker sees one keyspace. Keep the coordinator's `paths.data_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
 
 ### Packaged Actions
 

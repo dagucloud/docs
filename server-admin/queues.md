@@ -44,13 +44,13 @@ The **Queues** page in the Web UI shows each queue's slots in use, running runs,
 | `queues.config[].name` | none | Name that DAGs set in `queue:`. |
 | `queues.config[].max_concurrency` | `1` | Runs of this queue that execute at once. Values below 1 count as 1. |
 
-`queues.config[].max_active_runs` is the deprecated name of `max_concurrency`, and wins when both are set. Queue files live in `{data_dir}/queue`; move them with `paths.queue_dir` (`DAGU_QUEUE_DIR`). See the [Configuration Reference](/server-admin/reference#queues).
+`queues.config[].max_active_runs` is the deprecated name of `max_concurrency`, and wins when both are set. The runs waiting in a queue defined in `config.yaml` are kept in `<data_dir>/server/queues`, and those of any other queue in its [project's](/web-ui/projects) state directory. `paths.queue_dir` (`DAGU_QUEUE_DIR`) only tells the [upgrade from v2](/server-admin/upgrade-to-v3) where v2 kept queued runs. See the [Configuration Reference](/server-admin/reference#queues).
 
 ## Which Runs Use a Queue
 
-A queue defined in `config.yaml` is a **global queue**. Scheduled runs, catch-up runs, enqueued runs, and automatic retries of its DAGs all wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait) for the full list.
+A queue defined in `config.yaml` is a **global queue**, shared by every [project](/web-ui/projects): runs from every project wait in it under its one limit. Scheduled runs, catch-up runs, enqueued runs, and automatic retries of its DAGs all wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait) for the full list.
 
-A queue name that `config.yaml` does not define, including the queue named after a DAG without `queue:`, is a **local queue**. It admits one run at a time, and scheduled runs of its DAG start directly instead of waiting in it.
+A queue name that `config.yaml` does not define, including the queue named after a DAG without `queue:`, is a **local queue**. It belongs to the DAG's project, so two projects that use a queue of the same name have two queues. It admits one run at a time, and scheduled runs of its DAG start directly instead of waiting in it.
 
 Runs leave a queue in order, oldest first. [Backfill](/writing-workflows/backfill) runs wait behind every other run of the queue.
 
@@ -81,7 +81,7 @@ dagu enqueue --queue=batch etl-daily.yaml -- DATE=2026-01-15
 dagu dequeue batch --dag-run=etl-daily:my-run-id
 ```
 
-`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` removes a run from the queue and marks it aborted. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue) for every flag.
+`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` removes a queued run from the queue; a new run leaves no history. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue) for every flag.
 
 ## Queued Runtime Conditions
 

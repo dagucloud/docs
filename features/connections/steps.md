@@ -53,9 +53,6 @@ A connection name is a literal. `connection: ${CONN}` fails validation, since Da
 With an `mcp` connection, `connection` replaces `url` and the `Authorization` header. The step calls the connection's own MCP server:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: open_issues
     action: mcp.call
@@ -96,9 +93,6 @@ The output and the other fields are those of [MCP Call](/step-types/mcp).
 With `connection`, the request carries the connection's token as `Authorization: Bearer <token>`:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: me
     action: http.request
@@ -123,7 +117,7 @@ The other fields are those of [HTTP](/step-types/http).
 
 Before its first step, and before its secrets resolve, a run checks every connection its DAG names, except a connection that only mail accounts or `smtp` name:
 
-- The name resolves in the run's workspace.
+- The name resolves in the run's project.
 - A `server` is one of the connection's services. An `mcp` connection takes none.
 - A literal `http.request` URL is HTTPS and on the connection's bound hosts.
 

@@ -10,7 +10,7 @@ Publishing a workflow (a DAG) as an agent lets other agents run it. A support ag
 
 This page covers the server side. To call an A2A agent from a workflow step, see [A2A steps](/step-types/a2a).
 
-Requires Dagu v2.29.0 or later.
+Requires Dagu v2.29.0 or later. Per-project agents and their URLs require v3.0; see [Projects](#projects).
 
 ## How It Works
 
@@ -44,7 +44,7 @@ Each published workflow is one agent. A small YAML file, the publishing file, na
 - The server uses [builtin authentication](/server-admin/authentication/builtin), the default. Callers need an API key.
 - Queues are on, the default. A2A starts runs through the queue.
 - The scheduler runs, so queued runs start. `dagu start-all` runs it. With `dagu server`, also run `dagu scheduler`.
-- The workflow is in the default project and passes `dagu validate`.
+- The workflow is a DAG of the project that publishes it, here the default project, and passes `dagu validate`.
 - Callers outside your machine reach Dagu over HTTPS, through your HTTPS endpoint or [TLS settings](/server-admin/authentication/tls).
 
 ## Set Up
@@ -87,7 +87,7 @@ steps:
       - name: summary
 ```
 
-Create the publishing file in the folder that `paths.a2a_dir` names. By default it is `a2a` inside your DAGs folder:
+Create the publishing file in the default project's publishing folder, which `paths.a2a_dir` names. By default it is `a2a` inside the default project's DAGs folder. Other projects publish from their own folder; see [Projects](#projects).
 
 ```yaml
 # dags/a2a/summarize.yaml
@@ -118,7 +118,7 @@ Use a [service account](/server-admin/authentication/service-accounts), so the c
 
 1. Open **Service Accounts** and click **Create account**.
 2. Name it `agent-gateway`.
-3. Give it **Operator**, the role that runs workflows. With projects on, set it under **Project roles** for the default project. Without projects, set **Workspace Access** to **All workspaces**, because the sample workflow has no workspace label.
+3. Give it **Operator**, the role that runs workflows: as its **Server-wide role**, or under **Project roles** for the project that publishes the agent, here `default`.
 4. Click **Create account**. The account's page opens.
 5. Click **Create key** and name the key `a2a-caller`.
 6. Under **Accepted Surfaces**, check only **A2A**.
@@ -144,13 +144,13 @@ unset A2A_KEY
 **Find the agent.** Read its Agent Card:
 
 ```bash
-curl -K "$A2A_CURL" "$DAGU_URL/a2a/agents/summarize/.well-known/agent-card.json"
+curl -K "$A2A_CURL" "$DAGU_URL/a2a/agents/default/summarize/.well-known/agent-card.json"
 ```
 
 **Send a message.** The text fills `TEXT`, because the publishing file sets `text_param: TEXT`:
 
 ```bash
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/summarize" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
@@ -186,7 +186,7 @@ The answer is the task. Here the run already finished. See [Answer at Once or Wa
 
 ```bash
 TASK_ID=4DFqKQFeipslIOufaVBtMS
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/summarize" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": "'"$TASK_ID"'"}}'
 ```
@@ -249,7 +249,7 @@ dag: slow
 Send it a message that answers at once, and keep the task ID. Each try needs a new `messageId`. This uses `jq` to read the ID:
 
 ```bash
-TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
+TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
@@ -263,7 +263,7 @@ TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
 If no task ID came back, stop and send the message again without `jq` to read the error. Otherwise, cancel the task while it runs:
 
 ```bash
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{"jsonrpc": "2.0", "id": 2, "method": "CancelTask", "params": {"id": "'"${TASK_ID:?no task ID}"'"}}'
 ```
@@ -280,10 +280,40 @@ curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
 A task belongs to the caller that created it. That is the service account, or the user who owns the key.
 
 - Another key of the same service account can read and cancel the task. So you can [rotate](/server-admin/authentication/service-accounts#rotate-a-key) a caller's key without losing its tasks.
-- Reading a task also needs access to the run's workspace. It does not need permission to run the workflow.
+- Reading a task also needs a role in the agent's project. It does not need permission to run the workflow.
 - Canceling a task also needs permission to run the workflow.
 - Both need the agent to stay published. A retired agent still counts as published.
 - A read or cancel that fails these checks gets `TaskNotFoundError`.
+
+## Projects
+
+Each [project](/web-ui/projects) publishes its own agents, and its agents run its DAGs.
+
+```text
+paths.a2a_dir/summarize.yaml               ──▶  /a2a/agents/default/summarize
+                                                /a2a/agents/summarize
+<projects_dir>/billing/a2a/summarize.yaml  ──▶  /a2a/agents/billing/summarize
+```
+
+| Project | Publishing folder | Agent URL |
+| --- | --- | --- |
+| Default | `paths.a2a_dir`, by default `a2a` in the default project's DAG folder | `/a2a/agents/default/{id}`, and `/a2a/agents/{id}` as before v3.0 |
+| Any other, such as `billing` | `a2a` next to the project's DAGs: `<projects_dir>/billing/a2a` | `/a2a/agents/billing/{id}` |
+
+- The Agent Card is at the agent URL plus `/.well-known/agent-card.json`. The card's JSON-RPC URL always names the project, also for a card read at `/a2a/agents/{id}`.
+- The project name in a URL matches without regard to case.
+- An agent ID is unique within its project. Two projects can each publish `summarize`. They are two agents, each with its own tasks.
+- `dag` in a publishing file names a DAG of its project. A [library](/web-ui/projects#library) DAG cannot be published, since its runs cannot be queued. The client gets `404`, as for a missing DAG, and the server log says the DAG is a library DAG.
+- A run that an agent starts belongs to the agent's project and waits in that project's queue.
+- A project's `a2a` folder syncs with the project's [Git Sync](/server-admin/git-sync), together with its DAGs.
+- The Agent Card, the catalog entry, and `SendMessage` need permission to run the DAG in the agent's project, from a server-wide role or a role in that project. A project the caller cannot see, and one that does not exist, answer `404` on every path, as an unknown agent does.
+
+Check a project's publishing file on the server host:
+
+```bash
+dagu validate --config /etc/dagu/config.yaml \
+  /var/lib/dagu/projects/billing/a2a/summarize.yaml   # <projects_dir>/<project>/a2a/<file>.yaml
+```
 
 ## Call From Another Dagu Server
 
@@ -293,7 +323,7 @@ The calling server needs the `a2a-caller` key as `A2A_TOKEN`. Set it in the envi
 
 ```yaml
 env:
-  - A2A_URL: https://dagu.example.com/a2a/agents/summarize
+  - A2A_URL: https://dagu.example.com/a2a/agents/default/summarize
 
 secrets:
   - name: A2A_TOKEN
@@ -349,7 +379,7 @@ steps:
 
 ## Find Published Agents
 
-The AI Catalog lists every agent the key may run, with a link to each Agent Card:
+The AI Catalog lists the agents of every project whose DAGs the key may run, with a link to each Agent Card. Entries are ordered by project, then by agent ID:
 
 ```bash
 curl -K "$A2A_CURL" "$DAGU_URL/.well-known/ai-catalog.json"
@@ -360,9 +390,9 @@ curl -K "$A2A_CURL" "$DAGU_URL/.well-known/ai-catalog.json"
   "specVersion": "0.9",
   "host": { "displayName": "Dagu" },
   "entries": [{
-    "identifier": "https://dagu.example.com/a2a/agents/summarize/.well-known/agent-card.json",
+    "identifier": "https://dagu.example.com/a2a/agents/default/summarize/.well-known/agent-card.json",
     "type": "application/a2a-agent-card+json",
-    "url": "https://dagu.example.com/a2a/agents/summarize/.well-known/agent-card.json",
+    "url": "https://dagu.example.com/a2a/agents/default/summarize/.well-known/agent-card.json",
     "displayName": "Summarize",
     "description": "Counts the words of a text.",
     "tags": ["example"]
@@ -370,15 +400,15 @@ curl -K "$A2A_CURL" "$DAGU_URL/.well-known/ai-catalog.json"
 }
 ```
 
-Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.
+Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder or file to see why a file is not listed. The server log also names each invalid file. A project whose publishing folder cannot be read is left out, and the server log says why.
 
 ## See the Runs
 
-Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.
+Runs started over A2A show **A2A** in the **Trigger** column of **Executions** in the agent's project, with the caller's name. The run ID is the task ID.
 
 ![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](/a2a-runs.png)
 
-When [audit logging](/server-admin/server#audit-logging) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.
+When [audit logging](/server-admin/server#audit-logging) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller, the key, and the agent's project.
 
 ## Retire or Remove an Agent
 
@@ -399,7 +429,7 @@ Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first
 | `public_url` | `DAGU_PUBLIC_URL` | none | Address callers use, including any `base_path`. Required when `a2a.enabled` is `true`. |
 | `base_path` | `DAGU_BASE_PATH` | none | Path prefix where Dagu serves every route, A2A included. |
 | `a2a.max_wait` | `DAGU_A2A_MAX_WAIT` | `30s` | Longest time `SendMessage` waits after the run is queued. It returns sooner when the run ends or waits for a person. Must be greater than 0. |
-| `paths.a2a_dir` | `DAGU_A2A_DIR` | `{dags_dir}/a2a` | Folder of publishing files. Must differ from `dags_dir` and `alt_dags_dir`. |
+| `paths.a2a_dir` | `DAGU_A2A_DIR` | `{dags_dir}/a2a` | Folder of the default project's publishing files. Must differ from `dags_dir` and `alt_dags_dir`. Other projects use `a2a` in their DAG folder. |
 
 Behind a reverse proxy that serves Dagu under a path, set both:
 
@@ -413,7 +443,7 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | Field | Required | Meaning |
 | --- | --- | --- |
 | file name | Yes | Agent ID. Letters, digits, `_`, and `-`, up to 64 characters. Extension `.yaml`. |
-| `dag` | Yes | Name of a workflow in the default project. |
+| `dag` | Yes | Name of a workflow of the file's project. A library DAG makes the file invalid. |
 | `name` | No | Name shown to callers. Defaults to the workflow's name. |
 | `description` | No | Description shown to callers. Defaults to the workflow's description. |
 | `tags` | No | List of words that help callers find the agent. |
@@ -430,8 +460,10 @@ All paths are under `public_url`. Each needs an API key that accepts A2A.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /a2a/agents/{id}/.well-known/agent-card.json` | Agent Card |
-| `POST /a2a/agents/{id}` | A2A 1.0 JSON-RPC |
+| `GET /a2a/agents/{project}/{id}/.well-known/agent-card.json` | Agent Card |
+| `POST /a2a/agents/{project}/{id}` | A2A 1.0 JSON-RPC |
+| `GET /a2a/agents/{id}/.well-known/agent-card.json` | Agent Card of the default project's agent, as before v3.0 |
+| `POST /a2a/agents/{id}` | A2A 1.0 JSON-RPC of the default project's agent, as before v3.0 |
 | `GET /.well-known/ai-catalog.json` | AI Catalog of the agents the key may run |
 
 While `a2a.enabled` is `false`, these paths answer `404`.
@@ -480,10 +512,11 @@ The `outputs` artifact:
 | --- | --- |
 | No key, an unknown or expired key, or a key without the A2A surface | HTTP `401` |
 | Unknown, deleted, or invalid agent, on any request | HTTP `404` |
+| A project the caller cannot see, one that does not exist, or one being deleted | HTTP `404` |
+| A project the server has not opened yet | HTTP `503` |
 | Agent Card or `SendMessage` without permission to run the workflow | HTTP `404` |
 | Agent Card of a retired agent | HTTP `404` |
 | Request body over 1 MiB, to an agent the caller may run | HTTP `413` |
-| Catalog request while the publishing folder cannot be read | HTTP `500` |
 | Catalog request while the server shuts down | HTTP `503` |
 | Invalid message or params, or a `messageId` reused with other params | `InvalidParamsError` |
 | `taskId` in a message, a new message to a retired agent, or an unsupported A2A method | `UnsupportedOperationError` |

@@ -11,9 +11,6 @@ Connections are experimental and off by default. Turn them on with `experimental
 The `mcp` provider connects a remote MCP server that follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization). You give its URL. Dagu discovers its authorization server, picks or registers an OAuth client, and signs in. `mcp.call` then calls the server with `connection` alone:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: open_issues
     action: mcp.call
@@ -134,7 +131,7 @@ Discovery and registration fetch only HTTPS URLs:
 
 ## From the Web UI
 
-1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+1. Open **Connections** in the project that will own the connection, and click **New connection**.
 2. Pick **Any MCP server**.
 3. Enter the name and the **MCP server URL**.
 4. Optionally, open **Advanced settings** and choose the **OAuth client**: **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. Add scopes if the server needs others than it names.
@@ -147,7 +144,7 @@ The connection page shows the server URL, the client kind, the scopes, and the g
 ## From the CLI
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp
+dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp
 ```
 
 | Flag | Meaning |
@@ -161,21 +158,21 @@ dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mc
 For a public URL the authorization server cannot reach:
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp --client dcr
+dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp --client dcr
 ```
 
 For an authorization server that takes neither CIMD nor DCR:
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp \
+dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp \
   --app tracker-client --scopes read,offline_access
 ```
 
 Then list the server's tools, and call one to check the connection:
 
 ```bash
-dagu connection tools tracker --workspace ops
-dagu connection call tracker --workspace ops --tool list_issues --args '{"state": "open"}'
+dagu connection tools tracker --project ops
+dagu connection call tracker --project ops --tool list_issues --args '{"state": "open"}'
 ```
 
 ## Related
