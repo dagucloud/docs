@@ -421,7 +421,7 @@ curl -s -X POST "$DAGU_URL/dag-runs" -H "$AUTH" \
 
 Inline YAML has no source directory, so it cannot carry [file dependencies](/writing-workflows/file-dependencies). A distributed run of inline YAML that declares `dependencies` is refused before dispatch; save the workflow as a DAG file and start that instead.
 
-To check YAML without running it, use `POST /dags/validate`.
+To check YAML without running it, use `POST /dags/validate`. It needs permission to write DAGs in the YAML's workspace, since loading YAML reads the files and environment variables it names.
 
 ### Suspend Scheduling {#suspend-resume-dag-scheduling}
 
