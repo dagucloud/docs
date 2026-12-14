@@ -192,7 +192,7 @@ steps:
 | `parallel.max_concurrent` | Child runs active at once, `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
 
 - For object items such as `{account_id: acct_1, region: us-east-1}`, read fields with `${ITEM.account_id}`.
-- Without `with.params`, each child receives the item itself as its parameters.
+- Without `with.params`, each child receives the item itself as its parameters, so the child declares every field of an object item.
 - Items that resolve to the same DAG and the same parameters share one child run. Give each item distinct parameters to get one run per item.
 - The step succeeds when every child succeeds, fails when any child fails, and waits when any child waits for a person.
 

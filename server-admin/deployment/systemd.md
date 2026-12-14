@@ -85,4 +85,10 @@ sudo journalctl -u dagu -f      # Follow logs
 sudo systemctl disable --now dagu
 ```
 
+Only the unit sets `DAGU_HOME`, so a `dagu` command in your shell reads a different data directory. Run CLI commands as `dagu` with the unit's `DAGU_HOME`:
+
+```bash
+sudo -u dagu env DAGU_HOME=/var/lib/dagu dagu worker invite --address <server-address>:50055
+```
+
 To upgrade, replace `/usr/local/bin/dagu` and restart the unit; see [Upgrades](/server-admin/upgrades). For a standby scheduler on a second host, see [High Availability](./high-availability#set-up-with-systemd).

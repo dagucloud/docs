@@ -540,6 +540,7 @@ const fullSidebar = [
           { text: "Builtin Auth (RBAC)", link: "/server-admin/authentication/builtin" },
           { text: "User Management", link: "/server-admin/authentication/user-management" },
           { text: "API Keys", link: "/server-admin/authentication/api-keys" },
+          { text: "Service Accounts", link: "/server-admin/authentication/service-accounts" },
           { text: "Webhooks", link: "/server-admin/authentication/webhooks" },
           { text: "Public Webhook URLs", link: "/server-admin/authentication/public-webhook-urls" },
           { text: "Basic Auth", link: "/server-admin/authentication/basic" },
@@ -615,6 +616,7 @@ const fullSidebar = [
       { text: "Decision Steps", link: "/step-types/decision" },
       { text: "Agent DAGs", link: "/writing-workflows/agent" },
       { text: "Harness", link: "/step-types/harness/" },
+      { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
       {
         text: "Agent Loops",
         link: "/ai/loops/",

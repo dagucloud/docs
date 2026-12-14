@@ -42,6 +42,7 @@ flowchart LR
 | Let a model decide which step runs next | `type: agent` | [Agent DAGs](/writing-workflows/agent) |
 | Call a remote MCP tool or A2A agent with no model | `action: mcp.call`, `action: a2a.send` | [MCP Call](/step-types/mcp), [A2A](/step-types/a2a) |
 | Let an AI client write, run, and debug workflows | The server's `/mcp` endpoint | [MCP Quickstart](/mcp/quickstart) |
+| Let other AI agents run a workflow over A2A | A publishing file and `a2a.enabled` | [Publish DAGs as A2A Agents](/ai/a2a-agents) |
 | Teach a coding tool to write workflow YAML with no server | The `dagu` skill | [Skills](/ai/skills) |
 
 New to this? The [AI Quickstart](/getting-started/quickstart-ai) runs a coding agent and an Agent DAG with one OpenRouter key.

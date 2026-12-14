@@ -4,19 +4,20 @@ description: What the GPL asks of teams that run Dagu internally, deliver it to 
 
 # Licensing FAQ
 
-Dagu's source code is licensed under `GPL-3.0-or-later`. A paid license turns on product features under the [Terms of Service](https://dagu.sh/terms); it does not change anyone's obligations under the GPL.
+Dagu's source code is licensed under `GPL-3.0-or-later`, except for the API specification, JSON Schemas, and examples, which are under the [MIT License](#api-specification-schemas-and-examples). A paid license turns on product features under the [Terms of Service](https://dagu.sh/terms); it does not change anyone's obligations under the GPL.
 
 This page is general information for teams that run Dagu themselves or deliver it to customers. It is not legal advice. Ask your own counsel about your situation.
 
 ## At a Glance
 
-| You | What the GPL asks |
+| You | What the license asks |
 | --- | --- |
 | Run Dagu in your organization, modified or not | Nothing to publish |
 | Have a contractor operate Dagu for you | Nothing to publish, on the terms in [GPLv3 section 2](#can-a-contractor-operate-dagu-for-us) |
 | Deliver an unmodified Dagu to a customer | Include the GPL and the corresponding source |
 | Deliver a modified Dagu to a customer | The same, under the GPL, with notices of your changes |
 | Distribute a product that imports Dagu's Go package | GPL for the whole product, with its corresponding source |
+| Generate a client from the API specification, or copy the schemas or examples | Keep the MIT [copyright and license notice](#can-we-use-the-api-specification-schemas-and-examples-in-proprietary-code) with the copies |
 
 ## Running It in Your Organization {#running-dagu-in-your-organization}
 
@@ -62,6 +63,12 @@ Separate programs delivered together on the same medium are an aggregate, and th
 ### Can you import Dagu's Go package into a proprietary product you distribute? {#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute}
 
 No. An application that imports the package forms a combined work with Dagu, and distributing it means licensing the whole work under the GPL (GPLv3 section 5). To keep your product proprietary, run Dagu as a separate program and use its CLI or REST API. Delivered together, the two form an [aggregate](#does-delivering-our-own-batch-jobs-alongside-dagu-put-them-under-the-gpl). See [Embedding Licensing](/embedding/licensing).
+
+## API Specification, Schemas, and Examples {#api-specification-schemas-and-examples}
+
+### Can you use the API specification, schemas, and examples in proprietary code? {#can-we-use-the-api-specification-schemas-and-examples-in-proprietary-code}
+
+Yes. The OpenAPI specification (`api/v1/api.yaml`), the JSON Schemas (`schemas/`), and the examples (`examples/`) are under the MIT License. You can generate a client from the specification, bundle the schemas in a tool, or copy an example into code under any license, as long as the copyright and license notice stays with the copies. The example programs in `examples/embedded/` import Dagu's Go package, so a program built from them is still a [combined work under the GPL](#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute). [LICENSING.md](https://github.com/dagucloud/dagu/blob/main/LICENSING.md) lists the MIT-licensed files.
 
 ## Questions
 

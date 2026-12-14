@@ -4,19 +4,20 @@ description: Dagu を社内で運用する場合、顧客に納品する場合�
 
 # ライセンスに関する FAQ {#licensing-faq}
 
-Dagu のソースコードのライセンスは `GPL-3.0-or-later` です。有料ライセンスは[利用規約](https://dagu.sh/ja/terms)に基づいて製品の機能を有効にするものであり、GPL に基づく誰の義務も変えません。
+Dagu のソースコードのライセンスは `GPL-3.0-or-later` です。ただし、API 仕様、JSON Schema、サンプルは [MIT License](#api-specification-schemas-and-examples) です。有料ライセンスは[利用規約](https://dagu.sh/ja/terms)に基づいて製品の機能を有効にするものであり、GPL に基づく誰の義務も変えません。
 
 このページは、Dagu を自社で運用するチームや顧客に納品するチーム向けの一般的な情報です。法的助言ではありません。個別の状況については、ご自身の法律顧問にご相談ください。
 
 ## 概要 {#at-a-glance}
 
-| 利用の形態 | GPL が求めること |
+| 利用の形態 | ライセンスが求めること |
 | --- | --- |
 | 組織内で Dagu を運用する (改変の有無を問わない) | 公開するものはありません |
 | 委託先に Dagu の運用を任せる | [GPLv3 第 2 条](#can-a-contractor-operate-dagu-for-us)の条件のもとで、公開するものはありません |
 | 改変していない Dagu を顧客に納品する | GPL の写しと対応するソースを添付します |
 | 改変した Dagu を顧客に納品する | 同じく GPL のもとで提供し、改変した旨を告知します |
 | Dagu の Go パッケージをインポートした製品を配布する | 製品全体を GPL で提供し、対応するソースを添付します |
+| API 仕様からクライアントを生成する、スキーマやサンプルを複製する | 複製物に MIT の[著作権表示と許諾表示](#can-we-use-the-api-specification-schemas-and-examples-in-proprietary-code)を残します |
 
 ## 組織内での運用 {#running-dagu-in-your-organization}
 
@@ -62,6 +63,12 @@ Dagu のソースコードのライセンスは `GPL-3.0-or-later` です。有�
 ### 配布するプロプライエタリ製品に Dagu の Go パッケージをインポートできますか? {#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute}
 
 いいえ。パッケージをインポートしたアプリケーションは Dagu との結合著作物であり、配布する場合は全体を GPL でライセンスする必要があります (GPLv3 第 5 条)。製品をプロプライエタリのまま配布するには、Dagu を別個のプログラムとして実行し、CLI または REST API で利用します。一緒に納品する場合、両者は[集合物](#does-delivering-our-own-batch-jobs-alongside-dagu-put-them-under-the-gpl)になります。[Embedding Licensing](/embedding/licensing) (英語) を参照してください。
+
+## API 仕様、スキーマ、サンプル {#api-specification-schemas-and-examples}
+
+### API 仕様、スキーマ、サンプルをプロプライエタリなコードで使えますか? {#can-we-use-the-api-specification-schemas-and-examples-in-proprietary-code}
+
+はい。OpenAPI 仕様 (`api/v1/api.yaml`)、JSON Schema (`schemas/`)、サンプル (`examples/`) は MIT License です。仕様からクライアントを生成する、スキーマをツールに同梱する、サンプルを任意のライセンスのコードに複製することができます。その際は、複製物に著作権表示と許諾表示を残します。`examples/embedded/` のサンプルプログラムは Dagu の Go パッケージをインポートしているため、それをもとに作ったプログラムは[GPL の結合著作物](#can-we-import-dagu-s-go-package-into-a-proprietary-product-we-distribute)になります。MIT License のファイルの一覧は [LICENSING.md](https://github.com/dagucloud/dagu/blob/main/LICENSING.md) にあります。
 
 ## お問い合わせ {#questions}
 

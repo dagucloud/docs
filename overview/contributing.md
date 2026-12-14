@@ -118,4 +118,4 @@ Open issues from the [templates on GitHub](https://github.com/dagucloud/dagu/iss
 
 ## License
 
-By contributing to Dagu, you agree that your contributions are licensed under the **GNU General Public License v3.0**.
+By contributing to Dagu, you agree that your contributions are licensed under the **GNU General Public License v3.0 or later**, or under the **MIT License** for the files that [LICENSING.md](https://github.com/dagucloud/dagu/blob/main/LICENSING.md) lists as MIT-licensed.

@@ -34,11 +34,13 @@ flowchart LR
 
    `--coordinator.advertise` is the address workers use. It defaults to the host name. See [Distributed Networking](./networking) for Docker, Kubernetes, and private networks.
 
-2. Add a worker. In the Web UI, open **System Status**, click **Add worker** in the **Workers** section, and enter the address workers use to reach the coordinator. On the server host, this does the same:
+2. Add a worker. In the Web UI, open **System Status**, click **Add worker** in the **Workers** section, and enter the address workers use to reach the coordinator. On the server host, this does the same when run as the server's user with its `DAGU_HOME`:
 
    ```bash
    dagu worker invite --address <server-address>:50055
    ```
+
+   For the [systemd service](/server-admin/deployment/systemd), that is `sudo -u dagu env DAGU_HOME=/var/lib/dagu dagu worker invite ...`.
 
 3. Run the printed command on the worker host. Add labels that describe the machine:
 

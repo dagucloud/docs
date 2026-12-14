@@ -610,7 +610,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/system/upgrade` | State of an upgrade started from the Web UI. See [Self-Upgrade](#upgrade-from-the-web-ui) |
 | `POST` | `/system/upgrade` | Upgrade to the latest release |
 
-### Sign-In, Users, and API Keys
+### Sign-In, Users, Service Accounts, and API Keys {#sign-in-users-and-api-keys}
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -629,6 +629,14 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/api-keys/{keyId}` | Read an API key |
 | `PATCH` | `/api-keys/{keyId}` | Update an API key |
 | `DELETE` | `/api-keys/{keyId}` | Delete an API key |
+| `GET` | `/service-accounts` | List service accounts |
+| `POST` | `/service-accounts` | Create a service account |
+| `GET` | `/service-accounts/{id}` | Read a service account and its keys |
+| `PATCH` | `/service-accounts/{id}` | Update, disable, or enable a service account |
+| `DELETE` | `/service-accounts/{id}` | Delete a service account and its keys |
+| `POST` | `/service-accounts/{id}/keys` | Create a key for a service account. The response holds the secret once |
+| `PATCH` | `/service-accounts/{id}/keys/{keyId}` | Update a service account's key |
+| `DELETE` | `/service-accounts/{id}/keys/{keyId}` | Delete a service account's key |
 
 ### DAGs
 
