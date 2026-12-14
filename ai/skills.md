@@ -5,7 +5,7 @@ description: Install the dagu skill, or point a coding tool at llms.txt, so an A
 
 # Skills
 
-The `dagu` skill teaches an AI coding tool, such as Claude Code, Codex, or Cursor, to write and debug workflow YAML. `llms.txt` holds the same reference as one file, for tools that read a URL instead of installing skills.
+The `dagu` skill teaches an AI coding tool, such as Claude Code, Codex, or Cursor, to write and debug workflow YAML. For tools that read a URL instead of installing skills, the same reference is published as `llms.txt` and `llms-full.txt`.
 
 ::: info
 This page covers skills for your coding tool. For skills that a `chat.completion` step offers to its model, see [Tool Calling](/features/chat/tool-calling#give-the-model-skills).
@@ -55,13 +55,23 @@ It also carries rules that general knowledge gets wrong, such as when to choose 
 
 ## Point a Tool at llms.txt {#point-a-tool-at-llms-txt}
 
-The single-file reference lives at:
+The reference comes in two files:
+
+| File | Size | What it holds |
+|---|---|---|
+| `llms.txt` | About 4 KB | An index. It links the skill file and each reference, and says when to read each one. |
+| `llms-full.txt` | About 300 KB | Every file of the skill in one document. |
 
 ```text
 https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt
+https://raw.githubusercontent.com/dagucloud/dagu/main/llms-full.txt
 ```
 
-It is generated from the skill's files, so the two say the same thing. Paste the URL into a tool that fetches context, or keep a copy next to your workflows for offline use.
+Give a tool `llms.txt` first. The tool then fetches only the reference the task needs.
+
+Use `llms-full.txt` to load everything at once, or keep a copy next to your workflows for offline use. Some tools cut or summarize a file this large.
+
+Both files are generated from the skill's files, so they say the same thing.
 
 ## Let the Tool Check Its Work
 
@@ -95,4 +105,4 @@ Use the skill when the tool edits files with no server to reach. Use both when a
 
 ## Update the Reference
 
-Contributors who change the skill under `skills/dagu` regenerate `llms.txt` with `make llms` and commit both files together. See [Contributing](/overview/contributing).
+Contributors who change the skill under `skills/dagu` regenerate `llms.txt` and `llms-full.txt` with `make llms` and commit them with the skill change. See [Contributing](/overview/contributing).
