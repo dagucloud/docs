@@ -1,21 +1,41 @@
 ---
-description: Create API keys for CI jobs, scripts, MCP clients, A2A callers, and other Dagu servers. Each key belongs to a user or a service account, accepts only the surfaces you choose, and can expire.
+description: Create API keys for scripts, CI jobs, AI clients, and other Dagu servers. Each key belongs to a user or a service account, works only on the surfaces you choose, and can expire.
 ---
 
 # API Keys
 
-An API key lets a script, CI job, MCP client, A2A caller, or another Dagu server call this server without a password.
+An API key lets a program call this server without a password. Typical callers are:
 
-Every key has an owner, and a request with the key acts as that owner:
+- scripts and CI jobs (continuous integration, such as GitHub Actions)
+- [MCP](/mcp/) clients, the AI tools that operate Dagu
+- [A2A](/ai/a2a-agents) callers, other AI agents that run published workflows
+- other Dagu servers
+
+Service accounts, key expiry, and Rotate require Dagu v2.29.0 or later.
+
+## Who a Key Acts As
+
+Every key has an owner. A request with the key acts as that owner.
 
 | Owner | Access of the key | Use for |
 | --- | --- | --- |
-| **Service account** | The [service account](./service-accounts)'s role and workspace access | Shared automation: a CI runner, a bot, an agent |
-| **User owned** | Its own role and workspace access, never more than its owner has now | One person's script or coding agent |
+| **Service account** | The [service account](./service-accounts)'s role and workspace access | Shared automation: a CI job, a bot, an agent |
+| **User owned** | Its own role and workspace access, capped by its owner's access | One person's script |
 
-API keys need [builtin authentication](./builtin). Admins manage them on **Administration** > **API Keys**. The page lists every key, users' and service accounts', with its owner, surfaces, last use, and expiry.
+A key never changes its kind of owner. A service account key stays with its account.
 
-![API Keys page listing a service account key that accepts A2A and a user owned key that accepts MCP](/auth-api-keys.png)
+## Where Keys Are Managed
+
+API keys need [builtin authentication](./builtin).
+
+- **Admins** see every key on **Administration** > **API Keys**.
+- **Project managers** open **API Keys** from the sidebar while projects are turned on. They see their own user owned keys and the keys of service accounts they manage.
+
+The page lists each key with its owner, surfaces, last use, and expiry.
+
+![API Keys page listing a service account key that accepts A2A and a user owned key that accepts REST](/auth-api-keys.png)
+
+**Last Used** shows the last recorded use. It updates at most once a minute.
 
 ## Use a Key
 
@@ -35,27 +55,31 @@ dagu context add prod \
 dagu --context prod status etl-daily
 ```
 
-The **Last Used** column shows when a key was last accepted.
-
 ## Create a Key
 
-1. Open **Administration** > **API Keys** and click **Create API Key**.
+1. Open **API Keys** and click **Create API Key**.
 2. Under **Owner**, choose **User owned** or **Service account**.
 3. For a service account, pick it under **Service account**. Or click **New service account** to create one there.
 4. Enter a **Name** and an optional description.
-5. For a user owned key, choose a **Role** and **Workspace Access**. They work as for users; see [User Management](./user-management#workspace-access).
+5. For a user owned key, choose its access. See [User owned keys](#user-owned-keys).
 6. Under **Accepted Surfaces**, keep only the interfaces the key needs.
 7. Click **Create key**, then copy the key. It is shown only once.
 
 ![Create API Key dialog with Owner set to Service account, the account agent-gateway picked, and only A2A accepted](/auth-api-key-create.png)
 
-A service account key has no access fields. It takes the account's access, which the dialog shows under the account.
+A service account key has no access fields. It uses the account's access, which the dialog shows under the account.
 
-When the key accepts MCP, the dialog that shows the key also offers **Copy MCP setup prompt**. It copies instructions for a coding agent, with this server's MCP address and the new key. The address comes from the browser's URL. Edit it if your MCP client reaches the server at another address. To set up a client later, see [MCP Clients](/mcp/clients/).
+When the key accepts MCP, the dialog that shows the key also offers **Copy MCP setup prompt**.
+
+- It copies setup instructions for a coding agent.
+- They contain this server's MCP address and the new key.
+- The address comes from the browser's URL. Edit it if your MCP client reaches the server at another address.
+
+To set up a client later, see [MCP Clients](/mcp/clients/).
 
 ### Accepted Surfaces
 
-A surface is an interface of the server. A key works only on the surfaces it accepts.
+A surface is one interface of the server. A key works only on the surfaces it accepts.
 
 | Surface | Value | Accepts the key on |
 | --- | --- | --- |
@@ -65,18 +89,24 @@ A surface is an interface of the server. A key works only on the surfaces it acc
 
 - On REST and MCP, a key used on a surface it does not accept gets `403 Forbidden`.
 - On A2A, it gets `401 Unauthorized`.
-- Give an AI agent an MCP-only key when it should not call the REST API directly.
+- Give an AI client an MCP-only key when it should not call the REST API directly.
 - Keys created before surfaces existed accept REST and MCP.
 
-## A User Owned Key Follows Its Owner
+## User Owned Keys
 
-A user owned key never has more access than its owner has now. In each workspace, the key gets the lower of its own role and its owner's role.
+A user owned key has its own role and workspace access. With projects turned on, the fields are **Server-wide role** and **Project roles**. They work as for users; see [User Management](./user-management#workspace-access).
+
+An admin sets the owner in **Owner User ID**. A project manager owns the keys they create. An admin can later move a user owned key to another user.
+
+### The Owner Caps the Key
+
+A user owned key never has more access than its owner has now. In each workspace, the key gets the lower of its own role and its owner's role. Where either has no role, the key has none.
 
 For example, alice is a `viewer` and her key is a `developer` key. The key can read workflows but cannot run them. When alice becomes a `developer`, the key can run them too.
 
-- The owner's access is checked on every request, so a change applies at once.
+- The owner's access is checked on every request. A change applies at once.
 - The key keeps its own role. Raising the owner restores the key up to that role.
-- The API Keys page marks a key the owner limits as **Limited by the owner's access**. It shows both roles.
+- The API Keys page marks a capped key as **Limited by the owner's access**. It shows both roles.
 - A key of a disabled or deleted user stops working.
 
 ## Key Expiry
@@ -86,23 +116,33 @@ A key can have an expiry time. From that time on, it gets `401 Unauthorized`.
 - The **Expires** column shows the time, **No expiry**, or **Expired**.
 - An expired key stays listed until you delete it.
 - [Rotate](./service-accounts#rotate-a-key) sets an expiry on the old key of a service account.
-- Over the API, set `expiresAt` when you create or change a key. Send `null` to remove it.
+
+Over the API, `expiresAt` sets the expiry:
+
+| Request | `expiresAt` |
+| --- | --- |
+| Create a key | Optional. Must be in the future. |
+| Change a key (`PATCH`) | A future time sets the expiry. A past time expires the key at once. `null` removes the expiry. |
 
 ## Key Limit
 
-Without an active Team or Pro license, a server holds at most 2 API keys. The limit counts users' and service accounts' keys together. Creating a third key returns `403 Forbidden`, and existing keys keep working. See [Plans and Licenses](/overview/self-host-license).
+Without an active Team or Pro license, a server holds at most 2 API keys.
 
-A service account holds at most 10 keys on any plan.
+- The limit counts users' and service accounts' keys together.
+- Expired keys count until you delete them.
+- Creating a third key returns `403 Forbidden`. Existing keys keep working.
+
+See [Plans and Licenses](/overview/self-host-license). A service account holds at most 10 keys on any plan.
 
 ## Change or Revoke a Key
 
 Open a key's menu on the API Keys page:
 
-- **Edit** changes the name, description, and surfaces. For a user owned key, it also changes the role and workspace access.
+- **Edit** changes the name, description, and surfaces. For a user owned key, it also changes the access.
 - **Rotate**, on a service account key, creates a new key and sets the old one to expire. See [Rotate a Key](./service-accounts#rotate-a-key).
 - **Revoke** deletes the key. It fails at its next request.
 
-A key never moves to another owner. To change a service account key's access, [edit the account](./service-accounts#edit-disable-or-delete). Click the account's name in the **Identity** column to open it.
+To change a service account key's access, [edit its account](./service-accounts#edit-disable-or-delete). Click the account's name in the **Identity** column to open it.
 
 ## Examples
 
@@ -131,7 +171,7 @@ jobs:
               --data-binary @-
 ```
 
-`params` is a JSON string, so `jq` builds it. Use a service account with the `operator` role. That is enough to start, stop, and retry runs.
+`params` is a JSON string, so `jq` builds it. Give the key to a service account with the `operator` role. That role can start, stop, and retry runs.
 
 ### Another Dagu Server
 
@@ -147,7 +187,7 @@ remote_nodes:
 
 ## Manage Keys by API
 
-These endpoints list and change every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage. To manage a service account and its keys together, use the [service account endpoints](./service-accounts#manage-by-api).
+These endpoints cover every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage.
 
 | Action | Endpoint |
 | --- | --- |
@@ -157,27 +197,33 @@ These endpoints list and change every key the caller manages, of both kinds. The
 | Change a key | `PATCH /api/v1/api-keys/{keyId}` |
 | Revoke a key | `DELETE /api/v1/api-keys/{keyId}` |
 
-Create a user owned key that expires at the end of the year:
+The examples below use two variables:
+
+- `ADMIN_TOKEN`: an admin's API key, or a session token from [`POST /api/v1/auth/login`](/web-ui/api#sign-in-for-a-token).
+- `OWNER_USER_ID`: the `id` of the key's owner, from `GET /api/v1/users`.
+
+Create a user owned key that expires at the end of 2027:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/api-keys \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "alice-laptop",
-    "description": "Coding agent on Alice'\''s laptop",
-    "role": "developer",
-    "allowedSurfaces": ["mcp"],
+    "name": "release-script",
+    "description": "Nightly release job",
+    "role": "operator",
+    "allowedSurfaces": ["rest_api"],
     "attributionClass": "user_owned",
-    "ownerUserId": "'"$ALICE_USER_ID"'",
-    "expiresAt": "2026-12-31T23:59:59Z"
+    "ownerUserId": "'"$OWNER_USER_ID"'",
+    "expiresAt": "2027-12-31T23:59:59Z"
   }'
 ```
 
 - `name`, `role`, `allowedSurfaces`, and `attributionClass` are required.
 - `attributionClass` is `user_owned` or `service_account`. A user owned key also needs `ownerUserId`.
 - The response holds the key's details in `apiKey` and the secret in `key`. The secret is returned only this once.
-- `expiresAt` must be in the future when you create a key.
+
+With `"attributionClass": "service_account"`, this endpoint creates a new service account along with the key. To add a key to an existing account, use [`POST /api/v1/service-accounts/{id}/keys`](./service-accounts#manage-by-api).
 
 ## Good Practice
 

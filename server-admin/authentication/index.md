@@ -52,7 +52,7 @@ In `basic` mode, every request carries the shared username and password and acts
 | `operator` | Run, stop, retry, and approve workflow runs |
 | `viewer` | Read workflows, runs, and logs |
 
-Roles apply to users, service accounts, and API keys alike. [User Management](./user-management) covers per-workspace roles.
+Roles apply to users and service accounts. A service account's keys use the account's role. A user owned key has its own role, capped by its owner's current access. [User Management](./user-management) covers per-workspace roles.
 
 ## In This Section
 
