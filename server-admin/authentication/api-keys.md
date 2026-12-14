@@ -6,7 +6,7 @@ description: Create API keys for scripts, CI jobs, AI clients, and other Dagu se
 
 An API key lets a program call this server without a password. Typical callers are:
 
-- scripts and CI jobs (continuous integration, such as GitHub Actions)
+- scripts and CI (continuous integration) jobs
 - [MCP](/mcp/) clients, the AI tools that operate Dagu
 - [A2A](/ai/a2a-agents) callers, other AI agents that run published workflows
 - other Dagu servers
@@ -29,7 +29,7 @@ A key never changes its kind of owner. A service account key stays with its acco
 API keys need [builtin authentication](./builtin).
 
 - **Admins** see every key on **Administration** > **API Keys**.
-- **Project managers** open **API Keys** from the sidebar while projects are turned on. They see their own user owned keys and the keys of service accounts they manage.
+- **Project managers** open **API Keys** from the sidebar while projects are turned on. They manage keys whose access is only on projects they manage. For a user owned key, they must also own it.
 
 The page lists each key with its owner, surfaces, last use, and expiry.
 
@@ -126,11 +126,12 @@ Over the API, `expiresAt` sets the expiry:
 
 ## Key Limit
 
-Without an active Team or Pro license, a server holds at most 2 API keys.
+Without an active Team or Pro license, creating a key is refused once the server holds 2 API keys.
 
 - The limit counts users' and service accounts' keys together.
 - Expired keys count until you delete them.
-- Creating a third key returns `403 Forbidden`. Existing keys keep working.
+- A refused create returns `403 Forbidden`. Existing keys keep working.
+- A server can hold more than 2 keys after a license ends. Creating keys stays refused until fewer than 2 remain.
 
 See [Plans and Licenses](/overview/self-host-license). A service account holds at most 10 keys on any plan.
 
@@ -187,7 +188,7 @@ remote_nodes:
 
 ## Manage Keys by API
 
-These endpoints cover every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage.
+These endpoints cover every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage. See [Where Keys Are Managed](#where-keys-are-managed).
 
 | Action | Endpoint |
 | --- | --- |

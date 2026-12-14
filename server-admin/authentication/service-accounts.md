@@ -4,7 +4,7 @@ description: Give CI jobs, bots, and agents their own identity with service acco
 
 # Service Accounts
 
-A service account is an identity for automation, such as a CI job, a bot, or an AI agent. It holds the role and workspace access. Its [API keys](./api-keys) only prove that the caller is the account.
+A service account is an identity for automation, such as a CI (continuous integration) job, a bot, or an AI agent. It holds the role and workspace access. Its [API keys](./api-keys) only prove that the caller is the account.
 
 ```text
 service account "ci-bot"      role: operator
@@ -50,13 +50,13 @@ The key has no access fields of its own. It always uses the account's current ac
 Limits:
 
 - An account holds at most 10 keys. Expired keys count until you delete them.
-- Without a Team or Pro license, the server holds at most 2 keys in total. See [Key Limit](./api-keys#key-limit).
+- Without a Team or Pro license, creating a key is refused once the server holds 2 keys. See [Key Limit](./api-keys#key-limit).
 
 You can also create an account's key from the [API Keys](./api-keys#create-a-key) page.
 
 ## Rotate a Key
 
-Rotate replaces a key without a gap. Both keys work until the old one expires.
+Rotate replaces a key without a gap. While the account is enabled, both keys work until the old one expires.
 
 ![Rotate API Key dialog with the new key's name, its description, and the time the old key expires](/auth-service-account-rotate.png)
 
@@ -136,7 +136,7 @@ Create an account. `name` and `role` are required:
 curl -X POST http://localhost:8080/api/v1/service-accounts \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "ci-bot", "description": "GitHub Actions deploy jobs", "role": "operator"}'
+  -d '{"name": "ci-bot", "description": "Deploy jobs", "role": "operator"}'
 ```
 
 The response holds the account under `serviceAccount`. Set `ACCOUNT_ID` to its `id`, then create a key. `name` and `allowedSurfaces` are required:

@@ -605,7 +605,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/system/upgrade` | State of an upgrade started from the Web UI. See [Self-Upgrade](#upgrade-from-the-web-ui) |
 | `POST` | `/system/upgrade` | Upgrade to the latest release |
 
-### Sign-In, Users, Service Accounts, and API Keys
+### Sign-In, Users, Service Accounts, and API Keys {#sign-in-users-and-api-keys}
 
 | Method | Path | Purpose |
 | --- | --- | --- |
