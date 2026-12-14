@@ -1,16 +1,17 @@
 ---
-description: Install Dagu on Linux with the guided script installer and a systemd service, or with Homebrew, npm, or a release archive.
+description: Install Dagu on Linux with the guided script installer and a systemd service, from the apt or dnf repository, or with Homebrew, npm, or a release archive.
 ---
 
 # Install on Linux
 
-The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account.
+The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](#apt-and-dnf) instead. For a desktop app with a tray icon, see [Dagu Desktop](/getting-started/installation/desktop).
 
 ## Requirements
 
 - Linux on amd64, arm64, armv6, armv7, 386, ppc64le, or s390x
 - `bash` and `curl` or `wget`
-- `sudo` for a system-wide service or an install under `/usr/local/bin`
+- `sudo`, or a root shell, for a system-wide service or an install under `/usr/local/bin`
+- For the apt and dnf packages: amd64 or arm64, with systemd
 
 ## Install
 
@@ -18,6 +19,19 @@ The script installer is the usual path on Linux. It installs `dagu`, can registe
 
 ```bash [Script installer]
 curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | bash
+```
+
+```bash [apt]
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://pkg.dagu.sh/gpg.key -o /etc/apt/keyrings/dagu.asc
+echo "deb [signed-by=/etc/apt/keyrings/dagu.asc] https://pkg.dagu.sh/apt stable main" | \
+  sudo tee /etc/apt/sources.list.d/dagu.list
+sudo apt update && sudo apt install dagu
+```
+
+```bash [dnf]
+sudo curl -fsSL https://pkg.dagu.sh/rpm/dagu.repo -o /etc/yum.repos.d/dagu.repo
+sudo dnf install dagu
 ```
 
 ```bash [Homebrew]
@@ -68,6 +82,58 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 The service gets the `PATH` of the shell you ran the installer in, saved in `/etc/dagu/dagu.env` (system) or `~/.config/dagu/dagu.env` (user), so workflow steps find the same tools. If you install new tools later, rerun the installer or edit that file. All flags are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
+## apt and dnf
+
+The `dagu` package comes from the signed repository at `https://pkg.dagu.sh`, for Debian and Ubuntu (apt) and for Fedora, RHEL, and its rebuilds (dnf). apt and dnf verify the repository's signature, and dnf also verifies each package's.
+
+A new install does not start the service, because the first visitor creates the admin account. Start it, then open <http://localhost:8080> and create the account:
+
+```bash
+sudo systemctl enable --now dagu
+```
+
+| Path | Contents |
+| --- | --- |
+| `/usr/bin/dagu` | Link to `/usr/lib/dagu/dagu` |
+| `/usr/lib/systemd/system/dagu.service` | Runs `dagu start-all` as the `dagu` system account, which the package creates |
+| `/etc/dagu/dagu.env` | Settings of the service, such as `DAGU_PORT=8080`. Only root can read it, and upgrades keep it. |
+| `/var/lib/dagu` | `DAGU_HOME`: workflows in `dags/`, `config.yaml`, run history, and logs |
+
+Change settings in `/etc/dagu/dagu.env` or with `sudo systemctl edit dagu`, then run `sudo systemctl restart dagu`. Upgrades replace the unit file.
+
+Upgrade with `sudo apt upgrade` or `sudo dnf upgrade`. An upgrade restarts a running service and leaves a stopped one stopped; runs in progress keep running. `dagu upgrade` refuses on a package install and prints `Update with apt` or `Update with dnf`. The repository keeps the five newest releases of each channel, so you can also install a recent older version.
+
+Prereleases go to the `preview` channel. With it next to `stable`, apt installs whichever version is newer; dnf does so for each command that enables `dagu-preview`:
+
+::: code-group
+
+```bash [apt]
+echo "deb [signed-by=/etc/apt/keyrings/dagu.asc] https://pkg.dagu.sh/apt preview main" | \
+  sudo tee -a /etc/apt/sources.list.d/dagu.list
+sudo apt update && sudo apt upgrade
+```
+
+```bash [dnf]
+sudo dnf upgrade --enablerepo=dagu-preview dagu
+```
+
+:::
+
+### Move from the Script Installer
+
+The package does not install over the script installer's system service, which uses the same unit name and `/var/lib/dagu`:
+
+1. Remove that service and its binary with the script. This keeps `/var/lib/dagu`:
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/installer.sh | \
+     bash -s -- --uninstall --service-scope system
+   ```
+
+2. Install the package. If it stops because `/var/lib/dagu` belongs to another account, give the directory to the `dagu` account with `sudo chown -R dagu:dagu /var/lib/dagu`, as its message says, then install again.
+
+A `dagu` left in `/usr/local/bin` comes before `/usr/bin/dagu` in shells. The service always runs `/usr/bin/dagu`.
+
 ## Verify
 
 ```bash
@@ -78,11 +144,11 @@ dagu version
 2.28.1
 ```
 
-If the script installer set up a service, check it:
+If the script installer or a package set up a service, check it:
 
 ::: code-group
 
-```bash [System service]
+```bash [System service or package]
 sudo systemctl status dagu
 ```
 
