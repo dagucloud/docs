@@ -1,12 +1,8 @@
 ---
-description: Write DAGs that use connections. Covers editor completion and warnings, the Tools panel with Try it and Copy as step, dagu connection tools and call, and the starter DAG. Experimental.
+description: Write DAGs that use connections. Covers editor completion and warnings, the Tools panel with Try it and Copy as step, dagu connection tools and call, the model and MCP server sections of step forms, and the starter DAG.
 ---
 
 # Author DAGs With Connections
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, the editor completes and checks no connection, and the Tools panel and the starter DAG do not exist. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 ## Editor Completion
 
@@ -35,6 +31,15 @@ While connections are on, the editor's validation checks the connections a DAG n
 | `the oauth block is deprecated, and keeps working; ...` | A mail `oauth` block. See [Move From `oauth` Blocks](/features/connections/import#the-editor-warning) |
 
 The checks read each named connection's record, and no token. A `pending` or `needs_reconnect` connection passes them. Users with no role in the DAG's workspace get no connection warnings, since the warnings tell which connections it has.
+
+## Step Forms
+
+The visual editor's forms of `chat.completion` and `harness.run` steps read the connections of the DAG's workspace:
+
+- **Model** holds **Connection** and **Model**, with **Agent CLI** and **Effort** on `harness.run`. The first item of **Connection** names what the step takes without `connection`: the DAG's `llm.connection`, or the CLI's own sign-in. A [model connection](/features/connections/models) that the step cannot use is listed disabled, with the reason. **Model** suggests the connection's models by display name, and accepts any text or a `${...}` reference. Picking a connection on a `chat.completion` step that sets `provider` removes `provider`, `base_url`, and `api_key_name`, and keeps `model` and `thinking`.
+- **MCP servers**, on `chat.completion`: **Add an MCP server** lists the workspace's `mcp` connections. Each entry lists the tools of the connection's stored tool list with check boxes, which write `tools`, and a **Run without a person** toggle per tool, which writes `unattended`. An inline entry shows as read-only. See [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools).
+
+The Model section warns, without blocking a save or a run, on a model the connection's model list lacks, with the closest ID; on an effort level the model lacks; on a model outside the connection's allowed models; and on a connection whose key was rejected. A reference and a truncated model list get no model warning.
 
 ## Try It and Copy as Step
 
@@ -84,7 +89,7 @@ After a sign-in, the connect dialog offers a starter DAG under **Start from a te
 dagu example connection-mcp-call --connection tracker
 ```
 
-`dagu example` lists the starter DAG, as `connection-mcp-call`, only when `experimental_connections` is on in the configuration it reads. `--connection` applies only to the `connection-*` examples. `GET /connection-templates?connection=tracker` returns the same DAGs.
+`dagu example` lists the starter DAG, as `connection-mcp-call`, unless connections are [off](/features/connections/#turn-connections-off) in the configuration it reads. `--connection` applies only to the `connection-*` examples. `GET /connection-templates?connection=tracker` returns the same DAGs.
 
 The DAG takes the URL, tool, and arguments as parameters. For an `mcp` connection, `URL` is the MCP server's own URL, the one the connection was created with:
 

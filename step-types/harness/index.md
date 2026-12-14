@@ -1,5 +1,5 @@
 ---
-description: Run an AI coding agent CLI such as Claude Code, Codex, Copilot, OpenCode, or Pi as a workflow step, with fallbacks, validated output, and sandboxes.
+description: Run an AI coding agent CLI such as Claude Code, Codex, Copilot, OpenCode, or Pi as a workflow step, with fallbacks, validated output, model connections, skills, and sandboxes.
 ---
 
 # Harness
@@ -123,7 +123,7 @@ For any other CLI, write a [custom harness definition](#custom-harness-definitio
 
 ## Passing Options {#with-to-flag-mapping}
 
-Every `with` key except `prompt`, `stdin`, `provider`, `fallback`, `managed`, and `acp_permission` becomes a flag of the agent CLI:
+Every `with` key except `prompt`, `prompt_files`, `stdin`, `provider`, `fallback`, `skills`, `mcp_servers`, `managed`, and `acp_permission` becomes a flag of the agent CLI:
 
 ```yaml
 with:
@@ -149,6 +149,31 @@ claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits
 - Flags are sorted by key, so the same step always produces the same command.
 - After `${...}` interpolation, strings such as `"true"`, `"10"`, and `"5.5"` become booleans and numbers.
 - Dagu does not check flag names or values. The agent CLI rejects what it does not know.
+- On Claude Code, Codex, OpenCode, and Pi, `connection` is not a flag; it names a [model connection](#model-connections).
+
+## Prompt Files {#prompt-files}
+
+`with.prompt_files` builds the prompt from Markdown files stored beside the DAG, in place of `with.prompt`:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: claude
+      prompt_files:
+        - prompts/common.md
+        - prompts/implement.md
+```
+
+- Set exactly one of `prompt` and `prompt_files`.
+- Paths are relative to the directory of the DAG file, not to `working_dir`. Absolute paths, `..`, globs, `${...}`, and `.git` paths are rejected.
+- Dagu reads the files when the step starts, joins them in order with a blank line between them, and resolves `${...}` references in the text as in an inline prompt.
+- A missing, empty, or non-UTF-8 file fails the step before the agent starts. All files together may hold at most 4 MiB.
+- `depends` is not inferred from the files, so a file that reads another step's output needs `depends` on that step.
+- On a distributed worker, also list the files under the step's [`dependencies`](/writing-workflows/file-dependencies).
 
 ## Extra Input on Stdin
 
@@ -289,6 +314,7 @@ steps:
 - A step's `with.fallback` replaces the DAG-level list; the lists are not merged.
 - Defaults reach whichever provider the step uses. A step that switches to `provider: codex` still gets `--model sonnet`, so keep provider-specific flags on the steps or fallback entries that need them.
 - A [remote ACP](./acp#remote-agent) step inherits only `provider` and `acp_permission`.
+- `skills` and `mcp_servers` belong on each step. `dagu validate` rejects them under `harness:` and in `fallback` entries.
 
 `harness:` does not turn other steps into agent steps. Each agent step names itself with `action: harness.run`.
 
@@ -311,6 +337,110 @@ steps:
 ```
 
 Pick another agent when you start the run: `dagu start agent-task.yaml -- AGENT=codex`.
+
+## Model Connections {#model-connections}
+
+A [model connection](/features/connections/models) keeps a provider API key on the Dagu server. With `connection`, a Claude Code, Codex, OpenCode, or Pi attempt uses that key instead of the CLI's own login:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      effort: high
+      prompt: Review the last commit and list concrete bugs.
+      fallback:
+        - provider: codex
+          connection: openai-team
+          model: gpt-5.5
+```
+
+Each attempt gets a relay on `127.0.0.1` with a secret of its own. The CLI sends its model requests to the relay, and Dagu adds the key on the way to the provider, so the CLI never holds the key. On a distributed worker, the key stays on the coordinator.
+
+| Key | Description |
+|-----|-------------|
+| `connection` | Name of a model connection, written literally. Set it on the step, on a `fallback` entry, or in DAG-level `harness:` |
+| `model` | A model ID of the connection, or a Claude Code alias such as `sonnet`. Required, unless the DAG's `llm.connection` names the same connection and `llm.model` gives one model |
+| `effort` | `low`, `medium`, `high`, `xhigh`, or `max`. Pi accepts up to `xhigh` |
+
+- On a connection, the CLI starts with a new, empty configuration directory, so it loads no stored login and no user settings. The provider pages list what else changes.
+- Without `connection`, the CLI uses its own login, and `model` and `effort` are ordinary flags.
+- Other built-in providers reject `connection` with `adapter_missing`. A [custom harness](#custom-harness-definitions) passes it to its CLI as a flag. A step whose `provider` is a `${...}` reference cannot set it.
+- A step on a connection cannot run in a container, or set an option that changes the CLI's provider, endpoint, or credential, such as `managed: true` for OpenCode. Both fail validation with `option_conflict`.
+- A failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key.
+- While `experimental_connections: false` turns connections off, a step on a connection fails before its CLI starts.
+
+### Require Connections
+
+With `ai.require_connections: true` in the server configuration, no attempt may use a CLI's own login. A Claude Code, Codex, OpenCode, or Pi attempt without `connection` takes the DAG's `llm.connection`, and `llm.model` unless it sets `model`:
+
+```yaml
+working_dir: /srv/repos/app
+
+llm:
+  connection: anthropic-main
+  model: claude-sonnet-4-6
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Review the last commit and list concrete bugs.
+```
+
+Under the setting, this step runs on `anthropic-main`. Without it, Claude Code uses its own login and `llm` does not apply.
+
+Any other attempt would use a CLI's own login: an attempt of another provider or a custom harness, or one without `connection` in a DAG without `llm.connection`. `dagu validate` rejects it, and the run fails before its first step:
+
+```text
+connection_required: ai.require_connections is on, and claude would use the CLI's own sign-in; set connection
+```
+
+The run also fails with `connection_required` when an attempt's CLI cannot use `llm.connection`, such as Codex on a connection that serves only the Anthropic API.
+
+## MCP Servers {#mcp-servers}
+
+`with.mcp_servers` gives a Claude Code step the tools of MCP servers through Dagu's MCP gateway, which holds each server's credentials. Every attempt of the step, `fallback` entries included, must use `provider: claude` on the host; `dagu validate` rejects another provider. See [Claude Code](/step-types/harness/claude#mcp-servers).
+
+## Skills {#skills}
+
+`with.skills` installs Agent Skills from GitHub into the step's working directory before each attempt, fallbacks included. The agent finds them through its own skill discovery:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Implement the plan in PLAN.md.
+      skills:
+        - source: obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7
+          name: test-driven-development
+      fallback:
+        - provider: codex
+```
+
+- `source` is a GitHub `owner/repo`, optionally followed by `@<tag>` or `@<full commit SHA>`. Without a revision, Dagu uses the default branch. Pin a full commit SHA for repeatable runs; an abbreviated SHA is rejected.
+- `name` is the skill's lowercase name, at most 64 characters. A name appears once per step, and has one source across the DAG.
+- Dagu adds a line to the end of the prompt that asks the agent to load the named skills.
+- Every attempt must use `amp`, `claude`, `cline`, `codex`, `copilot`, `cursor`, `droid`, `gemini`, `goose`, `kilo`, `kiro`, `opencode`, `pi`, or `qwen` on the host. Custom harnesses, containers, [node targets](/writing-workflows/node-targeting), and OpenCode with `managed: true` are rejected. An OpenCode step with skills runs the CLI.
+- With skills, `cd` (Codex), `dir` (OpenCode), and `workspace` (Cursor) must name the step's working directory. Set `working_dir` to pick another directory.
+
+Each skill lands where the provider looks for it, such as `.claude/skills/<name>` for Claude Code or `.agents/skills/<name>`. Add these directories to `.gitignore` if the agent should not commit them.
+
+- An identical copy is reused. A copy that Dagu installed and nobody edited is replaced when the source changes. Any other existing copy fails the step.
+- A copy that Dagu installed from a full commit SHA, unedited since, is reused without the network. Other sources are fetched from GitHub on each attempt.
+- A skill that cannot be installed fails the step before the agent starts, with `harness: provision skill "<name>": ...`.
+
+The installer runs on Node.js. Dagu adds Node.js 22.22.0 to the DAG's [`tools`](/writing-workflows/tools) and puts it on the `PATH` of the steps with skills only; a DAG that declares `nodejs/node` 22.20.0 or later uses that one. The first install on a host downloads the installer from the npm registry. npm and the installer get the step's proxy, certificate, and npm settings, not the workflow's variables or secrets.
 
 ## Repeating Until a Check Passes
 
@@ -398,7 +528,7 @@ For repeatable runs, run Dagu under a dedicated account whose agent configuratio
 | Claude Code | `setting_sources: project,local` under `with` | Skips the account's user settings |
 | Codex | `CODEX_HOME` in the step's `env` | Reads configuration and stored login from that directory |
 
-See [Claude Code](./claude#control-what-it-loads) and [Codex](./codex#isolate-its-configuration) for details, including the login limits of Claude Code's `bare` mode.
+See [Claude Code](./claude#control-what-it-loads) and [Codex](./codex#isolate-its-configuration) for details, including the login limits of Claude Code's `bare` mode. A step on a [model connection](#model-connections) starts its CLI with an empty configuration directory instead.
 
 ## Custom Harness Definitions {#custom-harness-definitions}
 
@@ -459,10 +589,15 @@ A definition with the name of a built-in provider replaces it for that DAG. Unkn
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `with.prompt` | yes | Task for the agent. One string; arrays are rejected |
+| `with.prompt` | one of `prompt` and `prompt_files` | Task for the agent. One string; arrays are rejected |
+| `with.prompt_files` | one of `prompt` and `prompt_files` | Markdown files beside the DAG that make up the prompt. See [Prompt Files](#prompt-files) |
 | `with.provider` | yes, unless set in `harness:` | Built-in provider key or `harnesses:` name. Accepts `${...}` |
 | `with.stdin` | no | Extra text sent on stdin or added to the prompt |
 | `with.fallback` | no | Ordered list of provider configs to try after a failure |
+| `with.connection` | no | Claude Code, Codex, OpenCode, and Pi: model connection to use. See [Model Connections](#model-connections) |
+| `with.effort` | no | With `connection`: `low` to `max`. See [Model Connections](#model-connections) |
+| `with.mcp_servers` | no | Claude Code only: MCP servers for the agent. See [MCP Servers](/step-types/harness/claude#mcp-servers) |
+| `with.skills` | no | Agent Skills to install before each attempt. See [Skills](#skills) |
 | `with.managed` | no | OpenCode only: require or turn off the [managed session](./opencode#managed-sessions) |
 | `with.acp_permission` | no | ACP only: `deny` (default) or `allow`. See [ACP permissions](./acp#permissions) |
 | `with.<other>` | no | Passed to the CLI as a flag |

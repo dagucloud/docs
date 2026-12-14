@@ -1,12 +1,8 @@
 ---
-description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the authorization code, device code, or client credentials grant, and bind its token to the hosts you name. Experimental.
+description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the authorization code, device code, or client credentials grant, and bind its token to the hosts you name.
 ---
 
 # Connect an OAuth 2.0 Server
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 The `oauth2` provider connects any OAuth 2.0 server by its endpoints. You name the scopes to ask for and the hosts that may receive the token. Steps then call the server's API with [`http.request`](/features/connections/steps#http-request), or an MCP server on a bound host with [`mcp.call`](/features/connections/steps#mcp-call), mail accounts and `smtp` [sign in to mail servers](/features/connections/mail), and scripts can [export the token](#token-export).
 

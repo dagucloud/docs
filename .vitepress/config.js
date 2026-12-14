@@ -184,6 +184,7 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/getting-started/installation/" },
+          { text: "Dagu Desktop", link: "/getting-started/installation/desktop" },
           { text: "macOS", link: "/getting-started/installation/macos" },
           { text: "Linux", link: "/getting-started/installation/linux" },
           { text: "npm", link: "/getting-started/installation/npm" },
@@ -394,13 +395,14 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Connections (Experimental)",
+        text: "Connections",
         link: "/features/connections/",
         collapsed: true,
         items: [
           { text: "Overview", link: "/features/connections/" },
           { text: "OAuth 2.0 Servers", link: "/features/connections/oauth2" },
           { text: "MCP Servers", link: "/features/connections/mcp-servers" },
+          { text: "Model Connections", link: "/features/connections/models" },
           { text: "Use in Steps", link: "/features/connections/steps" },
           { text: "Mail and Notifications", link: "/features/connections/mail" },
           { text: "Move From oauth Blocks", link: "/features/connections/import" },
@@ -546,6 +548,7 @@ const fullSidebar = [
           { text: "Basic Auth", link: "/server-admin/authentication/basic" },
           { text: "OIDC", link: "/server-admin/authentication/oidc" },
           { text: "Proxy Authentication", link: "/server-admin/authentication/proxy" },
+          { text: "External Authorization", link: "/server-admin/authentication/external-authorization" },
           { text: "OIDC Workspace Access", link: "/server-admin/authentication/oidc-workspace-access" },
           { text: "OIDC Workspace Test (Keycloak)", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
           { text: "OIDC - Google", link: "/server-admin/authentication/oidc-google" },

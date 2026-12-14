@@ -4,7 +4,7 @@ description: Install Dagu on macOS with Homebrew, the guided script installer, n
 
 # Install on macOS
 
-Install Dagu with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you.
+Install Dagu with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you. For an app with a menu bar icon that needs no terminal, see [Dagu Desktop](/getting-started/installation/desktop).
 
 ## Requirements
 

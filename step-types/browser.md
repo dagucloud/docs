@@ -762,7 +762,7 @@ A refused page is not one to work on. An `act`, `upload`, `expect`, or `extract`
 
 [Browser sessions](/getting-started/cli#browser-session-open) report the refusal as `refused`.
 
-When the start URL or an operation lands on a bot check, the step waits up to 10 seconds for the check to pass, as checks that need no person do. A check still showing after that is reported, and fails the operations after it, as above. To pass one that needs a person:
+When the start URL or an operation lands on a check that can pass without a person, Cloudflare's check, an AWS WAF challenge, or a Cloudflare Turnstile, the step waits up to 10 seconds for it to pass. An AWS WAF CAPTCHA, a reCAPTCHA, or an hCaptcha passes only when a person answers it, so the step does not wait for it. A check still showing is reported, and fails the operations after it, as above. To pass one that needs a person:
 
 1. On the host that runs the step, open a browser session with a window and the step's profile, and pass the check in the window:
 
@@ -1000,7 +1000,7 @@ Set `trusted_cas` and `guard_client_certificates` in the host's [config.yaml](/s
 | `the instruction uses %name%, but the ask that sets it did not run` | The `ask` was skipped because its `when` did not hold. | Give the act the same `when` as the `ask`. |
 | `download of ... did not finish within ...` | The download ran longer than the longest `act` or `goto` timeout. | Raise the `timeout` of the act that starts it. |
 | `the browser did not respond within ...` | The page stopped responding. | Check the page; raise `timeout` for slow pages. |
-| `... answered with a Cloudflare bot check (HTTP 403) in place of the page`, `... answered with an AWS WAF CAPTCHA (HTTP 405) in place of the page`, or `... shows a reCAPTCHA challenge (HTTP 200)` | The site showed a bot check that did not pass on its own within 10 seconds. | Pass it once in a browser session with a window and the step's profile. See [Refused Pages](#refused-pages). |
+| `... answered with a Cloudflare bot check (HTTP 403) in place of the page`, `... answered with an AWS WAF CAPTCHA (HTTP 405) in place of the page`, or `... shows a reCAPTCHA challenge (HTTP 200)` | The site showed a bot check that needs a person, or one that did not pass on its own within 10 seconds. | Pass it once in a browser session with a window and the step's profile. See [Refused Pages](#refused-pages). |
 | `... refused the page (HTTP 403 Forbidden)` or `(HTTP 429 Too Many Requests)` | The account may not open the page, the site blocks the host's network, or the site wants fewer requests. | Check the account's access, ask the site's owner to allow the host, or run less often. See [Refused Pages](#refused-pages). |
 | `browser profile "..." is held by DAG run ..., which is waiting for input` | Another run holds the profile while it waits for an answer. | Answer or cancel that run. |
 | `browser profile "..." is held by the browser shared as "..." in this run` | A step names the profile of the run's shared browser without sharing it. | Give the step the same `browser.share`, or another profile. See [Shared Browsers](#shared-browsers). |

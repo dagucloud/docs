@@ -46,7 +46,7 @@ A request to `/mcp` passes these steps in order:
 Dagu speaks Streamable HTTP. It does not serve the older SSE transport.
 
 - **Revision `2026-07-28` and later** are served without a session.
-- **Earlier revisions** initialize a session and send its `Mcp-Session-Id` on later requests.
+- **Earlier revisions** initialize a session and send its `Mcp-Session-Id` on later requests. A session ends after one hour with no request in flight; an open event stream counts as one. A request with an ended session's ID gets `404 Not Found`, and the client starts a new session.
 - **Event streams** carry an SSE comment as soon as they open, then every 10 seconds, so proxies with idle timeouts keep them open. Clients ignore the comments.
 
 Every revision gets the same tools, resources, prompts, and run notifications.

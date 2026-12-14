@@ -1,12 +1,8 @@
 ---
-description: Sign in to IMAP and SMTP with a connection's token in mail accounts, a DAG's smtp, and the notification SMTP settings, with no password or refresh token in YAML. Experimental.
+description: Sign in to IMAP and SMTP with a connection's token in mail accounts, a DAG's smtp, and the notification SMTP settings, with no password or refresh token in YAML.
 ---
 
 # Use Connections for Mail
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, mail that signs in through a connection fails. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 Three places send mail, and each can sign in with a connection's token in place of a password or an `oauth` block:
 

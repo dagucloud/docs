@@ -241,8 +241,8 @@ See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) for the other ev
 
 ## Use a Connection
 
-::: warning Experimental
-Connections need `experimental_connections: true` in `config.yaml`. While they are off, a run that names a connection fails before its first step.
+::: info
+Connections are on by default. While `experimental_connections: false` in `config.yaml` turns them off, a run that names a connection fails before its first step.
 :::
 
 `connection` names a [connection](/features/connections/) whose token the request sends as `Authorization: Bearer <token>`:
@@ -279,7 +279,7 @@ The token goes only over HTTPS to the connection's bound hosts. A 401 refreshes 
 | `status_exit_codes` | No | | Map of status code (`"300"` to `"599"`) or class (`"3xx"` to `"5xx"`) to exit code (`0` to `255`). |
 | `skip_tls_verify` | No | `false` | Accept an untrusted server certificate, such as a self-signed one. |
 | `debug` | No | `false` | Log request and response details. |
-| `connection` | No | | Experimental. Name of a [connection](/features/connections/) whose token the request sends. A literal, not a reference. |
+| `connection` | No | | Name of a [connection](/features/connections/) whose token the request sends. A literal, not a reference. |
 
 ## Output
 

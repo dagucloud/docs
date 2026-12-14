@@ -6,7 +6,7 @@ description: Call one tool on a remote MCP server from a workflow step with mcp.
 
 `mcp.call` calls one tool on a remote MCP server and publishes the tool's result as step output. It needs no model: the step connects, sends one `tools/call`, and closes the session.
 
-Use it when the workflow already knows the tool and its arguments, such as a scraper, a search index, or an internal service. To let a model choose tools, see [Tool Calling](/features/chat/tool-calling). To let an AI client operate Dagu, see [MCP](/mcp/).
+Use it when the workflow already knows the tool and its arguments, such as a scraper, a search index, or an internal service. To let a model choose an MCP server's tools, see [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools). To let an AI client operate Dagu, see [MCP](/mcp/).
 
 ## Basic Usage
 
@@ -151,10 +151,6 @@ Other header and query values are left alone, so a value such as `X-Region: us` 
 
 ## Use a Connection
 
-::: warning Experimental
-Connections need `experimental_connections: true` in `config.yaml`. While they are off, a run that names a connection fails before its first step.
-:::
-
 For an MCP server that signs in with OAuth, add it once as an [`mcp` connection](/features/connections/mcp-servers) and name it in place of `url` and the `Authorization` header:
 
 ```yaml
@@ -166,7 +162,7 @@ steps:
       tool: list_issues
 ```
 
-An `oauth2` connection still needs `url`, an MCP server on one of its bound hosts. Dagu sends the token only over HTTPS to the bound hosts, refreshes it once on HTTP 401, and masks it in the step's logs and output. See [Use Connections in Steps](/features/connections/steps#mcp-call) for the errors a connection adds.
+An `oauth2` connection still needs `url`, an MCP server on one of its bound hosts. A [static](/features/connections/mcp-servers#static-token-or-headers) `mcp` connection, which holds a fixed token or headers, serves only `mcp_servers`, and fails `mcp.call` before the first step. Dagu sends the token only over HTTPS to the bound hosts, refreshes it once on HTTP 401, and masks it in the step's logs and output. See [Use Connections in Steps](/features/connections/steps#mcp-call) for the errors a connection adds.
 
 ## Retries, Timeouts, and Stop
 
@@ -199,8 +195,8 @@ steps:
 | `headers` | No | | Headers sent with every request of the session. Values are strings. |
 | `include_raw` | No | `false` | Also write the full MCP result under `raw`. |
 | `save_binary` | No | `false` | Save image, audio, and blob data as run artifacts. See [Save Images and Files](#save-images-and-files). |
-| `connection` | No | | Experimental. A [connection](/features/connections/) whose token the call sends, by its literal name. `Authorization` is then not allowed in `headers`. |
-| `server` | No | | Experimental. A service of a connection provider that has service presets. Requires `connection`. The `mcp` and `oauth2` providers have none. |
+| `connection` | No | | A [connection](/features/connections/) whose token the call sends, by its literal name. `Authorization` is then not allowed in `headers`. |
+| `server` | No | | A service of a connection provider that has service presets. Requires `connection`. The `mcp` and `oauth2` providers have none. |
 
 Unknown fields fail validation.
 

@@ -109,7 +109,7 @@ export/readme.txt     ->   readme.txt             readme.txt
 
 ### Path Safety
 
-An entry whose path would land outside `destination`, such as `../escape.txt`, fails the step with `escapes destination`. Symbolic links are checked the same way: an absolute link target, or one that leads outside `destination` through links in the archive or already on disk, fails the step. Links that stay inside `destination` are extracted. Entries written before the failure are not rolled back.
+An entry whose path would land outside `destination`, such as `../escape.txt`, fails the step with `escapes destination`. Symbolic links are checked the same way: an absolute link target, or one that leads outside `destination` through links in the archive or already on disk, fails the step. Links that stay inside `destination` are extracted. A TAR hard link becomes a hard link to a regular file extracted before it; a target that is missing, filtered out by `include` or `exclude`, or not a regular file fails the step. Entries written before the failure are not rolled back.
 
 ### Password-Protected Archives
 

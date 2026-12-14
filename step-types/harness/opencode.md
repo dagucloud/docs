@@ -20,7 +20,7 @@ flowchart LR
   R -->|yes| F["Step fails"]
 ```
 
-CLI mode is forced by `managed: false`, a container, or a CLI-only option. A managed host exists in `dagu server`, `dagu start-all`, and workers.
+CLI mode is forced by `managed: false`, a container, a CLI-only option, [`skills`](/step-types/harness/#skills), or a [model connection](#use-a-model-connection). A managed host exists in `dagu server`, `dagu start-all`, and workers.
 
 The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
 
@@ -200,6 +200,29 @@ steps:
 ```
 
 The toolset directory is put first on the step's `PATH`, so the pinned release wins. It does not change the managed server.
+
+## Use a Model Connection
+
+With `connection`, OpenCode uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages or OpenAI Chat Completions API. The step always runs in CLI mode. See [Model Connections](/step-types/harness/#model-connections).
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: opencode
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      effort: high
+      prompt: Implement the change described in ISSUE.md and run the relevant tests.
+```
+
+- `model` is a model ID of the connection, without a provider prefix. Dagu passes it as `--model dagu/<model>`, where `dagu` is the only provider that OpenCode enables for the attempt.
+- `effort` becomes `--variant`.
+- Each attempt runs with new, empty `XDG_CONFIG_HOME` and `XDG_DATA_HOME` folders and with project configuration turned off, so no stored login, global configuration, or project configuration loads. The `.opencode` folder in the account's home still loads. Dagu removes every `OPENCODE_` variable except `OPENCODE_PERMISSION`.
+- `attach` and `managed: true` fail validation with `option_conflict`.
 
 ## Related
 

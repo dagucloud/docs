@@ -25,6 +25,7 @@ Model requests go through Dagu's [LLM providers](/step-types/llm/providers), so 
 - v2.22.3: [window maximizing](#window-size), [checks on values](#checks-on-values), [handlers](#screens-that-come-up-sometimes), `check` and `uncheck`, and on macOS [exact checks](#exact-checks), [element replay](#replaying-by-element), and [pins](#pinned-steps).
 - v2.24.0: `with.visible`.
 - v2.25.0: [outlines](#outlines), [`with.refuse`](#buttons-a-step-never-presses), and `choose`.
+- v2.29.0: [`with.screen`](#asking-before-taking-the-screen).
 :::
 
 Run `dagu computer check` on the host to confirm it can be automated.
@@ -156,7 +157,7 @@ Any operation can also set:
 
 `launch` starts the application in the step's working directory without a shell; the application keeps running after the step ends. A string is the program itself, so a path with spaces needs no quoting. Pass arguments with `{command, args}`.
 
-A launch then waits, up to 5 seconds or its `timeout` when shorter, until what it opened is in front: a window of the application it names, by `open -a` on macOS or a Windows `.exe`, or any new window. That application becomes one the step [works in](#the-application-a-step-works-in). When nothing comes to the front in time, the step goes on with the window in front; follow such a launch with an exact `expect: {window: ...}` when the next operation needs that application.
+A launch then waits, up to 5 seconds or its `timeout` when shorter, until what it opened is in front: a window of the application it names, by `open -a` on macOS or a Windows `.exe`, or any new window. That application becomes one the step [works in](#the-application-a-step-works-in), even when nothing comes to the front in time, so the windows other applications had open stay off limits. Name the application as the system names its windows, and follow a launch of a slow application with an exact `expect: {window: ...}` that waits for its window. A launch that names no application and brings nothing to the front goes on with the window in front.
 
 ## Acts
 
@@ -528,7 +529,7 @@ It limits presses only. The step still types into fields and sends other keys, s
 
 ## When a Person Uses the Desktop
 
-A desktop that runs computer steps is often one a person also works at. Before a step launches an application, maximizes a window, replays a recorded turn, or starts an act, it waits until nobody has touched the mouse or keyboard for `with.idle` (default `5s`), and logs `Waiting until nobody has used the desktop for 5s`. On the step's timeline, this wait is a `waiting` event named `person`. Input the step sent itself does not count, and neither does input from the computer step that used the desktop before it.
+A desktop that runs computer steps is often one a person also works at. Before a step launches an application, maximizes a window, replays a recorded turn, or takes the desktop for an act, it waits until nobody has touched the mouse or keyboard for `with.idle` (default `5s`), and logs `Waiting until nobody has used the desktop for 5s`. On the step's timeline, this wait is a `waiting` event named `person`. Input the step sent itself does not count, and neither does input from the computer step that used the desktop before it.
 
 When a person uses the desktop while the model is choosing its next actions, the step waits for the idle period again. The actions run only when the window they land on still looks as the model saw it and the keyboard focus has not moved. Otherwise they are not run, the act brings back the application it was working in, and the model gets the new screen with a note saying why. The window the person left in front is never maximized. Skipped actions do not count toward `max_actions`.
 
@@ -542,6 +543,36 @@ with:
   do:
     - act: Post the invoice
 ```
+
+### An Act Beside a Person
+
+An act the model drives starts without the desktop when the step already works in an application whose window is open and the host reads its elements. The model sees only that application's windows, never the one the person has in front. An element the model names presses its button or takes a field's value where the window is, with no wait for the person. On macOS, a left click or double click without modifiers inside the window, typing, keys without the Command key, and focusing a field also go to that window, without moving the pointer or the application in front.
+
+Any other action, such as a click at a position on Windows, choosing an option, a scroll, or a drag, takes the desktop: the act waits for the idle period, brings its window forward, and holds the desktop until it ends. An act without the desktop maximizes no window.
+
+### Asking Before Taking the Screen
+
+`with.screen: ask` makes the step ask a person before it takes the desktop:
+
+```yaml
+llm:
+  provider: anthropic
+  model: claude-sonnet-5
+
+steps:
+  - id: note
+    action: computer.run
+    with:
+      screen: ask
+      do:
+        - launch: {command: open, args: [-a, TextEdit]}
+        - act: Create a new document and type "Hello from Dagu"
+        - expect: The document shows Hello from Dagu
+```
+
+The first operation that needs the desktop puts the step in **Waiting** with a **Use your screen** question in the step's **Agent** tab. Meanwhile the step holds neither the desktop nor its application, and takes no screenshot. Allowing resumes the step at that operation, which then holds the desktop as under the default, `when_away`, for the rest of the attempt. Refusing fails the step. The step waits up to 24 hours for an answer.
+
+An act the model drives that paused after acting on elements in its window goes on from what it did, without repeating it.
 
 ## The Application a Step Works In
 
@@ -683,6 +714,7 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 | `on_confirmation` | `fail` (default) or `allow`, for model provider confirmation requests. |
 | `marks` | Show a person at the desktop where each action lands, labeled with the step's name. Defaults to on at the console and off in a remote session. |
 | `idle` | How long nobody may have used the desktop before the step sends input, such as `30s`. Defaults to `5s`; `0s` turns it off. See [When a Person Uses the Desktop](#when-a-person-uses-the-desktop). |
+| `screen` | `when_away` (default) takes the desktop once nobody has used it for `idle`; `ask` takes it only once a person allows it. See [Asking Before Taking the Screen](#asking-before-taking-the-screen). |
 | `screenshots` | `on_failure`, `final`, `each`, or `never`. |
 | `cache` | `false` means `ai: every_run`. Set `ai` or `cache`, not both. |
 | `llm` | Model configuration that replaces the DAG-level `llm` block. |
@@ -694,6 +726,7 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 - Everything on the screen is sent to the model and is untrusted. A document, email, or web page that is visible can try to steer an `act`. Keep instructions specific and follow important acts with an `expect`.
 - The model acts with the permissions of the logged-in user on whatever is on screen. Use a dedicated account or virtual machine for desktop hosts.
 - Put an `ask` before acts that are hard to undo, and set `ai: every_run` on them so they never replay blindly.
+- When an element action may have run without the application confirming it, such as a press the application did not answer in time, the model is told to repeat it only if the screen shows it did not happen. A step that fails after such an action names the element. Neither its `retry_policy` and `repeat_policy` nor the DAG-level `retry_policy` runs it again, and failure handlers and notifications run at once. A manual retry, after a person has checked the application, still runs it.
 - In a run that must not save or send, list the buttons that do in [`with.refuse`](#buttons-a-step-never-presses).
 - Screenshots saved as artifacts can show personal data. Use `screenshots: never` when they must not be kept.
 

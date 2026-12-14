@@ -137,6 +137,8 @@ Identity and control fields stay literal: `name`, `description`, `id`, `depends`
 
 Dynamic evaluation runs only in `params[].eval` and precondition `eval`. Dagu resolves references first, then runs `$(...)` and backtick commands through the shell and inserts their trimmed stdout. A failed command is an error, except in a `params[].eval` that has a `default`, which falls back to the default.
 
+A value that a reference inserts is data. Backticks and `$(...)` inside it do not run, and inside a command it reaches the shell as one literal word in its quoting context. The command fails instead when an inserted value would end a here-document that holds it, sits inside `$(( ))` or `(( ))` without being a plain decimal number, or, under cmd.exe, is not one word of ASCII letters, digits, and `-`, `_`, `.`, `/`, `\`, `:`.
+
 ## Variable Precedence
 
 When the same name comes from several sources, the later source in this list wins. The run scope is built once at run start:

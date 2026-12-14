@@ -1,5 +1,5 @@
 ---
-description: Copyable harness.run workflows that review a patch, return validated JSON, install an agent per workflow, summarize with Pi, fall back to another agent, and fix code until the tests pass.
+description: Copyable harness.run workflows that review a patch, return validated JSON, install an agent per workflow, summarize with Pi, fall back to another agent, fix code until the tests pass, build the prompt from files, install skills, and use a model connection.
 ---
 
 # Harness Run Examples
@@ -18,6 +18,9 @@ Each example names an agent CLI in `provider`, such as `codex`, `claude`, or `pi
 | [Summarize notes with Pi](#pi-summary-from-stdin) | `model: <provider>/<model>` |
 | [Fall back to another agent](#fall-back-to-another-agent) | `with.fallback` |
 | [Fix the code until the tests pass](#loop-until-the-tests-pass) | `repeat_policy` |
+| [Build the prompt from files](#prompt-from-files) | `with.prompt_files` |
+| [Install a skill for the step](#install-a-skill) | `with.skills` |
+| [Use a model connection](#use-a-model-connection) | `with.connection` |
 
 ## Review a Patch From Stdin {#codex-patch-review}
 
@@ -198,3 +201,86 @@ flowchart LR
 ```
 
 When `make test` fails, Dagu saves the end of its output and appends a **Repeat Context** block to the next prompt, with the attempt number and the path of that output. `on_limit: fail` fails the step when the third attempt still fails the check. See [Repeating Until a Check Passes](/step-types/harness/#repeating-until-a-check-passes) and [Inner Loops](/ai/loops/inner-loop).
+
+## Build the Prompt From Files {#prompt-from-files}
+
+Keep long instructions in Markdown files beside the DAG:
+
+```text
+review/
+├── review.yaml
+└── prompts/
+    ├── reviewer.md
+    └── checklist.md
+```
+
+`prompts/checklist.md` can use parameters, such as `Review ${TARGET} against this checklist.`
+
+```yaml
+working_dir: /srv/repos/app
+
+params:
+  - TARGET: the last commit
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt_files:
+        - prompts/reviewer.md
+        - prompts/checklist.md
+    output: REVIEW
+```
+
+When the step starts, Dagu reads both files from the DAG's directory, joins them with a blank line, and resolves `${TARGET}`. A missing or empty file fails the step before the agent starts. See [Prompt Files](/step-types/harness/#prompt-files).
+
+## Install a Skill for the Step {#install-a-skill}
+
+Give the agent a skill from GitHub, pinned to a commit. Needs access to GitHub and the npm registry from the host.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: implement
+    action: harness.run
+    with:
+      provider: claude
+      permission_mode: acceptEdits
+      prompt: Implement the plan in PLAN.md.
+      skills:
+        - source: obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7
+          name: test-driven-development
+      fallback:
+        - provider: codex
+          sandbox: workspace-write
+```
+
+Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills](/step-types/harness/#skills).
+
+## Use a Model Connection {#use-a-model-connection}
+
+Review with Claude Code on the key of one [model connection](/features/connections/models), and fall back to Codex on another. Needs model connections named `anthropic-main` and `openai-team`; neither CLI needs a login on the host.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      effort: high
+      prompt: Review the last commit and list concrete bugs.
+      fallback:
+        - provider: codex
+          connection: openai-team
+          model: gpt-5.5
+          sandbox: read-only
+    output: REVIEW
+```
+
+Each attempt sends its model requests through Dagu, which adds the connection's key, so the agent never holds it. `effort` becomes the setting of each CLI, such as `--effort` for Claude Code and `model_reasoning_effort` for Codex. See [Model Connections](/step-types/harness/#model-connections).

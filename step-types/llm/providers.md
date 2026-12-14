@@ -23,6 +23,22 @@ Pick a provider with `provider`, give the step its API key, and point it at anot
 - `provider` accepts a value reference, such as `${params.PROVIDER}`, checked when the step runs.
 - `typesafe` is a [`decision.evaluate`](/step-types/decision#providers) provider only. `chat.completion` rejects it.
 
+## Model Connections
+
+A [model connection](/features/connections/models) keeps the API key on the Dagu server instead of in the step's environment. A `chat.completion` step names it with `connection`, in place of `provider`, `base_url`, and `api_key_name`:
+
+```yaml
+steps:
+  - id: summarize
+    action: chat.completion
+    with:
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Summarize the incident report.
+```
+
+The step then needs no `secrets`, `env`, or `env_passthrough` entry for the key. `llm.connection` sets a connection for every chat step of the DAG; see [A DAG Default](/features/connections/models#a-dag-default).
+
 ## Making the Key Reachable
 
 Steps do not inherit the whole environment of the Dagu process. By default they get a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`. An `OPENROUTER_API_KEY` exported in the shell that started Dagu does not reach the step, and the provider answers `401`.
@@ -75,7 +91,7 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-- `base_url` is the API root. Include the version prefix, such as `/v1`, and leave out the trailing slash; Dagu appends `/chat/completions`.
+- `base_url` is the API root. Include the version prefix, such as `/v1`. Dagu drops a trailing slash and appends `/chat/completions`.
 - `model` is passed to the endpoint unchanged.
 - Compatibility varies. Plain completions may work while streaming, tool calls, or usage data do not.
 

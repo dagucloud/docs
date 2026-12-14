@@ -91,7 +91,7 @@ A **Generic Webhook** URL must use HTTPS and must not point at a loopback or pri
 | --- | --- |
 | **Password** | **SMTP host**, **Port**, **Username**, **Password**, and **Default sender** |
 | **OAuth 2.0** | **OAuth provider**, **Sender mailbox**, the provider's credentials, and **Default sender** |
-| **Notification connection** | Experimental, with [connections](/features/connections/#turn-connections-on) on. SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in and Dagu refreshes its token. |
+| **Notification connection** | Shown while [connections](/features/connections/) are on, the default. SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in and Dagu refreshes its token. |
 
 | OAuth provider | Credentials |
 | --- | --- |
@@ -108,7 +108,7 @@ For personal Gmail, **Password** with a Google app password is the shortest path
 A **Local command** channel runs a shell command on the Dagu server for each event, such as a desktop notifier or a script.
 
 - Only admins can create, edit, or test one. Developers and managers can add an existing one to rules.
-- The server must keep `permissions.write_dags` and `permissions.run_dags` on, as by default. Otherwise Dagu hides the type and fails deliveries.
+- The server, and a scheduler that runs as its own process, must keep `permissions.write_dags` and `permissions.run_dags` on, as by default. Otherwise Dagu hides the type and fails deliveries.
 
 The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`) on Windows. Template tokens are not replaced; run values arrive as environment variables:
 
@@ -187,7 +187,7 @@ Set `public_url` to the Web UI address recipients open, including any reverse-pr
 public_url: "https://dagu.example.com"
 ```
 
-The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works.
+The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. A scheduler that runs as its own process, as `dagu scheduler` or in the Helm chart, reads `public_url` from its own configuration, so set it there too.
 
 ## Generic Webhook Payload
 

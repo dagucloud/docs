@@ -182,6 +182,23 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 
+### External Authorization
+
+External authorization verifies a gateway's identity token and asks an AuthZEN policy decision point before each operation, with `auth.mode: none`. The keys have no environment variables. See [External Authorization](/server-admin/authentication/external-authorization).
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth.external.enabled` | bool | `false` | Turn the hook on. |
+| `auth.external.token.header` | string | none | Header that carries the identity token. Required when enabled. |
+| `auth.external.token.issuer` | string | none | Required `iss` claim. Required when enabled. |
+| `auth.external.token.audience` | string | none | Required `aud` value. Required when enabled. |
+| `auth.external.token.max_age` | duration | `60s` | Oldest token accepted, from its `iat` claim. |
+| `auth.external.token.public_keys_file` | path | none | PEM or JWKS file of Ed25519 or P-256 keys. Required when enabled. |
+| `auth.external.authzen.base_url` | string | none | PDP base URL. Required when enabled. |
+| `auth.external.authzen.timeout` | duration | `2s` | Time limit of each PDP request. |
+| `auth.external.authzen.cache_ttl` | duration | `0` | How long to keep a decision. `0` keeps none. |
+| `auth.external.authzen.token_file` | path | none | File holding a bearer token for the PDP. |
+
 ## Paths
 
 A relative path is resolved against the directory Dagu starts in. See [Paths](/server-admin/configuration#paths) for which paths follow `paths.data_dir`.
@@ -463,6 +480,16 @@ File only: setting `DAGU_AGENT_TOOLS` stops startup, and so does an unknown key 
 | --- | --- | --- | --- |
 | `agent_tools.max_tools` | int | `64` | Most tools in a step's catalog. A larger catalog fails the step. |
 | `agent_tools.tool_result_max_bytes` | int | `524288` | Largest tool result sent to the model. `0` means no limit. |
+
+## AI
+
+The model lists of [model connections](/features/connections/models), and whether model steps must use one. File only: no environment variable sets the block. A wrong type or a value out of range stops startup, and an unknown key in the block is logged as a warning and ignored.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `ai.models_refresh_hours` | int | `24` | Age of a model list after which a reader starts a new read in the background, `0` to `720`. `0` reads a list only on a create, a change, or a Reload. |
+| `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, `1` to `300`. A value above `20` can make `dagu connection test` exceed its 30-second timeout. |
+| `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
 
 ## Sandbox
 

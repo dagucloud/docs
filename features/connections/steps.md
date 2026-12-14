@@ -1,12 +1,8 @@
 ---
-description: Name a connection in mcp.call and http.request steps. Covers admission checks, the reconnect_required, insufficient_scope, rate_limited, and confirmation_required errors, and quotas. Experimental.
+description: Name a connection in mcp.call, http.request, and chat.completion steps. Covers admission checks, the reconnect_required, insufficient_scope, rate_limited, and confirmation_required errors, and quotas.
 ---
 
 # Use Connections in Steps
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. While they are off, a run that names a connection fails before its first step, except one that only mail accounts or `smtp` name, which fails only the step or email that uses it. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 A step names a connection in place of an `Authorization` header. For each request, Dagu hands the step a live token and sends it only where the connection allows:
 
@@ -35,7 +31,7 @@ sequenceDiagram
 
 The run page shows the connection and account each step used.
 
-Four places take a connection:
+These places take a connection:
 
 | Where | Field | Connection |
 | --- | --- | --- |
@@ -43,6 +39,11 @@ Four places take a connection:
 | [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. Not `mcp`, whose token is only for its MCP server: the editor warns, and the step fails |
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
 | [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | Any, when an admin allows export |
+| [`chat.completion`](/features/connections/models#use-in-chat-completion) | `with.connection`, a `model` entry's `connection`, and `llm.connection` | `model` |
+| [`harness.run`](/step-types/harness/) | `with.connection` and a `fallback` entry's `connection` | `model` |
+| [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) | An entry's name, or its `connection` | `mcp`, signed in or [static](/features/connections/mcp-servers#static-token-or-headers) |
+
+A model connection's key and a static `mcp` connection's values never reach the step. A gateway adds them to each request: the [model gateway](/features/connections/models#the-model-gateway), or the MCP gateway of [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools). No other consumer takes such a connection.
 
 Mail sends the token over IMAP and SMTP with TLS, and checks its connection when it signs in, not before the run; see [Use Connections for Mail](/features/connections/mail#checks-at-use).
 
@@ -126,6 +127,8 @@ Before its first step, and before its secrets resolve, a run checks every connec
 - The name resolves in the run's workspace.
 - A `server` is one of the connection's services. An `mcp` connection takes none.
 - A literal `http.request` URL is HTTPS and on the connection's bound hosts.
+- A model connection serves a protocol of each step that names it, or the check fails with `protocol_mismatch`. See [Which Protocol a Step Uses](/features/connections/models#which-protocol-a-step-uses).
+- An `mcp_servers` entry names an `mcp` connection.
 
 A failed check fails the run before its first step, naming the connection. The run reports every failed check together.
 

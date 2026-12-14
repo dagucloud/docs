@@ -24,30 +24,28 @@ dagu start-all --host 0.0.0.0 --port 9000
 
 ## Navigation {#main-areas}
 
-The table follows the navigation: the main pages, then the **Monitor**, **Configure**, and **Administration** groups. The navigation shows only the pages your role, and for some pages your license, allows.
+The table follows the navigation: the main pages, then the **Monitor** and **Configure** groups. The navigation shows only the pages your role, and for some pages your license, allows. **Events**, **Integrations**, and **Administration** are hub pages that lead to the pages grouped under them; the command palette lists every page.
 
 | Page | Use it to |
 | --- | --- |
 | **Overview** | Watch runs. **Activity** lists what needs attention, what runs now, and what runs next. **Cockpit** is a board of runs by status. **New view** adds a saved board. See [Cockpit](/web-ui/cockpit). |
 | **Workflows** | Find a workflow and open its [workflow page](#workflow-page). |
+| **Skills** | Manage the skills that `chat.completion` steps offer their model. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills). |
 | **Executions** | Search runs across every workflow. |
 | **Queues** | See each queue's capacity and the runs waiting in it. |
 | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
 | **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
 | **System Status** | Check the scheduler, coordinator, workers, and host resources. |
-| **Events** | Read operational events, such as run outcomes and LLM usage. See [Event Store](/server-admin/server#event-store). |
-| **Audit Logs** | See who changed or ran what. See [Audit Logging](/server-admin/server#audit-logging). |
+| **Events** | Read operational events, such as run outcomes and LLM usage. See [Event Store](/server-admin/server#event-store). Its **Audit Logs** tab shows who changed or ran what; a lock marks the tab when the license does not include audit logs. See [Audit Logging](/server-admin/server#audit-logging). |
 | **Notifications** | Route run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command. See [Notifications](/web-ui/notifications). |
 | **Profiles & Secrets** | Manage [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
 | **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
 | **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. |
 | **Nodes** | Manage the node inventories that [node targeting](/writing-workflows/node-targeting) runs on. |
-| **Webhooks** | Manage the tokens that start DAGs over HTTP. See [Webhooks](/server-admin/authentication/webhooks). |
+| **Integrations** | Open **Connections**, **Webhooks** (the tokens that start DAGs over HTTP; see [Webhooks](/server-admin/authentication/webhooks)), and **API Reference** (see [REST API](/web-ui/api)). |
 | **Git Sync** | Pull and publish workflows from a repository. See [Git Sync](/server-admin/git-sync). |
-| **API Reference** | Browse the REST API. See [REST API](/web-ui/api). |
-| **Users**, **API Keys** | Manage accounts and keys, with built-in authentication. |
-| **Settings** | Manage the license and plan, the connection to Dagu Cloud, and remote nodes. |
-| **Terminal** | Open a shell on the server, when [enabled](#server-settings-for-the-ui). |
+| **API Keys**, **Service Accounts** | Manage keys, for a non-admin role that may. Admins find them under **Administration**. |
+| **Administration** | Admins only. Open **Users**, **API Keys**, and **Service Accounts** with built-in authentication; **Remote Nodes**; **Plan & features**, the settings page for the license and plan and the connection to Dagu Cloud; and **Terminal**, a shell on the server, when [enabled](#server-settings-for-the-ui). |
 
 **Search...** at the top of the navigation, or `Ctrl`/`Cmd`+`K`, opens the command palette. It finds workflows, pages, and actions, and searches inside workflow definitions.
 

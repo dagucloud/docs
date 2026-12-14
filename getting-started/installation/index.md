@@ -1,14 +1,16 @@
 ---
-description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, and find where it keeps its files.
+description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, or as the Dagu Desktop app, and find where it keeps its files.
 ---
 
 # Installation
 
-Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command.
+Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command. Dagu Desktop wraps it in an app.
 
 | Method | Platforms | Background service | First admin account | Guide |
 | --- | --- | --- | --- | --- |
+| Dagu Desktop | macOS, Windows, Linux | Per-user service, with a menu bar or tray icon | Created by the app | [Dagu Desktop](/getting-started/installation/desktop) |
 | Script installer | macOS, Linux | LaunchAgent or systemd | Created by the installer | [macOS](/getting-started/installation/macos), [Linux](/getting-started/installation/linux) |
+| apt or dnf package | Linux | systemd: `systemctl enable --now dagu` | On first visit | [Linux](/getting-started/installation/linux#apt-and-dnf) |
 | Homebrew | macOS, Linux | `brew services start dagu` | On first visit | [macOS](/getting-started/installation/macos#homebrew) |
 | Graphical installer | Windows | Windows service | On first visit | [Windows](/getting-started/installation/windows) |
 | PowerShell or CMD installer | Windows | Windows service | Created by the installer | [Windows](/getting-started/installation/windows#powershell) |
@@ -18,7 +20,7 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 | setup-dagu action | GitHub Actions runners | None | Not needed | [GitHub Actions](/getting-started/installation/github-actions) |
 | Source build | Any Go toolchain | None | On first visit | [Build from Source](/getting-started/installation/source) |
 
-**Not sure?** On a laptop, use Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, Docker, or Helm.
+**Not sure?** On a laptop, use Dagu Desktop, or Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, an apt or dnf package, Docker, or Helm.
 
 ## What the Script Installers Do
 
@@ -27,10 +29,10 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 1. Download the release for your OS and architecture, verify its checksum, and install `dagu`.
 2. Add the install directory to your `PATH`.
 3. Register Dagu as a background service: systemd on Linux, a LaunchAgent on macOS, or a Windows service.
-4. Create the first admin account, sign in once to confirm it works, then remove the password from the service files.
+4. Create the first admin account, sign in once to confirm it works, then remove the password from the service files. When the data directory already has users, the wizard keeps them and asks for no account.
 5. Install the [Dagu AI skill](/ai/skills) for the AI coding tools it detects.
 
-The Windows graphical installer installs the binary, adds it to `PATH`, and registers the service. Homebrew, npm, Scoop, Docker, Helm, and manual downloads install the binary or image only; Dagu then asks for the admin account on the first visit to the Web UI.
+The Windows graphical installer installs the binary, adds it to `PATH`, and registers the service. The apt and dnf packages install the binary and a systemd service that you start. Homebrew, npm, Scoop, Docker, Helm, and manual downloads install the binary or image only. With all of these, Dagu asks for the admin account on the first visit to the Web UI.
 
 ### Installer Flags
 
@@ -68,11 +70,11 @@ A background service set up by an installer keeps everything in one directory in
 | Installed as | Directory |
 | --- | --- |
 | macOS LaunchAgent, Linux user service | `~/.dagu` |
-| Linux system service | `/var/lib/dagu` |
+| Linux system service, apt or dnf package | `/var/lib/dagu` |
 | Windows service | `C:\ProgramData\Dagu` |
 | Docker image | `/var/lib/dagu` inside the container |
 
-Once `~/.dagu` exists, the `dagu` command uses it too. Run `dagu config` to print every path Dagu resolved on your machine.
+Once `~/.dagu` exists, the `dagu` command uses it too. Run `dagu config` to print every path Dagu resolved on your machine. Dagu Desktop uses the profile of your login shell or a separate one; see [Where Data Lives](/getting-started/installation/desktop#where-data-lives).
 
 To move everything, set `DAGU_HOME`. To move one part, set `DAGU_DAGS_DIR`, `DAGU_LOG_DIR`, or `DAGU_DATA_DIR`. See [Configuration](/server-admin/configuration#dagu-home) for the full layout.
 

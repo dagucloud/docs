@@ -240,10 +240,11 @@ The coordinator answers only the refs the DAG declares or uses for SSH credentia
 Dagu replaces each non-empty secret value with `*******` in:
 
 - Step stdout and stderr logs, and their redirect files
+- The run log, such as a failed attempt's error before a retry
 - `outputs.json`, and stored run status: errors, output variables, published outputs (including `DAGU_OUTPUT_FILE`), and step configuration
 - Chat step messages, before they reach the model provider
 
-Values are also masked inside JSON text, in their escaped form, such as a provider's error body. SSH credentials read from the registry are masked too. Variables from `env:` or `dotenv:` are masked only when a `secrets:` entry reads them.
+A sub-DAG run masks the secrets it inherits from its parent as well as its own, and a child's secret does not reach the parent's status through the error the child returns. Values are also masked inside JSON text, in their escaped form, such as a provider's error body. SSH credentials read from the registry are masked too. Variables from `env:` or `dotenv:` are masked only when a `secrets:` entry reads them.
 
 ::: warning Masking is not isolation
 The step process receives the real value. It can write it to a file, a database, an API, or an output variable that later steps read.

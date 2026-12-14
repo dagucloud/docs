@@ -1002,7 +1002,7 @@ Secret values are never returned. See [Profiles](/web-ui/profiles).
 
 ### Connections
 
-Connections are experimental. These endpoints answer `404` until [connections are turned on](/features/connections/#turn-connections-on).
+These endpoints answer `404` while [connections](/features/connections/) are turned off with `experimental_connections: false`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |

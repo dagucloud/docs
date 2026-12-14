@@ -4,7 +4,7 @@ description: Run Dagu as a systemd service on Linux that starts at boot, restart
 
 # Linux Systemd Service
 
-Run `dagu start-all` as a systemd unit that starts at boot and restarts after a failure. The [script installer](/getting-started/installation/linux#choose-the-service-scope) can create this unit for you with `--service yes --service-scope system`. This page writes it by hand, for when you manage the unit yourself.
+Run `dagu start-all` as a systemd unit that starts at boot and restarts after a failure. The [script installer](/getting-started/installation/linux#choose-the-service-scope) can create this unit for you with `--service yes --service-scope system`, and the [apt and dnf packages](/getting-started/installation/linux#apt-and-dnf) ship one. This page writes it by hand, for when you manage the unit yourself.
 
 ## Prerequisites
 

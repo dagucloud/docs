@@ -15,7 +15,7 @@ The shared step contract, fallbacks, and output handling are on the [Harness](./
 ## Setup
 
 1. Install the CLI on the host that runs the step: `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`.
-2. Give the step the API key of the LLM provider it uses, such as `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, through [secrets](/writing-workflows/secrets).
+2. Give the step the API key of the LLM provider it uses, such as `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
 
 ## Basic Usage
 
@@ -71,6 +71,34 @@ steps:
 ```
 
 `no_tools: true` keeps Pi from reading or changing files, and `no_session: true` leaves no session behind.
+
+## Use a Model Connection
+
+With `connection`, Pi uses a key that Dagu holds instead of a key in its environment. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections](/step-types/harness/#model-connections).
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: summarize
+    action: harness.run
+    with:
+      provider: pi
+      connection: openai-team
+      model: gpt-5.4-mini
+      effort: low
+      prompt: Summarize the README in one paragraph.
+    output: SUMMARY
+```
+
+```text
+pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-mini --no-approve --thinking low
+```
+
+- `model` is a model ID of the connection, without a provider prefix. Dagu selects its own provider, `dagu`.
+- `effort` becomes `--thinking`, from `low` to `xhigh`.
+- Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. `--no-approve` keeps project settings, extensions, packages, and skills of the repository from loading.
+- `api_key`, `approve`, and `extension` fail validation with `option_conflict`.
 
 ## Common Options
 

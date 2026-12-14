@@ -10,6 +10,7 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 
 | Version | Released | Main changes |
 | --- | --- | --- |
+| [v2.29](#v2-29) | 2026-12-14 | Dagu Desktop, model connections, MCP servers in steps, service accounts |
 | [v2.28](#v2-28) | 2026-11-29 | Workflow tests, node inventories, worker invites, security fixes |
 | [v2.27](#v2-27) | 2026-11-16 | Backfills, schedule slots and dates, upgrades from the Web UI |
 | [v2.26](#v2-26) | 2026-11-07 | DAG `restart_policy`, editor references, signed Windows binaries |
@@ -18,6 +19,20 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 | [v2.23](#v2-23) | 2026-10-26 | Model usage per step, browser write gate |
 | [v2.22](#v2-22) | 2026-10-22 | ACP agents, command notifications, `allowed_hosts` check |
 | [v2.21](#v2-21) | 2026-10-18 | ClickHouse step, per-run worker selection |
+
+## v2.29
+
+**v2.29.0** 2026-12-14
+
+- **[Dagu Desktop](/getting-started/installation/desktop):** an app for macOS, Windows, and Linux that runs Dagu in the background for your user, with a menu bar or tray icon, run notifications, updates, and setup of the `dagu` CLI and MCP clients.
+- **[Model connections](/features/connections/models):** keep a provider API key on the server and name the connection from `chat.completion` and from Claude Code, Codex, OpenCode, and Pi `harness.run` steps. A model gateway adds the key to each request, so steps and workers never hold it. Admins can share one key across workspaces, and `ai.require_connections` makes every model step use a connection.
+- **MCP servers in steps:** `mcp_servers` gives [`chat.completion`](/features/chat/tool-calling#call-mcp-tools) and [Claude Code `harness.run`](/step-types/harness/claude#mcp-servers) steps the tools of MCP servers, through an `mcp` connection or an inline entry. MCP connections can hold a [static token or headers](/features/connections/mcp-servers).
+- **Connections** are on by default. Set `experimental_connections: false` to turn them off.
+- **`harness.run`:** [`prompt_files`](/step-types/harness/#prompt-files) builds the prompt from Markdown files, and [`skills`](/step-types/harness/#skills) installs Agent Skills from GitHub before each attempt.
+- **Access:** [service accounts](/server-admin/authentication/service-accounts), API keys that expire, DAGs published as [A2A agents](/ai/a2a-agents), and an opt-in [external authorization](/server-admin/authentication/external-authorization) hook that asks an AuthZEN policy decision point before each request.
+- **Workflows:** run params must be [declared](/writing-workflows/parameters#override-at-start), `queue` can [read params](/writing-workflows/queues#queue-names-from-params), outputs can [show as links](/writing-workflows/outputs#show-a-url-as-a-link), and `dagu status --format json` prints a run as JSON.
+- **Operations:** [server-wide run retention](/server-admin/operations#server-wide-retention), and a read-only Git sync server can pull on demand.
+- **Distribution:** signed [apt and dnf repositories](/getting-started/installation/linux#apt-and-dnf), SBOMs and attested container images (see [Verify Releases](/server-admin/verify-releases)), and a standard image on Ubuntu 26.04 LTS.
 
 ## v2.28
 

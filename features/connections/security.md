@@ -1,12 +1,8 @@
 ---
-description: What connections protect against and what they do not, how runs on workers get tokens, refresh token limits, shared storage, and the upgrade order. Experimental.
+description: What connections protect against and what they do not, how runs on workers get tokens, refresh token limits, shared storage, and the upgrade order.
 ---
 
 # Connection Security and Workers
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 ## What Connections Guarantee
 
@@ -71,7 +67,7 @@ sequenceDiagram
 - Step output that a worker streams to the coordinator is masked as local output is.
 - Runs on workers use connections only in the default project. A run of another project, or of a library DAG, fails its connection checks, saying so.
 
-The coordinator needs `experimental_connections: true`. A coordinator with the switch off refuses token requests, saying connections are not enabled on it.
+A coordinator with connections [turned off](/features/connections/#turn-connections-off) refuses token requests, saying connections are not enabled on it.
 
 A child DAG whose file name holds a reference, such as `dag: sync-${params.team}`, and that runs on the same worker as its parent, cannot use connections: its check fails, saying so. A child named as written, or one dispatched to its own worker, such as one with `worker_selector`, can.
 
@@ -81,14 +77,15 @@ Workers and coordinators of different versions handle connections like this:
 
 | Mix | What happens |
 | --- | --- |
-| A worker that does not report a connection use the DAG has | The coordinator dispatches a DAG only to workers that report every use it has: `mcp.call`, `http.request`, a `provider: connection` secret, and mail. A run that only older workers match waits or fails, saying the matching workers must be upgraded |
+| A worker that does not report a connection use the DAG has | The coordinator dispatches a DAG only to workers that report every use it has: `mcp.call`, `http.request`, a `provider: connection` secret, mail, a model connection, and `mcp_servers`. Only v2.29.0 and later workers report the last two. A run that only older workers match waits or fails, saying the matching workers must be upgraded |
 | v2.28.0 or v2.28.1 worker, current coordinator | It reports only that it makes token requests and sends no claim token. With a per-worker certificate it gets DAGs that use connections only in `mcp.call` and secrets. On the peer token it gets none, and a run in flight on it gets no token |
 | Current worker, coordinator without connection support | Each step that uses a connection fails, saying the coordinator must be upgraded. Steps that do not depend on those steps still run |
+| Current worker, coordinator before v2.29.0 | A run with a model connection fails before its first step with `relay_unavailable`. A step whose `mcp_servers` names a connection fails when it starts with `gateway_unavailable`, and the run's other steps run. A step whose `mcp_servers` entries are all inline runs |
 
 So upgrade in this order:
 
 1. Upgrade every worker.
-2. Upgrade the server, the scheduler, and the coordinator, and turn `experimental_connections` on.
+2. Upgrade the server, the scheduler, and the coordinator.
 3. Name connections in DAGs.
 4. Only then name a connection in a [base config](/server-admin/base-config).
 

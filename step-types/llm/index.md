@@ -77,7 +77,7 @@ steps:
 - Roles are `system`, `user`, and `assistant`. A `system` message in `messages` takes precedence over `system`.
 
 ::: warning Any other `with` field replaces the DAG-level `llm` block
-When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again.
+When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again. `llm.connection` is the exception; see [A DAG Default](/features/connections/models#a-dag-default).
 :::
 
 ## Structured Output
@@ -189,6 +189,8 @@ steps:
 | Capability | Field | Page |
 |------------|-------|------|
 | Call DAGs as tools; offer skills | `dags`, `skills` | [Tool Calling](/features/chat/tool-calling) |
+| Call the tools of MCP servers | `mcp_servers` | [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools) |
+| Use an API key that Dagu holds | `connection` | [Model Connections](/features/connections/models) |
 | Extended reasoning | `thinking` | [Reasoning](/step-types/llm/reasoning-web-search#reasoning) |
 | Search the web | `web_search` | [Web Search](/step-types/llm/reasoning-web-search#web-search) |
 | Fall back to another model | `model` as a list | [Model Fallback](/step-types/llm/reliability#model-fallback) |
@@ -207,13 +209,14 @@ Each step that calls a model records, per provider and model and over every atte
 
 ## Configuration
 
-Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, and `max_file_chars`.
+Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, `max_file_chars`, and `mcp_servers`.
 
 | Field | Default | Description |
 |-------|---------|-------------|
 | `prompt` | - | User prompt. Required unless `messages` is set. |
 | `messages` | - | List of `{role, content}` messages. Required unless `prompt` is set. |
-| `provider` | - | [Provider name](/step-types/llm/providers#providers-and-credentials). Required with a string `model`. |
+| `provider` | - | [Provider name](/step-types/llm/providers#providers-and-credentials). Required with a string `model`, unless `connection` is set. |
+| `connection` | - | A [model connection](/features/connections/models) that serves the model, in place of `provider`, `base_url`, and `api_key_name`. A literal name. |
 | `model` | - | Model ID, or a list for [fallback](/step-types/llm/reliability#model-fallback). Required. |
 | `system` | - | System prompt. |
 | `temperature` | provider default | `0.0` to `2.0`. |
@@ -229,6 +232,7 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 | `max_file_chars` | `1000000` | Most characters of text from `files`. |
 | `dags` | - | DAGs offered as [tools](/features/chat/tool-calling), as `{name: <dag>}` entries. |
 | `skills` | - | [Skill](/features/chat/tool-calling#give-the-model-skills) names offered to the model. |
+| `mcp_servers` | - | [MCP servers](/features/chat/tool-calling#call-mcp-tools) whose tools the model may call. |
 | `max_tool_iterations` | `10` | Most tool-calling rounds. |
 | `max_tools` | `64` | Most tools in the step's catalog. |
 | `tool_result_max_bytes` | `524288` | Largest tool result sent to the model. `0` means no limit. |
@@ -249,8 +253,8 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 ## Errors and Limits
 
 - `dagu validate` rejects a step without `prompt` or `messages`, a provider without a model, and a misspelled field, with a suggestion.
-- Each request times out after 5 minutes. Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
-- Values registered as Dagu secrets are masked before messages are sent to the provider. The saved session keeps the resolved message text, including text read from `files`, so keep unneeded secrets out of prompts and restrict access to run history.
+- Each request times out after 5 minutes, or, on a model connection, at the [gateway's limits](/features/connections/models#the-model-gateway). Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
+- Values registered as Dagu secrets are masked before messages are sent to the provider. The saved session masks them too, with the tokens of the step's connections, in message text and in tool-call arguments. It keeps the rest of the resolved message text, including text read from `files`, so keep unneeded secrets out of prompts and restrict access to run history.
 
 ## Related
 

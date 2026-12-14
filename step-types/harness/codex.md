@@ -15,7 +15,7 @@ Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git
 ## Setup
 
 1. Install Codex on the host that runs the step. See the [Codex CLI docs](https://developers.openai.com/codex/cli).
-2. Authenticate the account that runs Dagu with `codex login`, or give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets).
+2. Authenticate the account that runs Dagu with `codex login`, give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
 3. To run it in a container instead, see [Run Codex in a Container](./sandbox/codex).
 
 ## Basic Usage
@@ -88,6 +88,29 @@ steps:
 
 `ignore_user_config: true` skips `config.toml` but keeps the login in `CODEX_HOME`.
 
+## Use a Model Connection
+
+With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections](/step-types/harness/#model-connections).
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: codex
+      connection: openai-team
+      model: gpt-5.5
+      effort: high
+      sandbox: read-only
+      prompt: Review the current branch for correctness risks.
+```
+
+- `effort` becomes the `model_reasoning_effort` setting.
+- Each attempt runs with a new, empty `CODEX_HOME`, so no stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
+- `config`, `profile`, `oss`, `local_provider`, `remote`, `remote_auth_token_env`, and `cloud` fail validation with `option_conflict`.
+
 ## Common Options
 
 | `with` key | Flag | Description |
@@ -118,6 +141,8 @@ steps:
         - model_reasoning_effort=high
       prompt: Review the current branch for correctness risks.
 ```
+
+On a [model connection](#use-a-model-connection), set `effort` instead, since `config` is not allowed there.
 
 Keep the default text output when a later step reads the reply. `json: true` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
 

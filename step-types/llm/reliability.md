@@ -32,7 +32,7 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-- Each entry needs `provider` and `name`. It can set its own `temperature`, `max_tokens`, `top_p`, `base_url`, `api_key_name`, and, for `openrouter`, [`provider_order`](/step-types/llm/providers#openrouter-provider-order).
+- Each entry needs `name`, and `provider` or a [model connection](/features/connections/models#model-fallback) in `connection`. It can set its own `temperature`, `max_tokens`, and `top_p`. An entry with `provider` can also set `base_url`, `api_key_name`, and, for `openrouter`, [`provider_order`](/step-types/llm/providers#openrouter-provider-order).
 - Any error moves to the next entry, after that model's own retries. The step fails when the last entry fails, with `all N models exhausted` and the last error.
 - Streaming is off when `model` is a list, so a partial answer from a failed model never mixes with the next one.
 - An entry without its own `api_key_name` or `base_url` uses the shared one, or else its provider's default. Every provider in the list needs its key [reachable](/step-types/llm/providers#making-the-key-reachable).

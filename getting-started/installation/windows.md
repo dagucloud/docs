@@ -4,7 +4,7 @@ description: Install Dagu on Windows with the graphical installer, the PowerShel
 
 # Install on Windows
 
-Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows.
+Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows. For an app that runs Dagu for your user only, with a tray icon and no administrator rights, see [Dagu Desktop](/getting-started/installation/desktop).
 
 ## Requirements
 

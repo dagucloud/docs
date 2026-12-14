@@ -1,12 +1,8 @@
 ---
-description: Connect any remote MCP server that follows the MCP authorization spec by its URL. Dagu discovers its authorization server and picks or registers the client. Experimental.
+description: Connect any remote MCP server by its URL, with a sign-in under the MCP authorization spec, or with a static token or headers. Dagu discovers the authorization server and picks or registers the client.
 ---
 
 # Connect Any MCP Server
-
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
 
 The `mcp` provider connects a remote MCP server that follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization). You give its URL. Dagu discovers its authorization server, picks or registers an OAuth client, and signs in. `mcp.call` then calls the server with `connection` alone:
 
@@ -23,7 +19,7 @@ steps:
       arguments: { state: open }
 ```
 
-For a server that takes a static API key or token instead of OAuth, keep using [`mcp.call` with `headers`](/step-types/mcp#credentials).
+For a server that takes a fixed API key or token instead of OAuth, add a [static connection](#static-token-or-headers), which `mcp_servers` of a [`chat.completion`](/features/chat/tool-calling#call-mcp-tools) or [`harness.run`](/step-types/harness/claude#mcp-servers) step uses. `mcp.call` refuses a static connection, so keep using [`mcp.call` with `headers`](/step-types/mcp#credentials) there.
 
 ## Requirements
 
@@ -178,8 +174,65 @@ dagu connection tools tracker --workspace ops
 dagu connection call tracker --workspace ops --tool list_issues --args '{"state": "open"}'
 ```
 
+## Static Token or Headers
+
+A static connection holds a fixed token, fixed headers, or no credential, for a server that takes no OAuth sign-in. Only `mcp_servers` uses it. `mcp.call`, `http.request`, and every other consumer fail admission when they name one.
+
+### Add a Static Connection
+
+1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+2. Pick **Any MCP server**, and enter the name and the **MCP server URL**.
+3. Under **Credential**, pick **Token**, **Headers**, or **None**. **Sign in** is the OAuth flow above.
+4. Enter the token, or a name and a value per header, then click **Create**.
+
+No CLI command adds a static connection. The REST API does:
+
+```bash
+curl -X POST "https://dagu.example.com/api/v1/connections?workspace=ops" \
+  -H "Authorization: Bearer $DAGU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "docs",
+    "provider": "mcp",
+    "grant": "static",
+    "resource": "https://docs.example.com/mcp",
+    "headers": { "x-api-key": "<the value>" }
+  }'
+```
+
+- The URL is HTTPS, and may hold a query. It has no user name, password, fragment, or IPv6 zone. Dagu stores it encrypted, since its path or query can hold a secret, and every response, error, and audit entry shows only its host.
+- `token` is sent as `Authorization: Bearer <token>`. A connection has `token` or an `authorization` header, never both.
+- At most 16 headers. A name matches `^[A-Za-z][A-Za-z0-9-]{0,63}$` and is kept in lower case, and two names may not differ only by case. A name is not `host`, `content-length`, `content-type`, `accept`, `accept-encoding`, `content-encoding`, `mcp-session-id`, `mcp-protocol-version`, or a hop-by-hop header.
+- A value is not empty, has no control character, and has at most 8,192 bytes. Dagu stores it encrypted and never returns it. Pages show whether a token is set, and each header name.
+- The values go only to the URL itself, directly, never through a proxy, and Dagu follows no redirect. Dagu removes them, and the URL past its host, from everything the server returns: tool lists, results, and errors.
+- A loopback URL names the Dagu host, so a run on a worker fails admission with such a connection.
+
+### Status {#static-status}
+
+A create, a rotation, and **Test** each list the server's tools once, with the stored values:
+
+| From | To | When |
+|---|---|---|
+| none | `connected` | The create lists the tools |
+| none | `pending` | The create's listing fails. The status reason holds a fixed text of the failure, such as the HTTP status |
+| `pending` | `connected` | A rotation or a Test lists the tools |
+| `connected` | `needs_reconnect` | The server answers 401 to a request with the stored values |
+| `needs_reconnect` | `connected` | A rotation lists the tools |
+| `connected`, `needs_reconnect` | `pending` | A rotation's listing fails |
+
+- The UI shows `needs_reconnect` as **Credential rejected**, and **Connection needs attention** is sent once. A 401 causes no retry.
+- A Test of a **Credential rejected** connection sends nothing and fails. Only a rotation clears that status. A Test that fails otherwise leaves a `connected` connection `connected`.
+- A step that uses a connection that is not `connected` fails with `reconnect_required`.
+
+### Rotate Credentials
+
+**Rotate credentials** on the connection page asks for every value again, with the names of the current headers. The new set replaces the whole stored set, so a header the new set lacks is deleted. The dialog also takes a new URL, which needs the values in the same request, so no one can send a stored value to a URL of their choosing.
+
+The connection page's **Tools** panel, Try it, `dagu connection tools`, and `dagu connection call` work as for a connection that signs in; see [Try It and Copy as Step](/features/connections/authoring#try-it-and-copy-as-step).
+
 ## Related
 
+- [Tool Calling](/features/chat/tool-calling#call-mcp-tools): `mcp_servers` on `chat.completion`.
 - [Use Connections in Steps](/features/connections/steps): `mcp.call` with `connection` and its errors.
 - [Author DAGs With Connections](/features/connections/authoring): the Tools panel and the [starter DAG](/features/connections/authoring#starter-dag), which calls one tool of the connection.
 - [MCP Call](/step-types/mcp): every `mcp.call` field, including static `headers` credentials.

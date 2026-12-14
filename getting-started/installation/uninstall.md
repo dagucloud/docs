@@ -1,5 +1,5 @@
 ---
-description: Remove Dagu installed by a script installer, the Windows installer, Homebrew, npm, Scoop, Docker, or Helm, and decide whether to keep its data.
+description: Remove Dagu installed by a script installer, the Windows installer, apt, dnf, Homebrew, npm, Scoop, Docker, Helm, or Dagu Desktop, and decide whether to keep its data.
 ---
 
 # Uninstall
@@ -8,7 +8,7 @@ Remove Dagu the same way you installed it. Every method below keeps your workflo
 
 ## Script Installers
 
-The script installers also uninstall. In interactive mode, the installer first asks whether to install or uninstall. To uninstall directly, pass `--uninstall`:
+The script installers also uninstall. In interactive mode, answer no to **Install or repair Dagu now?**, then yes to **Uninstall Dagu instead?**. To uninstall directly, pass `--uninstall`:
 
 ::: code-group
 
@@ -59,6 +59,22 @@ Uninstall Dagu from **Settings > Apps**, or silently:
 ```
 
 This removes the binary, the Windows service, and the `PATH` entry the installer added. It keeps `C:\ProgramData\Dagu`; delete that directory to remove the data too.
+
+## apt and dnf
+
+::: code-group
+
+```bash [apt]
+sudo apt remove dagu
+```
+
+```bash [dnf]
+sudo dnf remove dagu
+```
+
+:::
+
+Removal stops the service and removes the binary and the unit. The `dagu` account and `/var/lib/dagu` stay; delete them yourself to remove the data too.
 
 ## Package Managers
 
@@ -113,3 +129,7 @@ kubectl --namespace dagu delete pvc <pvc-name>
 ```
 
 Use your release name and namespace if they differ from `dagu`. A claim set with `persistence.existingClaim` is managed outside the chart; the chart never deletes it.
+
+## Dagu Desktop
+
+On macOS and with the AppImage, remove it in its **Settings > Maintenance**. On Windows, use **Settings > Apps**. Remove a package with apt or dnf. Your workflows and run history stay. See [Uninstall Dagu Desktop](/getting-started/installation/desktop#uninstall).
