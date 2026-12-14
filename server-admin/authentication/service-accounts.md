@@ -29,7 +29,7 @@ An account with a server-wide role or workspace access needs an admin. Accounts 
 
 1. Open **Service Accounts** and click **Create account**.
 2. Enter a **Name** and an optional description. Names are unique, ignoring case, and up to 64 characters.
-3. Choose the account's access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and **Workspace Access**. See [User Management](./user-management#workspace-access).
+3. Choose the account's access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access).
 4. Click **Create account**.
 
 The account's page opens. The account starts enabled and with no keys.

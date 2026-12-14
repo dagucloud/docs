@@ -6,7 +6,7 @@ description: Publish Dagu workflows as A2A 1.0 agents that other AI agents can f
 
 A2A (Agent2Agent) is an open protocol for AI agents to call each other. Dagu serves [A2A 1.0](https://a2a-protocol.org/v1.0.0/specification/) over JSON-RPC, a simple request and response format sent over HTTP.
 
-Publishing a workflow (a DAG) as an agent lets other agents run it. A support agent can start your diagnostics workflow. Another Dagu server can hand work to yours. The workflow keeps its retries, approvals, logs, and history. The caller gets the workflow's outputs back.
+Publishing a workflow (a DAG) as an agent lets other agents run it. A support agent can start your diagnostics workflow. Another Dagu server can hand work to yours. The workflow keeps its step retries, approvals, logs, and history. The caller gets the workflow's outputs back.
 
 This page covers the server side. To call an A2A agent from a workflow step, see [A2A steps](/step-types/a2a).
 
@@ -43,6 +43,7 @@ Each published workflow is one agent. A small YAML file, the publishing file, na
 
 - The server uses [builtin authentication](/server-admin/authentication/builtin), the default. Callers need an API key.
 - Queues are on, the default. A2A starts runs through the queue.
+- The scheduler runs, so queued runs start. `dagu start-all` runs it. With `dagu server`, also run `dagu scheduler`.
 - The workflow is in the default project and passes `dagu validate`.
 - Callers outside your machine reach Dagu over HTTPS, through your HTTPS endpoint or [TLS settings](/server-admin/authentication/tls).
 
@@ -86,7 +87,7 @@ steps:
       - name: summary
 ```
 
-Create the publishing file in the `a2a` folder inside your DAGs folder:
+Create the publishing file in the folder that `paths.a2a_dir` names. By default it is `a2a` inside your DAGs folder:
 
 ```yaml
 # dags/a2a/summarize.yaml
@@ -103,10 +104,10 @@ text_param: TEXT
 
 Every field is in the [publishing file reference](#publishing-file).
 
-Check the folder on the server host. Use the server's config file and environment, and the folder the server reads (`paths.a2a_dir`):
+Check that folder on the server host, with the server's config file and environment:
 
 ```bash
-dagu validate --config /etc/dagu/config.yaml /var/lib/dagu/dags/a2a
+dagu validate --config /etc/dagu/config.yaml /var/lib/dagu/dags/a2a   # your paths.a2a_dir
 ```
 
 The server reads publishing files as they change. Adding, editing, or deleting one needs no restart.
@@ -117,7 +118,7 @@ Use a [service account](/server-admin/authentication/service-accounts), so the c
 
 1. Open **Service Accounts** and click **Create account**.
 2. Name it `agent-gateway`.
-3. Give it **Operator**, the role that runs workflows. With projects on, set it under **Project roles** for the default project. Without projects, set it for the workflow's workspace.
+3. Give it **Operator**, the role that runs workflows. With projects on, set it under **Project roles** for the default project. Without projects, set **Workspace Access** to **All workspaces**, because the sample workflow has no workspace label.
 4. Click **Create account**. The account's page opens.
 5. Click **Create key** and name the key `a2a-caller`.
 6. Under **Accepted Surfaces**, check only **A2A**.
@@ -216,7 +217,7 @@ A message ID makes a send safe to repeat. Resend the same `messageId` with the s
 - It works while the run is kept in history and the params still resolve the same.
 - The same `messageId` with other params gets an `InvalidParamsError`.
 
-A run started over A2A cannot be retried from Dagu once it has ended. To run the workflow again, send a new message with a new `messageId`.
+Step retries work as usual inside the run. Once the run ends, Dagu does not retry or rerun it. To run the workflow again, send a new message with a new `messageId`.
 
 ## Answer at Once or Wait
 
@@ -232,32 +233,47 @@ It then answers with the task as it is. To get the task back at once, send `"con
 
 Canceling stops the run behind a task that is queued or running. A task that has ended cannot be canceled.
 
-For example, a slow workflow is published as `nightly-report`. Send it a message that answers at once, and keep the task ID. This uses `jq` to read the ID:
+To try it, publish a slow workflow as the agent `slow`:
+
+```yaml
+# dags/slow.yaml
+steps:
+  - run: sleep 120
+```
+
+```yaml
+# dags/a2a/slow.yaml
+dag: slow
+```
+
+Send it a message that answers at once, and keep the task ID. Each try needs a new `messageId`. This uses `jq` to read the ID:
 
 ```bash
-TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/nightly-report" \
+TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
     "params": {
-      "message": {"messageId": "report-2027-01-05", "role": "ROLE_USER", "parts": [{"data": {}}]},
+      "message": {"messageId": "slow-'"$(date +%s)"'", "role": "ROLE_USER", "parts": [{"data": {}}]},
       "configuration": {"returnImmediately": true}
     }
-  }' | jq -r '.result.task.id')
+  }' | jq -er '.result.task.id') || { echo "No task ID came back."; unset TASK_ID; }
 ```
 
-Cancel that task while it runs:
+If no task ID came back, stop and send the message again without `jq` to read the error. Otherwise, cancel the task while it runs:
 
 ```bash
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/nightly-report" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
-  -d '{"jsonrpc": "2.0", "id": 2, "method": "CancelTask", "params": {"id": "'"$TASK_ID"'"}}'
+  -d '{"jsonrpc": "2.0", "id": 2, "method": "CancelTask", "params": {"id": "'"${TASK_ID:?no task ID}"'"}}'
 ```
 
-- A queued run is removed from the queue.
-- A running or waiting run is stopped. The answer can still say working. Poll until it says canceled.
-- A run that is still starting cannot be canceled yet. Try again once it runs.
-- A task that has ended gets `TaskNotCancelableError`.
+| Run when canceled | Result |
+| --- | --- |
+| Queued | Removed from the queue. |
+| Running or waiting for a person | Stopped. The answer can still say working, so poll until it says canceled. |
+| Still starting | Not canceled yet. Try again once it runs. |
+| Ended | `TaskNotCancelableError`. |
 
 ## Who Can Read or Cancel a Task
 
@@ -310,6 +326,7 @@ steps:
       expected: "re:^(completed|failed|canceled|rejected)$"
       interval_sec: 2
       limit: 60
+      on_limit: fail
 
   - id: result
     depends: wait
@@ -325,6 +342,7 @@ steps:
 ```
 
 - `a2a.send` sends text, so the publishing file needs `text_param`.
+- The `wait` step fails if the task has not ended after 60 reads.
 - The `result` step fails unless the task completed with an `outputs` artifact. Later steps read `${RESULT.summary}`.
 
 [A2A steps](/step-types/a2a) explains each field, retries, and errors.
@@ -464,7 +482,7 @@ The `outputs` artifact:
 | Unknown, deleted, or invalid agent, on any request | HTTP `404` |
 | Agent Card or `SendMessage` without permission to run the workflow | HTTP `404` |
 | Agent Card of a retired agent | HTTP `404` |
-| Request body over 1 MiB | HTTP `413` |
+| Request body over 1 MiB, to an agent the caller may run | HTTP `413` |
 | Catalog request while the publishing folder cannot be read | HTTP `500` |
 | Catalog request while the server shuts down | HTTP `503` |
 | Invalid message or params, or a `messageId` reused with other params | `InvalidParamsError` |

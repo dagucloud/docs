@@ -94,7 +94,7 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 
 ## User Owned Keys
 
-A user owned key has its own role and workspace access. With projects turned on, the fields are **Server-wide role** and **Project roles**. They work as for users; see [User Management](./user-management#workspace-access).
+A user owned key has its own role and workspace access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access). They work as for users.
 
 An admin sets the owner in **Owner User ID**. A project manager owns the keys they create. An admin can later move a user owned key to another user.
 
