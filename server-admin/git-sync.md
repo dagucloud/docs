@@ -91,7 +91,7 @@ A pull copies every supporting file under `git_sync.path` into `paths.dags_dir`.
 | `synced` | Matches the last pulled or published version. |
 | `modified` | Changed in Dagu since then. |
 | `untracked` | Created in Dagu and never published. |
-| `conflict` | Changed in Dagu and in the repository, or changed in Dagu and deleted in the repository. |
+| `conflict` | Changed in Dagu and in the repository, changed in Dagu and deleted in the repository, or never synced and different from the repository's file at the same path. |
 | `missing` | Tracked, but the local file is gone. |
 
 **On a pull:**
@@ -99,7 +99,7 @@ A pull copies every supporting file under `git_sync.path` into `paths.dags_dir`.
 - Files that are `synced` take the repository's version.
 - `modified` files keep the local edit. If the repository also changed them, they become `conflict`.
 - A file deleted in the repository is deleted locally when it is unchanged, and becomes `conflict` when it was edited. Empty directories left behind are removed.
-- `untracked` files are left alone.
+- A file the sync never tracked, such as one created in Dagu before `git_sync` was turned on, keeps its content. When the repository has a different file at the same path, it becomes `conflict`. `etl.yml` and `etl.yaml` count as the same path, and the conflict takes the repository's extension.
 
 **To publish,** select items on the **Git Sync** page, or run `dagu sync publish`. Dagu commits them as `commit.author_name` and pushes to `branch`. If the push fails, the commit is rolled back.
 
@@ -122,7 +122,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there, including pull. It takes new commits through auto-sync, and `dagu sync pull` on the server host pulls on demand. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull. It takes new commits through auto-sync. **Pull** on the **Git Sync** page, `POST /api/v1/sync/pull`, and `dagu sync pull` on the server host pull on demand. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Supporting Files in Workflows
 
@@ -235,7 +235,8 @@ Treat the repository as code that runs on the server. Review changes before they
 | Action | Requires, when authentication is on |
 | --- | --- |
 | View status, diffs, and settings | Access to all workspaces |
-| Pull, publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
+| Pull | The above, the developer role or higher, and `permissions.write_dags` |
+| Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |
 
 ## CLI and REST API

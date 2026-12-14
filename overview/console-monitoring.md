@@ -30,8 +30,9 @@ Workflows run only on your servers. Dagu Console never runs them, and a server k
 
 ![The Connect to Dagu Cloud card on Plan & features: the three reporting levels with Health and run status recommended, the MCP option, the 14-day trial option, and Connect for free](/console-connect-card.png)
 
-1. In Dagu, open **Plan & features** as an administrator. On the **Connect to Dagu Cloud** card, keep **Health and run status (recommended)** and select **Connect for free**.
-   - To try the paid features too, check **Also try paid features free for 14 days**. The button becomes **Connect and start trial**.
+1. In Dagu, open **Plan & features** as an administrator. The **Connect to Dagu Cloud** card starts on **Health, run status, and error messages**, with **Start free trial** checked, so the button reads **Connect and start trial**.
+   - For free monitoring alone, uncheck **Start free trial**. The button becomes **Connect for free**.
+   - To send no error messages, choose **Health and run status**.
    - A server that already has a license is connected already. Select **Turn on** in its **Monitoring** section instead.
 2. Dagu Console opens in a new tab. Sign in or sign up, check that the code matches the one Dagu shows, and approve the server with **Connect for free monitoring**, or **Start 14-day trial and connect** when you asked for the trial.
 3. The page shows **Your Dagu server is connected**, and reporting starts at once. Select **Send a test alert** to check that the email arrives.
@@ -77,7 +78,7 @@ Monitoring is off until an administrator of the server chooses a level. Until th
 | --- | --- | --- |
 | `off` | Off | Nothing beyond the license check-in |
 | `health` | **Health only** | [Health](#health) |
-| `runs` | **Health and run status** (recommended) | [Health](#health) and [run status](#run-status) |
+| `runs` | **Health and run status** | [Health](#health) and [run status](#run-status) |
 | `errors` | **Health, run status, and error messages** | Health, run status, and [error messages](#error-messages). Dagu v2.22 or later. |
 
 Set the level in one of three places. A level in configuration wins over the other two.

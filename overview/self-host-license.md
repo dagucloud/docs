@@ -58,7 +58,7 @@ A 14-day trial gives one server everything Team and Pro include, with two except
 - The workspace cannot invite people.
 - The server has one public webhook URL.
 
-It needs no credit card. Start it with **Also try paid features free for 14 days** when you connect a server, with **Start free trial** on **Plan & features** for a server on free monitoring, or with **Start 14-Day Free Trial** on the **Servers** page in Dagu Console. Workspace owners get an email when the trial is about to end and another when it has ended.
+It needs no credit card. Start it with **Start free trial** on **Plan & features**, checked by default when you connect a server and offered again for a server on free monitoring, or with **Start 14-Day Free Trial** on the **Servers** page in Dagu Console. Workspace owners get an email when the trial is about to end and another when it has ended.
 
 ## Connect a Server
 

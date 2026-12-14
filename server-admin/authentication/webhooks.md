@@ -28,7 +28,7 @@ sequenceDiagram
 
 ![Webhook panel with the endpoint URL, masked token, and Regenerate token button](/auth-webhook-endpoint.png)
 
-The panel shows the **Endpoint** to call. **Regenerate token** replaces the token, and the switch at the top disables the webhook without deleting it. The **Webhooks** page in the sidebar lists every webhook with its auth mode, status, and last trigger.
+The panel shows the **Endpoint** to call. **Regenerate token** replaces the token, and the switch at the top disables the webhook without deleting it. The **Webhooks** page, under **Integrations** in the sidebar, lists every webhook with its auth mode, status, and last trigger.
 
 Users with the `developer`, `manager`, or `admin` role manage webhooks. Choosing which runtime profiles callers may select and creating profile tokens is admin-only.
 

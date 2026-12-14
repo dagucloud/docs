@@ -204,6 +204,21 @@ In the Activity panel of a workflow, select a step and open its **Output** tab t
 
 Select **Run summary** and open **Outputs** to see the run's outputs: values from object-form `output:`, `stdout.outputs`, `outputs.write`, and string-form `output:` variables. Values that contain a secret are masked. The REST API serves both lists at `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` and `GET /api/v1/dag-runs/{name}/{dagRunId}/steps/{stepName}/outputs`.
 
+### Show a URL as a Link
+
+`display: link` on a declared output makes the step's **Output** tab show its value as a link that opens in a new tab:
+
+```yaml
+steps:
+  - id: submit_job
+    run: printf 'job_url=https://jobs.example.com/jobs/123\n' >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: job_url
+        display: link
+```
+
+Only a complete `http` or `https` URL without credentials becomes a link. A masked or truncated value stays text, and the copy button still copies the value. `display` takes only `link`, and only on string outputs, not with `type: json` or `path`. The step outputs endpoint marks a link value with `link: true`.
+
 ## Reference Forms
 
 | Reference | Reads | Infers a dependency |

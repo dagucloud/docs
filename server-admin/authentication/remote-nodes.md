@@ -72,6 +72,7 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 - A user with access to selected workspaces only cannot use remote nodes, because local workspace grants do not map to the remote node's workspaces.
 - Never forwarded: login, setup, and password changes; metrics; webhook triggers; worker invites and worker removal; node inventories; OAuth apps; and connections, including notification connections.
 - With `auth.mode: none` or `basic`, no roles apply, but `permissions.run_dags` and `permissions.write_dags` still apply to forwarded requests.
+- A remote DAG's `env` values, including those its base config adds, are masked for a local role below `developer`, as they are on the local server. This covers the DAG's details, spec, and validation, and its live updates. A remote answer that cannot be masked returns `502`, or ends the event stream, instead of reaching the caller.
 
 ## TLS
 

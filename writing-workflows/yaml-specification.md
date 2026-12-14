@@ -254,7 +254,7 @@ schedule:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `queue` | string | DAG name | Queue from the server configuration. See [Queues](/server-admin/queues). |
+| `queue` | string | DAG name | Queue from the server configuration; see [Queues](/server-admin/queues). Can read `${params.*}` and `${env.*}`; see [Queue Names from Params](/writing-workflows/queues#queue-names-from-params). |
 | `max_active_steps` | integer | `0` | Steps running at once in one run. `0` or less is unlimited; `-1` clears a base-config value. |
 | `timeout_sec` | integer | `0` | Time limit for the whole run. `0` is none. |
 | `delay_sec` | integer | `0` | Seconds to wait before the first step. |
@@ -736,7 +736,7 @@ Body steps read the item as `${foreach.item}`, or under the `as` name, with `${f
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. See [Outputs](/writing-workflows/outputs). |
+| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. A string output can add `display: link`. See [Outputs](/writing-workflows/outputs). |
 | `output` | string or map | A string captures stdout into a variable. A map publishes structured outputs; see [Object-Form `output`](/writing-workflows/outputs#object-form). |
 | `output_schema` | map | Inline JSON Schema that stdout JSON must match. On `chat.completion`, the shape the model answers in. |
 | `inputs` | list | Build inputs, each with `name` and `path`. See [Build Workflows](/writing-workflows/incremental-workflows). |

@@ -62,6 +62,7 @@ The wait before retry *n* (counting from 0) is `interval_sec × backoff^n`, capp
 - A step that hits its own `timeout_sec`. It fails with exit code 124.
 - A step ended by the DAG `timeout_sec` or a stop request. It is `aborted`.
 - A failure whose exit code is not in `exit_code`.
+- A failure after an action the step could not confirm, such as a [computer step](/step-types/computer#safety) press the application did not answer in time.
 
 After the last attempt fails, [`continue_on`](/writing-workflows/continue-on) decides whether the dependents run. The step's attempts share one [work directory](/writing-workflows/data-flow#files), so files an earlier attempt wrote are still there.
 
@@ -132,7 +133,7 @@ This allows two more attempts: the first about 60 s after the failure, the secon
 
 Values must be integers or numeric strings, fixed when the DAG loads; references are rejected. There is no `exit_code` field.
 
-**Requirements.** The scheduler must be running, and `scheduler.retry_failure_window` must be greater than `0`. Only a top-level run is retried, not a sub-DAG run, and only when the failed attempt is its latest one.
+**Requirements.** The scheduler must be running, and `scheduler.retry_failure_window` must be greater than `0`. Only a top-level run is retried, not a sub-DAG run, and only when the failed attempt is its latest one. A run whose step failed after an unconfirmed action is not retried, and its `handler_on.failure` runs at once.
 
 **Timing.** The scheduler scans for failed runs when it starts and every 30 seconds after that, so a retry can start up to about 30 seconds after its wait ends. The wait is measured from the failed attempt's finish time, or its creation or start time when that is missing.
 

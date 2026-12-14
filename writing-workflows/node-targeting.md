@@ -91,6 +91,8 @@ steps:
 `dagu validate` fails, naming the field, when:
 
 - `nodes` is on any other step, or on a step that also sets `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`
+- a step in `foreach.steps` other than `dag.run` sets `nodes`
+- a handler with `nodes` has the name of a step with `nodes`, such as a step named `onSuccess`, since a node's child run finds its step by name
 - an `ssh.run` or `sftp.*` step with `nodes` sets `with.host` or `with.ip`, since each node gives the host
 - a step with `nodes` sets `with.shell_packages`
 - an `sftp.download` step with `nodes` has a `with.destination` without `${node.name}`, since every node would write the same path

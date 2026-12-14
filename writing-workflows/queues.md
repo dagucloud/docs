@@ -51,6 +51,33 @@ queue: default
 
 Every DAG inherits this unless it sets its own `queue`. Define the queue in `config.yaml`. See [Base Configuration](/server-admin/base-config).
 
+## Queue Names from Params
+
+`queue` can read `${params.*}`, `${env.*}`, and consts, as `worker_selector` does. Each run joins the queue its own values name:
+
+```yaml
+params:
+  - name: DEVICE_ID
+    type: string
+    required: true
+
+worker_selector:
+  device: ${params.DEVICE_ID}
+queue: bench-${params.DEVICE_ID}
+
+steps:
+  - id: flash
+    run: ./flash.sh "${params.DEVICE_ID}"
+```
+
+A run with `DEVICE_ID=a` joins `bench-a`, and one with `DEVICE_ID=b` joins `bench-b`. A name that `config.yaml` does not define is a local queue, so each device takes one run at a time.
+
+- The name resolves when the run is admitted. Retries and restarts keep that queue.
+- A `${params.NAME}` the DAG does not declare fails validation with `queue name reads a param the DAG does not declare`.
+- A resolved name must not be empty, `.` or `..`, or contain a path separator, a control character, or an unresolved `${...}`.
+- `--queue`, the API's `queue`, and `dag.enqueue`'s `with.queue` replace the whole value.
+- `dagu stop <DAG>` without a run ID finds the DAG's runs in every queue.
+
 ## Overriding at Enqueue Time
 
 `--queue` on `dagu enqueue` replaces the DAG's `queue` for that run:

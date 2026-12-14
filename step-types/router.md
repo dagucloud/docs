@@ -155,6 +155,7 @@ Exact patterns are listed before `re:` patterns, and a `re:.*` catch-all is list
 Validation fails when:
 
 - `value` or `routes` is missing, or `routes` is empty.
+- `with` holds a key other than `value` and `routes`, such as a misspelled one.
 - A pattern is empty, a `re:` pattern is not a valid regular expression, or a `num:` pattern is not an operator followed by a number.
 - A route lists no targets, an empty target, or a step that does not exist.
 - The DAG has `type: chain`.
