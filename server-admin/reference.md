@@ -71,6 +71,8 @@ How to read the tables:
 | `cache`<br>`DAGU_CACHE` | string | `normal` | In-memory cache size: `low`, `normal`, or `high`. See [Cache](/server-admin/server#cache). |
 | `permissions.write_dags` | bool | `true` | Allow creating, editing, and deleting DAGs. |
 | `permissions.run_dags` | bool | `true` | Allow starting, retrying, stopping, and approving runs. |
+| `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [Publish DAGs as A2A Agents](/ai/a2a-agents). |
+| `a2a.max_wait`<br>`DAGU_A2A_MAX_WAIT` | duration | `30s` | Longest time an A2A `SendMessage` waits for its run to end. |
 | `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Web terminal for admins. Requires builtin auth. |
 | `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions. |
 | `webhooks.max_payload_size`<br>`DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE` | int | `1048576` | Largest webhook request body, in bytes. |
@@ -188,6 +190,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | --- | --- | --- | --- |
 | `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files. Flag `--dags`. |
 | `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | Second directory searched for a DAG name. |
+| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | A2A publishing files. Must not be `dags_dir`. |
 | `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
 | `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | [Base configuration](/server-admin/base-config). |
