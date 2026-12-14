@@ -126,7 +126,7 @@ Admins set each user's and API key's roles in **Users** and **API Keys**:
 | **Server-wide role** | Applies in every project. `admin` is server-wide only. A user or API key may have none |
 | **Project roles** | A role below `admin` in one project, such as `developer` in `billing` and `viewer` in `default` |
 
-The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys whose roles all name projects in which that user is `manager`, and of the keys that users own, only their own. Such a user finds **API Keys** under **Configure**; see [API Keys](/server-admin/authentication/api-keys#project-managers).
+The role in a project is the higher of the two. A user or API key with no role in a project gets `404` for its DAGs, runs, logs, and Wiki pages, and the project appears in no list or search. A user with the `manager` role in a project manages API keys and service accounts whose roles all name projects in which that user is `manager`, and of the keys that users own, only their own. Such a user finds **API Keys** and **Service Accounts** under **Configure**; see [API Keys](/server-admin/authentication/api-keys#where-keys-are-managed).
 
 OIDC and proxy authentication map identity-provider groups to project roles with `project_mappings` and `default_project_access`. See [OIDC Project Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 
@@ -160,7 +160,7 @@ API paths that address DAGs, runs, queues, secrets, profiles, notification route
 
 Open **Administration** > **Projects**, choose **Delete** on the project's row, type the name, and click **Delete project**. Or run `dagu project delete <name>`, which asks first; pass `--yes` in scripts.
 
-Delete waits for every server, scheduler, and coordinator to let go of the project, then removes its DAG directory, its runs, logs, and settings, its role grants, and each API key left with no role. It cannot be undone. It is refused, changing nothing:
+Delete waits for every server, scheduler, and coordinator to let go of the project, then removes its DAG directory, its runs, logs, and settings, its role grants, and each API key and service account left with no role. It cannot be undone. It is refused, changing nothing:
 
 - for the default project;
 - while a run of the project is queued, running, or waiting for a person;

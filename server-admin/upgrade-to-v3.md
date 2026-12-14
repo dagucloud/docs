@@ -24,10 +24,10 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | `<dags_dir>/workspaces/billing/base.yaml` | Read after the global base config, as on v2, until the project has a `base.yaml` of its own |
 | Wiki pages under `<wiki_dir>/billing/` | Project `billing`'s Wiki, read where they are until the project has a `wiki/` of its own |
 | Saved views of workspace `billing` | Project `billing`'s saved views, shown to the whole project. A view of all workspaces, or of the DAGs without one, stays in the default project |
-| User or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
+| User, service account, or API key with roles in selected workspaces | A role in each of those projects, `viewer` in the default project, and no server-wide role |
 | `workspace_mappings`, `default_workspace_access` | Read as `project_mappings` and `default_project_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
-| REST API workspace paths, the `workspace` parameter, and the `workspaceAccess` field of users and API keys | The paths answer `404`, the parameter is ignored, and a body with `workspaceAccess` gets `400`. See [Workspaces](/web-ui/workspaces) for what replaced each |
+| REST API workspace paths, the `workspace` parameter, and the `workspaceAccess` field of users, API keys, and service accounts | The paths answer `404`, the parameter is ignored, and a body with `workspaceAccess` gets `400`. See [Workspaces](/web-ui/workspaces) for what replaced each |
 | `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each project keeps these stores in its state directory, and the queues defined in `config.yaml` are kept in `<paths.data_dir>/server/` |
 
 Projects other than the default one keep their DAG files in `paths.projects_dir`, which defaults to `projects` beside the default `dags` directory. Every project keeps its state in `<paths.data_dir>/projects/<name>/`. See [Layout](/web-ui/projects#layout).
