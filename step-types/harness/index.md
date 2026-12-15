@@ -106,20 +106,20 @@ Set `with.provider` to one of these keys:
 | [Codex](./codex) | `codex` | `codex exec "<prompt>" [flags]` | piped to stdin |
 | [GitHub Copilot](./copilot) | `copilot` | `copilot -p "<prompt>" [flags]` | piped to stdin |
 | [OpenCode](./opencode) | `opencode` | managed session, or `opencode run "<prompt>" [flags]` | piped to stdin (CLI) |
-| [Pi](./pi) | `pi` | `pi -p "<prompt>" [flags]` | piped to stdin |
+| [Pi](./pi) | `pi` | `pi -p [flags] -- "<prompt>"` | added to the prompt |
 | Gemini CLI | `gemini` | `gemini -p "<prompt>" [flags]` | piped to stdin |
 | Cursor | `cursor` | `cursor-agent -p "<prompt>" [flags]` | added to the prompt |
 | Cline | `cline` | `cline " " [flags]`, with the prompt on stdin | added to the prompt |
 | Aider | `aider` | `aider --message "<prompt>" [flags]` | added to the prompt |
-| Qwen Code | `qwen` | `qwen -p "<prompt>" [flags]` | piped to stdin |
+| Qwen Code | `qwen` | `qwen [flags]`, with the prompt on stdin | added to the prompt |
 | Goose | `goose` | `goose run --text "<prompt>" [flags]` | added to the prompt |
-| Kiro CLI | `kiro` | `kiro-cli chat --no-interactive "<prompt>" [flags]` | piped to stdin |
+| Kiro CLI | `kiro` | `kiro-cli chat --no-interactive "<prompt>" [flags]` | added to the prompt |
 | Droid | `droid` | `droid exec "<prompt>" [flags]` | added to the prompt |
 | Amp | `amp` | `amp -x "<prompt>" [flags]` | piped to stdin |
 | DeepSeek Harness | `deepseek` | `dsh --profile headless [flags] -- "<prompt>"` | added to the prompt |
 | Kilo Code | `kilo` | `kilo run --auto [flags] -- "<prompt>"` | piped to stdin |
 
-Some providers get a default flag so they run unattended: Codex `skip_git_repo_check: true`, Cursor `output_format: text`, Goose `quiet: true`, and Kilo Code `auto: true`. A value you set under `with` overrides the default.
+Some providers get a default flag so they run unattended: Codex `skip_git_repo_check: true`, Goose `quiet: true`, and Kilo Code `auto: true`. A value you set under `with` overrides the default.
 
 For any other CLI, write a [custom harness definition](#custom-harness-definitions); the [Hermes Agent](./hermes) page is a full example. For agents that speak the Agent Client Protocol, see [ACP Agents](./acp).
 
@@ -148,7 +148,7 @@ for other step types are left out.
 | `kilo` | `anthropic-messages`, `openai-responses`, `gemini-generate-content`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max`; `low`, `medium`, `high` on `gemini-generate-content` | Yes |
 | `kiro` | None | None | Yes |
 | `opencode` | `anthropic-messages`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
-| `pi` | `anthropic-messages`, `openai-responses`, `openai-chat` | `low`, `medium`, `high`, `xhigh` | Yes |
+| `pi` | `anthropic-messages`, `openai-responses`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
 | `qwen` | `openai-chat`, `anthropic-messages` | None | Yes |
 
 - **Protocols** are the model APIs that the CLI can use through a [model connection](./connections), in the order it tries them. A CLI with none cannot take `connection`.
@@ -211,7 +211,7 @@ steps:
 
 ## Extra Input on Stdin
 
-`with.stdin` sends inline text along with the prompt, such as a diff or log excerpt. Most providers receive it on stdin; providers marked "added to the prompt" in the [provider table](#supported-providers) get it appended to the prompt after a blank line. It works the same when the step runs in a container.
+`with.stdin` sends inline text along with the prompt, such as a diff or log excerpt. Providers marked "piped to stdin" in the [provider table](#supported-providers) receive it on stdin. The others get it after the prompt and a blank line, as part of the prompt. It works the same when the step runs in a container.
 
 ```yaml
 working_dir: /srv/repos/app

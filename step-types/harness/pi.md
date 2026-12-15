@@ -7,8 +7,10 @@ description: Run the Pi coding agent as a workflow step with harness.run, choose
 [Pi](https://pi.dev) is a terminal coding agent that works with many LLM providers. With `provider: pi`, Dagu runs its print mode:
 
 ```text
-pi -p "<prompt>" [flags]
+pi -p [flags] -- "<prompt>"
 ```
+
+The prompt follows `--`, so Pi never reads it as an option. Pi attaches the file that a prompt starting with `@` names, and runs the command that a prompt starting with `/` names. Dagu gives such a prompt one leading space, so Pi passes it to the model as text.
 
 The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
@@ -39,7 +41,7 @@ steps:
 ```
 
 ```text
-pi -p "Summarize the README in one paragraph." --model openrouter/openai/gpt-5.4-mini --thinking low
+pi -p --model openrouter/openai/gpt-5.4-mini --thinking low -- "Summarize the README in one paragraph."
 ```
 
 ## Choose the LLM Provider
@@ -48,9 +50,9 @@ pi -p "Summarize the README in one paragraph." --model openrouter/openai/gpt-5.4
 
 To pass `--provider` as its own flag, define a [custom harness](./#custom-harness-definitions) that runs `pi` and maps another key to the flag, such as `option_flags: { llm_provider: --provider }`.
 
-## Pass Input on Stdin
+## Pass Extra Input
 
-Pi reads piped stdin in print mode and adds it to the prompt:
+Dagu adds `with.stdin` to the prompt argument, after the prompt and a blank line:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -68,6 +70,15 @@ steps:
         Import completed.
         Empty CSV rows were skipped.
         Two malformed records went to the quarantine report.
+```
+
+```text
+pi -p --model openrouter/openai/gpt-5.4-mini --no-session --no-tools -- "Summarize these run notes in three bullets.
+
+Import completed.
+Empty CSV rows were skipped.
+Two malformed records went to the quarantine report.
+"
 ```
 
 `no_tools: true` keeps Pi from reading or changing files, and `no_session: true` leaves no session behind.
@@ -92,11 +103,11 @@ steps:
 ```
 
 ```text
-pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-mini --no-approve --no-context-files --no-skills --thinking low
+pi -p --provider dagu --model gpt-5.4-mini --no-approve --no-context-files --no-skills --thinking low -- "Summarize the README in one paragraph."
 ```
 
 - `model` is a model ID of the connection, without a provider prefix. Dagu selects its own provider, `dagu`.
-- `effort` becomes `--thinking`, from `low` to `xhigh`.
+- `effort` becomes `--thinking`, from `low` to `max`.
 - Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. Pi's own retries are turned off.
 - `--no-approve` keeps project settings, extensions, and packages from loading. `--no-context-files` skips `AGENTS.md` and `CLAUDE.md`. `--no-skills` loads no skill that Pi finds, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
 - `api_key`, `approve`, `extension`, and `agent_dir` fail validation with `option_conflict`.
@@ -106,7 +117,7 @@ pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-m
 | `with` key | Flag | Description |
 |------------|------|-------------|
 | `model` | `--model` | Model ID or pattern, optionally `provider/model` and `:<thinking>` |
-| `thinking` | `--thinking` | `off`, `minimal`, `low`, `medium`, `high`, or `xhigh` |
+| `thinking` | `--thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` |
 | `tools` | `--tools` | Comma-separated tools to enable |
 | `exclude_tools` | `--exclude-tools` | Comma-separated tools to disable |
 | `no_tools` | `--no-tools` | Disable all tools |
