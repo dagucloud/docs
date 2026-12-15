@@ -210,11 +210,7 @@ steps:
 ```
 
 - `test` lists no secret, so the code the agent wrote cannot read `GIT_TOKEN`.
-- `test` still runs as the Dagu process user, with that user's files and network. Dagu does not isolate it. To keep the agent's code away from them, run the checks inside a sandboxed `agent.run` step, described below, or in a separate run.
-
-An `agent.run` step gets no secret of the run in any DAG, and no `DAGU_` variable except `DAGU_OUTPUT_FILE`. Listing `secrets` on it fails validation. A variable whose value holds a secret value, such as an earlier step's output, does not reach the agent CLI.
-
-`with.sandbox: true` on an `agent.run` step runs the agent CLI as a restricted Linux user. That user cannot read Dagu's secrets, certificates, or configuration, or change `.git`. The step needs a host with a [`sandbox` block](/server-admin/reference#sandbox), or it fails before the CLI starts. Without `with.sandbox`, the CLI runs as the Dagu process user.
+- `test` still runs as the Dagu process user, with that user's files and network. Dagu does not isolate it.
 
 ## Variable Precedence
 

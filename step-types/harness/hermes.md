@@ -62,7 +62,7 @@ In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, mem
 
 ## Common Options
 
-These flags apply to one-shot mode. The last four need the `option_flags` entries shown above. `with.skills` is Dagu's own [skills](/step-types/harness/#skills) key, which custom harnesses reject, so Hermes skills go through `preload_skills`.
+These flags apply to one-shot mode. The last four need the `option_flags` entries shown above. `with.skills` is Dagu's own [skills](/step-types/harness/#skills) key, not a Hermes flag. It works on a custom harness for skills of the **Skills** page; a skill from GitHub needs a built-in CLI. To preload Hermes's own skills, use `preload_skills`.
 
 | `with` key | Flag | Description |
 |------------|------|-------------|

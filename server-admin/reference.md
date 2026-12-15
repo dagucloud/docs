@@ -24,7 +24,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Git Sync](#git-sync), [Tunnel](#tunnel) | Repository sync, Tailscale |
 | [License and Dagu Console](#license-and-dagu-console) | License, Console reports, remote access |
 | [Secret Providers](#secret-providers) | Defaults for Vault, Kubernetes, AWS, GCP, Azure, Alibaba |
-| [Browser](#browser), [Agent Tools](#agent-tools), [Sandbox](#sandbox), [OpenCode](#opencode) | Step settings of this host |
+| [Browser](#browser), [Agent Tools](#agent-tools), [OpenCode](#opencode) | Step settings of this host |
 | [Environment Variables](#environment-variables) | Variables outside `config.yaml`, legacy names |
 
 ## Configuration File {#configuration-file}
@@ -490,26 +490,6 @@ The model lists of [model connections](/features/connections/models), and whethe
 | `ai.models_refresh_hours` | int | `24` | Age of a model list after which a reader starts a new read in the background, `0` to `720`. `0` reads a list only on a create, a change, or a Reload. |
 | `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, `1` to `300`. A value above `20` can make `dagu connection test` exceed its 30-second timeout. |
 | `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
-
-## Sandbox
-
-The restricted Linux users that run [`agent.run` steps with `with.sandbox: true`](/writing-workflows/secrets#agent-written-code). Without the block, the host has no sandbox, and such a step fails before its CLI starts. File only: setting `DAGU_SANDBOX` stops startup.
-
-```yaml
-sandbox:
-  mode: user
-  uid: 61000
-```
-
-| Key | Type | Default | Description |
-| --- | --- | --- | --- |
-| `sandbox.mode` | string | none | `user`, the only mode. Required in the block. |
-| `sandbox.uid` | int | `61000` | First user ID of the range of restricted users, 1 to 4294967294. The range holds no user or group ID of the process. Each user's group ID is its user ID. |
-| `sandbox.size` | int | `128` | Number of restricted users in the range, 1 to 1024. Each sandboxed step runs as a free one. |
-
-- A value of the wrong type or out of range, `uid` or `size` without `mode`, or an unknown key stops startup.
-- The users need no `/etc/passwd` entry. Reserve the range: no account or group of the host may use an ID in it.
-- `dagu sandbox check` prints the range and checks that this process can use it.
 
 ## OpenCode
 

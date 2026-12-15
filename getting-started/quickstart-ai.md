@@ -4,7 +4,7 @@ description: Use AI with Dagu in four ways. Teach a coding tool to write workflo
 
 # AI Quickstart
 
-AI works with Dagu in two directions: a coding tool or AI client can write and operate workflows, and a workflow step can call a model or run a coding agent. This page tries each one. Only the two steps marked **Needs an API key** call a model from Dagu; one OpenRouter key covers both.
+AI works with Dagu in two directions: a coding tool or AI client can write and operate workflows, and a workflow step can call a model or run a coding agent. This page tries each one. Only the parts marked **Needs an API key** call a model from Dagu; one OpenRouter key covers them.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 | Step | What it does | Needs |
 | --- | --- | --- |
 | [1. Teach Your Coding Tool](#_1-teach-your-coding-tool) | Your coding tool writes and validates workflow YAML | The GitHub CLI |
-| [2. Run a Coding Agent](#_2-run-a-coding-agent) | `harness.run` runs an agent CLI as a workflow step | An API key, or an agent CLI you already use |
+| [2. Run a Coding Agent](#_2-run-a-coding-agent) | `harness.run` runs an agent CLI as a workflow step | An agent CLI you already use, or an API key |
 | [3. Let a Model Pick the Next Step](#_3-let-a-model-pick-the-next-step) | `type: agent` lets a model choose which step runs next | An API key |
 | [4. Connect an MCP Client](#_4-connect-an-mcp-client) | An AI client reads runs and starts workflows on a server | A running server |
 
@@ -36,15 +36,43 @@ Then ask your tool for a workflow, for example "write a Dagu workflow that backs
 
 ## 2. Run a Coding Agent
 
+If Claude Code is installed and signed in under your account, save this as `review.yaml` in a Git repository:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt: |
+        Review the most recent commit in this repository.
+        Do not modify any files.
+        Return short Markdown with: summary, risks, and verdict.
+    stdout:
+      artifact: ai/repository-review.md
+```
+
+```bash
+dagu start review.yaml
+```
+
+Dagu runs `claude -p "<prompt>"` in the repository and saves the reply as a Markdown artifact. To read it, start the Web UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
+
+To use another agent you already have, set `provider` to `codex`, `copilot`, `gemini`, `cursor`, `pi`, or another [supported CLI](/step-types/harness/#supported-providers). `harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. See [Harness Run Examples](/writing-workflows/examples/harness-run).
+
+### Without an Agent CLI
+
 ::: info Needs an API key
-This step calls a model through [OpenRouter](https://openrouter.ai). Create a key under **Keys** and export it:
+This version calls a model through [OpenRouter](https://openrouter.ai). Create a key under **Keys** and export it:
 
 ```bash
 export OPENROUTER_API_KEY=sk-or-...
 ```
 :::
 
-Save this as `review.yaml` in a Git repository. It installs a pinned OpenCode CLI for the run, asks it to review the latest commit without changing files, and saves the reply as a Markdown artifact:
+It installs a pinned OpenCode CLI for the run, so nothing else needs to be installed:
 
 ```yaml
 working_dir: .
@@ -62,6 +90,7 @@ steps:
     action: harness.run
     with:
       provider: opencode
+      managed: false
       model: openrouter/deepseek/deepseek-v4-flash
       prompt: |
         Review the most recent commit in this repository.
@@ -71,13 +100,7 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-```bash
-dagu start review.yaml
-```
-
-The first run downloads the pinned OpenCode release. To read the result, start the Web UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
-
-`harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. If you already use an agent CLI that is installed and signed in, drop the `tools` and `secrets` blocks and set `provider` to `claude`, `codex`, `copilot`, `gemini`, `cursor`, `pi`, or `opencode`; that needs no OpenRouter key. See [Harness Run Examples](/writing-workflows/examples/harness-run).
+The first run downloads the pinned OpenCode release. `managed: false` makes the step run that CLI. Without it, a run started from the Web UI goes to the [managed OpenCode server](/step-types/harness/opencode#managed-sessions), which reads neither `tools` nor `secrets`.
 
 ## 3. Let a Model Pick the Next Step
 
