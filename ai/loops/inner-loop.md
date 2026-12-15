@@ -323,5 +323,5 @@ Built-in CLI providers do not report token usage to Dagu, so the step records th
 
 - [Outer Loops](./outer-loop): send passing work to a person, and let them push it back.
 - [Repetition](/writing-workflows/control-flow#repetition): every `repeat_policy` field.
-- [Harness](/step-types/harness/): providers, flags, structured output, and fallbacks.
+- [Coding agents](/step-types/harness/): providers, flags, structured output, and fallbacks.
 - [Sub-DAGs](/writing-workflows/sub-dags): parameters, working directories, and child results.

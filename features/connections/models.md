@@ -33,9 +33,33 @@ flowchart LR
 | Step | Takes a model connection |
 |---|---|
 | [`chat.completion`](#use-in-chat-completion) | `with.connection`, a `model` list entry's `connection`, or `llm.connection` of the DAG |
-| [`harness.run`](/step-types/harness/) with `claude`, `codex`, `opencode`, or `pi` | `connection` of the step or of a `fallback` entry |
+| [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/#cli-support) | `connection` of the step or of a `fallback` entry |
 
 A model connection serves no other consumer. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
+
+## Pick a Preset {#pick-a-preset}
+
+A preset fills in one provider's API addresses and auth forms. Pick the provider whose key you have:
+
+| Your key | Preset |
+|---|---|
+| Anthropic | `anthropic` |
+| OpenAI | `openai` |
+| Google Gemini API | `google-gemini` |
+| Mistral, DeepSeek, xAI, Groq, OpenRouter, Z.ai, or Together AI | `mistral`, `deepseek`, `xai`, `groq`, `openrouter`, `zai`, or `together` |
+| A local Ollama, vLLM, or LiteLLM server | `ollama`, `vllm`, or `litellm` |
+| Any other provider | `custom` |
+
+A preset can serve several protocols, the API forms a step speaks. One connection serves all of them with one key, and each step uses the one it needs:
+
+| Protocol | API |
+|---|---|
+| `anthropic-messages` | Anthropic Messages |
+| `openai-chat` | OpenAI Chat Completions |
+| `openai-responses` | OpenAI Responses |
+| `gemini-generate-content` | Google Gemini API |
+
+[Presets](#presets) lists the defaults of each preset.
 
 ## Add a Model Connection
 
@@ -65,7 +89,7 @@ Without `--key-stdin`, the command asks for the key without echo on a terminal. 
 | `--key-stdin` | Read the key from the first line of stdin |
 | `--no-key` | Hold no key. Only for a local-model preset |
 | `--base-url` | `PROTOCOL=URL`. Repeat it for each protocol |
-| `--auth` | `PROTOCOL=x-api-key` or `PROTOCOL=bearer`. Repeat it for each protocol |
+| `--auth` | `PROTOCOL=x-api-key`, `PROTOCOL=x-goog-api-key`, or `PROTOCOL=bearer`. Repeat it for each protocol |
 | `--allowed-model` | A model ID that requests may name. Repeat it for each. Without it, every model is allowed |
 | `--workspace` | The workspace that owns the connection. The default is `global` |
 
@@ -79,59 +103,6 @@ dagu connection add model gateway --preset custom \
 ```
 
 `dagu connection providers` prints every preset with its protocols, base URLs, auth forms, and whether it has a models URL.
-
-## Presets
-
-A preset fills the defaults of one provider. One connection serves every protocol of its preset with one key.
-
-| Preset | Protocol | Base URL | Auth | Model list |
-|---|---|---|---|---|
-| `anthropic` | `anthropic-messages` | `https://api.anthropic.com` | `x-api-key` | Yes |
-| `openai` | `openai-responses` | `https://api.openai.com/v1` | `bearer` | Yes |
-| | `openai-chat` | `https://api.openai.com/v1` | `bearer` | |
-| `google-gemini` | `openai-chat` | `https://generativelanguage.googleapis.com/v1beta/openai` | `bearer` | Yes |
-| `mistral` | `openai-chat` | `https://api.mistral.ai/v1` | `bearer` | Yes |
-| `deepseek` | `openai-chat` | `https://api.deepseek.com` | `bearer` | No |
-| | `anthropic-messages` | `https://api.deepseek.com/anthropic` | `x-api-key` | |
-| `xai` | `openai-chat` | `https://api.x.ai/v1` | `bearer` | Yes |
-| | `openai-responses` | `https://api.x.ai/v1` | `bearer` | |
-| `groq` | `openai-chat` | `https://api.groq.com/openai/v1` | `bearer` | Yes |
-| `openrouter` | `openai-chat` | `https://openrouter.ai/api/v1` | `bearer` | Yes |
-| | `anthropic-messages` | `https://openrouter.ai/api` | `bearer` | |
-| | `openai-responses` | `https://openrouter.ai/api/v1` | `bearer` | |
-| `zai` | `openai-chat` | `https://api.z.ai/api/paas/v4` | `bearer` | No |
-| | `anthropic-messages` | `https://api.z.ai/api/anthropic` | `bearer` | |
-| `together` | `openai-chat` | `https://api.together.ai/v1` | `bearer` | Yes |
-| `ollama` | `openai-chat` | `http://localhost:11434/v1` | `bearer` | Yes |
-| | `anthropic-messages` | `http://localhost:11434` | `bearer` | |
-| | `openai-responses` | `http://localhost:11434/v1` | `bearer` | |
-| `vllm` | `openai-chat` | Set by you, such as `http://<host>:8000/v1` | `bearer` | Yes |
-| | `anthropic-messages` | Set by you | `x-api-key` | |
-| `litellm` | `openai-chat` | Set by you, such as `http://<host>:4000/v1` | `bearer` | Yes |
-| | `anthropic-messages` | Set by you | `x-api-key` | |
-| `custom` | Any you set | Set by you | Set by you | With a models URL |
-
-- A protocol is the form of a model API: `anthropic-messages` is the Anthropic Messages API, `openai-chat` OpenAI Chat Completions, and `openai-responses` OpenAI Responses.
-- You may change a base URL or an auth form, and remove a protocol. You cannot add a protocol the preset lacks. Use `custom` for any other provider.
-- `ollama`, `vllm`, and `litellm` are local-model presets. They accept `http` and no key. `custom` accepts `http` too. Any other base URL is HTTPS. No base URL holds a user name, query, or fragment.
-- A `custom` connection reads its model list from the models URL you give it, with the protocol whose auth the read uses. In the Web UI, it is **Models URL** in the dialog. Without one, it has no model list.
-- A preset reads its model list through the protocol of its model list row, below that protocol's base URL, such as `<base URL>/models`. A connection that removes that protocol has no model list.
-
-## Shared Keys
-
-A shared key is one API key that connections in several workspaces use. Only an admin creates, rotates, shares, or deletes one.
-
-1. On **Connections**, click **New connection**, pick **Model API**, and pick **Shared key**.
-2. Set the preset, protocols, and key, as for an own key.
-3. Under **Share with**, pick the workspaces, then click **Create and share**.
-
-Share creates, in each picked workspace, a connection with the shared key's name. That connection holds no key: it takes the preset, protocols, and models URL from the shared key, and is **Connected** at once. A workspace that already has a connection of that name refuses the share, and the error names it. The key stays created, and the dialog offers **Share** again with another pick.
-
-The **Shared keys** table of the Connections page lists each shared key, for admins only. A key's dialog shows where it is shared, and offers **Share**, **Rotate key**, and **Delete**. Delete refuses a key that connections still use, and names them.
-
-- A rotation reaches every connection on the key from its next request.
-- A connection on a shared key shows the key's name in place of its own key, and has no **Rotate key**. A manager of its workspace may set its allowed models, or remove it. The key and its other connections stay.
-- A provider's 401 to the shared key marks every connection on it **Key rejected**, until an admin rotates the key.
 
 ## Use in `chat.completion` {#use-in-chat-completion}
 
@@ -202,17 +173,34 @@ steps:
 
 An entry with `connection` sets `name`, and no `provider`, `base_url`, or `api_key_name`. A step-level `base_url` or `api_key_name` applies only to the entries with `provider`. A failed entry moves to the next one, as [Model Fallback](/step-types/llm/reliability#model-fallback) describes.
 
-### Which Protocol a Step Uses
+## Use in `harness.run` {#use-in-harness-run}
+
+Name the connection in `with.connection`, with a `model` the provider knows. The agent CLI uses the connection's key instead of its own login:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: codex
+      connection: openai-team
+      model: gpt-5.5
+      effort: high
+      prompt: Review the last commit and list concrete bugs.
+```
+
+13 of the 16 built-in CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
+
+## Which Protocol a Step Uses
 
 A step uses the first protocol, in this order, that its connection serves:
 
 | Step | Protocols, in order |
 |---|---|
 | `chat.completion` | `anthropic-messages`, `openai-chat` |
-| `harness.run` with `claude` | `anthropic-messages` |
-| `harness.run` with `codex` | `openai-responses` |
-| `harness.run` with `opencode` | `anthropic-messages`, `openai-chat` |
-| `harness.run` with `pi` | `anthropic-messages`, `openai-responses`, `openai-chat` |
+| `harness.run` | The CLI's protocols in the [support table](/step-types/harness/#cli-support), such as `openai-responses` for `codex` and `gemini-generate-content` for `gemini` |
 
 A connection that serves none of the step's protocols fails the run before its first step with `protocol_mismatch`:
 
@@ -221,6 +209,22 @@ chat.completion cannot use connection "codex-key": it serves openai-responses, a
 ```
 
 The Connections page shows **Works with** for each model connection: the steps that can use it.
+
+## Shared Keys
+
+A shared key is one API key that connections in several workspaces use. Only an admin creates, rotates, shares, or deletes one.
+
+1. On **Connections**, click **New connection**, pick **Model API**, and pick **Shared key**.
+2. Set the preset, protocols, and key, as for an own key.
+3. Under **Share with**, pick the workspaces, then click **Create and share**.
+
+Share creates, in each picked workspace, a connection with the shared key's name. That connection holds no key: it takes the preset, protocols, and models URL from the shared key, and is **Connected** at once. A workspace that already has a connection of that name refuses the share, and the error names it. The key stays created, and the dialog offers **Share** again with another pick.
+
+The **Shared keys** table of the Connections page lists each shared key, for admins only. A key's dialog shows where it is shared, and offers **Share**, **Rotate key**, and **Delete**. Delete refuses a key that connections still use, and names them.
+
+- A rotation reaches every connection on the key from its next request.
+- A connection on a shared key shows the key's name in place of its own key, and has no **Rotate key**. A manager of its workspace may set its allowed models, or remove it. The key and its other connections stay.
+- A provider's 401 to the shared key marks every connection on it **Key rejected**, until an admin rotates the key.
 
 ## The Model List
 
@@ -254,26 +258,26 @@ A model connection's page shows its preset, when its key was set, each protocol'
 
 ### Key Rejected
 
-When the provider answers 401 to a step's request with the stored key, the connection becomes `needs_reconnect`, which the UI shows as **Key rejected**. Every later request of a step fails at once with `reconnect_required`, without calling the provider. **Connection needs attention** is sent once, and points to **Rotate key**. A 401 to a model list read records an error and changes no status. A 403 changes no status.
+When the provider answers 401 to a step's request with the stored key, or the Gemini API answers `API_KEY_INVALID`, the connection becomes `needs_reconnect`, which the UI shows as **Key rejected**. Every later request of a step fails at once with `reconnect_required`, without calling the provider. **Connection needs attention** is sent once, and points to **Rotate key**. A 401 to a model list read records an error and changes no status. A 403 changes no status.
 
 ## The Model Gateway
 
 The gateway runs in the process of a local run, and in the coordinator for a step on a worker. For each request of a step, it:
 
 - forwards only the model API operations of the step's protocol, to the connection's base URL, and follows no redirect
-- drops the step's own `x-api-key`, `authorization`, and `proxy-authorization` headers, and adds the key in the connection's auth form
+- drops the step's own `x-api-key`, `x-goog-api-key`, `authorization`, and `proxy-authorization` headers and `key` query parameter, and adds the key in the connection's auth form
 - refuses a request whose `model` is not in a non-empty allowed models list, and, with such a list, a request with OpenRouter's `models` or `fallbacks` field, which can select another model
 - replaces the key, and the parts of the base URLs past their origin, with `*` in every answer, streamed answers included
 
 A refusal, or a provider's answer that gives a reason, writes one line to the step's stderr. The step's error starts with the connection and the reason:
 
 ```text
-connection "anthropic-main": key_rejected: the provider rejected the key (401); a manager can rotate it on the Connections page
+connection "anthropic-main": key_rejected: the provider rejected the key; a manager can rotate it on the Connections page
 ```
 
 | Reason | Cause |
 |---|---|
-| `key_rejected` | The provider answered 401. See [Key Rejected](#key-rejected) |
+| `key_rejected` | The provider answered 401, or the Gemini API answered `API_KEY_INVALID`. See [Key Rejected](#key-rejected) |
 | `reconnect_required` | The connection is **Key rejected**, or its shared key is |
 | `model_not_allowed` | The request's model is not in the connection's allowed models |
 | `model_unknown` | The provider answered 404 to a request that names a model |
@@ -282,6 +286,7 @@ connection "anthropic-main": key_rejected: the provider rejected the key (401); 
 | `connection_unavailable` | The process cannot read the connection or decrypt its key |
 | `request_too_large`, `response_too_large` | A request or an answer is over its limit |
 | `too_many_streams` | A run or the process has its most open requests |
+| `provider_error` | The provider answered another status of 400 or more |
 | `upstream_error`, `upstream_timeout` | The connection to the provider failed, the provider redirected, or a timeout ended the request |
 
 The gateway's limits are fixed in this release:
@@ -330,7 +335,46 @@ step "summarize": field 'llm.connection': connection_required: ai.require_connec
 
 A run uses the configuration of the process that runs it, so set the key on each worker too.
 
-## Configuration
+## Reference
+
+### Presets {#presets}
+
+A preset fills the defaults of one provider. One connection serves every protocol of its preset with one key.
+
+| Preset | Protocol | Base URL | Auth | Model list |
+|---|---|---|---|---|
+| `anthropic` | `anthropic-messages` | `https://api.anthropic.com` | `x-api-key` | Yes |
+| `openai` | `openai-responses` | `https://api.openai.com/v1` | `bearer` | Yes |
+| | `openai-chat` | `https://api.openai.com/v1` | `bearer` | |
+| `google-gemini` | `gemini-generate-content` | `https://generativelanguage.googleapis.com` | `x-goog-api-key` | |
+| | `openai-chat` | `https://generativelanguage.googleapis.com/v1beta/openai` | `bearer` | Yes |
+| `mistral` | `openai-chat` | `https://api.mistral.ai/v1` | `bearer` | Yes |
+| `deepseek` | `openai-chat` | `https://api.deepseek.com` | `bearer` | No |
+| | `anthropic-messages` | `https://api.deepseek.com/anthropic` | `x-api-key` | |
+| `xai` | `openai-chat` | `https://api.x.ai/v1` | `bearer` | Yes |
+| | `openai-responses` | `https://api.x.ai/v1` | `bearer` | |
+| `groq` | `openai-chat` | `https://api.groq.com/openai/v1` | `bearer` | Yes |
+| `openrouter` | `openai-chat` | `https://openrouter.ai/api/v1` | `bearer` | Yes |
+| | `anthropic-messages` | `https://openrouter.ai/api` | `bearer` | |
+| | `openai-responses` | `https://openrouter.ai/api/v1` | `bearer` | |
+| `zai` | `openai-chat` | `https://api.z.ai/api/paas/v4` | `bearer` | No |
+| | `anthropic-messages` | `https://api.z.ai/api/anthropic` | `bearer` | |
+| `together` | `openai-chat` | `https://api.together.ai/v1` | `bearer` | Yes |
+| `ollama` | `openai-chat` | `http://localhost:11434/v1` | `bearer` | Yes |
+| | `anthropic-messages` | `http://localhost:11434` | `bearer` | |
+| | `openai-responses` | `http://localhost:11434/v1` | `bearer` | |
+| `vllm` | `openai-chat` | Set by you, such as `http://<host>:8000/v1` | `bearer` | Yes |
+| | `anthropic-messages` | Set by you | `x-api-key` | |
+| `litellm` | `openai-chat` | Set by you, such as `http://<host>:4000/v1` | `bearer` | Yes |
+| | `anthropic-messages` | Set by you | `x-api-key` | |
+| `custom` | Any you set | Set by you | Set by you | With a models URL |
+
+- You may change a base URL or an auth form, and remove a protocol. You cannot add a protocol the preset lacks. Use `custom` for any other provider.
+- `ollama`, `vllm`, and `litellm` are local-model presets. They accept `http` and no key. `custom` accepts `http` too. Any other base URL is HTTPS. No base URL holds a user name, query, or fragment.
+- A `custom` connection reads its model list from the models URL you give it, with the protocol whose auth the read uses. In the Web UI, it is **Models URL** in the dialog. Without one, it has no model list.
+- A preset reads its model list through the protocol of its model list row, below that protocol's base URL, such as `<base URL>/models`. A connection that removes that protocol has no model list.
+
+### Configuration {#configuration}
 
 The `ai` block is read from `config.yaml` only. No environment variable sets it.
 
@@ -344,7 +388,7 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 - An unknown key in the block is logged as a warning and ignored.
 - `dagu config --values` prints each key with its value and source, `file` or `default`.
 
-## Errors
+### Errors {#errors}
 
 | Error | When |
 |---|---|
@@ -360,5 +404,5 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 
 - [Connections](/features/connections/): names, workspaces, roles, and notifications.
 - [LLM Completion](/step-types/llm/): every `chat.completion` field.
-- [Harness](/step-types/harness/): `harness.run` steps and their `connection`.
+- [Model Connections in `harness.run`](/step-types/harness/connections): which agent CLIs take a connection, and how.
 - [Security and Workers](/features/connections/security): what connections protect, and runs on workers.

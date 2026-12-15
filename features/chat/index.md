@@ -15,7 +15,7 @@ A workflow step can use a language model in several shapes. This page picks the 
 | Let the model call the tools of MCP servers within one step | `with.mcp_servers` on `chat.completion` | [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools) |
 | Get typed answers to several questions about the same material | `action: decision.evaluate` | [Decision Steps](/step-types/decision) |
 | Let a model pick which declared step runs next until goals are met | `type: agent` | [Agent DAGs](/writing-workflows/agent) |
-| Run a coding agent CLI, such as Claude Code or Codex | `action: harness.run` | [Harness](/step-types/harness/) |
+| Run a coding agent CLI, such as Claude Code or Codex | `action: harness.run` | [Coding agents](/step-types/harness/) |
 
 `chat.completion` calls the provider's API directly and returns text or a structured answer. `harness.run` starts an agent program that can read and edit files on its own. Use the first for classification, extraction, and summaries, and the second for work on a code base.
 

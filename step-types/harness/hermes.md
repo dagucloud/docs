@@ -10,7 +10,7 @@ description: Run Hermes Agent as a workflow step through a custom harness defini
 hermes -z "<prompt>" [flags]
 ```
 
-One-shot mode prints only the final reply on stdout, with no banner or tool previews, so the reply can feed later steps. The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+One-shot mode prints only the final reply on stdout, with no banner or tool previews, so the reply can feed later steps. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 

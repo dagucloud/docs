@@ -180,7 +180,7 @@ The server uses built-in authentication by default, so create an [API key](/serv
 ## Next Steps
 
 - [AI](/ai/): every AI feature on one page, including approval gates and sandboxing
-- [Harness](/step-types/harness/): providers, configuration, fallbacks, and sandboxed runs
+- [Coding agents](/step-types/harness/): providers, configuration, fallbacks, and sandboxed runs
 - [Agent DAG Examples](/writing-workflows/examples/agent): failure recovery, asking a person, and sub-workflows
 - [LLM Steps](/step-types/llm/): `chat.completion`, local models, and providers
 - [MCP Tools](/mcp/tools): what a connected client can read and change

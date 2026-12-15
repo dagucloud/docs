@@ -36,7 +36,7 @@ The two questions are independent, but useful workflows tend to land in the same
 
 | Loop | Closed by | Built with | Turn time | Guide |
 |---|---|---|---|---|
-| Agent loop | The agent's own judgment | The agent CLI inside `harness.run` | Seconds | [Harness](/step-types/harness/) |
+| Agent loop | The agent's own judgment | The agent CLI inside `harness.run` | Seconds | [Coding agents](/step-types/harness/) |
 | Open loop | Nothing reaches the agent | `harness.run`, artifacts, an optional gate | One run | [Open Loops](./open-loop) |
 | Closed loop | A check outside the agent | A signal, a route back, and a limit | Minutes to days | [Closed Loops](./closed-loop) |
 | Inner loop | A command | `repeat_policy` on `harness.run` or `dag.run` | Minutes | [Inner Loops](./inner-loop) |

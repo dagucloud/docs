@@ -188,7 +188,7 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-`tools` installs the pinned OpenCode release before the run, so the host needs nothing preinstalled. `managed: false` runs that release in the step instead of a managed OpenCode session, which does not read `tools` or `secrets`. Other providers include `codex`, `claude`, `copilot`, and `pi`. See [Harness](/step-types/harness/) and [Tools](/writing-workflows/tools).
+`tools` installs the pinned OpenCode release before the run, so the host needs nothing preinstalled. `managed: false` runs that release in the step instead of a managed OpenCode session, which does not read `tools` or `secrets`. Other providers include `codex`, `claude`, `copilot`, and `pi`. See [Coding agents](/step-types/harness/) and [Tools](/writing-workflows/tools).
 
 ## Collect Input From a Person {#collect-human-input-and-create-an-artifact}
 

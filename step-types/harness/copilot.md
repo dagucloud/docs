@@ -10,12 +10,12 @@ description: Run GitHub Copilot CLI as a workflow step with harness.run, grant i
 copilot -p "<prompt>" [flags]
 ```
 
-The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
 1. Install the CLI on the host that runs the step: `npm install -g @github/copilot`.
-2. Authenticate the account that runs Dagu: run `copilot` once and use `/login`, or give the step a token in `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, or `GITHUB_TOKEN` (checked in that order) through [secrets](/writing-workflows/secrets).
+2. Authenticate the account that runs Dagu: run `copilot` once and use `/login`, give the step a token in `COPILOT_GITHUB_TOKEN`, `GH_TOKEN`, or `GITHUB_TOKEN` (checked in that order) through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
 
 ## Basic Usage
 
@@ -79,6 +79,29 @@ Deny rules win over allow rules, including `allow_all_tools`.
 `yolo: true` (or `allow_all: true`) allows all tools, paths, and URLs. Use it only inside a [sandbox](./sandbox/).
 :::
 
+## Use a Model Connection
+
+With `connection`, Copilot uses a key that Dagu holds instead of a GitHub login. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections in `harness.run`](./connections).
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: copilot
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      effort: high
+      allow_all_tools: true
+      silent: true
+      prompt: Review the last commit and list concrete bugs.
+```
+
+- `effort` becomes `--reasoning-effort`, from `low` to `max`.
+- Each attempt runs offline with a new `COPILOT_HOME`, so no GitHub login and no configuration, MCP server, instruction, agent, or skill of the account loads. Copilot connects only to the relay and to its MCP servers. Dagu removes the other `COPILOT_` variables from its environment.
+
 ## Common Options
 
 | `with` key | Flag | Description |
@@ -96,6 +119,6 @@ Every other `with` key becomes a flag in the same way; run `copilot --help` for 
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
+- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
 - [GitHub Copilot CLI documentation](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
 - [Copilot CLI on GitHub](https://github.com/github/copilot-cli)

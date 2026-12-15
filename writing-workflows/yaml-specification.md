@@ -393,7 +393,7 @@ A step's `action` can name a built-in, a custom action from this file or the bas
 | `llm` | map | Defaults for `chat.completion`, or the model of an agent DAG. See [LLM](#llm). |
 | `redis` | map | Defaults for `redis.*` actions. See [Redis](#redis). |
 | `kubernetes` | map | Defaults for `kubernetes.run`. See [Kubernetes](#kubernetes). |
-| `harness` | map | Defaults for `harness.run`: `provider`, `model`, `fallback`, and other provider options. See [Harness](/step-types/harness/). |
+| `harness` | map | Defaults for `harness.run`: `provider`, `model`, `fallback`, and other provider options. See [Coding agents](/step-types/harness/). |
 | `harnesses` | map | Custom coding-agent CLIs that `harness.run` names in `with.provider`. |
 | `mail_accounts` | map | Mailboxes keyed by address, used by `mail.search`, `mail.organize`, and `mail.send`. See [Mail Accounts](/step-types/mailbox#mail-accounts). |
 | `otel` | map | Tracing: `enabled`, `endpoint`, `headers`, `insecure`, `timeout`, and `resource`. See [OpenTelemetry](/server-admin/opentelemetry). |

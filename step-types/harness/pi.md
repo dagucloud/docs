@@ -10,7 +10,7 @@ description: Run the Pi coding agent as a workflow step with harness.run, choose
 pi -p "<prompt>" [flags]
 ```
 
-The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
@@ -74,7 +74,7 @@ steps:
 
 ## Use a Model Connection
 
-With `connection`, Pi uses a key that Dagu holds instead of a key in its environment. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections](/step-types/harness/#model-connections).
+With `connection`, Pi uses a key that Dagu holds instead of a key in its environment. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections in `harness.run`](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -92,13 +92,14 @@ steps:
 ```
 
 ```text
-pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-mini --no-approve --thinking low
+pi --provider dagu -p "Summarize the README in one paragraph." --model gpt-5.4-mini --no-approve --no-context-files --no-skills --thinking low
 ```
 
 - `model` is a model ID of the connection, without a provider prefix. Dagu selects its own provider, `dagu`.
 - `effort` becomes `--thinking`, from `low` to `xhigh`.
-- Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. `--no-approve` keeps project settings, extensions, packages, and skills of the repository from loading. That includes skills that [`with.skills`](/step-types/harness/#skills) installs, so a Pi step on a connection runs without them.
-- `api_key`, `approve`, and `extension` fail validation with `option_conflict`.
+- Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. Pi's own retries are turned off.
+- `--no-approve` keeps project settings, extensions, and packages from loading. `--no-context-files` skips `AGENTS.md` and `CLAUDE.md`. `--no-skills` loads no skill that Pi finds, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
+- `api_key`, `approve`, `extension`, and `agent_dir` fail validation with `option_conflict`.
 
 ## Common Options
 
@@ -117,5 +118,5 @@ Every other `with` key becomes a flag in the same way; run `pi --help` for the f
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
+- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
 - [Pi](https://pi.dev)

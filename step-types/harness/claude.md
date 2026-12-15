@@ -10,7 +10,7 @@ description: Run Claude Code as a workflow step with harness.run, choose its mod
 claude -p "<prompt>" [flags]
 ```
 
-The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
@@ -75,7 +75,7 @@ Claude Code loads the account's user settings, `CLAUDE.md`, hooks, plugins, and 
 
 ## Use a Model Connection
 
-With `connection`, Claude Code uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages API. See [Model Connections](/step-types/harness/#model-connections).
+With `connection`, Claude Code uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages API. See [Model Connections in `harness.run`](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -153,7 +153,7 @@ Keep the default text output when a later step reads the reply. `output_format: 
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
+- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
 - [Run Claude Code in a Container](./sandbox/claude-code)
 - [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
 - [Permission modes](https://code.claude.com/docs/en/permission-modes)

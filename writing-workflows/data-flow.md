@@ -105,7 +105,7 @@ A step without `stdin` receives empty standard input.
 - The path resolves before the command starts. A leading `~` expands to the home directory, and a relative path resolves against the step working directory.
 - `$NAME` in the path reads only the step environment, not the host process environment.
 - Each command of an array-form `run` reads the file from its start.
-- Only `run` steps accept `stdin`, and `dagu validate` reports it on any other step type, including `ssh` and steps that inherit a root-level `container:`. [Harness](/step-types/harness/) steps take inline text through `with.stdin`.
+- Only `run` steps accept `stdin`, and `dagu validate` reports it on any other step type, including `ssh` and steps that inherit a root-level `container:`. [Coding agents](/step-types/harness/) steps take inline text through `with.stdin`.
 - The step fails, rather than running with empty input, when the file cannot be opened, or the path is empty or still contains an unresolved reference.
 
 ## Artifacts

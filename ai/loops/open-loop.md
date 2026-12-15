@@ -173,6 +173,6 @@ Close an open loop when:
 ## Related
 
 - [Closed Loops](./closed-loop): what a loop needs to send results back.
-- [Harness](/step-types/harness/): providers, flags, and structured output.
+- [Coding agents](/step-types/harness/): providers, flags, and structured output.
 - [Human Tasks](/writing-workflows/human-tasks): forms, artifacts, and completion.
 - [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands): passing agent output to commands safely.

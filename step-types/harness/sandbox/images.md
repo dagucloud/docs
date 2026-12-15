@@ -12,7 +12,7 @@ Build one image per agent from its page: [Claude Code](./claude-code#build-the-r
 
 | The image needs | Because |
 |---|---|
-| The agent binary on `PATH` | Dagu runs it by name. Built-in providers use fixed names, such as `claude`, `codex`, `opencode`, and `cursor-agent`. See [Harness](../) for the full list |
+| The agent binary on `PATH` | Dagu runs it by name. Built-in providers use fixed names, such as `claude`, `codex`, `opencode`, and `cursor-agent`. See [Coding agents](../) for the full list |
 | The agent's runtime, such as Node.js | Many agent CLIs are npm packages |
 | CA certificates | The agent calls its model API over HTTPS |
 | The tools the agent will run: `git`, `rg`, package managers, compilers, test runners | Agents run shell commands to read and check code |

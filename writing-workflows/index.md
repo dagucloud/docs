@@ -136,7 +136,7 @@ steps:
 | Branch to selected steps | `router.route` | [Router](/step-types/router) |
 | Call another workflow | `dag.run` | [Sub-DAGs](/writing-workflows/sub-dags) |
 | Wait for a person | `human.task` | [Human Tasks](/writing-workflows/human-tasks) |
-| Run a coding agent or an LLM | `harness.run`, `chat.completion` | [Harness](/step-types/harness/), [LLM](/step-types/llm/) |
+| Run a coding agent or an LLM | `harness.run`, `chat.completion` | [Coding agents](/step-types/harness/), [LLM](/step-types/llm/) |
 
 The Actions section of the sidebar covers every action.
 

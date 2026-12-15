@@ -58,7 +58,7 @@ The definition decides where the prompt goes. With the example's `prefix_args` a
 | `prompt_mode: arg` | `review-agent run "<prompt>" --max-turns 5` |
 | `prompt_mode: arg`, `prompt_position: after_flags` | `review-agent run --max-turns 5 "<prompt>"` |
 | `prompt_mode: flag`, `prompt_flag: --prompt` | `review-agent run --prompt "<prompt>" --max-turns 5` |
-| `prompt_mode: stdin` | Fails: a container step has no stdin |
+| `prompt_mode: stdin` | `review-agent run --max-turns 5`, with the prompt on stdin |
 
 Every definition field is in [Custom Harness Definitions](../#custom-harness-definitions).
 
@@ -82,6 +82,6 @@ Run the [runner image smoke test](./images#smoke-test) with `AGENT=review-agent`
 
 ## Limits
 
-- No stdin. `prompt_mode: stdin` and `with.stdin` fail in a container. Use `arg` or `flag`.
+- The CLI reads stdin as on the host: the prompt with `prompt_mode: stdin`, and `with.stdin`.
 - `container.name` is rejected on a step image container. Use `container.exec` to run in a named container.
 - The CLI's stdout is the step's stdout. Send logs and progress to stderr so `output:` captures only the result.

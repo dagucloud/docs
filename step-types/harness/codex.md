@@ -10,7 +10,7 @@ description: Run OpenAI Codex as a workflow step with harness.run, choose its mo
 codex exec "<prompt>" [flags]
 ```
 
-Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. Set `skip_git_repo_check: false` to turn it off. The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. Set `skip_git_repo_check: false` to turn it off. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
@@ -90,7 +90,7 @@ steps:
 
 ## Use a Model Connection
 
-With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections](/step-types/harness/#model-connections).
+With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections in `harness.run`](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -110,6 +110,7 @@ steps:
 - `effort` becomes the `model_reasoning_effort` setting.
 - Each attempt runs with a new, empty `CODEX_HOME`, so no stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
 - `config`, `profile`, `oss`, `local_provider`, `remote`, `remote_auth_token_env`, and `cloud` fail validation with `option_conflict`.
+- The attempt fails before Codex starts while the host has a Codex configuration of the system, such as `/etc/codex/config.toml` or `/etc/codex/requirements.toml`, which would rank above the settings of the attempt. See [Host Configuration](./connections#host-configuration).
 
 ## Common Options
 
@@ -148,7 +149,7 @@ Keep the default text output when a later step reads the reply. `json: true` pri
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
+- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
 - [Run Codex in a Container](./sandbox/codex)
 - [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
 - [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)

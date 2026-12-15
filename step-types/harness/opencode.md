@@ -4,31 +4,7 @@ description: Run OpenCode as a workflow step, either as a managed session with a
 
 # OpenCode
 
-[OpenCode](https://opencode.ai) is an open-source coding agent. A `provider: opencode` step runs in one of two modes:
-
-- **Managed session** (default when available): Dagu keeps an OpenCode server running and drives a session through its API. The run gets an **Agent** tab with the live timeline, tool calls, changed files, and token usage, and you answer OpenCode's permission requests and questions in the browser.
-- **CLI**: Dagu runs `opencode run "<prompt>" [flags]` once, like the other [harness providers](./).
-
-```mermaid
-flowchart LR
-  S["provider: opencode"] --> Q{"CLI forced?"}
-  Q -->|yes| CLI["CLI mode<br/>opencode run"]
-  Q -->|no| H{"Managed host?"}
-  H -->|yes| M["Managed session"]
-  H -->|no| R{"managed: true?"}
-  R -->|no| CLI
-  R -->|yes| F["Step fails"]
-```
-
-CLI mode is forced by `managed: false`, a container, a CLI-only option, [`skills`](/step-types/harness/#skills), or a [model connection](#use-a-model-connection). A managed host exists in `dagu server`, `dagu start-all`, and workers.
-
-The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
-
-## Setup
-
-1. Install OpenCode for the account that runs Dagu. See the [OpenCode docs](https://opencode.ai/docs/).
-2. Log in to a model provider as that account with `opencode auth login`. OpenCode stores the credential in `~/.local/share/opencode/auth.json`.
-3. Start Dagu with `dagu server`, `dagu start-all`, or a worker so that managed sessions are available. See [Service Setup](#service-setup) to pass API keys instead.
+[OpenCode](https://opencode.ai) is an open-source coding agent. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Basic Usage
 
@@ -46,7 +22,33 @@ steps:
     output: RESULT
 ```
 
-The final assistant message is the step's stdout and is saved as `RESULT`. Open the run in the Web UI and select the **Agent** tab to follow the session.
+The final assistant message is the step's stdout and is saved as `RESULT`. Under `dagu server`, `dagu start-all`, or a worker, the step runs as a managed session: open the run in the Web UI and select the **Agent** tab to follow it.
+
+## Two Modes
+
+A `provider: opencode` step runs in one of two modes:
+
+- **Managed session** (default when available): Dagu keeps an OpenCode server running and drives a session through its API. The run gets an **Agent** tab with the live timeline, tool calls, changed files, and token usage, and you answer OpenCode's permission requests and questions in the browser.
+- **CLI**: Dagu runs `opencode run "<prompt>" [flags]` once, like the other [providers](./#supported-providers).
+
+```mermaid
+flowchart LR
+  S["provider: opencode"] --> Q{"CLI forced?"}
+  Q -->|yes| CLI["CLI mode<br/>opencode run"]
+  Q -->|no| H{"Managed host?"}
+  H -->|yes| M["Managed session"]
+  H -->|no| R{"managed: true?"}
+  R -->|no| CLI
+  R -->|yes| F["Step fails"]
+```
+
+CLI mode is forced by `managed: false`, a container, a CLI-only option, [`skills`](./skills), or a [model connection](#use-a-model-connection). A managed host exists in `dagu server`, `dagu start-all`, and workers.
+
+## Setup
+
+1. Install OpenCode for the account that runs Dagu. See the [OpenCode docs](https://opencode.ai/docs/).
+2. Log in to a model provider as that account with `opencode auth login`. OpenCode stores the credential in `~/.local/share/opencode/auth.json`.
+3. Start Dagu with `dagu server`, `dagu start-all`, or a worker so that managed sessions are available. See [Service Setup](#service-setup) to pass API keys instead.
 
 ## Managed Sessions {#managed-sessions}
 
@@ -203,7 +205,7 @@ The toolset directory is put first on the step's `PATH`, so the pinned release w
 
 ## Use a Model Connection
 
-With `connection`, OpenCode uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages or OpenAI Chat Completions API. The step always runs in CLI mode. See [Model Connections](/step-types/harness/#model-connections).
+With `connection`, OpenCode uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages or OpenAI Chat Completions API. The step always runs the CLI, never a managed session. Use OpenCode v2; Dagu tests this with 2.5.1. See [Model Connections in `harness.run`](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -215,17 +217,25 @@ steps:
       provider: opencode
       connection: anthropic-main
       model: claude-sonnet-4-6
+      effort: high
       prompt: Implement the change described in ISSUE.md and run the relevant tests.
 ```
 
-- `model` is a model ID of the connection, without a provider prefix. Dagu passes it as `--model dagu/<model>`, where `dagu` is the only provider that OpenCode enables for the attempt.
-- `effort` becomes `--variant`, which the [OpenCode v2](#opencode-v2) CLI does not accept. Leave `effort` unset with v2.
-- Each attempt runs with new, empty `XDG_CONFIG_HOME` and `XDG_DATA_HOME` folders and with project configuration turned off, so no stored login, global configuration, or project configuration loads. The `.opencode` folder in the account's home still loads. Dagu removes every `OPENCODE_` variable except `OPENCODE_PERMISSION`.
-- `attach` and `managed: true` fail validation with `option_conflict`.
+```text
+opencode run "Implement the change described in ISSUE.md and run the relevant tests." --model dagu/claude-sonnet-4-6#high --standalone --title dagu
+```
+
+- `model` is a model ID of the connection, without a provider prefix. Dagu passes it as `--model dagu/<model>`, where `dagu` is the only provider that OpenCode may use for the attempt.
+- `effort` follows the model after `#`.
+- `--standalone` makes the CLI run the prompt itself. Without it, a background OpenCode service of the account could take the prompt, with its own login and configuration.
+- Each attempt runs with new, empty configuration, data, state, and cache folders, and with project configuration turned off, so no stored login, global configuration, or project configuration loads. Dagu removes every `OPENCODE_` variable, and turns off the instructions and skills of Claude Code, web search, and the model catalog download.
+- OpenCode loads no skill on its own, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
+- `server` and `managed: true` fail validation with `option_conflict`.
+- The attempt fails before OpenCode starts while the host has an OpenCode configuration of the system, such as `/etc/opencode`. See [Host Configuration](./connections#host-configuration).
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
+- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
 - [Run OpenCode in a Container](./sandbox/opencode)
 - [OpenCode CLI docs](https://opencode.ai/docs/cli/)
 - [OpenCode providers](https://opencode.ai/docs/providers/)

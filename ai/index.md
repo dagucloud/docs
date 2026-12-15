@@ -37,7 +37,7 @@ flowchart LR
 | Send a prompt to a model and use the reply | `action: chat.completion` | [LLM Steps](/step-types/llm/) |
 | Let a model call your workflows as functions | `with.dags` on `chat.completion` | [Tool Calling](/features/chat/tool-calling) |
 | Get typed answers to fixed questions, then branch | `action: decision.evaluate` | [Decision Steps](/step-types/decision) |
-| Run Claude Code, Codex, Copilot, or another agent CLI | `action: harness.run` | [Harness](/step-types/harness/) |
+| Run Claude Code, Codex, Copilot, or another agent CLI | `action: harness.run` | [Coding agents](/step-types/harness/) |
 | Rerun an agent until tests pass, or until a person accepts | `repeat_policy`, `human.task` | [Agent Loops](/ai/loops/) |
 | Let a model decide which step runs next | `type: agent` | [Agent DAGs](/writing-workflows/agent) |
 | Call a remote MCP tool or A2A agent with no model | `action: mcp.call`, `action: a2a.send` | [MCP Call](/step-types/mcp), [A2A](/step-types/a2a) |

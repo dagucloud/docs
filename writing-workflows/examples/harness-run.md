@@ -4,7 +4,7 @@ description: Copyable harness.run workflows that review a patch, return validate
 
 # Harness Run Examples
 
-Complete workflows that run a coding agent CLI as a step. [Harness](/step-types/harness/) explains `harness.run` and lists every provider.
+Complete workflows that run a coding agent CLI as a step. [Coding agents](/step-types/harness/) explains `harness.run` and lists every provider.
 
 ::: info Requirements
 Each example names an agent CLI in `provider`, such as `codex`, `claude`, or `pi`. That CLI must be installed and logged in for the account that runs Dagu, unless the example installs it with `tools`. Any other provider works in its place; only the provider-specific flags change.
@@ -257,7 +257,7 @@ steps:
           sandbox: workspace-write
 ```
 
-Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills](/step-types/harness/#skills).
+Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills in `harness.run`](/step-types/harness/skills).
 
 ## Use a Model Connection {#use-a-model-connection}
 
@@ -283,4 +283,4 @@ steps:
     output: REVIEW
 ```
 
-Each attempt sends its model requests through Dagu, which adds the connection's key, so the agent never holds it. `effort` becomes the setting of each CLI, such as `--effort` for Claude Code and `model_reasoning_effort` for Codex. See [Model Connections](/step-types/harness/#model-connections).
+Each attempt sends its model requests through Dagu, which adds the connection's key, so the agent never holds it. `effort` becomes the setting of each CLI, such as `--effort` for Claude Code and `model_reasoning_effort` for Codex. See [Model Connections in `harness.run`](/step-types/harness/connections).

@@ -23,7 +23,7 @@ sequenceDiagram
   D->>R: remove container
 ```
 
-1. Dagu builds the agent command line from `with:` as it does on the host. See [Harness](../) for the provider table and flag mapping.
+1. Dagu builds the agent command line from `with:` as it does on the host. See [Coding agents](../) for the provider table and flag mapping.
 2. For a new container, the agent binary becomes the container entrypoint, so an image `ENTRYPOINT` does not run. For an existing container, Dagu execs `<binary> <args>` in it.
 3. The agent's stdout becomes the step's stdout and feeds `output:`. Stderr goes to the step log. The exit code sets the step status, so retries and `with.fallback` behave as on the host.
 4. A container that Dagu created for the step is removed when the attempt ends, unless `keep_container: true` is set.
@@ -199,7 +199,8 @@ These are process settings, not DAG fields. A DAG or step `env:` cannot change t
 ## Limits {#supported-providers}
 
 - **CLI providers only.** Built-in CLI providers and custom `harnesses:` CLI definitions run in containers. An [ACP](../acp) step with a container fails with `harness: ACP is not supported inside containers`. A remote ACP agent ignores a root `container:`.
-- **No stdin.** A step `container:` with `with.stdin` fails validation. Under a root container, `with.stdin` fails at run time unless the provider folds stdin into the prompt (Cursor, Aider, Goose, Droid, DeepSeek). A custom provider with `prompt_mode: stdin` always fails. Use `prompt_mode: arg` or `flag`.
+- **Stdin works as on the host.** The CLI in the container reads `with.stdin`, and a custom provider with `prompt_mode: stdin` reads its prompt there.
+- **No model connection.** A step on a [model connection](../connections) cannot run in a container. It fails validation with `option_conflict`.
 - **OpenCode.** The managed OpenCode service does not run in containers. Dagu runs `opencode run` instead, and `managed: true` fails. See [OpenCode](./opencode).
 
 ## Pages in This Section {#pages}

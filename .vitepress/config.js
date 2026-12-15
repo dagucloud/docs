@@ -37,6 +37,8 @@ const llmItems = [
 
 const harnessItems = [
   { text: "Overview", link: "/step-types/harness/" },
+  { text: "Model Connections", link: "/step-types/harness/connections" },
+  { text: "Skills", link: "/step-types/harness/skills" },
   {
     text: "Agents",
     collapsed: true,
@@ -488,7 +490,7 @@ const fullSidebar = [
               { text: "ClickHouse", link: "/step-types/sql/clickhouse" },
             ],
           },
-          { text: "Harness", link: "/step-types/harness/" },
+          { text: "Coding Agents", link: "/step-types/harness/" },
         ],
       },
       {
@@ -617,7 +619,7 @@ const fullSidebar = [
       { text: "LLM Steps", link: "/step-types/llm/" },
       { text: "Decision Steps", link: "/step-types/decision" },
       { text: "Agent DAGs", link: "/writing-workflows/agent" },
-      { text: "Harness", link: "/step-types/harness/" },
+      { text: "Coding Agents", link: "/step-types/harness/" },
       { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
       {
         text: "Agent Loops",

@@ -302,7 +302,7 @@ A step reads each skill from the folder when it starts, also on a worker and on 
 
 The **Skills** page of the Web UI lists the skills with their errors and warnings, and shows, edits, deletes, and downloads them as a ZIP file. Users who may edit DAGs, with `developer` or above, create and change skills there.
 
-A [`harness.run`](/step-types/harness/#skills) step can name the same skills; Dagu copies them into the agent's working directory. Skills here are for the model or agent in a step. To teach your coding tool to write workflows, see [Skills](/ai/skills).
+A [`harness.run`](/step-types/harness/skills) step can name the same skills; Dagu copies them into the agent's working directory. Skills here are for the model or agent in a step. To teach your coding tool to write workflows, see [Skills](/ai/skills).
 
 ## When the Loop Ends
 
