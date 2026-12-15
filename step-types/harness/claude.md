@@ -97,7 +97,7 @@ claude -p "Review the current branch for bugs and missing tests." --effort high 
 ```
 
 - `model` takes a model ID of the connection, or the alias `fable`, `haiku`, `opus`, or `sonnet`. Claude Code resolves the alias, so a connection that limits its models must allow the ID the alias resolves to.
-- Each attempt runs with a new, empty `CLAUDE_CONFIG_DIR` and `--setting-sources user`, so no login and no settings file of the account or the repository loads. Dagu removes the other `ANTHROPIC_` variables, the `CLAUDE_CODE_USE_` variables, and `CLAUDE_CODE_OAUTH_TOKEN` from its environment.
+- Each attempt runs with a new, empty `CLAUDE_CONFIG_DIR` and `--setting-sources user`, so no login and no settings file of the account or the repository loads. Dagu removes the other `ANTHROPIC_` variables, the `CLAUDE_CODE_USE_` variables, `CLAUDE_CODE_OAUTH_TOKEN`, and `CLAUDE_CODE_EFFORT_LEVEL` from its environment, so only the step's `effort` reaches the model.
 - `settings` and `setting_sources` fail validation with `option_conflict`.
 
 ## MCP Servers {#mcp-servers}

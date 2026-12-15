@@ -231,7 +231,7 @@ opencode run "Implement the change described in ISSUE.md and run the relevant te
 - Each attempt runs with new, empty configuration, data, state, and cache folders, and with project configuration turned off, so no stored login, global configuration, or project configuration loads. Dagu removes every `OPENCODE_` variable, and turns off the instructions and skills of Claude Code, web search, and the model catalog download.
 - OpenCode loads no skill on its own, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
 - `server` and `managed: true` fail validation with `option_conflict`.
-- The attempt fails before OpenCode starts while the host has an OpenCode configuration of the system, such as `/etc/opencode`. See [Host Configuration](./connections#host-configuration).
+- The attempt fails before OpenCode starts while the host has an OpenCode configuration of the system, such as `/etc/opencode`, or the Windows registry value `HKLM\SOFTWARE\Policies\opencode\Config`. See [Host Configuration](./connections#host-configuration).
 
 ## Related
 

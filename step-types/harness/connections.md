@@ -30,7 +30,8 @@ Create the connections first, on the **Connections** page or with `dagu connecti
 
 Each attempt gets a relay on `127.0.0.1` with a secret of its own. Dagu points the CLI at the relay and gives it only that secret. The relay adds the key on the way to the provider. On a distributed worker, the key stays on the coordinator.
 
-- The CLI starts with a new, empty configuration folder, so it loads no stored login and no user settings. Dagu removes the CLI's own provider and credential variables from the step's environment. Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step. The [provider pages](./#supported-providers) list what else changes.
+- The CLI starts with a new configuration folder that holds only the settings Dagu writes, so it loads no stored login and no user settings. Dagu removes each variable that would pick the CLI's model, route, key, effort, permissions, or what it loads, such as `CLAUDE_CODE_EFFORT_LEVEL` for Claude Code, `CLAUDE_THINKING_TYPE` for Goose, or `DSH_PERMISSION_MODE` for DeepSeek Harness. Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step, and so do telemetry settings such as `OTEL_*`. The [provider pages](./#supported-providers) list what else changes.
+- OpenCode and Kilo Code run the prompt themselves and never hand it to a background service of the account, which has its own login and configuration. Cline treats the step's working directory as trusted, so it runs there without asking.
 - When the provider refuses a request, the relay tells the CLI not to retry it. The step's `retry_policy` and `fallback` decide what happens next. A few CLIs may still send the request again.
 - A failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key. [The Model Gateway](/features/connections/models#the-model-gateway) lists every reason.
 
@@ -50,6 +51,7 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 
 - Dagu gives `model` and `effort` to the CLI in the form it reads, such as `--model` and `--effort` for Claude Code. Without `connection`, the CLI uses its own login, and `model` and `effort` are ordinary flags.
 - A level that the CLI takes on none of its protocols fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that the CLI does not take on the connection's protocol fails the run at start with the same error.
+- Droid gives a model ID that matches one of Factory's built-in models the levels of that model. It quietly uses that model's default level in place of one the model lacks, such as no thinking for `xhigh` on `claude-sonnet-4-5-20250929`.
 - A step whose `provider` is a `${...}` reference cannot set `connection`.
 
 ## Limits
@@ -62,16 +64,17 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 
 ## Host Configuration {#host-configuration}
 
-Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere or add tools. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt on the CLI's own login makes no such check.
+Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere, add tools, or run commands. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt on the CLI's own login makes no such check.
 
 | CLI | Linux | macOS | Windows |
 |-----|-------|-------|---------|
-| Codex | `/etc/codex/config.toml`, `managed_config.toml`, `requirements.toml`, and `skills` there | The same, and the managed preferences of `com.openai.codex` | `config.toml`, `requirements.toml`, and `skills` in `ProgramData\OpenAI\Codex`, and the registry value `HKLM\SOFTWARE\Policies\OpenAI\Codex\RequirementsPath` |
+| Codex | `/etc/codex/config.toml`, `managed_config.toml`, `requirements.toml`, `hooks.json`, `rules/*.rules`, and `skills` there | The same, and the managed preferences of `com.openai.codex` | `config.toml`, `requirements.toml`, `hooks.json`, `rules\*.rules`, and `skills` in `ProgramData\OpenAI\Codex`, and the registry value `HKLM\SOFTWARE\Policies\OpenAI\Codex\RequirementsPath` |
+| Copilot | `/etc/github-copilot/managed-settings.json` | `/Library/Application Support/GitHubCopilot/managed-settings.json`, and the managed preferences of `com.github.copilot` | `C:\Program Files\GitHubCopilot\managed-settings.json`, and the registry key `HKLM\SOFTWARE\Policies\GitHubCopilot` |
 | Droid | `/etc/factory/settings.json` | `/Library/Application Support/Factory/settings.json` | `C:\Program Files\Factory\settings.json` |
 | Gemini CLI | `/etc/gemini-cli/policies` | `/Library/Application Support/GeminiCli/policies` | `C:\ProgramData\gemini-cli\policies` |
 | Goose | `/etc/goose/config.yaml` | `/etc/goose/config.yaml` | None |
 | Kilo Code | `/etc/kilo` | `/Library/Application Support/kilo`, and the managed preferences of `ai.opencode.managed` | `kilo` in `ProgramData` |
-| OpenCode | `/etc/opencode` | `/Library/Application Support/opencode`, and the managed preferences of `ai.opencode.managed` | `ProgramData\opencode` |
+| OpenCode | `/etc/opencode` | `/Library/Application Support/opencode`, and the managed preferences of `ai.opencode.managed` | `ProgramData\opencode`, and the registry value `HKLM\SOFTWARE\Policies\opencode\Config` |
 
 Managed preferences live in `/Library/Managed Preferences`. A path that Dagu cannot read counts as present. Remove the file, or run the step on a host without it.
 

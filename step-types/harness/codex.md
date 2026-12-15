@@ -108,9 +108,9 @@ steps:
 ```
 
 - `effort` becomes the `model_reasoning_effort` setting.
-- Each attempt runs with a new, empty `CODEX_HOME`, so no stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
+- Each attempt runs with a new `CODEX_HOME` that holds only a `config.toml` that Dagu writes. It points Codex at the relay and turns off Codex's own retries. No stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
 - `config`, `profile`, `oss`, `local_provider`, `remote`, `remote_auth_token_env`, and `cloud` fail validation with `option_conflict`.
-- The attempt fails before Codex starts while the host has a Codex configuration of the system, such as `/etc/codex/config.toml` or `/etc/codex/requirements.toml`, which would rank above the settings of the attempt. See [Host Configuration](./connections#host-configuration).
+- The attempt fails before Codex starts while the host has a Codex configuration, hooks, or command rules of the system, such as `/etc/codex/config.toml`, `/etc/codex/hooks.json`, or `/etc/codex/rules/*.rules`, which would rank above the settings of the attempt. See [Host Configuration](./connections#host-configuration).
 
 ## Common Options
 

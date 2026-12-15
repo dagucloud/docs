@@ -100,7 +100,9 @@ steps:
 ```
 
 - `effort` becomes `--reasoning-effort`, from `low` to `max`.
-- Each attempt runs offline with a new `COPILOT_HOME`, so no GitHub login and no configuration, MCP server, instruction, agent, or skill of the account loads. Copilot connects only to the relay and to its MCP servers. Dagu removes the other `COPILOT_` variables from its environment.
+- Each attempt runs offline with a new `COPILOT_HOME`, so no GitHub login and no configuration, MCP server, instruction, agent, or skill of the account loads. Copilot sends no telemetry of its own.
+- Dagu removes the other `COPILOT_` variables and every `GITHUB_COPILOT_` variable from its environment. So `GITHUB_COPILOT_PROMPT_MODE_REPO_HOOKS` and its siblings cannot load the hooks, MCP servers, or extensions of the working directory.
+- Copilot's managed settings rank above everything Dagu sets. While the host has them, the attempt fails before Copilot starts. See [Host Configuration](./connections#host-configuration).
 
 ## Common Options
 
