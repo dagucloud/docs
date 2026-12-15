@@ -670,6 +670,7 @@ const fullSidebar = [
     text: "Community",
     items: [
       { text: "Contributing", link: "/overview/contributing" },
+      { text: "Credits", link: "/overview/credits" },
       { text: "Changelog", link: "/overview/changelog" },
     ],
   },
@@ -944,7 +945,7 @@ export default withMermaid(
       },
 
       nav: [
-        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|changelog)|getting-started/|migration/|ai/?$)" },
+        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
         { text: "Web UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
         { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$))" },
         { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/)" },

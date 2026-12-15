@@ -109,6 +109,10 @@ Write commit messages following the [Go commit message guidelines](https://go.de
 
 [Maintainers](https://github.com/dagucloud/dagu/graphs/contributors) review every pull request. Reviews from other community members are welcome.
 
+### Credit
+
+When a maintainer builds on your pull request, patch, or idea, the commit names you in a `Co-authored-by` line, and the release notes credit you. People who shipped a feature or helped over time are listed on the [Credits](/overview/credits) page.
+
 ## Issues
 
 Open issues from the [templates on GitHub](https://github.com/dagucloud/dagu/issues/new/choose).
