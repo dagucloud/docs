@@ -8,8 +8,8 @@ Dagu's MCP server has three tools: `dagu_read` looks at state, `dagu_change` edi
 
 | Tool | Use it to | Operation field | Minimum role |
 | --- | --- | --- | --- |
-| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, nodes, and built-in guides | `target`, or `uri` | `viewer` |
-| [`dagu_change`](#dagu-change) | Create, rename, or delete DAGs, set a DAG's default profile, and edit Wiki pages | `type`, with `mode` | `developer` |
+| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, nodes, and built-in guides | `target`, or `uri` | `viewer` |
+| [`dagu_change`](#dagu-change) | Create, rename, or delete DAGs, set a DAG's default profile, and edit Wiki pages and skills | `type`, with `mode` | `developer` |
 | [`dagu_execute`](#dagu-execute) | Start, enqueue, retry, and stop runs, decide waiting steps, backfill, and add a worker | `action` | `operator`, or `admin` for `add_worker` |
 
 The role is the caller's [role](/mcp/authentication#roles), from its API key or user.
@@ -54,6 +54,9 @@ This is a typical agent session. The instructions the server sends each client a
 | `wiki` | Wiki page tree, or a flat list | | `workspace`, `prefix`, `query` |
 | `wiki_page` | Markdown of one Wiki page | `workspace`, `path` | |
 | `wiki_search` | Wiki pages that contain the text, with snippets | `search` | `workspace`, `prefix`, `cursor`, `limit` |
+| `skills` | The [skills](/features/chat/tool-calling#give-the-model-skills) of the **Skills** page, each with its errors and warnings | | |
+| `skill` | One skill: its `SKILL.md`, files, errors, warnings, and hash | `name` | |
+| `skill_file` | The text of one file of a skill | `name`, `path` | |
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | | `query` |
 | `node` | One node, matched by name without case | `name` | |
 | `inventories` | Node inventories, with node counts | | |
@@ -63,11 +66,11 @@ This is a typical agent session. The instructions the server sends each client a
 
 What the fields hold:
 
-- **`name`** is a DAG name, except for `node` (a node name) and `reference` (a guide topic). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
+- **`name`** is a DAG name, except for `node` (a node name), `reference` (a guide topic), and `skill` and `skill_file` (a skill name). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
 - **`subRunId`** reads a child run under its root run. A step's `subRuns` in a `run` result lists the child IDs.
 - **`item`** is a foreach item's index, such as `3`. For an item of a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`.
 - **`workspace`** is `all`, `default`, or a workspace name. Lists and searches default to `all`. `wiki_page` needs one workspace.
-- **`path`** is a Wiki page path without `.md`, or for `workbook` a file path the server process can read.
+- **`path`** is a Wiki page path without `.md`, for `workbook` a file path the server process can read, or for `skill_file` the path of a file of the skill, such as `references/guide.md`.
 - **`cursor`** continues a search. When a result has `hasMore: true`, pass its `nextCursor` and keep the other fields the same. `limit` is 1 to 50, default 20.
 
 ### Query Parameters
@@ -192,7 +195,7 @@ For each sheet it returns the used range, the detected header row and headers, c
 
 ## dagu_change {#dagu-change}
 
-`dagu_change` edits DAG definitions, DAG default profiles, and Wiki pages. Every call runs in one of two modes:
+`dagu_change` edits DAG definitions, DAG default profiles, Wiki pages, and skills. Every call runs in one of two modes:
 
 - **`preview`** (the default) validates the change and writes nothing.
 - **`apply`** validates again and writes. It goes through the same permission checks, Git Sync write policy, and audit log as the REST API.
@@ -211,8 +214,14 @@ Call with `preview` first, then repeat the same call with `mode: "apply"`.
 | `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `workspace`, `path`, `content` |
 | `rename_wiki_page` | Move a Wiki page or directory | `workspace`, `path`, `newPath` |
 | `delete_wiki_page` | Delete a Wiki page or directory | `workspace`, `path` |
+| `upsert_skill` | Create a skill, or replace its `SKILL.md` | `name`, `content` |
+| `upsert_skill_file` | Create or replace one text file of a skill under `references/`, `assets/`, or `scripts/` | `name`, `path`, `content` |
+| `delete_skill_file` | Delete one file of a skill | `name`, `path` |
+| `delete_skill` | Delete a skill with all its files | `name` |
 
 Wiki changes take `default` or a workspace name, never `all`. A field that the type does not use is refused.
+
+Skill changes check `SKILL.md` against the Agent Skills format, as the **Skills** page does. An apply writes only while the skill is as the call read it, so a skill that someone changed meanwhile gives `conflict`.
 
 ### Change Examples
 
@@ -247,6 +256,17 @@ Write a runbook page in the `operations` workspace:
 }
 ```
 
+Create a skill that `chat.completion` and `harness.run` steps can name:
+
+```json
+{
+  "mode": "apply",
+  "type": "upsert_skill",
+  "name": "refund-policy",
+  "content": "---\nname: refund-policy\ndescription: Decide refunds by the refund policy.\n---\nRefund within 30 days of purchase.\n"
+}
+```
+
 ### Change Results
 
 A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also returns `created` or `updated`. A spec that fails validation is not a tool error: the call succeeds with `valid: false`, the reasons in `errors`, and nothing written.
@@ -265,7 +285,7 @@ A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also r
 }
 ```
 
-A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
+A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri` for a page. A skill change returns `skillName`, `valid`, and `applied`. An upsert also returns `created` or `updated` and the `errors` and `warnings` of the content, and after an apply, `skill` holds the skill's new `hash` and whether a step can load it (`valid`). A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
 
 ## dagu_execute {#dagu-execute}
 
