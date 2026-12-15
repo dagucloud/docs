@@ -115,7 +115,8 @@ steps:
 
 :::
 
-- The SSH user is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
+- With an SSH URL and no `ssh_key_path`, `token`, or `password`, the step signs in with the keys in ssh-agent: the agent that `SSH_AUTH_SOCK` names in the environment of the Dagu process, or on Windows, Pageant or the OpenSSH Authentication Agent service. The SSH user then comes from the URL.
+- The SSH user for `ssh_key_path` is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
 - The SSH server's host key must be in `~/.ssh/known_hosts`, or in the files that `SSH_KNOWN_HOSTS` lists.
 - `token` cannot be combined with `username` or `password`. `ssh_key_path` cannot be combined with `token` or `password`.
 

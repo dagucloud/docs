@@ -1,5 +1,5 @@
 ---
-description: Run commands on a remote host over SSH with ssh.run or a DAG-level ssh block, with keys from secrets, bastion hosts, and host key checks.
+description: Run commands on a remote host over SSH with ssh.run or a DAG-level ssh block, signing in with key files, secrets, or ssh-agent, through bastion hosts, with host key checks.
 ---
 
 # SSH
@@ -97,7 +97,43 @@ steps:
       command: hostname
 ```
 
-Both host keys are checked against the same known hosts file. A bastion with neither `key` nor `password` tries the default keys.
+Both host keys are checked against the same known hosts file. The bastion signs in the same way as the target, with its own fields. See [Sign In](#sign-in).
+
+## Sign In
+
+Each hop, the target and its bastion, signs in with the first of these that is set:
+
+| Set on the hop | What Dagu offers the server |
+| --- | --- |
+| `key` | That key only, unlocked with `passphrase` if it is encrypted |
+| `password` | The password |
+| Neither | The default key files `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, and `id_dsa`, then every key in ssh-agent |
+
+`key` is a key file path or a secret. To keep the key off the Dagu host, store it as a secret. See [Credentials from Secrets](#credentials-from-secrets).
+
+### Keys in ssh-agent
+
+An ssh-agent holds keys in memory, so they don't have to sit on disk. Examples are a key unlocked once with `ssh-add`, a key on a hardware token such as a YubiKey, and a key in a password manager's agent, such as 1Password or Secretive. Dagu signs in with agent keys in three ways:
+
+- **Leave out `key` and `password`.** Dagu offers the default key files first, then every key the agent holds.
+- **Point `key` at a public key file.** Dagu offers only that key, and the agent signs with it. Use this when the agent holds many keys: an SSH server ends the sign-in after a few rejected keys (OpenSSH allows 6 attempts by default).
+- **Point `key` at an encrypted private key, and leave out `passphrase`.** If the agent holds that key, the agent signs, and Dagu never decrypts the file.
+
+```yaml
+ssh:
+  user: deploy
+  host: app.example.com
+  key: ~/.ssh/deploy.pub   # ssh-agent holds the private key
+```
+
+Dagu uses the agent that `SSH_AUTH_SOCK` names in its own environment:
+
+- When you start Dagu from a terminal where `ssh-add -l` lists your keys, Dagu uses that agent.
+- A service manager such as systemd starts Dagu without `SSH_AUTH_SOCK`. Set the variable in the service's environment, or store the key as a secret instead.
+- A run on a [distributed worker](/server-admin/distributed/workers/shared-nothing) uses the agent of that worker.
+- On Windows, Dagu uses the OpenSSH Authentication Agent service when `SSH_AUTH_SOCK` is not set.
+
+Dagu asks the agent for its keys each time it connects, so a key added with `ssh-add` while a run is in progress is used from the next connection. Dagu never forwards the agent to the remote host. Commands in a `run:` step also receive `SSH_AUTH_SOCK`, so `ssh` and `git` there use the same agent.
 
 ## Credentials from Secrets
 
@@ -123,19 +159,11 @@ The same forms work in DAG-level `ssh`, under `with` for `ssh.run`, `sftp.upload
 
 | Field | Forms |
 | --- | --- |
-| `key` | A path, `{ file: <path> }`, or `{ secret: <ref> }` |
+| `key` | A path, `{ file: <path> }`, or `{ secret: <ref> }`. A file holds a private key, or the public key of a key in [ssh-agent](#keys-in-ssh-agent). |
 | `password` | A string or `{ secret: <ref> }` |
 | `passphrase` | A string or `{ secret: <ref> }` |
 
 `<ref>` names a Dagu-managed secret, such as `ssh/deploy-key`. It resolves in the DAG's workspace first and then in **Global**, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) does. The ref is literal: Dagu does not resolve `${...}` inside it.
-
-### Authentication Method
-
-Each hop, the target and its bastion, signs in with one method:
-
-1. A set `key`, unlocked with `passphrase` when the key is encrypted.
-2. Otherwise a set `password`.
-3. Otherwise the first default key that exists: `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, then `id_dsa`, unlocked with `passphrase` when encrypted.
 
 ### Storing a Private Key
 
@@ -241,7 +269,7 @@ To keep hosts in one place and select them by label, add them to a [node invento
 | `ip` | No | | Alias for `host`. |
 | `user` | Yes | | SSH user. |
 | `port` | No | `22` | SSH port. |
-| `key` | No | Default keys | Private key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. |
+| `key` | No | Default keys, then ssh-agent | Key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. See [Sign In](#sign-in). |
 | `password` | No | | Password: a string or `{ secret: <ref> }`. Used only when no `key` is set. |
 | `passphrase` | No | | Passphrase of an encrypted key: a string or `{ secret: <ref> }`. |
 | `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
@@ -258,7 +286,7 @@ To keep hosts in one place and select them by label, add them to a [node invento
 | `host` | Yes | | Bastion host name. |
 | `user` | Yes | | Bastion user. |
 | `port` | No | `22` | Bastion SSH port. |
-| `key` | No | Default keys | Private key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. |
+| `key` | No | Default keys, then ssh-agent | Key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. See [Sign In](#sign-in). |
 | `password` | No | | Password: a string or `{ secret: <ref> }`. Used only when no `key` is set. |
 | `passphrase` | No | | Passphrase of the encrypted key: a string or `{ secret: <ref> }`. |
 
@@ -266,5 +294,15 @@ To keep hosts in one place and select them by label, add them to a [node invento
 
 - Missing `command` fails validation. `dagu validate` does not contact the host or need the key file to exist.
 - `timeout` bounds only connecting and signing in. The step's `timeout_sec` covers the whole operation, including the remote command. On a timeout or a stop, Dagu closes the SSH connection so the step ends promptly.
-- `no SSH key specified and no default keys found` means no `key`, no `password`, and none of the default key files exists.
 - A host key missing from the known hosts file fails the connection. Add it with `ssh-keyscan`.
+
+### Sign-In Errors
+
+When a hop cannot sign in, the step error contains one of these messages:
+
+| Error contains | Cause | Fix |
+| --- | --- | --- |
+| `no SSH key to offer` | The hop sets no `key` or `password`, no default key file can be used, and ssh-agent has no key. The rest of the message names each cause, such as `SSH_AUTH_SOCK is not set`. | Set `key` or `password`, or add a key to the agent with `ssh-add`. |
+| `the key is encrypted and no passphrase is set` | `key` is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. | Set `passphrase`, or add the key with `ssh-add`. |
+| `ssh-agent at <socket> does not hold the key SHA256:…` | The agent is reachable but does not hold the key that `key` names. | Add the key with `ssh-add`. `ssh-add -l` lists the keys the agent holds. |
+| `a public key needs ssh-agent` | `key` is a public key file, and `SSH_AUTH_SOCK` is not set. | Start Dagu where `SSH_AUTH_SOCK` names a running agent. |

@@ -893,7 +893,7 @@ Manage [node inventories](/writing-workflows/node-inventory) and see the workers
 | `--host` | Host name or IP address (required) |
 | `--inventory` | Inventory name or ID; optional when there is one |
 | `--port`, `--user` | SSH port and user (default: the inventory's, port `22`) |
-| `--key` or `--key-secret` | Private key path, or the secret ref of the key |
+| `--key` or `--key-secret` | Key path, or the secret ref of the key. The path may name the public key of a key in ssh-agent |
 | `--password-secret`, `--passphrase-secret` | Secret refs of the password and the key passphrase |
 | `--bastion` | Node of the same inventory to connect through |
 | `--labels`, `--description` | Labels (`key` or `key=value`, comma-separated) and description |
@@ -907,7 +907,7 @@ dagu nodes add tokyo-web03 --inventory "Tokyo production" --host 10.0.1.13 --lab
 dagu nodes test --labels web
 ```
 
-With a [remote context](#remote-contexts), `add` and `test` connect from the server, and `add --key` needs a path the server can read. Forgetting a worker node there needs the admin role.
+Without `--key`, `--key-secret`, or `--password-secret`, the node signs in with the default key files and ssh-agent of the host that connects. See [Sign In](/step-types/ssh#sign-in). With a [remote context](#remote-contexts), `add` and `test` connect from the server, and `add --key` needs a path the server can read. Forgetting a worker node there needs the admin role.
 
 ### `sync`
 

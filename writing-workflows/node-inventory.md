@@ -61,7 +61,7 @@ Dagu gives each inventory an ID when it is created: `inv_` and 10 lowercase lett
 | `host` | Required | Host name or IP address |
 | `port` | `22` | SSH port, 1 to 65535 |
 | `user` | | SSH user |
-| `key` | | Private key: a path, `{ "file": <path> }`, or `{ "secret": <ref> }` |
+| `key` | | Key: a path, `{ "file": <path> }`, or `{ "secret": <ref> }`. See [Credentials](#credentials) |
 | `password` | | `{ "secret": <ref> }` only |
 | `passphrase` | | Passphrase of an encrypted key: `{ "secret": <ref> }` only |
 | `bastion` | | Name of another node of the same inventory to connect through |
@@ -95,9 +95,14 @@ A default fills a field that a node leaves unset.
 
 An inventory never holds a secret value.
 
-- `key` takes a path, `{ "file": <path> }`, or `{ "secret": <ref> }`.
+- `key` takes a path, `{ "file": <path> }`, or `{ "secret": <ref> }`. A file holds a private key, or the public key of a key in ssh-agent.
 - `password` and `passphrase` take only `{ "secret": <ref> }`. Plain text is an error.
 - `<ref>` names a [Dagu-managed secret](/web-ui/secrets), such as `ssh/deploy-key`. Store a private key with its line breaks; see [Storing a Private Key](/step-types/ssh#storing-a-private-key).
+
+A node signs in as an SSH step does: with its `key`, else its `password`, else the default key files in `~/.ssh` and then every key in ssh-agent. See [Sign In](/step-types/ssh#sign-in). The key files and the agent are those of the process that connects:
+
+- A run uses those of the Dagu host, or of the worker that runs it.
+- `dagu nodes add` and `dagu nodes test` use those of the CLI. With a [remote context](/getting-started/cli#remote-contexts), and on the Nodes page, they use those of the server.
 
 The CLI, the API, the Nodes page, and exports show credentials as key paths and secret refs, never as values.
 
