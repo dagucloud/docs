@@ -117,7 +117,7 @@ An ssh-agent holds keys in memory, so they don't have to sit on disk. Examples a
 
 - **Leave out `key` and `password`.** Dagu offers the default key files first, then every key the agent holds.
 - **Point `key` at a public key file.** Dagu offers only that key, and the agent signs with it. Use this when the agent holds many keys: an SSH server ends the sign-in after a few rejected keys (OpenSSH allows 6 attempts by default).
-- **Point `key` at an encrypted private key, and leave out `passphrase`.** If the agent holds that key, the agent signs, and Dagu never decrypts the file.
+- **Point `key` at an encrypted private key, and leave out `passphrase`.** If the agent holds that key, the agent signs, and Dagu never decrypts the file. This needs a key in OpenSSH format, which `ssh-keygen` writes by default. For an older PEM key, point `key` at its `.pub` file instead.
 
 ```yaml
 ssh:
@@ -303,6 +303,6 @@ When a hop cannot sign in, the step error contains one of these messages:
 | Error contains | Cause | Fix |
 | --- | --- | --- |
 | `no SSH key to offer` | The hop sets no `key` or `password`, no default key file can be used, and ssh-agent has no key. The rest of the message names each cause, such as `SSH_AUTH_SOCK is not set`. | Set `key` or `password`, or add a key to the agent with `ssh-add`. |
-| `the key is encrypted and no passphrase is set` | `key` is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. | Set `passphrase`, or add the key with `ssh-add`. |
+| `the key is encrypted and no passphrase is set` | `key` is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. | Set `passphrase`, or add the key with `ssh-add`. For a PEM key, also point `key` at its `.pub` file. |
 | `ssh-agent at <socket> does not hold the key SHA256:…` | The agent is reachable but does not hold the key that `key` names. | Add the key with `ssh-add`. `ssh-add -l` lists the keys the agent holds. |
 | `a public key needs ssh-agent` | `key` is a public key file, and `SSH_AUTH_SOCK` is not set. | Start Dagu where `SSH_AUTH_SOCK` names a running agent. |
