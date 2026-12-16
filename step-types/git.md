@@ -116,6 +116,7 @@ steps:
 :::
 
 - With an SSH URL and no `ssh_key_path`, `token`, or `password`, the step signs in with the keys in ssh-agent: the agent that `SSH_AUTH_SOCK` names in the environment of the Dagu process, or on Windows, Pageant or the OpenSSH Authentication Agent service. The SSH user then comes from the URL.
+- `ssh_key_path` can point at the public key (`.pub`) of a key in ssh-agent. The agent signs, and only that key is offered, which picks one key when the agent holds several, such as keys for two GitHub accounts. An encrypted key without `ssh_passphrase` also signs through the agent when the agent holds it; this needs a key in OpenSSH format. For these, Dagu uses the agent that `SSH_AUTH_SOCK` names, or on Windows, the OpenSSH Authentication Agent service.
 - The SSH user for `ssh_key_path` is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
 - The SSH server's host key must be in `~/.ssh/known_hosts`, or in the files that `SSH_KNOWN_HOSTS` lists.
 - `token` cannot be combined with `username` or `password`. `ssh_key_path` cannot be combined with `token` or `password`.
@@ -138,8 +139,8 @@ steps:
 | `token` | No | | HTTPS token. |
 | `username` | No | `git` | HTTPS user for `password`, or SSH user for `ssh_key_path`. |
 | `password` | No | | HTTPS password. |
-| `ssh_key_path` | No | | Path to an SSH private key. Relative paths resolve from the step's working directory. |
-| `ssh_passphrase` | No | | Passphrase of an encrypted `ssh_key_path`. |
+| `ssh_key_path` | No | | Path to an SSH private key, or to the `.pub` file of a key in ssh-agent. Relative paths resolve from the step's working directory. |
+| `ssh_passphrase` | No | | Passphrase of an encrypted `ssh_key_path`. Without it, ssh-agent signs if it holds the key. |
 
 A missing `repository` or `path`, a negative `depth`, a conflicting credential, or a field that belongs to another Git action fails validation. A `ref` that resolves to nothing fails with `not found`, and a repository that cannot be cloned fails with `clone failed`.
 

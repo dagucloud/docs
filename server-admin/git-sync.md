@@ -207,6 +207,8 @@ git_sync:
 
 A `repository` without a scheme, such as `github.com/acme/automation`, is cloned over HTTPS. Set `ssh_passphrase_file` only for a key that has a passphrase. For an SSH user other than `git`, put it in the URL: `deploy@git.example.com:acme/automation.git`.
 
+To keep the private key off disk, set `ssh_key_path` to the `.pub` file of a key in ssh-agent. An encrypted key without a passphrase also signs through the agent when the agent holds it. The server uses the agent that `SSH_AUTH_SOCK` names in its environment, or on Windows, the OpenSSH Authentication Agent service. See [Keys in ssh-agent](/step-types/ssh#keys-in-ssh-agent) for running the server with an agent.
+
 `token_file` and `ssh_passphrase_file` read the secret from a file, such as a mounted Docker or Kubernetes secret. Do not set both forms of one secret. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
 ## Configuration Reference {#configuration}
@@ -223,8 +225,8 @@ Every key has an environment variable: `git_sync.auto_sync.interval` is `DAGU_GI
 | `push_enabled` | `true` | `false` makes the server [read-only](#read-only-servers). |
 | `auth.type` | none | `token` or `ssh`. |
 | `auth.token`, `auth.token_file` | none | Access token, or a file that holds it. |
-| `auth.ssh_key_path` | none | SSH private key. |
-| `auth.ssh_passphrase`, `auth.ssh_passphrase_file` | none | Passphrase of the key, or a file that holds it. |
+| `auth.ssh_key_path` | none | SSH private key, or the `.pub` file of a key in ssh-agent. |
+| `auth.ssh_passphrase`, `auth.ssh_passphrase_file` | none | Passphrase of the key, or a file that holds it. Without one, ssh-agent signs an encrypted key it holds. |
 | `auto_sync.enabled` | `false` | Pull in the background while the server runs. |
 | `auto_sync.on_startup` | `true` | With auto-sync, pull when the server starts. |
 | `auto_sync.interval` | `300` | Seconds between background pulls. `0` pulls only at startup. |
