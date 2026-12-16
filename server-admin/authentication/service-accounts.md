@@ -47,10 +47,7 @@ An account's page shows its access and its keys.
 
 The key has no access fields of its own. It always uses the account's current access.
 
-Limits:
-
-- An account holds at most 10 keys. Expired keys count until you delete them.
-- Without a Team or Pro license, creating a key is refused once the server holds 2 keys. See [Key Limit](./api-keys#key-limit).
+An account holds at most 10 keys. Expired keys count until you delete them.
 
 You can also create an account's key from the [API Keys](./api-keys#create-a-key) page.
 

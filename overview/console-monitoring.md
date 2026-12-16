@@ -47,7 +47,7 @@ Dagu waits up to an hour for the approval, so there is time to sign up or choose
 
 ## Free and Paid
 
-A workspace without a plan or trial monitors one server for free. Free monitoring turns on no paid Dagu feature: the server stays on Community, without single sign-on, user management, audit logs, incident routing, or more than 2 API keys. Prices are on [Plans and Licenses](/overview/self-host-license).
+A workspace without a plan or trial monitors one server for free. Free monitoring turns on no paid Dagu feature: the server stays on Community, without single sign-on, user management, audit logs, or incident routing. Prices are on [Plans and Licenses](/overview/self-host-license).
 
 | | Free | Trial, Team, or Pro |
 | --- | --- | --- |

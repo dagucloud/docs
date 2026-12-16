@@ -4,7 +4,7 @@ description: Compare Community, Team, and Pro, connect a self-hosted Dagu server
 
 # Plans and Licenses
 
-Dagu is open source and free to run on any number of servers. This is the Community plan. A Team or Pro license turns on single sign-on, user roles, audit logs, incident routing, and unlimited API keys on each server it covers, and gives those servers paid monitoring in [Dagu Cloud](/overview/dagu-cloud). Team and Pro differ only in how many servers they cover.
+Dagu is open source and free to run on any number of servers. This is the Community plan. A Team or Pro license turns on single sign-on, user roles, audit logs, and incident routing on each server it covers, and gives those servers paid monitoring in [Dagu Cloud](/overview/dagu-cloud). Team and Pro differ only in how many servers they cover.
 
 | Plan | Monthly | Yearly | Servers covered |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 | Capability | Community | Team or Pro |
 | --- | --- | --- |
 | Workflows, Web UI, workers, notification routing | ✓ | ✓ |
-| API keys | Up to 2 | Unlimited |
+| [API keys](/server-admin/authentication/api-keys) | Unlimited | Unlimited |
 | Single sign-on ([OIDC](/server-admin/authentication/oidc) or a [trusted proxy](/server-admin/authentication/proxy)) | - | ✓ |
 | [User management and roles](/server-admin/authentication/builtin) | - | ✓ |
 | [Audit logs](/server-admin/server#audit-logging) | - | ✓ |
@@ -166,7 +166,7 @@ When a plan ends, its license is suspended. At each server's next check-in, with
 - One server on Dagu v2.19.2 or later moves to free monitoring, if no other server holds the free slot.
 - Every other server stops using the license and runs as Community.
 
-Single sign-on, user roles, audit logs, and incident routing turn off. No API key can be created past the second; existing keys keep working. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
+Single sign-on, user roles, audit logs, and incident routing turn off. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
 
 When a trial ends, its server moves to free monitoring the same way, with no 14-day period.
 

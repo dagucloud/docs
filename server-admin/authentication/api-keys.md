@@ -126,14 +126,9 @@ Over the API, `expiresAt` sets the expiry:
 
 ## Key Limit
 
-Without an active Team or Pro license, creating a key is refused once the server holds 2 API keys.
+A server holds any number of keys, with or without a license. A service account holds at most 10 keys.
 
-- The limit counts users' and service accounts' keys together.
-- Expired keys count until you delete them.
-- A refused create returns `403 Forbidden`. Existing keys keep working.
-- A server can hold more than 2 keys after a license ends. Creating keys stays refused until fewer than 2 remain.
-
-See [Plans and Licenses](/overview/self-host-license). A service account holds at most 10 keys on any plan.
+Dagu v2.7.4 through v2.29.4 refuse to create a key once a server without a Team or Pro license holds 2 keys. See [Plans and Licenses](/overview/self-host-license).
 
 ## Change or Revoke a Key
 
