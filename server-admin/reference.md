@@ -374,7 +374,7 @@ See [Git Sync](/server-admin/git-sync).
 | `git_sync.auth.token`<br>`DAGU_GITSYNC_AUTH_TOKEN` | string | none | Access token for HTTPS. |
 | `git_sync.auth.token_file`<br>`DAGU_GITSYNC_AUTH_TOKEN_FILE` | path | none | File holding the token. |
 | `git_sync.auth.ssh_key_path`<br>`DAGU_GITSYNC_AUTH_SSH_KEY_PATH` | path | none | SSH private key, or the `.pub` file of a key in ssh-agent. |
-| `git_sync.auth.ssh_passphrase`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE` | string | none | SSH key passphrase. Without one, ssh-agent signs an encrypted key it holds. |
+| `git_sync.auth.ssh_passphrase`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE` | string | none | SSH key passphrase. Without one, ssh-agent signs an encrypted key in OpenSSH format that it holds. |
 | `git_sync.auth.ssh_passphrase_file`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE_FILE` | path | none | File holding the passphrase. |
 | `git_sync.auto_sync.enabled`<br>`DAGU_GITSYNC_AUTOSYNC_ENABLED` | bool | `false` | Pull in the background. |
 | `git_sync.auto_sync.on_startup`<br>`DAGU_GITSYNC_AUTOSYNC_ON_STARTUP` | bool | `true` | Pull at startup. |
