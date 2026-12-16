@@ -107,7 +107,7 @@ Each hop, the target and its bastion, signs in with the first of these that is s
 | --- | --- |
 | `key` | That key only, unlocked with `passphrase` if it is encrypted |
 | `password` | The password |
-| Neither | The default key files `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, and `id_dsa`, then every key in ssh-agent |
+| Neither | The default key files `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, and `id_dsa`, unlocked with `passphrase` if encrypted, then every key in ssh-agent |
 
 `key` is a key file path or a secret. To keep the key off the Dagu host, store it as a secret. See [Credentials from Secrets](#credentials-from-secrets).
 
@@ -132,6 +132,7 @@ Dagu uses the agent that `SSH_AUTH_SOCK` names in its own environment:
 - A service manager such as systemd starts Dagu without `SSH_AUTH_SOCK`. Set the variable in the service's environment, or store the key as a secret instead.
 - A run on a [distributed worker](/server-admin/distributed/workers/shared-nothing) uses the agent of that worker.
 - On Windows, Dagu uses the OpenSSH Authentication Agent service when `SSH_AUTH_SOCK` is not set.
+- Dagu does not read `IdentityAgent` from `~/.ssh/config`. If your agent is set up there, as the 1Password and Secretive guides do, set `SSH_AUTH_SOCK` to the agent's socket when you start Dagu.
 
 Dagu asks the agent for its keys each time it connects, so a key added with `ssh-add` while a run is in progress is used from the next connection. Dagu never forwards the agent to the remote host. Commands in a `run:` step also receive `SSH_AUTH_SOCK`, so `ssh` and `git` there use the same agent.
 
@@ -276,7 +277,7 @@ To keep hosts in one place and select them by label, add them to a [node invento
 | `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
 | `shell` | No | `/bin/sh` | Remote shell with flags, as a string such as `"/bin/bash -e"`. |
 | `shell_args` | No | | Extra shell arguments, after those in `shell`. |
-| `timeout` | No | `30s` | Time to connect and sign in, such as `1m`. |
+| `timeout` | No | `30s` | Time to open the TCP connection, such as `1m`. Signing in is not included. |
 | `bastion` | No | | Jump host. See below. |
 
 `bastion` fields:
@@ -293,7 +294,7 @@ To keep hosts in one place and select them by label, add them to a [node invento
 ## Errors and Limits
 
 - Missing `command` fails validation. `dagu validate` does not contact the host or need the key file to exist.
-- `timeout` bounds only connecting and signing in. The step's `timeout_sec` covers the whole operation, including the remote command. On a timeout or a stop, Dagu closes the SSH connection so the step ends promptly.
+- `timeout` bounds only opening the TCP connection. The step's `timeout_sec` covers the rest, including signing in and the remote command. On a timeout or a stop, Dagu closes the SSH connection so the step ends promptly.
 - A host key missing from the known hosts file fails the connection. Add it with `ssh-keyscan`.
 
 ### Sign-In Errors
@@ -303,8 +304,8 @@ When a hop cannot sign in, the step error contains one of these messages:
 | Error contains | Cause | Fix |
 | --- | --- | --- |
 | `no SSH key to offer` | The hop sets no `key` or `password`, no default key file can be used, and ssh-agent has no key. The rest of the message names each cause, such as `SSH_AUTH_SOCK is not set`. | Set `key` or `password`, or add a key to the agent with `ssh-add`. |
-| `the key is encrypted and no passphrase is set` | `key`, or a default key file, is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. The message starts with the file's path. | Set `passphrase`, or add the key with `ssh-add`. For a PEM key, also point `key` at its `.pub` file. |
+| `the key is encrypted and no passphrase is set` | `key`, or a default key file, is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. The message names the file or the secret. | Set `passphrase`, or add the key with `ssh-add`. For a PEM key, also point `key` at its `.pub` file. |
 | `ssh-agent at <socket> does not hold the key SHA256:…` | The agent is reachable but does not hold the key that `key` names, or an encrypted default key file that the server accepts. | Add the key with `ssh-add`. `ssh-add -l` lists the keys the agent holds. |
-| `ssh-agent at <socket> did not answer` | The agent did not answer before the step's timeout, a stop, or the end of a node test. An agent that asks a person to approve each use, such as 1Password or Secretive, or a hardware key that waits for a touch, waits until someone answers. | Approve the request. For unattended runs, use a key that needs no approval. |
+| `ssh-agent at <socket> did not answer` | The agent did not answer before the step's `timeout_sec`, a stop, or the end of a node test. The SSH `timeout` does not apply. An agent that asks a person to approve each use, such as 1Password or Secretive, or a hardware key that waits for a touch, waits until someone answers. | Approve the request. For unattended runs, use a key that needs no approval. |
 | `Too many authentication failures` | The server rejected the keys offered before the one it accepts and ended the sign-in. This happens when the hop sets no `key` and the agent holds many keys. | Point `key` at the `.pub` file of the key the server accepts. |
 | `a public key needs ssh-agent` | `key` is a public key file, and `SSH_AUTH_SOCK` is not set. | Start Dagu where `SSH_AUTH_SOCK` names a running agent. |

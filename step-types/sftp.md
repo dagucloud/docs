@@ -94,7 +94,7 @@ A download refuses an entry the server names outside the source directory, so no
 | `key`, `password`, `passphrase` | No | Default keys, then ssh-agent | Credentials, including `{ secret: <ref> }`. See [Sign In](/step-types/ssh#sign-in). |
 | `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
 | `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
-| `timeout` | No | `30s` | Time to connect and sign in. |
+| `timeout` | No | `30s` | Time to open the TCP connection. |
 | `bastion` | No | | Jump host, as in [SSH](/step-types/ssh#connect-through-a-bastion). |
 
 ## Behavior and Limits
