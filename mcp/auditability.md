@@ -17,7 +17,7 @@ flowchart TB
   agent --> runev
 ```
 
-Audit logging is on by default and keeps 7 days of entries (`audit.retention_days`). Viewing them on the **Audit Logs** tab of **Events** or through the API needs a Dagu Pro license and the `manager` or `admin` role. See [Configuration](/server-admin/reference) for the settings.
+Audit logging is on by default and keeps 7 days of entries (`audit.retention_days`). Viewing them on the **Audit Logs** tab of **Events** or through the API needs a Team or Pro license and the `manager` or `admin` role. See [Configuration](/server-admin/reference) for the settings.
 
 ## Find MCP Activity
 
