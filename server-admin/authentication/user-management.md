@@ -77,6 +77,8 @@ Open the **⋯** menu on the user's row:
 
 You cannot disable or delete your own account.
 
+At least one enabled admin always remains. Dagu refuses to delete, disable, or demote the last one. If single sign-on leaves no enabled admin, Dagu refuses every delete until someone is an admin again.
+
 ### Accounts From Single Sign-On
 
 OIDC and proxy users have no Dagu password, so **Reset password** does not appear for them. When the identity provider's groups decide their access, the row shows a badge such as **Managed by SSO**, and their role and workspace access are read-only here; change the group mapping instead. See [OIDC Workspace Access](./oidc-workspace-access) and [Proxy Authentication](./proxy#access-mapping).
@@ -93,6 +95,8 @@ Without a license, a create or update must make the user an admin of every works
 - **Update**: leave out `role` and `workspaceAccess` to keep them, or send the same values as a create.
 
 Any other role or workspace access returns `403`.
+
+A change that would leave no enabled admin returns `403` with `At least one enabled admin must remain`.
 
 | Action | Endpoint |
 | --- | --- |
