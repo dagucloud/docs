@@ -4,7 +4,7 @@ description: Community、Team、Pro の違い、セルフホストの Dagu サ�
 
 # プランとライセンス {#plans-and-licenses}
 
-Dagu はオープンソースで、何台のサーバーでも無料で運用できます。これが Community プランです。Team または Pro のライセンスは、対象の各サーバーでシングルサインオン、ユーザーのロール、監査ログ、インシデントルーティングを有効にし、それらのサーバーを [Dagu Cloud](/overview/dagu-cloud) (英語) の有料の監視の対象にします。Team と Pro の違いは、対象にできるサーバーの台数だけです。
+Dagu はオープンソースで、何台のサーバーでも無料で運用できます。これが Community プランです。Team または Pro のライセンスは、対象の各サーバーでシングルサインオン、ロールベースアクセス制御 (RBAC)、監査ログ、インシデントルーティングを有効にし、それらのサーバーを [Dagu Cloud](/overview/dagu-cloud) (英語) の有料の監視の対象にします。Team と Pro の違いは、対象にできるサーバーの台数だけです。
 
 | プラン | 月額 | 年額 | 対象のサーバー |
 | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Dagu はオープンソースで、何台のサーバーでも無料で運用で
 | ワークフロー、Web UI、ワーカー、通知ルーティング | ✓ | ✓ |
 | [API キー](/server-admin/authentication/api-keys) | 無制限 | 無制限 |
 | シングルサインオン ([OIDC](/server-admin/authentication/oidc) または[信頼済みプロキシ](/server-admin/authentication/proxy)) | - | ✓ |
-| [ユーザー](/server-admin/authentication/user-management) | 無制限 (すべて管理者) | 無制限 |
-| [その他のロールとワークスペースのアクセス](/server-admin/authentication/user-management#roles) | - | ✓ |
+| [ユーザー管理](/server-admin/authentication/user-management) | ユーザー数無制限 (全員が管理者) | ユーザー数無制限 |
+| [ロールベースアクセス制御 (RBAC)](/server-admin/authentication/user-management#roles) | - | ✓ |
 | [監査ログ](/server-admin/server#audit-logging) | - | ✓ |
 | [インシデントルーティング](/web-ui/incidents) | - | ✓ |
 
@@ -171,7 +171,7 @@ Dagu Console に到達できないサーバーは、チェックインしない�
 - Dagu v2.19.2 以降のサーバー 1 台が、無料の監視に移ります。ただし、他のサーバーが無料のスロットを使っていない場合に限ります。
 - それ以外のサーバーはライセンスの使用を停止し、Community として動作します。
 
-シングルサインオン、監査ログ、インシデントルーティングは無効になります。ユーザーのロールはそのまま残り、以降に割り当てられるロールは `admin` だけです。Dagu Console に到達できないサーバーでは、ライセンスの終了日から 14 日後まで有料機能が有効なままです。
+シングルサインオン、監査ログ、インシデントルーティングは無効になります。RBAC が無効になっても、ユーザーのロールはそのまま残ります。以降に割り当てられるロールは `admin` だけです。Dagu Console に到達できないサーバーでは、ライセンスの終了日から 14 日後まで有料機能が有効なままです。
 
 トライアルが終了した場合も、そのサーバーは同じように無料の監視に移ります。14 日間の猶予はありません。
 

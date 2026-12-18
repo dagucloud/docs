@@ -8,7 +8,7 @@ Administrators manage accounts on **Administration** > **Users**. Each account h
 
 User management needs [builtin authentication](./builtin). It works on every plan, with any number of users.
 
-Without a Team or Pro license, every user you add is an admin of every workspace. Other roles and workspace limits need the license; see [Plans and Licenses](/overview/self-host-license). A user who got another role under an earlier license keeps it.
+Without a Team or Pro license, every user you add is an admin of every workspace. Other roles and workspace limits are role-based access control (RBAC), which needs the license; see [Plans and Licenses](/overview/self-host-license). A user who got another role under an earlier license keeps it.
 
 ![Users page listing accounts with their role, sign-in method, and status](/auth-users.png)
 

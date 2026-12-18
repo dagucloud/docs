@@ -142,7 +142,7 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 | --- | --- |
 | `401 Authentication required` | The token is missing, invalid, expired, or too old, or the header is repeated |
 | `403 Denied by the external authorization policy` | The PDP answered `"decision": false` |
-| `403 External authorization requires a Dagu Pro license` | The license does not enable single sign-on and user roles |
+| `403 External authorization requires a Dagu Pro license` | The license does not enable single sign-on and RBAC |
 | `503 The external authorization policy gave no decision; see the server log` | The PDP failed, timed out, answered with a status other than `200`, or sent no boolean `decision` |
 
 A PDP outage gets `503` rather than `403`, so it is not mistaken for a denial. The server log names the subject, action, and resource of each check that got no decision, as `External authorization failed; denying the request`.

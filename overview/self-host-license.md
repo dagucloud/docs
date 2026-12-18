@@ -4,7 +4,7 @@ description: Compare Community, Team, and Pro, connect a self-hosted Dagu server
 
 # Plans and Licenses
 
-Dagu is open source and free to run on any number of servers. This is the Community plan. A Team or Pro license turns on single sign-on, user roles, audit logs, and incident routing on each server it covers, and gives those servers paid monitoring in [Dagu Cloud](/overview/dagu-cloud). Team and Pro differ only in how many servers they cover.
+Dagu is open source and free to run on any number of servers. This is the Community plan. A Team or Pro license turns on single sign-on, role-based access control (RBAC), audit logs, and incident routing on each server it covers, and gives those servers paid monitoring in [Dagu Cloud](/overview/dagu-cloud). Team and Pro differ only in how many servers they cover.
 
 | Plan | Monthly | Yearly | Servers covered |
 | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 | Workflows, Web UI, workers, notification routing | ✓ | ✓ |
 | [API keys](/server-admin/authentication/api-keys) | Unlimited | Unlimited |
 | Single sign-on ([OIDC](/server-admin/authentication/oidc) or a [trusted proxy](/server-admin/authentication/proxy)) | - | ✓ |
-| [Users](/server-admin/authentication/user-management) | Unlimited, all admins | Unlimited |
-| [Other roles and workspace access](/server-admin/authentication/user-management#roles) | - | ✓ |
+| [User management](/server-admin/authentication/user-management) | Unlimited users, all admins | Unlimited users |
+| [Role-based access control (RBAC)](/server-admin/authentication/user-management#roles) | - | ✓ |
 | [Audit logs](/server-admin/server#audit-logging) | - | ✓ |
 | [Incident routing](/web-ui/incidents) | - | ✓ |
 
@@ -167,7 +167,7 @@ When a plan ends, its license is suspended. At each server's next check-in, with
 - One server on Dagu v2.19.2 or later moves to free monitoring, if no other server holds the free slot.
 - Every other server stops using the license and runs as Community.
 
-Single sign-on, audit logs, and incident routing turn off. Users keep their roles, and any role you assign from then on is `admin`. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
+Single sign-on, audit logs, and incident routing turn off. With RBAC off, users keep their roles, but any role you assign is `admin`. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
 
 When a trial ends, its server moves to free monitoring the same way, with no 14-day period.
 

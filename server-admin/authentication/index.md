@@ -17,7 +17,7 @@ Dagu checks every Web UI and REST API request against one of three modes set by 
 | One shared account for a small private server | `basic` | [Basic Auth](./basic) |
 | A single-user machine, or a network where something else controls access | `none` | [Server Configuration](/server-admin/server#allowed-host-names) |
 
-OIDC, proxy authentication, external authorization, and roles other than `admin` need a Team or Pro license. Without one, every user you add is an admin. See [Plans and Licenses](/overview/self-host-license).
+OIDC, proxy authentication, external authorization, and RBAC need a Team or Pro license. User management needs none; without a license, every user you add is an admin. See [Plans and Licenses](/overview/self-host-license).
 
 ## How a Request Is Authenticated
 

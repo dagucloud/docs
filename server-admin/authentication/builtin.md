@@ -6,7 +6,7 @@ description: Set up builtin authentication, the default mode, with user accounts
 
 Builtin authentication is the default mode. Each person signs in with their own account, gets a [role](./index#roles), and receives a session token. [API keys](./api-keys), [webhooks](./webhooks), [OIDC](./oidc), and [proxy authentication](./proxy) all build on it.
 
-Builtin authentication needs no license, and a server can have any number of users. Without a Team or Pro license, every user you add is an admin. Other roles need the license; see [Plans and Licenses](/overview/self-host-license).
+Builtin authentication and user management need no license, and a server can have any number of users. Without a Team or Pro license, every user you add is an admin. Other roles (RBAC) need the license; see [Plans and Licenses](/overview/self-host-license).
 
 ## Quick Start
 

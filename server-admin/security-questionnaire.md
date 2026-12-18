@@ -5,7 +5,7 @@ description: Sample answers for the questions a security questionnaire asks abou
 
 # Security Questionnaire Answers
 
-Sample answers for a self-hosted deployment, for the questions that vendor and internal security questionnaires ask most often. Answers depend on your setup and configuration, so adjust them, including the parts in ⟨ ⟩. Audit logs, SSO, and roles other than `admin` need a [Team or Pro license](/overview/self-host-license).
+Sample answers for a self-hosted deployment, for the questions that vendor and internal security questionnaires ask most often. Answers depend on your setup and configuration, so adjust them, including the parts in ⟨ ⟩. Audit logs, SSO, and role-based access control need a [Team or Pro license](/overview/self-host-license).
 
 ## Authentication
 
