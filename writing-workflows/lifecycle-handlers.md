@@ -73,7 +73,10 @@ With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-pol
 | --- | --- | --- |
 | Final status | `${context.run.status}` | `$DAG_RUN_STATUS` |
 | Steps waiting for a person (`wait` only) | | `$DAG_WAITING_STEPS`, comma-separated step names |
+| Steps that failed (`success`, `failure`, `abort`, `exit`) | | `$DAG_FAILED_STEPS`, comma-separated step names, empty when none failed |
 | Run ID, DAG name, log file | `${context.run.id}`, `${context.dag.name}`, `${context.paths.log_file}` | `$DAG_RUN_ID`, `$DAG_NAME`, `$DAG_RUN_LOG_FILE` |
+
+`$DAG_FAILED_STEPS` includes steps that continued under `continue_on: failed`, so a `success` handler can see them too. A step cut off by a stop or the DAG `timeout_sec` ends `aborted` and is not listed.
 
 Handlers cannot read step outputs. `dagu validate` warns that `${steps.<id>.outputs.<name>}` in a handler is left unchanged, and the shell then fails with `bad substitution`. To pass a value from a step, write it to a file in the run's work directory, where the handler can read it:
 
