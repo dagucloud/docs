@@ -237,6 +237,7 @@ steps:
 With `staging`, both `deploy_preview` and `notify` run, because every matching route runs. `deploy_prod` ends `skipped`.
 
 - **No match** skips every target, and the run still succeeds.
+- **Steps after a skipped target** are skipped too, unless they also depend on the router or on a step that ran after it. See [Steps After the Targets](/step-types/router#steps-after-the-targets).
 - **One step under several routes** runs once when any of them matches.
 - **`num:` routes** fail the router, and run no target, when the value is not a number.
 - **Graph only.** Router steps need `type: graph`, the default.

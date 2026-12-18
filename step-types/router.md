@@ -4,7 +4,7 @@ description: Send execution to different steps based on a runtime value with rou
 
 # Router
 
-`action: router.route` compares one value against a set of patterns and runs the steps listed under every pattern that matches. Steps under patterns that do not match are skipped.
+`action: router.route` compares one value against a set of patterns and runs the steps listed under every pattern that matches. Steps under patterns that do not match are skipped, and so are the steps that follow only them.
 
 Use it when several steps depend on the same value. For one step that runs or skips on its own condition, use [`preconditions`](/writing-workflows/control-flow#conditions) instead.
 
@@ -62,6 +62,7 @@ Keys under `routes` are patterns, matched against `value` the same way a precond
 - **Catch-all**: `re:.*` matches any value, so its targets always run.
 - **Fan-out**: one pattern can list several steps.
 - **Shared targets**: a step listed under several patterns runs once when any of them matches.
+- **Two routers**: a step that two routers list runs only when a route of each router matches.
 - **Targets** are named by step `id` or `name`.
 
 ## Route on Numbers {#numeric-routes}
@@ -94,7 +95,8 @@ A threshold can be one whole reference, such as `"num:>=${params.threshold}"`. C
 When any route uses `num:` and the value is not a number, the router step fails and no target runs, including a `re:.*` catch-all.
 :::
 
-To send both ends of a range to one step, list it under two routes, such as `"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`. A middle band such as `0.1 < x < 0.9` has no route form; put the two bounds on the target step as preconditions.
+- **Both ends of a range to one step:** list the step under two routes, such as `"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`.
+- **A middle band** such as `0.1 < x < 0.9` has no route form. Put the two bounds on the target step as preconditions.
 
 ## Route on a Step Output
 
@@ -128,7 +130,100 @@ To route on a model's answer, produce the value with [`decision.evaluate`](/step
 
 ## Steps After the Targets
 
-A step that depends on a skipped target still runs; you do not need `continue_on: skipped`. A step targeted by two different routers runs only when a route of each router matches.
+A target that the router does not pick is **not routed**. It ends `skipped`, and its error reads `not routed by <router>`.
+
+A step that depends on a step that is not routed is skipped the same way, unless one of its other dependencies is the router or ran after it:
+
+| Its other dependencies | Result |
+| --- | --- |
+| None | Skipped |
+| The router | Runs |
+| A step that ran after the router, such as the picked target | Runs |
+| Only steps that ran before the router, or apart from it | Skipped |
+
+In this review flow, `VERDICT=reject` picks `close`:
+
+```mermaid
+flowchart LR
+  F[fetch] --> R{"review<br/>value = reject"}
+  R -->|"approve: no match"| M["merge<br/>skipped"]
+  R -->|"reject: match"| C["close<br/>runs"]
+  M --> D["deploy<br/>skipped"]
+  D --> A["announce<br/>skipped"]
+  F --> A
+  M --> S["summary<br/>runs"]
+  C --> S
+  R --> U["audit<br/>runs"]
+  M --> U
+  classDef skipped stroke-dasharray: 5 5
+  class M,D,A skipped
+```
+
+```yaml
+working_dir: .
+
+params:
+  - VERDICT: approve
+
+steps:
+  - id: fetch
+    run: ./fetch.sh
+
+  - id: review
+    depends: fetch
+    action: router.route
+    with:
+      value: ${params.VERDICT}
+      routes:
+        approve: [merge]
+        reject: [close]
+
+  - id: merge
+    run: ./merge.sh
+
+  - id: deploy
+    depends: merge
+    run: ./deploy.sh
+
+  - id: announce
+    depends: [deploy, fetch]
+    run: ./announce.sh
+
+  - id: close
+    run: ./close.sh
+
+  - id: summary
+    depends: [merge, close]
+    run: ./summary.sh
+
+  - id: audit
+    depends: [review, merge]
+    run: ./audit.sh
+```
+
+| Step | With `VERDICT=reject` | Why |
+| --- | --- | --- |
+| `close` | Runs | The router picked it. |
+| `merge` | Skipped | The router did not pick it. |
+| `deploy` | Skipped | It follows only `merge`. |
+| `announce` | Skipped | `fetch` ran before the router, so it does not put `announce` on the picked route. |
+| `summary` | Runs | `close` is on the picked route. |
+| `audit` | Runs | It depends on the router. |
+
+With `VERDICT=approve`, the same rules run `merge`, `deploy`, and `announce`, and skip `close`.
+
+**To run a step whatever the router picks**, do one of these:
+
+- Add the router to its `depends`, like `audit`.
+- Set `continue_on: skipped` on the target. The steps after it then run as if it were picked.
+
+**When no route matches**, no target is picked. `summary` is skipped too, and only steps that depend on the router, like `audit`, run.
+
+**Other skips.** A picked target that its own `preconditions` skip, or a router that is itself skipped, skips the steps after it like any skipped step. See [Conditions](/writing-workflows/control-flow#conditions).
+
+::: warning Earlier releases
+In v2.30.1 and earlier, every step after a target that was not picked still ran. If a workflow relied on that, add the router to the step's `depends`, or set `continue_on: skipped` on the target.
+:::
 
 ## Configuration
 
@@ -160,4 +255,7 @@ Validation fails when:
 - A route lists no targets, an empty target, or a step that does not exist.
 - The DAG has `type: chain`.
 
-At run time, a `value` reference that does not resolve stays as literal text and is matched like any other value. The only router-specific runtime failure is a non-numeric value with `num:` routes.
+At run time:
+
+- A `value` reference that does not resolve stays as literal text and is matched like any other value.
+- The only router-specific failure is a non-numeric value with `num:` routes.
