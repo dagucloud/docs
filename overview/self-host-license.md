@@ -25,7 +25,8 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 | Workflows, Web UI, workers, notification routing | ✓ | ✓ |
 | [API keys](/server-admin/authentication/api-keys) | Unlimited | Unlimited |
 | Single sign-on ([OIDC](/server-admin/authentication/oidc) or a [trusted proxy](/server-admin/authentication/proxy)) | - | ✓ |
-| [User management and roles](/server-admin/authentication/builtin) | - | ✓ |
+| [Users](/server-admin/authentication/user-management) | Unlimited, all admins | Unlimited |
+| [Other roles and workspace access](/server-admin/authentication/user-management#roles) | - | ✓ |
 | [Audit logs](/server-admin/server#audit-logging) | - | ✓ |
 | [Incident routing](/web-ui/incidents) | - | ✓ |
 
@@ -166,7 +167,7 @@ When a plan ends, its license is suspended. At each server's next check-in, with
 - One server on Dagu v2.19.2 or later moves to free monitoring, if no other server holds the free slot.
 - Every other server stops using the license and runs as Community.
 
-Single sign-on, user roles, audit logs, and incident routing turn off. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
+Single sign-on, audit logs, and incident routing turn off. Users keep their roles, and any role you assign from then on is `admin`. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
 
 When a trial ends, its server moves to free monitoring the same way, with no 14-day period.
 

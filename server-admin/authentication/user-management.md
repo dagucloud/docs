@@ -6,7 +6,9 @@ description: Add teammates, assign roles, limit people to selected workspaces, a
 
 Administrators manage accounts on **Administration** > **Users**. Each account has a role, which applies in every workspace or only in workspaces you choose.
 
-User management needs [builtin authentication](./builtin). Creating, editing, disabling, and deleting users needs a Team or Pro license ([Plans and Licenses](/overview/self-host-license)); password reset works on every plan.
+User management needs [builtin authentication](./builtin). It works on every plan, with any number of users.
+
+Without a Team or Pro license, every user you add is an admin of every workspace. Other roles and workspace limits need the license; see [Plans and Licenses](/overview/self-host-license). A user who got another role under an earlier license keeps it.
 
 ![Users page listing accounts with their role, sign-in method, and status](/auth-users.png)
 
@@ -58,6 +60,8 @@ Workspace access narrows what each person sees and changes inside one server. To
 4. Under **Workspace Access**, choose **All workspaces**, or **Selected workspaces** and a role for each workspace.
 5. Click **Create**.
 
+Without a license, the form has no role or workspace choices. It shows the role `admin`, and the new user is an admin of every workspace.
+
 Share the password with the person over a secure channel. They can change it with **Change Password** in the user menu.
 
 ### Change an Account
@@ -66,7 +70,7 @@ Open the **⋯** menu on the user's row:
 
 | Action | What it does |
 | --- | --- |
-| **Edit** | Change the username, role, or workspace access. |
+| **Edit** | Change the username, role, or workspace access. Without a license, change the username; the role stays as it is. |
 | **Reset password** | Set a new password for a local user. Their existing sessions end. |
 | **Disable** / **Enable** | Block or restore sign-in. A disabled user's sessions stop working at their next request. History and ownership stay. |
 | **Delete** | Remove the account. |
@@ -81,7 +85,14 @@ Deleting an SSO user does not block them: with sign-up on, their next login crea
 
 ## API
 
-All user endpoints need an admin session or admin API key. Create, update, and delete also need the license.
+All user endpoints need an admin session or admin API key.
+
+Without a license, a create or update must make the user an admin of every workspace, or leave access as it is:
+
+- **Create**: send `"role": "admin"`. Leave out `workspaceAccess`, or send `{ "all": true }`.
+- **Update**: leave out `role` and `workspaceAccess` to keep them, or send the same values as a create.
+
+Any other role or workspace access returns `403`.
 
 | Action | Endpoint |
 | --- | --- |
@@ -93,7 +104,7 @@ All user endpoints need an admin session or admin API key. Create, update, and d
 | Reset a local user's password | `POST /api/v1/users/{userId}/reset-password` |
 | Change your own password | `POST /api/v1/auth/change-password` |
 
-Create a user limited to two workspaces:
+With a license, create a user limited to two workspaces:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/users \

@@ -5,7 +5,7 @@ description: Sample answers for the questions a security questionnaire asks abou
 
 # Security Questionnaire Answers
 
-Sample answers for a self-hosted deployment, for the questions that vendor and internal security questionnaires ask most often. Answers depend on your setup and configuration, so adjust them, including the parts in ⟨ ⟩. Audit logs, SSO, and user and role management need a [Team or Pro license](/overview/self-host-license).
+Sample answers for a self-hosted deployment, for the questions that vendor and internal security questionnaires ask most often. Answers depend on your setup and configuration, so adjust them, including the parts in ⟨ ⟩. Audit logs, SSO, and roles other than `admin` need a [Team or Pro license](/overview/self-host-license).
 
 ## Authentication
 
@@ -24,7 +24,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 
 | Question | Sample answer |
 | --- | --- |
-| Is there role-based access control? | Yes, with five roles: `admin`, `manager`, `developer`, `operator`, and `viewer`. A license is required. |
+| Is there role-based access control? | Yes, with five roles: `admin`, `manager`, `developer`, `operator`, and `viewer`. Roles other than `admin` need a license. |
 | At what level are roles assigned? | For the whole server or per workspace. To separate permissions between jobs, put the jobs in separate workspaces. |
 | Which permissions do job commands run with? | Those of the OS user that runs Dagu. Create a dedicated OS user, and limit who can edit DAGs. |
 | Is there a web terminal? | Yes, and it is off by default. When turned on, only the built-in `admin` role can use it, and its activity is written to the audit log. ⟨Off here⟩ |

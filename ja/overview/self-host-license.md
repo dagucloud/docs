@@ -25,7 +25,8 @@ Dagu はオープンソースで、何台のサーバーでも無料で運用で
 | ワークフロー、Web UI、ワーカー、通知ルーティング | ✓ | ✓ |
 | [API キー](/server-admin/authentication/api-keys) | 無制限 | 無制限 |
 | シングルサインオン ([OIDC](/server-admin/authentication/oidc) または[信頼済みプロキシ](/server-admin/authentication/proxy)) | - | ✓ |
-| [ユーザー管理とロール](/server-admin/authentication/builtin) | - | ✓ |
+| [ユーザー](/server-admin/authentication/user-management) | 無制限 (すべて管理者) | 無制限 |
+| [その他のロールとワークスペースのアクセス](/server-admin/authentication/user-management#roles) | - | ✓ |
 | [監査ログ](/server-admin/server#audit-logging) | - | ✓ |
 | [インシデントルーティング](/web-ui/incidents) | - | ✓ |
 
@@ -170,7 +171,7 @@ Dagu Console に到達できないサーバーは、チェックインしない�
 - Dagu v2.19.2 以降のサーバー 1 台が、無料の監視に移ります。ただし、他のサーバーが無料のスロットを使っていない場合に限ります。
 - それ以外のサーバーはライセンスの使用を停止し、Community として動作します。
 
-シングルサインオン、ユーザーのロール、監査ログ、インシデントルーティングは無効になります。Dagu Console に到達できないサーバーでは、ライセンスの終了日から 14 日後まで有料機能が有効なままです。
+シングルサインオン、監査ログ、インシデントルーティングは無効になります。ユーザーのロールはそのまま残り、以降に割り当てられるロールは `admin` だけです。Dagu Console に到達できないサーバーでは、ライセンスの終了日から 14 日後まで有料機能が有効なままです。
 
 トライアルが終了した場合も、そのサーバーは同じように無料の監視に移ります。14 日間の猶予はありません。
 
