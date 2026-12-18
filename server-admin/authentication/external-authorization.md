@@ -26,7 +26,7 @@ The hook is off by default and fails closed: a request that has no valid token, 
 ## Requirements
 
 - `auth.mode: none`. With `basic` or `builtin`, the server stops at start: `auth.external.enabled requires auth.mode to be none`.
-- A Team or Pro license; see [Plans and Licenses](/overview/self-host-license). Without one, the server logs a warning at start and refuses every request with `403 External authorization requires a Dagu Pro license`. It does not turn the hook off, which would leave the server open.
+- A Team or Pro license; see [Plans and Licenses](/overview/self-host-license). Without one, the server logs a warning at start and refuses every request with `403 External authorization requires an active Dagu license or trial`. It does not turn the hook off, which would leave the server open.
 - A gateway that sets a JWT signed with EdDSA (Ed25519) or ES256 (P-256) in one request header on every request it forwards.
 - A PDP that answers `POST <base_url>/access/v1/evaluation`.
 
@@ -142,7 +142,7 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 | --- | --- |
 | `401 Authentication required` | The token is missing, invalid, expired, or too old, or the header is repeated |
 | `403 Denied by the external authorization policy` | The PDP answered `"decision": false` |
-| `403 External authorization requires a Dagu Pro license` | The license does not enable single sign-on and RBAC |
+| `403 External authorization requires an active Dagu license or trial` | The license does not enable single sign-on and RBAC |
 | `503 The external authorization policy gave no decision; see the server log` | The PDP failed, timed out, answered with a status other than `200`, or sent no boolean `decision` |
 
 A PDP outage gets `503` rather than `403`, so it is not mistaken for a denial. The server log names the subject, action, and resource of each check that got no decision, as `External authorization failed; denying the request`.
