@@ -42,7 +42,7 @@ flowchart LR
   R -->|yes| F["Step fails"]
 ```
 
-CLI mode is forced by `managed: false`, a container, a CLI-only option, [`skills`](./skills), or a [model connection](#use-a-model-connection). A managed host exists in `dagu server`, `dagu start-all`, and workers.
+CLI mode is forced by `managed: false`, a container, a CLI-only option, `args` that are not empty, [`skills`](./skills), or a [model connection](#use-a-model-connection). A managed host exists in `dagu server`, `dagu start-all`, and workers.
 
 ## Setup
 
@@ -91,7 +91,9 @@ Sessions that Dagu creates or forks belong to the DAG run, not to one attempt, a
 
 ### Managed Options
 
-Managed mode accepts these `with` keys: `agent`, `model`, `variant`, `session`, `fork`, `title`, `file`, `command`, and `format: default`. Any other key, such as `share` or `format: json`, switches the step to CLI mode.
+Managed mode accepts these `with` keys: `agent`, `model`, `variant`, `session`, `fork`, `title`, `file`, `command`, and `format: default`. Any other key, such as `share` or `format: json`, switches the step to CLI mode, and so do `args` that are not empty.
+
+These keys stay under `with`: the managed server cannot read them from [`args`](./#with-to-flag-mapping). `dagu validate` does not warn about them while `managed` is not `false`.
 
 | `managed` value | Behavior |
 |-----------------|----------|
@@ -99,7 +101,7 @@ Managed mode accepts these `with` keys: `agent`, `model`, `variant`, `session`, 
 | `true` | Managed session only. The step fails if the host is unavailable or a CLI-only option is set |
 | `false` | Always CLI mode |
 
-Automatic fallback to CLI mode happens only before a managed session exists. Sharing is turned off in managed mode, so `share: true` with `managed: true` is rejected.
+Automatic fallback to CLI mode happens only before a managed session exists. Sharing is turned off in managed mode, so `share: true` with `managed: true` is rejected, as are `args` that are not empty.
 
 The session's token usage and cost count toward the step's [model usage](/step-types/llm/#model-usage).
 
@@ -141,7 +143,7 @@ Install v2 with `npm install -g @opencode/cli`; v1 is the `opencode-ai` package.
 
 ## CLI Mode
 
-Set `managed: false` for a one-shot run, or use a CLI-only option. Dagu runs:
+Set `managed: false` for a one-shot run, or pass options in `args`. Dagu runs:
 
 ```text
 opencode run "<prompt>" [flags]
@@ -166,15 +168,16 @@ opencode run "Review the current branch and list problems." --model openai/gpt-5
 
 CLI mode is also used automatically in containers, by a standalone `dagu scheduler`, by the embedded engine, and by direct `dagu start` runs.
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Model as `provider/model` |
-| `agent` | `--agent` | OpenCode agent to use |
-| `variant` | `--variant` | Reasoning effort, such as `high`. v1 CLI only |
-| `auto` | `--auto` | Approve permissions that are not explicitly denied |
-| `pure` | `--pure` | Run without external plugins |
-| `format` | `--format` | `default`, or `json` for raw JSON events |
-| `share` | `--share` | Share the session; may publish it at a public URL |
+`model` passes as `--model`, as `provider/model`. Pass other options in `args`:
+
+| Option | Description |
+|--------|-------------|
+| `--agent` | OpenCode agent to use |
+| `--variant` | Reasoning effort, such as `high`. v1 CLI only |
+| `--auto` | Approve permissions that are not explicitly denied |
+| `--pure` | Run without external plugins |
+| `--format` | `default`, or `json` for raw JSON events |
+| `--share` | Share the session; may publish it at a public URL |
 
 ### Install Per Workflow
 
@@ -230,7 +233,7 @@ opencode run "Implement the change described in ISSUE.md and run the relevant te
 - `--standalone` makes the CLI run the prompt itself. Without it, a background OpenCode service of the account could take the prompt, with its own login and configuration.
 - Each attempt runs with new, empty configuration, data, state, and cache folders, and with project configuration turned off, so no stored login, global configuration, or project configuration loads. Dagu removes every `OPENCODE_` variable, and turns off the instructions and skills of Claude Code, web search, and the model catalog download.
 - OpenCode loads no skill on its own, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
-- `server` and `managed: true` fail validation with `option_conflict`.
+- `--server` and `managed: true` fail validation with `option_conflict`, and so does any short option in `args`, since Dagu cannot tell which option it stands for.
 - The attempt fails before OpenCode starts while the host has an OpenCode configuration of the system, such as `/etc/opencode`, or the Windows registry value `HKLM\SOFTWARE\Policies\opencode\Config`. See [Host Configuration](./connections#host-configuration).
 
 ## Related

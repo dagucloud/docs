@@ -37,7 +37,7 @@ Each attempt gets a relay on `127.0.0.1` with a secret of its own. Dagu points t
 
 ## Which CLIs Take It
 
-Every CLI with protocols in the [support table](./#cli-support) takes `connection`: 13 of the 16 built-in CLIs. Amp, Cursor, and Kiro CLI have no protocols and fail validation with `adapter_missing`. A [custom harness](./#custom-harness-definitions) passes `connection` to its CLI as a flag, and a [remote ACP agent](./acp#remote-agent) refuses it.
+Every CLI with protocols in the [support table](./#cli-support) takes `connection`: 13 of the 16 built-in CLIs. Amp, Cursor, and Kiro CLI have no protocols and fail validation with `adapter_missing`. A [custom harness](./#custom-harness-definitions) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
 
 The connection must serve one of the CLI's protocols. The attempt uses the first protocol in the CLI's order that the connection serves. For example, Codex needs `openai-responses`, and the Gemini CLI needs `gemini-generate-content`, which the `google-gemini` preset serves. A connection that serves none fails the run before its first step with `protocol_mismatch`.
 
@@ -57,7 +57,7 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 ## Limits
 
 - A step on a connection cannot run in a container. It fails validation with `option_conflict`.
-- An option that changes the CLI's provider, endpoint, or credential fails validation with `option_conflict`, such as `cloud` for Codex, or `server` and `managed: true` for OpenCode. The provider pages list these options.
+- An option that changes the CLI's provider, endpoint, or credential fails validation with `option_conflict`, such as `--cloud` for Codex, or `--server` and `managed: true` for OpenCode. The provider pages list these options. Dagu reads each long option in `args` by its name, and refuses a short option in `args` of a CLI with such options, such as `-c` for Codex, since it cannot tell which option a short option stands for.
 - An OpenCode step on a connection runs the CLI, never the managed session.
 - A run on a worker cannot use a connection whose base URL is a loopback address, such as the default of the `ollama` preset.
 - While `experimental_connections: false` turns connections off, a step on a connection fails before its CLI starts.

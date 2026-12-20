@@ -35,7 +35,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Implement the change described in TASK.md.
     repeat_policy:
       repeat: until
@@ -127,7 +127,7 @@ steps:
     with:
       provider: claude
       model: opus
-      disallowed_tools: "Edit Write"
+      args: ["--disallowed-tools", "Edit Write"]
       prompt: |
         Read TASK.md and the code it touches. Write an implementation plan:
         the files to change, the approach, the risks, and how to test it.
@@ -160,7 +160,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Implement the approved plan in ${context.paths.artifacts_dir}/plan.md.
     repeat_policy:
       repeat: until
@@ -232,7 +232,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Implement the change described in TASK.md. The work is done only when
         `make test` passes. If you cannot finish without a decision from a

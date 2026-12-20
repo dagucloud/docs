@@ -59,8 +59,7 @@ steps:
     with:
       provider: copilot
       prompt: Review the last commit and list concrete bugs.
-      allow_all_tools: true
-      silent: true
+      args: ["--allow-all-tools", "--silent"]
     output: REVIEW
 ```
 
@@ -119,7 +118,7 @@ Set `with.provider` to one of these keys:
 | DeepSeek Harness | `deepseek` | `dsh --profile headless [flags] -- "<prompt>"` | added to the prompt |
 | Kilo Code | `kilo` | `kilo run --auto [flags] -- "<prompt>"` | piped to stdin |
 
-Some providers get a default flag so they run unattended: Codex `skip_git_repo_check: true`, Goose `quiet: true`, and Kilo Code `auto: true`. A value you set under `with` overrides the default.
+Some providers get a default flag so they run unattended: Codex `--skip-git-repo-check`, Gemini CLI `--skip-trust`, Goose `--quiet`, and Kilo Code `--auto`. `args` cannot remove one; a [key set to `false`](#options-as-keys) can.
 
 For any other CLI, write a [custom harness definition](#custom-harness-definitions); the [Hermes Agent](./hermes) page is a full example. For agents that speak the Agent Client Protocol, see [ACP Agents](./acp).
 
@@ -157,23 +156,38 @@ for other step types are left out.
 
 ## Passing Options {#with-to-flag-mapping}
 
-Every `with` key except `prompt`, `prompt_files`, `stdin`, `provider`, `fallback`, `skills`, `mcp_servers`, `managed`, and `acp_permission` becomes a flag of the agent CLI:
+`with.args` passes options to the agent CLI. Each item is one argument:
 
 ```yaml
 with:
   provider: claude
   prompt: Fix the failing test.
   model: sonnet
-  permission_mode: acceptEdits
+  args: ["--permission-mode", "acceptEdits", "--max-turns", "5"]
 ```
 
 ```text
-claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits
+claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits --max-turns 5
+```
+
+- `args` follow the flags that Dagu builds, such as `--model` and a provider's default flags. DeepSeek Harness reads launcher options such as `--patch` only before its other options, so its `args` come before the flags that Dagu builds.
+- A `${...}` reference resolves inside an item. Nothing splits an item or converts it, so `"two words"` stays one argument and `"007"` stays `007`. Quote an item that YAML would read as a number or a boolean; `dagu validate` rejects an item that is not a string.
+- Beside `args`, `with` holds only keys of `harness.run`: `prompt`, `prompt_files`, `stdin`, `provider`, `fallback`, `skills`, `mcp_servers`, `managed`, `acp_permission`, `connection`, `model`, `effort`, `session`, and `session_config`. Any other key fails validation with `beside args, pass each option of the CLI in args`.
+- The same rule applies to each `fallback` entry and to [`harness:` defaults](#dag-level-defaults). `prompt` and `stdin` are inputs only of the step's `with`, so they cannot sit beside `args` there.
+- In an attempt with `args`, `connection` always names a [model connection](#model-connections), and `session` and `session_config` are options of an [ACP agent](./acp). A provider that cannot take one fails validation. A [custom harness](#custom-harness-definitions) gets `model` and `effort` only through its `option_flags`, and a [remote ACP agent](./acp#remote-agent) takes no `args`.
+- Dagu does not check option names or values. The agent CLI rejects what it does not know.
+- Where Dagu guards an option, such as one that would bypass a [model connection](./connections#limits), the [MCP servers](./claude#mcp-servers) of a step, or the working directory of its [skills](./skills), it reads each long option in `args` by its name. It refuses a short option there, such as `-c`, since it cannot tell which long option that stands for. Use the long form.
+
+### Options as Keys (Deprecated) {#options-as-keys}
+
+Without `args`, every `with` key that is not a key of `harness.run` becomes a flag of the agent CLI. This form still works, and a later major version removes it. `dagu validate` warns about each such key, in a step, a `fallback` entry, or `harness:`, and names what to pass in `args` instead:
+
+```text
+Step "review": with.max_turns is deprecated. Pass "--max-turns" in args.
 ```
 
 | `with` value | Flag |
 |--------------|------|
-| `model: sonnet` | `--model sonnet` |
 | `max_budget_usd: 5` | `--max-budget-usd 5` |
 | `bare: true` | `--bare` |
 | `bare: false` | omitted, as are empty strings |
@@ -182,8 +196,9 @@ claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits
 - Built-in providers turn `snake_case` keys into `kebab-case` flags. Custom definitions keep keys as written unless [`option_flags`](#custom-harness-definitions) maps them.
 - Flags are sorted by key, so the same step always produces the same command.
 - After `${...}` interpolation, strings such as `"true"`, `"10"`, and `"5.5"` become booleans and numbers.
-- Dagu does not check flag names or values. The agent CLI rejects what it does not know.
-- On a CLI with protocols in the [support table](#cli-support), `connection` is not a flag; it names a [model connection](#model-connections).
+- A key set to `false` turns off a provider's default flag, such as `skip_git_repo_check: false` for Codex, which `args` cannot do.
+- In this form, `session` and `session_config` pass to a CLI as flags, and so do `connection` on a custom harness, and `model` and `effort` on one whose `option_flags` maps no flag for them.
+- OpenCode's managed-session keys, such as `agent` and `variant`, stay under `with` and get no warning while `managed` is not `false`, since `args` has no form for them. See [Managed Options](./opencode#managed-options).
 
 ## Prompt Files {#prompt-files}
 
@@ -266,7 +281,7 @@ steps:
 
 After the agent exits successfully, Dagu decodes the whole stdout as one JSON value and checks it against the schema. The step fails when stdout is empty, holds anything besides one JSON value, or does not match.
 
-`output_schema` only checks the reply. The prompt must ask for JSON. Provider flags such as `output_format: json` or `json: true` often produce a stream of JSON events rather than one object.
+`output_schema` only checks the reply. The prompt must ask for JSON. Provider options such as `--output-format json` or `--json` often produce a stream of JSON events rather than one object.
 
 ### Model Output in Shell Commands
 
@@ -307,12 +322,12 @@ steps:
       prompt: Implement the feature described in ISSUE.md and add tests.
       fallback:
         - provider: codex
-          sandbox: workspace-write
+          args: ["--sandbox", "workspace-write"]
         - provider: gemini
           model: gemini-2.5-pro
 ```
 
-- Each entry is a flat provider config: `provider` plus flags. Entries cannot nest `fallback`.
+- Each entry is a flat provider config: `provider` plus keys such as `model` and `args`. Entries cannot nest `fallback`.
 - Before each fallback, the step's stderr gets a line such as `harness: attempt 1/3 with claude failed; trying fallback 2/3 with codex`.
 - Only the successful attempt's stdout becomes the step's output. Stderr from every attempt stays in the log.
 - A stop, cancel, or timeout skips the remaining fallbacks.
@@ -344,9 +359,9 @@ steps:
       model: opus
 ```
 
-- A key under the step's `with` overrides the same key from `harness:`.
+- A key under the step's `with` overrides the same key from `harness:`. A step's own `args` replace the `args` of `harness:`; the lists are not merged.
 - A step's `with.fallback` replaces the DAG-level list; the lists are not merged.
-- Defaults reach whichever provider the step uses. A step that switches to `provider: codex` still gets `--model sonnet`, so keep provider-specific flags on the steps or fallback entries that need them.
+- Defaults reach whichever provider the step uses. A step that switches to `provider: codex` still gets `--model sonnet`, so keep provider-specific `args` on the steps or fallback entries that need them.
 - A [remote ACP](./acp#remote-agent) step inherits only `provider` and `acp_permission`.
 - `skills` and `mcp_servers` belong on each step. `dagu validate` rejects them under `harness:` and in `fallback` entries.
 
@@ -396,7 +411,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass without editing the tests.
     repeat_policy:
       repeat: until
@@ -467,7 +482,7 @@ For repeatable runs, run Dagu under a dedicated account whose agent configuratio
 
 | Agent | Setting | Effect |
 |-------|---------|--------|
-| Claude Code | `setting_sources: project,local` under `with` | Skips the account's user settings |
+| Claude Code | `"--setting-sources", "project,local"` in `args` | Skips the account's user settings |
 | Codex | `CODEX_HOME` in the step's `env` | Reads configuration and stored login from that directory |
 
 See [Claude Code](./claude#control-what-it-loads) and [Codex](./codex#isolate-its-configuration) for details, including the login limits of Claude Code's `bare` mode. A step on a [model connection](#model-connections) starts its CLI with an empty configuration directory instead, and fails while the host has a configuration file that would override it; see [Host Configuration](./connections#host-configuration).
@@ -486,19 +501,20 @@ harnesses:
     prompt_mode: flag
     prompt_flag: --task
     option_flags:
-      max_turns: --turns
+      model: --llm
 
 steps:
   - id: review
     action: harness.run
     with:
       provider: review-bot
+      model: small
       prompt: Review the auth module.
-      max_turns: 3
+      args: ["--turns", "3"]
 ```
 
 ```text
-/usr/local/bin/review-bot exec --task "Review the auth module." --turns 3
+/usr/local/bin/review-bot exec --task "Review the auth module." --llm small --turns 3
 ```
 
 | Field | Default | Description |
@@ -508,18 +524,18 @@ steps:
 | `prompt_mode` | `arg` | How the prompt is passed: `arg`, `flag`, or `stdin` |
 | `prompt_flag` | | Flag before the prompt. Required with `prompt_mode: flag`, rejected otherwise |
 | `prompt_position` | `before_flags` | `before_flags` or `after_flags` |
-| `flag_style` | `gnu_long` | `gnu_long` (`--key`) or `single_dash` (`-key`) |
-| `option_flags` | | Exact flag per `with` key, such as `max_turns: --turns` |
+| `flag_style` | `gnu_long` | `gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds from keys |
+| `option_flags` | | Flag of `model` and `effort`, such as `model: --llm`. Beside `args`, a step passes them only through it. It also maps keys of the [deprecated form](#options-as-keys) |
 | `protocol` | `cli` | `acp` connects over the [Agent Client Protocol](./acp#definition-fields) |
 
-How `prompt_mode` places the prompt, for `prompt: Review` and `model: sonnet`:
+How `prompt_mode` places the prompt, for `prompt: Review` and `args: ["--verbose"]`:
 
 | `prompt_mode` | Command |
 |---------------|---------|
-| `arg` | `my-agent Review --model sonnet` |
-| `arg` + `prompt_position: after_flags` | `my-agent --model sonnet Review` |
-| `flag` + `prompt_flag: --prompt` | `my-agent --prompt Review --model sonnet` |
-| `stdin` | `my-agent --model sonnet`, with the prompt on stdin |
+| `arg` | `my-agent Review --verbose` |
+| `arg` + `prompt_position: after_flags` | `my-agent --verbose Review` |
+| `flag` + `prompt_flag: --prompt` | `my-agent --prompt Review --verbose` |
+| `stdin` | `my-agent --verbose`, with the prompt on stdin |
 
 With `prompt_mode: stdin`, stdin holds the prompt, then a blank line, then `with.stdin` when set.
 
@@ -542,7 +558,8 @@ A definition with the name of a built-in provider replaces it for that DAG. Unkn
 | `with.skills` | no | Agent Skills to put in the working directory before each attempt: names of the **Skills** page, or GitHub sources. See [Skills](./skills) |
 | `with.managed` | no | OpenCode only: require or turn off the [managed session](./opencode#managed-sessions) |
 | `with.acp_permission` | no | ACP only: `deny` (default) or `allow`. See [ACP permissions](./acp#permissions) |
-| `with.<other>` | no | Passed to the CLI as a flag |
+| `with.args` | no | Arguments of the agent CLI, each passed as written. See [Passing Options](#with-to-flag-mapping) |
+| `with.<other>` | no | Deprecated: passed to the CLI as a flag, and not allowed beside `args`. See [Options as Keys](#options-as-keys) |
 | `output_schema` | no | JSON Schema that stdout must match |
 
 ### Exit Codes

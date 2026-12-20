@@ -48,7 +48,7 @@ steps:
 ```
 
 - The adapter process inherits the step's environment, working directory, and resource limits. The session's working directory is the step's.
-- `binary`, `prefix_args`, `flag_style`, and `option_flags` control how the adapter starts. Other `with` keys become adapter CLI flags, as described in [Passing Options](./#with-to-flag-mapping).
+- `binary`, `prefix_args`, `flag_style`, and `option_flags` control how the adapter starts. `with.args` passes arguments to the adapter, after the flags of `model` and `effort` that `option_flags` maps, as described in [Passing Options](./#with-to-flag-mapping).
 - The prompt travels over the protocol, so ACP definitions reject `prompt_mode`, `prompt_flag`, and `prompt_position`. `with.stdin` is appended to the prompt after a blank line.
 
 ## Remote Agent
@@ -77,7 +77,7 @@ steps:
     output: REVIEW
 ```
 
-- A remote step accepts only `provider`, `fallback`, and `acp_permission` under `with`. Any other key fails the step, because a remote agent takes no CLI flags.
+- A remote step accepts only `provider`, `fallback`, and `acp_permission` under `with`. Any other key, `args` included, fails the step, because a remote agent takes no CLI options.
 - `binary`, `prefix_args`, `flag_style`, and `option_flags` are rejected in a remote definition.
 - `url`, `cwd`, `headers`, and `ca_file` accept workflow variables. A `url` or `cwd` with a variable is validated after it resolves.
 - Dagu passes `cwd` to the agent as written. It never creates or translates the remote directory.
@@ -106,7 +106,7 @@ Bearer tokens stay in the `Authorization` header. Set `bearer_subprotocol: true`
 | `binary` | stdio | Adapter binary name or path; required |
 | `prefix_args` | stdio | Arguments placed before generated flags |
 | `flag_style` | stdio | `gnu_long` or `single_dash` for generated flags |
-| `option_flags` | stdio | Exact flag per `with` key |
+| `option_flags` | stdio | Flag of `model` and `effort`, and of each key of the [deprecated form](./#options-as-keys) |
 | `url` | remote | Endpoint: `ws://`/`wss://` for WebSocket, `http://`/`https://` for HTTP; required |
 | `cwd` | remote | Absolute working directory on the agent host; required |
 | `headers` | remote | Request headers, such as `Authorization` |

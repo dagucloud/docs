@@ -44,7 +44,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Take the first unchecked item in BACKLOG.md. Implement only that
         item, then check it off in BACKLOG.md.
@@ -135,7 +135,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Resolve the issue in ${context.paths.artifacts_dir}/issue.md.
     timeout_sec: 1800
     repeat_policy:
@@ -250,7 +250,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Migrate ${params.file} from oldclient to newclient. Change only that file.
     repeat_policy:

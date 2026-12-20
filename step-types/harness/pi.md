@@ -35,7 +35,7 @@ steps:
     with:
       provider: pi
       model: openrouter/openai/gpt-5.4-mini
-      thinking: low
+      args: ["--thinking", "low"]
       prompt: Summarize the README in one paragraph.
     output: SUMMARY
 ```
@@ -46,9 +46,7 @@ pi -p --model openrouter/openai/gpt-5.4-mini --thinking low -- "Summarize the RE
 
 ## Choose the LLM Provider
 
-`with.provider` selects the harness, so it cannot also set Pi's `--provider` flag. Put the LLM provider in front of the model instead: in `openrouter/openai/gpt-5.4-mini`, Pi uses `openrouter` as the provider and `openai/gpt-5.4-mini` as the model.
-
-To pass `--provider` as its own flag, define a [custom harness](./#custom-harness-definitions) that runs `pi` and maps another key to the flag, such as `option_flags: { llm_provider: --provider }`.
+`with.provider` selects the harness, not Pi's LLM provider. Put the LLM provider in front of the model: in `openrouter/openai/gpt-5.4-mini`, Pi uses `openrouter` as the provider and `openai/gpt-5.4-mini` as the model. Or pass Pi's own option in `args`, such as `args: ["--provider", "openrouter"]`.
 
 ## Pass Extra Input
 
@@ -63,8 +61,7 @@ steps:
     with:
       provider: pi
       model: openrouter/openai/gpt-5.4-mini
-      no_tools: true
-      no_session: true
+      args: ["--no-tools", "--no-session"]
       prompt: Summarize these run notes in three bullets.
       stdin: |
         Import completed.
@@ -73,7 +70,7 @@ steps:
 ```
 
 ```text
-pi -p --model openrouter/openai/gpt-5.4-mini --no-session --no-tools -- "Summarize these run notes in three bullets.
+pi -p --model openrouter/openai/gpt-5.4-mini --no-tools --no-session -- "Summarize these run notes in three bullets.
 
 Import completed.
 Empty CSV rows were skipped.
@@ -81,7 +78,7 @@ Two malformed records went to the quarantine report.
 "
 ```
 
-`no_tools: true` keeps Pi from reading or changing files, and `no_session: true` leaves no session behind.
+`--no-tools` keeps Pi from reading or changing files, and `--no-session` leaves no session behind.
 
 ## Use a Model Connection
 
@@ -110,22 +107,24 @@ pi -p --provider dagu --model gpt-5.4-mini --no-approve --no-context-files --no-
 - `effort` becomes `--thinking`, from `low` to `max`.
 - Each attempt gets its own `PI_CODING_AGENT_DIR`, which holds only the `dagu` provider, and a new session folder, so no stored login and no user settings load. Pi's own retries are turned off.
 - `--no-approve` keeps project settings, extensions, and packages from loading. `--no-context-files` skips `AGENTS.md` and `CLAUDE.md`. `--no-skills` loads no skill that Pi finds, so skills that [`with.skills`](./skills) installs reach it only through the line Dagu adds to the prompt.
-- `api_key`, `approve`, `extension`, and `agent_dir` fail validation with `option_conflict`.
+- `--provider`, `--api-key`, `--approve`, `--extension`, and `--agent-dir` fail validation with `option_conflict`, and so does any short option in `args`, since Dagu cannot tell which option it stands for.
 
 ## Common Options
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Model ID or pattern, optionally `provider/model` and `:<thinking>` |
-| `thinking` | `--thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` |
-| `tools` | `--tools` | Comma-separated tools to enable |
-| `exclude_tools` | `--exclude-tools` | Comma-separated tools to disable |
-| `no_tools` | `--no-tools` | Disable all tools |
-| `no_session` | `--no-session` | Do not save the session |
-| `no_context_files` | `--no-context-files` | Skip `AGENTS.md` and `CLAUDE.md` discovery |
-| `append_system_prompt` | `--append-system-prompt` | Text added to the system prompt |
+`model` passes as `--model`: a model ID or pattern, optionally `provider/model` and `:<thinking>`. Pass other options in [`args`](./#with-to-flag-mapping):
 
-Every other `with` key becomes a flag in the same way; run `pi --help` for the full list. `mode: json` prints JSON events instead of the reply.
+| Option | Description |
+|--------|-------------|
+| `--thinking` | `off`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` |
+| `--provider` | LLM provider, such as `openrouter` |
+| `--tools` | Comma-separated tools to enable |
+| `--exclude-tools` | Comma-separated tools to disable |
+| `--no-tools` | Disable all tools |
+| `--no-session` | Do not save the session |
+| `--no-context-files` | Skip `AGENTS.md` and `CLAUDE.md` discovery |
+| `--append-system-prompt` | Text added to the system prompt |
+
+Run `pi --help` for the full list. `--mode json` prints JSON events instead of the reply.
 
 ## Related
 

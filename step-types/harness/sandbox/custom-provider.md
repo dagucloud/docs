@@ -21,8 +21,6 @@ harnesses:
     binary: review-agent
     prefix_args: [run]
     prompt_mode: arg
-    option_flags:
-      max_turns: --max-turns
 
 steps:
   - id: review
@@ -34,7 +32,7 @@ steps:
         - .:/workspace:ro
     with:
       provider: review_agent
-      max_turns: 5
+      args: ["--max-turns", "5"]
       prompt: Review this repository.
     output: REVIEW
 ```
@@ -46,12 +44,12 @@ review-agent run "Review this repository." --max-turns 5
 ```
 
 - `binary` is resolved inside the image, on its `PATH`, or as an absolute path in the image. The host does not need it.
-- A custom provider keeps `with` keys as written, so `max_turns` would become `--max_turns`. `option_flags` maps it to the flag the CLI expects.
+- `args` reach the CLI as written, after the flags that Dagu builds. See [Passing Options](../#with-to-flag-mapping).
 - `REVIEW_AGENT_TOKEN` reaches the container as an environment variable. See [Credentials](./credentials).
 
 ## Prompt Placement
 
-The definition decides where the prompt goes. With the example's `prefix_args` and `max_turns`:
+The definition decides where the prompt goes. With the example's `prefix_args` and `args`:
 
 | Definition | Command inside the container |
 |---|---|

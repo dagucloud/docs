@@ -70,6 +70,8 @@ harnesses:
     prefix_args: [exec, dagu-claude, claude, --dangerously-skip-permissions]
     prompt_mode: flag
     prompt_flag: -p
+    option_flags:
+      model: --model
 
 handler_on:
   exit:

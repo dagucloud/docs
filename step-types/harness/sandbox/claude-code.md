@@ -70,7 +70,7 @@ claude -p "Review this repository and list the highest-risk issues." --model son
 
 The reply is the step's stdout and is saved as `REVIEW`. The container is removed when the step ends.
 
-To let Claude Code edit files, drop `:ro` from the volume and grant edits, for example `permission_mode: acceptEdits`. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
+To let Claude Code edit files, drop `:ro` from the volume and grant edits, for example `args: ["--permission-mode", "acceptEdits"]`. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
 
 ## Authentication
 

@@ -10,7 +10,7 @@ description: Run OpenAI Codex as a workflow step with harness.run, choose its mo
 codex exec "<prompt>" [flags]
 ```
 
-Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. Set `skip_git_repo_check: false` to turn it off. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./#options-as-keys) does. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
@@ -41,12 +41,12 @@ The final reply is the step's stdout and is saved as `REVIEW`.
 
 ## Let the Agent Edit Files
 
-Codex runs model-generated commands inside its own sandbox. Choose the mode with `sandbox`:
+Codex runs model-generated commands inside its own sandbox. Choose the mode with `--sandbox` in `args`:
 
-| `sandbox` value | Effect |
+| `--sandbox` value | Effect |
 |-----------------|--------|
 | `read-only` | Reads files; cannot write |
-| `workspace-write` | Writes inside the working directory and any `add_dir` directories |
+| `workspace-write` | Writes inside the working directory and any `--add-dir` directories |
 | `danger-full-access` | No sandbox restrictions |
 
 ```yaml
@@ -57,16 +57,16 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass without editing the tests.
 ```
 
 ```text
-codex exec "Make `make test` pass without editing the tests." --sandbox workspace-write --skip-git-repo-check
+codex exec "Make `make test` pass without editing the tests." --skip-git-repo-check --sandbox workspace-write
 ```
 
 ::: warning
-`dangerously_bypass_approvals_and_sandbox: true` turns off approvals and the sandbox. Use it only when the step itself runs in an isolated [sandbox](./sandbox/).
+`--dangerously-bypass-approvals-and-sandbox` turns off approvals and the sandbox. Use it only when the step itself runs in an isolated [sandbox](./sandbox/).
 :::
 
 ## Isolate Its Configuration
@@ -86,7 +86,7 @@ steps:
       prompt: Review the current branch.
 ```
 
-`ignore_user_config: true` skips `config.toml` but keeps the login in `CODEX_HOME`.
+`--ignore-user-config` in `args` skips `config.toml` but keeps the login in `CODEX_HOME`.
 
 ## Use a Model Connection
 
@@ -103,31 +103,31 @@ steps:
       connection: openai-team
       model: gpt-5.5
       effort: high
-      sandbox: read-only
+      args: ["--sandbox", "read-only"]
       prompt: Review the current branch for correctness risks.
 ```
 
 - `effort` becomes the `model_reasoning_effort` setting.
 - Each attempt runs with a new `CODEX_HOME` that holds only a `config.toml` that Dagu writes. It points Codex at the relay and turns off Codex's own retries. No stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
-- `config`, `profile`, `oss`, `local_provider`, `remote`, `remote_auth_token_env`, and `cloud` fail validation with `option_conflict`.
+- `--config`, `--profile`, `--oss`, `--local-provider`, `--remote`, `--remote-auth-token-env`, and `--cloud` fail validation with `option_conflict`, and so does any short option in `args`, such as `-c` for `--config`.
 - The attempt fails before Codex starts while the host has a Codex configuration, hooks, or command rules of the system, such as `/etc/codex/config.toml`, `/etc/codex/hooks.json`, or `/etc/codex/rules/*.rules`, which would rank above the settings of the attempt. See [Host Configuration](./connections#host-configuration).
 
 ## Common Options
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Model name, such as `gpt-5.5` |
-| `sandbox` | `--sandbox` | `read-only`, `workspace-write`, or `danger-full-access` |
-| `config` | `--config` | `key=value` override of `config.toml`; a list repeats the flag |
-| `profile` | `--profile` | Configuration profile from `CODEX_HOME` |
-| `add_dir` | `--add-dir` | More writable directories; a list repeats the flag |
-| `ephemeral` | `--ephemeral` | Do not save the session |
-| `ignore_user_config` | `--ignore-user-config` | Skip `config.toml` |
-| `skip_git_repo_check` | `--skip-git-repo-check` | On by default; set `false` to require a Git repository |
+`model` passes as `--model`, such as `gpt-5.5`. Pass other options in [`args`](./#with-to-flag-mapping):
 
-Every other `with` key becomes a flag in the same way; run `codex exec --help` for the full list.
+| Option | Description |
+|--------|-------------|
+| `--sandbox` | `read-only`, `workspace-write`, or `danger-full-access` |
+| `--config` | `key=value` override of `config.toml`; repeat it for each override |
+| `--profile` | Configuration profile from `CODEX_HOME` |
+| `--add-dir` | More writable directories |
+| `--ephemeral` | Do not save the session |
+| `--ignore-user-config` | Skip `config.toml` |
 
-Reasoning settings go through `config`:
+Run `codex exec --help` for the full list.
+
+Reasoning settings go through `--config`:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -138,14 +138,13 @@ steps:
     with:
       provider: codex
       model: gpt-5.5
-      config:
-        - model_reasoning_effort=high
+      args: ["--config", "model_reasoning_effort=high"]
       prompt: Review the current branch for correctness risks.
 ```
 
-On a [model connection](#use-a-model-connection), set `effort` instead, since `config` is not allowed there.
+On a [model connection](#use-a-model-connection), set `effort` instead, since `--config` is not allowed there.
 
-Keep the default text output when a later step reads the reply. `json: true` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
 
 ## Related
 

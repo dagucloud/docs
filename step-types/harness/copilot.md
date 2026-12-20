@@ -19,7 +19,7 @@ The shared step contract, fallbacks, and output handling are on the [Coding agen
 
 ## Basic Usage
 
-In non-interactive mode Copilot runs a tool only when a flag allows it. Allow tools and print only the agent's reply:
+In non-interactive mode Copilot runs a tool only when an option allows it. Allow tools and print only the agent's reply:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -29,8 +29,7 @@ steps:
     action: harness.run
     with:
       provider: copilot
-      allow_all_tools: true
-      silent: true
+      args: ["--allow-all-tools", "--silent"]
       prompt: Review the current branch for bugs and missing tests.
     output: REVIEW
 ```
@@ -39,11 +38,11 @@ steps:
 copilot -p "Review the current branch for bugs and missing tests." --allow-all-tools --silent
 ```
 
-`silent: true` drops the usage statistics, so `REVIEW` holds only the reply.
+`--silent` drops the usage statistics, so `REVIEW` holds only the reply.
 
 ## Limit What the Agent Can Do
 
-Instead of `allow_all_tools`, allow or deny specific tools. A list repeats the flag:
+Instead of `--allow-all-tools`, allow or deny specific tools. Repeat an option for each pattern:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -53,17 +52,19 @@ steps:
     action: harness.run
     with:
       provider: copilot
-      silent: true
-      allow_tool:
+      args:
+        - --silent
+        - --allow-tool
         - shell(make:*)
+        - --allow-tool
         - write
-      deny_tool:
+        - --deny-tool
         - shell(git push)
       prompt: Make `make test` pass without editing the tests.
 ```
 
 ```text
-copilot -p "Make `make test` pass without editing the tests." --allow-tool shell(make:*) --allow-tool write --deny-tool shell(git push) --silent
+copilot -p "Make `make test` pass without editing the tests." --silent --allow-tool shell(make:*) --allow-tool write --deny-tool shell(git push)
 ```
 
 | Pattern | Matches |
@@ -73,10 +74,10 @@ copilot -p "Make `make test` pass without editing the tests." --allow-tool shell
 | `write` or `write(path)` | File creation and edits, optionally for one path |
 | `<mcp-server>(tool)` | A tool of an MCP server |
 
-Deny rules win over allow rules, including `allow_all_tools`.
+Deny rules win over allow rules, including `--allow-all-tools`.
 
 ::: warning
-`yolo: true` (or `allow_all: true`) allows all tools, paths, and URLs. Use it only inside a [sandbox](./sandbox/).
+`--yolo` (or `--allow-all`) allows all tools, paths, and URLs. Use it only inside a [sandbox](./sandbox/).
 :::
 
 ## Use a Model Connection
@@ -94,8 +95,7 @@ steps:
       connection: anthropic-main
       model: claude-sonnet-4-6
       effort: high
-      allow_all_tools: true
-      silent: true
+      args: ["--allow-all-tools", "--silent"]
       prompt: Review the last commit and list concrete bugs.
 ```
 
@@ -106,18 +106,18 @@ steps:
 
 ## Common Options
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Model name, or `auto` to let Copilot choose |
-| `effort` | `--effort` | Reasoning effort: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max` |
-| `silent` | `--silent` | Print only the agent's reply |
-| `allow_all_tools` | `--allow-all-tools` | Run every tool without confirmation |
-| `allow_tool` / `deny_tool` | `--allow-tool` / `--deny-tool` | Tool permission patterns |
-| `add_dir` | `--add-dir` | More directories the agent may access |
-| `no_ask_user` | `--no-ask-user` | Turn off the tool that asks the user questions |
-| `secret_env_vars` | `--secret-env-vars` | Variables to strip from tool environments and redact from output |
+`model` passes as `--model`: a model name, or `auto` to let Copilot choose. `effort` passes as `--effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Pass other options in [`args`](./#with-to-flag-mapping):
 
-Every other `with` key becomes a flag in the same way; run `copilot --help` for the full list. `output_format: json` prints JSON lines instead of the reply.
+| Option | Description |
+|--------|-------------|
+| `--silent` | Print only the agent's reply |
+| `--allow-all-tools` | Run every tool without confirmation |
+| `--allow-tool` / `--deny-tool` | Tool permission patterns |
+| `--add-dir` | More directories the agent may access |
+| `--no-ask-user` | Turn off the tool that asks the user questions |
+| `--secret-env-vars` | Variables to strip from tool environments and redact from output |
+
+Run `copilot --help` for the full list. `--output-format json` prints JSON lines instead of the reply.
 
 ## Related
 

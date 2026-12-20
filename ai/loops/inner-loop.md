@@ -31,7 +31,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
     repeat_policy:
@@ -43,7 +43,7 @@ steps:
 
 What happens:
 
-1. Codex makes an attempt. `sandbox: workspace-write` lets it edit the repository and run commands, including `make test`.
+1. Codex makes an attempt. `--sandbox workspace-write` lets it edit the repository and run commands, including `make test`.
 2. Dagu runs the condition. A condition without `expected` is a command, and exit code `0` means met. `repeat: until` stops at the first met check.
 3. When the check fails, Dagu keeps the end of its output, at most 64 KiB with secrets masked, in a file beside the step's logs. The next attempt's prompt ends with a block that names the file:
 
@@ -126,7 +126,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     repeat_policy:
       repeat: until
@@ -182,7 +182,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Implement the change described in TASK.md. This is round ${params.round}.
         The work is done only when `make lint test` passes.
@@ -244,7 +244,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Implement TASK.md. This is round ${params.round}.
         The work is done only when `make test` passes.
@@ -262,8 +262,7 @@ steps:
     with:
       provider: claude
       model: opus
-      disallowed_tools: "Edit Write"
-      add_dir: ${params.state}
+      args: ["--disallowed-tools", "Edit Write", "--add-dir", "${params.state}"]
       prompt: |
         Review the uncommitted changes against TASK.md. The tests pass, and
         any change that `make test` requires is in scope.
@@ -289,7 +288,7 @@ steps:
 
 - **Tests run before the review.** A command is cheaper and more reliable than a reviewer, so the reviewer sees only work that already passes.
 - **A failed test goes back too.** `test` leaves its output in `test.log` and removes the file on success, so the next round sees only a failure that still stands.
-- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/#supported-providers) work. `disallowed_tools: "Edit Write"` is a Claude Code flag that keeps it a reviewer.
+- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/#supported-providers) work. `--disallowed-tools "Edit Write"` is a Claude Code option that keeps it a reviewer.
 - **The verdict is validated.** `output_schema` rejects anything but the declared JSON, so `verdict` reads a real boolean.
 - **Only blocking issues count.** A reviewer asked for every possible improvement never approves.
 - **The reviewer sees its last verdict, and what the tests require.** Each round starts a new reviewer with no memory. Without `review.json`, one can order back what the last one asked for. Told only to compare against TASK.md, it can order the removal of a change the tests need, and the two agents undo each other until the limit runs out.

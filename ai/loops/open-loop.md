@@ -34,7 +34,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: read-only
+      args: ["--sandbox", "read-only"]
       prompt: |
         Summarize the commits merged in the last 24 hours.
         Use three sections: what changed, risks, follow-ups.
@@ -47,7 +47,7 @@ steps:
       interval_sec: 60
 ```
 
-- `sandbox: read-only` is a Codex flag: the agent can read the repository but not change it.
+- `--sandbox read-only` is a Codex option: the agent can read the repository but not change it.
 - `stdout.artifact` stores the reply as `digest.md` on the run's **Artifacts** tab, so every morning's digest stays one click away.
 - `timeout_sec` bounds the attempt, and `retry_policy` reruns it if the agent process fails, for example on a network error.
 

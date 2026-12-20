@@ -41,13 +41,13 @@ The final reply is the step's stdout and is saved as `REVIEW`.
 
 ## Let the Agent Edit Files
 
-A step has no terminal, so a tool call that would ask for approval is not run. Grant what the task needs:
+A step has no terminal, so a tool call that would ask for approval is not run. Grant what the task needs in `args`:
 
-| Option | Flag | Effect |
-|--------|------|--------|
-| `permission_mode: acceptEdits` | `--permission-mode acceptEdits` | Accepts file edits without asking |
-| `allowed_tools: "Bash(make test) Edit"` | `--allowed-tools "Bash(make test) Edit"` | Allows only the listed tools |
-| `dangerously_skip_permissions: true` | `--dangerously-skip-permissions` | Skips every permission check |
+| Option | Effect |
+|--------|--------|
+| `--permission-mode acceptEdits` | Accepts file edits without asking |
+| `--allowed-tools "Bash(make test) Edit"` | Allows only the listed tools |
+| `--dangerously-skip-permissions` | Skips every permission check |
 
 ```yaml
 working_dir: /srv/repos/app
@@ -57,21 +57,20 @@ steps:
     action: harness.run
     with:
       provider: claude
-      permission_mode: acceptEdits
-      allowed_tools: "Bash(make test)"
+      args: ["--permission-mode", "acceptEdits", "--allowed-tools", "Bash(make test)"]
       prompt: Make `make test` pass without editing the tests.
 ```
 
 ::: warning
-`dangerously_skip_permissions` lets the agent run any command as the Dagu account. Use it only inside a [sandbox](./sandbox/) with no access to secrets you do not want exposed.
+`--dangerously-skip-permissions` lets the agent run any command as the Dagu account. Use it only inside a [sandbox](./sandbox/) with no access to secrets you do not want exposed.
 :::
 
 ## Control What It Loads
 
 Claude Code loads the account's user settings, `CLAUDE.md`, hooks, plugins, and MCP servers. To keep runs repeatable:
 
-- `setting_sources: project,local` skips the account's user settings and keeps the repository's.
-- `bare: true` skips hooks, plugins, auto-memory, and `CLAUDE.md` discovery. It also skips the keychain and OAuth, so it authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`. On a subscription login the step fails with `Not logged in`.
+- `"--setting-sources", "project,local"` in `args` skips the account's user settings and keeps the repository's.
+- `--bare` in `args` skips hooks, plugins, auto-memory, and `CLAUDE.md` discovery. It also skips the keychain and OAuth, so it authenticates only with `ANTHROPIC_API_KEY` or an `apiKeyHelper`. On a subscription login the step fails with `Not logged in`.
 
 ## Use a Model Connection
 
@@ -98,7 +97,7 @@ claude -p "Review the current branch for bugs and missing tests." --effort high 
 
 - `model` takes a model ID of the connection, or the alias `fable`, `haiku`, `opus`, or `sonnet`. Claude Code resolves the alias, so a connection that limits its models must allow the ID the alias resolves to.
 - Each attempt runs with a new, empty `CLAUDE_CONFIG_DIR` and `--setting-sources user`, so no login and no settings file of the account or the repository loads. Dagu removes every other `ANTHROPIC_` and `CLAUDE_CODE_` variable from its environment, except telemetry settings such as `CLAUDE_CODE_ENABLE_TELEMETRY`, and also `MAX_THINKING_TOKENS`, so only the step's model and `effort` reach the CLI.
-- `settings` and `setting_sources` fail validation with `option_conflict`.
+- `--settings` and `--setting-sources` fail validation with `option_conflict`, and so does any short option in `args`, since Dagu cannot tell which option it stands for.
 
 ## MCP Servers {#mcp-servers}
 
@@ -127,7 +126,7 @@ An entry names an `mcp` connection, or is an inline entry with `name` and `url`.
 
 - Every tool of an MCP server counts as a write tool, and a `harness.run` step has no person to approve a call. The agent can call only the tools listed under `unattended`; any other call returns `approval_required` to the agent.
 - Dagu starts Claude Code with `--strict-mcp-config`, a temporary `--mcp-config` file, and `--allowedTools` for each tool of the gateway, so the account's own MCP servers do not load. The agent sees a tool as `mcp__dagu_gateway__<entry>__<tool>`.
-- `mcp_config`, `strict_mcp_config`, `allowed_tools`, `disallowed_tools`, `permission_prompt_tool`, and a bare `--` fail with `option_conflict`, as does an option value or prompt that starts with `-`. `permission_mode` still applies.
+- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a prompt, or a value of a [deprecated option key](./#options-as-keys), that starts with `-`. `--permission-mode` still applies.
 - Declare `mcp_servers` on the step. Every `fallback` entry must also use `claude`, and the step cannot run in a container.
 - An inline entry's `url` and headers cannot refer to a secret, because Claude Code would hold the value. Use an `mcp` connection for a server that needs a key.
 - When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
@@ -135,21 +134,22 @@ An entry names an `mcp` connection, or is an inline entry with `name` and `url`.
 
 ## Common Options
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Alias such as `sonnet` or `opus`, or a full model name |
-| `permission_mode` | `--permission-mode` | `acceptEdits`, `auto`, `bypassPermissions`, `manual`, `dontAsk`, or `plan` |
-| `allowed_tools` | `--allowed-tools` | Tools to allow, such as `"Bash(git *) Edit"` |
-| `disallowed_tools` | `--disallowed-tools` | Tools to deny |
-| `add_dir` | `--add-dir` | More directories the agent may access; a list repeats the flag |
-| `max_budget_usd` | `--max-budget-usd` | Spending cap for the run, in US dollars |
-| `setting_sources` | `--setting-sources` | Settings to load: `user`, `project`, `local` |
-| `append_system_prompt` | `--append-system-prompt` | Text added to the system prompt |
-| `bare` | `--bare` | Minimal mode; see [Control What It Loads](#control-what-it-loads) |
+`model` passes as `--model`: an alias such as `sonnet` or `opus`, or a full model name. Pass other options in [`args`](./#with-to-flag-mapping):
 
-Every other `with` key becomes a flag in the same way; run `claude --help` for the full list.
+| Option | Description |
+|--------|-------------|
+| `--permission-mode` | `acceptEdits`, `auto`, `bypassPermissions`, `manual`, `dontAsk`, or `plan` |
+| `--allowed-tools` | Tools to allow, such as `"Bash(git *) Edit"` |
+| `--disallowed-tools` | Tools to deny |
+| `--add-dir` | More directories the agent may access |
+| `--max-budget-usd` | Spending cap for the run, in US dollars |
+| `--setting-sources` | Settings to load: `user`, `project`, `local` |
+| `--append-system-prompt` | Text added to the system prompt |
+| `--bare` | Minimal mode; see [Control What It Loads](#control-what-it-loads) |
 
-Keep the default text output when a later step reads the reply. `output_format: json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+Run `claude --help` for the full list.
+
+Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
 
 ## Related
 

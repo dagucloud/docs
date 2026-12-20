@@ -39,7 +39,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
 ```
@@ -54,7 +54,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
     repeat_policy:
@@ -152,7 +152,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: read-only
+      args: ["--sandbox", "read-only"]
       prompt: |
         Triage the bug report in REPORT.md. Return only one JSON object:
         {"severity": "low|high", "area": "...", "summary": "..."}

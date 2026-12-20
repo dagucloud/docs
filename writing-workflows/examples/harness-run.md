@@ -33,8 +33,7 @@ steps:
     with:
       provider: codex
       model: gpt-5.5
-      config:
-        - model_reasoning_effort=high
+      args: ["--config", "model_reasoning_effort=high"]
       prompt: Review this patch. Report only correctness risks and missing tests.
       stdin: |
         diff --git a/main.go b/main.go
@@ -136,9 +135,7 @@ steps:
     with:
       provider: pi
       model: openrouter/openai/gpt-5.4-mini
-      thinking: low
-      no_tools: true
-      no_session: true
+      args: ["--thinking", "low", "--no-tools", "--no-session"]
       prompt: Summarize these run notes in three bullets.
       stdin: |
         Import completed.
@@ -148,7 +145,7 @@ steps:
       artifact: ai/pi-summary.md
 ```
 
-`with.provider` selects the harness, so the LLM provider goes in front of the model: Pi uses `openrouter` with `openai/gpt-5.4-mini`. Other `with` keys become flags, such as `--no-tools`. See [Pi](/step-types/harness/pi).
+`with.provider` selects the harness, so the LLM provider goes in front of the model: Pi uses `openrouter` with `openai/gpt-5.4-mini`. `args` passes Pi's own options, such as `--no-tools`. See [Pi](/step-types/harness/pi).
 
 ## Fall Back to Another Agent {#fall-back-to-another-agent}
 
@@ -162,14 +159,14 @@ steps:
     action: harness.run
     with:
       provider: claude
-      permission_mode: acceptEdits
+      args: ["--permission-mode", "acceptEdits"]
       prompt: Implement the feature described in ISSUE.md and add tests.
       fallback:
         - provider: codex
-          sandbox: workspace-write
+          args: ["--sandbox", "workspace-write"]
 ```
 
-Each fallback entry is a full provider config, so provider-specific flags stay with their provider. Only the successful attempt's reply becomes stdout. A stop or timeout skips the remaining fallbacks. See [Fallbacks](/step-types/harness/#fallbacks).
+Each fallback entry is a full provider config, so provider-specific `args` stay with their provider. Only the successful attempt's reply becomes stdout. A stop or timeout skips the remaining fallbacks. See [Fallbacks](/step-types/harness/#fallbacks).
 
 ## Fix the Code Until the Tests Pass {#loop-until-the-tests-pass}
 
@@ -183,7 +180,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass without editing the tests.
     repeat_policy:
       repeat: until
@@ -247,14 +244,14 @@ steps:
     action: harness.run
     with:
       provider: claude
-      permission_mode: acceptEdits
+      args: ["--permission-mode", "acceptEdits"]
       prompt: Implement the plan in PLAN.md.
       skills:
         - source: obra/superpowers@22f0b463e7a5e579904dd6211a520321035526f7
           name: test-driven-development
       fallback:
         - provider: codex
-          sandbox: workspace-write
+          args: ["--sandbox", "workspace-write"]
 ```
 
 Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills in `harness.run`](/step-types/harness/skills).
@@ -279,7 +276,7 @@ steps:
         - provider: codex
           connection: openai-team
           model: gpt-5.5
-          sandbox: read-only
+          args: ["--sandbox", "read-only"]
     output: REVIEW
 ```
 
