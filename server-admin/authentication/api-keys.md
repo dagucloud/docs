@@ -140,6 +140,8 @@ Open a key's menu on the API Keys page:
 
 To change a service account key's access, [edit its account](./service-accounts#edit-disable-or-delete). Click the account's name in the **Identity** column to open it.
 
+A key marked **Managed by Config** has no menu. Its account is [declared in the configuration](./service-accounts#declare-accounts-in-the-configuration), so change the configuration and restart instead.
+
 ## Examples
 
 ### GitHub Actions

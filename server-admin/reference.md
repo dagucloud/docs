@@ -132,6 +132,7 @@ The container runtime has no key: set `DAGU_CONTAINER_RUNTIME` and `DAGU_PODMAN_
 | `auth.builtin.initial_admin.username`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` | string | none | Admin created at startup when no user exists. Needs the password too. |
 | `auth.builtin.initial_admin.password`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | string | none | Password of that admin, at least 8 characters. |
 | `auth.builtin.initial_admin.password_file`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD_FILE` | path | none | File holding that password. |
+| `auth.builtin.service_accounts` | list | none | Service accounts that each start creates, changes, and deletes to match the list, each with the key in its `api_key_file`. No environment variable. See [Declare Accounts in the Configuration](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration). |
 | `auth.basic.username`<br>`DAGU_AUTH_BASIC_USERNAME` | string | none | Username for `auth.mode: basic`. |
 | `auth.basic.password`<br>`DAGU_AUTH_BASIC_PASSWORD` | string | none | Password for `auth.mode: basic`. |
 | `auth.basic.password_file`<br>`DAGU_AUTH_BASIC_PASSWORD_FILE` | path | none | File holding the basic auth password. |

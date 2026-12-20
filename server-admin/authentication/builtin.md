@@ -138,6 +138,7 @@ See [Secrets From Files](/server-admin/configuration#secrets-from-files) for how
 | `auth.builtin.initial_admin.username` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` | | First administrator, created while no user exists |
 | `auth.builtin.initial_admin.password` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | | Its password, at least 8 characters |
 | `auth.builtin.initial_admin.password_file` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD_FILE` | | File holding the password |
+| `auth.builtin.service_accounts` | | | Service accounts kept as the list declares. See [Declare Accounts in the Configuration](./service-accounts#declare-accounts-in-the-configuration) |
 
 ## Related
 

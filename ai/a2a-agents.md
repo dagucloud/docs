@@ -128,6 +128,8 @@ Use a [service account](/server-admin/authentication/service-accounts), so the c
 
 The A2A surface opens only the A2A endpoints. The same key cannot call the REST API or MCP.
 
+To create the account at deploy time instead, [declare it in the configuration](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration) with `allowed_surfaces: [a2a]` and the key in a mounted file.
+
 ### 4. Call the Agent
 
 Save the key in a new private file that `curl` reads. The prompt hides the key, so it stays out of your shell history:

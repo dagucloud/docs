@@ -200,6 +200,7 @@ Credentials can come from files, such as mounted Docker or Kubernetes secrets. E
 | `auth.basic.password_file` | `DAGU_AUTH_BASIC_PASSWORD_FILE` | `auth.basic.password` |
 | `auth.builtin.token.secret_file` | `DAGU_AUTH_TOKEN_SECRET_FILE` | `auth.builtin.token.secret` |
 | `auth.builtin.initial_admin.password_file` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD_FILE` | `auth.builtin.initial_admin.password` |
+| `auth.builtin.service_accounts[].api_key_file` | none | The account's API key, which has no inline form. See [Declare Accounts in the Configuration](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration). |
 | `auth.oidc.client_secret_file` | `DAGU_AUTH_OIDC_CLIENT_SECRET_FILE` | `auth.oidc.client_secret` |
 | `remote_nodes[].basic_auth_password_file` | none | `remote_nodes[].basic_auth_password` |
 | `remote_nodes[].auth_token_file` | none | `remote_nodes[].auth_token` |

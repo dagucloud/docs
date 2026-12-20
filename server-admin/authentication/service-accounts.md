@@ -34,6 +34,8 @@ An account with a server-wide role or workspace access needs an admin. Accounts 
 
 The account's page opens. The account starts enabled and with no keys.
 
+To have accounts from the first start, without signing in, [declare them in the configuration](#declare-accounts-in-the-configuration).
+
 ## Add a Key
 
 An account's page shows its access and its keys.
@@ -98,6 +100,84 @@ A key of a disabled account gets `401 Unauthorized`, the same answer as an unkno
 
 Runs and audit entries keep the account's ID after it is deleted.
 
+An account [declared in the configuration](#declare-accounts-in-the-configuration) can only be disabled and enabled here.
+
+## Declare Accounts in the Configuration
+
+The server configuration can declare service accounts, each with one key read from a file, such as a mounted Docker or Kubernetes secret. A new deployment then has its machine credentials from the first start, without an admin signing in.
+
+```yaml
+auth:
+  mode: builtin
+  builtin:
+    service_accounts:
+      - name: ci-bot
+        description: Deploy jobs     # optional
+        role: operator
+        allowed_surfaces: [rest_api]
+        api_key_file: /run/secrets/dagu_ci_bot_key
+```
+
+| Key | Description |
+| --- | --- |
+| `name` | Name of the account and of its key. Unique among the entries, ignoring case, and up to 64 characters. |
+| `description` | Optional, up to 500 characters. |
+| `role` | `admin`, `manager`, `developer`, `operator`, or `viewer`. It applies in every workspace and project. |
+| `allowed_surfaces` | One or more of `rest_api`, `mcp`, and `a2a`. See [Accepted Surfaces](./api-keys#accepted-surfaces). |
+| `api_key_file` | File holding the complete key. Read at startup like the other [secret files](/server-admin/configuration#secrets-from-files). |
+
+The key is `dagu_` followed by 32 to 67 letters, digits, `-`, or `_`. To make one:
+
+```bash
+echo "dagu_$(openssl rand -hex 32)" > dagu_ci_bot_key
+```
+
+The list has no environment variable form, and the key cannot be written in the configuration itself. Dagu v2.30.1 and earlier ignore `service_accounts`.
+
+### What Each Start Does
+
+Each start makes the declared accounts match the list:
+
+| Change in the configuration | Effect at the next start |
+| --- | --- |
+| New entry | Creates the account, with the key in its file as its only key. |
+| Changed description, role, or surfaces | Applied to the account and its key. The account keeps its ID. |
+| New key in the file | Replaces the key. The old key stops working. |
+| Name changed only in case | Renames the account. |
+| Name changed otherwise | Deletes the old account and its key, and creates a new account with a new ID. |
+| Entry removed | Deletes the account and its key. |
+
+Whether an account is disabled stays as set in the UI or API. An account created again after a rename starts enabled.
+
+These changes write no audit entry. The server log records each one.
+
+### Changes in the UI and API
+
+A declared account and its key are marked **Managed by Config**. The account's page offers only **Disable** and **Enable**, and the key has no menu. Any other change to the account or its key answers `403`. Change the configuration and restart instead.
+
+In the API, the account has `"managedBy": "config"` and its key `"serviceAccountManagedBy": "config"`.
+
+### When Startup Stops
+
+Startup stops with an error that names the entry and never shows the key when:
+
+- an entry is invalid. Nothing is written then.
+- an account created in the UI or API has an entry's name. Rename or delete that account, or rename the entry.
+- an entry's key is already stored as another key. Use a new key.
+- another key has an entry's name. Rename that key or the entry.
+
+Entries apply in order, so the entries before a conflicting one stay applied.
+
+### Several Servers
+
+Every server that shares a data directory applies its own list at each start, so give them all the same list. A server started without the list deletes the declared accounts.
+
+A running server accepts a key that another server stored only after it restarts. After you change a key file, restart every server. A key that another server deleted stops working at once.
+
+### After a Downgrade
+
+An older Dagu does not know an account is declared. If it saves a change to the account, the mark is lost, and the next start of a current Dagu stops because an account created in the UI has the entry's name. Delete that account, which deletes its key too, then start again. Renaming it is not enough, since it keeps the entry's key.
+
 ## Audit Entries
 
 When [audit logging](/server-admin/server#audit-logging) is on and licensed, every change is recorded under the `api_key` category. No entry holds a key secret.
@@ -109,6 +189,8 @@ When [audit logging](/server-admin/server#audit-logging) is on and licensed, eve
 | Create, edit, or delete a key | `api_key_create`, `api_key_update`, `api_key_delete` |
 
 Actions taken with a key are recorded as the account. The key's name is recorded as the credential.
+
+Changes that a start makes to [declared accounts](#what-each-start-does) are not recorded.
 
 ## Manage by API
 
@@ -152,7 +234,7 @@ curl -X POST "http://localhost:8080/api/v1/service-accounts/$ACCOUNT_ID/keys" \
 | Answer | When |
 | --- | --- |
 | `400` | A name, role, access, or surface is invalid. |
-| `403` | The caller may not manage accounts, or the change would leave an account the caller cannot manage. Also the 2-key limit without a license. |
+| `403` | The caller may not manage accounts, or the change would leave an account the caller cannot manage. Also any change but `disabled` to a [declared account](#changes-in-the-ui-and-api) or its key. |
 | `404` | The account or key does not exist, or the caller cannot manage it. |
 | `409` | The account name or key name is taken, or the account already holds 10 keys. |
 
