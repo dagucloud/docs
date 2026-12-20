@@ -210,6 +210,32 @@ A message holds exactly one part. The part decides the workflow's params:
 
 [Message Rules](#message-rules) lists every field a message needs.
 
+## Reply With Plain Text
+
+Chat clients show a data part as raw JSON, such as `{"summary": "3 words"}`. To reply with text, name the workflow's output in `text_output`:
+
+```yaml
+# dags/a2a/summarize.yaml
+dag: summarize
+text_param: TEXT
+text_output: summary
+```
+
+The `outputs` artifact of a completed task then holds one text part:
+
+```json
+{
+  "artifactId": "outputs",
+  "name": "outputs",
+  "parts": [{ "text": "3 words", "mediaType": "text/plain" }]
+}
+```
+
+- The workflow must have exactly one root output, and its step must declare it as a string: an `outputs` entry of type `string` or with no type, or a `type: string` property of `output_schema`, such as a chat step's reply. Otherwise the publishing file is invalid.
+- The Agent Card adds `text/plain` to `defaultOutputModes`.
+- A task whose run used an earlier version of the workflow, with other outputs or a non-string output, keeps the data part.
+- A caller that reads the data part, such as the `result` step in [Call From Another Dagu Server](#call-from-another-dagu-server), reads `parts[0].text` instead.
+
 ## Retry a Message
 
 A message ID makes a send safe to repeat. Resend the same `messageId` with the same params, and Dagu answers with the original task. It does not start a second run.
@@ -420,6 +446,7 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | `description` | No | Description shown to callers. Defaults to the workflow's description. |
 | `tags` | No | List of words that help callers find the agent. |
 | `text_param` | No | A declared param that a plain-text message fills. Without it, callers must send a data part. |
+| `text_output` | No | The workflow's only output, declared as a string. The `outputs` artifact returns it as one text part instead of a data part. See [Reply With Plain Text](#reply-with-plain-text). |
 | `retired` | No | `true` stops new messages. Existing tasks stay readable. |
 
 - Unknown fields make the file invalid.
@@ -472,6 +499,7 @@ While `a2a.enabled` is `false`, these paths answer `404`.
 The `outputs` artifact:
 
 - A completed task carries it when the workflow has root `outputs`.
+- It holds one data part, or one text part when the publishing file sets `text_output`.
 - Outputs that are missing, skipped, or masked are left out. When none is left, there is no artifact.
 - When the outputs are larger than the workflow's `max_output_size`, the artifact is left out and the status message says so.
 - Failed, canceled, and rejected tasks have a short status message and no artifact. Read the run's logs in Dagu for details.
