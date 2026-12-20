@@ -131,7 +131,7 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 
 ::: warning Grants that cover more than they name
 - `workflows.write`, `runs.start_spec`, and edit and retry set the commands a run executes, with Dagu's access to every workflow and run on its host. Grant them only to subjects you trust with that access.
-- `mcp.use` grants whatever the MCP tools do: read, edit, and run workflows, and read their runs and logs.
+- `mcp.use` grants whatever the MCP tools do: read, edit, and run workflows, read their runs and logs, add workers, and, with `allow_web_upgrade: true`, upgrade the server.
 - `remote_nodes.use` grants every operation on that node, which does not ask the PDP.
 - `stream.read` reads live data of every workflow and run.
 :::

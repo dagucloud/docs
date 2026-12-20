@@ -1,5 +1,5 @@
 ---
-description: Upgrade a binary install with dagu upgrade or from the web UI. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
+description: Upgrade a binary install with dagu upgrade, from the web UI, or through MCP. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
 ---
 
 # Self-Upgrade
@@ -98,7 +98,27 @@ The notice then shows **Update now** when all of these hold:
 
 **Update now** asks for confirmation, and says whether the restart keeps runs in progress. Dagu then installs the latest stable release the same way as `dagu upgrade`, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and reloads the page when the new version answers. After two minutes without an answer, it says to check the service on the server.
 
-If the upgrade fails, the binary stays as it was, and the notice shows the error with **Try again**. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) offers the same action.
+If the upgrade fails, the previous binary stays in place, and the notice shows the error with **Try again**. Only a failed restore of the previous binary leaves it for repair on the host, and the error then says so. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) offer the same action.
+
+When a server cannot upgrade itself, the upgrade state says why and what to do instead:
+
+| Install | Reason |
+| --- | --- |
+| apt, dnf, Homebrew, Snap, `go install`, container, or Dagu Desktop | The [install method](#install-methods) and its update command, such as `Installed with apt. Update with apt.` |
+| Development build | `Dagu dev is not a release build, so it cannot upgrade itself.` |
+| Not run by the installer's service, or the service does not start Dagu again | `Dagu does not run under the installer's service, which restarts it after an upgrade. Run 'dagu upgrade' on the host, then restart Dagu.` |
+| `allow_web_upgrade` off | `Upgrading from the web UI and MCP is off. Set allow_web_upgrade: true (DAGU_ALLOW_WEB_UPGRADE=true) and restart Dagu.` |
+| Binary not writable | `Dagu cannot replace its binary: <error>. Run 'dagu upgrade' on the host, then restart Dagu.` |
+
+## Upgrade Through MCP {#upgrade-through-mcp}
+
+An admin's MCP client can start the same upgrade, under the same conditions, with the [`upgrade` action](/mcp/tools#upgrading-dagu):
+
+1. `dagu_read` with `target: "upgrade"` returns the running and latest versions, the reason when the server cannot upgrade itself, and `restartStopsRuns`, which is `true` when the restart also ends runs in progress.
+2. `dagu_execute` with `action: "upgrade"` starts the upgrade. Dagu exits once the new binary is installed, which ends the MCP session.
+3. Once Dagu answers again, `dagu_read` with `target: "upgrade"` shows the new version as `currentVersion`.
+
+Calls that come through [Dagu Cloud](/overview/cloud-remote-access) are refused. Each call is recorded in the audit log, and a started upgrade also as `self_upgrade`.
 
 ## Update Notifications {#update-notifications}
 

@@ -8,9 +8,9 @@ Dagu's MCP server has three tools: `dagu_read` looks at state, `dagu_change` edi
 
 | Tool | Use it to | Operation field | Minimum role |
 | --- | --- | --- | --- |
-| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, nodes, and built-in guides | `target`, or `uri` | `viewer` |
+| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, nodes, the upgrade state, and built-in guides | `target`, or `uri` | `viewer`, or `admin` for `upgrade` |
 | [`dagu_change`](#dagu-change) | Create, rename, or delete DAGs, set a DAG's default profile, and edit Wiki pages and skills | `type`, with `mode` | `developer` |
-| [`dagu_execute`](#dagu-execute) | Start, enqueue, retry, and stop runs, decide waiting steps, backfill, and add a worker | `action` | `operator`, or `admin` for `add_worker` |
+| [`dagu_execute`](#dagu-execute) | Start, enqueue, retry, and stop runs, decide waiting steps, backfill, add a worker, and upgrade Dagu | `action` | `operator`, or `admin` for `add_worker` and `upgrade` |
 
 The role is the caller's [role](/mcp/authentication#roles), from its API key or user.
 
@@ -60,6 +60,7 @@ This is a typical agent session. The instructions the server sends each client a
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | | `query` |
 | `node` | One node, matched by name without case | `name` | |
 | `inventories` | Node inventories, with node counts | | |
+| `upgrade` | Whether Dagu can [upgrade itself](#upgrading-dagu), its running and latest versions, and an upgrade's progress. Admin only. | | |
 | `workbook` | A profile of an `.xlsx` file on the server | `path` | `password` |
 | `references` | The list of built-in guides | | |
 | `reference` | One built-in guide, `authoring` by default | | `name` |
@@ -289,7 +290,7 @@ A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri`
 
 ## dagu_execute {#dagu-execute}
 
-`dagu_execute` acts on runs. `action` picks what it does.
+`dagu_execute` acts on runs, and with `add_worker` and `upgrade` on the server itself. `action` picks what it does.
 
 | `action` | Effect | Required fields |
 | --- | --- | --- |
@@ -300,6 +301,7 @@ A Wiki change returns `workspace`, `path`, `valid`, `applied`, and `wikiPageUri`
 | `approve`, `reject`, `push_back` | [Decide a step that waits for a person](#deciding-waiting-steps) | `name`, `dagRunId`, `stepName` |
 | `backfill`, `backfill_resume`, `backfill_cancel` | [Run past schedule slots](#backfilling) | `name` |
 | `add_worker` | [Invite a worker on another host](#adding-a-worker) | none |
+| `upgrade` | [Upgrade Dagu to the latest release](#upgrading-dagu) | none |
 
 ### Start and Enqueue
 
@@ -443,6 +445,51 @@ The result holds `inviteId`, `invite`, and `commands` to join a worker: `linux`,
 - An address that breaks [the address rule](/server-admin/distributed/transport-security#the-address-rule), or a label a worker would refuse, fails with `invalid_tool_input` before any coordinator is asked.
 - A server built without a published image, such as a development build, gets only `linux`, and `imageUnavailable` says why.
 
+### Upgrading Dagu {#upgrading-dagu}
+
+`upgrade` does what **Update now** does in the web UI's update notice: it installs the latest stable release and restarts Dagu. A server offers it under the conditions in [Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui), which include `allow_web_upgrade: true`. Only an admin can call it, and only on the server's own endpoint. It takes no other field.
+
+1. Read the state with `dagu_read`:
+
+```json
+{ "target": "upgrade" }
+```
+
+```json
+{
+  "available": true,
+  "currentVersion": "2.29.4",
+  "latestVersion": "v2.30.1",
+  "restartStopsRuns": false,
+  "state": "idle"
+}
+```
+
+2. When `restartStopsRuns` is `true`, the restart also ends runs in progress. Tell the user first, or [keep runs across restarts](/server-admin/upgrades#keep-runs-across-restarts).
+3. Start the upgrade with `dagu_execute`:
+
+```json
+{ "action": "upgrade" }
+```
+
+The result holds the state under `upgrade`, usually with `state` `downloading`. Dagu then downloads and installs the release and exits, so that its service starts the new binary. That ends the MCP session.
+
+4. Once Dagu answers again, read `upgrade` again. `currentVersion` is then the new version, and `state` is `idle`.
+
+| Field | Meaning |
+| --- | --- |
+| `available` | This server can upgrade itself |
+| `unavailableReason` | Why it cannot, and how to update it instead. Set when `available` is `false`. See [the reasons](/server-admin/self-upgrade#upgrade-from-the-web-ui). |
+| `currentVersion` | The running version |
+| `latestVersion` | The latest release that the last [update check](/server-admin/self-upgrade#update-notifications) found, when one is known |
+| `restartStopsRuns` | The restart also ends runs in progress, as the service is set up now |
+| `state` | `idle`, `downloading`, `installing`, `restarting`, or `failed` |
+| `targetVersion`, `downloadedBytes`, `totalBytes` | The release being installed, and the download's progress |
+| `error` | Why the upgrade failed, with `state` `failed` |
+
+- A server that cannot upgrade itself fails the call with `conflict`, and `message` gives the same reason as `unavailableReason`. So does a server that is already upgrading.
+- A failed upgrade leaves the previous binary in place, unless `error` says restoring it failed, which needs repair on the host.
+
 ## Errors
 
 A failed call returns an MCP tool error whose structured content has a `code` and a `message`, plus the inputs it concerns. Branch on `code`, not on `message`.
@@ -464,7 +511,7 @@ A failed call returns an MCP tool error whose structured content has a `code` an
 | `invalid_resource_uri`, `unsupported_resource` | `uri` is malformed, or names a resource family that does not exist |
 | `unauthorized` | The caller's role cannot do this |
 | `resource_not_found` | The DAG, run, step, page, or profile does not exist. A close DAG name comes back in `details.didYouMean`. |
-| `conflict` | The change collides with current state: a rename target exists, a singleton run is active, or a decision is outdated |
+| `conflict` | The change collides with current state: a rename target exists, a singleton run is active, a decision is outdated, or the server cannot upgrade itself or is upgrading |
 | `resource_unavailable` | The resource exists but cannot be read now |
 | `internal_error` | The server failed unexpectedly |
 

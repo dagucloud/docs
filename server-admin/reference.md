@@ -94,7 +94,7 @@ How to read the tables:
 | `log_format`<br>`DAGU_LOG_FORMAT` | string | `text` | `text` or `json`. |
 | `access_log_mode`<br>`DAGU_ACCESS_LOG_MODE` | string | `none` | `all`, `non-public` (skips health, login, and setup), or `none`. See [HTTP Access Logs](/server-admin/operations#http-access-logs). |
 | `check_updates`<br>`DAGU_CHECK_UPDATES` | bool | `true` | Check for new releases and notify admins in the UI. |
-| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI, for installer-managed services. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui). |
+| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI or MCP, for installer-managed services. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui). |
 
 ## Execution
 

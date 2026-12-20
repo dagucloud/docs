@@ -575,9 +575,9 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 
 ### Self-Upgrade {#upgrade-from-the-web-ui}
 
-`POST /system/upgrade` starts upgrading Dagu to the latest stable release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`.
+`POST /system/upgrade` starts upgrading Dagu to the latest stable release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`, and its `message` says why.
 
-The state carries `available`, `state`, and, once known, `targetVersion`, `downloadedBytes`, and `totalBytes`. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why and the binary is unchanged. After `restarting`, poll `GET /health` until `version` changes. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+The state carries `available`, `currentVersion`, `state`, and, once known, `latestVersion` from the last update check, `targetVersion`, `downloadedBytes`, and `totalBytes`. When `available` is `false`, `unavailableReason` says why and how to update the install instead. When it is `true`, `restartStopsRuns` says whether the restart also ends runs in progress. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why, and the previous binary stays in place unless `error` says restoring it failed. After `restarting`, poll `GET /health` until `version` changes. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui).
 
 ## Interactive Reference
 
@@ -602,7 +602,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/services/coordinator` | Status of the coordinator instances |
 | `GET` | `/services/tunnel` | Status of the Tailscale tunnel |
 | `GET` | `/services/resources/history` | Resource usage history of the server |
-| `GET` | `/system/upgrade` | State of an upgrade started from the Web UI. See [Self-Upgrade](#upgrade-from-the-web-ui) |
+| `GET` | `/system/upgrade` | State of an upgrade started from the Web UI or MCP. See [Self-Upgrade](#upgrade-from-the-web-ui) |
 | `POST` | `/system/upgrade` | Upgrade to the latest release |
 
 ### Sign-In, Users, Service Accounts, and API Keys {#sign-in-users-and-api-keys}

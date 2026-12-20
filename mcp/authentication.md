@@ -61,7 +61,7 @@ MCP uses the same roles and workspace access as the Web UI. A call outside the k
 | `operator` | Also start, enqueue, retry, and stop runs, and decide steps that wait for a person, with `dagu_execute` |
 | `developer` | Also create, rename, and delete DAGs, set default profiles, and edit Wiki pages, with `dagu_change` |
 | `manager` | The same as `developer` through MCP |
-| `admin` | Also add workers with `dagu_execute` `add_worker` |
+| `admin` | Also add workers with `dagu_execute` `add_worker`, and upgrade Dagu with `upgrade` |
 
 ::: warning Edit means shell access
 A `developer` key can write DAG steps that run commands on the server's host. Give it only to clients you would give shell access.

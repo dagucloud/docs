@@ -24,6 +24,7 @@ dagu version
 Other ways to install the new version:
 
 - **Web UI:** with `allow_web_upgrade: true`, an administrator selects **Update now** in the update notice. See [Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+- **MCP:** with the same setting, an administrator's MCP client calls `dagu_execute` with `action: "upgrade"`. See [Upgrade Through MCP](/server-admin/self-upgrade#upgrade-through-mcp).
 - **Package manager or container:** use `brew upgrade dagu`, `snap refresh dagu`, or pull the new image.
 - **No internet access:** replace the binary by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install).
 
