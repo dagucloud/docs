@@ -135,9 +135,9 @@ Both apply to the app only. The background service starts on its own.
 
 ### Notifications
 
-Dagu Desktop notifies you when a run fails, waits for approval, is rejected, is aborted, partially succeeds, or succeeds. Click a notification to open the run. When more than three runs of one status change at once, one notification covers them.
+Dagu Desktop notifies you when a run fails, waits for approval, is rejected, is aborted, partially succeeds, or succeeds. Click a notification to open the run. When more than three runs of one status change at once, one notification covers them. The app also notifies you when an update is ready to install; see [Updates](#updates).
 
-Turn notifications on in the Welcome panel or **Settings > Notifications**, where each status has its own switch. The first time, the OS asks for permission. Afterwards the button opens the OS notification settings for the app.
+Turn notifications on in the Welcome panel or **Settings > Notifications**, where each status of a run, and **Updates**, has its own switch. The first time, the OS asks for permission. Afterwards the button opens the OS notification settings for the app.
 
 ### Other Settings
 
@@ -174,8 +174,10 @@ Pick a language with **Display language** in the Welcome panel or **Settings > L
 
 | Installed from | How it updates |
 | --- | --- |
-| DMG, Windows installer, AppImage | The app checks at start, daily, and on **Check for Updates…**, downloads in the background, then offers **Restart to Update to &lt;version&gt;**. The Web UI's update banner in the window has **Update now**. |
+| DMG, Windows installer, AppImage | The app checks at start, daily, and on **Check for Updates…**, and downloads in the background. A finished download posts a notification, and the menu offers **Restart to Update to &lt;version&gt;**. The Web UI's update banner in the window has **Update now**. |
 | apt or dnf package | With the system, such as `sudo apt upgrade` or `sudo dnf upgrade`. The menu shows **Update with apt** or **Update with dnf**. |
+
+The notification's **Restart to Update** button restarts with the update at once. Clicking the notification asks first, as **Check for Updates…** does when it finds an update. To stop these notifications, turn off **Updates** in **Settings > Notifications**; the app still checks for and downloads updates. An update that you do not install is downloaded again, with a new notification, the next time the app starts.
 
 A stable release of the app follows the stable channel. A prerelease build follows the preview channel, which also receives stable releases. The app installs only an update whose signature verifies.
 
