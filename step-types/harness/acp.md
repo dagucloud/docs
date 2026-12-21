@@ -147,7 +147,61 @@ This policy answers the protocol's permission requests only. It is not a sandbox
 
 The agent's message text becomes step stdout, so it works with `output:`, `outputs:`, and [`output_schema`](./#structured-json-output). Protocol messages, thoughts, and tool events are left out. The step succeeds only when the agent ends its turn with `end_turn`; any other stop reason, such as a refusal, fails the attempt.
 
-Each execution opens a new session.
+## Sessions
+
+Each attempt opens a new session, unless `with.session` names one to continue. To continue a session in a later step, declare the output `session_id` on the step that opens it:
+
+```yaml
+working_dir: /srv/repos/app
+
+harnesses:
+  coding-agent:
+    protocol: acp
+    binary: codex-acp
+
+steps:
+  - id: explain
+    action: harness.run
+    with:
+      provider: coding-agent
+      prompt: Read the failing test in ./internal/invoice and explain the cause.
+    outputs:
+      - name: session_id
+
+  - id: fix
+    action: harness.run
+    with:
+      provider: coding-agent
+      session: ${steps.explain.outputs.session_id}
+      prompt: Fix the cause you found. Do not change the tests.
+```
+
+- The agent must offer to load sessions. One that does not fails the step.
+- A session that fails to load fails the step, and no `fallback` entry runs, so the conversation never moves to a new session or another agent.
+- An empty `session` opens a new session.
+
+`with.session_config` sets options of the session before the prompt, such as its model or mode. It is a list of single-key maps, applied in order:
+
+```yaml
+working_dir: /srv/repos/app
+
+harnesses:
+  coding-agent:
+    protocol: acp
+    binary: codex-acp
+
+steps:
+  - id: plan
+    action: harness.run
+    with:
+      provider: coding-agent
+      session_config:
+        - model: gpt-5.5
+      prompt: Plan the migration of the invoice module, without changing files.
+```
+
+- Option IDs and values are the agent's own, as it lists them when the session opens. The step fails when the agent does not list the option or the value.
+- Set `session_config` on each step. The DAG-level `harness:` defaults refuse it.
 
 ## DAG-Level Defaults
 
