@@ -66,7 +66,7 @@ While the switch is off:
 
 On **Connections** in the selected namespace, click **New connection**, and pick a tile:
 
-![The New connection dialog for namespace Billing with three tiles: Google Workspace, Any MCP server, and Custom OAuth2](/connections-new-dialog.png)
+![The New connection dialog for namespace Billing with four tiles: Google Workspace, Any MCP server, Custom OAuth2, and Model API](/connections-new-dialog.png)
 
 | Tile | CLI | Guide |
 |---|---|---|
