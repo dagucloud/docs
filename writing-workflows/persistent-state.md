@@ -165,6 +165,8 @@ Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 
 Takes `key`. The result reports `deleted`, which is `false` when the key did not exist.
 
+<a id="scopes-and-namespaces"></a>
+
 ## Scopes and Stores
 
 Every entry is identified by `scope`, `store`, and `key`. `scope` defaults to `dag`.
