@@ -31,6 +31,12 @@ Dagu connects, checks the host key against `~/.ssh/known_hosts`, and sends the c
   ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts
   ```
 
+  For a port other than 22, add `-p <port>`. A host behind a bastion is usually unreachable from the Dagu host, so scan it from the bastion:
+
+  ```bash
+  ssh jump@bastion.example.com ssh-keyscan -H db-1.internal >> ~/.ssh/known_hosts
+  ```
+
 - **Store the private key.** The example reads the key from the secret `ssh/deploy-key`, which must keep the key's line breaks. See [Storing a Private Key](#storing-a-private-key). A path to a key file on the Dagu host also works.
 
 ## Run Every Step on One Host
