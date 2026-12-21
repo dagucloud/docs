@@ -1,5 +1,5 @@
 ---
-description: Copyable harness.run workflows that review a patch, return validated JSON, install an agent per workflow, summarize with Pi, fall back to another agent, fix code until the tests pass, build the prompt from files, install skills, and use a model connection.
+description: Copyable harness.run workflows that review a patch, return validated JSON, install an agent, fall back to another agent, fix code until the tests pass, install skills, and use a model connection.
 ---
 
 # Harness Run Examples

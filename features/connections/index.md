@@ -1,5 +1,5 @@
 ---
-description: Sign in to an OAuth 2.0 or MCP server, or store an MCP server's token or a model provider's API key, once, then name the connection in steps, mail accounts, and smtp. Dagu stores, refreshes, and binds the credentials.
+description: Sign in to an OAuth 2.0 or MCP server, or store a token or a model provider's API key, once, then name the connection in steps, mail accounts, and smtp. Dagu stores and refreshes the credentials.
 ---
 
 # Connections

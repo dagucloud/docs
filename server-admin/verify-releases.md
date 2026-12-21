@@ -1,5 +1,5 @@
 ---
-description: Check that a Dagu download is the file the release workflow built. Checksums and build provenance for archives and packages, signatures of the installers and Dagu Desktop, image attestations, SBOMs, npm provenance, and third-party notices.
+description: Check that a Dagu download is the file the release workflow built, with checksums and build provenance, installer and Dagu Desktop signatures, image attestations, SBOMs, npm provenance, and notices.
 ---
 
 # Verify Releases

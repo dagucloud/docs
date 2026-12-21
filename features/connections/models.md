@@ -1,5 +1,5 @@
 ---
-description: Hold a model provider's API key in a model connection, and name it from chat.completion and harness.run steps. Covers presets, shared keys, the model list, the model gateway, and the ai configuration block.
+description: Keep a model provider's API key in a model connection, and name it from chat.completion and harness.run steps. Covers presets, shared keys, the model list, the model gateway, and the ai block.
 ---
 
 # Model Connections

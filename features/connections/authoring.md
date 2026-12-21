@@ -1,5 +1,5 @@
 ---
-description: Write DAGs that use connections. Covers editor completion and warnings, the Tools panel with Try it and Copy as step, dagu connection tools and call, the model and MCP server sections of step forms, and the starter DAG.
+description: Write DAGs that use connections, with editor completion and warnings, the Tools panel with Try it and Copy as step, dagu connection tools and call, step form sections, and the starter DAG.
 ---
 
 # Author DAGs With Connections
