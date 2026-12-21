@@ -19,7 +19,7 @@ Clients connected through [Dagu Cloud](/mcp/) do not use API keys: each person s
 1. Open **API Keys** under **Administration** and select **Create API Key**.
 2. Choose the **Role** (see [Roles](#roles)) and the workspaces the client may reach.
 3. Under **Accepted Surfaces**, select only **MCP**, so the key cannot call the REST API.
-4. Under **Attribution**, choose **User owned**, so the audit log names the person.
+4. Under **Owner**, keep **User owned**, the default, so the audit log names the person.
 5. Select **Create key**, then **Copy MCP setup prompt**. It copies instructions for a coding agent with this server's MCP URL and the new key, so the agent writes the setting in its own format.
 
 The secret is shown once. See [API Keys](/server-admin/authentication/api-keys) for every option.

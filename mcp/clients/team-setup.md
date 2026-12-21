@@ -23,7 +23,7 @@ flowchart LR
 | --- | --- |
 | **Accepted Surfaces** | **MCP** only |
 | **Role** | `viewer` to read, `operator` to run and stop workflows, `developer` to edit them |
-| **Attribution** | **User owned**. Use a service account only for a shared bot or CI runner. |
+| **Owner** | **User owned**. Use a service account only for a shared bot or CI runner. |
 
 See [Authentication](/mcp/authentication) for roles and surfaces.
 
