@@ -154,7 +154,7 @@ steps:
     run: ./load-warehouse.sh
 ```
 
-Scheduled runs, catch-up runs, retries, and runs added with `dagu enqueue` wait for a free slot. A DAG without `queue` runs one instance at a time. See [Queue Assignment](/writing-workflows/queues) and [Queue Configuration](/server-admin/queues).
+Scheduled runs, catch-up runs, retries, and runs added with `dagu enqueue` wait for a free slot. A DAG without `queue` runs one instance at a time. See [Queue Assignment](/writing-workflows/queues) and [Queues](/server-admin/queues).
 
 ## Run Only During Business Hours {#start-stop-restart-windows}
 

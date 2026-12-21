@@ -251,7 +251,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `queues.config[].name` | string | none | Queue name that DAGs set in `queue:`. |
 | `queues.config[].max_concurrency` | int | `1` | Runs of the queue that execute at once. |
 
-See [Queue Configuration](/server-admin/queues).
+See [Queues](/server-admin/queues).
 
 ## Scheduler
 

@@ -331,7 +331,7 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 dagu dequeue default --dag-run etl:batch-001
 ```
 
-The removed run is recorded as `aborted`.
+A removed run that never started is deleted, so it leaves no entry in the run history.
 
 ### `backfill`
 

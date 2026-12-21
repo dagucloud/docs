@@ -213,9 +213,9 @@ The [demo README](https://github.com/dagucloud/dagu/tree/main/examples/workspace
 
 ![The Executions page: three failed runs selected, with Retry selected, Reschedule selected, and Delete selected in the bar, the event-relay service card, and succeeded, running, and failed runs](/executions-page.png)
 
-**Queues** shows each queue's capacity, with how many runs are running and queued. A service DAG without a `queue` is listed under **Service DAGs**. See [Queues](/server-admin/queues).
+**Queues** shows each queue's capacity, with how many runs are running and queued. A service DAG without a `queue` is listed under **Service DAGs**. Open a queue to see why each run waits, and to dequeue runs. See [Queues](/server-admin/queues#queues-page).
 
-![The Queues page](/queues.png)
+![The Queues page with four queues, their capacity in use, and running and queued counts](/queues-page.png)
 
 ## Skills
 

@@ -193,4 +193,4 @@ steps:
       interval_sec: 60
 ```
 
-Define the queue in `config.yaml`, as [Queue Configuration](/server-admin/queues) shows. A `retry_policy` on `mcp.call` runs the tool again, so set one only for tools that are safe to call twice.
+Define the queue in `config.yaml`, as [Queues](/server-admin/queues) shows. A `retry_policy` on `mcp.call` runs the tool again, so set one only for tools that are safe to call twice.

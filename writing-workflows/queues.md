@@ -4,7 +4,7 @@ description: Assign a DAG to a named queue to cap how many runs of the DAGs that
 
 # Queue Assignment
 
-A queue caps how many runs execute at once. Assign DAGs to a named queue with `queue`, and runs beyond the queue's `max_concurrency` wait in `queued` until a slot is free. Queues are defined in the server's `config.yaml`; see [Queue Configuration](/server-admin/queues).
+A queue caps how many runs execute at once. Assign DAGs to a named queue with `queue`, and runs beyond the queue's `max_concurrency` wait in `queued` until a slot is free. Queues are defined in the server's `config.yaml`; see [Queues](/server-admin/queues).
 
 ```yaml
 working_dir: .
@@ -25,7 +25,7 @@ flowchart LR
     q -->|full| w[Waits in queued]
 ```
 
-![Queues page with four queues, their capacity in use, and running and queued counts](/queues.png)
+![The Queues page with four queues from config.yaml, their capacity in use, and running and queued counts](/queues-page.png)
 
 ## Which Runs Wait
 

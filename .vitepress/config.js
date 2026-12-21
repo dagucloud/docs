@@ -535,7 +535,7 @@ const fullSidebar = [
           { text: "Configuration", link: "/server-admin/configuration" },
           { text: "Server Configuration", link: "/server-admin/server" },
           { text: "Configuration Reference", link: "/server-admin/reference" },
-          { text: "Queue Configuration", link: "/server-admin/queues" },
+          { text: "Queues", link: "/server-admin/queues" },
         ],
       },
       {

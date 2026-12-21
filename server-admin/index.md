@@ -39,7 +39,7 @@ One `dagu start-all` process runs the UI, the scheduler, and the coordinator, an
 | Set the listen address, public URL, reverse-proxy path, timezone, and UI | [Server Configuration](/server-admin/server) |
 | Look up any key, its environment variable, and its default | [Configuration Reference](/server-admin/reference) |
 | Share defaults such as `env`, handlers, and SMTP across all workflows | [Base Configuration](/server-admin/base-config) |
-| Limit how many runs execute at once | [Queue Configuration](/server-admin/queues) |
+| Limit how many runs execute at once | [Queues](/server-admin/queues) |
 | Keep workflows in a Git repository | [Git Sync](/server-admin/git-sync) |
 
 ## Secure
