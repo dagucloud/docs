@@ -78,6 +78,8 @@ On **Connections**, pick the workspace, click **New connection**, and pick a til
 
 The CLI runs the same flow as the UI, through the server's REST API, and `--workspace` picks the workspace. Each wizard warns that DAGs running on the server, rather than on a worker, run as Dagu's OS user, so their authors can read the connection's tokens; see [Security and Workers](/features/connections/security#local-mode).
 
+[Git Sync](/server-admin/git-sync#github-account) adds a connection too: syncing through a GitHub account linked in Dagu Cloud saves the account as a connection named `github-` and the account name, such as `github-acme`, in the `global` workspace.
+
 ### OAuth Apps and Connections
 
 A connection signs in through an OAuth app:
