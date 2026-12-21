@@ -7,7 +7,7 @@ description: Run an agent CLI such as Claude Code or Codex as one step, on a mod
 `action: agent.run` runs an agent CLI, such as Claude Code or Codex, as one workflow step, under Dagu's control:
 
 - **The agent gets only the tools that the step lists.** With none, it answers from the prompt alone.
-- **The API key stays in Dagu.** The agent's model requests go through a [model connection](/features/connections/models), and the agent never holds the key.
+- **The agent CLI never sees the API key.** The key is stored in a [model connection](/features/connections/models) on your Dagu server, and [Dagu's model gateway](/features/connections/models#the-model-gateway) adds it to each model request of the CLI.
 - **The step can return typed values** that later steps read field by field.
 
 To run an agent CLI as you run it in a terminal, with its own login and settings, use [`harness.run`](/step-types/harness/). To call a model without an agent CLI, use [`chat.completion`](/step-types/llm/).
