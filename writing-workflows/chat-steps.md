@@ -315,7 +315,7 @@ A DAG with a chat, ask_user, or conversation step runs on a [worker](/server-adm
 
 - A turn on another worker starts from the conversation's files alone. Edits that an earlier turn made to the run's working directory on another worker are not there.
 - A secret that only a sub DAG declares is not masked in the turns of other DAG runs of the same conversation. Declare a secret that the conversation may see in the root DAG.
-- Do not downgrade Dagu while a chat or ask_user step waits. An older release does not know `chat`, `ask_user`, and `conversation` where this page adds them, so it cannot answer or end the step, and the resumed run fails. See [Upgrades](/server-admin/upgrades#upgrading-from-2-31-1-or-earlier).
+- Do not downgrade Dagu while a chat or ask_user step waits. An older release does not continue the conversation of an `agent.run` or `harness.run` step and cannot answer an ask_user step. See [Upgrades](/server-admin/upgrades#upgrading-from-2-31-1-or-earlier).
 - `codex` holds a conversation only in `agent.run`, not in `harness.run`.
 
 ## Errors
