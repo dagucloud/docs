@@ -1,20 +1,16 @@
 ---
 title: Skill for Coding Tools
-description: Install the dagu skill, or point a coding tool at llms.txt, so an AI assistant writes workflow YAML that validates, and give it the commands that check its work.
+description: Install the dagu skill so a coding tool such as Claude Code, Codex, or Cursor writes workflow YAML and checks it with dagu validate. Use llms.txt for tools that take a URL.
 ---
 
 # Skill for Coding Tools
 
-The `dagu` skill teaches an AI coding tool, such as Claude Code, Codex, or Cursor, to write and debug workflow YAML. For tools that read a URL instead of installing skills, the same reference is published as `llms.txt` and `llms-full.txt`.
-
-::: tip
-This page covers the skill for your coding tool. To manage the skills that workflow steps use, on the **Skills** page of the UI, see [Skills](/features/skills).
-:::
+The `dagu` skill teaches a coding tool, such as Claude Code, Codex, or Cursor, to write workflow YAML and check it with the `dagu` CLI before handing it to you. It works on the files in your repository. No server needs to be running.
 
 ```mermaid
 flowchart LR
-    S["dagu skill<br/>or llms.txt"] --> T["Coding tool"]
-    T --> Y["YAML file"]
+    P["Your request"] --> T["Coding tool<br/>with the skill"]
+    T -->|writes| Y["workflow YAML"]
     Y --> V["dagu validate"]
     V -->|errors| T
     V -->|valid| R["dagu start"]
@@ -24,85 +20,134 @@ flowchart LR
     style R stroke:#22c55e,stroke-width:1.6px
 ```
 
+::: tip
+This page covers your coding tool. For the skills that workflow steps use, see [Skills](/features/skills).
+:::
+
 ## Install the Skill
 
-Install it with the GitHub CLI:
+You need the GitHub CLI 2.90 or later, and `dagu` on your `PATH`.
 
 ```bash
 gh skill install dagucloud/dagu dagu
 ```
 
-- gh asks which tool to install the skill for.
-- It installs into the current project by default. Add `--scope user` to install it for every project.
-- `gh skill update` updates it to the latest release.
+Pick your coding tools when asked. The skill installs into the current repository, in the folder each tool reads, such as `.agents/skills/dagu`. Commit that folder to give your team the same skill, or add `--scope user` to install it for every project on your machine.
 
-The [script installers](/getting-started/installation/#what-the-script-installers-do) also offer to install the skill into the AI tools they detect.
+Without the GitHub CLI, install it with npm's `skills` package:
 
-## What the Skill Covers
+```bash
+npx skills add https://github.com/dagucloud/dagu --skill dagu
+```
 
-The skill loads a reference file only when the task needs it:
+Start a new session in the tool so it loads the skill.
+
+::: warning
+The tool checks its work by running `dagu`. If `dagu` is not on the tool's `PATH`, the tool cannot validate, and the YAML it hands you is unchecked.
+:::
+
+## Write Your First Workflow
+
+Describe the job in plain words, and ask for the check:
+
+```text
+Write a Dagu workflow that backs up ./data to a dated tar file
+every night at 02:00. Validate it before you finish.
+```
+
+The tool reads the reference it needs, writes the file, and runs `dagu validate`. For a valid file, the command prints nothing and exits 0. For an invalid one, it prints each error and exits 1, and the tool fixes the file and checks again:
+
+```text
+ERROR  backup.yaml: Step "archive": unknown field "retry".
+```
+
+When the tool is done, check and run the file yourself:
+
+```bash
+dagu validate backup.yaml
+dagu start backup.yaml
+```
+
+::: details What the skill teaches
+The skill holds rules that general model knowledge gets wrong, such as giving every step an `id` and preferring `template.render` to a shell heredoc. The tool loads a reference file only when the task needs it:
 
 | Task | Reference |
 |---|---|
-| Choosing an action: `human.task`, `dag.run`, `file.*`, `template.render`, `chat.completion`, and more | Step types |
-| CLI commands, workflow tests, and `dagu test` | CLI |
-| Reading or changing a running server through MCP, REST, or a remote context | Server operations |
+| Choosing an action, such as `human.task`, `dag.run`, `file.*`, or `chat.completion` | Actions |
+| CLI commands and workflow tests | CLI |
+| `${context.*}` references and step `outputs` | Context |
 | Running agent CLIs with `harness.run` | Harnesses |
-| `${context.*}` references and declared step `outputs` | Context |
-| Reusable action packages, build workflows, and file dependencies | Dagu actions, build, file dependencies |
+| Reusable action packages, build workflows, and file dependencies | Action packages, build, file dependencies |
+| Reading or changing a running server | Server operations |
+| Moving jobs from Rundeck or Ansible | Migration guides |
 
-It also carries rules that general knowledge gets wrong, such as when to choose `type: graph` over `type: agent`, why every step needs an `id`, and when `template.render` beats a shell heredoc. The source lives in [`skills/dagu`](https://github.com/dagucloud/dagu/tree/main/skills/dagu).
+The source is in [`skills/dagu`](https://github.com/dagucloud/dagu/tree/main/skills/dagu).
+:::
 
-## Point a Tool at llms.txt {#point-a-tool-at-llms-txt}
+## Make Checks Automatic
 
-The reference comes in two files:
+The skill tells the tool to check its work. A rule in the project's agent instructions file, such as `AGENTS.md`, makes the check part of every edit:
 
-| File | Size | What it holds |
-|---|---|---|
-| `llms.txt` | About 4 KB | An index. It links the skill file and each reference, and says when to read each one. |
-| `llms-full.txt` | About 300 KB | Every file of the skill in one document. |
+```text
+After editing a workflow YAML file, run `dagu validate <file>`
+and fix every error. If <name>.test.yaml exists beside it, run
+`dagu test <file>`.
+```
+
+| Command | What it does |
+|---|---|
+| `dagu validate <file>` | Checks fields, step references, and values the way the server does when it loads the file. Runs nothing. |
+| `dagu test <file>` | Runs the workflow's [tests](/writing-workflows/workflow-tests) with step actions mocked. |
+| `dagu schema dag <path>` | Prints the JSON Schema at a path such as `steps.retry_policy`, so the tool looks up a field instead of guessing. |
+
+## Use the Skill With a Server {#skill-or-mcp}
+
+The skill works on files. [MCP](/mcp/quickstart) connects the tool to a running server: the server checks each edit before it saves it, and the tool can start runs, read logs, and explain failures.
+
+| You want the tool to | Set up |
+|---|---|
+| Write workflow files in a repository | The skill |
+| Change workflows on a server, run them, and read their logs | [MCP](/mcp/quickstart) |
+| Do both | The skill and MCP |
+
+With both set up, the skill sends requests about the server, such as "rerun last night's backup", through the MCP tools. MCP clients that support skills also load this skill from the server, at the server's version, with nothing to install.
+
+## Update or Pin the Skill {#update-or-pin}
+
+`gh skill install` takes the skill from the latest release. Update it with:
+
+```bash
+gh skill update --all
+```
+
+If your server runs an older release, pin the skill to that release, so the tool writes only fields your server accepts. The tag is `v` followed by the version that `dagu version` prints:
+
+```bash
+gh skill install dagucloud/dagu dagu --pin v2.30.0
+```
+
+`gh skill update` skips a pinned skill. Run `gh skill update --unpin` to release it.
+
+## Use a Tool Without Skill Support {#point-a-tool-at-llms-txt}
+
+Chat assistants and tools that read a URL can load the same reference as plain text:
 
 ```text
 https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt
 https://raw.githubusercontent.com/dagucloud/dagu/main/llms-full.txt
 ```
 
-Give a tool `llms.txt` first. The tool then fetches only the reference the task needs.
+Give the tool `llms.txt`. It is a 4 KB index that links each reference file and says when to read it, so the tool fetches only what a task needs.
 
-Use `llms-full.txt` to load everything at once, or keep a copy next to your workflows for offline use. Some tools cut or summarize a file this large.
+Use `llms-full.txt` when the tool cannot follow links, or for an offline copy. It holds the whole skill in one 335 KB document, and some tools cut or summarize a file that large.
 
-Both files are generated from the skill's files, so they say the same thing.
+Both files follow `main`. To match a release, replace `main` in the `llms-full.txt` URL with the release tag, such as `v2.30.0`.
 
-## Let the Tool Check Its Work
+## Troubleshooting
 
-Neither the skill nor `llms.txt` guarantees correct YAML. Tell the tool to run these commands after each edit:
-
-| Command | What it does |
+| Problem | Fix |
 |---|---|
-| `dagu validate workflow.yaml` | Builds the DAG and reports the errors the server would report, without running anything |
-| `dagu test workflow.yaml` | Runs the DAG's [workflow tests](/writing-workflows/workflow-tests) with step actions mocked |
-| `dagu schema dag handler_on` | Prints the JSON Schema at a dot-separated path, so the tool looks up a field instead of guessing |
-
-A line in the project's agent instructions file, such as `AGENTS.md`, makes this the default:
-
-```text
-After editing a workflow YAML file, run `dagu validate <file>` and fix every
-error. If a <name>.test.yaml file exists beside it, run `dagu test <file>`.
-```
-
-## Skill or MCP
-
-The skill gives the tool knowledge. [MCP](/mcp/quickstart) gives it a live server: the server supplies the same authoring reference, checks each edit before it saves it, and lets the tool run the workflow and read its logs.
-
-| | Skill or `llms.txt` | MCP |
-|---|---|---|
-| Set up with | `gh skill install dagucloud/dagu dagu` | The server's `/mcp` URL |
-| Needs a running server | No | Yes |
-| Checks the YAML | When you tell the tool to run `dagu validate` | On every edit, before saving |
-| After the edit | Nothing further | Starts the run, reads logs, explains failures |
-
-Use the skill when the tool edits files with no server to reach. Use both when a server is running: the skill keeps the authoring rules in the editor, and MCP checks and runs the result. See [Clients](/mcp/clients/) for per-client setup.
-
-## Update the Reference
-
-Contributors who change the skill under `skills/dagu` regenerate `llms.txt` and `llms-full.txt` with `make llms` and commit them with the skill change. See [Contributing](/overview/contributing).
+| `unknown command "skill" for "gh"` | Update the GitHub CLI to 2.90 or later. |
+| The tool ignores the skill | Start a new session. A skill installed at project scope works only in its repository; reinstall with `--scope user` to use it everywhere. |
+| The tool reports `dagu: command not found` | [Install Dagu](/getting-started/installation/), or add its directory to the `PATH` the tool runs with. |
+| `dagu validate` rejects a field the tool suggested | The skill is newer than your `dagu`. [Pin the skill](#update-or-pin) to your release. |
