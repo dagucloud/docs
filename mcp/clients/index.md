@@ -16,7 +16,7 @@ To connect through Dagu Cloud instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#conn
   <a href="/mcp/clients/cursor"><b>Cursor</b><span><code>~/.cursor/mcp.json</code>, or a shared <code>.cursor/mcp.json</code></span></a>
   <a href="/mcp/clients/vscode"><b>VS Code</b><span><code>~/.copilot/mcp-config.json</code>, or a shared <code>.mcp.json</code></span></a>
   <a href="/mcp/clients/gemini-cli"><b>Gemini CLI</b><span><code>gemini mcp add</code>, and Antigravity CLI</span></a>
-  <a href="/mcp/clients/opencode"><b>OpenCode</b><span><code>opencode mcp add</code>, or <code>opencode.json</code></span></a>
+  <a href="/mcp/clients/opencode"><b>OpenCode</b><span><code>~/.config/opencode/opencode.json</code>, or a shared <code>opencode.json</code></span></a>
   <a href="/mcp/clients/zed"><b>Zed</b><span>The MCP Servers settings, or <code>context_servers</code></span></a>
   <a href="/mcp/clients/cline"><b>Cline</b><span>The MCP Servers panel, or <code>cline mcp add</code></span></a>
   <a href="/mcp/clients/windsurf"><b>Windsurf</b><span>Devin Desktop and the Devin CLI</span></a>
