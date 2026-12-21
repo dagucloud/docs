@@ -4,7 +4,7 @@ description: Send run events to Slack, Microsoft Teams, email, Telegram, webhook
 
 # Notifications
 
-Notifications send run events, such as a failed run or a step waiting for approval, to Slack, Microsoft Teams, email, Telegram, a webhook, or a local command. You set them up once in the Web UI instead of in every DAG file. Open **Notifications** under **Monitor**.
+Notifications send run events, such as a failed run or a step waiting for approval, to Slack, Microsoft Teams, email, Telegram, a webhook, or a local command. You set them up once in the UI instead of in every DAG file. Open **Notifications** under **Monitor**.
 
 For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
@@ -162,7 +162,7 @@ Each channel except **Local command** has a message template, and email channels
 | <code v-pre>{{run.status}}</code> | Run status |
 | <code v-pre>{{run.error}}</code> | Run error, or each failed step's error as `step: message`, one per line |
 | <code v-pre>{{run.failed_steps}}</code>, <code v-pre>{{run.partially_succeeded_steps}}</code>, <code v-pre>{{run.aborted_steps}}</code>, <code v-pre>{{run.succeeded_steps}}</code> | Comma-separated steps with that status, or empty |
-| <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
+| <code v-pre>{{run.path}}</code> | Relative UI path of the run |
 | <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
 | <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
 | <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | Workspace and worker, when present |
@@ -181,7 +181,7 @@ Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an 
 
 ## DAG Run Links {#dag-run-links}
 
-Set `public_url` to the Web UI address recipients open, including any reverse-proxy subpath:
+Set `public_url` to the UI address recipients open, including any reverse-proxy subpath:
 
 ```yaml
 public_url: "https://dagu.example.com"

@@ -106,7 +106,7 @@ A production worker should share no cloud credentials, database access, or writa
 
 ## See Every Environment From One UI
 
-[Remote nodes](/server-admin/remote-nodes) add the other deployments to one Web UI's environment selector. Each deployment still runs, authenticates, and stores its own runs.
+[Remote nodes](/server-admin/remote-nodes) add the other deployments to one UI's environment selector. Each deployment still runs, authenticates, and stores its own runs.
 
 ```yaml
 remote_nodes:

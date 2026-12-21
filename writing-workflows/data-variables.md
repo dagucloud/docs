@@ -72,7 +72,7 @@ steps:
 
 ## Parameters {#params}
 
-Parameters are the inputs a caller can change for each run, from the CLI, the API, the Web UI, or a parent DAG. The string form gives positional values, read as `$1`, `$2`:
+Parameters are the inputs a caller can change for each run, from the CLI, the API, the UI, or a parent DAG. The string form gives positional values, read as `$1`, `$2`:
 
 ```yaml
 params: "input.csv 100"
@@ -84,7 +84,7 @@ steps:
 
 ### Named Parameters {#named-params}
 
-Named parameters can carry a type, a default, and validation, and the Web UI renders them as a form:
+Named parameters can carry a type, a default, and validation, and the UI renders them as a form:
 
 ```yaml
 params:

@@ -188,7 +188,7 @@ tasks:
       Ask which environment to clean; do not guess.
 ```
 
-The agent calls the built-in `ask_user` tool, and the run ends in `waiting` with the agent's question. No process runs while it waits. Answer in the Web UI, or from the CLI:
+The agent calls the built-in `ask_user` tool, and the run ends in `waiting` with the agent's question. No process runs while it waits. Answer in the UI, or from the CLI:
 
 ```bash
 dagu human-task complete <dag-name> --run-id <run-id> --step ask_user --input answer=staging

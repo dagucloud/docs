@@ -390,7 +390,7 @@ When a `run` read shows a step with `approval` or `humanTask`, the step waits fo
 | `reject` | Rejects the step and the run, recording `reason` | Not allowed: a human task cannot be rejected |
 | `push_back` | Sends the step back to run again, with `inputs` as feedback strings | Sends the task back, with `inputs` as its feedback |
 
-- Deciding needs `operator` or above in the run's workspace, as in the Web UI. A decision resumes the run the same way.
+- Deciding needs `operator` or above in the run's workspace, as in the UI. A decision resumes the run the same way.
 - Human-task `inputs` are typed JSON values, as with `dagu human-task complete --inputs-json`.
 - `subDAGRunId` names the sub-DAG run that owns the step, when the step is inside one.
 - `attemptId` is optional on the server's own endpoint. Calls through Dagu Cloud must pass it and need [remote approvals](/overview/cloud-remote-access#approvals) on.
@@ -447,7 +447,7 @@ The result holds `inviteId`, `invite`, and `commands` to join a worker: `linux`,
 
 ### Upgrading Dagu {#upgrading-dagu}
 
-`upgrade` does what **Update now** does in the web UI's update notice: it installs the latest stable release and restarts Dagu. A server offers it under the conditions in [Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui), which include `allow_web_upgrade: true`. Only an admin can call it, and only on the server's own endpoint. It takes no other field.
+`upgrade` does what **Update now** does in the UI's update notice: it installs the latest stable release and restarts Dagu. A server offers it under the conditions in [Upgrade From the UI](/server-admin/self-upgrade#upgrade-from-the-web-ui), which include `allow_web_upgrade: true`. Only an admin can call it, and only on the server's own endpoint. It takes no other field.
 
 1. Read the state with `dagu_read`:
 

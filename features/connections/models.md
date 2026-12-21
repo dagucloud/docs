@@ -63,7 +63,7 @@ A preset can serve several protocols, the API forms a step speaks. One connectio
 
 ## Add a Model Connection
 
-### From the Web UI
+### From the UI {#from-the-web-ui}
 
 1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
 2. Pick **Model API**.
@@ -371,7 +371,7 @@ A preset fills the defaults of one provider. One connection serves every protoco
 
 - You may change a base URL or an auth form, and remove a protocol. You cannot add a protocol the preset lacks. Use `custom` for any other provider.
 - `ollama`, `vllm`, and `litellm` are local-model presets. They accept `http` and no key. `custom` accepts `http` too. Any other base URL is HTTPS. No base URL holds a user name, query, or fragment.
-- A `custom` connection reads its model list from the models URL you give it, with the protocol whose auth the read uses. In the Web UI, it is **Models URL** in the dialog. Without one, it has no model list.
+- A `custom` connection reads its model list from the models URL you give it, with the protocol whose auth the read uses. In the UI, it is **Models URL** in the dialog. Without one, it has no model list.
 - A preset reads its model list through the protocol of its model list row, below that protocol's base URL, such as `<base URL>/models`. A connection that removes that protocol has no model list.
 
 ### Configuration {#configuration}

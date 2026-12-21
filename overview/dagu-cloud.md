@@ -36,7 +36,7 @@ Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authenticatio
 2. **Turn on monitoring** so the server reports its health and runs. See [Turn It On](/overview/console-monitoring#turn-it-on).
 3. **Turn on remote access** to act on runs from Dagu Console or through MCP, and choose the highest role the server allows. See [Remote Access](/overview/cloud-remote-access#turn-it-on).
 
-[Get Your First Alert](/overview/console-monitoring#get-your-first-alert) walks through steps 1 and 2 from the web UI in a few minutes.
+[Get Your First Alert](/overview/console-monitoring#get-your-first-alert) walks through steps 1 and 2 from the UI in a few minutes.
 
 ## What Stays on Your Servers
 

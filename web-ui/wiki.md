@@ -95,13 +95,13 @@ For a DAG named `operations`, the folder is `<paths.wiki_dir>/operations`, or `<
 
 ## Edit Pages From an AI Agent
 
-MCP clients connected to Dagu search, read, create, and edit pages with `dagu_read` and `dagu_change`. They use the same permissions, workspaces, Git Sync write policy, and audit log as the Web UI. See the [MCP Quickstart](/mcp/quickstart) and [Tools](/mcp/tools).
+MCP clients connected to Dagu search, read, create, and edit pages with `dagu_read` and `dagu_change`. They use the same permissions, workspaces, Git Sync write policy, and audit log as the UI. See the [MCP Quickstart](/mcp/quickstart) and [Tools](/mcp/tools).
 
 ## Storage and Git Sync
 
 Pages live under `paths.wiki_dir` (`DAGU_WIKI_DIR`), `<paths.dags_dir>/wiki` by default. See [Configuration](/server-admin/configuration#wiki-directory).
 
-[Git Sync](/server-admin/git-sync) pulls pages and attachments from `wiki/` in the repository and publishes Web UI edits back. See its [repository layout](/server-admin/git-sync#repository-layout).
+[Git Sync](/server-admin/git-sync) pulls pages and attachments from `wiki/` in the repository and publishes UI edits back. See its [repository layout](/server-admin/git-sync#repository-layout).
 
 ## Permissions
 
@@ -109,6 +109,6 @@ Anyone with access to a workspace can read its pages. Creating, saving, renaming
 
 ## Related
 
-- [Web UI Overview](/overview/web-ui)
+- [UI Overview](/overview/web-ui)
 - [Workspaces](/web-ui/workspaces)
 - [Git Sync](/server-admin/git-sync)

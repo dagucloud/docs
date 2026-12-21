@@ -4,14 +4,14 @@ description: How Dagu serves MCP from its own HTTP server and from Dagu Cloud ca
 
 # MCP Architecture
 
-Dagu serves MCP from the same process as the Web UI and REST API. There is no separate daemon or sidecar. The MCP tools call the same API service the Web UI uses, so every call passes the same permission checks, validation, Git Sync write policy, and audit log.
+Dagu serves MCP from the same process as the UI and REST API. There is no separate daemon or sidecar. The MCP tools call the same API service the UI uses, so every call passes the same permission checks, validation, Git Sync write policy, and audit log.
 
 ```mermaid
 flowchart TB
   client["MCP client"] -->|"/mcp + API key"| auth["Auth middleware"]
   relay["relay.dagu.sh"] -->|"signed call"| cloud["Cloud MCP handler"]
   auth --> mcp["MCP server"]
-  mcp --> api["API service<br/>(same as Web UI)"]
+  mcp --> api["API service<br/>(same as UI)"]
   cloud --> api
   api --> stores["DAGs, runs, logs, Wiki"]
   api --> runtime["Scheduler and runtime"]

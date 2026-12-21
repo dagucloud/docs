@@ -23,7 +23,7 @@ dagu version
 
 新しいバージョンを入れる方法はほかにもあります。
 
-- **Web UI:** `allow_web_upgrade: true` を設定すると、管理者が更新通知の **Update now** で更新できます。[Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui) (英語) を参照してください。
+- **UI:** `allow_web_upgrade: true` を設定すると、管理者が更新通知の **Update now** で更新できます。[Upgrade From the UI](/server-admin/self-upgrade#upgrade-from-the-web-ui) (英語) を参照してください。
 - **MCP:** 同じ設定で、管理者の MCP クライアントが `dagu_execute` を `action: "upgrade"` で呼び出して更新できます。[Upgrade Through MCP](/server-admin/self-upgrade#upgrade-through-mcp) (英語) を参照してください。
 - **パッケージマネージャーまたはコンテナ:** `brew upgrade dagu`、`snap refresh dagu`、または新しいイメージの取得で更新します。
 - **インターネットに接続できない環境:** [閉域網](/ja/server-admin/deployment/closed-network#install)のとおり、バイナリを手動で置き換えます。
@@ -111,7 +111,7 @@ helm show chart dagu/dagu | grep -E '^(version|appVersion):'
 
 ## ワーカー {#workers}
 
-各ワーカーホストのバイナリまたはイメージも更新します。Web UI の **System Status** にある **Workers** の一覧には、各ワーカーのバージョンが表示され、サーバーより古いワーカーや新しいワーカーには印が付きます。[Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page) (英語) を参照してください。
+各ワーカーホストのバイナリまたはイメージも更新します。UI の **System Status** にある **Workers** の一覧には、各ワーカーのバージョンが表示され、サーバーより古いワーカーや新しいワーカーには印が付きます。[Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page) (英語) を参照してください。
 
 ## 確認 {#verify}
 

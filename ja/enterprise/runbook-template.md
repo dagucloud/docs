@@ -14,7 +14,7 @@ description: Dagu の運用手順書の下書きです。起動と停止、状�
 | Dagu のバージョン | 〈2.x.x〉 |
 | ホスト | 〈host-a〉、〈host-b〉 |
 | データディレクトリ (`DAGU_HOME`) | 〈/srv/dagu〉 |
-| Web UI の URL | 〈https://dagu.example.internal〉 |
+| UI の URL | 〈https://dagu.example.internal〉 |
 | サービス | `dagu-scheduler`、`dagu-server` |
 | OS ユーザー | 〈dagu〉 |
 | 連絡先 | 〈一次受け〉、〈二次受け〉、〈ストレージ担当〉 |
@@ -44,7 +44,7 @@ systemctl status dagu-scheduler dagu-server
 | スタンバイのスケジューラ | 同上 | `role` が `standby` のホストがある |
 | 直近の失敗 | `dagu history --status failed --last 24h` | 想定外の失敗がない |
 | ディスク | `df -h 〈/srv/dagu〉`、`df -i 〈/srv/dagu〉` | 使用率が 〈80〉% 未満 |
-| 監査ログ | Web UI の **Monitor** > **Audit Logs** | 想定外の操作がない |
+| 監査ログ | UI の **Monitor** > **Audit Logs** | 想定外の操作がない |
 | 全サーバーの状態 (Dagu Console で監視している場合) | [Dagu Console](https://console.dagu.sh) の **概要** (**Overview**) | 未対応のアラートと想定外の失敗がない |
 
 ## 4. ジョブの操作
@@ -72,7 +72,7 @@ dagu stop --run-id=〈実行 ID〉 〈DAG 名〉
 dagu start 〈DAG ファイル〉
 ```
 
-スケジュールを一時停止するには、Web UI の **Workflows** 一覧で対象の DAG のスケジュールのスイッチをオフにし、**Disable** で確定します。すべての DAG のスケジュールを止めるには、**System Status** の **Pause** でスケジューラを一時停止します。手動の実行は一時停止中も動きます。
+スケジュールを一時停止するには、UI の **Workflows** 一覧で対象の DAG のスケジュールのスイッチをオフにし、**Disable** で確定します。すべての DAG のスケジュールを止めるには、**System Status** の **Pause** でスケジューラを一時停止します。手動の実行は一時停止中も動きます。
 
 再実行の判断基準:
 
@@ -84,7 +84,7 @@ dagu start 〈DAG ファイル〉
 
 ### 5.1 ジョブが失敗した
 
-1. Web UI または `dagu status` で、失敗したステップとログを確認します。
+1. UI または `dagu status` で、失敗したステップとログを確認します。
 2. 原因を取り除きます。
 3. 第 4 章の判断基準に従い、再実行します。
 

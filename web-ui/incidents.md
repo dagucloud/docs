@@ -102,7 +102,7 @@ Managing connections and routing needs the `developer` role or higher, and an ac
 | Workspace routing | `GET`, `PUT /api/v1/incident-policies/workspaces/{workspaceName}` |
 | Workflow routing | `GET`, `PUT`, `DELETE /api/v1/dags/{fileName}/incidents` |
 
-Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
+Full request and response schemas are in the UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
 
 ## Related
 

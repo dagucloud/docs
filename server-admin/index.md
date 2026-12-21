@@ -18,7 +18,7 @@ flowchart LR
     style M stroke:#22c55e,stroke-width:1.6px
 ```
 
-One `dagu start-all` process runs the Web UI, the scheduler, and the coordinator, and keeps all state in files. The Scale pages add workers and a standby scheduler.
+One `dagu start-all` process runs the UI, the scheduler, and the coordinator, and keeps all state in files. The Scale pages add workers and a standby scheduler.
 
 ## Install
 

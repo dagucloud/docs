@@ -22,7 +22,7 @@ Dagu はオープンソースで、何台のサーバーでも無料で運用で
 
 | 機能 | Community | Team または Pro |
 | --- | --- | --- |
-| ワークフロー、Web UI、ワーカー、通知ルーティング | ✓ | ✓ |
+| ワークフロー、UI、ワーカー、通知ルーティング | ✓ | ✓ |
 | [API キー](/server-admin/authentication/api-keys) | 無制限 | 無制限 |
 | シングルサインオン ([OIDC](/server-admin/authentication/oidc) または[信頼済みプロキシ](/server-admin/authentication/proxy)) | - | ✓ |
 | [ユーザー管理](/server-admin/authentication/user-management) | ユーザー数無制限 (全員が管理者) | ユーザー数無制限 |
@@ -82,10 +82,10 @@ sequenceDiagram
 接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[リモートアクセス](/overview/cloud-remote-access)を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
 
 ::: info 画面の表示言語
-Dagu Console は、ブラウザの言語設定に合わせて日本語で表示されます。このページでは、Dagu Console のラベルを日本語表示で、Dagu の Web UI のラベルを既定の英語表示で記載します。Web UI を日本語表示にした場合、**Plan & features** は **プランと機能** と表示されます。
+Dagu Console は、ブラウザの言語設定に合わせて日本語で表示されます。このページでは、Dagu Console のラベルを日本語表示で、Dagu の UI のラベルを既定の英語表示で記載します。UI を日本語表示にした場合、**Plan & features** は **プランと機能** と表示されます。
 :::
 
-### Web UI から接続する {#from-the-web-ui}
+### UI から接続する {#from-the-web-ui}
 
 ![Plan & features の Connect to Dagu Cloud カード。報告の 3 つのレベル、MCP クライアントから使うチェックボックス、14 日間の有料機能トライアルのチェックボックス、Connect for free ボタンがある](/license-connect-card.png)
 
@@ -98,7 +98,7 @@ Dagu は数秒以内にライセンスを読み込みます。**Overview** カ�
 
 ### コマンドラインから接続する {#from-the-command-line}
 
-ブラウザからサーバーの Web UI に到達できない場合は、キーを指定せずに `dagu license activate` を実行します。
+ブラウザからサーバーの UI に到達できない場合は、キーを指定せずに `dagu license activate` を実行します。
 
 ```bash
 dagu license activate --report runs

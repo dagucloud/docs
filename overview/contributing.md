@@ -19,7 +19,7 @@ Dagu accepts code, documentation, examples, bug reports, reviews, and answers to
 
 - **Documentation**: Markdown files in [dagucloud/docs](https://github.com/dagucloud/docs). Preview with `pnpm install && pnpm dev`, and check workflow examples with `pnpm validate:examples`.
 - **Example DAGs**: `examples/`. Check with `dagu validate <file>`.
-- **Web UI**: `ui/`. Check with `cd ui && pnpm test`.
+- **UI**: `ui/`. Check with `cd ui && pnpm test`.
 - **An action**: `internal/runtime/builtin/<name>`. Check with `make test TEST_TARGET=./internal/runtime/builtin/<name>`.
 - **REST API**: `api/v1/api.yaml` and `internal/service/frontend/api/v1`. Check with `make test TEST_TARGET=./internal/service/frontend/api/v1`.
 - **CLI**: `internal/cmd`. Check with `make test TEST_TARGET=./internal/cmd`.

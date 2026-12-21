@@ -10,7 +10,7 @@ Three places send mail, and each can sign in with a connection's token in place 
 | --- | --- | --- |
 | [Mail accounts](#mail-accounts) | `mail_accounts.<address>.connection` | `mail.search`, `mail.organize`, and `mail.send` with `mailbox` |
 | [A DAG's `smtp`](#a-dag-s-smtp) | `smtp.connection` | `mail.send` without `mailbox`, and the DAG's `mail_on` emails |
-| [Notification SMTP settings](#notification-smtp-settings) | The notification connection | Email channels of the Web UI's notification rules |
+| [Notification SMTP settings](#notification-smtp-settings) | The notification connection | Email channels of the UI's notification rules |
 
 Dagu signs in with `XOAUTH2`. The connection refreshes the token, saves a rotated refresh token, and reports a revoked sign-in once, so mail has one refresh path instead of a refresh token copied into each DAG.
 
@@ -148,7 +148,7 @@ steps:
 
 ## Notification SMTP Settings
 
-The Web UI's email channels send through the **Email delivery** settings on the Notifications page, which can sign in through the notification connection:
+The UI's email channels send through the **Email delivery** settings on the Notifications page, which can sign in through the notification connection:
 
 - The notification connection is one `oauth2` connection that belongs to no workspace. No DAG can name it.
 - Whoever may change the notification settings manages it: `developer` or above, or `admin` when projects are on.

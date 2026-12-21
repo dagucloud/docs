@@ -22,7 +22,7 @@ steps:
     output: RESULT
 ```
 
-The final assistant message is the step's stdout and is saved as `RESULT`. Under `dagu server`, `dagu start-all`, or a worker, the step runs as a managed session: open the run in the Web UI and select the **Agent** tab to follow it.
+The final assistant message is the step's stdout and is saved as `RESULT`. Under `dagu server`, `dagu start-all`, or a worker, the step runs as a managed session: open the run in the UI and select the **Agent** tab to follow it.
 
 ## Two Modes
 

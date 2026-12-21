@@ -1,10 +1,10 @@
 ---
-description: Keep reports, exports, and images from a run as artifacts, then preview or download them from the Web UI or the REST API.
+description: Keep reports, exports, and images from a run as artifacts, then preview or download them from the UI or the REST API.
 ---
 
 # Artifacts
 
-Artifacts are files a run keeps for people to open later: reports, exports, screenshots, JSON snapshots. Each run gets its own artifact directory, the Web UI previews and downloads its files, and Dagu deletes them together with the run's history.
+Artifacts are files a run keeps for people to open later: reports, exports, screenshots, JSON snapshots. Each run gets its own artifact directory, the UI previews and downloads its files, and Dagu deletes them together with the run's history.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ steps:
       artifact: reports/sales-2026-12-01.md
 ```
 
-Run it, open the workflow in the Web UI, and select the **Artifacts** tab in the Activity panel. Select a file in the tree to preview it, or use **Download**.
+Run it, open the workflow in the UI, and select the **Artifacts** tab in the Activity panel. Select a file in the tree to preview it, or use **Download**.
 
 ![Artifacts tab previewing a Markdown report](/artifacts-run-tab.png)
 

@@ -6,7 +6,7 @@ description: Create, extract, and list zip and tar archives with archive.create,
 
 The archive actions create, extract, and list archive files inside a step. They do not need `tar`, `zip`, or `unzip` on the host, and they print a JSON summary to stdout.
 
-Use them instead of shell archive commands in `run:` steps. To keep files from a run for download in the Web UI, use [Artifact](/step-types/artifact).
+Use them instead of shell archive commands in `run:` steps. To keep files from a run for download in the UI, use [Artifact](/step-types/artifact).
 
 | Action | Does | Required fields |
 | --- | --- | --- |

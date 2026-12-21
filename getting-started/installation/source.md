@@ -4,7 +4,7 @@ description: Build Dagu from source with Go, Node.js, and pnpm to run a specific
 
 # Build from Source
 
-Build the `dagu` binary from a checkout to run a specific commit or to work on Dagu itself. The build embeds the Web UI, so the result works like a release binary.
+Build the `dagu` binary from a checkout to run a specific commit or to work on Dagu itself. The build embeds the UI, so the result works like a release binary.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ With [Nix](https://nixos.org/download/), `nix develop` in the repository provide
 ```bash
 git clone https://github.com/dagucloud/dagu.git
 cd dagu
-make build                              # build the Web UI, then the binary
+make build                              # build the UI, then the binary
 sudo install .local/bin/dagu /usr/local/bin/
 ```
 
@@ -37,9 +37,9 @@ A source build prints the output of `git describe --tags` for the checkout, such
 
 | Target | What it does |
 | --- | --- |
-| `make bin` | Build only the Go binary, with the Web UI assets already in the tree |
-| `make ui` | Install frontend dependencies, build the Web UI, and copy it into the binary's assets |
-| `make run` | Build the Web UI if needed, then run `dagu start-all` with debug logging |
+| `make bin` | Build only the Go binary, with the UI assets already in the tree |
+| `make ui` | Install frontend dependencies, build the UI, and copy it into the binary's assets |
+| `make run` | Build the UI if needed, then run `dagu start-all` with debug logging |
 | `make api` | Regenerate the REST API server code from `api/v1/api.yaml` |
 | `make proto` | Lint the protobuf files and regenerate the gRPC code |
 

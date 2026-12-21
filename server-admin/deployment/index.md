@@ -4,7 +4,7 @@ description: Choose where Dagu runs, as a native service, a container, a Helm re
 
 # Deployment
 
-Most installations run one `dagu start-all` process. It serves the Web UI and REST API, runs the scheduler, and executes steps, and it keeps all state in files under `DAGU_HOME`. Choose where that process runs first, then add workers or a standby scheduler only when you need them.
+Most installations run one `dagu start-all` process. It serves the UI and REST API, runs the scheduler, and executes steps, and it keeps all state in files under `DAGU_HOME`. Choose where that process runs first, then add workers or a standby scheduler only when you need them.
 
 ## Choose a Guide
 

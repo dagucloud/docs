@@ -6,7 +6,7 @@ import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
 const siteDescription =
-  "Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a Web UI. No external database, no framework.";
+  "Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a built-in UI. No external database, no framework.";
 
 function canonicalUrl(pageData) {
   let relativePath = pageData.relativePath;
@@ -211,7 +211,7 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Web UI",
+    text: "UI",
     items: [
       { text: "Overview", link: "/overview/web-ui" },
       {
@@ -950,7 +950,7 @@ export default withMermaid(
 
       nav: [
         { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
-        { text: "Web UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
+        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
         { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$))" },
         { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/)" },
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },

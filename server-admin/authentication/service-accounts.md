@@ -14,7 +14,7 @@ service account "ci-bot"      role: operator
 
 Every key of an account acts as the same account. Runs show the account's name, whichever key was used. So you can replace a key without changing what the automation may do.
 
-A service account never signs in to the Web UI. Service accounts need [builtin authentication](./builtin) and Dagu v2.29.0 or later.
+A service account never signs in to the UI. Service accounts need [builtin authentication](./builtin) and Dagu v2.29.0 or later.
 
 ![Service Accounts page listing two accounts with their access, key count, last use, and status](/auth-service-accounts.png)
 

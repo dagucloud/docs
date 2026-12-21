@@ -36,7 +36,7 @@ flowchart LR
 
 | ポート | 用途 | 必要な場合 |
 | --- | --- | --- |
-| 8080 | Web UI と REST API | `dagu server` と `dagu start-all` では常に必要 |
+| 8080 | UI と REST API | `dagu server` と `dagu start-all` では常に必要 |
 | 8090 | スケジューラのヘルスエンドポイント | 単独の `dagu scheduler` を監視する場合 |
 | 50055 | コーディネーター | [分散ワーカー](/server-admin/distributed/)を使う場合 |
 

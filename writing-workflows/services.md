@@ -55,7 +55,7 @@ A run that succeeds, or that lasts longer than 10 seconds, resets the wait. A `r
 
 | Action | `always` | `unless-stopped` |
 | --- | --- | --- |
-| `dagu stop`, or **Stop** in the Web UI or API | A new run follows after the wait | Stays stopped until a run is started by hand |
+| `dagu stop`, or **Stop** in the UI or API | A new run follows after the wait | Stays stopped until a run is started by hand |
 | `dagu dequeue` of a queued restart | A new run follows after the wait | Stays stopped until a run is started by hand |
 | Suspend the DAG | The active run keeps going; no new run until resumed | Same |
 | [Pause the scheduler](/writing-workflows/scheduling#pausing-the-scheduler) | The active run keeps going; no new run until resumed | Same |
@@ -71,7 +71,7 @@ A service has one run at a time, since a second copy usually means a port confli
 | Surface | Refused | Result |
 | --- | --- | --- |
 | CLI | `dagu start` (also with `--only` and `--from-run-id`), `dagu enqueue`, `dagu retry` | Non-zero exit |
-| API and Web UI | Start, synchronous start, enqueue, runs from an inline spec, retry, reschedule, edited retry | `409` with code `conflict` |
+| API and UI | Start, synchronous start, enqueue, runs from an inline spec, retry, reschedule, edited retry | `409` with code `conflict` |
 | MCP | `start`, `enqueue`, `retry` in `dagu_execute` | `conflict` |
 | Webhooks | Trigger | `409` with code `conflict` |
 
@@ -118,7 +118,7 @@ While the scheduler is down, nothing fails such a run, and a queued one keeps re
 - A service run holds a queue slot, and a worker slot in distributed execution, for as long as it lives. Size the queue's concurrency for it.
 - `handler_on` and notifications fire for every run. A service that keeps failing sends one per attempt, spaced by the backoff.
 
-## In the Web UI
+## In the UI {#in-the-web-ui}
 
 - **Workflow list.** A service shows **Enabled**, **Stopped** after an operator stopped an `unless-stopped` service, or **Suspended**, where a scheduled workflow shows **Live**. The switch suspends and resumes it.
 - **Service cards.** The Overview, the Cockpit, and the Executions page leave service runs out of their lists and show a card per service under **Service DAGs**: its state, how long it has been up or when it restarts, and why it keeps failing. On the Executions page a card opens the service's latest runs.

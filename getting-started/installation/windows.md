@@ -40,10 +40,10 @@ Scoop and the release archives on [GitHub Releases](https://github.com/dagucloud
 
 The graphical installer asks two things:
 
-1. **How should Dagu run?** *As a Windows service* (recommended) starts Dagu with Windows and keeps the Web UI available in your browser. *Command-line tool only* installs `dagu.exe` and leaves starting it to you. A checkbox on the same page adds Dagu to the system `PATH`.
-2. **Network ports** (service only). The Web UI port defaults to 8080 and the coordinator port to 50055. The installer rejects a port that another program already uses.
+1. **How should Dagu run?** *As a Windows service* (recommended) starts Dagu with Windows and keeps the UI available in your browser. *Command-line tool only* installs `dagu.exe` and leaves starting it to you. A checkbox on the same page adds Dagu to the system `PATH`.
+2. **Network ports** (service only). The UI port defaults to 8080 and the coordinator port to 50055. The installer rejects a port that another program already uses.
 
-The last page can open the Web UI, where you create the admin account on the first visit. The service keeps its workflows, history, and logs in `C:\ProgramData\Dagu`, and the Start menu gets an **Open Dagu** shortcut.
+The last page can open the UI, where you create the admin account on the first visit. The service keeps its workflows, history, and logs in `C:\ProgramData\Dagu`, and the Start menu gets an **Open Dagu** shortcut.
 
 For an unattended install, run the installer silently:
 

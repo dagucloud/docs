@@ -166,7 +166,7 @@ systemctl --user status dagu
 
 :::
 
-The Web UI is at <http://localhost:8080>.
+The UI is at <http://localhost:8080>.
 
 ## Next Step
 

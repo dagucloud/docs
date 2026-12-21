@@ -29,7 +29,7 @@ If you want a converter for your JP1/AJS3 definitions, [request it](https://dagu
 | Concurrent runs of one jobnet | A scheduled run is skipped while the previous run is running or queued |
 | Start delay monitoring | [Missed-schedule alerts](#delay-monitoring-and-alerts) in Dagu Console |
 | End delay monitoring | [Deadline and running-too-long alerts](#delay-monitoring-and-alerts) in Dagu Console |
-| JP1/AJS3 - View | [Web UI](/overview/web-ui) in a browser, and the `dagu` CLI |
+| JP1/AJS3 - View | [UI](/overview/web-ui) in a browser, and the `dagu` CLI |
 | Operator permissions | [Roles](/server-admin/authentication/user-management) per server or per workspace |
 | Monitoring jobs across manager hosts | [Dagu Console](/overview/console-monitoring): every server's runs, failures, and machines in one place |
 | Manager host database | Files in the data directory |
@@ -75,7 +75,7 @@ handler_on:
 
 - `calendar: weekdays` runs it Monday through Friday. For Japanese holidays, name a [calendar file](/writing-workflows/business-calendars) instead, and check the next fire times with `dagu calendar fires <dag>`.
 - The `wait_for_sales_file` step fails if the file has not arrived after an hour, which fails the run and starts the recovery job.
-- To rerun from the job that failed, run `dagu retry --run-id <run-id> sales-nightly`, or select **Retry** on the run in the Web UI.
+- To rerun from the job that failed, run `dagu retry --run-id <run-id> sales-nightly`, or select **Retry** on the run in the UI.
 
 ## Delay Monitoring and Alerts
 

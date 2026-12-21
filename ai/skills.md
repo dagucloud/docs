@@ -8,7 +8,7 @@ description: Install the dagu skill, or point a coding tool at llms.txt, so an A
 The `dagu` skill teaches an AI coding tool, such as Claude Code, Codex, or Cursor, to write and debug workflow YAML. For tools that read a URL instead of installing skills, the same reference is published as `llms.txt` and `llms-full.txt`.
 
 ::: tip
-This page covers the skill for your coding tool. To manage the skills that workflow steps use, on the **Skills** page of the Web UI, see [Skills](/features/skills).
+This page covers the skill for your coding tool. To manage the skills that workflow steps use, on the **Skills** page of the UI, see [Skills](/features/skills).
 :::
 
 ```mermaid

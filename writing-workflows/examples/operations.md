@@ -157,4 +157,4 @@ steps:
     run: ./deploy.sh --env "${params.ENVIRONMENT}" --version "${params.VERSION}"
 ```
 
-The Web UI start dialog shows the parameters but does not let users change them or enter a run ID. To ship a new version, change the DAG file. The lock applies to the Web UI only. See [YAML Specification](/writing-workflows/yaml-specification).
+The UI start dialog shows the parameters but does not let users change them or enter a run ID. To ship a new version, change the DAG file. The lock applies to the UI only. See [YAML Specification](/writing-workflows/yaml-specification).

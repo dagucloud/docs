@@ -4,7 +4,7 @@ description: Docker または Docker Compose で Dagu を実行し、ワーク�
 
 # Docker でのインストール {#install-with-docker}
 
-`ghcr.io/dagucloud/dagu` イメージは `dagu start-all` を実行し、Web UI、スケジューラ、コーディネーターを 1 つのコンテナで動かします。ワークフロー、履歴、ログを再起動後も残すには、`/var/lib/dagu` にボリュームをマウントします。
+`ghcr.io/dagucloud/dagu` イメージは `dagu start-all` を実行し、UI、スケジューラ、コーディネーターを 1 つのコンテナで動かします。ワークフロー、履歴、ログを再起動後も残すには、`/var/lib/dagu` にボリュームをマウントします。
 
 ## 要件 {#requirements}
 
@@ -38,14 +38,14 @@ volumes:
 
 :::
 
-Compose の場合は `docker compose up -d` で起動します。<http://localhost:8080> を開き、初回アクセス時に管理者アカウントを作成します。ワークフローのファイルは、ボリューム内の `dags/` (上の `docker run` の例では `~/.dagu/dags/`) に置くか、Web UI で作成します。
+Compose の場合は `docker compose up -d` で起動します。<http://localhost:8080> を開き、初回アクセス時に管理者アカウントを作成します。ワークフローのファイルは、ボリューム内の `dags/` (上の `docker run` の例では `~/.dagu/dags/`) に置くか、UI で作成します。
 
 イメージには次の既定値が設定されています。
 
 | 変数 | 既定値 | 用途 |
 | --- | --- | --- |
 | `DAGU_HOME` | `/var/lib/dagu` | ワークフロー、履歴、ログ。ボリュームはここにマウントします |
-| `DAGU_HOST`、`DAGU_PORT` | `0.0.0.0`、`8080` | コンテナ内の Web UI のアドレス |
+| `DAGU_HOST`、`DAGU_PORT` | `0.0.0.0`、`8080` | コンテナ内の UI のアドレス |
 | `DAGU_TZ` | `Etc/UTC` | スケジュールとタイムスタンプのタイムゾーン |
 | `PUID`、`PGID` | `1000`、`1000` | `DAGU_HOME` のファイルを所有するユーザーとグループ |
 

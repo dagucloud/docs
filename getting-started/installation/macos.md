@@ -68,7 +68,7 @@ dagu version
 2.28.1
 ```
 
-If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The Web UI is at <http://localhost:8080>.
+If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The UI is at <http://localhost:8080>.
 
 ## Next Step
 

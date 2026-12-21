@@ -1,5 +1,5 @@
 ---
-description: Write a workflow as YAML, run it from the CLI or Web UI, and find the page for each workflow feature.
+description: Write a workflow as YAML, run it from the CLI or UI, and find the page for each workflow feature.
 ---
 
 # Writing Workflows
@@ -30,7 +30,7 @@ Every trigger creates a **DAG run**: one execution of the file with its own run 
 ```mermaid
 flowchart LR
   cli["dagu start"] --> run
-  ui["Web UI or REST API"] --> run
+  ui["UI or REST API"] --> run
   sched["schedule"] --> run
   watch["watched folder"] --> run
   parent["parent DAG"] --> run
@@ -38,7 +38,7 @@ flowchart LR
   steps --> record["status, logs, outputs"]
 ```
 
-The scheduler, Web UI, and REST API run inside the server (`dagu start-all`). `dagu start` runs a workflow directly from the command line.
+The scheduler, UI, and REST API run inside the server (`dagu start-all`). `dagu start` runs a workflow directly from the command line.
 
 ## Anatomy of a Workflow
 
@@ -93,7 +93,7 @@ The [YAML Specification](/writing-workflows/yaml-specification) lists every fiel
 | `dagu start --only load etl.yaml` | Run selected steps and record the rest as skipped. |
 | `dagu history etl` | List recent runs of a workflow. |
 
-To use the Web UI, start the server with your workflow folder and open <http://localhost:8080>:
+To use the UI, start the server with your workflow folder and open <http://localhost:8080>:
 
 ```bash
 dagu start-all --dags .
@@ -101,7 +101,7 @@ dagu start-all --dags .
 
 Each workflow page shows the graph, live step status, logs, run history, and buttons to start, stop, and retry runs.
 
-![A finished etl-daily run in the Web UI: the step graph, run activity, and step timeline](/workflow-basics-run-graph.png)
+![A finished etl-daily run in the UI: the step graph, run activity, and step timeline](/workflow-basics-run-graph.png)
 
 ## Commands and Actions
 

@@ -40,7 +40,7 @@ Dagu needs one administrator before anyone can sign in. There are two ways to cr
 
 **At startup.** Set `initial_admin.username` and `initial_admin.password` together. Dagu creates the account only while the user store is empty, and ignores the settings once any user exists. It refuses to start if only one of the two is set, the password is shorter than 8 characters, or the user store cannot be written.
 
-**On the setup page.** Without `initial_admin`, the Web UI opens `/setup`. Enter a username (at least 3 characters) and a password (at least 8), then click **Create account**. Dagu signs the new administrator in.
+**On the setup page.** Without `initial_admin`, the UI opens `/setup`. Enter a username (at least 3 characters) and a password (at least 8), then click **Create account**. Dagu signs the new administrator in.
 
 ![Setup page asking for the first administrator's username and password](/auth-setup.png)
 

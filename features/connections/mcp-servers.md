@@ -128,7 +128,7 @@ Discovery and registration fetch only HTTPS URLs:
 - Unless every address of the MCP server's host is internal, no discovery or registration request reaches an internal address, and the token and revocation endpoints may not resolve to one when discovery checks them. Later token requests are not checked again. Internal means loopback, private, shared (`100.64.0.0/10`), link-local, multicast, or unspecified, or an IPv6 transition address that carries one of these.
 - With a proxy configured, only the dial to the proxy skips that check, and the proxy resolves and reaches the target on its own, so the check does not cover requests through it. An internal MCP server is reached directly, never through the proxy.
 
-## From the Web UI
+## From the UI {#from-the-web-ui}
 
 1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
 2. Pick **Any MCP server**.

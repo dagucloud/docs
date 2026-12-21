@@ -1,5 +1,5 @@
 ---
-description: Create, import, and edit Agent Skills on the Skills page of the Web UI, and name them in chat.completion, agent.run, and harness.run steps.
+description: Create, import, and edit Agent Skills on the Skills page of the UI, and name them in chat.completion, agent.run, and harness.run steps.
 ---
 
 # Skills

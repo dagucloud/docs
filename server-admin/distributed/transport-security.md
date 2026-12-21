@@ -4,9 +4,9 @@ description: Secure coordinator gRPC with built-in TLS and worker invites, requi
 
 # Distributed Transport Security
 
-Workers, the scheduler, and the Web UI call the coordinator over gRPC for tasks, status, logs, artifacts, and DAG state. The secure setup is built-in TLS with worker invites: the coordinator proves itself with a certificate from its own CA, and each worker proves itself with a certificate of its own.
+Workers, the scheduler, and the UI call the coordinator over gRPC for tasks, status, logs, artifacts, and DAG state. The secure setup is built-in TLS with worker invites: the coordinator proves itself with a certificate from its own CA, and each worker proves itself with a certificate of its own.
 
-This page covers that gRPC traffic, set by the `peer` and `coordinator` settings. For the Web UI and API, see [TLS/HTTPS](/server-admin/authentication/tls). `dagu server --tunnel` and the HTTP health ports are not covered here either.
+This page covers that gRPC traffic, set by the `peer` and `coordinator` settings. For the UI and API, see [TLS/HTTPS](/server-admin/authentication/tls). `dagu server --tunnel` and the HTTP health ports are not covered here either.
 
 ::: info Version
 Built-in TLS, invites, `peer.token`, `coordinator.require_tls`, and `coordinator.require_token` need Dagu 2.28.0 or later on the coordinator and its clients.
@@ -17,12 +17,12 @@ Built-in TLS, invites, `peer.token`, `coordinator.require_tls`, and `coordinator
 ```mermaid
 flowchart LR
   W["Worker on another host"] -->|mutual TLS| C["Coordinator with peer CA"]
-  S["start-all, scheduler, Web UI"] -->|TLS| C
+  S["start-all, scheduler, UI"] -->|TLS| C
 ```
 
 | Process | How it gets TLS | Settings |
 | --- | --- | --- |
-| `start-all`, or a scheduler or Web UI that shares the coordinator's data directory | Reads the coordinator's CA from the data directory | None |
+| `start-all`, or a scheduler or UI that shares the coordinator's data directory | Reads the coordinator's CA from the data directory | None |
 | Worker on another host | Joins with an [invite](#add-workers-with-invites) and receives its own worker certificate | `worker.coordinators`, `worker.invite` |
 | Worker pods from the Helm chart | A reusable invite in a Secret | `worker.inviteSecret`. See [Worker Pods on TLS](#worker-pods-on-tls) |
 | Any other process on another host, such as a CLI or a separate scheduler | The coordinator's CA certificate | `peer.ca_cert_file` and `peer.token`. See [Processes on Another Host](#processes-on-another-host) |
@@ -276,7 +276,7 @@ A refused client logs one line that names the change to make:
 
 ## Peer Token
 
-The scheduler, the Web UI, workers without a certificate, and CLI commands send a peer token with each call:
+The scheduler, the UI, workers without a certificate, and CLI commands send a peer token with each call:
 
 - With the generated token, processes that share the coordinator's data directory need no setup.
 - To choose the token yourself, give the coordinator and every process that calls it the same value:
@@ -300,7 +300,7 @@ The scheduler, the Web UI, workers without a certificate, and CLI commands send 
 **System Status** shows which processes call the coordinator over h2c, and why:
 
 - **Workers:** the `Connection` column shows `Certificate` for a worker with a certificate from the peer CA, `TLS` for other TLS connections, or `Plaintext · <reason>` with the change to make. `Connection not reported` means a coordinator from before 2.28.0 wrote the worker's heartbeat.
-- **Coordinator Service:** **Plaintext calls in the last 10 minutes** lists other hosts that called over h2c, such as a scheduler, a Web UI, a CLI command, or `dagu worker --check`.
+- **Coordinator Service:** **Plaintext calls in the last 10 minutes** lists other hosts that called over h2c, such as a scheduler, a UI, a CLI command, or `dagu worker --check`.
 
 | Shown | Cause | Change |
 | --- | --- | --- |
@@ -412,7 +412,7 @@ Before a worker enrolls, the check reads only the coordinator's health and answe
 
 ## Start Lines and Warnings
 
-The scheduler, the Web UI, workers, and `start-all` log their transport at start, at level info. CLI commands log it at level debug. A process with `coordinator.enabled: false` calls no coordinator and logs nothing. The first matching row applies:
+The scheduler, the UI, workers, and `start-all` log their transport at start, at level info. CLI commands log it at level debug. A process with `coordinator.enabled: false` calls no coordinator and logs nothing. The first matching row applies:
 
 | Configuration | Start line |
 | --- | --- |
@@ -511,11 +511,11 @@ peer:
 
 ## Kubernetes
 
-In the Helm chart's distributed mode, the coordinator, scheduler, and Web UI pods share the data volume, so they use built-in TLS with no setting. Worker pods use h2c until they get an invite or the peer CA. The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) has the full reference.
+In the Helm chart's distributed mode, the coordinator, scheduler, and UI pods share the data volume, so they use built-in TLS with no setting. Worker pods use h2c until they get an invite or the peer CA. The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) has the full reference.
 
 ### Worker Pods on TLS
 
-Give worker pods a reusable invite (chart 2.0.12 or later). Each pod receives its own worker certificate. Create the invite in the Web UI pod, which shares the coordinator's volume; these commands assume the release name `dagu`:
+Give worker pods a reusable invite (chart 2.0.12 or later). Each pod receives its own worker certificate. Create the invite in the UI pod, which shares the coordinator's volume; these commands assume the release name `dagu`:
 
 ```bash
 kubectl --namespace dagu exec deploy/dagu-ui -- \
@@ -577,7 +577,7 @@ Clear `peer.existingCASecret` first; the chart refuses certificate settings in `
 
 - Coordinator pods: the coordinator certificate, its key, and the client CA
 - Worker pods: a client certificate, its key, and the server CA
-- Scheduler and Web UI pods: the client-side settings, since they dispatch through the coordinator
+- Scheduler and UI pods: the client-side settings, since they dispatch through the coordinator
 
 ## Environment Variables
 

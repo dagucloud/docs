@@ -50,7 +50,7 @@ Rules for grants:
 
 Workspace access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run separate servers.
 
-## Manage Accounts in the Web UI
+## Manage Accounts in the UI {#manage-accounts-in-the-web-ui}
 
 ### Add a User
 

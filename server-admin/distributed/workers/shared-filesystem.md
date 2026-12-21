@@ -15,7 +15,7 @@ Workers used to mount the server's data directory. Current workers share no stor
 | Files beside a DAG | Read from the shared DAG directory | Declared as [`dependencies`](/writing-workflows/file-dependencies) and sent with the task |
 | TLS | From the CA on the shared volume | From an [invite](../transport-security#add-workers-with-invites) and the worker's own certificate |
 
-The server's own processes, the Web UI, scheduler, and coordinator, may still share a volume when they run separately.
+The server's own processes, the UI, scheduler, and coordinator, may still share a volume when they run separately.
 
 ## Migration
 

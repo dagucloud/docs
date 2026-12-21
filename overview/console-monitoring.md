@@ -83,7 +83,7 @@ Monitoring is off until an administrator of the server chooses a level. Until th
 
 Set the level in one of three places. A level in configuration wins over the other two.
 
-### From the Web UI
+### From the UI {#from-the-web-ui}
 
 1. Open **Plan & features** as an administrator and select **Turn on** in the **Monitoring** section.
 2. Choose a level. The dialog lists what each level sends and what is never sent.
@@ -116,7 +116,7 @@ cloud:
   report: runs   # off, health, runs, or errors
 ```
 
-A configured value, `off` included, wins over the web UI. The **Monitoring** section shows **Set in configuration** and offers no **Turn on**, **Change**, or **Turn off**. To change the level, edit the configuration and restart Dagu.
+A configured value, `off` included, wins over the UI. The **Monitoring** section shows **Set in configuration** and offers no **Turn on**, **Change**, or **Turn off**. To change the level, edit the configuration and restart Dagu.
 
 ## What Is Sent
 

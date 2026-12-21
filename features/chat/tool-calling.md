@@ -280,7 +280,7 @@ steps:
         - refund-policy
 ```
 
-`refund-policy` is a skill on the **Skills** page of the Web UI, stored in `skills/refund-policy/` at the top of the DAGs directory. See [Skills](/features/skills) to write, import, and edit skills.
+`refund-policy` is a skill on the **Skills** page of the UI, stored in `skills/refund-policy/` at the top of the DAGs directory. See [Skills](/features/skills) to write, import, and edit skills.
 
 - The system message lists each skill as `- <name>: <description>`. The model calls the `load_skill` tool to read a skill's instructions, and `read_skill_file` for a text file under `references/` or `scripts/`.
 - Dagu never runs a skill's scripts, and fetches no skill from the network.

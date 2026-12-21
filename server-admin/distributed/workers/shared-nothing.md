@@ -14,7 +14,7 @@ Workers share no storage with the server. Everything a run needs arrives with it
 | [File dependencies](/writing-workflows/file-dependencies) | To the worker | Files beside the DAG that steps declare. They become the run's `DAG_RUN_WORK_DIR`; undeclared files stay on the server. |
 | Runtime profiles and Dagu-managed secrets | To the worker | The coordinator resolves [profiles](/writing-workflows/runtime-profiles), [`secrets[].ref`](/writing-workflows/secrets#registry-refs), and [SSH credential refs](/step-types/ssh#credentials-from-secrets) |
 | Status | To the server | As steps change state, and a final status when the run ends |
-| Logs | To the server | Streamed while the run is active, so the Web UI shows them live |
+| Logs | To the server | Streamed while the run is active, so the UI shows them live |
 | [Artifacts](/writing-workflows/artifacts) | To the server | Stored with the run on the server |
 | DAG state | Both ways | `state.*` actions read and write through the coordinator |
 

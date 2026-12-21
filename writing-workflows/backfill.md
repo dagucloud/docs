@@ -1,5 +1,5 @@
 ---
-description: Run a scheduled DAG once for each past slot that needs a run, oldest first, from the CLI, the Web UI, or the API, without delaying live runs.
+description: Run a scheduled DAG once for each past slot that needs a run, oldest first, from the CLI, the UI, or the API, without delaying live runs.
 ---
 
 # Backfill
@@ -169,7 +169,7 @@ https://dagu.example.com/backfills/gmvtbx8y
 
 A cancelled backfill sends no summary, and neither do command channels or the DAG's `mail_on`. For the summary by email, notify the DAG through an [email channel](/web-ui/notifications#email-delivery).
 
-## In the Web UI
+## In the UI {#in-the-web-ui}
 
 ![Backfills tab of a workflow: slots of the last 24 hours as missing, failed, or succeeded, the pick buttons, and the list of backfills](/backfill-slots-tab.png)
 

@@ -6,7 +6,7 @@ description: Write DAGs that use connections. Covers editor completion and warni
 
 ## Editor Completion
 
-The DAG editor in the Web UI completes connection fields from the connections of the DAG's workspace, the one its `workspace` label names, or the `global` connections without one:
+The DAG editor in the UI completes connection fields from the connections of the DAG's workspace, the one its `workspace` label names, or the `global` connections without one:
 
 | Field | Completes |
 | --- | --- |

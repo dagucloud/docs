@@ -50,7 +50,7 @@ Each provider guide runs the same script once as root when the VM first boots:
 
 Running it again is safe: it starts the existing container and skips the join when Tailscale is already up. It never pulls a newer image, so pin and upgrade a [versioned image](../docker-images#tags) yourself for production.
 
-## Open the Web UI
+## Open the UI {#open-the-web-ui}
 
 1. Find the VM on the **Machines** page of the Tailscale admin console and open its HTTPS name, such as `https://dagu-prod.<tailnet>.ts.net`.
 2. Create the first Dagu administrator. Only the identity in the grant can reach this setup page.

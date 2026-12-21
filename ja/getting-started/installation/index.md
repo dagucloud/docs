@@ -4,7 +4,7 @@ description: macOS、Linux、Windows、Docker、Kubernetes、GitHub Actions、np
 
 # インストール {#installation}
 
-Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に合わせて方法を選んでください。どの方法でも、同じ `dagu` コマンドがインストールされます。Dagu Desktop はこれをアプリにまとめたもので、`PATH` には[コマンドラインツール](/getting-started/installation/desktop#command-line-tool) (英語) の設定でのみ追加します。表の「常駐」は Dagu をバックグラウンドで動かす仕組み、「最初の管理者」は最初の管理者アカウントを作成するタイミングです。
+Dagu は UI を内蔵した単一のバイナリです。動かす環境に合わせて方法を選んでください。どの方法でも、同じ `dagu` コマンドがインストールされます。Dagu Desktop はこれをアプリにまとめたもので、`PATH` には[コマンドラインツール](/getting-started/installation/desktop#command-line-tool) (英語) の設定でのみ追加します。表の「常駐」は Dagu をバックグラウンドで動かす仕組み、「最初の管理者」は最初の管理者アカウントを作成するタイミングです。
 
 | 方法 | 常駐 | 最初の管理者 | ガイド |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Dagu は Web UI を内蔵した単一のバイナリです。動かす環境に�
 4. 最初の管理者アカウントを作成し、一度サインインして確認した後、サービスのファイルからパスワードを削除します。
 5. 検出した AI コーディングツールに [Dagu AI スキル](/ai/skills)をインストールします。
 
-Windows のグラフィカルインストーラは、バイナリのインストール、`PATH` への追加、サービスの登録を行います。Homebrew、npm、Scoop、Docker、Helm、手動ダウンロードでは、バイナリまたはイメージだけがインストールされます。管理者アカウントは、Web UI への初回アクセス時に作成します。
+Windows のグラフィカルインストーラは、バイナリのインストール、`PATH` への追加、サービスの登録を行います。Homebrew、npm、Scoop、Docker、Helm、手動ダウンロードでは、バイナリまたはイメージだけがインストールされます。管理者アカウントは、UI への初回アクセス時に作成します。
 
 ### インストーラのフラグ {#installer-flags}
 
@@ -43,12 +43,12 @@ Windows のグラフィカルインストーラは、バイナリのインスト
 | `--install-dir <path>` | `-InstallDir <path>` | インストール先。`--prefix` も同じ意味 |
 | `--service yes\|no` | `-Service yes\|no` | バックグラウンドサービスとして実行する |
 | `--service-scope user\|system` | | Linux のみ。ユーザー単位またはシステム全体の systemd ユニット |
-| `--host <host>` | `-HostAddress <host>` | Web UI のアドレス。既定値は `127.0.0.1` |
-| `--port <port>` | `-Port <port>` | Web UI のポート。既定値は `8080` |
+| `--host <host>` | `-HostAddress <host>` | UI のアドレス。既定値は `127.0.0.1` |
+| `--port <port>` | `-Port <port>` | UI のポート。既定値は `8080` |
 | | `-CoordinatorPort <port>` | コーディネーターのポート。既定値は `50055` |
 | `--admin-username <name>` | `-AdminUsername <name>` | 最初の管理者アカウントの名前 |
 | `--admin-password <pass>` | `-AdminPassword <pass>` | 最初の管理者のパスワード。8 文字以上 |
-| `--open-browser yes\|no` | `-OpenBrowser yes\|no` | セットアップの完了時に Web UI を開く |
+| `--open-browser yes\|no` | `-OpenBrowser yes\|no` | セットアップの完了時に UI を開く |
 | `--working-dir <path>` | | 一時ファイルの置き場所。`/tmp` が小さい、または読み取り専用の場合に指定する |
 | `--no-prompt` | `-NoPrompt` | 何も質問しない |
 | `--dry-run` | `-DryRun` | 何も変更せず、実行内容を表示する |

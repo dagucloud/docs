@@ -77,6 +77,6 @@ Each view opens as its own tab on **Overview**. A view's board includes service 
 
 ## Related
 
-- [Web UI Overview](/overview/web-ui)
+- [UI Overview](/overview/web-ui)
 - [Workspaces](/web-ui/workspaces)
 - [Workflow Page](/overview/web-ui#workflow-page)

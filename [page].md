@@ -1,11 +1,11 @@
 ---
 title: Local-first orchestration that just works
-description: Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a Web UI. No external database, no framework.
+description: Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a built-in UI. No external database, no framework.
 ---
 
 # Local-first orchestration that just works
 
-Define workflows in declarative YAML over your existing commands and tools. One open-source binary adds schedules, retries, human tasks, logs, and a Web UI, with state in local files. No database, no decorators, no framework. The same engine runs AI coding agents and LLM calls.
+Define workflows in declarative YAML over your existing commands and tools. One open-source binary adds schedules, retries, human tasks, logs, and a built-in UI, with state in local files. No database, no decorators, no framework. The same engine runs AI coding agents and LLM calls.
 
 <div class="hero-section">
   <div class="hero-actions">
@@ -29,7 +29,7 @@ flowchart TB
         W --> R["Retries"]
         W --> P["Parallel runs"]
         W --> H["Human tasks"]
-        W --> L["Logs + Web UI"]
+        W --> L["Logs + UI"]
     end
     D -->|"health · run status"| M["Monitoring"]
 
@@ -62,7 +62,7 @@ flowchart TB
   </div>
   <div class="overview-card">
     <h3><a href="/overview/web-ui">Logs and run history</a></h3>
-    <p>Use the Web UI to inspect live status, read step logs, review history, retry failures, and edit workflow YAML.</p>
+    <p>Use the UI to inspect live status, read step logs, review history, retry failures, and edit workflow YAML.</p>
   </div>
   <div class="overview-card">
     <h3><a href="/getting-started/installation/">One binary, no external database</a></h3>
@@ -121,7 +121,7 @@ flowchart TD
     style P stroke:lightblue,stroke-width:1.6px,color:#333
 ```
 
-Start the scheduler and Web UI in the same directory:
+Start the scheduler and UI in the same directory:
 
 ```bash
 dagu start-all --dags .
@@ -217,7 +217,7 @@ Most teams that land here are not looking for a workflow platform. Their scripts
 
 **A script should not carry its own schedule.** No cron parsing, no retry loop, no check for whether the last run is still going. That belongs to whatever runs the script, not the script itself.
 
-Dagu keeps workflow structure in one YAML file next to the tools that do the work. Nothing moves into a framework, so your scripts keep working with or without Dagu. The YAML is what adds a dependency graph, retries, per-step logs, history, and a Web UI to every run.
+Dagu keeps workflow structure in one YAML file next to the tools that do the work. Nothing moves into a framework, so your scripts keep working with or without Dagu. The YAML is what adds a dependency graph, retries, per-step logs, history, and a UI for every run.
 
 ## The Dagu mascot
 

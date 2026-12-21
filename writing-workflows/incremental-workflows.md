@@ -148,11 +148,11 @@ dagu enqueue --no-reuse report-pipeline.yaml
 dagu dry --no-reuse report-pipeline.yaml
 ```
 
-The Web UI offers **Disable reuse for this run** in the start and enqueue dialogs. REST and MCP `dagu_execute` clients send `noReuse: true`, and embedded applications pass `dagu.WithNoReuse(true)`.
+The UI offers **Disable reuse for this run** in the start and enqueue dialogs. REST and MCP `dagu_execute` clients send `noReuse: true`, and embedded applications pass `dagu.WithNoReuse(true)`.
 
 ## Inspect Decisions
 
-Each step records a decision separately from its status: `execute`, `reuse`, `always`, `deferred`, or `none`, with a reason code and a detail message. The CLI prints them; the Web UI shows a **reused** or **always run** badge on the step, with the reason and a link to the run that produced the output. The REST API returns them in each node's `build` field; see [Build Execution Data](/web-ui/api#build-execution-data).
+Each step records a decision separately from its status: `execute`, `reuse`, `always`, `deferred`, or `none`, with a reason code and a detail message. The CLI prints them; the UI shows a **reused** or **always run** badge on the step, with the reason and a link to the run that produced the output. The REST API returns them in each node's `build` field; see [Build Execution Data](/web-ui/api#build-execution-data).
 
 | Decision (reason) | Meaning |
 | --- | --- |

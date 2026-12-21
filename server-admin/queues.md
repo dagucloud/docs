@@ -34,7 +34,7 @@ Every DAG with `queue: batch` now shares two slots. A third run waits in `queued
 
 ![Queues page with four queues, their capacity in use, and running and queued counts](/queues.png)
 
-The **Queues** page in the Web UI shows each queue's slots in use, running runs, and queued runs.
+The **Queues** page in the UI shows each queue's slots in use, running runs, and queued runs.
 
 ## Queue Settings
 
@@ -85,7 +85,7 @@ dagu dequeue batch --dag-run=etl-daily:my-run-id
 
 ## Queued Runtime Conditions
 
-While a run stays `queued`, the scheduler records why in the run's `conditions` field. The Web UI shows it in the run's **Run details** on the [workflow page](/overview/web-ui#start-and-control-runs) and in the queue's item rows. The conditions are cleared once the run leaves `queued`.
+While a run stays `queued`, the scheduler records why in the run's `conditions` field. The UI shows it in the run's **Run details** on the [workflow page](/overview/web-ui#start-and-control-runs) and in the queue's item rows. The conditions are cleared once the run leaves `queued`.
 
 A queued run has a `Runnable` condition and one condition that names what holds it back. Each has a `type`, a `status` (`False`, or `Unknown` when the scheduler could not check), a machine-readable `reason`, a `message`, and a `checkedAt` time.
 

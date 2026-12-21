@@ -8,7 +8,7 @@ description: Install Dagu Desktop, in beta, on macOS, Windows, or Linux. The app
 Dagu Desktop is in beta. Its settings, menus, and file locations may change in any release. Report problems on [GitHub Issues](https://github.com/dagucloud/dagu/issues).
 :::
 
-Dagu Desktop is an app that runs Dagu on your own computer. It starts Dagu as a background service for your user account, shows the Web UI in its own window, and adds an icon to the menu bar (macOS) or system tray (Windows, Linux). Schedules keep running after you close the window.
+Dagu Desktop is an app that runs Dagu on your own computer. It starts Dagu as a background service for your user account, shows the UI in its own window, and adds an icon to the menu bar (macOS) or system tray (Windows, Linux). Schedules keep running after you close the window.
 
 Use it on a workstation. On a server, use a [script installer, package, Docker, or Helm](/getting-started/installation/). Dagu Desktop ships with each Dagu release from v2.29.1, and carries the `dagu` of the same version.
 
@@ -168,13 +168,13 @@ Setup creates an [API key](/server-admin/authentication/api-keys) with that role
 
 The app's own text, the tray, dialogs, panels, and notifications, comes in English, Japanese, Simplified Chinese, German, and French. Until you pick one, it follows the language of the OS, else English.
 
-Pick a language with **Display language** in the Welcome panel or **Settings > Language**, or in the Web UI of the window. A pick in one place changes the other, and the window's Web UI follows it. A browser keeps its own choice. Messages that come from Dagu or the OS stay in their own language.
+Pick a language with **Display language** in the Welcome panel or **Settings > Language**, or in the UI of the window. A pick in one place changes the other, and the window's UI follows it. A browser keeps its own choice. Messages that come from Dagu or the OS stay in their own language.
 
 ## Updates
 
 | Installed from | How it updates |
 | --- | --- |
-| DMG, Windows installer, AppImage | The app checks at start, daily, and on **Check for Updates…**, and downloads in the background. A finished download posts a notification, and the menu offers **Restart to Update to &lt;version&gt;**. The Web UI's update banner in the window has **Update now**. |
+| DMG, Windows installer, AppImage | The app checks at start, daily, and on **Check for Updates…**, and downloads in the background. A finished download posts a notification, and the menu offers **Restart to Update to &lt;version&gt;**. The UI's update banner in the window has **Update now**. |
 | apt or dnf package | With the system, such as `sudo apt upgrade` or `sudo dnf upgrade`. The menu shows **Update with apt** or **Update with dnf**. |
 
 The notification's **Restart to Update** button restarts with the update at once. Clicking the notification asks first, as **Check for Updates…** does when it finds an update. To stop these notifications, turn off **Updates** in **Settings > Notifications**; the app still checks for and downloads updates. An update that you do not install is downloaded again, with a new notification, the next time the app starts.

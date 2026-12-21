@@ -16,11 +16,11 @@ flowchart LR
   S --> D[("Server data")]
 ```
 
-- **The server** is the Web UI, API, scheduler, and coordinator. `dagu start-all` runs all four; `dagu coordinator` runs the coordinator alone.
+- **The server** is the UI, API, scheduler, and coordinator. `dagu start-all` runs all four; `dagu coordinator` runs the coordinator alone.
 - **The coordinator** is a gRPC service on port `50055`. The scheduler and API hand it runs, and it hands them to workers.
 - **Workers** dial the coordinator. They need no inbound port, and they do not mount the server's data or DAG directory.
 - **The task carries the DAG definition.** Scripts and other files beside the DAG travel as [file dependencies](/writing-workflows/file-dependencies).
-- **Workers send back** status, logs, artifacts, and DAG state over the same connection. Logs stream while the run is active, so the Web UI shows them live.
+- **Workers send back** status, logs, artifacts, and DAG state over the same connection. Logs stream while the run is active, so the UI shows them live.
 
 ## Set Up
 
@@ -34,7 +34,7 @@ flowchart LR
 
    `--coordinator.advertise` is the address workers use. It defaults to the host name. See [Distributed Networking](./networking) for Docker, Kubernetes, and private networks.
 
-2. Add a worker. In the Web UI, open **System Status**, click **Add worker** in the **Workers** section, and enter the address workers use to reach the coordinator. On the server host, this does the same when run as the server's user with its `DAGU_HOME`:
+2. Add a worker. In the UI, open **System Status**, click **Add worker** in the **Workers** section, and enter the address workers use to reach the coordinator. On the server host, this does the same when run as the server's user with its `DAGU_HOME`:
 
    ```bash
    dagu worker invite --address <server-address>:50055
@@ -102,7 +102,7 @@ Each run goes through these rules in order, and the first match decides:
 
 A run bound to a [worker node](/writing-workflows/node-inventory#workers-as-nodes) goes to that worker by its ID, whatever these rules say. With `coordinator.enabled: false`, such a run fails before it starts. See [Node Targeting](/writing-workflows/node-targeting#worker-nodes).
 
-The same rules apply to every way a run starts: the Web UI and API, retries, `dagu enqueue`, schedules, queues, and sub-DAG steps.
+The same rules apply to every way a run starts: the UI and API, retries, `dagu enqueue`, schedules, queues, and sub-DAG steps.
 
 ### Queued Runs
 

@@ -226,4 +226,4 @@ steps:
     run: ./backup-db.sh
 ```
 
-Put `smtp` and `error_mail` in the [base configuration](/server-admin/base-config) to share them across DAGs. To route alerts to Slack, Teams, or webhooks from the Web UI, use [Notifications](/web-ui/notifications). See [Email Notifications](/writing-workflows/email-notifications).
+Put `smtp` and `error_mail` in the [base configuration](/server-admin/base-config) to share them across DAGs. To route alerts to Slack, Teams, or webhooks from the UI, use [Notifications](/web-ui/notifications). See [Email Notifications](/writing-workflows/email-notifications).

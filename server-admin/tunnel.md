@@ -1,20 +1,20 @@
 ---
-description: Reach the web UI and REST API from anywhere through Dagu's embedded Tailscale node, with no open port, reverse proxy, or VPN setup.
+description: Reach the UI and REST API from anywhere through Dagu's embedded Tailscale node, with no open port, reverse proxy, or VPN setup.
 ---
 
 # Tunnel (Tailscale)
 
-`dagu server --tunnel` starts a Tailscale node inside the Dagu process. Devices on your tailnet then reach the web UI and REST API at `http://dagu.<tailnet>.ts.net`, with no open port and no firewall change. With Funnel, the same URL is reachable from the internet.
+`dagu server --tunnel` starts a Tailscale node inside the Dagu process. Devices on your tailnet then reach the UI and REST API at `http://dagu.<tailnet>.ts.net`, with no open port and no firewall change. With Funnel, the same URL is reachable from the internet.
 
 ```mermaid
 flowchart LR
     B[Browser on a<br/>tailnet device] -- WireGuard --> N
     subgraph P[dagu server process]
-        N["Tailscale node<br/>:80 or :443"] --> S["Web UI and API<br/>host:port"]
+        N["Tailscale node<br/>:80 or :443"] --> S["UI and API<br/>host:port"]
     end
 ```
 
-The tunnel carries web UI and API traffic only. Coordinator and worker traffic uses its own gRPC port; see [Distributed Networking](/server-admin/distributed/networking).
+The tunnel carries UI and API traffic only. Coordinator and worker traffic uses its own gRPC port; see [Distributed Networking](/server-admin/distributed/networking).
 
 ## Start the Tunnel
 

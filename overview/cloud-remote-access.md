@@ -23,12 +23,12 @@ Without remote access, MCP clients still read what the server reports to Dagu Cl
 - Dagu v2.22 or later.
 - The server is connected to Dagu Console with a license that checks in. See [Connect a Server](/overview/self-host-license#connect-a-server). Offline licenses cannot use remote access.
 - The workspace is on Team or Pro, or in a trial. Dagu Cloud refuses the connection for a workspace on free monitoring or without a plan.
-- The server runs `dagu server` or `dagu start-all`. Each process that serves the web UI holds its own connection.
+- The server runs `dagu server` or `dagu start-all`. Each process that serves the UI holds its own connection.
 - Outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. No inbound port is opened.
 
 ## Turn It On
 
-### From the Web UI
+### From the UI {#from-the-web-ui}
 
 1. Open **Plan & features** as an administrator and select **Turn on** in the **Remote MCP** section.
 2. Choose **Viewer**, **Operator**, or **Developer**. The dialog lists what each allows.
@@ -65,7 +65,7 @@ cloud:
 
 or `DAGU_CLOUD_REMOTE_ACCESS=operator` and `DAGU_CLOUD_REMOTE_APPROVALS=false`. `dagu license activate --remote-access operator` sets the level when you connect from a shell.
 
-A key that is set wins over the web UI, `off` and `false` included. The section shows **Set in configuration** and offers no way to change it; change the configuration and restart Dagu. A key left unset is chosen in the web UI, where it starts off.
+A key that is set wins over the UI, `off` and `false` included. The section shows **Set in configuration** and offers no way to change it; change the configuration and restart Dagu. A key left unset is chosen in the UI, where it starts off.
 
 ## Levels
 
@@ -135,7 +135,7 @@ Calls from Dagu Cloud use the same tools as the server's own [`/mcp` endpoint](/
 See [MCP](/mcp/#security) for how calls are verified, what Dagu Cloud keeps, and how to stop access, and [Security and Data Flow](/overview/security) for every connection a server makes. When [monitoring](/overview/console-monitoring) is on, health reports include the remote access level and whether approvals are on.
 
 ::: details Files in the data directory
-- `cloud/access-settings.json` under `paths.data_dir` keeps the choices made in the web UI.
+- `cloud/access-settings.json` under `paths.data_dir` keeps the choices made in the UI.
 - `cloud/access-last-call.json` keeps the last call, written at most once a minute for each app and person.
 :::
 

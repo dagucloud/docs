@@ -6,7 +6,7 @@ description: Read, write, copy, move, delete, list, and inspect local files with
 
 The `file.*` actions read, write, copy, move, delete, and list files on the host that runs the step. They work the same on every platform and print a JSON result to stdout.
 
-Use them instead of `cp`, `mv`, `rm`, and `mkdir` in `run:` steps. Use [Artifact](/step-types/artifact) for files that belong to the run and should be previewed or downloaded in the Web UI.
+Use them instead of `cp`, `mv`, `rm`, and `mkdir` in `run:` steps. Use [Artifact](/step-types/artifact) for files that belong to the run and should be previewed or downloaded in the UI.
 
 | Action | Does | Required fields |
 | --- | --- | --- |

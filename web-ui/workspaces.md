@@ -113,4 +113,4 @@ Admins see the same list behind a warning icon in the navigation, with a link to
 | Delete a workspace | `DELETE /api/v1/workspaces/{workspaceId}` |
 | List settings that v3.0 moves into projects (admin) | `GET /api/v1/workspaces/deprecation` |
 
-Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
+Full request and response schemas are in the UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.

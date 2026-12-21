@@ -12,19 +12,19 @@ For choosing a topology (single server, temporary workers, distributed workers),
 
 ```mermaid
 flowchart LR
-    T["Web UI · API · MCP · CLI · scheduler"] -->|"local run"| L["dagu start process"]
+    T["UI · API · MCP · CLI · scheduler"] -->|"local run"| L["dagu start process"]
     T -->|"run for workers"| C["coordinator"]
     C <-->|"gRPC"| W["worker"]
     L --> F["Files in the Dagu home"]
     C --> F
 ```
 
-Runs start from the Web UI, the REST API, the MCP endpoint, the CLI, or the scheduler. A local run executes in its own `dagu start` process. A run for workers goes to the coordinator, and a worker executes it and sends status and logs back. Every component reads and writes the same files.
+Runs start from the UI, the REST API, the MCP endpoint, the CLI, or the scheduler. A local run executes in its own `dagu start` process. A run for workers goes to the coordinator, and a worker executes it and sends status and logs back. Every component reads and writes the same files.
 
 | Command | What it runs |
 | --- | --- |
 | `dagu start-all` | `server`, `scheduler`, and `coordinator` in one process. The usual single-host setup. |
-| `dagu server` | The Web UI, the REST API at `/api/v1`, and the MCP endpoint at `/mcp`. |
+| `dagu server` | The UI, the REST API at `/api/v1`, and the MCP endpoint at `/mcp`. |
 | `dagu scheduler` | Cron schedules, catch-up, and queues. It starts queued runs as each queue has capacity. |
 | `dagu coordinator` | The gRPC service workers connect to, on port `50055` by default. |
 | `dagu worker` | Polls coordinators for runs, executes them, and reports back. |
@@ -98,7 +98,7 @@ sequenceDiagram
 - **Routing.** A DAG's `worker_selector` names the worker labels it needs. With the server setting `default_execution_mode: distributed`, every DAG goes to workers unless it sets `worker_selector: local`.
 - **Workers keep no server state.** The coordinator sends each run's definition with the task, so workers need neither the `dags/` directory nor the server's data directory.
 - **Workers poll.** Workers connect out to the coordinator over gRPC. No connection goes from the coordinator to a worker.
-- **Built-in TLS.** The coordinator runs its own certificate authority. A worker on another host joins with an invite from **Add worker** in the Web UI or `dagu worker invite`, and receives its own certificate.
+- **Built-in TLS.** The coordinator runs its own certificate authority. A worker on another host joins with an invite from **Add worker** in the UI or `dagu worker invite`, and receives its own certificate.
 
 ```yaml
 worker_selector:

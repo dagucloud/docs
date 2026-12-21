@@ -392,7 +392,7 @@ The step log shows how the files reached the page:
 
 ## Human Input
 
-`ask` pauses the step until someone answers in the Web UI:
+`ask` pauses the step until someone answers in the UI:
 
 ```yaml
 do:
@@ -940,7 +940,7 @@ Each browser runs its own Chrome processes. `browser.max_open` in the [Dagu conf
 
 Browser steps run on the worker that picks them up, which needs Chrome. Profiles, the replay cache, and [commit points](#commit-points) are stored on that worker, so pin DAGs that rely on them with a DAG-level `worker_selector` and [worker labels](/server-admin/distributed/worker-labels). An answered `ask` resumes on the worker that holds the browser.
 
-## Web UI
+## UI {#web-ui}
 
 The step's **Agent** tab shows each operation with its status, token use, screenshot thumbnails, downloads, answered dialogs, and the writes the [write gate](#write-gate) decided, and holds pending questions.
 

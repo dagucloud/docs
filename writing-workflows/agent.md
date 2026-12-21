@@ -289,7 +289,7 @@ tasks:
       the notes were published.
 ```
 
-Answer in the Web UI or with the CLI; a running scheduler resumes the run:
+Answer in the UI or with the CLI; a running scheduler resumes the run:
 
 ```bash
 dagu human-task complete release-notes --run-id <id> --step approve \

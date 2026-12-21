@@ -49,7 +49,7 @@ A human task can also use `name`, `description`, `depends`, `working_dir`, `env`
 
 ## Form
 
-`with.form` is a flat JSON Schema object. The Web UI renders it as a form, and the CLI and REST API validate input against it.
+`with.form` is a flat JSON Schema object. The UI renders it as a form, and the CLI and REST API validate input against it.
 
 ```yaml
 steps:
@@ -174,7 +174,7 @@ steps:
       prompt: Deploy ${steps.prepare.outputs.version} to ${params.environment}?
 ```
 
-The resolved prompt is stored with the run, so the Web UI, the REST API, and `dagu status` show the text the person saw even after the YAML changes. The Web UI renders it as Markdown.
+The resolved prompt is stored with the run, so the UI, the REST API, and `dagu status` show the text the person saw even after the YAML changes. The UI renders it as Markdown.
 
 ## Artifacts
 
@@ -205,7 +205,7 @@ steps:
 
 Input is validated against the form stored with the run. A valid completion marks the step `Succeeded` and publishes its outputs in one change. It requires permission to run DAGs in the task's workspace.
 
-**Web UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**. While the run is queued or running, open tasks are read-only.
+**UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**. While the run is queued or running, open tasks are read-only.
 
 ::: code-group
 
@@ -244,7 +244,7 @@ A completion queues the run when it lets another step run, or when no manual ste
 
 While a resumed attempt is queued or running, other open tasks cannot be completed: the CLI and REST API return a conflict. They become actionable when the run returns to `Waiting`. If the attempt fails or is aborted first, retry the DAG run to open them again; completed input is kept.
 
-**Failed queueing.** Input is stored before the run is queued. If queueing fails, the REST API returns `503` and the run stays `Waiting` with its resume pending. Select **Retry queue** in the Web UI, call the [resume endpoint](/web-ui/api#retry-human-task-resume-queue), or repeat the identical CLI command. None of them asks for the values again.
+**Failed queueing.** Input is stored before the run is queued. If queueing fails, the REST API returns `503` and the run stays `Waiting` with its resume pending. Select **Retry queue** in the UI, call the [resume endpoint](/web-ui/api#retry-human-task-resume-queue), or repeat the identical CLI command. None of them asks for the values again.
 
 ## Requesting Changes
 
@@ -287,7 +287,7 @@ steps:
 | `rewind_to` | Yes | ID or name of the step that runs again first. The task must depend on it, directly or transitively. |
 | `form` | No | Feedback form, with the [form](#form) rules; `additionalProperties` must stay `false`. Omit it to send work back without feedback. |
 
-In the Web UI, select **Request changes**, fill in the feedback, and submit. From the CLI:
+In the UI, select **Request changes**, fill in the feedback, and submit. From the CLI:
 
 ```bash
 dagu human-task push-back \
@@ -300,7 +300,7 @@ dagu human-task push-back \
 
 A push-back resets `rewind_to` and every step that depends on it to `Not Started`, discarding their results, then queues the run. Here `implement` reruns with the feedback added to its prompt, `test` runs again, and `review` opens with the new results and the iteration shown. Every rerun step gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable.
 
-- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. The Web UI sends it automatically.
+- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. The UI sends it automatically.
 - **Other open tasks**: when another manual step still waits, the run is queued only if the rewind target can run now. Otherwise the push-back is stored until no manual step is waiting.
 - **Build DAGs**: in a `type: build` DAG, a step that consumes a declared output path of a reset step is reset too.
 - **Failed queueing**: recover as for a completion. Until the task reopens, an identical repeat only retries the queue, and different feedback fails with a conflict.

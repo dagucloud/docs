@@ -4,7 +4,7 @@ description: Sign in to an OAuth 2.0 or MCP server, or store an MCP server's tok
 
 # Connections
 
-A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server, a fixed token or headers of an MCP server, or a model provider's API key. You add it once, in the Web UI or the CLI. Steps, mail accounts, and `smtp` then name the connection, and the DAG holds no secret:
+A connection is one signed-in account at an OAuth 2.0 server or a remote MCP server, a fixed token or headers of an MCP server, or a model provider's API key. You add it once, in the UI or the CLI. Steps, mail accounts, and `smtp` then name the connection, and the DAG holds no secret:
 
 ```yaml
 labels:

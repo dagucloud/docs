@@ -34,7 +34,7 @@ flowchart TD
 | Email the team when the run fails | `mail_on`, `error_mail`, `mail_on_error` | [Email Notifications](/writing-workflows/email-notifications) |
 | Stop a step or run that takes too long | `timeout_sec` | [Timeout Control](/writing-workflows/execution-control#timeout-control) |
 
-To route failures to Slack, Teams, webhooks, or incident tools without editing YAML, use [Notifications](/web-ui/notifications) in the Web UI.
+To route failures to Slack, Teams, webhooks, or incident tools without editing YAML, use [Notifications](/web-ui/notifications) in the UI.
 
 ## Example
 

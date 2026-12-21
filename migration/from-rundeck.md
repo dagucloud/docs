@@ -30,8 +30,8 @@ If you want a converter for Rundeck job definitions, or a counterpart for a Rund
 | Error handler | `handler_on.failure`, or a step's `retry_policy` and `continue_on` |
 | Job retry and timeout | DAG-level `retry_policy` and `timeout_sec` |
 | Schedule | [`schedule`](/writing-workflows/scheduling), with `CRON_TZ=` for the time zone |
-| Job notifications | [Email](/writing-workflows/email-notifications), Web UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitoring-and-alerts) |
-| Activity and execution logs | Run history and per-step logs in the [Web UI](/overview/web-ui) |
+| Job notifications | [Email](/writing-workflows/email-notifications), UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitoring-and-alerts) |
+| Activity and execution logs | Run history and per-step logs in the [UI](/overview/web-ui) |
 | Nodes and the resource model | [Node inventory](/writing-workflows/node-inventory), imported with `dagu nodes import` |
 | Node filter | Label selector in a step's [`nodes`](/writing-workflows/node-targeting) |
 | Node dispatch over SSH | A step with `nodes`: one run per matched node |
@@ -235,7 +235,7 @@ In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run
 | --- | --- |
 | Changing the target nodes when running a job | `dagu start --node web01 --node web03 deploy`, or `targetNodes` in the API |
 | Per-node output of an execution | The run's **Nodes** tab |
-| Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the Web UI. Nodes that succeeded keep their results |
+| Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the UI. Nodes that succeeded keep their results |
 | Execute locally | A step without `nodes`. It runs where the run runs |
 
 A worker that sets `worker.id` is a node too, with the worker's labels. A step with `nodes` that matches it runs its child run on that worker. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector`.

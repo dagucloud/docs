@@ -118,7 +118,7 @@ A worker started with `--worker.labels pool=gpu,region=ap-northeast-1` reports t
 
 The `cache` setting sizes these caches. See [Cache Configuration](/server-admin/server#cache).
 
-### Web UI Streams
+### UI Streams {#web-ui-streams}
 
 | Metric | Type | Description |
 | --- | --- | --- |

@@ -54,7 +54,7 @@ curl -X POST http://localhost:8080/api/v1/webhooks/deploy-app \
 { "dagRunId": "0196808c-04ff-73bb-a63e-83791b321ac0", "dagName": "deploy-app" }
 ```
 
-Dagu queues the run with trigger type `webhook` and answers at once. Follow the run in the Web UI or with the returned `dagRunId`.
+Dagu queues the run with trigger type `webhook` and answers at once. Follow the run in the UI or with the returned `dagRunId`.
 
 ## Payload Handling
 

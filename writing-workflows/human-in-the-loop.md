@@ -53,7 +53,7 @@ steps:
 | Reviewer actions | Approve, push back, reject | Complete; push back when `with.push_back` is set |
 | Collected values | String inputs, exported as environment variables | Typed form values, published as step outputs |
 | Where it runs | Root DAGs and sub-DAGs; the DAG cannot set `worker_selector` | Root DAGs only, locally or on a distributed worker |
-| Act from | Web UI, REST API, MCP | Web UI, REST API, MCP, local CLI |
+| Act from | UI, REST API, MCP | UI, REST API, MCP, local CLI |
 
 Pick the approval gate when a person checks a command's output or must be able to reject the run. Pick the human task when later steps need typed values, or when a person reviews results that several earlier steps produced.
 
@@ -86,12 +86,12 @@ A gate step that fails never waits. It fails like any other step.
 
 | | Approval gate | Human task |
 |---|---|---|
-| Web UI | **Actions** tab: **Approve**, **Retry** (push back), **Reject** | **Actions** tab: **Complete task**, **Request changes** |
+| UI | **Actions** tab: **Approve**, **Retry** (push back), **Reject** | **Actions** tab: **Complete task**, **Request changes** |
 | REST API | [Approval Endpoints](/web-ui/api#approval-endpoints) | [Human Task Endpoints](/web-ui/api#human-task-endpoints) |
 | MCP | [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, `reject` | [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back` |
 | CLI | Not available; [request it](https://github.com/dagucloud/dagu/issues) | [`dagu human-task complete`](/getting-started/cli#human-task-complete), [`push-back`](/getting-started/cli#human-task-push-back) |
 
-Acting on a waiting step requires permission to run DAGs in its workspace. The run records who acted: the authenticated user for the Web UI, REST API, and MCP, and the OS user for the local CLI.
+Acting on a waiting step requires permission to run DAGs in its workspace. The run records who acted: the authenticated user for the UI, REST API, and MCP, and the OS user for the local CLI.
 
 ## Notifying Reviewers
 
@@ -146,7 +146,7 @@ flowchart LR
 | Enabled by | Always available | [`with.push_back`](/writing-workflows/human-tasks#requesting-changes) |
 | Restart point | The step itself, or [`approval.rewind_to`](/writing-workflows/approval#push-back) | `with.push_back.rewind_to`, an upstream step |
 | Feedback keys | Free-form; `approval.input` limits what the step sees | Fields of `with.push_back.form` |
-| Web UI action | **Retry** | **Request changes** |
+| UI action | **Retry** | **Request changes** |
 
 Each push-back increments the iteration. Previous results of the reset steps are discarded, including completed human-task input and approval decisions.
 
@@ -184,7 +184,7 @@ Human tasks always resume through the queue. Approval gates start directly unles
 
 ### Stopping a Waiting Run
 
-Stop a waiting root run with **Stop** in the Web UI, [`dagu stop --run-id <id> <dag>`](/getting-started/cli#stop), the [REST API](/web-ui/api#stop-or-cancel-dag-run), or MCP `dagu_execute` `stop`. The run ends `Aborted` without running anything: waiting steps become `Aborted`, steps that have not started never run, and waiting sub-DAG runs end `Aborted` too.
+Stop a waiting root run with **Stop** in the UI, [`dagu stop --run-id <id> <dag>`](/getting-started/cli#stop), the [REST API](/web-ui/api#stop-or-cancel-dag-run), or MCP `dagu_execute` `stop`. The run ends `Aborted` without running anything: waiting steps become `Aborted`, steps that have not started never run, and waiting sub-DAG runs end `Aborted` too.
 
 A waiting sub-DAG run cannot be stopped on its own; stop its root run. Retrying a stopped run opens its human tasks again.
 

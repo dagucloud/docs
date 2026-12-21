@@ -61,7 +61,7 @@ repository/
         └── .attachments/…
 ```
 
-Each synced file is an item with an ID and a kind. The web UI, `dagu sync`, and the REST API name items by ID:
+Each synced file is an item with an ID and a kind. The UI, `dagu sync`, and the REST API name items by ID:
 
 | Repository file | Kind | Item ID |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull. It takes new commits through auto-sync. `dagu sync pull` on the server host pulls on demand. **Pull** on the **Git Sync** page and `POST /api/v1/sync/pull` do too, but only with `permissions.write_dags` on; with it off, only auto-sync and the CLI pull. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses every change to DAGs and calendars from the UI and API, and every Git Sync action there except pull. It takes new commits through auto-sync. `dagu sync pull` on the server host pulls on demand. **Pull** on the **Git Sync** page and `POST /api/v1/sync/pull` do too, but only with `permissions.write_dags` on; with it off, only auto-sync and the CLI pull. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Supporting Files in Workflows
 
@@ -244,7 +244,7 @@ Treat the repository as code that runs on the server. Review changes before they
 | Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |
 
-`permissions.write_dags` applies in every authentication mode, so with it off the web UI and API refuse pulls even without authentication.
+`permissions.write_dags` applies in every authentication mode, so with it off the UI and API refuse pulls even without authentication.
 
 ## CLI and REST API
 

@@ -50,7 +50,7 @@ Each entry carries:
 - its time, category, action, and result;
 - the user ID, name, and IP address;
 - the resource, workspace, credential, and MCP tool involved;
-- where it came from (web UI, API, MCP, or CLI), and a correlation ID that ties an MCP call to the changes it made;
+- where it came from (UI, API, MCP, or CLI), and a correlation ID that ties an MCP call to the changes it made;
 - its details, which can include a run's parameters or a terminal command.
 
 A field over its limit is cut, and the entry lists it under `truncated`. See [Limits](#limits).

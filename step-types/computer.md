@@ -367,7 +367,7 @@ With `artifacts.enabled: false`, no screenshots are saved and a `screenshot` ope
 
 ## Human Input
 
-`ask` pauses the step until someone answers in the Web UI:
+`ask` pauses the step until someone answers in the UI:
 
 ```yaml
 do:
@@ -689,7 +689,7 @@ worker_selector:
 
 The replay cache and the state of a paused step are stored on that worker. An answered `ask` resumes on the same worker, and `dagu computer cache clear` and `dagu computer cache show` must run there. [Pinned steps](#pinned-steps) travel with the DAG, so every worker of a system runs them.
 
-## Web UI
+## UI {#web-ui}
 
 The step's **Agent** tab shows each operation with its status, token use, duration, how it ran (`element`, `screen`, `model`, or `exact`), and screenshot thumbnails, and holds pending questions.
 

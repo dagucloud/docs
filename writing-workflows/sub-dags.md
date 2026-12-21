@@ -334,7 +334,7 @@ A child of a scheduled parent takes the parent's slot: `${context.run.scheduled_
 
 ## Observe and Retry Child Runs {#observing-and-retrying-child-runs}
 
-In the Web UI, a run's detail page lists its child runs. Select one to open it.
+In the UI, a run's detail page lists its child runs. Select one to open it.
 
 ```bash
 # Status of a child run
@@ -353,7 +353,7 @@ dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=load etl-da
 
 ## Root Run Identity
 
-A child run is stored under its root run, the top of the chain at any depth. The CLI, REST API, and Web UI address it by the root run's name and ID plus the child's own run ID.
+A child run is stored under its root run, the top of the chain at any depth. The CLI, REST API, and UI address it by the root run's name and ID plus the child's own run ID.
 
 Inside a child, `${context.run.root_name}` and `${context.run.root_id}` name the root run, and `${context.run.id}` is the child's own ID. They have no environment variables, so map them in step `env` when a script needs them:
 
@@ -374,7 +374,7 @@ steps:
     run: ./publish.sh
 ```
 
-`RUN_URL` opens the child run inside its root run in the Web UI, the same link notifications use after the server's [`public_url`](/web-ui/notifications#dag-run-links). In a root run these references are unavailable and stay as written.
+`RUN_URL` opens the child run inside its root run in the UI, the same link notifications use after the server's [`public_url`](/web-ui/notifications#dag-run-links). In a root run these references are unavailable and stay as written.
 
 ## Distributed Execution
 

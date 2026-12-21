@@ -4,7 +4,7 @@ description: Configure the Dagu web server, including listen address, public URL
 
 # Server Configuration
 
-These settings control the web server that `dagu server` and `dagu start-all` run: where it listens, how a reverse proxy reaches it, which requests it accepts, and the admin features of the Web UI.
+These settings control the web server that `dagu server` and `dagu start-all` run: where it listens, how a reverse proxy reaches it, which requests it accepts, and the admin features of the UI.
 
 How `config.yaml`, `DAGU_*` variables, and flags combine is explained in [Configuration](/server-admin/configuration). Every key with its variable and default is in the [Configuration Reference](/server-admin/reference).
 
@@ -178,7 +178,7 @@ permissions:
   run_dags: true      # starting, retrying, stopping, and approving runs
 ```
 
-Both default to `true` and have no environment variable. When a switch is off, the Web UI hides the matching controls and the API answers `403 Permission denied`. Notification channels that run a command need both switches on.
+Both default to `true` and have no environment variable. When a switch is off, the UI hides the matching controls and the API answers `403 Permission denied`. Notification channels that run a command need both switches on.
 
 Roles from builtin auth apply on top of these switches. See [Roles](/server-admin/authentication/#roles).
 
@@ -204,7 +204,7 @@ steps:
 
 `TZ: ""` in a DAG's `env` leaves `TZ` set but empty, which most programs treat as UTC. To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
 
-## Web UI
+## UI {#web-ui}
 
 | Key | Variable | Default | Effect |
 | --- | --- | --- | --- |
@@ -213,7 +213,7 @@ steps:
 | `ui.dags.sort_field` | `DAGU_UI_DAGS_SORT_FIELD` | `name` | Default sort of the Workflows list: `name`, `nextRun`, `status`, or `lastRun` |
 | `ui.dags.sort_order` | `DAGU_UI_DAGS_SORT_ORDER` | `asc` | `asc` or `desc` |
 | `ui.max_dashboard_page_limit` | `DAGU_UI_MAX_DASHBOARD_PAGE_LIMIT` | `100` | Most items the dashboard requests per page |
-| `headless` | `DAGU_HEADLESS` | `false` | Serve the API without the Web UI |
+| `headless` | `DAGU_HEADLESS` | `false` | Serve the API without the UI |
 
 A distinct title and color per environment help users tell servers apart:
 
@@ -259,7 +259,7 @@ Behind nginx, forward the WebSocket upgrade headers, as in the [base path exampl
 
 ## Audit Logging
 
-The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it on the **Audit Logs** tab of **Events** in the Web UI. It requires a [self-host license](/overview/self-host-license) that includes audit logs.
+The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. It requires a [self-host license](/overview/self-host-license) that includes audit logs.
 
 ```yaml
 audit:

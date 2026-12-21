@@ -4,7 +4,7 @@ description: Run Dagu with Docker or Docker Compose, keep workflows and history 
 
 # Install with Docker
 
-The `ghcr.io/dagucloud/dagu` image runs `dagu start-all`: the Web UI, the scheduler, and the coordinator in one container. Mount a volume at `/var/lib/dagu` to keep workflows, history, and logs across restarts.
+The `ghcr.io/dagucloud/dagu` image runs `dagu start-all`: the UI, the scheduler, and the coordinator in one container. Mount a volume at `/var/lib/dagu` to keep workflows, history, and logs across restarts.
 
 ## Requirements
 
@@ -38,14 +38,14 @@ volumes:
 
 :::
 
-With Compose, start it with `docker compose up -d`. Open <http://localhost:8080> and create the admin account on the first visit. Put workflow files in `dags/` inside the volume (`~/.dagu/dags/` in the `docker run` example), or create them in the Web UI.
+With Compose, start it with `docker compose up -d`. Open <http://localhost:8080> and create the admin account on the first visit. Put workflow files in `dags/` inside the volume (`~/.dagu/dags/` in the `docker run` example), or create them in the UI.
 
 The image sets these defaults:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `DAGU_HOME` | `/var/lib/dagu` | Workflows, history, and logs. Mount the volume here. |
-| `DAGU_HOST`, `DAGU_PORT` | `0.0.0.0`, `8080` | Web UI address inside the container |
+| `DAGU_HOST`, `DAGU_PORT` | `0.0.0.0`, `8080` | UI address inside the container |
 | `DAGU_TZ` | `Etc/UTC` | Time zone for schedules and timestamps |
 | `PUID`, `PGID` | `1000`, `1000` | User and group that own the files in `DAGU_HOME` |
 

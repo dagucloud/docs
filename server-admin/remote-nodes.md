@@ -1,14 +1,14 @@
 ---
-description: Show and control several Dagu servers, such as development, staging, and production, from one web UI. How remote nodes work, how to add one, and what stays on each server.
+description: Show and control several Dagu servers, such as development, staging, and production, from one UI. How remote nodes work, how to add one, and what stays on each server.
 ---
 
 # Remote Nodes
 
-A remote node is another Dagu server that this server's web UI can show and control. Pick the node in the sidebar, and the pages show that server's workflows, runs, and logs. Each server keeps its own scheduler, workers, storage, and configuration.
+A remote node is another Dagu server that this server's UI can show and control. Pick the node in the sidebar, and the pages show that server's workflows, runs, and logs. Each server keeps its own scheduler, workers, storage, and configuration.
 
 ```mermaid
 flowchart LR
-    B[Browser] --> L["Local server<br/>web UI"]
+    B[Browser] --> L["Local server<br/>UI"]
     L -- "REST API,<br/>stored credential" --> S[staging]
     L -- "REST API,<br/>stored credential" --> P[production]
 ```
@@ -43,8 +43,8 @@ remote_nodes:
 ```
 
 - `config.yaml` does not expand `${VAR}`. Put the token or password in a file and use `auth_token_file` or `basic_auth_password_file`. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
-- Nodes from the file show **config** as their source, and the web UI cannot edit them.
-- Nodes added in the web UI are kept in `data/remote-nodes/`, with the token or password encrypted by the server's [encryption key](/server-admin/backup-restore). A node added there replaces a file node of the same name.
+- Nodes from the file show **config** as their source, and the UI cannot edit them.
+- Nodes added in the UI are kept in `data/remote-nodes/`, with the token or password encrypted by the server's [encryption key](/server-admin/backup-restore). A node added there replaces a file node of the same name.
 
 See [Configuration Reference](/server-admin/authentication/remote-nodes#configuration-reference) for every field, including `basic` and `none` authentication and `skip_tls_verify`.
 
@@ -53,7 +53,7 @@ See [Configuration Reference](/server-admin/authentication/remote-nodes#configur
 - Requests to a remote node time out after 30 seconds. Log downloads and project deletions wait longer.
 - A user who can access only some workspaces cannot use remote nodes.
 - Some requests are never forwarded and return `This operation is not available on remote nodes`: sign-in, setup, password changes, metrics, webhook triggers, worker invites and removal, node inventories, OAuth apps, and connections.
-- Each server runs its own schedules. Switching nodes in the web UI changes what you see, not where workflows run.
+- Each server runs its own schedules. Switching nodes in the UI changes what you see, not where workflows run.
 
 For separate development, staging, and production servers that share one Git repository, see [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 

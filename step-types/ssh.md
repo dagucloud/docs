@@ -168,7 +168,7 @@ The same forms work in DAG-level `ssh`, under `with` for `ssh.run`, `sftp.upload
 
 ### Storing a Private Key
 
-A private key must keep its line breaks. In the Web UI, select **Multi-line or file** when you create or rotate the secret, then paste the key or choose the key file. See [Create A Secret](/web-ui/secrets#create-a-secret).
+A private key must keep its line breaks. In the UI, select **Multi-line or file** when you create or rotate the secret, then paste the key or choose the key file. See [Create A Secret](/web-ui/secrets#create-a-secret).
 
 When a key read from a secret does not parse, the error names the ref and never includes the value. A key that lost its line breaks is reported as not a private key.
 

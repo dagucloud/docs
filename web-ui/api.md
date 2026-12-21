@@ -4,9 +4,9 @@ description: Start, monitor, approve, and stop DAG runs over HTTP. Covers authen
 
 # REST API
 
-The REST API under `/api/v1` is the API the Web UI itself calls: list DAGs, start and stop runs, read logs, and decide steps that wait for a person. Requests and responses are JSON, apart from log downloads and event streams.
+The REST API under `/api/v1` is the API the UI itself calls: list DAGs, start and stop runs, read logs, and decide steps that wait for a person. Requests and responses are JSON, apart from log downloads and event streams.
 
-This page covers the basics, the common tasks with `curl`, and an [index of every endpoint](#endpoint-index). For full request and response schemas, open the [interactive reference](#interactive-reference) in the Web UI or fetch `GET /api/v1/openapi.json` from your server.
+This page covers the basics, the common tasks with `curl`, and an [index of every endpoint](#endpoint-index). For full request and response schemas, open the [interactive reference](#interactive-reference) in the UI or fetch `GET /api/v1/openapi.json` from your server.
 
 ```mermaid
 stateDiagram-v2
@@ -41,7 +41,7 @@ curl -s "$DAGU_URL/dag-runs/etl-daily/0358h6ZJSI2SotSjSrtesc" -H "$AUTH" \
 # succeeded
 ```
 
-The run appears in the Web UI like a run started there. Every example below reuses `DAGU_URL` and `AUTH` ([Authentication](#authentication) lists the header for each method) and uses `jq` to pick fields.
+The run appears in the UI like a run started there. Every example below reuses `DAGU_URL` and `AUTH` ([Authentication](#authentication) lists the header for each method) and uses `jq` to pick fields.
 
 ## Basics
 
@@ -387,7 +387,7 @@ For a step inside a sub DAG run, use the same calls under `/dag-runs/{name}/{dag
 
 ### Trigger a Webhook
 
-A webhook lets an outside system queue a run of one DAG with a token that can do nothing else. Create it in the Web UI or with `POST /dags/{fileName}/webhook`, then call:
+A webhook lets an outside system queue a run of one DAG with a token that can do nothing else. Create it in the UI or with `POST /dags/{fileName}/webhook`, then call:
 
 ```bash
 curl -s -X POST "$DAGU_URL/webhooks/deploy-app" \
@@ -581,7 +581,7 @@ The state carries `available`, `currentVersion`, `state`, and, once known, `late
 
 ## Interactive Reference
 
-Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The Web UI renders it under **Configure > API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
+Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The UI renders it under **Configure > API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
 
 ![The API Reference page lists endpoints by tag next to the server URL and authentication](/rest-api-reference.png)
 
@@ -602,7 +602,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/services/coordinator` | Status of the coordinator instances |
 | `GET` | `/services/tunnel` | Status of the Tailscale tunnel |
 | `GET` | `/services/resources/history` | Resource usage history of the server |
-| `GET` | `/system/upgrade` | State of an upgrade started from the Web UI or MCP. See [Self-Upgrade](#upgrade-from-the-web-ui) |
+| `GET` | `/system/upgrade` | State of an upgrade started from the UI or MCP. See [Self-Upgrade](#upgrade-from-the-web-ui) |
 | `POST` | `/system/upgrade` | Upgrade to the latest release |
 
 ### Sign-In, Users, Service Accounts, and API Keys {#sign-in-users-and-api-keys}

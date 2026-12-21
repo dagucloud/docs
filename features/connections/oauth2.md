@@ -1,5 +1,5 @@
 ---
-description: Connect any OAuth 2.0 server from the Web UI or the CLI, with the authorization code, device code, or client credentials grant, and bind its token to the hosts you name.
+description: Connect any OAuth 2.0 server from the UI or the CLI, with the authorization code, device code, or client credentials grant, and bind its token to the hosts you name.
 ---
 
 # Connect an OAuth 2.0 Server
@@ -134,7 +134,7 @@ The connection acts as the client itself, with no account and no refresh token:
 - New scopes take effect at once: Dagu discards the stored token and fetches one for the new scopes.
 - A refused grant fails the step, and the connection keeps its status. When the provider refuses the client itself (`invalid_client` or `unauthorized_client`), the app becomes `invalid`.
 
-## From the Web UI
+## From the UI {#from-the-web-ui}
 
 1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
 2. Pick **Custom OAuth2**.

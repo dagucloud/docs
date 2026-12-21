@@ -659,7 +659,7 @@ steps:
 
 ### Human Task
 
-`action: human.task` waits, without running a process, until a person completes it in the Web UI, API, or CLI.
+`action: human.task` waits, without running a process, until a person completes it in the UI, API, or CLI.
 
 ```yaml
 steps:

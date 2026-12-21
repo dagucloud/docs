@@ -41,7 +41,7 @@ All fields are optional. `approval: {}` pauses with no prompt and no inputs.
 
 ## Reviewing a Step
 
-| Action | Web UI button | Result |
+| Action | UI button | Result |
 |--------|---------------|--------|
 | Approve | **Approve** | The step succeeds and its dependents can run. |
 | Push back | **Retry** | The restart point and its dependents run again with feedback, then the step waits again. |
@@ -67,7 +67,7 @@ steps:
     run: ./migrate.sh --approver "${env.APPROVED_BY}" --window "${env.MAINTENANCE_WINDOW}"
 ```
 
-The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. In the Web UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
+The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. In the UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
 
 ### Push Back
 
@@ -95,7 +95,7 @@ Pushing back `draft_report` resets `prepare_report`, `draft_report`, and `publis
 
 The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per feedback key, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
 
-- **Feedback keys**: **Retry** in the Web UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
+- **Feedback keys**: **Retry** in the UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
 - **Visible keys**: a step that declares `approval.input` sees only those keys from an approval push-back. A step without it sees every key.
 
 ### Reject

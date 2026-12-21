@@ -77,7 +77,7 @@ A run starts in one of these ways, and each one records its trigger:
 | Trigger | How it starts a run |
 | --- | --- |
 | CLI | `dagu start etl-daily.yaml` runs it in the foreground. `dagu enqueue` adds it to a queue. |
-| Web UI and REST API | The **Start** button, or `POST /api/v1/dags/{name}/start` |
+| UI and REST API | The **Start** button, or `POST /api/v1/dags/{name}/start` |
 | Schedule | A `schedule:` cron expression, while the scheduler runs |
 | Webhook | An HTTP request to the DAG's [webhook](/server-admin/authentication/webhooks) |
 | Watched folder | A file arriving in a [watched folder](/writing-workflows/watched-folders) |
@@ -148,9 +148,9 @@ stateDiagram-v2
 | `skipped` | A [precondition](/writing-workflows/control-flow) was not met, so the step did not run. |
 | `rejected` | A person rejected the step. |
 
-In the Web UI, each step's color shows its status. In this run, `render` failed, so `send` never ran and shows as aborted; `archive` was skipped by its precondition; `cleanup` succeeded; and the `onFailure` handler ran:
+In the UI, each step's color shows its status. In this run, `render` failed, so `send` never ran and shows as aborted; `archive` was skipped by its precondition; `cleanup` succeeded; and the `onFailure` handler ran:
 
-![Run graph in the Web UI with succeeded, failed, aborted, and skipped steps, and a failure handler](/concepts-step-statuses.png)
+![Run graph in the UI with succeeded, failed, aborted, and skipped steps, and a failure handler](/concepts-step-statuses.png)
 
 ## Processes
 
@@ -159,7 +159,7 @@ One `dagu` binary provides every process. A run started from the CLI executes in
 ```mermaid
 flowchart LR
   cli["CLI<br/>dagu start"] --> local["Run on<br/>this machine"]
-  server["Server<br/>Web UI, REST API"] --> local
+  server["Server<br/>UI, REST API"] --> local
   scheduler["Scheduler<br/>cron, queues"] --> local
   server -. distributed .-> coord["Coordinator"]
   scheduler -. distributed .-> coord
@@ -170,7 +170,7 @@ flowchart LR
 
 | Process | Command | Role |
 | --- | --- | --- |
-| Server | `dagu server` | Serves the Web UI, the REST API, and the MCP endpoint on port 8080. |
+| Server | `dagu server` | Serves the UI, the REST API, and the MCP endpoint on port 8080. |
 | Scheduler | `dagu scheduler` | Starts runs when schedules fire, and starts queued runs as slots free up. |
 | Coordinator | `dagu coordinator` | gRPC service on port 50055 that hands runs to workers. |
 | Worker | `dagu worker` | Polls the coordinator, executes runs on its machine, and reports status and logs back. |

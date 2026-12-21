@@ -4,7 +4,7 @@ description: Run the same DAG against dev, staging, or prod by choosing a named 
 
 # Runtime Profiles
 
-A runtime profile is a named set of environment variables and secrets, such as `dev` or `prod`, that you choose when a run starts. The same DAG then runs against different services without copying values into the YAML. This page owns how profiles are layered, selected, and applied to a run. Managing them in the Web UI is on [Profiles](/web-ui/profiles).
+A runtime profile is a named set of environment variables and secrets, such as `dev` or `prod`, that you choose when a run starts. The same DAG then runs against different services without copying values into the YAML. This page owns how profiles are layered, selected, and applied to a run. Managing them in the UI is on [Profiles](/web-ui/profiles).
 
 ```bash
 dagu profile create prod --description "Production settings"
@@ -56,8 +56,8 @@ Default layers apply without being selected.
 
 | Layer | Applies to | Manage it in |
 | --- | --- | --- |
-| Global defaults | Every run | Web UI **Global environment** row, or `/api/v1/profiles/_global` |
-| Workspace defaults | Runs of DAGs labeled `workspace=<name>` | Web UI with that workspace selected, or `/api/v1/profiles/_workspaces/<name>` |
+| Global defaults | Every run | UI **Global environment** row, or `/api/v1/profiles/_global` |
+| Workspace defaults | Runs of DAGs labeled `workspace=<name>` | UI with that workspace selected, or `/api/v1/profiles/_workspaces/<name>` |
 
 ```yaml
 labels:
@@ -70,7 +70,7 @@ A DAG with this label receives Global defaults, then `ops` defaults. A DAG witho
 
 Dagu picks the selected profile in this order and stops at the first match:
 
-1. **Chosen at launch**: `--profile` on the CLI, `profile` in the REST API, the **Profile** selector in the Web UI, or a webhook's profile header or token.
+1. **Chosen at launch**: `--profile` on the CLI, `profile` in the REST API, the **Profile** selector in the UI, or a webhook's profile header or token.
 2. **The DAG's default profile**: set in the workflow's **Overview** tab under **Runtime profile**, or with `PUT /api/v1/dags/<file>/settings` and `{"profile": "prod"}`.
 3. **The workspace's default profile**: set on the **Profiles** tab with the workspace selected, or with `PATCH /api/v1/profiles/_workspaces/<name>` and `{"defaultProfile": "prod"}`.
 4. Otherwise the run has no selected profile and receives only the default layers.
@@ -98,9 +98,9 @@ dagu enqueue etl.yaml --profile prod -- DATE=2026-06-01
 dagu dry etl.yaml --profile prod
 ```
 
-`--profile` works only in the local context. Against a [remote context](/getting-started/cli#remote-contexts), use the Web UI or the REST API.
+`--profile` works only in the local context. Against a [remote context](/getting-started/cli#remote-contexts), use the UI or the REST API.
 
-In the Web UI, pick a profile in the start dialog:
+In the UI, pick a profile in the start dialog:
 
 ![Start workflow dialog with the Profile selector open, listing dev, prod (Protected), and staging](/runtime-profile-start-dialog.png)
 
@@ -206,7 +206,7 @@ The full schema is in the [REST API reference](/web-ui/api).
 
 ## Related Pages
 
-- [Profiles](/web-ui/profiles): managing profiles in the Web UI
+- [Profiles](/web-ui/profiles): managing profiles in the UI
 - [Variables Reference](/writing-workflows/template-variables): where profile values sit in the full precedence order
 - [Secrets](/writing-workflows/secrets): DAG `secrets` and providers
 - [Workspaces](/web-ui/workspaces): workspace labels and their defaults

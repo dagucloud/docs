@@ -30,8 +30,8 @@ Rundeck のジョブ定義を変換するツールや、お使いの Rundeck の
 | エラーハンドラ | `handler_on.failure`、またはステップの `retry_policy` と `continue_on` |
 | ジョブのリトライとタイムアウト | DAG レベルの `retry_policy` と `timeout_sec` |
 | スケジュール | [`schedule`](/writing-workflows/scheduling)。タイムゾーンは `CRON_TZ=` で指定 |
-| ジョブの通知 | [メール](/writing-workflows/email-notifications)、Web UI の [Notifications](/web-ui/notifications)、または [Dagu Console のアラート](#monitoring-and-alerts) |
-| アクティビティと実行ログ | [Web UI](/overview/web-ui) の実行履歴とステップごとのログ |
+| ジョブの通知 | [メール](/writing-workflows/email-notifications)、UI の [Notifications](/web-ui/notifications)、または [Dagu Console のアラート](#monitoring-and-alerts) |
+| アクティビティと実行ログ | [UI](/overview/web-ui) の実行履歴とステップごとのログ |
 | ノードとリソースモデル | `dagu nodes import` で取り込む[ノードインベントリ](/writing-workflows/node-inventory) |
 | ノードフィルタ | ステップの [`nodes`](/writing-workflows/node-targeting) に書くラベルセレクタ |
 | SSH によるノードへのディスパッチ | `nodes` を指定したステップ。一致したノードごとに 1 回実行 |
@@ -237,7 +237,7 @@ SSH ノードに割り当てられた実行では、アクションのないス�
 | --- | --- |
 | ジョブ実行時の対象ノードの変更 | `dagu start --node web01 --node web03 deploy`、または API の `targetNodes` |
 | 実行のノードごとの出力 | 実行の **Nodes** タブ |
-| 失敗したノードの再試行 | `dagu retry`、または Web UI の **Retry failed nodes**。成功したノードは結果を保持 |
+| 失敗したノードの再試行 | `dagu retry`、または UI の **Retry failed nodes**。成功したノードは結果を保持 |
 | ローカルでの実行 | `nodes` のないステップ。実行が動いているホストで処理 |
 
 `worker.id` を設定したワーカーもノードとして扱われ、ワーカーのラベルを持ちます。`nodes` を指定したステップがこのワーカーに一致すると、子実行はそのワーカー上で動きます。ノードごとに実行を分けずに、指定したラベルを持つ任意のワーカーへ DAG 全体を送るには、`worker_selector` を使います。

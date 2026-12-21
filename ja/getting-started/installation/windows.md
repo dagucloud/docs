@@ -40,10 +40,10 @@ Scoop と [GitHub Releases](https://github.com/dagucloud/dagu/releases) のリ�
 
 グラフィカルインストーラでは、次の 2 点を指定します。
 
-1. **How should Dagu run?** *As a Windows service* (推奨) を選ぶと、Windows の起動時に Dagu が開始し、ブラウザでいつでも Web UI を開けます。*Command-line tool only* を選ぶと、`dagu.exe` だけがインストールされ、起動は利用者が行います。同じページのチェックボックスで、Dagu をシステムの `PATH` に追加します。
-2. **Network ports** (サービスの場合のみ)。Web UI のポートの既定値は 8080、コーディネーターのポートの既定値は 50055 です。他のプログラムが使用中のポートは受け付けません。
+1. **How should Dagu run?** *As a Windows service* (推奨) を選ぶと、Windows の起動時に Dagu が開始し、ブラウザでいつでも UI を開けます。*Command-line tool only* を選ぶと、`dagu.exe` だけがインストールされ、起動は利用者が行います。同じページのチェックボックスで、Dagu をシステムの `PATH` に追加します。
+2. **Network ports** (サービスの場合のみ)。UI のポートの既定値は 8080、コーディネーターのポートの既定値は 50055 です。他のプログラムが使用中のポートは受け付けません。
 
-最後のページから Web UI を開けます。管理者アカウントは初回アクセス時に作成します。サービスは、ワークフロー、履歴、ログを `C:\ProgramData\Dagu` に保存します。スタートメニューには **Open Dagu** ショートカットが追加されます。
+最後のページから UI を開けます。管理者アカウントは初回アクセス時に作成します。サービスは、ワークフロー、履歴、ログを `C:\ProgramData\Dagu` に保存します。スタートメニューには **Open Dagu** ショートカットが追加されます。
 
 無人でインストールするには、サイレントモードで実行します。
 

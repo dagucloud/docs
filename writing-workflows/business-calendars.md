@@ -133,7 +133,7 @@ steps:
 ## How Fire Times Are Chosen {#how-fire-times-are-chosen}
 
 - **Zone.** A fire's date is read in the zone of the expression's `TZ=` or `CRON_TZ=` prefix, else in `core.tz`.
-- **Everywhere the same.** The scheduler, catch-up, [backfill](/writing-workflows/backfill), `dagu ls -n`, `dagu calendar fires`, and the upcoming runs in the Web UI follow the same rule.
+- **Everywhere the same.** The scheduler, catch-up, [backfill](/writing-workflows/backfill), `dagu ls -n`, `dagu calendar fires`, and the upcoming runs in the UI follow the same rule.
 - **Calendar edits.** When a calendar file changes, the scheduler reloads the DAGs that use it, so the next fire follows the new holidays.
 - **No fire.** A schedule whose calendar cannot be loaded never fires. A schedule that cannot fire within five years, such as a Saturday expression on `weekdays`, warns when the DAG loads.
 
@@ -147,7 +147,7 @@ steps:
 | `dagu validate <DAG>` | Whether the DAG's schedules find their calendars |
 | DAG details API | The same upcoming runs as `upcomingRuns` |
 
-## Manage Calendars in the Web UI {#manage-calendars-in-the-web-ui}
+## Manage Calendars in the UI {#manage-calendars-in-the-web-ui}
 
 ![Calendar page: the YAML editor beside a year view with holidays and an extra business day marked in December](/calendars-year-view.png)
 
@@ -175,11 +175,11 @@ The page also lists the workflows that use the calendar and the calendars it inc
 | `DELETE /api/v1/calendars/{name}` | Delete a calendar nothing uses; `409` otherwise |
 | `POST /api/v1/calendars/{name}/preview` | Apply unsaved content to a year and mark the dates that differ |
 
-Writes need the same permissions as in the Web UI. Usage counts and dependents list only DAGs in workspaces the caller can see.
+Writes need the same permissions as in the UI. Usage counts and dependents list only DAGs in workspaces the caller can see.
 
 ## Git Sync {#git-sync}
 
-[Git Sync](/server-admin/git-sync) syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. With `push_enabled: false`, calendar changes in the Web UI and API are refused, as DAG changes are.
+[Git Sync](/server-admin/git-sync) syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. With `push_enabled: false`, calendar changes in the UI and API are refused, as DAG changes are.
 
 ## Errors {#errors}
 

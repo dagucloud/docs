@@ -1,13 +1,13 @@
 ---
-description: Serve the Dagu Web UI and REST API over HTTPS with your own certificate and key, and trust a private CA for local CLI calls.
+description: Serve the Dagu UI and REST API over HTTPS with your own certificate and key, and trust a private CA for local CLI calls.
 ---
 
 # TLS/HTTPS
 
-Give the server a certificate and key, and it serves the Web UI and REST API over HTTPS on its usual port. When a reverse proxy or load balancer in front of the server terminates TLS, configure the certificate there instead.
+Give the server a certificate and key, and it serves the UI and REST API over HTTPS on its usual port. When a reverse proxy or load balancer in front of the server terminates TLS, configure the certificate there instead.
 
 ::: tip
-This page covers the Web UI and API. For coordinator and worker gRPC certificates, see [Distributed Transport Security](/server-admin/distributed/transport-security).
+This page covers the UI and API. For coordinator and worker gRPC certificates, see [Distributed Transport Security](/server-admin/distributed/transport-security).
 :::
 
 ## Configure

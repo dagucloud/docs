@@ -36,7 +36,7 @@ All ports are configurable, and all are inbound to the Dagu host.
 
 | Port | Used by | Needed when |
 | --- | --- | --- |
-| 8080 | Web UI and REST API | Always, for `dagu server` and `dagu start-all` |
+| 8080 | UI and REST API | Always, for `dagu server` and `dagu start-all` |
 | 8090 | Scheduler health endpoint | Probing a separate `dagu scheduler` |
 | 50055 | Coordinator | [Distributed workers](/server-admin/distributed/) are used |
 

@@ -57,7 +57,7 @@ steps:
 | `run` | Shell command or script. See [Scripts and Shells](#scripts). |
 | `action` + `with` | Built-in action and its inputs, such as `http.request`, `docker.run`, or `dag.run`. See [Built-in Actions](/writing-workflows/#built-in-actions). |
 | `depends` | Step IDs that must succeed first. A string or a list. |
-| `description` | Text shown in the Web UI. |
+| `description` | Text shown in the UI. |
 
 A step without `id` gets a generated name from its kind and position, such as `cmd_1`, `script_2`, or `http_3`. Other steps cannot reliably refer to a generated name, so set `id` on every step you reference.
 
@@ -111,7 +111,7 @@ steps:
     run: echo "done"
 ```
 
-This is the graph at the top of the page. In the Web UI, the run shows each step's state as it happens: `extract` has succeeded, `transform` and `validate` are running side by side, and `load` and `notify` have not started.
+This is the graph at the top of the page. In the UI, the run shows each step's state as it happens: `extract` has succeeded, `transform` and `validate` are running side by side, and `load` and `notify` have not started.
 
 ![A running workflow: extract succeeded, transform and validate running in parallel, load and notify waiting](/workflow-basics-running.png)
 
@@ -316,7 +316,7 @@ steps:
 
 ## Organize Workflows
 
-Top-level metadata controls how a workflow appears in the Web UI and CLI:
+Top-level metadata controls how a workflow appears in the UI and CLI:
 
 ```yaml
 description: Extract orders and load the warehouse

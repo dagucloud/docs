@@ -1,10 +1,10 @@
 ---
-description: Install Dagu, write a two-step YAML workflow, run it from the terminal, and inspect the run, its graph, and its logs in the Web UI.
+description: Install Dagu, write a two-step YAML workflow, run it from the terminal, and inspect the run, its graph, and its logs in the UI.
 ---
 
 # Quickstart
 
-Install Dagu, write a two-step workflow, run it from the terminal, and open the run in the Web UI. It takes about five minutes and needs no database, account, or external service.
+Install Dagu, write a two-step workflow, run it from the terminal, and open the run in the UI. It takes about five minutes and needs no database, account, or external service.
 
 ## 1. Install
 
@@ -121,9 +121,9 @@ hello     0358h3mwbnYllsoYTjgbkm  Succeeded  2026-12-04 06:15:04  < 1s      -
 
 With Docker, prefix each command with `docker run --rm -v ~/.dagu:/var/lib/dagu ghcr.io/dagucloud/dagu:latest` and use the name `hello` instead of the file name. Every command and flag is listed in the [CLI Reference](/getting-started/cli).
 
-## 4. Open the Web UI
+## 4. Open the UI {#_4-open-the-web-ui}
 
-Start the Web UI and the scheduler in the same folder:
+Start the UI and the scheduler in the same folder:
 
 ::: code-group
 
@@ -144,12 +144,12 @@ docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
 2. On the first visit, create the admin account and click **Create account**.
 3. Click **Workflows**, then **hello**.
 
-![The hello workflow in the Web UI: both steps succeeded, and the hello step's log shows "Hello from Dagu!"](/quickstart-hello-log.png)
+![The hello workflow in the UI: both steps succeeded, and the hello step's log shows "Hello from Dagu!"](/quickstart-hello-log.png)
 
 The graph shows each step colored by its status, and **Activity** charts past runs, including the one you started from the terminal. Select a step in the list at the bottom to read its log. Click **Start** at the top right to run the workflow again from the browser, or open the YAML panel to edit it.
 
 ::: tip Already running as a service?
-If an installer set up the background service, Dagu is already serving <http://localhost:8080>. Sign in with the admin account the script installer created, or create one on the first visit. Copy `hello.yaml` into the DAGs directory the installer printed (`C:\ProgramData\Dagu\dags` for the Windows graphical installer) instead of starting a second server. On Windows, copy it from PowerShell run as Administrator, or create the workflow in the Web UI. Run `dagu config` to print the DAGs directory.
+If an installer set up the background service, Dagu is already serving <http://localhost:8080>. Sign in with the admin account the script installer created, or create one on the first visit. Copy `hello.yaml` into the DAGs directory the installer printed (`C:\ProgramData\Dagu\dags` for the Windows graphical installer) instead of starting a second server. On Windows, copy it from PowerShell run as Administrator, or create the workflow in the UI. Run `dagu config` to print the DAGs directory.
 :::
 
 `dagu start-all` without `--dags` serves the default DAGs directory. When that directory is empty, Dagu fills it with six example workflows, `example-01-basic-sequential` through `example-06-retry-on-failure`. Set `DAGU_SKIP_EXAMPLES=true` or `skip_examples: true` in `config.yaml` to turn them off.

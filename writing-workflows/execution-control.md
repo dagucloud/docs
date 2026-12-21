@@ -71,7 +71,7 @@ The DAG `timeout_sec` limits the whole run. When it expires, running steps are s
 
 ### Cleanup Timeout
 
-When a run is stopped, by its timeout, `dagu stop`, or the Web UI, each running step receives its `signal_on_stop`, or else the signal that stopped the run. `max_clean_up_time_sec` is how long the steps get to exit before they are killed.
+When a run is stopped, by its timeout, `dagu stop`, or the UI, each running step receives its `signal_on_stop`, or else the signal that stopped the run. `max_clean_up_time_sec` is how long the steps get to exit before they are killed.
 
 ```yaml
 working_dir: .

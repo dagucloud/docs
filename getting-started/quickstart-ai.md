@@ -58,7 +58,7 @@ steps:
 dagu start review.yaml
 ```
 
-Dagu runs `claude -p "<prompt>"` in the repository and saves the reply as a Markdown artifact. To read it, start the Web UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
+Dagu runs `claude -p "<prompt>"` in the repository and saves the reply as a Markdown artifact. To read it, start the UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
 
 To use another agent you already have, set `provider` to `codex`, `copilot`, `gemini`, `cursor`, `pi`, or another [supported CLI](/step-types/harness/#supported-providers). `harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. See [Harness Run Examples](/writing-workflows/examples/harness-run).
 
@@ -100,7 +100,7 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-The first run downloads the pinned OpenCode release. `managed: false` makes the step run that CLI. Without it, a run started from the Web UI goes to the [managed OpenCode server](/step-types/harness/opencode#managed-sessions), which reads neither `tools` nor `secrets`.
+The first run downloads the pinned OpenCode release. `managed: false` makes the step run that CLI. Without it, a run started from the UI goes to the [managed OpenCode server](/step-types/harness/opencode#managed-sessions), which reads neither `tools` nor `secrets`.
 
 ## 3. Let a Model Pick the Next Step
 
@@ -157,7 +157,7 @@ tasks:
 dagu start triage.yaml
 ```
 
-On a healthy machine, the model checks disk and load, skips the process list, runs `summarize`, and closes the task with a reason. Under load it may inspect processes first, so two runs can take different paths to the same goal. In the Web UI, the **Agent** tab of the run shows each decision, and the **Chat** tab holds the full transcript.
+On a healthy machine, the model checks disk and load, skips the process list, runs `summarize`, and closes the task with a reason. Under load it may inspect processes first, so two runs can take different paths to the same goal. In the UI, the **Agent** tab of the run shows each decision, and the **Chat** tab holds the full transcript.
 
 | | `harness.run` | `type: agent` |
 | --- | --- | --- |

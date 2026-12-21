@@ -14,13 +14,13 @@ Node inventories require Dagu 2.28.0 or later.
 
 ![The Nodes page lists each node with its inventory, kind, host, and labels](/nodes-page.png)
 
-The **Nodes** page, under **Configure** in the Web UI, lists every node with the labels it ends up with. A step with `nodes: web,env=prod` would run on `tokyo-web01` and `tokyo-web02` here.
+The **Nodes** page, under **Configure** in the UI, lists every node with the labels it ends up with. A step with `nodes: web,env=prod` would run on `tokyo-web01` and `tokyo-web02` here.
 
 ## Create an Inventory
 
 Create inventories in any of these ways. All of them store the same JSON record:
 
-- **Web UI**: on the **Inventories** tab of the **Nodes** page, select **New inventory**, or **Import** a JSON file.
+- **UI**: on the **Inventories** tab of the **Nodes** page, select **New inventory**, or **Import** a JSON file.
 - **CLI**: `dagu nodes import inventories.json`, or `dagu nodes add` for a single node.
 - **Git Sync**: keep the file in a repository; see [Keep Inventories in Git](#keep-inventories-in-git).
 
@@ -196,7 +196,7 @@ dagu nodes add tokyo-web03 --inventory "Tokyo production" \
 
 Every `dagu nodes` command runs against a [remote context](/getting-started/cli#remote-contexts) through the server's API, with the same output. `add` and `test` then connect from the server, so a remote `add` needs a `--key` path the server can read: absolute, or starting with `~` or `$`.
 
-[Remote nodes](/server-admin/remote-nodes) in the Web UI do not serve their inventories. With a remote node selected, the Nodes page lists no nodes, and the node and inventory API endpoints return `403`.
+[Remote nodes](/server-admin/remote-nodes) in the UI do not serve their inventories. With a remote node selected, the Nodes page lists no nodes, and the node and inventory API endpoints return `403`.
 
 ## Workers as Nodes
 

@@ -4,7 +4,7 @@ description: Email a DAG's run status with mail_on, error_mail, info_mail, and w
 
 # Email Notifications
 
-A DAG can email its own status: when a run fails, succeeds, or waits for a person, and when a chosen step fails. These settings live in the DAG file or in `base.yaml`, so they travel with the workflow. To manage email, Slack, Teams, Telegram, and webhook routing from the Web UI instead, use [Notifications](/web-ui/notifications); for PagerDuty or SolarWinds incidents, use [Incident Routing](/web-ui/incidents).
+A DAG can email its own status: when a run fails, succeeds, or waits for a person, and when a chosen step fails. These settings live in the DAG file or in `base.yaml`, so they travel with the workflow. To manage email, Slack, Teams, Telegram, and webhook routing from the UI instead, use [Notifications](/web-ui/notifications); for PagerDuty or SolarWinds incidents, use [Incident Routing](/web-ui/incidents).
 
 ```mermaid
 flowchart LR

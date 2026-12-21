@@ -1,5 +1,5 @@
 ---
-description: Upgrade a binary install with dagu upgrade, from the web UI, or through MCP. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
+description: Upgrade a binary install with dagu upgrade, from the UI, or through MCP. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
 ---
 
 # Self-Upgrade
@@ -81,9 +81,9 @@ With `--yes`, or without a terminal, it prints the restart command instead:
 
 Without one of these services, it prints `Restart any running Dagu processes to use the new version.`
 
-## Upgrade From the Web UI {#upgrade-from-the-web-ui}
+## Upgrade From the UI {#upgrade-from-the-web-ui}
 
-Administrators can upgrade from the update notice in the web UI. It is off by default:
+Administrators can upgrade from the update notice in the UI. It is off by default:
 
 ```yaml
 # config.yaml
@@ -107,7 +107,7 @@ When a server cannot upgrade itself, the upgrade state says why and what to do i
 | apt, dnf, Homebrew, Snap, `go install`, container, or Dagu Desktop | The [install method](#install-methods) and its update command, such as `Installed with apt. Update with apt.` |
 | Development build | `Dagu dev is not a release build, so it cannot upgrade itself.` |
 | Not run by the installer's service, or the service does not start Dagu again | `Dagu does not run under the installer's service, which restarts it after an upgrade. Run 'dagu upgrade' on the host, then restart Dagu.` |
-| `allow_web_upgrade` off | `Upgrading from the web UI and MCP is off. Set allow_web_upgrade: true (DAGU_ALLOW_WEB_UPGRADE=true) and restart Dagu.` |
+| `allow_web_upgrade` off | `Upgrading from the UI and MCP is off. Set allow_web_upgrade: true (DAGU_ALLOW_WEB_UPGRADE=true) and restart Dagu.` |
 | Binary not writable | `Dagu cannot replace its binary: <error>. Run 'dagu upgrade' on the host, then restart Dagu.` |
 
 ## Upgrade Through MCP {#upgrade-through-mcp}
@@ -128,7 +128,7 @@ The server checks GitHub for a new release when it starts and every 24 hours aft
 level=INFO msg="Update available" version=2.28.0 latest-version=v2.28.1 command="dagu upgrade"
 ```
 
-Administrators also see a notice in the web UI with the upgrade command for the install method, such as `dagu upgrade` or `brew upgrade dagu`. A container install is told to update its image. A dismissed notice stays hidden in that browser until the next minor release.
+Administrators also see a notice in the UI with the upgrade command for the install method, such as `dagu upgrade` or `brew upgrade dagu`. A container install is told to update its image. A dismissed notice stays hidden in that browser until the next minor release.
 
 When the binary of a running server is replaced, by `dagu upgrade` or a package manager, the notice changes to a restart notice with the [restart command](#restarting-after-an-upgrade).
 

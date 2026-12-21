@@ -54,7 +54,7 @@ When the global file is missing, the first `dagu` command writes a default one, 
 
 The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
-## Edit in the Web UI
+## Edit in the UI {#edit-in-the-web-ui}
 
 ![Base Configuration editor](/base-config-editor.png)
 

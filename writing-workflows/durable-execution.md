@@ -18,7 +18,7 @@ flowchart LR
 | Step default | `defaults.retry_policy` | Every step and handler without its own policy | No | No |
 | DAG | Root `retry_policy` | The whole run, under the same run ID | Yes | Yes |
 
-A manual retry with `dagu retry`, the Web UI, or the API is separate and does not use these budgets. To start a new run after every run ends, whatever its status, use [`restart_policy`](/writing-workflows/services); it cannot be combined with a root `retry_policy`.
+A manual retry with `dagu retry`, the UI, or the API is separate and does not use these budgets. To start a new run after every run ends, whatever its status, use [`restart_policy`](/writing-workflows/services); it cannot be combined with a root `retry_policy`.
 
 ## Step `retry_policy` {#step-retry-policy}
 

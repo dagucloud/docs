@@ -4,7 +4,7 @@ description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubern
 
 # Installation
 
-Dagu is a single binary with the Web UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command. Dagu Desktop wraps it in an app and puts it on `PATH` only through its [Command Line Tool](/getting-started/installation/desktop#command-line-tool) setup.
+Dagu is a single binary with the UI built in. Pick the method that matches where it will run; every method installs the same `dagu` command. Dagu Desktop wraps it in an app and puts it on `PATH` only through its [Command Line Tool](/getting-started/installation/desktop#command-line-tool) setup.
 
 | Method | Platforms | Background service | First admin account | Guide |
 | --- | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Dagu is a single binary with the Web UI built in. Pick the method that matches w
 4. Create the first admin account, sign in once to confirm it works, then remove the password from the service files. When the data directory already has users, the wizard keeps them and asks for no account.
 5. Install the [Dagu AI skill](/ai/skills) for the AI coding tools it detects.
 
-The Windows graphical installer installs the binary, adds it to `PATH`, and registers the service. The apt and dnf packages install the binary and a systemd service that you start. Homebrew, npm, Scoop, Docker, Helm, and manual downloads install the binary or image only. With all of these, Dagu asks for the admin account on the first visit to the Web UI.
+The Windows graphical installer installs the binary, adds it to `PATH`, and registers the service. The apt and dnf packages install the binary and a systemd service that you start. Homebrew, npm, Scoop, Docker, Helm, and manual downloads install the binary or image only. With all of these, Dagu asks for the admin account on the first visit to the UI.
 
 ### Installer Flags
 
@@ -44,12 +44,12 @@ Flags answer the setup questions ahead of time. With `--no-prompt`, or when no t
 | `--install-dir <path>` | `-InstallDir <path>` | Install directory. `--prefix` is an alias. |
 | `--service yes\|no` | `-Service yes\|no` | Run Dagu as a background service. |
 | `--service-scope user\|system` | | Linux only: per-user or system-wide systemd unit. |
-| `--host <host>` | `-HostAddress <host>` | Web UI address. Default `127.0.0.1`. |
-| `--port <port>` | `-Port <port>` | Web UI port. Default `8080`. |
+| `--host <host>` | `-HostAddress <host>` | UI address. Default `127.0.0.1`. |
+| `--port <port>` | `-Port <port>` | UI port. Default `8080`. |
 | | `-CoordinatorPort <port>` | Coordinator port. Default `50055`. |
 | `--admin-username <name>` | `-AdminUsername <name>` | First admin account name. |
 | `--admin-password <pass>` | `-AdminPassword <pass>` | First admin password, at least 8 characters. |
-| `--open-browser yes\|no` | `-OpenBrowser yes\|no` | Open the Web UI when setup finishes. |
+| `--open-browser yes\|no` | `-OpenBrowser yes\|no` | Open the UI when setup finishes. |
 | `--working-dir <path>` | | Directory for temporary files, when `/tmp` is small or read-only. |
 | `--no-prompt` | `-NoPrompt` | Ask no questions. |
 | `--dry-run` | `-DryRun` | Print the plan without changing anything. |

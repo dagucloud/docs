@@ -115,7 +115,7 @@ steps:
     run: ./deploy.sh "${steps.build.outputs.image}"
 ```
 
-`dagu validate -v` reports the inferred edge, and the graph in the Web UI draws it as a dashed line:
+`dagu validate -v` reports the inferred edge, and the graph in the UI draws it as a dashed line:
 
 ```text
 NOTE   pipeline.yaml: build -> deploy is inferred from steps[1].run.
@@ -196,7 +196,7 @@ steps:
 
 Use it only for commands that print nothing but the value: every line of stdout ends up in the variable. It creates no inferred dependency, so `depends` is required. Unlike named outputs, the variable is set even when the step fails.
 
-## View Outputs in the Web UI
+## View Outputs in the UI {#view-outputs-in-the-web-ui}
 
 In the Activity panel of a workflow, select a step and open its **Output** tab to see the values it published:
 
@@ -254,7 +254,7 @@ dagu start --only deploy --outputs-from 20260925_101500 --output-from build=2026
 - The `success`, `failure`, `abort`, `wait`, and `exit` handlers run only when a selected step is an end step, one that no other step depends on. `handler_on.init` runs as usual.
 - `--output <step>.<name>=<value>` is deprecated; use `--output-from`.
 
-In the Web UI, **Run step** in a step's details offers the same choice. The REST API takes it as `steps`, `outputsFromRunId`, `outputsFromRuns`, and `allowChangedSteps`; see [Start DAG](/web-ui/api#start-dag).
+In the UI, **Run step** in a step's details offers the same choice. The REST API takes it as `steps`, `outputsFromRunId`, `outputsFromRuns`, and `allowChangedSteps`; see [Start DAG](/web-ui/api#start-dag).
 
 ## Rerunning Changed Steps
 

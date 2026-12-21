@@ -42,10 +42,10 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 
 | Question | Sample answer |
 | --- | --- |
-| Can Web UI and API traffic be encrypted? | Yes, with HTTPS (`tls.cert_file`, `tls.key_file`). The minimum version is TLS 1.2. TLS can also end at a reverse proxy. |
+| Can UI and API traffic be encrypted? | Yes, with HTTPS (`tls.cert_file`, `tls.key_file`). The minimum version is TLS 1.2. TLS can also end at a reverse proxy. |
 | How is traffic between the server and workers protected? | gRPC over TLS. A worker that joined by invitation uses its own certificate and connects with TLS 1.3. With your own certificates (mTLS), the minimum version is TLS 1.2. See [Distributed Transport Security](/server-admin/distributed/transport-security). |
 | Can source addresses be restricted? | Yes. `ip_access.allowed_ips` takes IP addresses and CIDR ranges. |
-| What is the default listen address? | `127.0.0.1` for the Web UI, the API, and the coordinator. Exposing them takes an explicit `host` (`DAGU_HOST`) setting. |
+| What is the default listen address? | `127.0.0.1` for the UI, the API, and the coordinator. Exposing them takes an explicit `host` (`DAGU_HOST`) setting. |
 
 ## Data
 

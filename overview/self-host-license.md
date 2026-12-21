@@ -22,7 +22,7 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 
 | Capability | Community | Team or Pro |
 | --- | --- | --- |
-| Workflows, Web UI, workers, notification routing | ✓ | ✓ |
+| Workflows, UI, workers, notification routing | ✓ | ✓ |
 | [API keys](/server-admin/authentication/api-keys) | Unlimited | Unlimited |
 | Single sign-on ([OIDC](/server-admin/authentication/oidc) or a [trusted proxy](/server-admin/authentication/proxy)) | - | ✓ |
 | [User management](/server-admin/authentication/user-management) | Unlimited users, all admins | Unlimited users |
@@ -81,7 +81,7 @@ sequenceDiagram
 
 The server always opens the connection. Connecting shares only the license check-in unless [monitoring](/overview/console-monitoring), [public webhook URLs](/server-admin/authentication/public-webhook-urls), or [remote access](/overview/cloud-remote-access) is on. See [Security and Data Flow](/overview/security).
 
-### From the Web UI
+### From the UI {#from-the-web-ui}
 
 ![The Connect to Dagu Cloud card on Plan & features, with three reporting levels, a checkbox to use the server from MCP clients, a checkbox to try paid features for 14 days, and the Connect for free button](/license-connect-card.png)
 
@@ -94,7 +94,7 @@ Dagu loads the license within a few seconds. The **Overview** card then shows th
 
 ### From the Command Line
 
-Run `dagu license activate` without a key when the server's web UI is not reachable from your browser:
+Run `dagu license activate` without a key when the server's UI is not reachable from your browser:
 
 ```bash
 dagu license activate --report runs

@@ -29,7 +29,7 @@ JP1/AJS3 の定義を変換するツールが必要な場合は、[リクエス�
 | 同じジョブネットの多重起動 | 前回の実行が実行中またはキュー待ちの間、スケジュールによる実行はスキップ |
 | 開始遅延の監視 | Dagu Console の[スケジュール未開始のアラート](#delay-monitoring-and-alerts) |
 | 終了遅延の監視 | Dagu Console の[期限と長時間実行のアラート](#delay-monitoring-and-alerts) |
-| JP1/AJS3 - View | ブラウザで使う [Web UI](/overview/web-ui) と `dagu` CLI |
+| JP1/AJS3 - View | ブラウザで使う [UI](/overview/web-ui) と `dagu` CLI |
 | 操作権限 | サーバー単位またはワークスペース単位の[ロール](/server-admin/authentication/user-management) |
 | 複数のマネージャーホストのジョブ監視 | [Dagu Console](/overview/console-monitoring)。すべてのサーバーの実行、失敗、マシンを 1 か所で確認 |
 | マネージャーホストのデータベース | データディレクトリ内のファイル |
@@ -77,7 +77,7 @@ handler_on:
 
 - `calendar: weekdays` で、月曜から金曜に実行します。日本の祝日を考慮するには、代わりに[カレンダーファイル](/writing-workflows/business-calendars)を指定し、`dagu calendar fires <dag>` で次回の起動時刻を確認します。
 - `wait_for_sales_file` ステップは、1 時間たってもファイルが届かないと失敗します。これにより実行が失敗し、リカバリージョブが起動します。
-- 失敗したジョブから再実行するには、`dagu retry --run-id <run-id> sales-nightly` を実行するか、Web UI で実行を開いて **Retry** を選びます。
+- 失敗したジョブから再実行するには、`dagu retry --run-id <run-id> sales-nightly` を実行するか、UI で実行を開いて **Retry** を選びます。
 
 ## 遅延監視とアラート {#delay-monitoring-and-alerts}
 

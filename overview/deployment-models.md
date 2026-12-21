@@ -22,7 +22,7 @@ Dagu runs on one machine, on temporary workers your platform creates for each ru
   <img src="/deployment-models/single-server.svg" width="720" height="450" alt="Single server: one machine runs dagu start-all; the Dagu server runs your steps and writes DAGs, run history, and logs to local files." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-`dagu start-all` runs the Web UI, the scheduler, and every run in one place. DAGs, history, and logs stay in local files on that machine. Use this model when one machine is enough.
+`dagu start-all` runs the UI, the scheduler, and every run in one place. DAGs, history, and logs stay in local files on that machine. Use this model when one machine is enough.
 
 ## Temporary Workers {#temporary-workers}
 
@@ -38,13 +38,13 @@ dagu start etl.yaml
 dagu retry --run-id="$RUN_ID" etl
 ```
 
-The temporary worker and the server share the volume and nothing else: no coordinator, no gRPC, no network path. Status, history, and logs appear in the Web UI because both sides read and write the same files. Capacity drops to zero between jobs and grows by starting more of them.
+The temporary worker and the server share the volume and nothing else: no coordinator, no gRPC, no network path. Status, history, and logs appear in the UI because both sides read and write the same files. Capacity drops to zero between jobs and grows by starting more of them.
 
 Any launcher that can start a container with the volume attached works: Cloud Run Jobs, AWS Batch, Azure Container Apps Jobs, Kubernetes Jobs, Nomad, Slurm, a CI job, or a cron or systemd timer on a host that mounts the volume.
 
 - **Run IDs.** Each run has its own ID and directory, so separate runs never contend. `dagu start` refuses an ID that already exists, so pass the launcher's job ID as `--run-id`: a restarted Kubernetes Job or a rerun CI build cannot create a duplicate. Rerun a run with `dagu retry --run-id`.
 - **Scheduling.** `schedule:` and queues take effect only where a `dagu scheduler` runs. In this model the launcher decides when runs start.
-- **Definitions.** Keep DAG files on the shared volume under `paths.dags_dir`, so the Web UI shows and edits the same files the launcher runs.
+- **Definitions.** Keep DAG files on the shared volume under `paths.dags_dir`, so the UI shows and edits the same files the launcher runs.
 
 ## Distributed Workers {#distributed-workers}
 
@@ -91,7 +91,7 @@ Every topology can report to [Dagu Console](/overview/console-monitoring), which
 - **Who connects.** `dagu server` or `dagu start-all` sends monitoring reports and holds the [remote access](/overview/cloud-remote-access) connection. The scheduler that holds the scheduler lock holds the [public webhook URL](/server-admin/authentication/public-webhook-urls) connection, so public URLs need a running scheduler.
 - **Workers need nothing extra.** Workers never report or connect to Dagu Cloud. On a paid plan, the server reports its distributed workers from their heartbeats.
 - **Sub-DAG runs** are reported as part of their top-level run, not on their own.
-- **Several replicas.** Each process that serves the Web UI opens its own remote-access connection, and calls go to the one heard from most recently, so a replica restart does not drop remote access.
+- **Several replicas.** Each process that serves the UI opens its own remote-access connection, and calls go to the one heard from most recently, so a replica restart does not drop remote access.
 
 The processes that connect need outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. [Security and Data Flow](/overview/security) lists what each connection carries.
 

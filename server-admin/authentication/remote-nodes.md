@@ -4,7 +4,7 @@ description: Store the credential one Dagu server uses to reach another, and see
 
 # Remote Nodes Authentication
 
-A [remote node](/server-admin/remote-nodes) lets one Dagu server show and control another from its own Web UI. The local server calls the remote server's REST API with a stored credential, after it checks the signed-in user's own role.
+A [remote node](/server-admin/remote-nodes) lets one Dagu server show and control another from its own UI. The local server calls the remote server's REST API with a stored credential, after it checks the signed-in user's own role.
 
 ```mermaid
 sequenceDiagram
@@ -30,11 +30,11 @@ When the remote server uses [builtin authentication](./builtin), give the local 
 
 ![Remote Nodes settings listing two nodes with their API URL, auth type, and source](/auth-remote-nodes.png)
 
-The local server stores a token or password entered in the Web UI encrypted in its data directory. Managing nodes is admin-only.
+The local server stores a token or password entered in the UI encrypted in its data directory. Managing nodes is admin-only.
 
 ## Authentication Types
 
-| `auth_type` | Web UI choice | The local server sends | Use for |
+| `auth_type` | UI choice | The local server sends | Use for |
 | --- | --- | --- | --- |
 | `token` | **Bearer Token** | `Authorization: Bearer <auth_token>` | An API key on a builtin-mode server |
 | `basic` | **Basic Auth** | `Authorization: Basic` with the username and password | A [basic-mode](./basic) server |
@@ -78,7 +78,7 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 
 Use an `https://` URL for every node outside a trusted network. The local server verifies the remote certificate against the system trust store.
 
-`skip_tls_verify: true` (**Skip TLS verification** in the Web UI) turns that check off. Keep it off in production; for a remote server with a private CA, add the CA to the local system's trust store instead.
+`skip_tls_verify: true` (**Skip TLS verification** in the UI) turns that check off. Keep it off in production; for a remote server with a private CA, add the CA to the local system's trust store instead.
 
 ## Configuration Reference
 

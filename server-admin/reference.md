@@ -63,7 +63,7 @@ How to read the tables:
 | `public_url`<br>`DAGU_PUBLIC_URL` | string | none | URL users open, used in generated links and host checks. |
 | `base_path`<br>`DAGU_BASE_PATH` | string | none | Path prefix of every route, such as `/dagu`. See [Serve Under a Base Path](/server-admin/server#serve-under-a-base-path). |
 | `api_base_path`<br>`DAGU_API_BASE_PATH` | string | `/api/v1` | API path inside `base_path`. |
-| `headless`<br>`DAGU_HEADLESS` | bool | `false` | Serve the API without the Web UI. |
+| `headless`<br>`DAGU_HEADLESS` | bool | `false` | Serve the API without the UI. |
 | `tls.cert_file`<br>`DAGU_CERT_FILE` | path | none | TLS certificate. With `tls.key_file`, the server serves HTTPS. |
 | `tls.key_file`<br>`DAGU_KEY_FILE` | path | none | TLS private key. |
 | `tls.ca_file` | path | none | CA certificate that `dagu connection` commands trust when they call this server over HTTPS. |
@@ -341,7 +341,7 @@ Remote nodes are other Dagu servers that this UI can switch to. See [Remote Node
 | `remote_nodes[].auth_token` | string | none | API token for `token`. |
 | `remote_nodes[].auth_token_file` | path | none | File holding that token. |
 | `remote_nodes[].skip_tls_verify` | bool | `false` | Skip certificate verification. |
-| `remote_nodes[].timeout` | int | `0` | Timeout in seconds stored with the node. Requests the Web UI forwards use 30 seconds. |
+| `remote_nodes[].timeout` | int | `0` | Timeout in seconds stored with the node. Requests the UI forwards use 30 seconds. |
 
 ## Audit, Events, and Monitoring {#event-store}
 

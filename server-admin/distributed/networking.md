@@ -10,14 +10,14 @@ Workers need one route: TCP from the worker to the coordinator's gRPC port, `500
 
 | Port | Default | Who connects | Purpose |
 | --- | --- | --- | --- |
-| Coordinator gRPC | `50055` | Workers, the scheduler, the Web UI, CLI commands | Tasks, heartbeats, status, logs, artifacts, DAG state |
+| Coordinator gRPC | `50055` | Workers, the scheduler, the UI, CLI commands | Tasks, heartbeats, status, logs, artifacts, DAG state |
 | Coordinator health | `8091` | Probes | `GET /health` for a `dagu coordinator` process. `start-all` does not serve it. |
 | Worker health | `8092` | Probes | `GET /health` and `GET /ready` for a worker process |
-| Web UI and API | `8080` | Browsers and API clients | Not used by workers |
+| UI and API | `8080` | Browsers and API clients | Not used by workers |
 
 - Point workers only at the gRPC port, never at `8091` or `8092`.
 - The coordinator health server listens on every interface, whatever `coordinator.host` says. `--coordinator.health-port=0` turns it off; `--worker.health-port=0` turns off the worker's. Neither affects gRPC traffic.
-- `dagu server --tunnel` publishes the Web UI and API only, not the coordinator.
+- `dagu server --tunnel` publishes the UI and API only, not the coordinator.
 
 ## Two Settings Decide the Route
 

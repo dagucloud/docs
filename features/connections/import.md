@@ -90,7 +90,7 @@ steps:
 | `--device-code` | Create a device code connection, which [reconnects](/features/connections/oauth2#device-code) with a code. Needs an app with a `public` client and a device authorization URL |
 | `--workspace` | The workspace that owns the connection. Default: `global` |
 
-`POST /connections/{name}/import` does the same through the REST API. The Web UI has no import.
+`POST /connections/{name}/import` does the same through the REST API. The UI has no import.
 
 ## The Gmail API Caveat
 

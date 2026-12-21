@@ -145,9 +145,9 @@ For a date such as the day before the slot, declare it in [`dates`](/writing-wor
 
 ## Root Run
 
-A sub-DAG run is stored under the root run at the top of its chain, and the CLI, REST API, and Web UI address it by the root's name and ID plus its own run ID. `${context.run.root_name}` and `${context.run.root_id}` name that root at any depth, while `${context.run.id}` stays the sub-DAG run's own ID.
+A sub-DAG run is stored under the root run at the top of its chain, and the CLI, REST API, and UI address it by the root's name and ID plus its own run ID. `${context.run.root_name}` and `${context.run.root_id}` name that root at any depth, while `${context.run.id}` stays the sub-DAG run's own ID.
 
-Neither root reference has an environment variable, and in a root run both are unavailable. See [Root Run Identity](/writing-workflows/sub-dags#root-run-identity) for building a Web UI link to a sub-DAG run.
+Neither root reference has an environment variable, and in a root run both are unavailable. See [Root Run Identity](/writing-workflows/sub-dags#root-run-identity) for building a UI link to a sub-DAG run.
 
 ## Per-Run Work Directory (`DAG_RUN_WORK_DIR`)
 

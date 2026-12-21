@@ -33,7 +33,7 @@ With a global queue, these runs wait for a free slot:
 
 - scheduled runs and [catch-up](/writing-workflows/scheduling#catchup-missed-run-replay) runs
 - automatic retries from a DAG-level `retry_policy`
-- runs added with `dagu enqueue`, **Enqueue** in the Web UI, the API, or `dag.enqueue`
+- runs added with `dagu enqueue`, **Enqueue** in the UI, the API, or `dag.enqueue`
 - [backfill](/writing-workflows/backfill) runs, behind every other run of the queue
 
 A queued run can show a runtime condition that says why it has not started, such as the queue's limit or no matching worker. See [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions).

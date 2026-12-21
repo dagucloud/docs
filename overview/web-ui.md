@@ -1,10 +1,10 @@
 ---
-description: A tour of the Web UI. The pages in the navigation, the workflow page where you edit, start, and debug workflows, and the server settings for the UI.
+description: A tour of the UI. The pages in the navigation, the workflow page where you edit, start, and debug workflows, and the server settings for the UI.
 ---
 
-# Web UI
+# UI {#web-ui}
 
-The Web UI is served by `dagu server` or `dagu start-all` from the same binary as the scheduler. Use it to edit workflows, start and follow runs, read logs, answer approvals, and manage the server.
+The UI is served by `dagu server` or `dagu start-all` from the same binary as the scheduler. Use it to edit workflows, start and follow runs, read logs, answer approvals, and manage the server.
 
 ![The Overview page: run counts, runs that need attention, runs over time, runs in progress, and the runs up next](/dashboard.png)
 
@@ -51,7 +51,7 @@ The table follows the navigation: the main pages, then the **Monitor** and **Con
 
 Above it, the workspace selector narrows workspace-aware pages to **All workspaces**, **Default workspace** (items with no workspace), or one named workspace. See [Workspaces](/web-ui/workspaces).
 
-The language menu at the bottom of the navigation switches the Web UI between English, Chinese (Simplified), Japanese, German, and French. The UI starts in English, and the choice is kept in that browser.
+The language menu at the bottom of the navigation switches the UI between English, Chinese (Simplified), Japanese, German, and French. The UI starts in English, and the choice is kept in that browser.
 
 ## Workflows
 
@@ -236,7 +236,7 @@ remote_nodes:          # other servers to manage from this UI
 
 - **Terminal** gives shell access to the server host as the user that runs Dagu. Enable it only where that access is intended.
 - **Remote nodes** appear in a selector in the navigation. A request to a remote node needs both your local role and the role of the stored credential on that node. See [Remote Nodes](/server-admin/authentication/remote-nodes#local-permissions).
-- **Update notice.** Administrators see a notice when a new release is available, with the upgrade command or **Update now** when [upgrading from the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui) is on.
+- **Update notice.** Administrators see a notice when a new release is available, with the upgrade command or **Update now** when [upgrading from the UI](/server-admin/self-upgrade#upgrade-from-the-web-ui) is on.
 
 ## Related
 

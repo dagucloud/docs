@@ -118,7 +118,7 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 | `runs.delete` | workflow and run | Delete a run |
 | `logs.read` | workflow and run | Read and download logs |
 | `queues.read` | project | Queues and the runs they hold |
-| `stream.read` | project | The live-update stream of the Web UI |
+| `stream.read` | project | The live-update stream of the UI |
 | `mcp.use` | server | The MCP endpoint, as a whole |
 | `remote_nodes.use` | remote_node | Every request forwarded with `?remoteNode=`, as a whole |
 | `<area>.read`, `<area>.write` | project | `secrets`, `profiles`, `connections`, `notifications`, `incidents`, `base_config`, `sync`, `wiki`, `views`, `skills`, `inventories`, `calendars`. Calling a connection's tools is `connections.use`. |

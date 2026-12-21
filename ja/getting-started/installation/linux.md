@@ -96,7 +96,7 @@ systemctl --user status dagu
 
 :::
 
-Web UI は <http://localhost:8080> で開きます。
+UI は <http://localhost:8080> で開きます。
 
 ## 次のステップ {#next-step}
 

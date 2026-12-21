@@ -45,7 +45,7 @@ Dagu Console に接続したサーバーが対象です。`dagu server` また�
 
 `cloud.audit` を設定するまで無効です。`dagu server` または `dagu start-all` が `console.dagu.sh` に送信します。詳細は[監査ログ](/overview/console-audit-logs)を参照してください。
 
-- **送信内容**: サーバーの監査エントリ。誰が、いつ、どの IP アドレスから、Web UI、API、MCP のいずれを通じて何をしたか。実行のパラメータやターミナルのコマンドなどの詳細を含みます。Dagu のストアにあるシークレットの値と一般的なトークン形式は、送信前にマスクされます。
+- **送信内容**: サーバーの監査エントリ。誰が、いつ、どの IP アドレスから、UI、API、MCP のいずれを通じて何をしたか。実行のパラメータやターミナルのコマンドなどの詳細を含みます。Dagu のストアにあるシークレットの値と一般的なトークン形式は、送信前にマスクされます。
 - **保持内容**: 受信から 90 日間、カスタムプランではそれより長く、米国で保持します。閲覧できるのはワークスペースのオーナーだけです。
 
 ### 公開 Webhook URL {#public-webhook-urls}
@@ -64,7 +64,7 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 
 ### その他のアウトバウンド接続 {#upgrade-check-and-tracing}
 
-- **更新の確認。** `dagu server` と `dagu start-all` は、起動時と 1 日 1 回、GitHub API に最新のリリースを問い合わせ、Web UI に更新の通知を表示します。取得するのはリリースの一覧だけで、サーバーに関する情報は送信しません。`check_updates: false` で無効にできます。`dagu upgrade` が GitHub を確認するのは、実行したときだけです。
+- **更新の確認。** `dagu server` と `dagu start-all` は、起動時と 1 日 1 回、GitHub API に最新のリリースを問い合わせ、UI に更新の通知を表示します。取得するのはリリースの一覧だけで、サーバーに関する情報は送信しません。`check_updates: false` で無効にできます。`dagu upgrade` が GitHub を確認するのは、実行したときだけです。
 - **トレース。** トレースの送信先は、自身で設定した [OpenTelemetry コレクタ](/server-admin/opentelemetry)だけです。設定しなければ送信しません。
 
 ## ファイアウォール {#firewall}
@@ -75,7 +75,7 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 | --- | --- | --- |
 | ライセンスのチェックイン、監視、監査ログ | `dagu server` または `dagu start-all` | `console.dagu.sh` |
 | 公開 Webhook URL | スケジューラロックを保持するスケジューラ | `console.dagu.sh`、`relay.dagu.sh` |
-| リモートアクセス | Web UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
+| リモートアクセス | UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
 | 更新の通知 (`check_updates`) | `dagu server` または `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` は、Webhook の送信元が POST する宛先です。お使いのサーバーがこのホストに接続することはありません。

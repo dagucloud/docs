@@ -161,7 +161,7 @@ dag_runs:
 
 | Want | Use |
 | --- | --- |
-| Slack, Teams, Google Chat, email, Telegram, webhook, or command alerts managed in the web UI | [Notifications](/web-ui/notifications) |
+| Slack, Teams, Google Chat, email, Telegram, webhook, or command alerts managed in the UI | [Notifications](/web-ui/notifications) |
 | PagerDuty or SolarWinds incidents that open on failure and resolve on recovery | [Incident Routing](/web-ui/incidents) |
 | Email from a DAG definition | [Email Notifications](/writing-workflows/email-notifications) |
 | Any call from a DAG on failure or success | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |

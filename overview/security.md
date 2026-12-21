@@ -45,7 +45,7 @@ Off until you choose a level. The process that holds the license reports to `con
 
 Off until you set `cloud.audit`. `dagu server` or `dagu start-all` sends to `console.dagu.sh`. See [Audit Logs](/overview/console-audit-logs).
 
-- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the Web UI, the API, or MCP, with details such as a run's parameters or a terminal command. The values of secrets in Dagu's store and common token formats are masked before they leave.
+- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the UI, the API, or MCP, with details such as a run's parameters or a terminal command. The values of secrets in Dagu's store and common token formats are masked before they leave.
 - **Kept**: for 90 days after they arrive, or longer on a custom plan, in the United States. Only the workspace's owners can read them.
 
 ### Public Webhook URLs
@@ -64,7 +64,7 @@ Off until an administrator turns it on. Each `dagu server` or `dagu start-all` p
 
 ### Other Outbound Connections
 
-- **Update check.** `dagu server` and `dagu start-all` ask the GitHub API for the latest release when they start and once a day, to show an update notice in the Web UI. Only the release list is fetched; nothing about the server is sent. Turn it off with `check_updates: false`. `dagu upgrade` checks GitHub only when you run it.
+- **Update check.** `dagu server` and `dagu start-all` ask the GitHub API for the latest release when they start and once a day, to show an update notice in the UI. Only the release list is fetched; nothing about the server is sent. Turn it off with `check_updates: false`. `dagu upgrade` checks GitHub only when you run it.
 - **Tracing.** Traces go only to your own [OpenTelemetry collector](/server-admin/opentelemetry), and only if you configure one.
 
 ## Firewall
@@ -75,7 +75,7 @@ Allow outbound HTTPS (port 443) for the features you use. Workers need nothing.
 | --- | --- | --- |
 | License check-in, monitoring, audit logs | `dagu server` or `dagu start-all` | `console.dagu.sh` |
 | Public webhook URLs | The scheduler holding the scheduler lock | `console.dagu.sh`, `relay.dagu.sh` |
-| Remote access | Each process that serves the Web UI | `console.dagu.sh`, `relay.dagu.sh` |
+| Remote access | Each process that serves the UI | `console.dagu.sh`, `relay.dagu.sh` |
 | Update notice (`check_updates`) | `dagu server` or `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` is where webhook senders post; your server never contacts it.

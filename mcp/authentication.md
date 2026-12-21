@@ -53,7 +53,7 @@ A key without `mcp` gets `403 Forbidden` at `/mcp`, and the audit log records `m
 
 ## Roles
 
-MCP uses the same roles and workspace access as the Web UI. A call outside the key's workspaces or role fails with `unauthorized`.
+MCP uses the same roles and workspace access as the UI. A call outside the key's workspaces or role fails with `unauthorized`.
 
 | Role | What an MCP client can do |
 | --- | --- |

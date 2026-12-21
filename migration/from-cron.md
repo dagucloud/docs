@@ -4,7 +4,7 @@ description: Move crontab entries to scheduled DAGs, or wrap them with dagu exec
 
 # Migrating from Cron
 
-A crontab line becomes a DAG file with a `schedule`. The Dagu scheduler starts it at the same times, and each run gets its own log, status, and history in the Web UI. To keep cron in charge of timing for now, wrap the command with [`dagu exec`](#wrap-a-command-with-dagu-exec) instead.
+A crontab line becomes a DAG file with a `schedule`. The Dagu scheduler starts it at the same times, and each run gets its own log, status, and history in the UI. To keep cron in charge of timing for now, wrap the command with [`dagu exec`](#wrap-a-command-with-dagu-exec) instead.
 
 ```mermaid
 flowchart LR
@@ -26,9 +26,9 @@ flowchart LR
 | `>> job.log 2>&1` | A log per step, kept with the run's history for 30 days by default (`hist_retention_days`) |
 | `flock -n` against overlapping runs | Built in: a scheduled run is skipped while the previous run is running or queued |
 | Variables at the top of the crontab | `env` or `dotenv` in the DAG, or in `base.yaml` for every DAG |
-| `MAILTO` | [Email on failure](#email-on-failure), Web UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitor-from-dagu-console) |
+| `MAILTO` | [Email on failure](#email-on-failure), UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitor-from-dagu-console) |
 | anacron, for runs missed while the host was down | [`catchup_window`](/writing-workflows/scheduling) replays them when the scheduler starts |
-| `crontab -l` | The **Workflows** list in the Web UI, or `dagu ls -n` |
+| `crontab -l` | The **Workflows** list in the UI, or `dagu ls -n` |
 | A job that silently did not run | Missed-schedule and deadline alerts in [Dagu Console](/overview/console-monitoring) |
 
 ## Move a Crontab Line to a DAG
@@ -63,9 +63,9 @@ CRON_TZ=Asia/Tokyo
 
 3. Run it once by hand and read the result: `dagu start backup-db`.
 4. Delete the line with `crontab -e`, so the job does not run twice.
-5. Keep the scheduler running: `dagu start-all` starts it with the Web UI on `http://127.0.0.1:8080`. For a host service, see [Linux Systemd](/server-admin/deployment/systemd). The scheduler picks up new and changed DAG files on its own.
+5. Keep the scheduler running: `dagu start-all` starts it with the UI on `http://127.0.0.1:8080`. For a host service, see [Linux Systemd](/server-admin/deployment/systemd). The scheduler picks up new and changed DAG files on its own.
 
-Each DAG has a page in the Web UI with its **Cron** trigger, steps, YAML, and each run's log and timeline:
+Each DAG has a page in the UI with its **Cron** trigger, steps, YAML, and each run's log and timeline:
 
 ![The backup-db workflow page: Manual and Cron triggers above the dump, compress, and upload steps, the YAML, recent run activity, and the step timeline of the latest run](/migration-cron-dag-page.png)
 
@@ -130,7 +130,7 @@ error_mail:
   attach_logs: true
 ```
 
-To route failures to Slack, Microsoft Teams, Telegram, email, or a webhook from rules in the Web UI instead, use [Notifications](/web-ui/notifications).
+To route failures to Slack, Microsoft Teams, Telegram, email, or a webhook from rules in the UI instead, use [Notifications](/web-ui/notifications).
 
 ## Monitor from Dagu Console
 
@@ -153,7 +153,7 @@ dagu exec --name db-migrate -- psql -f migrate.sql
 dagu status db-migrate
 ```
 
-The command runs on this host, and `dagu exec` waits for it, printing progress. The run appears in the Web UI under its name with the server's other runs. No file is added to the DAGs directory.
+The command runs on this host, and `dagu exec` waits for it, printing progress. The run appears in the UI under its name with the server's other runs. No file is added to the DAGs directory.
 
 ### Options
 

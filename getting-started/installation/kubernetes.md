@@ -1,10 +1,10 @@
 ---
-description: Install Dagu on Kubernetes with the official Helm chart, open the Web UI, and set storage and Ingress in a values file.
+description: Install Dagu on Kubernetes with the official Helm chart, open the UI, and set storage and Ingress in a values file.
 ---
 
 # Install on Kubernetes
 
-The official Helm chart runs Dagu in standalone mode by default: one pod runs the Web UI, the scheduler, and the workflow runs, with state on a `ReadWriteOnce` volume.
+The official Helm chart runs Dagu in standalone mode by default: one pod runs the UI, the scheduler, and the workflow runs, with state on a `ReadWriteOnce` volume.
 
 ```mermaid
 flowchart LR
@@ -37,7 +37,7 @@ kubectl --namespace dagu get pods
 helm test dagu --namespace dagu
 ```
 
-Forward the Web UI to your machine, open <http://localhost:8080>, and create the admin account:
+Forward the UI to your machine, open <http://localhost:8080>, and create the admin account:
 
 ```bash
 kubectl --namespace dagu port-forward service/dagu-ui 8080:8080

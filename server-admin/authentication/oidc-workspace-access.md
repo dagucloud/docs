@@ -106,7 +106,7 @@ OIDC manages a user's workspace access when `workspace_mappings` is not empty or
 
 Dagu learns about a group change only at the next OIDC login. Until then, an existing session keeps the access stored at the last login; a new login usually happens when the session token expires (`auth.builtin.token.ttl`, 24 hours by default).
 
-Set `skip_org_role_sync: true` to keep the access assigned at the first login. Later logins do not change it, administrators can edit it in the Web UI, and strict mode still checks each login.
+Set `skip_org_role_sync: true` to keep the access assigned at the first login. Later logins do not change it, administrators can edit it in the UI, and strict mode still checks each login.
 
 OIDC users have no Dagu password. Keep a local administrator for recovery.
 

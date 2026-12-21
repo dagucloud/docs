@@ -231,7 +231,7 @@ steps:
       artifact: release-handoff.md
 ```
 
-The run waits until someone submits the form in the Web UI or with `dagu human-task complete`. Each form field becomes an output of `handoff`. To approve or reject work instead, use an [approval gate](/writing-workflows/approval). See [Human Tasks](/writing-workflows/human-tasks).
+The run waits until someone submits the form in the UI or with `dagu human-task complete`. Each form field becomes an output of `handoff`. To approve or reject work instead, use an [approval gate](/writing-workflows/approval). See [Human Tasks](/writing-workflows/human-tasks).
 
 ## Call a Reusable Sub-Workflow {#compose-reusable-workflows}
 

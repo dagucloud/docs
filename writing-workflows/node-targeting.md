@@ -226,7 +226,7 @@ A run can carry a list of node names. In every step with `nodes` of the run and 
 | `dagu start`, `dagu enqueue` | `--node`, repeatable |
 | API start, start-sync, and enqueue, for a DAG file or an inline spec | `targetNodes` |
 | MCP `dagu_execute` start and enqueue | `targetNodes` |
-| Web UI run dialog | **Node** field, for a `node: required` DAG only |
+| UI run dialog | **Node** field, for a `node: required` DAG only |
 
 ```bash
 dagu start --node web01 --node web03 deploy
@@ -252,7 +252,7 @@ A `node: required` DAG started on its own takes exactly one node, an inventory n
 dagu start --node tokyo-web01 deploy-one
 ```
 
-In the Web UI, the run dialog of such a DAG has a **Node** field that suggests enabled nodes and online worker nodes. The start and enqueue requests refuse it without exactly one node, and `dagu start` and `dagu enqueue` record a run that fails before any step. A worker selector given at start is refused, since the bound node decides where it runs.
+In the UI, the run dialog of such a DAG has a **Node** field that suggests enabled nodes and online worker nodes. The start and enqueue requests refuse it without exactly one node, and `dagu start` and `dagu enqueue` record a run that fails before any step. A worker selector given at start is refused, since the bound node decides where it runs.
 
 ## Worker Nodes
 
@@ -288,7 +288,7 @@ dagu retry --run-id 20260115_020000 deploy
 
 A step whose previous attempt left no readable node records, or that the run reused from another run (`--reuse-from`, edit-and-retry), matches its selector again, with a warning in the run log.
 
-In the Web UI, a step with nodes offers **Retry failed nodes**, with the number of its nodes that failed, were aborted, or did not start.
+In the UI, a step with nodes offers **Retry failed nodes**, with the number of its nodes that failed, were aborted, or did not start.
 
 ## View Node Runs
 

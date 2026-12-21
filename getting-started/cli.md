@@ -1,10 +1,10 @@
 ---
-description: Every dagu command and flag, grouped by job, from starting and inspecting runs to serving the Web UI, managing contexts, and browser and spreadsheet tools.
+description: Every dagu command and flag, grouped by job, from starting and inspecting runs to serving the UI, managing contexts, and browser and spreadsheet tools.
 ---
 
 # CLI Reference
 
-The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and manages an installation. Each entry below gives the purpose, usage, flags, and an example. `dagu <command> --help` prints the flags of the installed version.
+The `dagu` binary runs workflows, inspects their runs, serves the UI, and manages an installation. Each entry below gives the purpose, usage, flags, and an example. `dagu <command> --help` prints the flags of the installed version.
 
 ## Command Index
 
@@ -40,8 +40,8 @@ The `dagu` binary runs workflows, inspects their runs, serves the Web UI, and ma
 
 | Command | What it does | Remote |
 | --- | --- | --- |
-| [`start-all`](#start-all) | Web UI, scheduler, and coordinator in one process | |
-| [`server`](#server) | Web UI and REST API only | |
+| [`start-all`](#start-all) | UI, scheduler, and coordinator in one process | |
+| [`server`](#server) | UI and REST API only | |
 | [`scheduler`](#scheduler) | Scheduler only | |
 | [`coordinator`](#coordinator) | Coordinator for distributed workers | |
 | [`worker`](#worker) | Worker that takes runs from coordinators | |
@@ -110,9 +110,9 @@ dagu context use staging
 dagu --context staging status nightly-backup
 ```
 
-- `--server` is the API base URL, not the Web UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
+- `--server` is the API base URL, not the UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
 - Remote commands act on DAGs that exist on that server. Pass the DAG's file name or unique name; a local path such as `./job.yaml` is rejected.
-- `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the Web UI or the REST API `profile` field.
+- `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the UI or the REST API `profile` field.
 - Contexts are stored under `paths.contexts_dir`, with API keys encrypted at rest. Manage them with [`context`](#context).
 
 ## Run Workflows
@@ -634,7 +634,7 @@ To check that the DAGs naming a calendar find it, run `dagu validate` on them.
 
 ### `start-all`
 
-Run the Web UI, the scheduler, and the coordinator in one process. This is how the installers and the container image run Dagu.
+Run the UI, the scheduler, and the coordinator in one process. This is how the installers and the container image run Dagu.
 
 ```bash
 dagu start-all [flags]
@@ -642,8 +642,8 @@ dagu start-all [flags]
 
 | Flag | Description |
 | --- | --- |
-| `-s, --host` | Web UI bind address (default `127.0.0.1`) |
-| `-p, --port` | Web UI port (default `8080`) |
+| `-s, --host` | UI bind address (default `127.0.0.1`) |
+| `-p, --port` | UI port (default `8080`) |
 | `-d, --dags` | DAGs directory |
 | `--coordinator.host` | Coordinator bind address (default `127.0.0.1`) |
 | `--coordinator.port` | Coordinator gRPC port (default `50055`) |
@@ -659,7 +659,7 @@ The coordinator listens on `127.0.0.1` by default. Bind it with `--coordinator.h
 
 ### `server`
 
-Run the Web UI and REST API without the scheduler. Scheduled runs need a separate [`scheduler`](#scheduler).
+Run the UI and REST API without the scheduler. Scheduled runs need a separate [`scheduler`](#scheduler).
 
 ```bash
 dagu server [flags]
@@ -837,7 +837,7 @@ Values are shown before Dagu derives its own, so a derived setting can be empty.
 
 ### `profile`
 
-Manage [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the Web UI](/web-ui/profiles) or the REST API.
+Manage [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the UI](/web-ui/profiles) or the REST API.
 
 | Subcommand | What it does |
 | --- | --- |
@@ -871,7 +871,7 @@ dagu secret resolve <ref> [--workspace <name>]
 export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
 ```
 
-The value is printed without a trailing newline. The command fails for an unknown workspace and for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The Web UI and REST API never return secret values.
+The value is printed without a trailing newline. The command fails for an unknown workspace and for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The UI and REST API never return secret values.
 
 ### `nodes`
 
@@ -1010,7 +1010,7 @@ dagu license deactivate
 - `check` prints the plan, features, expiry, workspace, server, and last check-in.
 - `deactivate` frees the server's slot and returns to community mode. When Console cannot be reached, it deactivates locally and prints the page to disconnect it.
 
-`activate` and `deactivate` write to the data directory. Restart a running server to load the change, or use **Plan & features** in the Web UI, which applies it at once.
+`activate` and `deactivate` write to the data directory. Restart a running server to load the change, or use **Plan & features** in the UI, which applies it at once.
 
 ### `upgrade`
 
