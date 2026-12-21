@@ -74,7 +74,7 @@ Dagu Console's copy is not tamper-proof: a server administrator can still forge 
 Workspace owners open **Audit log** in Dagu Console.
 
 - **Shows** entries from every server that sends them, the changes made in Dagu Console to the workspace (members, servers, plan, alert settings), and each download or purge of the log, newest first.
-- **Filters** by server, project, range (up to the last 90 days), category, action, user, and result.
+- **Filters** by server, namespace, range (up to the last 90 days), category, action, user, and result.
 - **Download** saves the matching entries as a JSON Lines file, up to 10 times an hour.
 - **Retention** is 90 days after arrival, or longer on a custom plan. Deleting the workspace deletes them.
 - **Location**: Dagu Console stores them in the United States.
