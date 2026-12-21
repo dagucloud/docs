@@ -481,6 +481,32 @@ curl -s -X POST "$DAGU_URL/dag-runs/release-workflow/$RUN/human-tasks/resume" -H
 
 `queued` is `false` when the resume was already queued or the run already resumed. The call is safe to repeat.
 
+### Chat Steps {#chat-step-endpoints}
+
+These endpoints talk with a waiting [chat step](/writing-workflows/chat-steps) or [ask_user step](/writing-workflows/chat-steps#let-the-agent-ask). `…` stands for `/dag-runs/{name}/{dagRunId}/steps/{stepName}`.
+
+| Call | Body | Does |
+| --- | --- | --- |
+| `POST …/messages` | `{"message": "<text>"}` | Store the message and resume the run, which runs the turn that answers it |
+| `POST …/end-chat` | None | End the chat. The step succeeds, or waits for its approval gate |
+| `GET …/messages` | None | Read the step's messages |
+
+```bash
+STEP=$DAGU_URL/dag-runs/plan/$RUN/steps/plan
+
+curl -s -X POST "$STEP/messages" -H "$AUTH" -H "Content-Type: application/json" \
+  -d '{"message": "Take plan B."}'
+# {"dagRunId":"0358h8yQH2XNcagQeahnpW","resumed":true,"stepName":"plan"}
+```
+
+- A `POST` answers `200` with `dagRunId`, `stepName`, and `resumed`, whether the run resumed.
+- A `POST` needs permission to run the DAG; for a step of a sub DAG run, also to run the root run. It writes the audit entry `dag_step_chat_message`, with the message's size in bytes but not its text, or `dag_step_chat_end`, prefixed with `sub_` for a sub DAG run.
+- `409`: the step does not wait for a message. The run is not `waiting`, a turn is pending or runs, or the chat has ended.
+- `400`: the step is not a chat step, or the message is empty or longer than 65,536 bytes. `404`: the run or the step does not exist.
+- `GET …/messages` of an `agent.run` or `harness.run` chat step serves each kept turn as a `user` message, its prompt, and an `assistant` message, its reply, masked, each with `metadata.step`. It never serves the conversation's files.
+
+For a step of a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`.
+
 ### Build Execution Data {#build-execution-data}
 
 For a [build workflow](/writing-workflows/incremental-workflows), the run details carry `noReuse`, and each node carries a `build` object that explains its decision:
@@ -733,7 +759,9 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/foreach/{item}` | One `foreach` item and its body steps |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log` | Log of a body step of a `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log/download` | Download that log |
-| `GET` | `…/messages` | Chat messages of an LLM step |
+| `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
+| `POST` | `…/messages` | Send a message to a waiting chat step. See [Chat Steps](#chat-step-endpoints) |
+| `POST` | `…/end-chat` | End the chat of a waiting chat step |
 | `POST` | `…/agent-interactions/{interactionId}/respond` | Answer a managed agent's question |
 | `POST` | `…/agent-session/restart` | Restart a managed agent's session |
 | `GET` | `…/samples` | Executions of a continuous step in time buckets |
@@ -779,7 +807,9 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/foreach/{item}` | One `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log` | Log of a body step of a `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log/download` | Download that log |
-| `GET` | `…/messages` | Chat messages of an LLM step |
+| `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
+| `POST` | `…/messages` | Send a message to a waiting chat step |
+| `POST` | `…/end-chat` | End the chat of a waiting chat step |
 | `PATCH` | `…/status` | Set a step's status by hand |
 | `POST` | `…/approve` | Approve a waiting step |
 | `POST` | `…/reject` | Reject a waiting step |
