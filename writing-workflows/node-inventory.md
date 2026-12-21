@@ -99,7 +99,7 @@ An inventory never holds a secret value.
 - `password` and `passphrase` take only `{ "secret": <ref> }`. Plain text is an error.
 - `<ref>` names a [Dagu-managed secret](/web-ui/secrets), such as `ssh/deploy-key`. Store a private key with its line breaks; see [Storing a Private Key](/step-types/ssh#storing-a-private-key).
 
-A node signs in as an SSH step does: with its `key`, else its `password`, else the default key files in `~/.ssh` and then every key in ssh-agent. See [Sign In](/step-types/ssh#sign-in). The key files and the agent are those of the process that connects:
+A node signs in as an SSH step does: with its `key`, else its `password`, else the default key files in `~/.ssh` and then every key in ssh-agent. See [Authentication](/step-types/ssh#authentication). The key files and the agent are those of the process that connects:
 
 - A run uses those of the Dagu host, or of the worker that runs it.
 - `dagu nodes add` and `dagu nodes test` use those of the CLI. With a [remote context](/getting-started/cli#remote-contexts), and on the Nodes page, they use those of the server.

@@ -91,7 +91,7 @@ A download refuses an entry the server names outside the source directory, so no
 | `destination` | Yes | | Remote path for an upload, local path for a download. |
 | `direction` | No | From the action | `upload` or `download`. Must match the action name. |
 | `user`, `host`, `ip`, `port` | Yes, unless DAG-level `ssh` is used | Port `22` | Connection, as in [SSH](/step-types/ssh#configuration). |
-| `key`, `password`, `passphrase` | No | Default keys, then ssh-agent | Credentials, including `{ secret: <ref> }`. See [Sign In](/step-types/ssh#sign-in). |
+| `key`, `password`, `passphrase` | No | Default keys, then ssh-agent | Credentials, including `{ secret: <ref> }`. See [Authentication](/step-types/ssh#authentication). |
 | `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
 | `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
 | `timeout` | No | `30s` | Time to open the TCP connection. |

@@ -1,12 +1,12 @@
 ---
-description: Run commands on a remote host over SSH with ssh.run or a DAG-level ssh block, signing in with key files, secrets, or ssh-agent, through bastion hosts, with host key checks.
+description: Run commands on a remote host over SSH with ssh.run or a DAG-level ssh block, authenticating with key files, secrets, or ssh-agent, through a bastion, with host key checks.
 ---
 
 # SSH
 
-`ssh.run` runs commands on a remote host over SSH. A DAG-level `ssh` block makes every `run:` step of the DAG run on that host instead.
+`ssh.run` runs commands on a remote host over SSH. A DAG-level `ssh` block runs every `run:` step of the DAG on one host instead.
 
-To copy files to or from the host, use [SFTP](/step-types/sftp). To run a step on every host that matches a label, use [Node Targeting](/writing-workflows/node-targeting).
+To copy files, use [SFTP](/step-types/sftp). To run a step on every host with a given label, use [Node Targeting](/writing-workflows/node-targeting).
 
 ## Basic Usage
 
@@ -21,27 +21,35 @@ steps:
       command: df -h /var/log
 ```
 
-Dagu connects, checks the host key against `~/.ssh/known_hosts`, and sends the command to the remote `/bin/sh` as one script on standard input. The script runs with `set -e`, so the first command that fails stops it. The remote stdout and stderr stream into the step log, and a non-zero remote exit status fails the step. Commands start in the remote user's home directory; set an absolute `working_dir` on the step to start elsewhere.
+The step:
+
+- checks the host key against `~/.ssh/known_hosts`,
+- sends the command to the remote `/bin/sh` as one script, with `set -e`, so the first failing command stops it,
+- streams the remote output into the step log,
+- fails if the remote exit status is not zero.
+
+Commands start in the remote user's home directory. To start elsewhere, set an absolute `working_dir` on the step.
 
 ### Before the First Run
 
-- **Add the host key.** Dagu refuses a host that is not in the known hosts file of the user that runs Dagu. Add the host, and its bastion if it has one:
+1. **Add the host key.** Host key checking is on by default, and it reads the known hosts file of the user that runs Dagu:
 
-  ```bash
-  ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts
-  ```
+   ```bash
+   ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts
+   ```
 
-  For a port other than 22, add `-p <port>`. A host behind a bastion is usually unreachable from the Dagu host, so scan it from the bastion:
+   Add `-p <port>` for a port other than 22. A host behind a bastion is usually unreachable from the Dagu host, so scan it from the bastion:
 
-  ```bash
-  ssh jump@bastion.example.com ssh-keyscan -H db-1.internal >> ~/.ssh/known_hosts
-  ```
+   ```bash
+   ssh jump@bastion.example.com \
+     ssh-keyscan -H db.internal >> ~/.ssh/known_hosts
+   ```
 
-- **Store the private key.** The example reads the key from the secret `ssh/deploy-key`, which must keep the key's line breaks. See [Storing a Private Key](#storing-a-private-key). A path to a key file on the Dagu host also works.
+2. **Store the private key** as the secret `ssh/deploy-key`, keeping its line breaks. See [Storing a Private Key](#storing-a-private-key). A path to a key file on the Dagu host also works.
 
 ## Run Every Step on One Host
 
-A DAG-level `ssh` block holds the connection once. Each `run:` step of the DAG then runs on that host:
+A DAG-level `ssh` block defines the connection once, and every `run:` step runs on that host:
 
 ```yaml
 ssh:
@@ -58,11 +66,11 @@ steps:
     run: sudo systemctl restart myapp
 ```
 
-A step that sets any `with` field other than `command` inherits nothing from DAG-level `ssh`: its `with` must hold the whole connection. Steps with another action, such as `http.request`, still run on the Dagu host.
+An `ssh.run` step that sets only `command` also uses this connection. If it sets any other field under `with`, it uses none of the block and must define the whole connection itself. Steps with other actions, such as `http.request`, still run on the Dagu host.
 
 ## Run Several Commands
 
-A list in `command` runs in one SSH session, as one script:
+A list in `command` runs as one script in one session:
 
 ```yaml
 steps:
@@ -78,12 +86,11 @@ steps:
         - df -h /var/log
 ```
 
-- A directory change or exported variable carries over to later commands.
-- The first failing command stops the rest and fails the step.
+A `cd` or an exported variable carries over to the commands after it, and the first command that fails stops the rest.
 
 ## Shell and Variables
 
-Without `shell`, the remote `/bin/sh` runs the script. Set `shell` to use another interpreter or add flags, such as Bash with `pipefail`:
+To use Bash, or to add flags such as `pipefail`, set `shell`:
 
 ```yaml
 ssh:
@@ -97,9 +104,9 @@ steps:
     run: systemctl status myapp | head -n 20
 ```
 
-The shell comes from the first of: `with.shell` on the step (a string), DAG-level `ssh.shell` (a string or list), the step's own `shell` field, then `/bin/sh`.
+The shell set on a step's `with` wins over the one in the DAG-level block, which wins over the step's own `shell` field.
 
-Dagu resolves DAG values, such as `${env.NAME}`, `${params.NAME}`, secrets, and step outputs, before sending the script. Other variables, such as `$HOME` or `$FILE`, pass through for the remote shell:
+References to DAG values, such as `${env.NAME}`, `${params.NAME}`, secrets, and step outputs, are resolved before the script is sent. Everything else reaches the remote shell unchanged:
 
 ```yaml
 env:
@@ -118,8 +125,9 @@ steps:
         for FILE in *.log; do echo "$FILE"; done
 ```
 
-- Dagu does not expand variables of its own environment, so `$HOME` above is the remote user's home. To send a value from the Dagu host, import it in `env:` first, such as `- LOCAL_HOME: ${HOME}`, and read `${env.LOCAL_HOME}`. The same applies to `with` fields such as `key`.
-- Write `\$` for a literal `$`. With `shell` set, the remote shell handles the escape; without it, Dagu removes the backslash before sending.
+Here `$HOME` is the remote user's home. To send a variable from the Dagu host's environment, import it first, as in `LOCAL_HOME: ${HOME}` under `env:`, and use `${env.LOCAL_HOME}`.
+
+For a literal `$`, write `\$`. Without `shell`, the backslash is removed before the script is sent; with `shell`, the remote shell handles it.
 
 ## Run on Several Hosts
 
@@ -144,21 +152,21 @@ steps:
             command: uptime
 ```
 
-To keep hosts in one place and select them by label, add them to a [node inventory](/writing-workflows/node-inventory) and set [`nodes`](/writing-workflows/node-targeting) on the step instead.
+To keep hosts in one place and select them by label, use a [node inventory](/writing-workflows/node-inventory) with [`nodes`](/writing-workflows/node-targeting) instead.
 
 ## Connect Through a Bastion
 
-`bastion` connects through a jump host. Dagu signs in to the bastion, opens a tunnel from it to the target, and signs in to the target through that tunnel:
+`bastion` reaches a private host through a jump host. The step authenticates to the bastion, opens a tunnel through it, and authenticates to the target through the tunnel:
 
 ```mermaid
 sequenceDiagram
     participant D as Dagu
     participant B as Bastion
     participant T as Target
-    D->>B: SSH sign-in (bastion user and key)
+    D->>B: Authenticate as the bastion user
     D->>B: Open a tunnel to target:22
     B->>T: TCP connection
-    D->>T: SSH sign-in through the tunnel (target user and key)
+    D->>T: Authenticate as the target user
     D->>T: Script on stdin
     T-->>D: stdout, stderr, exit code
 ```
@@ -169,32 +177,30 @@ steps:
     action: ssh.run
     with:
       user: deploy
-      host: db-1.internal
+      host: db.internal
       key: { secret: ssh/deploy-key }
       bastion:
-        host: bastion.example.com
         user: jump
+        host: bastion.example.com
         key: { secret: ssh/bastion-key }
       command: hostname
 ```
 
-Both host keys are checked against the same known hosts file. The bastion signs in the same way as the target, with its own fields. See [Sign In](#sign-in).
+The bastion has its own user and credentials, which work as described in [Authentication](#authentication). Both host keys are checked against the same known hosts file.
 
-## Sign In
+## Authentication
 
-Each hop, the target and its bastion, signs in with the first of these that is set:
+The target and the bastion each authenticate with the first of these that is set:
 
-| Set on the hop | What Dagu offers the server |
+| Setting | Method |
 | --- | --- |
-| `key` | That key only, unlocked with `passphrase` if it is encrypted |
-| `password` | The password |
-| Neither | The default key files `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, and `id_dsa`, unlocked with `passphrase` if encrypted, then every key in ssh-agent |
-
-`key` is a key file path or a secret. To keep the key off the Dagu host, store it as a secret. See [Credentials from Secrets](#credentials-from-secrets).
+| `key` | That key only. An encrypted key is unlocked with `passphrase`. |
+| `password` | Password authentication. |
+| Neither | The default identity files (`id_rsa`, `id_ecdsa`, `id_ed25519`, `id_dsa` in `~/.ssh`), then every key in ssh-agent. |
 
 ### Credentials from Secrets
 
-`key`, `password`, and `passphrase` can read their values from Dagu's [secret registry](/web-ui/secrets) with `{ secret: <ref> }`, so the private key lives neither on the Dagu host nor in the DAG file. This works in DAG-level `ssh`, under `with` for `ssh.run`, `sftp.upload`, and `sftp.download`, and in each `bastion`:
+A key, password, or passphrase can come from Dagu's [secret registry](/web-ui/secrets) instead of the DAG file or the Dagu host's disk. Write `{ secret: <ref> }` in place of the value. This works wherever the fields appear: the DAG-level block, `ssh.run`, the SFTP actions, and `bastion`.
 
 ```yaml
 ssh:
@@ -203,110 +209,113 @@ ssh:
   key: { secret: ssh/deploy-key }
   passphrase: { secret: ssh/deploy-passphrase }
   bastion:
-    host: jump.example.com
     user: jump
-    password: { secret: ssh/jump-password }
-
-steps:
-  - id: show_host
-    run: hostname
+    host: bastion.example.com
+    password: { secret: ssh/bastion-password }
 ```
 
-`<ref>` names a Dagu-managed secret, such as `ssh/deploy-key`. It resolves in the DAG's workspace first and then in **Global**, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) does. The ref is literal: Dagu does not resolve `${...}` inside it. See [Secret Resolution](#secret-resolution) for when refs resolve and how values are masked.
+- The ref is looked up in the DAG's workspace, then in **Global**, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) is. It is taken literally; `${...}` inside it is not expanded.
+- Refs resolve when the run starts. A ref that does not resolve fails the run before any step starts.
+- Resolved values are [masked](/writing-workflows/secrets#masking) in logs and are not exported as environment variables.
+- On a [distributed worker](/server-admin/distributed/workers/shared-nothing), the coordinator resolves the refs.
 
 ### Storing a Private Key
 
-A private key must keep its line breaks. In the UI, select **Multi-line or file** when you create or rotate the secret, then paste the key or choose the key file. See [Create A Secret](/web-ui/secrets#create-a-secret).
+In the UI, create the secret with **Multi-line or file**, then paste the key or choose the key file, so the key keeps its line breaks. See [Create A Secret](/web-ui/secrets#create-a-secret).
 
-When a key read from a secret does not parse, the error names the ref and never includes the value. A key that lost its line breaks is reported as not a private key.
+A key that lost its line breaks fails with `the value is not a private key`. The error names the ref and never shows the value.
 
 ### Keys in ssh-agent
 
-Dagu can sign in with a key that ssh-agent holds: a key added with `ssh-add`, a hardware key such as a YubiKey, or a key in a password manager's agent, such as 1Password or Secretive. There are three ways:
+Keys held by ssh-agent work, including hardware keys such as a YubiKey and password manager agents such as 1Password and Secretive. There are three ways to use them:
 
-- **Leave out `key` and `password`.** Dagu offers the default key files first, then every key the agent holds.
-- **Point `key` at a public key file.** Dagu offers only that key, and the agent signs with it. Use this when the agent holds many keys: an SSH server ends the sign-in after a few rejected keys (OpenSSH allows 6 attempts by default).
-- **Point `key` at an encrypted private key, and leave out `passphrase`.** If the agent holds that key, the agent signs, and Dagu never decrypts the file. This needs a key in OpenSSH format, which `ssh-keygen` writes by default. For an older PEM key, point `key` at its `.pub` file instead.
+- **Set neither `key` nor `password`.** The step tries the default identity files, then every key in the agent.
+- **Set `key` to the public key file.** Only that key is offered, and the agent signs with it. Use this when the agent holds many keys, since an OpenSSH server disconnects after 6 failed attempts by default.
+- **Set `key` to an encrypted private key, without `passphrase`.** If the agent holds the key, the agent signs and the file is never decrypted. This needs the OpenSSH key format, which `ssh-keygen` writes by default. For an older PEM key, use its `.pub` file.
 
 ```yaml
 ssh:
   user: deploy
   host: app.example.com
-  key: ~/.ssh/deploy.pub   # ssh-agent holds the private key
+  key: ~/.ssh/deploy.pub   # the agent holds the private key
 ```
 
-Dagu uses the agent that `SSH_AUTH_SOCK` names in its own environment:
+The agent is the one that `SSH_AUTH_SOCK` names in Dagu's environment:
 
-- When you start Dagu from a terminal where `ssh-add -l` lists your keys, Dagu uses that agent.
-- A service manager such as systemd starts Dagu without `SSH_AUTH_SOCK`. Set the variable in the service's environment, or store the key as a secret instead.
-- A run on a [distributed worker](/server-admin/distributed/workers/shared-nothing) uses the agent of that worker.
-- On Windows, Dagu uses the OpenSSH Authentication Agent service when `SSH_AUTH_SOCK` is not set.
-- Dagu does not read `IdentityAgent` from `~/.ssh/config`. If your agent is set up there, as the 1Password and Secretive guides do, set `SSH_AUTH_SOCK` to the agent's socket when you start Dagu.
+- Started from a shell where `ssh-add -l` lists your keys, Dagu uses that agent.
+- Started by systemd or another service manager, Dagu has no agent unless the service sets `SSH_AUTH_SOCK`. Storing the key as a secret avoids this.
+- `IdentityAgent` in `~/.ssh/config` is not read. For 1Password or Secretive, set `SSH_AUTH_SOCK` to the agent's socket.
+- On Windows without `SSH_AUTH_SOCK`, Dagu uses the OpenSSH Authentication Agent service.
+- A run on a [distributed worker](/server-admin/distributed/workers/shared-nothing) uses that worker's agent.
 
-Dagu asks the agent for its keys each time it connects, so a key added with `ssh-add` while a run is in progress is used from the next connection. Dagu never forwards the agent to the remote host. Commands in a `run:` step also receive `SSH_AUTH_SOCK`, so `ssh` and `git` there use the same agent.
+The agent is never forwarded to the remote host.
 
 ## Host Keys
 
-`strict_host_key` is `true` by default: Dagu refuses a host whose key is not in `known_host_file` (`~/.ssh/known_hosts`), which stops a man-in-the-middle from receiving your credentials. Add a host's key with `ssh-keyscan` before the first run, as shown in [Before the First Run](#before-the-first-run).
-
-`strict_host_key: false` accepts any host key. Use it only against a test host. Hosts in a [node inventory](/writing-workflows/node-inventory#host-keys) check their keys against the inventory instead.
+Host key checking is on by default and protects your credentials from a man-in-the-middle. Add hosts as shown in [Before the First Run](#before-the-first-run). `strict_host_key: false` turns the check off; use it only for test hosts. Hosts from a [node inventory](/writing-workflows/node-inventory#host-keys) are checked against the inventory instead.
 
 ## Configuration
 
-`ssh.run` takes these `with` fields. DAG-level `ssh` takes the same fields except `command`, `ip`, and `shell_args`, and its `shell` also accepts a list.
+Fields under `with` for `ssh.run`. The DAG-level `ssh` block takes the same fields except `command`, `ip`, and `shell_args`.
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
-| `command` | Yes | | Command, multi-line script, or list of commands to run in one session. |
-| `host` | Yes | | Host name or IP address. |
-| `ip` | No | | Alias for `host`. |
-| `user` | Yes | | SSH user. |
+| `command` | Yes | | A command, a multi-line script, or a list of commands. |
+| `host` | Yes | | Host name or IP address. `ip` is an alias. |
+| `user` | Yes | | Remote user. |
 | `port` | No | `22` | SSH port. |
-| `key` | No | Default keys, then ssh-agent | Key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. A file holds a private key, or the public key of a key in [ssh-agent](#keys-in-ssh-agent). See [Sign In](#sign-in). |
-| `password` | No | | Password: a string or `{ secret: <ref> }`. Used only when no `key` is set. |
-| `passphrase` | No | | Passphrase of an encrypted key: a string or `{ secret: <ref> }`. |
-| `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
+| `key` | No | Default identity files, then ssh-agent | Private or public key file path, `{ file: <path> }`, or `{ secret: <ref> }`. |
+| `password` | No | | A string or `{ secret: <ref> }`. Used only when `key` is not set. |
+| `passphrase` | No | | Passphrase of an encrypted key. A string or `{ secret: <ref> }`. |
+| `strict_host_key` | No | `true` | Check the host key against the known hosts file. |
 | `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
-| `shell` | No | `/bin/sh` | Remote shell with flags, as a string such as `"/bin/bash -e"`. |
-| `shell_args` | No | | Extra shell arguments, after those in `shell`. |
-| `timeout` | No | `30s` | Time to open the TCP connection, such as `1m`. Signing in is not included. |
-| `bastion` | No | | Jump host. See below. |
+| `shell` | No | `/bin/sh` | Remote shell and flags, such as `"/bin/bash -e"`. The DAG-level block also takes a list. |
+| `shell_args` | No | | Extra arguments after those in `shell`. |
+| `timeout` | No | `30s` | Time allowed to open the TCP connection. Authentication and the command fall under the step's `timeout_sec`. |
+| `bastion` | No | | Jump host. |
 
-`bastion` takes `host` and `user`, both required, and `port`, `key`, `password`, and `passphrase`, with the same forms and defaults as the target's fields.
+`bastion` takes the same connection and credential fields as the target. `user` and `host` are required; `port` and the credentials are optional.
 
-## Errors and Limits
+## Errors
 
-- Missing `command` fails validation. `dagu validate` does not contact the host or need the key file to exist.
-- `timeout` bounds only opening the TCP connection. The step's `timeout_sec` covers the rest, including signing in and the remote command. On a timeout or a stop, Dagu closes the SSH connection so the step ends promptly.
+`dagu validate` does not connect to the host or read the key file, so these errors appear only when the step runs. The step error contains one of these messages.
 
 ### Host Key Errors
 
-When a host key check fails, the step error contains one of these messages:
+#### `knownhosts: key is unknown`
 
-| Error contains | Cause | Fix |
-| --- | --- | --- |
-| `knownhosts: key is unknown` | The host, or its bastion, is not in the known hosts file. | Add it with `ssh-keyscan`. See [Before the First Run](#before-the-first-run). |
-| `knownhosts: key mismatch` | The host presents a key other than the one in the known hosts file. The host was rebuilt or its key rotated, or another machine is answering in its place. | Confirm the new key with the host's owner, remove the old one with `ssh-keygen -R <host>`, then add the new one with `ssh-keyscan`. |
-| `host key verification: open <file>: no such file or directory` | The known hosts file does not exist. | Create it with `ssh-keyscan`, or set `known_host_file`. |
+The host or its bastion is not in the known hosts file. Add it as shown in [Before the First Run](#before-the-first-run).
 
-### Sign-In Errors
+#### `knownhosts: key mismatch`
 
-When a hop cannot sign in, the step error contains one of these messages:
+The host presents a different key than the one on file. It was rebuilt, its key was rotated, or another machine is answering for it. Confirm the new key with the host's owner, remove the old entry with `ssh-keygen -R <host>`, and scan the host again.
 
-| Error contains | Cause | Fix |
-| --- | --- | --- |
-| `no SSH key to offer` | The hop sets no `key` or `password`, no default key file can be used, and ssh-agent has no key. The rest of the message names each cause, such as `SSH_AUTH_SOCK is not set`. | Set `key` or `password`, or add a key to the agent with `ssh-add`. |
-| `the key is encrypted and no passphrase is set` | `key`, or a default key file, is encrypted, and Dagu has neither a passphrase nor an agent that holds the key. The message names the file or the secret. | Set `passphrase`, or add the key with `ssh-add`. For a PEM key, also point `key` at its `.pub` file. |
-| `ssh-agent at <socket> does not hold the key SHA256:…` | The agent is reachable but does not hold the key that `key` names, or an encrypted default key file that the server accepts. | Add the key with `ssh-add`. `ssh-add -l` lists the keys the agent holds. |
-| `ssh-agent at <socket> did not answer` | The agent did not answer before the step's `timeout_sec`, a stop, or the end of a node test. The SSH `timeout` does not apply. An agent that asks a person to approve each use, such as 1Password or Secretive, or a hardware key that waits for a touch, waits until someone answers. | Approve the request. For unattended runs, use a key that needs no approval. |
-| `Too many authentication failures` | The server rejected the keys offered before the one it accepts and ended the sign-in. This happens when the hop sets no `key` and the agent holds many keys. | Point `key` at the `.pub` file of the key the server accepts. |
-| `a public key needs ssh-agent` | `key` is a public key file, and `SSH_AUTH_SOCK` is not set. | Start Dagu where `SSH_AUTH_SOCK` names a running agent. |
+#### `host key verification: open <file>: no such file or directory`
 
-## Secret Resolution
+The known hosts file does not exist. Create it with `ssh-keyscan`, or set `known_host_file`.
 
-- Each ref that a sign-in method uses resolves once when the run starts, together with `secrets:`. A ref no method uses, such as a password next to a key, is not resolved.
-- A ref that fails to resolve fails the run before any step starts. The error names the field and the ref.
-- Resolved values are [masked](/writing-workflows/secrets#masking) like `secrets:` values. They are not exported as environment variables, so step processes cannot read them.
-- On a [distributed worker](/server-admin/distributed/workers/shared-nothing), the coordinator resolves the refs. It answers only refs that the DAG declares in `secrets:` or uses for SSH.
-- `dagu validate` rejects a credential object with an unknown field, with both `secret` and `file`, or with an invalid `secret`. The error names the field, such as `steps.deploy.with.key.secret`.
-- A credential set in a DAG's `ssh` or a workspace `base.yaml` replaces the one inherited from a base config. See [SSH Configuration](/server-admin/base-config#ssh-configuration).
+### Authentication Errors
+
+#### `no SSH key to offer`
+
+No key or password is set, no default identity file is usable, and the agent holds no key. The rest of the message gives each reason, such as `SSH_AUTH_SOCK is not set`. Set `key` or `password`, or add a key with `ssh-add`.
+
+#### `the key is encrypted and no passphrase is set`
+
+The key is encrypted, with no passphrase set and no agent holding it. The message names the file or the secret. Set `passphrase`, or add the key with `ssh-add`. For a PEM key, also set `key` to its `.pub` file.
+
+#### `ssh-agent at <socket> does not hold the key SHA256:…`
+
+The agent is running but does not hold the key. Add it with `ssh-add`. `ssh-add -l` lists the keys the agent holds.
+
+#### `ssh-agent at <socket> did not answer`
+
+The agent waited for a person, such as a 1Password approval or a YubiKey touch, until the step's `timeout_sec` or a stop. Approve the request. For unattended runs, use a key that needs no approval.
+
+#### `Too many authentication failures`
+
+The server disconnected after rejecting the keys offered before the right one. This happens when `key` is not set and the agent holds many keys. Set `key` to the `.pub` file of the right key.
+
+#### `a public key needs ssh-agent`
+
+`key` is a public key file, but `SSH_AUTH_SOCK` is not set. Start Dagu with `SSH_AUTH_SOCK` naming a running agent.
