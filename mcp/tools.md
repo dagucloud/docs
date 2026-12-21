@@ -493,49 +493,33 @@ The result holds the state under `upgrade`, usually with `state` `downloading`. 
 
 ## dagu_watch {#dagu-watch}
 
-`dagu_watch` reads a run, a DAG, or a DAG's YAML as `dagu_read` does, and returns when the result changes. An agent follows a run with it instead of calling `dagu_read` in a loop. It only reads, and it needs the same access as `dagu_read`.
+`dagu_watch` waits until a run, a DAG, or a DAG's YAML changes, and returns it as `dagu_read` does. An agent follows a run with it instead of reading the run again and again:
+
+1. Call it without `since`. It returns the run at once, with a `version`.
+2. Call it again with `since` set to that version. It returns when the run changes, or with `changed: false` when `waitTimeoutSeconds` passes.
+3. Repeat with each new `version` until the run ends.
+
+```json
+{
+  "target": "run",
+  "name": "etl-daily",
+  "dagRunId": "035IGHQjMcXIalgcyKmV0Y",
+  "since": "9f2c41d07ab3e655",
+  "waitTimeoutSeconds": 120
+}
+```
 
 | Field | Use |
 | --- | --- |
-| `target` | `run`, `dag`, or `dag_spec`. Omit it when you pass `uri`. |
-| `name` | The DAG name. Required with `target`. |
-| `dagRunId` | For `run`, the run ID. `latest` is refused: read the latest run with `dagu_read`, then watch the ID it returns. |
-| `subRunId` | For `run`, a child run of the run that `name` and `dagRunId` name |
-| `uri` | Instead of `target` and its fields: `dagu://runs/{name}/{dagRunId}`, `dagu://runs/{name}/{dagRunId}/sub/{subRunId}`, or `dagu://dags/{name}/spec` |
-| `since` | The `version` of an earlier result. Without it, the call returns at once. |
-| `waitTimeoutSeconds` | How long to wait, 1 to 300 seconds, default 60 |
+| `target` | `run`, `dag`, or `dag_spec` |
+| `name` | The DAG name |
+| `dagRunId` | For `run`, the run ID. `latest` is refused. |
+| `subRunId` | For `run`, a child run to follow. A run's result shows a child run's step only when the child ends or waits for a person. |
+| `uri` | Instead of the fields above, such as `dagu://runs/{name}/{dagRunId}` |
+| `since` | The `version` of the last result |
+| `waitTimeoutSeconds` | 1 to 300, default 60 |
 
-Each result carries a `version`, a short hash of its content: equal results have equal versions. Pass the last `version` as `since`, and the call returns as soon as the result differs from it.
-
-### Follow a Run
-
-1. Call without `since` to get the current state and its version:
-
-   ```json
-   { "target": "run", "name": "etl-daily", "dagRunId": "035IGHQjMcXIalgcyKmV0Y" }
-   ```
-
-2. Call again with that version. The call waits until a step or the run's status changes, up to `waitTimeoutSeconds`:
-
-   ```json
-   {
-     "target": "run",
-     "name": "etl-daily",
-     "dagRunId": "035IGHQjMcXIalgcyKmV0Y",
-     "since": "9f2c41d07ab3e655",
-     "waitTimeoutSeconds": 120
-   }
-   ```
-
-3. Repeat with each new `version` until the run ends or waits for a person.
-
-### Watch Results
-
-- **When the result changed,** the output is the `dagu_read` output, with `target`, `data`, `references`, and `uri`, plus `changed: true` and the new `version`. A call without `since` also returns `changed: true`.
-- **At the timeout,** the output has `changed: false` and the same `version`, without `data`. Call again with the same `since` to keep waiting.
-- **A run's result holds its own steps**, not the steps of its child runs. A step that calls a child run changes when that child run ends or waits for a person. To follow a child run's steps, watch it with `subRunId`.
-
-`dagu_watch` waits on the same live updates as the UI, so an open watch costs about as much as a browser tab that shows the same run. A watch that cannot follow its target, as while the server shuts down, fails with `resource_unavailable`.
+`dagu_watch` only reads, and needs the same role as `dagu_read`.
 
 ## Errors
 

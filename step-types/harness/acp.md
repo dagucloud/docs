@@ -176,9 +176,7 @@ steps:
       prompt: Fix the cause you found. Do not change the tests.
 ```
 
-- The agent must offer to load sessions. One that does not fails the step.
-- A session that fails to load fails the step, and no `fallback` entry runs, so the conversation never moves to a new session or another agent.
-- An empty `session` opens a new session.
+If the agent cannot load the session, the step fails, and no `fallback` entry runs.
 
 `with.session_config` sets options of the session before the prompt, such as its model or mode. It is a list of single-key maps, applied in order:
 
@@ -200,8 +198,7 @@ steps:
       prompt: Plan the migration of the invoice module, without changing files.
 ```
 
-- Option IDs and values are the agent's own, as it lists them when the session opens. The step fails when the agent does not list the option or the value.
-- Set `session_config` on each step. The DAG-level `harness:` defaults refuse it.
+Option IDs and values are the agent's own. The step fails when the agent does not offer the option or the value.
 
 ## DAG-Level Defaults
 
