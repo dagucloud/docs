@@ -173,7 +173,7 @@ MCP works the other way around: an AI client connects to a running server and op
 dagu start-all
 ```
 
-In the client, add an HTTP (Streamable HTTP) MCP server named `dagu` with the URL `http://localhost:8080/mcp`. The client then gets three tools: `dagu_read` for workflows and run state, `dagu_change` for edits, and `dagu_execute` to start, stop, and retry runs.
+In the client, add an HTTP (Streamable HTTP) MCP server named `dagu` with the URL `http://localhost:8080/mcp`. The client then gets four tools: `dagu_read` for workflows and run state, `dagu_change` for edits, `dagu_execute` to start, stop, and retry runs, and `dagu_watch` to wait for a run to change.
 
 The server uses built-in authentication by default, so create an [API key](/server-admin/authentication/api-keys) and send it as a bearer token. Give the key the smallest role that fits: `viewer` to inspect, `operator` to also start and stop runs. The [MCP Quickstart](/mcp/quickstart) covers remote URLs and authentication, and [Clients](/mcp/clients/) has the setup for each client.
 

@@ -1,16 +1,17 @@
 ---
-description: The three Dagu MCP tools, dagu_read, dagu_change, and dagu_execute, with their targets, actions, inputs, results, and example calls.
+description: The four Dagu MCP tools, dagu_read, dagu_change, dagu_execute, and dagu_watch, with their targets, actions, inputs, results, and example calls.
 ---
 
 # MCP Tools
 
-Dagu's MCP server has three tools: `dagu_read` looks at state, `dagu_change` edits definitions, and `dagu_execute` runs work and decides waiting steps. Each takes one JSON object, and one field in it picks the operation.
+Dagu's MCP server has four tools: `dagu_read` looks at state, `dagu_change` edits definitions, `dagu_execute` runs work and decides waiting steps, and `dagu_watch` waits for a run or a DAG to change. Each takes one JSON object, and one field in it picks the operation.
 
 | Tool | Use it to | Operation field | Minimum role |
 | --- | --- | --- | --- |
 | [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, nodes, the upgrade state, and built-in guides | `target`, or `uri` | `viewer`, or `admin` for `upgrade` |
 | [`dagu_change`](#dagu-change) | Create, rename, or delete DAGs, set a DAG's default profile, and edit Wiki pages and skills | `type`, with `mode` | `developer` |
 | [`dagu_execute`](#dagu-execute) | Start, enqueue, retry, and stop runs, decide waiting steps, backfill, add a worker, and upgrade Dagu | `action` | `operator`, or `admin` for `add_worker` and `upgrade` |
+| [`dagu_watch`](#dagu-watch) | Wait until a run, a DAG, or a DAG's YAML changes, instead of reading it again and again | `target`, or `uri` | `viewer` |
 
 The role is the caller's [role](/mcp/authentication#roles), from its API key or user.
 
@@ -489,6 +490,52 @@ The result holds the state under `upgrade`, usually with `state` `downloading`. 
 
 - A server that cannot upgrade itself fails the call with `conflict`, and `message` gives the same reason as `unavailableReason`. So does a server that is already upgrading.
 - A failed upgrade leaves the previous binary in place, unless `error` says restoring it failed, which needs repair on the host.
+
+## dagu_watch {#dagu-watch}
+
+`dagu_watch` reads a run, a DAG, or a DAG's YAML as `dagu_read` does, and returns when the result changes. An agent follows a run with it instead of calling `dagu_read` in a loop. It only reads, and it needs the same access as `dagu_read`.
+
+| Field | Use |
+| --- | --- |
+| `target` | `run`, `dag`, or `dag_spec`. Omit it when you pass `uri`. |
+| `name` | The DAG name. Required with `target`. |
+| `dagRunId` | For `run`, the run ID. `latest` is refused: read the latest run with `dagu_read`, then watch the ID it returns. |
+| `subRunId` | For `run`, a child run of the run that `name` and `dagRunId` name |
+| `uri` | Instead of `target` and its fields: `dagu://runs/{name}/{dagRunId}`, `dagu://runs/{name}/{dagRunId}/sub/{subRunId}`, or `dagu://dags/{name}/spec` |
+| `since` | The `version` of an earlier result. Without it, the call returns at once. |
+| `waitTimeoutSeconds` | How long to wait, 1 to 300 seconds, default 60 |
+
+Each result carries a `version`, a short hash of its content: equal results have equal versions. Pass the last `version` as `since`, and the call returns as soon as the result differs from it.
+
+### Follow a Run
+
+1. Call without `since` to get the current state and its version:
+
+   ```json
+   { "target": "run", "name": "etl-daily", "dagRunId": "035IGHQjMcXIalgcyKmV0Y" }
+   ```
+
+2. Call again with that version. The call waits until a step or the run's status changes, up to `waitTimeoutSeconds`:
+
+   ```json
+   {
+     "target": "run",
+     "name": "etl-daily",
+     "dagRunId": "035IGHQjMcXIalgcyKmV0Y",
+     "since": "9f2c41d07ab3e655",
+     "waitTimeoutSeconds": 120
+   }
+   ```
+
+3. Repeat with each new `version` until the run ends or waits for a person.
+
+### Watch Results
+
+- **When the result changed,** the output is the `dagu_read` output, with `target`, `data`, `references`, and `uri`, plus `changed: true` and the new `version`. A call without `since` also returns `changed: true`.
+- **At the timeout,** the output has `changed: false` and the same `version`, without `data`. Call again with the same `since` to keep waiting.
+- **A run's result holds its own steps**, not the steps of its child runs. A step that calls a child run changes when that child run ends or waits for a person. To follow a child run's steps, watch it with `subRunId`.
+
+`dagu_watch` waits on the same live updates as the UI, so an open watch costs about as much as a browser tab that shows the same run. A watch that cannot follow its target, as while the server shuts down, fails with `resource_unavailable`.
 
 ## Errors
 

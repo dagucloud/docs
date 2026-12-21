@@ -90,7 +90,7 @@ sequenceDiagram
 - **Waiting:** the run stops at a step that waits for a person. Dagu keeps watching.
 - **Terminal:** the run ends as `succeeded`, `failed`, `aborted`, `partially_succeeded`, or `rejected`.
 
-A client without subscriptions passes `wait: true` to `dagu_execute`, or reads the run again with `dagu_read`. Calls through Dagu Cloud have no subscriptions.
+A client without subscriptions passes `wait: true` to `dagu_execute`, or follows the run with [`dagu_watch`](/mcp/tools#dagu-watch). Calls through Dagu Cloud have no subscriptions.
 
 ## Built-in References
 
@@ -99,8 +99,8 @@ The server bundles guides written for agents, so they match the server's version
 | Topic | Content |
 | --- | --- |
 | `authoring` | How to write and edit DAG YAML through MCP. Agents read it before writing YAML. |
-| `tools` | Short reference for the three tools |
-| `read-tool`, `change-tool`, `execute-tool` | Full input, output, and error contract of each tool |
+| `tools` | Short reference for the four tools |
+| `read-tool`, `change-tool`, `execute-tool`, `watch-tool` | Full input, output, and error contract of each tool |
 | `notifications` | How run subscriptions work |
 | `apps` | How the run inspector works in MCP Apps hosts |
 | `feedback` | How to draft a Dagu bug report for the user to submit |
