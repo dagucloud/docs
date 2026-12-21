@@ -58,7 +58,7 @@ The key's role limits what a client can do through MCP, as a user's role does in
 
 Workspace access applies as well: the client sees only the DAGs in the key's workspaces. A call outside the key's role or workspaces fails with `Insufficient permissions`, and the client reports it.
 
-A user owned key never has more access than its owner has now. Lower the owner's role, and the key loses that access on its next call. Disable or delete the owner, and the key stops working.
+A user owned key never has more access than its owner has now. Disable or delete the owner, and the key stops working.
 
 ::: warning Developer means shell access
 DAG steps run commands on the server's host, so a `developer` key can run any command there. Give it only to clients you would trust with a shell.
@@ -68,7 +68,7 @@ DAG steps run commands on the server's host, so a `developer` key can run any co
 
 On **Administration** › **API Keys**, open the key's menu:
 
-- **Edit** changes the surfaces, and a user owned key's role and workspaces. The client's next call uses the new access.
+- **Edit** changes the surfaces, and a user owned key's role and workspaces.
 - **Revoke** deletes the key. The client's next call fails with `401 Unauthorized`.
 - **Rotate**, on a service account key, creates a new key and sets the old one to expire, so you can update the client before the old key stops.
 
