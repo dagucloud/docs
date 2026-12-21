@@ -49,13 +49,13 @@ Every entry holds the URL, the transport, and the credential, but clients name t
 | Codex | `url` | Not needed | `bearer_token_env_var` |
 | Cursor | `url` | Not needed | `${env:VAR}` |
 | VS Code | `url` | `"type": "http"` | `${VAR}` |
-| Gemini CLI | `httpUrl` | Not needed | `${VAR}` |
+| Gemini CLI | `url` | `"type": "http"` | `${VAR}` |
 | OpenCode | `url` | `"type": "remote"` | `{env:VAR}` |
 | Zed | `url` | Not needed | None. Stored as written. |
 | Cline | `url` | `"type": "streamableHttp"` | None. Stored as written. |
 | Windsurf | `serverUrl` | Not needed | `${env:VAR}` |
 
-Copy the URL key and transport key exactly. Claude Code skips a `url` without `type`, Gemini CLI reads `url` as an SSE endpoint, and Cline uses SSE without `type`. Dagu serves Streamable HTTP.
+Copy the URL key and transport key exactly. Claude Code skips a `url` without `type`, and Cline uses SSE without `type`. Dagu serves Streamable HTTP.
 
 ## Check the Connection
 
