@@ -130,6 +130,20 @@ Calls from Dagu Cloud use the same tools as the server's own [`/mcp` endpoint](/
 - **No API key.** Each call runs as the Dagu Cloud user, recorded as `cloud:` followed by the user's Dagu Cloud ID.
 - **Step decisions** need [approvals](#approvals) on and an `attemptId`.
 
+## Find Calls in the Audit Log {#audit-log}
+
+Each call that reaches the server is in its [audit log](/mcp/auditability), as a call to `/mcp` is, with the person's email as the **Actor**. These fields set the calls apart:
+
+| Field | Value |
+| --- | --- |
+| **Credential type** | `cloud` |
+| **Credential ID** | The connection the person made from the MCP client |
+| `credential_name` | The MCP client's name |
+| `subject_id` | `cloud:` followed by the person's Dagu Cloud user ID |
+| `cloud_workspace` | The Dagu Cloud workspace the call came from |
+
+To list only these calls, query `GET /api/v1/audit` with `credentialType=cloud`. To keep the entries in Dagu Console as well, see [Audit Logs in Dagu Console](/overview/console-audit-logs).
+
 ## Security
 
 See [Dagu Cloud MCP](/mcp/dagu-cloud#security) for how calls are verified, what Dagu Cloud keeps, and how to stop access, and [Security and Data Flow](/overview/security) for every connection a server makes. When [monitoring](/overview/console-monitoring) is on, health reports include the remote access level and whether approvals are on.

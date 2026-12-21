@@ -101,7 +101,7 @@ const mcpItems = [
       { text: "Authentication", link: "/mcp/authentication" },
       { text: "Tools", link: "/mcp/tools" },
       { text: "Resources", link: "/mcp/resources" },
-      { text: "Auditability", link: "/mcp/auditability" },
+      { text: "Audit Log", link: "/mcp/auditability" },
       { text: "Architecture", link: "/mcp/architecture" },
     ],
   },
