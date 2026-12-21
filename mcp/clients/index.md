@@ -4,12 +4,9 @@ description: Find the setup for your MCP client, generate it from your server wi
 
 # MCP Clients
 
-Connect any MCP client that supports Streamable HTTP. Every client needs a URL and a credential:
+Connect any MCP client that supports Streamable HTTP to your server. Every client needs the server's MCP URL, such as `https://dagu.example.com/mcp`, and an [API key](/mcp/authentication) in the `Authorization` header.
 
-- **Your server:** `https://dagu.example.com/mcp`, with an [API key](/mcp/authentication) in the `Authorization` header. The client reaches that one server.
-- **Dagu Cloud:** `https://console.dagu.sh/mcp`, with an OAuth sign-in in the browser. The client reaches every server in the workspaces you allow.
-
-To decide between them, see [Choose How to Connect](/mcp/#choose-how-to-connect).
+To connect through Dagu Cloud instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
 
 ## Pick Your Client
 
@@ -64,8 +61,7 @@ Copy the URL key and transport key exactly. Claude Code skips a `url` without `t
 
 Open your client's MCP list, where `dagu` shows as connected. Then ask the client to list your Dagu workflows.
 
-- **Your server** offers five tools to every key: `dagu_read`, `dagu_change`, `dagu_execute`, `dagu_sync`, and `dagu_watch`. The key's role decides which calls succeed.
-- **Dagu Cloud** offers the tools that match the access you chose at sign-in. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
+The server offers five [tools](/mcp/tools) to every key: `dagu_read`, `dagu_change`, `dagu_execute`, `dagu_sync`, and `dagu_watch`. The key's role decides which calls succeed.
 
 ## Troubleshooting
 
@@ -77,11 +73,8 @@ Your client's MCP status or log shows the error. Find it below, in the order a c
 | Claude or ChatGPT cannot reach your server | They connect from their vendor's cloud, not from your machine. Connect through [Dagu Cloud](/mcp/dagu-cloud). Claude also accepts a public HTTPS URL; see [Claude Desktop and Web](./claude-apps). |
 | An SSE error, or the client skips the entry or asks for a `command` | The entry lacks the client's Streamable HTTP key. Set it as [the table above](#configuration-shapes) shows. |
 | `405 Method Not Allowed` | The URL path is wrong. Use the server's URL followed by `/mcp`. A server with `base_path: /dagu` serves `/dagu/mcp`. |
-| A JSON parse error at `<`, or a prompt to sign in to your server | The entry sends no `Authorization` header. Add one with your API key. OAuth sign-in is for Dagu Cloud. |
+| A JSON parse error at `<`, or a prompt to sign in to your server | The entry sends no `Authorization` header. Add one with your API key. |
 | `401 Unauthorized` | The key is wrong, revoked, or replaced, or its variable was unset when the client started. Export the variable and restart the client, or [generate a new setup](#generate-the-setup). |
 | `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept MCP calls. Create a key with **MCP** under **Accepted Surfaces**. |
 | A call fails with `unauthorized`: `Insufficient permissions` | The key's role or workspace access does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
-| Dagu Cloud never asks you to sign in | Remove the `Authorization` header from the entry. While one is set, the client skips the sign-in. |
-| A Dagu Cloud tool is missing | The tools follow the access you chose at sign-in. Sign in again from the client, and allow more. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do). |
 
-For errors that Dagu Cloud returns about a plan, remote access, or a server, see [Dagu Cloud troubleshooting](/mcp/dagu-cloud#troubleshooting).

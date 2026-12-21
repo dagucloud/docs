@@ -25,7 +25,7 @@ flowchart TB
 | **Who connects** | An MCP client, directly to the server's URL | Dagu Cloud, through the connection the server opens to `relay.dagu.sh` |
 | **Credential** | API key, login token, or basic auth, as the server's [auth mode](/mcp/authentication) sets | A call Dagu Cloud signs for one request and one server |
 | **Acts as** | The key's or user's role | The Dagu Cloud user, at the lower of the server's [remote access level](/overview/cloud-remote-access#levels) and the role Dagu Cloud grants |
-| **Tools** | `dagu_read`, `dagu_change`, `dagu_execute` | The subset Dagu Cloud forwards, listed in [Call a Server](/mcp/tools#call-a-server) |
+| **Tools** | `dagu_read`, `dagu_change`, `dagu_execute` | The subset Dagu Cloud forwards, listed in [Call a Server](/mcp/dagu-cloud-tools#call-a-server) |
 | **Subscriptions** | Yes | No. Pass `wait` or read again. |
 | **Audit transport** | `streamable_http` | `cloud_relay`, credential type `cloud` |
 

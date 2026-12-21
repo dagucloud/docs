@@ -126,6 +126,8 @@ A level the workspace does not allow is not offered. To change a choice later, s
 | "Retry it from the failed step." | Retries the run from that step. Needs operate. |
 | "Run `nightly-backup` at 2:00 instead." | Previews the DAG change, then applies it. Needs edit. |
 
+[Dagu Cloud Tools](/mcp/dagu-cloud-tools) lists every tool, read target, and prompt a client can use.
+
 ## Work in the Chat {#in-the-chat}
 
 Claude, ChatGPT, and other clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) draw the answer as a view you can act on:
@@ -221,3 +223,5 @@ When a call is refused, the client shows why:
 | batch-1 is not connected for calls | Start the server, and check that remote access is on. |
 | batch-1 refused Dagu Cloud's signature | The server's clock is more than a minute off. Sync it with NTP. |
 | batch-1 did not answer within 100 seconds | The call may still have run. Read the run before you try again. |
+
+If the client never asks you to sign in, remove the `Authorization` header from its entry: while one is set, the client skips the sign-in. If a tool is missing, sign in again from the client and allow more, since the tools follow the access you chose.

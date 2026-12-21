@@ -4,7 +4,7 @@ description: The five tools your server's /mcp endpoint gives an agent, the role
 
 # MCP Tools
 
-Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON object. The agent picks the tool and fills in the fields from your request, so you rarely write a call yourself. Use this page to choose a key's role, see what an agent can do, and script or debug calls.
+Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON object. The agent picks the tool and fills in the fields from your request, so you rarely write a call yourself. Use this page to choose a key's role, see what an agent can do, and script or debug calls. For the tools of Dagu Cloud's endpoint, see [Dagu Cloud Tools](/mcp/dagu-cloud-tools).
 
 | Tool | Use it to | Role |
 | --- | --- | --- |
@@ -252,7 +252,6 @@ In a `run` result, a step that waits for a person has `statusLabel: "waiting"` a
 
 - Deciding needs `operator` in the run's workspace, as in the UI.
 - For a step inside a sub-DAG run, add that run's ID as `subDAGRunId`.
-- Through Dagu Cloud, `attemptId` is required, and the server must allow [remote approvals](/overview/cloud-remote-access#approvals).
 
 | Error | Cause and fix |
 | --- | --- |
@@ -388,57 +387,6 @@ A failed call returns an MCP tool error. Its structured content has a `code`, a 
 | `internal_error` | The server failed unexpectedly |
 
 `dagu_sync` has codes of its own, listed in [Publish Changes to Git](#dagu-sync).
-
-## Use the Tools Through the Cloud {#through-dagu-cloud}
-
-[Dagu Cloud's endpoint](/mcp/dagu-cloud) reaches every server in a workspace with the same tool names. Without `server`, `dagu_read` answers from what the servers reported. With `server`, a call goes to that server's own tools. Dagu Cloud also adds `dagu_show`, which reads as `dagu_read` does and draws the answer in clients that support [MCP Apps](/mcp/dagu-cloud#in-the-chat).
-
-A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit.
-
-### Read What Servers Reported {#read-what-servers-reported}
-
-These reads work while a server is offline.
-
-| `target` | Answer |
-| --- | --- |
-| `attention` (default) | What needs a person: runs waiting for a decision, open alerts, and failures, most urgent first |
-| `servers` | Every server and how it is doing |
-| `server` | One server's health |
-| `alerts` | Open alerts, or resolved ones with `resolved: true` |
-| `alert` | One alert, by the `alert` ref an earlier answer gave, with what people did about it |
-| `runs` | Runs in progress, then newest first. Filter with `workflow`, `status`, and `since` (`24h`, `7d`, or `30d`). |
-| `workflows` | How each workflow went over `since` (`7d` or `30d`), most failed first |
-
-`workspace` keeps one Dagu Cloud workspace. `server` takes `workspace/server`, a server name, or a `serverRef` from an earlier answer. Every row links to the same item in Dagu Console.
-
-`dagu_execute` acts on an open alert by its `alert` ref:
-
-| `action` | Effect |
-| --- | --- |
-| `acknowledge` | Records that a person is on the alert, stops its reminders, and tells PagerDuty |
-| `unacknowledge` | Takes the acknowledgement back |
-| `snooze` | Pauses the reminders `for` `1h`, `4h`, `24h`, or until `morning`, 09:00 in the workspace's time zone |
-
-### Call a Server {#call-a-server}
-
-With `server`, Dagu Cloud forwards the call to that server through [remote access](/overview/cloud-remote-access), with the inputs on this page. A read of a run or a DAG, and an action on a run, can leave `server` out: Dagu Cloud finds the server that reported it, and names the candidates when several did.
-
-| Tool | Forwards |
-| --- | --- |
-| `dagu_read` | `run`, `run_logs`, `step_log`, `foreach_items`, `foreach_item`, `dags`, `dag`, `dag_spec`, `dag_profile`, `dag_search`, `wiki`, `wiki_page`, `wiki_search`, `references`, `reference`, and `uri` from a server's answer |
-| `dagu_execute` | `start`, `enqueue`, `retry`, `stop`, `approve`, `reject`, and `push_back` |
-| `dagu_change` | DAG and Wiki change types, with `mode: "preview"` before `mode: "apply"` |
-
-To follow a run through Dagu Cloud, pass `wait` to `dagu_execute`, which waits up to 50 seconds, or read the run again. `dagu_watch`, `dagu_sync`, and resource subscriptions are on the server's own endpoint.
-
-### Start From a Prompt {#prompts}
-
-| Prompt | Use |
-| --- | --- |
-| `dagu_triage` | Find what needs a person across the connected servers, and say what to do first. Optional `workspace`. |
-| `dagu_debug_failed_run` | Explain why an alert's workflow fails, from its errors and recent runs, and propose a fix. Takes the `alert` ref. |
-
-The server's own endpoint has its own prompts, listed in [Resources](/mcp/resources#built-in-prompts).
 
 ## Reference {#reference}
 

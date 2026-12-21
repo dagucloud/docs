@@ -87,12 +87,9 @@ Either way, every client can run commands on the host. Use `none` only on a mach
 
 ## Use Single Sign-On {#enterprise-oidc-sso-for-mcp}
 
-To have each person sign in as themselves instead of holding a key:
+With [OIDC](/server-admin/authentication/oidc) or proxy sign-in, people sign in to the UI through your identity provider, and their MCP clients still use API keys. Give each person a user owned key, so the key never exceeds the access the person has now.
 
-- **Dagu Cloud:** each person adds `https://console.dagu.sh/mcp` to their client and signs in with OAuth. Calls reach the server's audit log with the person's email, and there is no key to hand out or rotate. See [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
-- **Your access gateway:** run the server with `auth.mode: none` and [external authorization](/server-admin/authentication/external-authorization). The gateway signs clients in and adds a signed identity token, and your policy engine allows or denies `mcp.use` for the whole endpoint.
-
-With [OIDC](/server-admin/authentication/oidc) or proxy sign-in on the server, people sign in to the UI through your identity provider, and their MCP clients still use API keys. Give each person a user owned key, so the key never exceeds the access the person has now.
+To check every MCP call against your identity provider instead, run the server with `auth.mode: none` behind your access gateway, and turn on [external authorization](/server-admin/authentication/external-authorization). The gateway signs clients in and adds a signed identity token, and your policy engine allows or denies `mcp.use` for the whole endpoint.
 
 ## Troubleshooting
 

@@ -38,7 +38,7 @@ A client connects to one server's own `/mcp` endpoint, or to Dagu Cloud, which r
 | `dagu_sync` | Publish, pull, or discard [Git Sync](/server-admin/git-sync) changes | `developer` |
 | `dagu_watch` | Wait until a run or a DAG changes | `viewer` |
 
-Through Dagu Cloud, a client gets `dagu_read`, `dagu_change`, and `dagu_execute`, follows a run with `wait`, and also gets `dagu_show`, which draws the answer in the chat. [Tools](/mcp/tools) lists every target, action, and input.
+[Tools](/mcp/tools) lists every target, action, and input. Through Dagu Cloud, a client gets `dagu_read`, `dagu_change`, and `dagu_execute`, follows a run with `wait`, and also gets `dagu_show`, which draws the answer in the chat. See [Dagu Cloud Tools](/mcp/dagu-cloud-tools).
 
 ## Control Access
 

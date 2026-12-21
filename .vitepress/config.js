@@ -75,51 +75,45 @@ const harnessItems = [
 const mcpItems = [
   { text: "Overview", link: "/mcp/" },
   {
-    text: "Getting Started",
+    text: "Your Server",
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
-      { text: "Dagu Cloud", link: "/mcp/dagu-cloud" },
-      { text: "Skill for Coding Tools", link: "/ai/skills" },
-    ],
-  },
-  {
-    text: "Clients",
-    link: "/mcp/clients/",
-    collapsed: true,
-    items: [
-      { text: "Overview", link: "/mcp/clients/" },
-      { text: "Claude Code", link: "/mcp/clients/claude-code" },
-      { text: "Codex", link: "/mcp/clients/codex" },
-      { text: "Cursor", link: "/mcp/clients/cursor" },
-      { text: "VS Code", link: "/mcp/clients/vscode" },
-      { text: "Gemini CLI", link: "/mcp/clients/gemini-cli" },
-      { text: "OpenCode", link: "/mcp/clients/opencode" },
-      { text: "Zed", link: "/mcp/clients/zed" },
-      { text: "Cline", link: "/mcp/clients/cline" },
-      { text: "Windsurf", link: "/mcp/clients/windsurf" },
-      { text: "Claude Desktop & Web", link: "/mcp/clients/claude-apps" },
-      { text: "Other Clients", link: "/mcp/clients/other-clients" },
-      { text: "Team Setup", link: "/mcp/clients/team-setup" },
-    ],
-  },
-  {
-    text: "Server & Security",
-    collapsed: true,
-    items: [
-      { text: "Remote Access from Dagu Cloud", link: "/overview/cloud-remote-access" },
+      {
+        text: "Clients",
+        link: "/mcp/clients/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/mcp/clients/" },
+          { text: "Claude Code", link: "/mcp/clients/claude-code" },
+          { text: "Codex", link: "/mcp/clients/codex" },
+          { text: "Cursor", link: "/mcp/clients/cursor" },
+          { text: "VS Code", link: "/mcp/clients/vscode" },
+          { text: "Gemini CLI", link: "/mcp/clients/gemini-cli" },
+          { text: "OpenCode", link: "/mcp/clients/opencode" },
+          { text: "Zed", link: "/mcp/clients/zed" },
+          { text: "Cline", link: "/mcp/clients/cline" },
+          { text: "Windsurf", link: "/mcp/clients/windsurf" },
+          { text: "Claude Desktop & Web", link: "/mcp/clients/claude-apps" },
+          { text: "Other Clients", link: "/mcp/clients/other-clients" },
+          { text: "Team Setup", link: "/mcp/clients/team-setup" },
+        ],
+      },
       { text: "Authentication", link: "/mcp/authentication" },
-      { text: "Auditability", link: "/mcp/auditability" },
-    ],
-  },
-  {
-    text: "Reference",
-    collapsed: true,
-    items: [
-      { text: "Architecture", link: "/mcp/architecture" },
       { text: "Tools", link: "/mcp/tools" },
       { text: "Resources", link: "/mcp/resources" },
+      { text: "Auditability", link: "/mcp/auditability" },
+      { text: "Architecture", link: "/mcp/architecture" },
     ],
   },
+  {
+    text: "Dagu Cloud",
+    items: [
+      { text: "Connect", link: "/mcp/dagu-cloud" },
+      { text: "Tools", link: "/mcp/dagu-cloud-tools" },
+      { text: "Remote Access", link: "/overview/cloud-remote-access" },
+    ],
+  },
+  { text: "Skill for Coding Tools", link: "/ai/skills" },
 ];
 
 // Define the complete sidebar structure
