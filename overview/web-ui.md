@@ -1,20 +1,21 @@
 ---
-description: A tour of the UI. The pages in the navigation, the workflow page where you edit, start, and debug workflows, and the server settings for the UI.
+description: A tour of the UI, in a browser or in Dagu Desktop. The pages in the navigation, the Overview, the workflow page where you edit, start, and debug workflows, and the server settings for the UI.
 ---
 
 # UI {#web-ui}
 
-The UI is served by `dagu server` or `dagu start-all` from the same binary as the scheduler. Use it to edit workflows, start and follow runs, read logs, answer approvals, and manage the server.
+The UI is where you edit workflows, start and follow runs, read logs, answer approvals, and manage the server. `dagu server` and `dagu start-all` serve it to your browser, and [Dagu Desktop](/getting-started/installation/desktop) shows the same UI in its own window.
 
 ![The Overview page: run counts, runs that need attention, runs over time, runs in progress, and the runs up next](/dashboard.png)
 
 ## Open the UI {#start-the-ui}
 
+- **In a browser:** start the server, then open <http://localhost:8080>. On the first visit, the UI asks you to create the admin account.
+- **In Dagu Desktop:** open the app. It starts Dagu in the background and opens the UI signed in. See [Dagu Desktop](/getting-started/installation/desktop).
+
 ```bash
 dagu start-all
 ```
-
-Open <http://localhost:8080>. On the first visit, the UI asks you to create the admin account.
 
 The server listens on `127.0.0.1:8080` by default. To reach it from other hosts, bind another address, and serve it over [TLS](/server-admin/authentication/tls):
 
@@ -24,34 +25,51 @@ dagu start-all --host 0.0.0.0 --port 9000
 
 ## Navigation {#main-areas}
 
-The table follows the navigation: the main pages, then the **Monitor** and **Configure** groups. The navigation shows only the pages your role, and for some pages your license, allows. **Events**, **Integrations**, and **Administration** are hub pages that lead to the pages grouped under them; the command palette lists every page.
+The table follows the navigation, group by group. The navigation shows only the pages your role allows, and some pages only with a license that includes them. **Administration** is for admins only. **Events**, **Integrations**, and **Administration** lead to the pages grouped under them.
 
-| Page | Use it to |
-| --- | --- |
-| **Overview** | Watch runs. **Activity** lists what needs attention, what runs now, and what runs next. **Cockpit** is a board of runs by status. **New view** adds a saved board. See [Cockpit](/web-ui/cockpit). |
-| **Workflows** | Find a workflow and open its [workflow page](#workflow-page). |
-| **Skills** | Create, import, and edit the skills that `chat.completion`, `agent.run`, and `harness.run` steps use. See [Skills](/features/skills). |
-| **Executions** | Search runs across every workflow. |
-| **Queues** | See each queue's capacity and the runs waiting in it. |
-| **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
-| **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
-| **System Status** | Check the scheduler, coordinator, workers, and host resources. |
-| **Events** | Read operational events, such as run outcomes and LLM usage. See [Event Store](/server-admin/server#event-store). Its **Audit Logs** tab shows who changed or ran what; a lock marks the tab when the license does not include audit logs. See [Audit Logging](/server-admin/server#audit-logging). |
-| **Notifications** | Route run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command. See [Notifications](/web-ui/notifications). |
-| **Profiles & Secrets** | Manage [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
-| **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
-| **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. |
-| **Nodes** | Manage the node inventories that [node targeting](/writing-workflows/node-targeting) runs on. |
-| **Integrations** | Open **Connections**, **Webhooks** (the tokens that start DAGs over HTTP; see [Webhooks](/server-admin/authentication/webhooks)), and **API Reference** (see [REST API](/web-ui/api)). |
-| **Git Sync** | Pull and publish workflows from a repository. See [Git Sync](/server-admin/git-sync). |
-| **API Keys**, **Service Accounts** | Manage keys, for a non-admin role that may. Admins find them under **Administration**. |
-| **Administration** | Admins only. Open **Users**, **API Keys**, and **Service Accounts** with built-in authentication; **Remote Nodes**; **Plan & features**, the settings page for the license and plan and the connection to Dagu Cloud; and **Terminal**, a shell on the server, when [enabled](#server-settings-for-the-ui). |
+| Group | Page | Use it to |
+| --- | --- | --- |
+| Main | **Overview** | See what needs attention, what runs now, and what runs next. See [Overview](#overview). |
+|  | **Workflows** | Find a workflow and open its [workflow page](#workflow-page). |
+|  | **Executions** | Search runs across every workflow. See [Executions and Queues](#executions-and-queues). |
+|  | **Queues** | See each queue's capacity and the runs waiting in it. See [Queues](/server-admin/queues). |
+| Resources | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
+|  | **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
+|  | **Skills** | Write, import, and edit the instructions that AI steps load. See [Skills](#skills). |
+|  | **Git Sync** | Pull workflows from a repository, and publish edits back. See [Git Sync](/server-admin/git-sync). |
+| Monitor | **System Status** | Check the scheduler, coordinator, workers, and host resources. See [System Status](#system-status). |
+|  | **Events** | Read operational events, such as run outcomes and LLM usage. See [Event Store](/server-admin/server#event-store). Its **Audit Logs** tab shows who changed or ran what; a lock marks the tab when the license does not include audit logs. See [Audit Logging](/server-admin/server#audit-logging). |
+|  | **Notifications** | Route run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command. See [Notifications](/web-ui/notifications). |
+| Configure | **Profiles & Secrets** | Manage [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
+|  | **Integrations** | Open **Connections**, **Webhooks** (the tokens that start DAGs over HTTP; see [Webhooks](/server-admin/authentication/webhooks)), and **API Reference** (see [REST API](/web-ui/api)). |
+|  | **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
+|  | **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. See [Calendars](#calendars). |
+|  | **Nodes** | Manage the node inventories that [node targeting](/writing-workflows/node-targeting) runs on. |
+|  | **API Keys**, **Service Accounts** | Manage keys, for a non-admin role that may. Admins find them under **Administration**. |
+| Administration | **Users**, **API Keys**, **Service Accounts** | Manage accounts and keys, with built-in authentication. See [User Management](/server-admin/authentication/user-management). |
+|  | **Settings** | Its **Plan & features** section manages the license, the connection to Dagu Cloud, and [Remote MCP](/overview/cloud-remote-access). The page also lists the [remote nodes](/server-admin/remote-nodes). |
+|  | **Terminal** | Open a shell on the server, when [enabled](#server-settings-for-the-ui). |
 
 **Search...** at the top of the navigation, or `Ctrl`/`Cmd`+`K`, opens the command palette. It finds workflows, pages, and actions, and searches inside workflow definitions.
 
 Above it, the workspace selector narrows workspace-aware pages to **All workspaces**, **Default workspace** (items with no workspace), or one named workspace. See [Workspaces](/web-ui/workspaces).
 
 The language menu at the bottom of the navigation switches the UI between English, Chinese (Simplified), Japanese, German, and French. The UI starts in English, and the choice is kept in that browser.
+
+## Overview
+
+**Overview** has two tabs, **Activity** and **Cockpit**, and reopens the last one you used. **Activity** is a live view of the last 24 hours:
+
+- **Needs attention** lists workflows whose latest run failed, service DAGs that keep failing, runs waiting for input, and runs that take more than twice their usual time. Each item has the run's actions and **Open**; a waiting run has **Review**, which opens the run to answer it. The panel also warns when the scheduler is stopped while runs wait, when a queue is blocked, and when the disk of the data directory is 90% full.
+- **Runs over time** draws each workflow's runs on a lane. Click a run to open it, or drag across a lane to zoom into that span. **Fit** narrows the time axis to the span that has runs, and **24h** shows the whole day.
+- **In progress** lists the running runs, with how long each has run and usually takes, and each queue with runs waiting.
+- **Up next** lists the next scheduled runs.
+
+**Filter workflows...** narrows the lanes to matching workflows. The date field shows a past day; **Back to live** returns to the last 24 hours.
+
+**Cockpit** shows the runs as a board, one column per status, and **New view** saves a board with its own filters. See [Cockpit](/web-ui/cockpit).
+
+On a new server, users who can edit workflows see **Getting started**, a checklist of first steps, such as **Run a workflow**, **Put a workflow on a schedule**, and **Connect an AI agent**. It goes away when every step is done, or with **Dismiss**.
 
 ## Workflows
 
@@ -198,6 +216,18 @@ The [demo README](https://github.com/dagucloud/dagu/tree/main/examples/workspace
 
 ![The Queues page](/queues.png)
 
+## Skills
+
+**Skills** keeps the instructions that `chat.completion`, `agent.run`, and `harness.run` steps load, such as a refund policy or a review checklist. Each skill is a folder with a `SKILL.md` file.
+
+![The Skills page: six skills with their descriptions and file counts, and a warning under one of them](/skills.png)
+
+- **Add skill** creates a skill, or imports skills from a folder, a ZIP file, or a public GitHub repository.
+- Select a skill's name to edit its `SKILL.md` and its files, with a Markdown preview.
+- **Refused** marks a skill with an error. Steps cannot use it until it is fixed.
+
+See [Skills](/features/skills) for the format, importing, and how steps use skills.
+
 ## System Status
 
 **System Status** shows the scheduler and coordinator, the connected workers with their labels and load, and the host's CPU, memory, disk, and load average.
@@ -207,6 +237,8 @@ The [demo README](https://github.com/dagucloud/dagu/tree/main/examples/workspace
 - **Workers.** Each worker shows its labels, how it connects, and whether it runs an older Dagu version than the server. See the [Workers page](/server-admin/distributed/workers/#web-ui-workers-page).
 - **Add worker.** Administrators invite a worker here and remove one that joined with an invite. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
 - **Pause.** Administrators pause the scheduler here. A banner on every page shows who paused it and why. See [Pausing the Scheduler](/writing-workflows/scheduling#pausing-the-scheduler).
+- **Paths.** Lists where the server keeps its files, such as the config file, the DAGs directory, the run data, and the logs. Click a path to copy it. **Overview** has the same button.
+- **Tunnel Service.** Shows whether the [Tailscale tunnel](/server-admin/tunnel) is connected, whether it is public or private, and its URL.
 
 ## Calendars
 
