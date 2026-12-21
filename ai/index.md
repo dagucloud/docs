@@ -1,58 +1,33 @@
 ---
 title: AI
-description: Run models and coding agents as workflow steps, or let AI clients such as Claude Code and Cursor read, write, and run workflows over MCP.
+description: Call a model or run a coding agent such as Claude Code as a workflow step, and connect AI clients that write, run, and debug workflows over MCP.
 ---
 
 # AI
 
-AI meets your workflows in two directions:
-
-- **AI inside a workflow.** A step sends a prompt to a model, or runs a coding agent such as Claude Code or Codex. The step gets dependencies, retries, approvals, logs, and artifacts like any other step.
-- **AI clients operating the server.** An AI client connects to the server's MCP endpoint and reads runs and logs, writes and validates workflows, starts runs, and answers steps that wait for a person.
-
-Both are built into the single binary. Nothing extra needs to be installed on the server.
+Use AI in two places. Inside a workflow, a step calls a model or runs a coding agent such as Claude Code, with the same retries, logs, and approvals as any other step. Outside it, an AI client connects to the server over MCP and writes, runs, and debugs your workflows. Both are built into the server.
 
 ```mermaid
 flowchart LR
-    subgraph OUT["Clients operate the server"]
-        CL["AI client"] -->|MCP| SV["Server"]
-    end
-    subgraph IN["AI inside a workflow"]
-        RUN["Workflow run"] -->|chat.completion| API["Model API"]
-        RUN -->|harness.run| CLI["Agent CLI"]
-    end
-    SV -->|starts| RUN
-
-    style CL stroke:#3b82f6,stroke-width:1.6px
-    style SV stroke:#f59e0b,stroke-width:1.6px
-    style RUN stroke:#f59e0b,stroke-width:1.6px
-    style API stroke:#22c55e,stroke-width:1.6px
-    style CLI stroke:#22c55e,stroke-width:1.6px
+  client["AI client<br/>Claude Code, Cursor"] -->|MCP| server["Server"]
+  server -->|starts| run["Workflow run"]
+  run -->|chat.completion| model["Model API"]
+  run -->|harness.run| agent["Coding agent CLI"]
 ```
 
-## Pick a Starting Point
+## Choose an Approach
 
-| You want to | Use | Guide |
-|---|---|---|
-| Send a prompt to a model and use the reply | `action: chat.completion` | [LLM Steps](/step-types/llm/) |
-| Let a model call your workflows as functions | `with.dags` on `chat.completion` | [Tool Calling](/features/chat/tool-calling) |
-| Get typed answers to fixed questions, then branch | `action: decision.evaluate` | [Decision Steps](/step-types/decision) |
-| Run Claude Code, Codex, Copilot, or another agent CLI | `action: harness.run` | [Coding agents](/step-types/harness/) |
-| Rerun an agent until tests pass, or until a person accepts | `repeat_policy`, `human.task` | [Agent Loops](/ai/loops/) |
-| Let a model decide which step runs next | `type: agent` | [Agent DAGs](/writing-workflows/agent) |
-| Call a remote MCP tool or A2A agent with no model | `action: mcp.call`, `action: a2a.send` | [MCP Call](/step-types/mcp), [A2A](/step-types/a2a) |
-| Let an AI client write, run, and debug workflows | The server's `/mcp` endpoint | [MCP Quickstart](/mcp/quickstart) |
-| Let other AI agents run a workflow over A2A | A publishing file and `a2a.enabled` | [Publish DAGs as A2A Agents](/ai/a2a-agents) |
-| Give a model or agent shared instructions, such as a policy or a checklist | The **Skills** page and `with.skills` | [Skills](/features/skills) |
-| Teach a coding tool to write workflow YAML with no server | The `dagu` skill | [Skill for Coding Tools](/ai/skills) |
+| You want to | Use | What runs |
+| --- | --- | --- |
+| Summarize, extract, or draft text in a workflow | [`chat.completion`](#call-a-model) | One request to a model API |
+| Hand code work, such as a review or a fix, to an agent | [`harness.run`](#run-a-coding-agent) | Claude Code, Codex, or another agent CLI on the host |
+| Have an AI client write, run, and debug workflows | [MCP](#write-workflows-with-an-ai-tool) | Your client, calling the server's tools |
 
-New to this? The [AI Quickstart](/getting-started/quickstart-ai) runs a coding agent and an Agent DAG with one OpenRouter key.
+For a guided first run, follow the [AI Quickstart](/getting-started/quickstart-ai).
 
-## AI Inside a Workflow
+## Call a Model {#call-a-model}
 
-### Call a Model
-
-`action: chat.completion` sends a prompt to a provider. The reply becomes the step's output, so the next step can use it.
+`action: chat.completion` sends a prompt to a model. The reply becomes the step's output, so later steps can use it.
 
 ```yaml
 secrets:
@@ -61,117 +36,124 @@ secrets:
     key: OPENROUTER_API_KEY
 
 steps:
-  - id: collect
-    run: ./collect-errors.sh
+  - id: errors
+    run: tail -n 200 /var/log/app/error.log
     output: ERRORS
 
-  - id: classify
+  - id: summarize
     action: chat.completion
-    depends: collect
+    depends: errors
     with:
       provider: openrouter
       model: deepseek/deepseek-v4-flash
       prompt: |
-        Group these errors by root cause. Reply with a Markdown list.
+        Group these errors by likely root cause.
+        Reply with a short Markdown list.
+
         ${ERRORS}
     output: SUMMARY
 ```
 
-The `secrets` entry reads the key at run time and masks it in logs. The run's **Chat** tab shows the prompt and the reply.
+`secrets` passes `OPENROUTER_API_KEY` from the server's environment to the step and masks it in logs. Without that entry, the step does not see the key.
 
-Built-in providers are `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local`. `local` targets any OpenAI-compatible server, such as Ollama or vLLM, so prompts never leave your machine. See [Providers & Endpoints](/step-types/llm/providers) and [Local Models](/step-types/llm/local-models).
+After the run, double-click the step and select **Chat** to see the prompt, the reply, the model, and the token counts:
 
-### Run a Coding Agent
+![The Chat tab of the summarize step, marked Succeeded. The collapsed USER row holds the prompt. The ASST row holds the reply, which groups the errors into three root causes: database connection refused, S3 access denied, and API request timeout. Beside it are the model, openrouter/deepseek/deepseek-v4-flash, and the token counts in:280 out:83.](/ai-chat-step.png)
 
-`action: harness.run` starts an agent CLI as a step. The agent works in the step's working directory, and its reply is the step's stdout.
+- **Providers:** `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local` for an OpenAI-compatible server such as Ollama or vLLM.
+- **Failures:** rate limits and provider errors are retried. When the retries run out, the step fails and its `retry_policy` applies. See [Reliability](/step-types/llm/reliability).
+
+Next: [LLM Steps](/step-types/llm/) covers structured output, files, sessions, and model fallback.
+
+## Run a Coding Agent {#run-a-coding-agent}
+
+`action: harness.run` starts a coding agent's CLI in the step's working directory. The agent reads files and runs commands with its own tools and login, and its final reply becomes the step's stdout.
 
 ```yaml
+working_dir: /srv/repos/app
+
 steps:
   - id: review
     action: harness.run
     with:
       provider: claude
-      prompt: |
-        Review the most recent commit. Do not modify any files.
-        Return short Markdown with: summary, risks, and verdict.
-    stdout:
-      artifact: review.md
-    retry_policy:
-      limit: 2
-      interval_sec: 30
+      prompt: Review the last commit and list concrete bugs.
+    output: REVIEW
 ```
 
-The reply is saved as `review.md` on the run's **Artifacts** tab. Built-in providers include `claude`, `codex`, `copilot`, `gemini`, `cursor`, `opencode`, `aider`, and `goose`; see [Supported Providers](/step-types/harness/#supported-providers). The CLI must be on the worker's `PATH`, installed with [`tools`](/writing-workflows/tools), or supplied by a [sandbox container](/step-types/harness/sandbox/).
+- **Setup:** install the CLI on the host, and log in to it under the account that runs the server.
+- **Agents:** `provider` also takes `codex`, `copilot`, `gemini`, `cursor`, `opencode`, `pi`, and [more](/step-types/harness/#supported-providers).
+- **Failures:** a non-zero exit from the agent fails the step, and the error shows the end of the agent's output.
 
-### Loop Until the Work Is Right
+Next: [Coding Agents](/step-types/harness/) covers file edits, fallbacks, validated JSON replies, and sandboxes.
 
-An agent that runs once produces a draft. Add `repeat_policy` to rerun it until a command such as `make test` passes, and a `human.task` with `push_back` to let a person send the work back with feedback. [Agent Loops](/ai/loops/) shows each loop with complete workflows.
+## Connect an AI Client {#write-workflows-with-an-ai-tool}
 
-### Let a Model Choose the Order
+Every server serves the Model Context Protocol at `/mcp`, such as `http://localhost:8080/mcp`. To connect Claude Code, Codex, Cursor, or another client:
 
-In a `type: agent` workflow, steps are a catalog of actions instead of a plan. You state goals under `tasks`, and a model picks one action per turn, observes the result, and picks again until every goal is settled. The run's **Agent** tab shows the order it chose. See [Agent DAGs](/writing-workflows/agent).
+1. Select **Configure** › **Integrations**, then **AI agents**.
+2. Select your client, choose a **Role**, and select **Create key**.
+3. Run the setup the dialog shows. When the client's first call arrives, the dialog shows **Connected**.
 
-## AI Clients Operating the Server {#write-workflows-with-an-ai-tool}
+Then ask in plain language, such as "Why did the last `etl-daily` run fail?" or "Write a workflow that backs up Postgres every night at 3:00." The client reads logs, previews and validates its edits, and starts runs. Each call acts with the key's role and is written to the server's [audit log](/mcp/auditability).
 
-Every server serves the Model Context Protocol at `/mcp`, behind the same authentication as the REST API:
+::: warning Developer means shell access
+A key with the **Developer** role can write steps that run commands on the host. Give each client the lowest role that covers its job.
+:::
 
-```text
-http://localhost:8080/mcp
+- **Claude, ChatGPT, or several servers:** connect through [Dagu Cloud MCP](/mcp/dagu-cloud), which needs no inbound port.
+- **No running server:** install the `dagu` skill, and your coding tool writes and validates workflow files. See [Skill for Coding Tools](/ai/skills).
+
+  ```bash
+  gh skill install dagucloud/dagu dagu
+  ```
+
+Next: the [MCP Quickstart](/mcp/quickstart) covers roles, keys you create yourself, and first prompts.
+
+## Add Guardrails {#guardrails}
+
+A model can return a different answer on every run. Bound what an agent can do, and what reaches production:
+
+| Risk | Control |
+| --- | --- |
+| Bad output reaches production | [`approval`](/writing-workflows/approval) pauses the run until a person approves, sends the work back, or rejects it |
+| An agent touches files or networks it should not | [Sandboxes](/step-types/harness/sandbox/) run the agent CLI in a container with declared mounts and network |
+| A key leaks into logs | [`secrets`](/writing-workflows/secrets) keep keys out of YAML and mask them in logs |
+| A step hangs or repeats without end | `timeout_sec`, `retry_policy.limit`, and `repeat_policy.limit` |
+| An AI client does more than its job | Give each client its own [API key](/mcp/authentication) with the lowest role |
+
+This agent may edit files and run only `make test`, stops after 30 minutes, and waits for a person before anything is pushed:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: fix
+    action: harness.run
+    timeout_sec: 1800
+    with:
+      provider: claude
+      args: ["--permission-mode", "acceptEdits",
+             "--allowed-tools", "Bash(make test)"]
+      prompt: Make `make test` pass without editing the tests.
+    approval:
+      prompt: Review the change before it is pushed.
+      input: [FEEDBACK]
+
+  - id: push
+    depends: fix
+    run: git commit -am "Fix failing tests" && git push
 ```
 
-Connect an MCP client such as Claude Code, Codex, Cursor, or VS Code, then describe what you want in chat. The client can:
+When `fix` succeeds, the run waits. **Approve** runs `push`. **Retry** asks for `FEEDBACK` and reruns the agent with it in its prompt. **Reject** ends the run.
 
-- **Write workflows.** It reads the server's authoring reference, previews each edit, and saves only YAML that builds.
-- **Run and debug.** It starts runs, reads their logs, and explains why a step failed.
-- **Act on waiting steps.** It lists steps waiting for a person and approves, rejects, or pushes them back.
+## Go Further
 
-Each call is recorded in the server's audit log under the client's credential. Start with the [MCP Quickstart](/mcp/quickstart), then pick your client in [Clients](/mcp/clients/). To reach every server in a workspace through one endpoint, use [Dagu Cloud MCP](/mcp/dagu-cloud).
-
-When the tool edits files and no server is running, install the `dagu` skill instead:
-
-```bash
-gh skill install dagucloud/dagu dagu
-```
-
-[Skill for Coding Tools](/ai/skills) covers the skill, `llms.txt`, and the validation commands to give the tool.
-
-## Guardrails
-
-A model in the path makes results non-deterministic. These workflow features bound what an agent can do and what reaches production:
-
-- **Approval gates.** [`approval`](/writing-workflows/approval) pauses a step after it runs until a person approves. `rewind_to` sends rejected work back to an earlier step instead of failing the run.
-- **Human tasks.** A [`human.task`](/writing-workflows/human-tasks) step waits for a person without holding a process, and `push_back` reruns the agent with their feedback.
-- **Sandboxes.** [Sandboxed Execution](/step-types/harness/sandbox/) runs an agent CLI in a container with declared mounts, network mode, and credentials.
-- **Secrets.** [Secrets](/writing-workflows/secrets) keep provider keys out of YAML and mask them in logs.
-- **Limits.** `timeout_sec`, `retry_policy.limit`, and `repeat_policy.limit` bound time and attempts.
-
-## Next Steps
-
-<div class="overview-card-grid">
-  <div class="overview-card">
-    <h3><a href="/getting-started/quickstart-ai">AI Quickstart</a></h3>
-    <p>Run a coding agent and an Agent DAG in five minutes with one OpenRouter key.</p>
-  </div>
-  <div class="overview-card">
-    <h3><a href="/step-types/llm/">LLM Steps</a></h3>
-    <p><code>chat.completion</code>: providers, sessions, structured output, files, and model fallback.</p>
-  </div>
-  <div class="overview-card">
-    <h3><a href="/step-types/harness/">Harness</a></h3>
-    <p>Agent CLIs as steps, custom harnesses, structured results, and sandboxes.</p>
-  </div>
-  <div class="overview-card">
-    <h3><a href="/ai/loops/">Agent Loops</a></h3>
-    <p>Rerun an agent until a check passes, and let a person push work back.</p>
-  </div>
-  <div class="overview-card">
-    <h3><a href="/writing-workflows/agent">Agent DAGs</a></h3>
-    <p>Declare goals instead of order, and let a model pick the next action.</p>
-  </div>
-  <div class="overview-card">
-    <h3><a href="/mcp/quickstart">MCP Quickstart</a></h3>
-    <p>Connect an AI client to a running server with a scoped API key.</p>
-  </div>
-</div>
-
-More complete workflows: [Chat & LLM Examples](/writing-workflows/examples/ai), [Agent DAG Examples](/writing-workflows/examples/agent), and [Harness Run Examples](/writing-workflows/examples/harness-run).
+- [Agent Loops](/ai/loops/): rerun an agent until a check passes or a person accepts the work.
+- [Agent DAGs](/writing-workflows/agent): state goals, and a model picks which step runs next.
+- [Decision Steps](/step-types/decision): get typed answers to fixed questions, then branch on them.
+- [Tool Calling](/features/chat/tool-calling): let a model call your workflows as functions.
+- [Skills](/features/skills): give models and agents shared instructions, such as a review checklist.
+- [MCP Call](/step-types/mcp) and [A2A](/step-types/a2a): call a remote tool or agent from a step, with no model.
+- [Publish as A2A Agents](/ai/a2a-agents): let other AI agents run your workflows.
+- Examples: [Chat & LLM](/writing-workflows/examples/ai), [Agent DAGs](/writing-workflows/examples/agent), and [Coding Agents](/writing-workflows/examples/harness-run).
