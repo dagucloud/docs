@@ -23,11 +23,11 @@ Each member signs in with OAuth and chooses what the client may reach. Servers c
 
 A server administrator does this once per server, in Dagu:
 
-1. Open **Plan & features**.
+1. Open **Administration** › **Settings**.
 2. On the **Connect to Dagu Cloud** card, check **Remote MCP through Dagu Cloud**, and choose the most a call may do: **Viewer**, **Operator**, or **Developer**.
 3. Select **Connect and start trial**, then approve the server in Dagu Console.
 
-On a server that is already connected, select **Turn on** in the **Remote MCP** section instead. For configuration files and approvals, see [Remote Access from Dagu Cloud](/overview/cloud-remote-access).
+On a server that is already connected, select **Turn on** in the **Remote MCP** section instead. For configuration files and approvals, see [Remote Access](/overview/cloud-remote-access).
 
 Logs and actions need remote access and the Team or Pro plan, or a trial. Until both are in place, clients read only what the server [reports](/overview/console-monitoring) to Dagu Console.
 
@@ -156,7 +156,7 @@ Each call gets the lowest of four limits:
 | Connection | The member | The sign-in page | Chosen at sign-in |
 | MCP policy | Workspace owners | **MCP** in Dagu Console | **Read and operate**, no approvals |
 | Server role | Workspace owners | **Server roles** on **MCP** | `developer` for owners, `viewer` for others |
-| Remote access level | The server's administrator | **Plan & features** in Dagu | Off |
+| Remote access level | The server's administrator | **Administration** › **Settings** in Dagu | Off |
 
 A member who is not an owner reads only, until an owner raises their server role. Deciding a waiting step also needs approvals allowed by the connection, the MCP policy, and the server.
 
@@ -215,8 +215,8 @@ When a call is refused, the client shows why:
 | The client says | Fix |
 | --- | --- |
 | Production has neither a plan nor a trial | An owner starts a trial on **Servers** in Dagu Console. |
-| Remote access is off on batch-1 | The server's administrator turns it on in **Plan & features**. |
-| Remote access on batch-1 stops at viewer | The server's administrator raises the level in **Plan & features**. |
+| Remote access is off on batch-1 | The server's administrator turns it on in **Administration** › **Settings**. |
+| Remote access on batch-1 stops at viewer | The server's administrator raises the level in **Administration** › **Settings**. |
 | This connection may read only in Production | An owner raises the MCP policy or your server role. Then sign in again and choose more. |
 | This connection may not decide waiting steps | An owner allows approvals in the MCP policy. Sign in again with approvals checked. |
 | batch-1 runs Dagu 2.21.3; calls from Dagu Cloud need Dagu v2.22.0 or later | Upgrade the server. |
