@@ -29,6 +29,8 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | `workspace_mappings`, `default_workspace_access` | Read as `namespace_mappings` and `default_namespace_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
 | REST API workspace paths, the `workspace` parameter, and the `workspaceAccess` field of users, API keys, and service accounts | The paths answer `404`, the parameter is ignored, and a body with `workspaceAccess` gets `400`. See [Workspaces](/web-ui/workspaces) for what replaced each |
+| External authorization: the resource type `project`, the workflow property `project`, and the actions `projects.read` and `projects.write` | The resource type `namespace`, the workflow property `namespace`, and the actions `namespaces.read` and `namespaces.write`, with no alias. A workflow's ID is `<namespace>/<name>`, where v2 sent `default/<name>` for every workflow. See [Update External Authorization Policies](#update-external-authorization-policies) |
+| Dagu Cloud report protocol 2 | Protocol 4, which names the namespace of each run. See [Dagu Cloud](#dagu-cloud) |
 | `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each namespace keeps these stores in its state directory, and the queues defined in `config.yaml` are kept in `<paths.data_dir>/server/` |
 
 Namespaces other than the default one keep their DAG files in `paths.namespaces_dir`, which defaults to `namespaces` beside the default `dags` directory. Every namespace keeps its state in `<paths.data_dir>/namespaces/<name>/`. See [Layout](/web-ui/namespaces#layout).
@@ -120,6 +122,19 @@ The command exits `0` whether or not items need attention, and non-zero when it 
 - Before the upgrade, change files only in v2's DAG directories. Migration moves the runs and settings of DAG files in v2's DAG directories only, so a file moved to `paths.namespaces_dir` early runs in its namespace while its runs and settings stay in the default namespace.
 - Keep `paths.workspaces_dir`, `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
 - Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
+
+### Update External Authorization Policies
+
+A server with external authorization names a namespace in each request to the policy decision point (PDP). v3.0 renames what v2 sent, and the PDP gets only the new names:
+
+| v2 | v3.0 |
+| --- | --- |
+| Resource type `project` | Resource type `namespace` |
+| `project` in a workflow's `properties` | `namespace` |
+| Actions `projects.read` and `projects.write` | `namespaces.read` and `namespaces.write` |
+| Workflow ID `default/<name>` for every workflow | `<namespace>/<name>`, such as `billing/invoices` for a DAG of a namespace made from workspace `billing` |
+
+A policy that matches only the v2 names denies these requests after the upgrade. Before you upgrade, change the policy to allow the v3.0 names as well, and remove the v2 names once every server runs v3.0.
 
 ## Upgrade
 
@@ -226,6 +241,12 @@ volumes:
 Create `namespaces` before you start, as you created `dags`, so it stays writable. Workers need no such mount.
 
 Stop the whole stack with `docker compose down`, which keeps named volumes, before you change the image tag. Then start it with `docker compose up -d`, so no v2 container runs beside a v3.0 one.
+
+### Dagu Cloud
+
+A server connected to [Dagu Cloud](/overview/dagu-cloud) reports with protocol 4 from its first v3.0 start. Each run, scheduled DAG, and queue not defined in `config.yaml` names its namespace, so Dagu Cloud shows a DAG of the same name in two namespaces as two workflows. Runs reported before the upgrade stay with the default namespace, and the first report after it marks a gap in the run history since the last v2 report.
+
+A Dagu Cloud that does not accept protocol 4 refuses the report. The server keeps running its DAGs, logs the refusal once, and shows the reason on its license settings page until Dagu Cloud accepts a report.
 
 ## Read the Migration Report
 
@@ -336,6 +357,22 @@ None of these steps is required. Each finishes the move to the v3.0 layout. Belo
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
 - **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `namespace_mappings` names each namespace by the name migration gave it, and needs `{namespace: default, role: viewer}` added to each group to keep v2's view of the default namespace. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `namespace_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. On Kubernetes, chart 2.1.0 takes them as `namespaceMappings` and `defaultNamespaceAccess` under `auth.oidc.roleMapping` and `auth.proxy.roleMapping`, and still renders `workspaceMappings` and `defaultWorkspaceAccess` until v3.1. Keep `default_workspace_access: none` until then: `default_namespace_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default namespace. See [OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
 - **Scripts and API clients.** Pass `--namespace` or `DAGU_NAMESPACE` to CLI commands, and the `namespace` parameter to API calls, to address a namespace other than the default one. The workspace paths of the REST API answer `404`, with no aliases: use `/namespaces` to list and manage namespaces, and `/settings/base-config`, `/notification-routes/namespace`, `/incident-policies/namespace`, and `/profiles/_defaults`, each with `?namespace=<name>`. The `workspace` parameter is ignored, and `dagu secret resolve --workspace` is an unknown flag. `dagu sync` always addresses the default namespace. See [Choose a Namespace](/web-ui/namespaces#choose-a-namespace).
+
+## Names From Releases With Projects
+
+Releases 2.28.0 to 2.31.1 could turn namespaces on, under the name projects, with the undocumented `experimental_projects` switch. v3.0 reads the names those releases used as the new ones until v3.1. A config key, flag, environment variable, or command read under an old name logs a warning. Rename each before v3.1.
+
+| Old name | v3.0 name |
+| --- | --- |
+| `paths.projects_dir`, `DAGU_PROJECTS_DIR`, `--projects-dir` | `paths.namespaces_dir`, `DAGU_NAMESPACES_DIR`, `--namespaces-dir`. While none of them is set and the default `namespaces` directory does not exist, an existing `projects` directory beside it is used |
+| `project_mappings`, `default_project_access`, and each grant's `project`, under `auth.oidc.role_mapping` and `auth.proxy.role_mapping`, and their `DAGU_AUTH_*` variables | `namespace_mappings`, `default_namespace_access`, and `namespace` |
+| `dagu project`, `--project`, `DAGU_PROJECT` | `dagu namespace`, `--namespace`, `DAGU_NAMESPACE`. A step gets both variables, with one value |
+| `?project=`, paths under `/api/v1/projects`, `projectGrants` | `?namespace=`, `/api/v1/namespaces`, `namespaceGrants`. A request that names different namespaces under both names gets `400` |
+| MCP `project` inputs and `?project=` in resource URIs | `namespace` |
+| <code v-pre>{{project.name}}</code>, <code v-pre>{{project.displayName}}</code>, `PROJECT_NAME`, `PROJECT_DISPLAY_NAME` in notifications | <code v-pre>{{namespace.name}}</code>, <code v-pre>{{namespace.displayName}}</code>, `NAMESPACE_NAME`, `NAMESPACE_DISPLAY_NAME`. A webhook's default payload keeps `project` beside `namespace` |
+| UI links with `?project=` and pages under `/projects` | Open the same page with `?namespace=` and under `/namespaces` |
+
+The first start of v3.0 renames the state those releases kept, such as `<data_dir>/projects/` and `<data_dir>/projects.json`, to `namespaces/` and `namespaces.json`. The DAG directories of namespaces stay where they are. The report kind [`cross-project-call`](#cross-project-call) keeps its name.
 
 ## Roll Back
 
