@@ -548,7 +548,7 @@ A failed call returns an MCP tool error whose structured content has a `code` an
 
 ## Through Dagu Cloud
 
-[Dagu Cloud's MCP endpoint](/mcp/) offers the same tool names across every server a connection reaches. It adds `dagu_show`, which reads as `dagu_read` does and draws the answer in clients that support [MCP Apps](/mcp/#in-the-chat). A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit.
+[Dagu Cloud's MCP endpoint](/mcp/dagu-cloud) offers the same tool names across every server a connection reaches. It adds `dagu_show`, which reads as `dagu_read` does and draws the answer in clients that support [MCP Apps](/mcp/dagu-cloud#in-the-chat). A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit.
 
 ### Read What Servers Reported
 

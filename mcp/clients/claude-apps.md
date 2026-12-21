@@ -58,7 +58,7 @@ Quit and reopen Claude Desktop after saving. `mcp-remote` needs Node.js 18 or la
 
 ## Verify
 
-In a chat, select **+** > **Connectors** and turn on the connector. Ask Claude to list your Dagu workflows. Your own server offers `dagu_read`, `dagu_change`, and `dagu_execute`. Dagu Cloud also draws answers in an interactive view; see [In the Chat](/mcp/#in-the-chat).
+In a chat, select **+** > **Connectors** and turn on the connector. Ask Claude to list your Dagu workflows. Your own server offers `dagu_read`, `dagu_change`, and `dagu_execute`. Dagu Cloud also draws answers in an interactive view; see [Work in the Chat](/mcp/dagu-cloud#in-the-chat).
 
 ## Troubleshooting
 

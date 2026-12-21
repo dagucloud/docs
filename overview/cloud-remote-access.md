@@ -16,7 +16,7 @@ Remote access lets MCP clients connected to [Dagu Cloud](https://console.dagu.sh
 - **Calls reach only the MCP tools**, never the terminal, users, API keys, the license, or the remote access settings.
 - **Deciding steps that wait for a person** is a separate switch, also off by default.
 
-Without remote access, MCP clients still read what the server reports to Dagu Cloud. See [MCP](/mcp/).
+Without remote access, MCP clients still read what the server reports to Dagu Cloud. See [Dagu Cloud MCP](/mcp/dagu-cloud).
 
 ## Requirements
 
@@ -132,7 +132,7 @@ Calls from Dagu Cloud use the same tools as the server's own [`/mcp` endpoint](/
 
 ## Security
 
-See [MCP](/mcp/#security) for how calls are verified, what Dagu Cloud keeps, and how to stop access, and [Security and Data Flow](/overview/security) for every connection a server makes. When [monitoring](/overview/console-monitoring) is on, health reports include the remote access level and whether approvals are on.
+See [Dagu Cloud MCP](/mcp/dagu-cloud#security) for how calls are verified, what Dagu Cloud keeps, and how to stop access, and [Security and Data Flow](/overview/security) for every connection a server makes. When [monitoring](/overview/console-monitoring) is on, health reports include the remote access level and whether approvals are on.
 
 ::: details Files in the data directory
 - `cloud/access-settings.json` under `paths.data_dir` keeps the choices made in the UI.
@@ -141,7 +141,7 @@ See [MCP](/mcp/#security) for how calls are verified, what Dagu Cloud keeps, and
 
 ## Related Pages
 
-- [MCP](/mcp/)
+- [Dagu Cloud MCP](/mcp/dagu-cloud)
 - [MCP Tools](/mcp/tools)
 - [MCP Auditability](/mcp/auditability)
 - [Plans and Licenses](/overview/self-host-license)

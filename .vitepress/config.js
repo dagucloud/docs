@@ -76,9 +76,9 @@ const mcpItems = [
   { text: "Overview", link: "/mcp/" },
   {
     text: "Getting Started",
-    collapsed: true,
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
+      { text: "Dagu Cloud", link: "/mcp/dagu-cloud" },
       { text: "Skill for Coding Tools", link: "/ai/skills" },
     ],
   },
@@ -656,7 +656,7 @@ const fullSidebar = [
           { text: "Job Runs", link: "/overview/console-job-runs" },
         ],
       },
-      { text: "MCP", link: "/mcp/" },
+      { text: "MCP", link: "/mcp/dagu-cloud" },
       { text: "Act on Runs and Remote Access", link: "/overview/cloud-remote-access" },
       { text: "Members", link: "/overview/console-members" },
       { text: "Audit Logs", link: "/overview/console-audit-logs" },

@@ -6,7 +6,7 @@ description: How MCP clients authenticate to a Dagu server's /mcp endpoint with 
 
 A Dagu server's `/mcp` endpoint uses the server's own authentication mode. With built-in authentication, give each MCP client its own API key that accepts only the `mcp` surface and carries the narrowest role that fits its work.
 
-Clients connected through [Dagu Cloud](/mcp/) do not use API keys: each person signs in with OAuth, and the server's [remote access level](/overview/cloud-remote-access#levels) caps what calls may do.
+Clients connected through [Dagu Cloud](/mcp/dagu-cloud) do not use API keys: each person signs in with OAuth, and the server's [remote access level](/overview/cloud-remote-access#levels) caps what calls may do.
 
 | Server auth mode | What the client sends |
 | --- | --- |
@@ -78,4 +78,4 @@ Use one user-owned key per person, so each call in the [audit log](/mcp/auditabi
 
 ## Single Sign-On {#enterprise-oidc-sso-for-mcp}
 
-For per-person sign-in without API keys, connect clients through [Dagu Cloud](/mcp/#connect). Each member signs in with OAuth, and each call reaches the server's audit log with their email. To use your own identity provider for MCP on the server itself, [contact the Dagu team](https://dagu.sh/contact).
+For per-person sign-in without API keys, connect clients through [Dagu Cloud](/mcp/dagu-cloud#connect). Each member signs in with OAuth, and each call reaches the server's audit log with their email. To use your own identity provider for MCP on the server itself, [contact the Dagu team](https://dagu.sh/contact).

@@ -95,7 +95,7 @@ Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, 
 
 ## Operations After the Move
 
-- **Act on runs remotely.** With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Dagu Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/) read logs and act on runs.
+- **Act on runs remotely.** With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Dagu Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/dagu-cloud) read logs and act on runs.
 - **Availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over when the active one stops.
 - **Operator access.** The `operator` role runs and stops jobs without editing them, and `viewer` is read-only. Sign-in goes through your identity provider with SSO, and audit logs record changes. These need a [self-host license](/overview/self-host-license).
 - **Support.** Enterprise agreements include support with first-response targets. See the [support policy](/server-admin/support-policy).

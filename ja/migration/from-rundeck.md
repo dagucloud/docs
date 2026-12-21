@@ -254,7 +254,7 @@ SSO、ロールによるアクセス制御、監査ログには[ライセンス]
 
 [Dagu Console](/overview/console-monitoring) で、すべてのサーバーの実行と失敗を 1 か所で確認できます。実行の失敗、スケジュールどおりに開始しない実行、期限に間に合わないワークフロー、通常より大幅に長い実行を、メール、Slack、Microsoft Teams、Google Chat、Discord、PagerDuty、Webhook に通知します。スケジュール未開始、期限、長時間実行のアラートには、Team または Pro プラン、もしくはトライアルが必要です。[Alerts and Email](/overview/console-monitoring-alerts) (英語) を参照してください。
 
-[リモートアクセス](/overview/cloud-remote-access)を有効にすると、メンバーは Dagu Console から実行の再試行と停止ができます。[MCP](/mcp/) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
+[リモートアクセス](/overview/cloud-remote-access)を有効にすると、メンバーは Dagu Console から実行の再試行と停止ができます。[MCP](/mcp/dagu-cloud) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
 
 ## 数個のジョブずつの移行手順 {#move-jobs-step-by-step}
 

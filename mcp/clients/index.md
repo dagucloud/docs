@@ -13,7 +13,7 @@ To connect a client to your server without creating its key by hand, select **AI
 | **URL** | `https://console.dagu.sh/mcp` | `https://dagu.example.com/mcp` |
 | **Reaches** | Every server in the workspaces you choose at sign-in | That one server |
 | **Sign-in** | OAuth in the browser | An [API key](/mcp/authentication) in the `Authorization` header |
-| **The server needs** | A [connection to Dagu Console](/mcp/#connect), and remote access for logs and actions | To be reachable from the client |
+| **The server needs** | A [connection to Dagu Console](/mcp/dagu-cloud#connect), and remote access for logs and actions | To be reachable from the client |
 
 ## Pick Your Client
 

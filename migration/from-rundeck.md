@@ -252,7 +252,7 @@ SSO, role-based access, and audit logs need a [self-host license](/overview/self
 
 [Dagu Console](/overview/console-monitoring) shows every server's runs and failures in one place. It alerts when a run fails, a scheduled run does not start, a workflow misses its deadline, or a run takes far longer than usual, by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook. Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts).
 
-With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/) read logs and act on runs.
+With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/dagu-cloud) read logs and act on runs.
 
 ## Move Jobs Step by Step
 

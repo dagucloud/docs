@@ -4,7 +4,7 @@ description: Connect Claude Code, Codex, Cursor, or another MCP client to one Da
 
 # MCP Quickstart
 
-Connect an AI agent, such as Claude Code, Codex, or Cursor, to your Dagu server, so it can read, write, and run your workflows. To reach every server in a workspace through one URL with OAuth sign-in, use [Dagu Cloud](/mcp/#connect) instead.
+Connect an AI agent, such as Claude Code, Codex, or Cursor, to your Dagu server, so it can read, write, and run your workflows. To reach every server in a workspace through one URL with OAuth sign-in, use [Dagu Cloud](/mcp/dagu-cloud) instead.
 
 ## Connect from the UI
 

@@ -62,7 +62,7 @@ A workspace without a plan or trial monitors one server for free. Free monitorin
 | Chat, PagerDuty, and webhook destinations | None | Up to 10 per workspace |
 | [Alert rules](/overview/console-monitoring-alerts#alert-rules) and deadlines | Defaults | Per workspace, server, and workflow |
 | Machine CPU, memory, disk, and workers | None | Last 24 hours, with alerts |
-| [MCP clients](/mcp/) | Read what the server reports | Also read logs and act on runs |
+| [MCP clients](/mcp/dagu-cloud) | Read what the server reports | Also read logs and act on runs |
 | Weekly summary | None | Mondays at 8:00 in the workspace's time zone, to each owner |
 | [Members](/overview/console-members) | Owner only | Up to 10 on Team or Pro; none invited in a trial |
 

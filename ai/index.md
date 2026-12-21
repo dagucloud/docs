@@ -125,7 +125,7 @@ Connect an MCP client such as Claude Code, Codex, Cursor, or VS Code, then descr
 - **Run and debug.** It starts runs, reads their logs, and explains why a step failed.
 - **Act on waiting steps.** It lists steps waiting for a person and approves, rejects, or pushes them back.
 
-Each call is recorded in the server's audit log under the client's credential. Start with the [MCP Quickstart](/mcp/quickstart), then pick your client in [Clients](/mcp/clients/). To reach every server in a workspace through one endpoint, use [Dagu Cloud MCP](/mcp/).
+Each call is recorded in the server's audit log under the client's credential. Start with the [MCP Quickstart](/mcp/quickstart), then pick your client in [Clients](/mcp/clients/). To reach every server in a workspace through one endpoint, use [Dagu Cloud MCP](/mcp/dagu-cloud).
 
 When the tool edits files and no server is running, install the `dagu` skill instead:
 
