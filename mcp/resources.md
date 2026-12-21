@@ -1,130 +1,136 @@
 ---
-description: The dagu:// resource URIs Dagu's MCP server exposes, how to read and subscribe to them, and its built-in guides, skill, prompts, and run inspector.
+description: Read DAGs, runs, logs, and Wiki pages by their dagu:// address, get notified when a run finishes or waits, and use the prompts, run view, and agent guides of a server's /mcp endpoint.
 ---
 
 # MCP Resources
 
-Every DAG, run, log, and Wiki page that Dagu's MCP server returns has a `dagu://` URI. A client reads a URI with `resources/read`, or with `dagu_read` and `uri`, and can subscribe to a run to hear when it finishes or starts waiting for a person.
+Your server's `/mcp` endpoint gives every DAG, run, log, and Wiki page a `dagu://` address. Tool results return these addresses, so an agent reads a run again, opens its logs, or follows it to the end from the address alone.
 
-## URI Map
+- `dagu_execute` returns a new run's address as `runUri`.
+- `dagu_read` returns the address of what it read as `uri`, and `diagnose` returns each failed step's log address as `logUri`.
 
-Runs are the deepest family. A child run and a foreach item repeat the same shapes beneath them:
+## Read a Resource {#read-a-resource}
 
-```text
-dagu://runs/{name}/{dagRunId}               run details
-├── /logs                                   scheduler log
-├── /steps/{stepName}/logs                  step log
-├── /steps/{stepName}/foreach               foreach items
-│   └── /{item}                             one item
-│       └── /steps/{bodyStepName}/logs      body step log
-└── /sub/{subRunId}                         child run
-    └── /steps/...                          same step shapes
-```
-
-| URI | Type | Content |
-| --- | --- | --- |
-| `dagu://dags` | JSON | DAGs visible to the caller |
-| `dagu://dags?{query}` | JSON | DAGs filtered with the `dags` [query parameters](/mcp/tools#query-parameters) |
-| `dagu://dags/{name}/spec` | YAML | A DAG's current YAML |
-| `dagu://runs` | JSON | Runs visible to the caller |
-| `dagu://runs?{query}` | JSON | Runs filtered with the `runs` query parameters. `status` may repeat. |
-| `dagu://runs/{name}/{dagRunId}` | JSON | Run details under `dagRunDetails`, with the run's `outputs` beside it |
-| `dagu://runs/{name}/{dagRunId}/logs` | JSON | Scheduler log, and which steps wrote stdout or stderr |
-| `.../steps/{stepName}/logs` | JSON | stdout and stderr of one step |
-| `.../steps/{stepName}/foreach` | JSON | Items of a foreach step, with counts per status |
-| `.../steps/{stepName}/foreach/{item}` | JSON | One item, with the status of each body step |
-| `.../foreach/{item}/steps/{bodyStepName}/logs` | JSON | stdout and stderr of one body step |
-| `dagu://runs/{name}/{dagRunId}/sub/{subRunId}` | JSON | A child run's details and outputs |
-| `dagu://wiki` | JSON | Wiki page tree across the caller's workspaces |
-| `dagu://wiki/{workspace}` | JSON | Wiki page tree of `default` or one workspace |
-| `dagu://wiki/{workspace}/{path}` | Markdown | One Wiki page |
-| `dagu://reference`, `dagu://reference/{topic}` | JSON, Markdown | [Built-in guides](#built-in-references) |
-| `skill://dagu/{path}` | Markdown | Files of the [bundled skill](#bundled-skill) |
-| `ui://dagu/run-inspector/v12` | HTML app | The [run inspector](#mcp-app-run-inspector) |
-
-`latest` in place of `dagRunId` reads the newest run's details, but not its logs. Read the details first and use the `dagRunId` they return.
-
-## Read a Resource
-
-Pass a URI to `dagu_read`:
+Pass the address as `uri` to `dagu_read`:
 
 ```json
-{ "uri": "dagu://runs/report-weekly/0358gsLsLlEtvXyEN4vOoX/steps/render/logs?stream=stderr&tail=50" }
+{ "uri": "dagu://runs/etl-daily/035ISBqRCtTcXN38ppUhl4" }
 ```
 
-Lists and logs take the same query parameters as their [`dagu_read` targets](/mcp/tools#query-parameters):
+The result has what it read under `data`, here the run's status, steps, and outputs, and the address under `uri`. To read a DAG's newest run, write `latest` in place of the run ID.
 
-- **Run logs** take `tail` (1 to 10000).
-- **Step logs** take `stream`, and one of `tail`, `head`, or `offset`, with `limit`. Without one, the last 1000 lines.
-- **Wiki lists** take `page`, `perPage` (1 to 200), `flat`, `sort`, `order`, and `prefix`. In tree mode, paging selects direct children and each directory keeps its descendants; in flat mode it selects pages.
-- **Foreach items** take `status`, `parent`, `page`, and `perPage`.
-
-A Wiki page path is one URI segment, so encode its slashes. The same path in two workspaces has two URIs:
+Add a query to filter a list or bound a log. The first address lists the five newest failed runs of `etl-daily`. The second reads the last 50 lines of the `load` step's output:
 
 ```text
-dagu://wiki/operations/runbooks%2Frestart
-dagu://wiki/operations?prefix=runbooks&flat=true&sort=mtime&order=desc&perPage=20
+dagu://runs?name=etl-daily&status=2&limit=5
+dagu://runs/etl-daily/035ISBqRCtTcXN38ppUhl4/steps/load/logs?tail=50
 ```
 
-The deprecated `dagu://docs` URIs still resolve through `dagu_read` `uri`, but not through `resources/read`.
+- **Query:** each address takes the parameters of its `dagu_read` target, listed in [Query Parameters](/mcp/tools#query-parameters). Without one, a step log returns its last 1000 lines.
+- **Logs:** a log address needs the run's own ID, not `latest`. The run's result gives it as `dagRunId`.
+- **Errors:** a malformed address fails with `invalid_resource_uri` or `unsupported_resource`, and a missing run, step, or page with `resource_not_found`.
 
-## Run Subscriptions
+[Addresses](#uri-map) lists every address.
 
-A client that supports resource subscriptions can subscribe to `dagu://runs/{name}/{dagRunId}`, the `runUri` that `dagu_execute` returns. Dagu checks the run every 2 seconds and sends `notifications/resources/updated` when it changes state in a way the client needs to know:
+### Attach a Resource to a Prompt
 
-```mermaid
-sequenceDiagram
-  participant C as Client
-  participant D as Dagu
-  C->>D: dagu_execute start
-  D-->>C: runUri
-  C->>D: resources/subscribe runUri
-  Note over D: step waits for a person
-  D-->>C: resource updated
-  C->>D: dagu_execute approve
-  Note over D: run finishes
-  D-->>C: resource updated
-  C->>D: resources/read runUri
+Clients that support MCP resources read the same addresses with `resources/read`, and list the fixed ones, such as `dagu://runs` and the [agent guides](#built-in-references). Attach one to a prompt to give the model its content. In Claude Code, type `@` and pick it, or write `@dagu:dagu://runs`.
+
+Through `resources/read`, a query works on `dagu://dags` and `dagu://runs`. To bound a log or filter the Wiki, read it with `dagu_read`.
+
+## Get Notified When a Run Changes {#run-subscriptions}
+
+Subscribe to a run, and the server notifies your client when the run waits for a person or finishes. This needs a client or script that supports resource subscriptions.
+
+1. Start the run with [`dagu_execute`](/mcp/tools#dagu-execute) and keep the `runUri` it returns.
+2. Subscribe to that address.
+3. When `notifications/resources/updated` arrives for the address, read it to see the run's state.
+
+The server checks the run every 2 seconds and notifies when:
+
+- **A step waits for a person.** You get one notification per wait. [Decide the step](/mcp/tools#deciding-waiting-steps), and the server keeps watching.
+- **The run finishes** as `succeeded`, `failed`, `aborted`, `partially_succeeded`, or `rejected`. This is the last notification. The subscription also ends when you unsubscribe or the client disconnects.
+
+::: warning Subscribe to the address as `runUri` gives it
+Any other address, such as `dagu://dags` or a run ID that does not exist, is accepted but never notifies.
+:::
+
+Without subscriptions, pass `wait: true` to `dagu_execute`, or pass the run's address as `uri` to [`dagu_watch`](/mcp/tools#dagu-watch), which returns at each change of the run.
+
+## Start From a Prompt {#built-in-prompts}
+
+The server offers prompts for common jobs. A prompt tells the agent which tools to call and in what order. Prompts that write preview first and save only when you confirm. The debug prompt retries or stops a run only when you ask.
+
+Your client lists the prompts in its prompt or command menu. In Claude Code, run one as a command, with its arguments in order:
+
+```text
+/mcp__dagu__dagu_debug_failed_run etl-daily 035ISBqRCtTcXN38ppUhl4
 ```
 
-- **Waiting:** the run stops at a step that waits for a person. Dagu keeps watching.
-- **Terminal:** the run ends as `succeeded`, `failed`, `aborted`, `partially_succeeded`, or `rejected`.
+`dagu` is the name you gave the server when you added it.
 
-A client without subscriptions passes `wait: true` to `dagu_execute`, or follows the run with [`dagu_watch`](/mcp/tools#dagu-watch). Calls through Dagu Cloud have no subscriptions.
-
-## Built-in References
-
-The server bundles guides written for agents, so they match the server's version:
-
-| Topic | Content |
-| --- | --- |
-| `authoring` | How to write and edit DAG YAML through MCP. Agents read it before writing YAML. |
-| `tools` | Short reference for the four tools |
-| `read-tool`, `change-tool`, `execute-tool`, `watch-tool` | Full input, output, and error contract of each tool |
-| `notifications` | How run subscriptions work |
-| `apps` | How the run inspector works in MCP Apps hosts |
-| `feedback` | How to draft a Dagu bug report for the user to submit |
-
-Read one with `{ "target": "reference", "name": "authoring" }` or `{ "uri": "dagu://reference/authoring" }`. Every tool result lists `authoring`, `tools`, and `notifications` under `references`.
-
-The `feedback` guide has the agent rule out misuse, search existing issues, and draft a redacted report with the server's Dagu version and a prefilled GitHub issue link. The user reviews and submits it. Dagu files nothing.
-
-## Bundled Skill
-
-The server serves the [Dagu skill](/ai/skills) embedded in its binary through the MCP Skills extension. Clients that support it list the skill with `skills/list` and read its files as `skill://dagu/SKILL.md` and `skill://dagu/references/{file}.md`. The content changes only when the binary does. Clients without the extension use the built-in references instead.
-
-## MCP App Run Inspector
-
-Hosts that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview) draw run results from `dagu_read` and `dagu_execute` in an interactive inspector. It shows recent runs, run and step status, the scheduler log, and each step's log, with **Refresh**, **Stop**, and **Retry** controls. Those controls call the same tools, so permissions and audit records are unchanged. Other hosts get the same results as text.
-
-## Built-in Prompts
-
-| Prompt | Arguments | What it asks the agent to do |
+| Prompt | Arguments | The agent |
 | --- | --- | --- |
-| `dagu_create_dag` | `goal` | Draft a DAG, preview it, then apply it |
-| `dagu_edit_dag` | `name`, `change` | Read the DAG, make a scoped edit, preview, then apply |
-| `dagu_create_wiki_page` | `workspace`, `path`, `goal` | Draft a Wiki page, preview, then create it |
-| `dagu_edit_wiki_page` | `workspace`, `path`, `change` | Read a Wiki page, make a scoped edit, preview, then apply |
-| `dagu_debug_failed_run` | `name`, `dagRunId` | Read the run and its logs, explain the failure, and offer a retry or stop |
+| `dagu_create_dag` | `goal` | Drafts a DAG and previews it |
+| `dagu_edit_dag` | `name`, `change` | Reads the DAG, makes only that change, and previews it |
+| `dagu_debug_failed_run` | `name`, `dagRunId` | Reads the run and its logs, explains the failure, and proposes the next step |
+| `dagu_create_wiki_page` | `workspace`, `path`, `goal` | Drafts a Wiki page and previews it |
+| `dagu_edit_wiki_page` | `workspace`, `path`, `change` | Reads the page, makes only that change, and previews it |
 
-Dagu Cloud's endpoint has its own [prompts](/mcp/tools#prompts).
+## See a Run in the Chat {#mcp-app-run-inspector}
+
+Clients that support [MCP Apps](https://modelcontextprotocol.io/extensions/apps/overview), such as Claude and VS Code, draw the runs that `dagu_read` and `dagu_execute` return as an interactive view:
+
+![The run view shows a failed run of etl-daily with its two steps, and the failed step's log open below them](/mcp-resources-run-inspector.png)
+
+- **Logs** opens the scheduler log, or the log of one step.
+- **Retry** appears on a finished run that did not succeed, and **Stop** on a running, queued, or waiting one.
+- **Refresh** reads the run again.
+
+The buttons call the same tools with the client's API key, so each one passes the same role check and lands in the same audit log as a tool call. Clients without MCP Apps show the result as text.
+
+## Read the Agent Guides {#built-in-references}
+
+The server serves guides written for agents, matched to its version. Its instructions tell every agent to read `authoring` before it writes YAML, and each tool result lists `authoring`, `tools`, and `notifications` under `references`. To see what an agent was told, read a guide yourself:
+
+```json
+{ "target": "reference", "name": "authoring" }
+```
+
+| Topic | Covers |
+| --- | --- |
+| `authoring` | Writing and editing DAG YAML |
+| `tools` | The five tools in brief |
+| `read-tool`, `change-tool`, `execute-tool`, `watch-tool`, `sync-tool` | One tool's inputs, results, and errors |
+| `notifications` | Run subscriptions |
+| `apps` | The run view in MCP Apps clients |
+| `feedback` | Drafting a bug report about the server |
+
+Each guide is also a resource at `dagu://reference/{topic}`. Clients that support MCP skills, such as Claude Code, also load the [Dagu skill](/ai/skills) from the server, so its version always matches the server's.
+
+### Report a Bug Through Your Agent {#report-a-bug}
+
+Ask your agent to report a bug in the server. The `feedback` guide has it rule out misuse, search existing issues, and draft a report with the server's version and with secrets, hostnames, paths, and names replaced. You get a prefilled GitHub issue link to review and submit. The agent files nothing unless you ask it to.
+
+## Addresses {#uri-map}
+
+In the run rows, `…` stands for a run's address, `dagu://runs/{name}/{dagRunId}`. DAG YAML and Wiki pages come back as text, and everything else as JSON.
+
+| Address | Returns |
+| --- | --- |
+| `dagu://dags` | DAGs the key can see. Takes the `dags` query. |
+| `dagu://dags/{name}/spec` | The DAG's YAML |
+| `dagu://runs` | Runs, newest first. Takes the `runs` query. |
+| `dagu://runs/{name}/{dagRunId}` | The run's status, steps, errors, and outputs |
+| `…/logs` | The scheduler log, and which steps wrote output |
+| `…/steps/{step}/logs` | One step's stdout and stderr |
+| `…/steps/{step}/foreach` | A foreach step's items, with counts per status |
+| `…/steps/{step}/foreach/{item}` | One item, with the status of each body step |
+| `…/foreach/{item}/steps/{step}/logs` | One body step's stdout and stderr |
+| `…/sub/{subRunId}` | A child run. It takes the same `/logs`, `/steps`, and `/foreach` paths as a run. |
+| `dagu://wiki` | The Wiki page tree of each workspace the key can see |
+| `dagu://wiki/{workspace}` | One workspace's page tree. Use `default` for the default workspace. |
+| `dagu://wiki/{workspace}/{path}` | One page, as Markdown. Encode the slashes in `path`, as in `runbooks%2Frestart`. |
+| `dagu://reference/{topic}` | One [agent guide](#built-in-references) |
+
+The server also lists `skill://dagu/` files for the skill and a `ui://dagu/run-inspector/` page for the run view. Clients load these themselves.
