@@ -6,6 +6,8 @@ description: Choose between Dagu Cloud and a server's own /mcp endpoint, find th
 
 Every MCP client connects to Dagu one of two ways: to Dagu Cloud, which reaches all your servers with one sign-in, or to one server's own `/mcp` endpoint with an API key. Nothing is installed per client.
 
+To connect a client to your server without creating its key by hand, select **AI agents** on the **Integrations** page: it creates the key and shows the client's setup, as the [Quickstart](/mcp/quickstart#connect-from-the-ui) describes.
+
 | | Dagu Cloud | Your server |
 | --- | --- | --- |
 | **URL** | `https://console.dagu.sh/mcp` | `https://dagu.example.com/mcp` |
@@ -51,7 +53,7 @@ Three keys cause most failures: Gemini CLI reads `url` as SSE, Cline falls back 
 
 ## Verify Any Client
 
-A client connected to your server lists three tools: `dagu_read`, `dagu_change`, and `dagu_execute`. Through Dagu Cloud, the tools follow what you allowed at sign-in. Ask the client to list your Dagu workflows to confirm a call works.
+A client connected to your server lists four tools: `dagu_read`, `dagu_change`, `dagu_execute`, and `dagu_watch`. Through Dagu Cloud, the tools follow what you allowed at sign-in. Ask the client to list your Dagu workflows to confirm a call works.
 
 ## Troubleshooting
 
