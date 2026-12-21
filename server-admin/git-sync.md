@@ -71,7 +71,7 @@ With **GitHub** selected, the server signs in through the Dagu Cloud GitHub App 
 It needs:
 
 - **The server connected to Dagu Cloud.** Until it is, the dialog shows **Connect this server to Dagu Cloud in Settings to sync with a GitHub account without keeping a token here.** See [Connect a Server](/overview/self-host-license#from-the-web-ui). A server that is connected starts a new setup on **GitHub**.
-- **[Connections](/features/connections) turned on**, as they are by default. Without them, the dialog has no **GitHub** choice.
+- **[Connections](/features/connections/) turned on**, as they are by default. Without them, the dialog has no **GitHub** choice.
 
 To set it up:
 
