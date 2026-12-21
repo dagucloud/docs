@@ -90,7 +90,7 @@ Dagu Console は、ブラウザの言語設定に合わせて日本語で表示�
 ![Plan & features の Connect to Dagu Cloud カード。報告の 3 つのレベル、MCP クライアントから使うチェックボックス、14 日間の有料機能トライアルのチェックボックス、Connect for free ボタンがある](/license-connect-card.png)
 
 1. 管理者として **Plan & features** を開きます。
-2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[リモートアクセス](/overview/cloud-remote-access)も有効にするには **Use this server from MCP clients** を、同じ手順でトライアルを開始するには **Also try paid features free for 14 days** をチェックします。
+2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[リモートアクセス](/overview/cloud-remote-access)も有効にするには **Remote MCP through Dagu Cloud** を、同じ手順でトライアルを開始するには **Also try paid features free for 14 days** をチェックします。
 3. **Connect for free** を選びます。トライアルをチェックした場合は **Connect and start trial** です。
 4. 新しいタブで Dagu Console が開きます。サインインまたはサインアップし、Dagu と同じコードが表示されていることを確認して、ワークスペースを選び、サーバーを承認します。Dagu は承認を最大 1 時間待ちます。
 
