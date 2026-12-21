@@ -1,61 +1,91 @@
 ---
-description: Let MCP clients connected to Dagu Cloud, and members in Dagu Console, read logs and act on runs of a self-hosted server over a connection the server opens. Off by default; the server caps the role.
+description: Let your Dagu Cloud workspace read logs, retry and stop runs, and approve waiting steps on a self-hosted server, from Dagu Console or MCP clients. The server connects out, and you set the highest role.
 ---
 
-# Remote Access from Dagu Cloud
+# Remote Access
 
-Remote access lets MCP clients connected to [Dagu Cloud](https://console.dagu.sh), such as Claude and ChatGPT, call a self-hosted server's [MCP tools](/mcp/tools), and lets members [act on runs from Dagu Console](#act-on-runs-from-dagu-console). Dagu Cloud carries each call over a connection the server opens, so the server needs no public address, open port, or API key.
+Remote access lets people in your Dagu Cloud workspace act on this server from outside your network. Members read logs, retry and stop runs, and approve waiting steps in [Dagu Console](https://console.dagu.sh). Their MCP clients, such as Claude and ChatGPT, do the same through `https://console.dagu.sh/mcp`.
+
+The server opens an outbound connection to Dagu Cloud and receives each call over it, so it needs no public address, open port, or API key. Remote access is off until you turn it on, and you choose the highest role any call gets.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/mcp/mcp-architecture-portrait.svg" width="480" height="790">
   <img src="/mcp/mcp-architecture.svg" width="720" height="500" alt="An MCP client connects to Dagu Console at console.dagu.sh with OAuth. Dagu Console sends signed calls through the relay at relay.dagu.sh to Dagu servers over a WebSocket each server opens, and servers report to Dagu Console. Servers accept no inbound connections." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-- **Off until a server administrator turns it on.** Dagu Cloud cannot turn it on or raise it.
-- **The server caps the role.** Each user gets the lower of the server's [level](#levels) and the role Dagu Cloud grants them.
-- **Calls reach only the MCP tools**, never the terminal, users, API keys, the license, or the remote access settings.
-- **Deciding steps that wait for a person** is a separate switch, also off by default.
+To connect an MCP client straight to the server with an API key instead, see the [MCP Quickstart](/mcp/quickstart).
 
-Without remote access, MCP clients still read what the server reports to Dagu Cloud. See [Dagu Cloud MCP](/mcp/dagu-cloud).
+## Before You Begin {#requirements}
 
-## Requirements
+- **Version:** Dagu v2.22 or later, started with `dagu server` or `dagu start-all`.
+- **Connection:** the server is [connected to Dagu Cloud](/overview/self-host-license#connect-a-server). Offline licenses cannot use remote access.
+- **Plan:** the workspace is on Team or Pro, or in a [trial](/overview/self-host-license#trial).
+- **Network:** outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`.
+- **Role:** `admin` on the server.
 
-- Dagu v2.22 or later.
-- The server is connected to Dagu Console with a license that checks in. See [Connect a Server](/overview/self-host-license#connect-a-server). Offline licenses cannot use remote access.
-- The workspace is on Team or Pro, or in a trial. Dagu Cloud refuses the connection for a workspace on free monitoring or without a plan.
-- The server runs `dagu server` or `dagu start-all`. Each process that serves the UI holds its own connection.
-- Outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. No inbound port is opened.
+## Turn On Remote Access {#turn-it-on}
 
-## Turn It On
+1. In Dagu, open **Administration** › **Settings**.
+2. In the **Remote MCP** section, select **Turn on**.
+3. Choose the highest role a call may get. See [Choose a Role](#levels).
+4. Select **Turn on**.
 
-### From the UI {#from-the-web-ui}
+Within a few seconds, **Connection** shows **Connected**. No restart is needed.
 
-1. Open **Plan & features** as an administrator and select **Turn on** in the **Remote MCP** section.
-2. Choose **Viewer**, **Operator**, or **Developer**. The dialog lists what each allows.
-3. Select **Turn on**.
-4. To let calls approve and reject waiting steps, turn on the **Human tasks** switch. See [Approvals](#approvals).
+![The Remote MCP section on the Settings page. Role is Operator, the Human tasks switch is on, Connection is Connected, and Last call shows Claude, alex@example.com, 3 minutes ago. Below are the MCP URL with a copy button and the steps to connect Claude, ChatGPT, and Claude Code.](/cloud-remote-access-settings.png)
 
-You can also check **Remote MCP through Dagu Cloud** on the **Connect to Dagu Cloud** card when you first [connect the server](/overview/self-host-license#from-the-web-ui).
+Members can now act on runs from Dagu Console. To connect an MCP client, copy the **MCP URL** and follow **Connect a client**, or see [Dagu Cloud MCP](/mcp/dagu-cloud#connect) for every client.
 
-The **Remote MCP** section then shows:
+On a server not yet connected, check **Remote MCP through Dagu Cloud** on the **Connect to Dagu Cloud** card instead, and choose the role there. See [Connect a Server](/overview/self-host-license#from-the-web-ui).
 
-| Row | Shows |
-| --- | --- |
-| **Role** | The role that calls act with, with **Change** and **Turn off** |
-| **Human tasks** | Whether calls may approve, reject, or push back steps waiting for a person |
-| **Connection** | **Connected**, **Connecting…**, or why the connection failed or Dagu Cloud refused it |
-| **Last call** | The app, person, and time of the latest call through Dagu Cloud, or **No calls yet** |
-| **MCP URL** | The Dagu Cloud MCP URL, with a copy button |
-| **Connect a client** | Steps for Claude and ChatGPT, and the `claude mcp add` command for Claude Code |
-| **Recent MCP calls** | On a server with audit logs, the latest calls with the tool, action, resource, user, and any failure or denial |
+::: warning Developer runs any command
+**Developer** is preselected, and it lets calls create DAGs whose steps run any command on the host as Dagu's OS user. Choose it only for people you would give a shell on that host.
+:::
 
-During a trial, the section also says until when MCP clients keep working.
+## Choose a Role {#levels}
 
-A change applies at once, without a restart. Other processes that share the data directory apply it within a few seconds. Turning remote access off closes the connection and ends the calls in flight.
+| Role | A call may | Choose it for |
+| --- | --- | --- |
+| **Viewer** | Read DAGs, runs, and logs | Answering questions about failures |
+| **Operator** | Also start, enqueue, retry, and stop runs of existing DAGs | Running and recovering workflows |
+| **Developer** | Also create and edit DAGs, and run inline specs | Writing workflows from a coding agent |
 
-### In Configuration
+The role is a ceiling. Each person gets the lower of this role and the **Server role** a workspace owner gives them in Dagu Cloud. MCP clients are also limited by the access chosen when they connected and by the workspace's **MCP policy**. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
 
-For servers managed as code, set the level and the approvals switch in the [configuration file](/server-admin/reference#configuration-file):
+At every role:
+
+- No call gets `manager` or `admin`. Calls reach only the MCP tools, never the terminal, users, API keys, the license, or these settings.
+- Dagu Cloud signs each call for one request to this server. The signature expires after one minute and is accepted once. See [How a Remote Call Is Checked](/overview/security#how-a-remote-call-is-checked).
+- The role applies in every workspace on the server, also when `auth.mode` is `none` or `basic`.
+- Calls arrive over the server's own connection, so your reverse proxy, `ip_access.allowed_ips`, and [external authorization](/server-admin/authentication/external-authorization) hook do not check them.
+- Every role reads logs. What an MCP client reads goes to its model provider. See [Data](/mcp/dagu-cloud#data).
+
+## Let Calls Approve Waiting Steps {#approvals}
+
+Turn on **Human tasks** in the **Remote MCP** section. It is off by default and needs **Operator** or **Developer**.
+
+With it on, members can select **Approve** and **Reject** in Dagu Console, and MCP clients can approve, reject, or push back a step that waits for a person. A client also needs approvals allowed by the workspace's **MCP policy** and by its connection.
+
+With it off, those buttons are disabled, a client's decision is refused, and the run keeps waiting.
+
+## Act on Runs from Console {#act-on-runs-from-dagu-console}
+
+With remote access on, members act on this server's runs from Dagu Console. A run appears there once the server's [monitoring](/overview/console-monitoring) reports it.
+
+| Action | Where | Needs |
+| --- | --- | --- |
+| **View log** | A run's page, or a failure alert | Viewer |
+| **Retry** | A finished run's page, or a failure alert | Operator |
+| **Stop** | A running run's page, or an alert for a run that runs too long | Operator |
+| **Approve**, **Reject** | A waiting run's page, linked from **Needs attention** on **Overview** | Operator and **Human tasks** |
+
+Each member gets the lower of their **Server role** and this server's role. A button the member cannot use is disabled and says why.
+
+**View log** shows the last 200 lines of a step's log, and Dagu Cloud does not keep them. A step that asks for a form, or a wait inside a sub-workflow, opens in Dagu instead.
+
+## Set It in Configuration {#in-configuration}
+
+For servers managed as code, set both choices in the [configuration file](/server-admin/reference#configuration-file):
 
 ```yaml
 cloud:
@@ -63,100 +93,64 @@ cloud:
   remote_approvals: false
 ```
 
-or `DAGU_CLOUD_REMOTE_ACCESS=operator` and `DAGU_CLOUD_REMOTE_APPROVALS=false`. `dagu license activate --remote-access operator` sets the level when you connect from a shell.
+The environment variables are `DAGU_CLOUD_REMOTE_ACCESS` and `DAGU_CLOUD_REMOTE_APPROVALS`.
 
-A key that is set wins over the UI, `off` and `false` included. The section shows **Set in configuration** and offers no way to change it; change the configuration and restart Dagu. A key left unset is chosen in the UI, where it starts off.
+- **A key you set wins over the UI**, `off` and `false` included. The section shows **Set in configuration**. To change it, edit the value and restart Dagu.
+- **A key you leave unset is chosen in the UI**, and saved in `cloud/access-settings.json` under `paths.data_dir`. In a container, persist that directory, or remote access turns off at each restart.
+- **From a shell**, `dagu license activate --remote-access operator` connects the server and saves the role as the UI does.
+- **With several server processes**, each holds its own connection. Processes that share the data directory apply a change within 5 seconds.
 
-## Levels
+## Review Remote Calls {#audit-log}
 
-| Level | A call may |
-| --- | --- |
-| `off` (default) | Nothing. Every call is refused |
-| `viewer` | Read DAGs, runs, and logs |
-| `operator` | Also start, enqueue, retry, and stop runs of existing DAGs, with any parameters those DAGs take |
-| `developer` | Also change DAG definitions and run inline specs |
+**Last call** in the **Remote MCP** section shows the latest call: the client, the person, and when. **Recent MCP calls** below it lists the last eight, with the tool, action, target, person, and any failure.
 
-No level reaches `manager` or `admin`. The level applies in every workspace on the server, and also on a server with `auth.mode: none` or `basic`, which checks no roles for its own users.
-
-::: warning Developer runs any command
-DAG steps run commands, so `developer` lets the Dagu Cloud users it reaches run any command on the host, as the OS user Dagu runs as. Choose it only where you would give those users a shell on the host.
-:::
-
-## Connect an MCP Client
-
-Add Dagu Cloud's MCP server URL to the client as a custom connector:
-
-```text
-https://console.dagu.sh/mcp
-```
-
-1. Add the URL in Claude, ChatGPT, Cursor, or another client that connects to remote MCP servers. **MCP** in [Dagu Console](https://console.dagu.sh/mcp-access) shows the steps for each client.
-2. Sign in to Dagu Cloud when the client asks. Choose the workspaces the client may reach, what it may do in each (read, operate, or edit), on all servers or chosen ones, and whether it may decide steps waiting for a person.
-
-A call gets the lowest of four limits:
-
-| Limit | Set by | Where |
-| --- | --- | --- |
-| The connection's grant | The person who connected the client | Sign-in in step 2 |
-| **MCP policy** | Workspace owners | **MCP** in Dagu Console |
-| The member's **Server role** | Workspace owners. Owners default to developer, everyone else to viewer | **MCP** in Dagu Console |
-| The server's [level](#levels) | The server's administrator | **Plan & features** in Dagu |
-
-Owners see every connection to their workspace on **MCP** and can end any of them.
-
-## Act on Runs from Dagu Console
-
-With remote access on, members act on the server's runs from Dagu Console's pages, through the same connection and checks:
-
-- **View log** on a run's page reads a failed step's log from the server. The log is shown, not kept.
-- **Retry** retries a finished run, and **Stop** stops one in progress.
-- A run waiting for a person shows the step it waits at and what its approval gate asks, with **Approve** and **Reject**. A step that asks for a form, or a wait inside a sub-workflow, opens in Dagu. The **Overview** lists such runs under **Needs attention**.
-- A failure alert offers its run's log and **Retry**, and an alert for a run running too long offers **Stop**. The alert's **Timeline** records who acted.
-
-Reading needs `viewer`; retrying, stopping, and deciding need `operator`, taken as the lower of the member's **Server role** and the server's level. Deciding also needs [approvals](#approvals) on. A button the member may not use is disabled and says why. Each action is recorded on the server under the member's email, with **Dagu Console** as the app.
-
-## Approvals
-
-With the **Human tasks** switch on, a call at `operator` or above can approve, reject, or push back a step that waits for a person, through [`dagu_execute`](/mcp/tools#deciding-waiting-steps). The connection's grant and the workspace's **MCP policy** must also allow approvals.
-
-- Each decision must pass the `attemptId` the caller read from the run. Without it, the call fails with `invalid_tool_input`. If the run has moved to another attempt since, it fails with `conflict`.
-- With the switch off, decisions fail with `unauthorized`, and nothing changes.
-
-## How Calls Differ
-
-Calls from Dagu Cloud use the same tools as the server's own [`/mcp` endpoint](/mcp/), with these differences:
-
-- **No [resource subscriptions](/mcp/resources#run-subscriptions).** To follow a run, pass `wait=true` to `dagu_execute`, or read the run again.
-- **No API key.** Each call runs as the Dagu Cloud user, recorded as `cloud:` followed by the user's Dagu Cloud ID.
-- **Step decisions** need [approvals](#approvals) on and an `attemptId`.
-
-## Find Calls in the Audit Log {#audit-log}
-
-Each call that reaches the server is in its [audit log](/mcp/auditability), as a call to `/mcp` is, with the person's email as the **Actor**. These fields set the calls apart:
+Every call is in the server's [audit log](/mcp/auditability), with the person's email as **Actor**. Open **Monitor** › **Events**, select the **Audit Logs** tab, and select **MCP**. Select a row to see where a call came from:
 
 | Field | Value |
 | --- | --- |
 | **Credential type** | `cloud` |
-| **Credential ID** | The connection the person made from the MCP client |
-| `credential_name` | The MCP client's name |
-| `subject_id` | `cloud:` followed by the person's Dagu Cloud user ID |
+| **Credential ID** | The person's connection to Dagu Cloud |
+| `credential_name` | The MCP client's name, or `Dagu Console` |
+| `subject_id` | `cloud:` and the person's Dagu Cloud user ID |
 | `cloud_workspace` | The Dagu Cloud workspace the call came from |
 
-To list only these calls, query `GET /api/v1/audit` with `credentialType=cloud`. To keep the entries in Dagu Console as well, see [Audit Logs in Dagu Console](/overview/console-audit-logs).
+To list only remote calls, call `GET /api/v1/audit?credentialType=cloud`. To keep the entries in Dagu Cloud as well, see [Audit Logs in Dagu Console](/overview/console-audit-logs).
 
-## Security
+## Turn Off Remote Access {#turn-it-off}
 
-See [Dagu Cloud MCP](/mcp/dagu-cloud#security) for how calls are verified, what Dagu Cloud keeps, and how to stop access, and [Security and Data Flow](/overview/security) for every connection a server makes. When [monitoring](/overview/console-monitoring) is on, health reports include the remote access level and whether approvals are on.
+Select **Turn off** in the **Remote MCP** section. The server closes its connection, calls in flight end, and new calls are refused. Monitoring and the license keep working.
 
-::: details Files in the data directory
-- `cloud/access-settings.json` under `paths.data_dir` keeps the choices made in the UI.
-- `cloud/access-last-call.json` keeps the last call, written at most once a minute for each app and person.
-:::
+To stop one person or one client and keep the server open to others, end the connection or lower the person's **Server role** in Dagu Cloud. See [Revoke Access](/mcp/dagu-cloud#revoke-access).
 
-## Related Pages
+## Troubleshooting
 
-- [Dagu Cloud MCP](/mcp/dagu-cloud)
-- [MCP Tools](/mcp/tools)
-- [MCP Auditability](/mcp/auditability)
-- [Plans and Licenses](/overview/self-host-license)
-- [Security and Data Flow](/overview/security)
+### The Server Does Not Connect
+
+Check **Connection** in the **Remote MCP** section.
+
+| You see | Fix |
+| --- | --- |
+| Access from Dagu Cloud needs a plan or a trial. | Select **Start free trial**, or choose Team or Pro in Dagu Console. The server asks again within 10 minutes. |
+| A network error | Allow outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. The server retries at least once a minute. |
+| **Set in configuration**, with no **Change** | `cloud.remote_access` or `cloud.remote_approvals` is set. Edit it and restart Dagu. |
+
+### A Member's Action Is Refused
+
+Dagu Console shows why next to the disabled button or after the action.
+
+| Message | Fix |
+| --- | --- |
+| The server is not connected for calls. | Start the server, and check that **Connection** shows **Connected**. |
+| Remote access on this server allows only reading. | Change the role to **Operator** or **Developer**. |
+| Remote approvals are off on this server. | Turn on **Human tasks**. |
+| This server's Dagu is too old for calls from Dagu Cloud. | Upgrade the server to v2.22 or later. |
+| The server refused Dagu Cloud's signature. | Sync the server's clock with NTP. A signature is valid for one minute. |
+| The server did not answer in time. | The action may have run anyway. Check the run before you try again. |
+
+For the messages an MCP client shows, see [Dagu Cloud MCP](/mcp/dagu-cloud#troubleshooting).
+
+## Related
+
+- [Dagu Cloud MCP](/mcp/dagu-cloud): connect clients and set workspace limits
+- [Security and Data Flow](/overview/security): every connection a server makes
+- [Plans and Licenses](/overview/self-host-license): connect a server and start a trial
