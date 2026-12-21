@@ -1150,6 +1150,12 @@ h1.title {
   color: #1c1e25 !important;
 }
 
+/* Mermaid sizes each label box for its own line-height; the page's
+   paragraph line-height would push a two-line label past the box. */
+.vp-doc .mermaid p {
+  line-height: inherit;
+}
+
 .mermaid svg text,
 .mermaid svg g text {
   fill: #1c1e25 !important;
