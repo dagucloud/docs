@@ -10,7 +10,9 @@ description: Run Claude Code as a workflow step with harness.run, choose its mod
 claude -p [flags]
 ```
 
-Claude Code reads the prompt to the end of stdin, so a prompt that starts with `-` or names a subcommand, such as `mcp`, is never read as one. `with.stdin` follows the prompt after a blank line. With `--input-format` other than `text`, Claude Code reads stdin as messages and ignores the prompt there, so the prompt follows `-p` and `with.stdin` alone is the stdin.
+With the default `--input-format text`, Claude Code reads the prompt to the end of stdin, so a prompt that starts with `-` or names a subcommand, such as `mcp`, is never read as one. `with.stdin` follows the prompt after a blank line.
+
+With `--input-format` other than `text`, Claude Code reads stdin as messages and ignores the prompt. Dagu then passes the prompt after `-p` and sends `with.stdin` alone on stdin, so put the instructions in the messages of `with.stdin`.
 
 The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
@@ -150,7 +152,7 @@ steps:
       chat: true
 ```
 
-Dagu keeps the session with the run and removes its files from `~/.claude` after each turn. A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
+Dagu keeps the session with the run and removes its files from `~/.claude` after each turn; when that removal fails or the host stops during a turn, a later turn of the step on that host removes them. A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
 
 ## Common Options
 

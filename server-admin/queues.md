@@ -98,7 +98,7 @@ While a run stays `queued`, the scheduler records why in the run's `conditions` 
 | `AssignmentPending` | `WorkerAssignmentReady`, `Unknown` | The run is being assigned to a worker. |
 | `AssignmentUnavailable` | `WorkerAssignmentReady`, `Unknown` | The scheduler cannot tell whether worker assignment can go ahead. |
 | `WorkerDispatchUnavailable` | `WorkerAssignmentReady`, `Unknown` | Dispatch to a worker failed for now. The server log has the error. |
-| `NoMatchingWorker` | `WorkerReady`, `False` | No healthy worker matches the run's `worker_selector`. |
+| `NoMatchingWorker` | `WorkerReady`, `False` | No healthy worker matches the run's `worker_selector`, or none of the matching workers runs the [chat steps](/writing-workflows/chat-steps#chat-steps-on-workers) of the run. |
 | `NoAvailableWorker` | `WorkerReady`, `False` | No healthy worker is available. |
 | `AttemptIdentityMissing` | `RunRecordReady`, `False` | The queued attempt lacks the identity that worker assignment needs. |
 | `DAGSnapshotUnavailable` | `RunRecordReady`, `False` | The run's stored DAG snapshot cannot be read. |
