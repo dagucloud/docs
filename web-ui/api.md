@@ -557,7 +557,7 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 
 ### Git Sync {#git-sync-endpoints}
 
-[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, and supporting files. DAG, Wiki page, and calendar IDs omit `.yaml`, `.yml`, and `.md`; supporting file IDs keep their full path and extension. URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
+[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Repository Layout](/server-admin/git-sync#repository-layout). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 | Call | Body | Response |
 | --- | --- | --- |
