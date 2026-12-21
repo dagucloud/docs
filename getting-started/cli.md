@@ -346,7 +346,7 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 dagu dequeue default --dag-run etl:batch-001
 ```
 
-The run leaves the queue and the run history; a dequeued retry leaves the run as its earlier attempt ended. A run that a [service's](/writing-workflows/services) restart policy queued stays in the history as `aborted`, and the service stays stopped. A queued run of a DAG that runs on [workers](/server-admin/distributed/) is dropped at the coordinator too, so no worker starts it later.
+The run leaves the queue and the run history; a dequeued retry leaves the run as its earlier attempt ended. A run that a [service's](/writing-workflows/services) restart policy queued stays in the history as `aborted`. An `unless-stopped` service then stays stopped, and an `always` service starts a new run after the wait. A queued run of a DAG that runs on [workers](/server-admin/distributed/) is dropped at the coordinator too, so no worker starts it later.
 
 ### `backfill`
 

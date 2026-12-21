@@ -44,7 +44,7 @@ flowchart LR
 
 The import refreshes the token once. A provider that rotates refresh tokens then refuses the old one, so the `oauth` blocks that hold it fail until step 3 replaces them. Pause the DAGs that use the token until then.
 
-**2. Import the token**, naming the app, the scopes, and the mail servers as bound hosts:
+**2. Import the token**, naming the app, the scopes, and the mail servers as bound hosts. `--namespace` names the namespace of the DAGs that hold the token, since a DAG finds only its own namespace's connections. When DAGs of several namespaces hold it, import it into one, and [add a connection](/features/connections/#add-a-connection) in each other namespace before you resume their DAGs:
 
 ```bash
 dagu connection import ops-mail --namespace ops --app mail-client \

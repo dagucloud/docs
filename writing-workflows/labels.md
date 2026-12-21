@@ -50,7 +50,7 @@ labels:
 labels: "team=data env=prod"
 ```
 
-A `workspace` label is an ordinary label, with [one exception](/web-ui/namespaces#add-workflows) after an upgrade from v2. A workflow's [namespace](/web-ui/namespaces) is the DAG directory that holds its file.
+A `workspace` label is an ordinary label, with [one exception](/web-ui/namespaces#add-workflows) after an upgrade from v2. A workflow's [namespace](/web-ui/namespaces) is the DAG directory that holds its file, except for a v2 workspace's file that [runs in place](/server-admin/upgrade-to-v3#file-in-place) after the upgrade.
 
 ## Filter Workflows and Runs {#filter-syntax}
 

@@ -83,7 +83,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
       "busyPollers": 1,
       "healthStatus": "healthy",
       "lastHeartbeatAt": "2026-12-04T06:00:00Z",
-      "version": "2.28.1",
+      "version": "3.0.0",
       "versionDrift": "none",
       "connection": "certificate",
       "environment": "host",

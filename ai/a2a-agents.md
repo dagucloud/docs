@@ -141,7 +141,7 @@ printf 'header = "Authorization: Bearer %s"\n' "$A2A_KEY" > "$A2A_CURL"
 unset A2A_KEY
 ```
 
-**Find the agent.** Read its Agent Card:
+**Find the agent.** Read its Agent Card. Before v3.0, leave `default/` out of this URL and the ones below:
 
 ```bash
 curl -K "$A2A_CURL" "$DAGU_URL/a2a/agents/default/summarize/.well-known/agent-card.json"

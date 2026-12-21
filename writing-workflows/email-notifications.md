@@ -19,7 +19,7 @@ flowchart LR
 
 ## Quick Start
 
-Put the SMTP server in `base.yaml`, so every DAG of the namespace can use it:
+Put the SMTP server in the namespace's `base.yaml`, so every DAG of the namespace can use it. This one is the default namespace's; another namespace reads `base.yaml` in its DAG directory:
 
 ```yaml
 # ~/.config/dagu/base.yaml

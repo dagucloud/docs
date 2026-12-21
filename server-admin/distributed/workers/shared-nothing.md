@@ -80,7 +80,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:3.0.0
        ports:
          - "127.0.0.1:8080:8080"
        environment:
@@ -90,7 +90,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
          - dagu-data:/var/lib/dagu
 
      dagu-worker:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:3.0.0
        command: ["dagu", "worker"]
        environment:
          - DAGU_WORKER_COORDINATORS=dagu:50055
@@ -143,7 +143,7 @@ spec:
     spec:
       containers:
         - name: dagu
-          image: ghcr.io/dagucloud/dagu:2.28.1
+          image: ghcr.io/dagucloud/dagu:3.0.0
           args:
             - "dagu"
             - "start-all"
@@ -191,7 +191,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: ghcr.io/dagucloud/dagu:2.28.1
+          image: ghcr.io/dagucloud/dagu:3.0.0
           args:
             - "dagu"
             - "worker"

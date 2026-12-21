@@ -160,7 +160,7 @@ Dagu works out access from the groups in this order:
 
 Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. `admin` cannot be a namespace role. A `namespace` value names the namespace of exactly that name, else of that name without regard to case; `default` names the default namespace. With the defaults, an unmatched user signs in with no role in any namespace. On a data directory upgraded from v2 whose configuration sets no default access and no namespace or workspace mappings, an unmatched user gets `viewer` in the default namespace instead. See [Namespace Access](./user-management#namespace-access).
 
-`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, with a startup warning that says how to convert each. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
+`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, with a startup warning that says how to convert each. `default_workspace_access: none` keeps its v2 meaning, `viewer` in the default namespace for an unmatched user, where `default_namespace_access: none` gives no role. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 
 Dagu recalculates access on every login. Set `skip_org_role_sync: true` to keep changes an administrator makes in the Web UI; new users still get the current mapping, and `require_mapping` still gates login.
 

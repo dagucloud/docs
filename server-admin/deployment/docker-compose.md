@@ -9,7 +9,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
 ## Prerequisites
 
 - Docker Compose v2 (`docker compose`).
-- A [Dagu image tag](./docker-images#tags). The example pins `2.28.1`.
+- A [Dagu image tag](./docker-images#tags). The example pins `3.0.0`.
 
 ## Start
 
@@ -24,7 +24,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:3.0.0
        restart: unless-stopped
        ports:
          - "127.0.0.1:8080:8080"

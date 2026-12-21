@@ -122,7 +122,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there, including pull. It takes new commits through auto-sync, and `dagu sync pull` on the server host pulls on demand. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull, which needs the role in [Permissions](#permissions). It takes new commits through auto-sync and through a pull, from the web UI, the API, or `dagu sync pull` on the server host. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Supporting Files in Workflows
 

@@ -203,7 +203,7 @@ The examples below use two variables:
 - `ADMIN_TOKEN`: an admin's API key, or a session token from [`POST /api/v1/auth/login`](/web-ui/api#sign-in-for-a-token).
 - `OWNER_USER_ID`: the `id` of the key's owner, from `GET /api/v1/users`.
 
-Create a user owned key with the `operator` role in namespace `billing`, expiring at the end of 2027:
+Create a user owned key with the `operator` role in namespace `billing`, expiring at the end of 2027. Namespace `billing` must exist, and the key gets `operator` only where its [owner](#the-owner-caps-the-key) has that role or higher:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/api-keys \

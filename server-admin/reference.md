@@ -158,7 +158,7 @@ OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, 
 | `auth.oidc.role_mapping.groups_claim`<br>`DAGU_AUTH_OIDC_GROUPS_CLAIM` | string | `groups` | Claim that holds group names. |
 | `auth.oidc.role_mapping.group_mappings` | map | none | Group name to role. Set it in the file: any value of `DAGU_AUTH_OIDC_GROUP_MAPPINGS` stops startup. |
 | `auth.oidc.role_mapping.namespace_mappings`<br>`DAGU_AUTH_OIDC_NAMESPACE_MAPPINGS` | map | none | Group name to a list of `namespace` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
-| `auth.oidc.role_mapping.default_namespace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_NAMESPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. Required with `namespace_mappings`. `default_workspace_access` is read as this key until v3.1. |
+| `auth.oidc.role_mapping.default_namespace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_NAMESPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. Required with `namespace_mappings`. `default_workspace_access` is read as this key until v3.1; its `none` gives `viewer` in the default namespace, as in v2. |
 | `auth.oidc.role_mapping.role_attribute_path`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_PATH` | string | none | jq expression that reads the role from the claims. |
 | `auth.oidc.role_mapping.role_attribute_strict`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_STRICT` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and namespace access at the first sign-in only. |
@@ -178,7 +178,7 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_namespace_access` is `all`. |
 | `auth.proxy.role_mapping.group_mappings`<br>`DAGU_AUTH_PROXY_GROUP_MAPPINGS` | map | none | Group name to role. The variable takes a JSON object. |
 | `auth.proxy.role_mapping.namespace_mappings`<br>`DAGU_AUTH_PROXY_NAMESPACE_MAPPINGS` | map | none | Group name to a list of `namespace` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
-| `auth.proxy.role_mapping.default_namespace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_NAMESPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. `default_workspace_access` is read as this key until v3.1. |
+| `auth.proxy.role_mapping.default_namespace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_NAMESPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. `default_workspace_access` is read as this key until v3.1; its `none` gives `viewer` in the default namespace, as in v2. |
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 
@@ -197,13 +197,13 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default namespace's [base configuration](/server-admin/base-config). |
 | `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | Business calendars. |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
-| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `.namespaces/<name>/` under it. |
+| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
 | `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
 | `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Where v2 kept its event store. Read only by the [upgrade from v2](/server-admin/upgrade-to-v3). |
 | `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data: the list of namespaces, each namespace's state in `namespaces/<name>/`, and server-wide state. The paths below default under it. |
-| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each namespace's state directory | Run artifacts. When set, each namespace's are in `.namespaces/<name>/` under it. |
-| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each namespace's state directory | Run history. When set, each namespace's is in `.namespaces/<name>/` under it. |
-| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each namespace's state directory | Per-run working directories. When set, each namespace's are in `.namespaces/<name>/` under it. |
+| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each namespace's state directory | Run artifacts. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
+| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each namespace's state directory | Run history. When set, each namespace's is in `.namespaces/<name>/` under it, and that of the library DAGs it runs in `.namespaces/<name>.library/`. |
+| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each namespace's state directory | Per-run working directories. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
 | `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | Where v2 kept [persistent state](/writing-workflows/persistent-state). Read only by the upgrade from v2. |
 | `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Where v2 kept queued runs. Read only by the upgrade from v2. |
 | `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Where v2 kept heartbeats of running runs. Read only by the upgrade from v2. |

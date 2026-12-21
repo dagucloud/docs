@@ -146,7 +146,7 @@ A policy that matches only the v2 names denies these requests after the upgrade.
    sudo systemctl stop dagu
    ```
 
-2. Once no run is left running, take the final [backup](#back-up). Nothing writes state now, so it is the rollback point.
+2. Once no run is left running, take the final [backup](#back-up), and leave v2 stopped: skip the backup page's step that starts Dagu again. Nothing writes state now, so it is the rollback point.
 3. Install v3.0, as in [Upgrades](/server-admin/upgrades#single-server).
 4. Start Dagu. The first v3.0 process to start migrates the install under a lock in `paths.data_dir`. Other v3.0 processes wait for it.
 
@@ -238,7 +238,7 @@ volumes:
   - ./namespaces:/var/lib/dagu/namespaces
 ```
 
-Create `namespaces` before you start, as you created `dags`, so it stays writable. Workers need no such mount.
+Create `namespaces` before you start, as you created `dags`, so it stays writable. Workers need no such mount. An install that ran with `experimental_projects` and keeps its namespaces' DAG files in a `projects` directory mounts that directory instead, as `./projects:/var/lib/dagu/namespaces`.
 
 Stop the whole stack with `docker compose down`, which keeps named volumes, before you change the image tag. Then start it with `docker compose up -d`, so no v2 container runs beside a v3.0 one.
 
@@ -250,7 +250,7 @@ A Dagu Cloud that does not accept protocol 4 refuses the report. The server keep
 
 ## Read the Migration Report
 
-Migration records its report before its first move, so the report describes the install as v2 left it, with the runs it cancelled. When it cannot build the report, it logs `Failed to build the report of the migration to namespaces` and migrates without one. Read the report in any of these places:
+Migration records its report before its first move, so the report describes the install as v2 left it, with the runs it cancelled. When it cannot build the report, it logs `Failed to build the report of the migration to namespaces` and migrates without one. To see the items it would have listed, run the [preview](#preview-the-migration) on a restored copy of the final backup. Read the report in any of these places:
 
 - **Web UI**: admins open **Administration** > **Namespaces**, then **Open report**.
 - **Log**: the process that migrated logs one `Made a workspace into a namespace` line for each workspace, and one `Needs attention after the migration to namespaces` warning for each group, with its `kind`, `items`, and `action`.
@@ -356,7 +356,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout. Belo
 - **DAG files.** Move each file that runs in place into `<namespaces_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated namespace does not load, and the error names the namespace.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, or `paths.proc_dir` is set.
 - **Access keys.** The server warns at startup for each `workspace_mappings` and `default_workspace_access` it reads, and says how to convert it: for example, `namespace_mappings` names each namespace by the name migration gave it, and needs `{namespace: default, role: viewer}` added to each group to keep v2's view of the default namespace. That explicit grant also shows the [`hidden-label`](#hidden-label) files, which the viewer role that migration gave does not, so settle those first. The old key yields to a user's matched `group_mappings` or `role_attribute_path` role; under `namespace_mappings`, the user gets the higher of the two. Check each user who gets both before you switch. Convert each key as its warning says before v3.1, which stops reading them. On Kubernetes, chart 2.1.0 takes them as `namespaceMappings` and `defaultNamespaceAccess` under `auth.oidc.roleMapping` and `auth.proxy.roleMapping`, and still renders `workspaceMappings` and `defaultWorkspaceAccess` until v3.1. Keep `default_workspace_access: none` until then: `default_namespace_access: none` gives an unmatched user no role, where the old key gave `viewer` in the default namespace. See [OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access) and [Proxy Authentication](/server-admin/authentication/proxy).
-- **Scripts and API clients.** Pass `--namespace` or `DAGU_NAMESPACE` to CLI commands, and the `namespace` parameter to API calls, to address a namespace other than the default one. The workspace paths of the REST API answer `404`, with no aliases: use `/namespaces` to list and manage namespaces, and `/settings/base-config`, `/notification-routes/namespace`, `/incident-policies/namespace`, and `/profiles/_defaults`, each with `?namespace=<name>`. The `workspace` parameter is ignored, and `dagu secret resolve --workspace` is an unknown flag. `dagu sync` always addresses the default namespace. See [Choose a Namespace](/web-ui/namespaces#choose-a-namespace).
+- **Scripts and API clients.** Pass `--namespace` or `DAGU_NAMESPACE` to CLI commands, and the `namespace` parameter to API calls, to address a namespace other than the default one. The workspace paths of the REST API answer `404`, with no aliases: use `/namespaces` to list and manage namespaces, and `/settings/base-config`, `/notification-routes/namespace`, `/incident-policies/namespace`, and `/profiles/_defaults`, each with `?namespace=<name>`. The `workspace` parameter is ignored, so a request that names only it gets the default namespace, or every namespace the caller can see on `/search/dags` and `/search/wiki`. `dagu secret resolve --workspace` is an unknown flag. `dagu sync` always addresses the default namespace. See [Choose a Namespace](/web-ui/namespaces#choose-a-namespace).
 
 ## Names From Releases With Projects
 
@@ -379,6 +379,6 @@ The first start of v3.0 renames the state those releases kept, such as `<data_di
 1. Stop Dagu on every host.
 2. Install the v2 binary or image by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install), or with your package manager. Do not run any command of the v3.0 binary, `dagu upgrade` included: on restored v2 state it migrates again.
 3. Move the migrated directories aside: `DAGU_HOME`, and every path that the backup holds outside it. Restoring over them would leave v3.0's files, such as the record of the finished migration, beside the v2 state, and a later upgrade would skip the migration.
-4. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade into the empty paths, and start Dagu.
+4. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade into the empty paths. If external authorization policies no longer allow the v2 names, add them back. Then start Dagu.
 
 Runs made since the backup are lost from the history. Do not start a v2 binary on the migrated directories: it reads v2's layout, which migration emptied, so it shows no run history, secrets, or settings.

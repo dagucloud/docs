@@ -26,7 +26,7 @@ auth:
 With this mapping, `dagu-admins` members are admins in every namespace, the payments and SRE teams have roles only in their namespaces, and everyone else signs in with no role in any namespace. Group names are exact and case-sensitive: use the strings the token carries.
 
 ::: info Workspace keys
-`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, and the server warns at startup with how to convert each. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
+`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, and the server warns at startup with how to convert each. `default_workspace_access: none` keeps its v2 meaning, `viewer` in the default namespace for an unmatched user, where `default_namespace_access: none` gives no role. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 :::
 
 ## Evaluation Order

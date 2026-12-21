@@ -132,15 +132,17 @@ dagu start-all
 |   |-- etl-daily.yaml
 |   |-- scripts/
 |   `-- wiki/
+|-- namespaces/
+|   `-- billing/        # DAG files of namespace billing
 |-- logs/
 |   `-- admin/          # audit and event logs
 `-- data/
-    |-- artifacts/
-    |-- dag-runs/
-    |-- dag-run-work/
-    |-- dag-state/
-    |-- proc/
-    |-- queue/
+    |-- namespaces/
+    |   |-- default/    # each namespace's runs, logs, artifacts, and state
+    |   `-- billing/
+    |-- namespaces.json
+    |-- server/
+    |   `-- queues/
     `-- users/
 ```
 

@@ -107,7 +107,7 @@ List endpoints page their results in one of two ways:
 
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
-| `namespace` | Endpoints for DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
+| `namespace` | Endpoints for DAGs, runs, queues, secrets, profiles, connections, notification routes, incident policies, base config, Wiki pages, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
 | `library` | DAG and run endpoints that list it | `true` addresses the [library](/web-ui/namespaces#library) DAG of the name, and the runs of library DAGs in the namespace. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`, and a start gets `409` when the namespace has a DAG of the same name. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 

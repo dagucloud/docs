@@ -16,7 +16,7 @@ Clients connected through [Dagu Cloud](/mcp/) do not use API keys: each person s
 
 ## Create a Key for a Client
 
-1. Open **API Keys** under **Administration** and select **Create API Key**.
+1. Open **API Keys** under **Administration**, or under **Configure** as a namespace manager, and select **Create API Key**.
 2. Choose a **Server-wide role**, or **Namespace roles** for only the namespaces the client may reach (see [Roles](#roles)).
 3. Under **Accepted Surfaces**, select only **MCP**, so the key cannot call the REST API.
 4. Under **Attribution**, choose **User owned**, so the audit log names the person.

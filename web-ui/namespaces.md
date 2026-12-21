@@ -146,6 +146,7 @@ cd /tmp && dagu start cleanup                                 # default
 ```
 
 - A name matches without regard to case. A name that no namespace has fails the command, and the error says whether `--namespace` or `DAGU_NAMESPACE` named it.
+- [`sync`](/getting-started/cli#global-flags) always addresses the default namespace, and a remote context its server's default namespace. [`ps`](/getting-started/cli#ps) lists every namespace's runs unless `--namespace` or `DAGU_NAMESPACE` names one.
 - A DAG name that the addressed namespace lacks fails the command. When another namespace or the library has a DAG of that name, the error names it and the `--namespace` to pass, or the library DAG's file.
 - A DAG file given by path must be in the addressed namespace, in the library, or outside every namespace. A file of another namespace is refused, and the error names its namespace.
 - Every step that runs on the server gets `DAGU_NAMESPACE` set to its run's namespace, so a `dagu` command in the step addresses that namespace. A step on a worker does not.
