@@ -4,79 +4,33 @@ description: Connect Claude Code, Codex, Cursor, or another MCP client to one Da
 
 # MCP Quickstart
 
-Connect an AI agent, such as Claude Code, Codex, or Cursor, to one Dagu server's built-in `/mcp` endpoint. In the UI, the **Connect an AI agent** dialog creates the agent's API key and shows the setup for its client. To reach every server in a workspace through one URL with OAuth sign-in, use [Dagu Cloud](/mcp/#connect) instead.
-
-![The Connect an AI agent dialog with Claude Code picked: step 1 is done, step 2 shows the claude mcp add command with the server's MCP URL and the new key, and step 3 waits for the first call with three example prompts](/mcp-connect-agent.png)
+Connect an AI agent, such as Claude Code, Codex, or Cursor, to your Dagu server, so it can read, write, and run your workflows. To reach every server in a workspace through one URL with OAuth sign-in, use [Dagu Cloud](/mcp/#connect) instead.
 
 ## Connect from the UI
 
-The UI offers the dialog when:
+![The Connect an AI agent dialog with Claude Code picked: step 1 is done, step 2 shows the claude mcp add command with the server's MCP URL and the new key, and step 3 waits for the first call with three example prompts](/mcp-connect-agent.png)
 
-- you are an admin,
-- the server uses built-in authentication, which it does unless you turn it off, and
-- the server the UI runs on is selected, not a [remote node](/server-admin/remote-nodes).
+1. Open **Integrations** under **Configure** in the navigation, and select **AI agents**.
+2. Pick your client.
+3. Pick a **Role**, and select **Create key**. **Viewer** reads, **Operator** also runs and stops workflows, and **Developer**, the default, also edits them.
+4. Copy the setup, and run the command or add the `dagu` entry to the file shown. Restart the client if it is open.
+5. Start the agent. When its first call arrives, the dialog shows **Connected**.
 
-Otherwise, [create a key yourself](#connect-with-a-key-you-create).
+The setup holds a new API key, which the dialog shows only once. Keep it out of files you share. To disconnect the agent, revoke its key on **API Keys**.
 
-1. [Install Dagu](/getting-started/installation/), start it with `dagu start-all`, and sign in as an admin.
-2. Open **Integrations**, under **Configure** in the navigation, and select **AI agents**. The **Connect an AI agent** button on the **API Keys** page opens the same dialog.
-3. Pick your client. See [Clients](#clients) for what each one gets.
-4. Under **Choose what the agent may do**, pick a **Role**, then select **Create key**. The default is **Developer**. See [The Key](#the-key).
-5. Under **Add Dagu to the agent**, copy the setup with the button in the corner of the block. Run the command, or add the `dagu` entry to the file shown. Restart the client if it is open.
-6. Start the agent. Under **Ask the agent**, **Waiting for the first call** changes to **Connected**. See [Check the Connection](#check-the-connection).
-
-The setup holds the key, and the dialog shows it only once. Keep it out of files you share. For a setup that teammates share through a repository, see [Team Setup](/mcp/clients/team-setup).
+The dialog is for admins on a server with built-in authentication, the default. Otherwise, [create a key yourself](#connect-with-a-key-you-create).
 
 ::: tip Dagu Desktop
-In the Dagu Desktop window on macOS and Linux, the dialog lists the clients the app sets up and dims those that have not run on this computer. Select **Connect**, and the app writes the client's configuration itself. On Windows, open the UI in a browser to connect an agent. **Settings** in Dagu Desktop shows its web address.
+On macOS and Linux, select **Connect** in the dialog, and Dagu Desktop writes the client's configuration itself.
 :::
 
-### Clients
-
-The dialog groups clients under **Coding agents** and **Editors and apps**, and ends with **Other MCP client**:
-
-| Client | The dialog shows | Copy with |
-| --- | --- | --- |
-| Claude Code, Gemini CLI, GitHub Copilot CLI, Qwen Code, Factory Droid, Amp, Cline, pi | A command to run in a terminal | **Copy command** |
-| Codex, opencode, Kilo CLI, Kiro, DeepSeek Harness, Cursor, VS Code, Claude Desktop, Devin Desktop, Zed | The `dagu` entry for the client's configuration file, and the file's path | **Copy configuration** |
-| Goose | **Add to Goose Desktop**, a link that opens Goose Desktop to confirm the extension, and the entry for Goose's `config.yaml` | **Copy configuration** |
-| **Other MCP client** | Instructions for your coding agent, which adds Dagu to your client in that client's own format | **Copy prompt** |
-
-- **Files:** merge the `dagu` entry into the file, and keep the servers already there.
-- **Paths and commands** follow the operating system of your browser, where the client usually runs.
-- **The URL** is the server's address in your browser, with any base path, followed by `/mcp`. If the agent reaches the server at another address, such as from another machine, change it.
+::: details More about the dialog
+- **Clients without a command or file**, under **Other MCP client**, get instructions to paste into a coding agent, which adds Dagu in the client's own format.
+- **The URL** is the server's address in your browser, followed by `/mcp`. If the agent reaches the server at another address, change it.
+- **Each client keeps one key**, which accepts only MCP calls. **Replace key** issues a new one and revokes the old one, for example if you closed the dialog before copying the setup.
+- **The key acts as you.** The [audit log](/mcp/auditability) names you, and the key never has more access than your account.
 - **Claude Desktop** runs the server through `npx mcp-remote`, so it needs Node.js.
-
-### The Key
-
-The dialog creates one API key for each client and user:
-
-- **Name:** `<client> MCP (<your username>)`, such as `Claude Code MCP (admin)`.
-- **Role:** the one you picked, in every workspace. **Viewer** reads, **Operator** also runs and stops workflows, and **Developer** also edits them. A **Developer** key can write steps that run commands on the server's host. See [Roles](/mcp/authentication#roles).
-- **Surface:** MCP only, so the key cannot call the REST API.
-- **Owner:** you. The [audit log](/mcp/auditability) names you, and the key [never has more access than your account](/server-admin/authentication/api-keys#the-owner-caps-the-key).
-- **Expiry:** none. To disconnect the agent, revoke its key on **API Keys**.
-
-A client keeps one key. When it has one, the dialog says so and the button reads **Replace key**. The new key replaces the old one, which stops working at once, so apply the new setup to the client. Use **Replace key** too if you closed the dialog before copying the setup.
-
-Each **Other MCP client** gets a key of its own, named `MCP client <date and time> <suffix> (<your username>)`, and replaces none.
-
-## Check the Connection
-
-**Ask the agent** shows **Waiting for the first call** and three prompts to try, each with **Copy prompt**. While the dialog is open, it checks every few seconds for a request made with the new key. The first one turns the step to **Connected**, with a line such as "Claude Code called Dagu a few seconds ago". Most clients connect when they start, so this can happen before you ask anything.
-
-The list of clients in the dialog then marks the client **Connected**. A client whose key has made no call shows **Not used yet**, and one whose key has expired shows **Key expired**.
-
-In the client, open its MCP list. Claude Code and Codex both use `/mcp` inside a session. The `dagu` server should show as connected with these tools:
-
-| Tool | Does |
-| --- | --- |
-| `dagu_read` | Reads DAGs, runs, logs, and Wiki pages |
-| `dagu_change` | Previews and applies DAG and Wiki edits |
-| `dagu_execute` | Starts, retries, and stops runs, and decides waiting steps |
-| `dagu_watch` | Waits until a run, a DAG, or a DAG's YAML changes |
-
-If the dialog keeps waiting or the client fails to connect, see [Troubleshooting](/mcp/clients/#troubleshooting).
+:::
 
 ## Try It
 
@@ -89,16 +43,11 @@ Ask in plain language. The agent picks the tools:
 | "Write a DAG that backs up Postgres every night at 3:00." | `dagu_read` with `reference`, then `dagu_change` preview and apply |
 | "Run `etl-daily` for 2026-12-01 and tell me when it finishes." | `dagu_execute` `start` with `wait` |
 
-The server asks the agent to preview each DAG edit before it writes it. Its calls appear in the server's [audit log](/mcp/auditability).
+The server asks the agent to preview each DAG edit before it writes it. See [Tools](/mcp/tools) for all four tools. If the client fails to connect, see [Troubleshooting](/mcp/clients/#troubleshooting).
 
 ## Connect with a Key You Create
 
-Create the API key yourself when the dialog does not fit:
-
-- **You are not an admin.** Ask an admin for a key. See [Where Keys Are Managed](/server-admin/authentication/api-keys#where-keys-are-managed).
-- **The server uses `basic` or `none` authentication.** It issues no API keys. See [Authentication](/mcp/authentication) for what the client sends instead.
-- **The agent connects to a remote node.** Create the key on that server, and use its URL.
-- **You script the setup.**
+Create the API key yourself when you are not an admin, when the agent connects to a [remote node](/server-admin/remote-nodes), or when you script the setup. A server with `basic` or `none` authentication issues no API keys; see [Authentication](/mcp/authentication).
 
 ### 1. Find the MCP URL
 
@@ -158,7 +107,7 @@ codex mcp add dagu --url "$DAGU_MCP_URL" \
 
 :::
 
-Each client names the fields a little differently. See [Clients](/mcp/clients/) for the exact file and keys of each one. Then open the client's MCP list, as in [Check the Connection](#check-the-connection).
+Each client names the fields a little differently. See [Clients](/mcp/clients/) for the exact file and keys of each one. Then open the client's MCP list, such as `/mcp` in Claude Code or Codex: the `dagu` server should show as connected.
 
 ## Next Steps
 
