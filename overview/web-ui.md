@@ -120,7 +120,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 
 ### Skills
 
-**Skills** keeps the instructions that `chat.completion`, `agent.run`, and `harness.run` steps load, such as a refund policy or a review checklist:
+**Skills** keeps the instructions that `chat.completion` and `harness.run` steps load, such as a refund policy or a review checklist:
 
 ![The Skills page: six skills with their descriptions and file counts, and a warning under one of them](/skills.png)
 

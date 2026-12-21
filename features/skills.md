@@ -1,5 +1,5 @@
 ---
-description: Create, import, and edit Agent Skills on the Skills page of the UI, and name them in chat.completion, agent.run, and harness.run steps.
+description: Create, import, and edit Agent Skills on the Skills page of the UI, and name them in chat.completion and harness.run steps.
 ---
 
 # Skills
@@ -145,18 +145,17 @@ Every other rule is an error. The common ones:
 
 ## Use Skills in Steps
 
-Three step types name skills in `with.skills`:
+Two step types name skills in `with.skills`:
 
 | Step | What the model or agent gets |
 | --- | --- |
 | `chat.completion` | The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills). |
-| [`agent.run`](/step-types/agent-run#skills) | The skills in the form its agent CLI reads them: skill folders, the same two tools, or a copy in the working directory. |
 | `harness.run` | A copy of each skill in the step's working directory, where the agent's own skill discovery finds it. `harness.run` can also install skills from GitHub. See [Skills in `harness.run`](/step-types/harness/skills). |
 
-In the workflow editor, the **Skills** section of a `chat.completion` or `agent.run` step adds skills without YAML. **Add a skill** lists the skills with their descriptions; a refused skill cannot be picked. **Manage skills** opens the Skills page in a new tab.
+In the workflow editor, the **Skills** section of a `chat.completion` step adds skills without YAML. **Add a skill** lists the skills with their descriptions; a refused skill cannot be picked. **Manage skills** opens the Skills page in a new tab.
 
 - A step names at most 20 skills. `dagu validate` rejects a name that does not exist.
-- A step reads its skills when it starts, and again on a retry. A `chat.completion` or `agent.run` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.
+- A step reads its skills when it starts, and again on a retry. A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.
 - A step on a [worker](/server-admin/distributed/) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.
 
 ## Download Skills

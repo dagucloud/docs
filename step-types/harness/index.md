@@ -6,7 +6,7 @@ description: Run a coding agent such as Claude Code, Codex, Copilot, OpenCode, o
 
 `action: harness.run` runs a coding agent, such as Claude Code or Codex, as a workflow step. Dagu starts the agent's command-line program with your prompt, in the step's working directory, and saves the agent's final reply as the step's stdout.
 
-A harness is that command-line program: the part of a coding agent that gives a model tools to read, edit, and run code. Dagu has 17 built in, and a [`harnesses:`](#custom-harness-definitions) entry in a DAG adds another. To run a CLI with only the tools that the step names, on a model connection, and get a typed result, use [`agent.run`](/step-types/agent-run) instead.
+A harness is that command-line program: the part of a coding agent that gives a model tools to read, edit, and run code. Dagu has 17 built in, and a [`harnesses:`](#custom-harness-definitions) entry in a DAG adds another.
 
 Use it for work you would hand to a coding agent in a terminal: review a change, fix failing tests, triage an issue, or write a report about a repository.
 

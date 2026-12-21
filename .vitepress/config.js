@@ -479,7 +479,6 @@ const fullSidebar = [
             ],
           },
           { text: "LLM", link: "/step-types/llm/" },
-          { text: "Agent Run", link: "/step-types/agent-run" },
           { text: "Browser", link: "/step-types/browser" },
           { text: "Computer", link: "/step-types/computer" },
           {

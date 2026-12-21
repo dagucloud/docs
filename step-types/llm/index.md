@@ -12,7 +12,6 @@ description: Call a model from a workflow step with chat.completion to summarize
 | A model that calls your DAGs as functions | `chat.completion` with [`dags`](/features/chat/tool-calling) |
 | One choice from a fixed list, with a confidence score | [`decision.evaluate`](/step-types/decision) |
 | A model that chooses which steps run | [Agent DAG](/writing-workflows/agent) |
-| An agent CLI that works with only the tools the step names, on a model connection, with a typed result | [`agent.run`](/step-types/agent-run) |
 | A coding agent CLI, such as Claude Code or Codex, as a step | [`harness.run`](/step-types/harness/) |
 | An AI client that operates Dagu | [MCP server](/mcp/) |
 
