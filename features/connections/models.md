@@ -1,5 +1,5 @@
 ---
-description: Keep a model provider's API key in a model connection, and name it from chat.completion and harness.run steps. Covers presets, shared keys, the model list, the model gateway, and the ai block.
+description: Keep a model provider's API key in a model connection, and name it from chat.completion, agent.run, and harness.run steps. Covers presets, shared keys, the model list, the gateway, and the ai block.
 ---
 
 # Model Connections
@@ -33,6 +33,7 @@ flowchart LR
 | Step | Takes a model connection |
 |---|---|
 | [`chat.completion`](#use-in-chat-completion) | `with.connection`, a `model` list entry's `connection`, or `llm.connection` of the DAG |
+| [`agent.run`](/step-types/agent-run#choose-the-model) with a CLI that has protocols in the [support table](/step-types/harness/#cli-support) | `with.connection`, or `llm.connection` of the DAG. The step requires one. |
 | [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/#cli-support) | `connection` of the step or of a `fallback` entry |
 
 A model connection serves no other consumer. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
@@ -191,7 +192,7 @@ steps:
       prompt: Review the last commit and list concrete bugs.
 ```
 
-13 of the 16 built-in CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
+13 of the 17 built-in CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
 
 ## Which Protocol a Step Uses
 
@@ -200,7 +201,7 @@ A step uses the first protocol, in this order, that its connection serves:
 | Step | Protocols, in order |
 |---|---|
 | `chat.completion` | `anthropic-messages`, `openai-chat` |
-| `harness.run` | The CLI's protocols in the [support table](/step-types/harness/#cli-support), such as `openai-responses` for `codex` and `gemini-generate-content` for `gemini` |
+| `agent.run`, `harness.run` | The CLI's protocols in the [support table](/step-types/harness/#cli-support), such as `openai-responses` for `codex` and `gemini-generate-content` for `gemini` |
 
 A connection that serves none of the step's protocols fails the run before its first step with `protocol_mismatch`:
 
@@ -328,6 +329,7 @@ With it, these fail with `connection_required`, in `dagu validate`, in the edito
 
 - a `chat.completion` step, or a `model` list entry, on `provider` and its API key
 - a `harness.run` attempt on the CLI's own sign-in, or of a custom harness
+- an `agent.run` step of a CLI that runs on its own sign-in, such as `amp`
 
 ```text
 step "summarize": field 'llm.connection': connection_required: ai.require_connections is on, and the step would use the provider keys; set connection

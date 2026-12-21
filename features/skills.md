@@ -150,7 +150,7 @@ Three step types name skills in `with.skills`:
 | Step | What the model or agent gets |
 | --- | --- |
 | `chat.completion` | The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills). |
-| `agent.run` | The skills in the form its agent CLI reads them: skill folders, the same two tools, or a copy in the working directory. |
+| [`agent.run`](/step-types/agent-run#skills) | The skills in the form its agent CLI reads them: skill folders, the same two tools, or a copy in the working directory. |
 | `harness.run` | A copy of each skill in the step's working directory, where the agent's own skill discovery finds it. `harness.run` can also install skills from GitHub. See [Skills in `harness.run`](/step-types/harness/skills). |
 
 In the workflow editor, the **Skills** section of a `chat.completion` or `agent.run` step adds skills without YAML. **Add a skill** lists the skills with their descriptions; a refused skill cannot be picked. **Manage skills** opens the Skills page in a new tab.

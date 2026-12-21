@@ -6,7 +6,7 @@ description: Run a coding agent such as Claude Code, Codex, Copilot, OpenCode, o
 
 `action: harness.run` runs a coding agent, such as Claude Code or Codex, as a workflow step. Dagu starts the agent's command-line program with your prompt, in the step's working directory, and saves the agent's final reply as the step's stdout.
 
-A harness is that command-line program: the part of a coding agent that gives a model tools to read, edit, and run code. Dagu has 16 built in, and a [`harnesses:`](#custom-harness-definitions) entry in a DAG adds another.
+A harness is that command-line program: the part of a coding agent that gives a model tools to read, edit, and run code. Dagu has 17 built in, and a [`harnesses:`](#custom-harness-definitions) entry in a DAG adds another. To run a CLI with only the tools that the step names, on a model connection, and get a typed result, use [`agent.run`](/step-types/agent-run) instead.
 
 Use it for work you would hand to a coding agent in a terminal: review a change, fix failing tests, triage an issue, or write a report about a repository.
 
@@ -117,6 +117,7 @@ Set `with.provider` to one of these keys:
 | Amp | `amp` | `amp -x "<prompt>" [flags]` | piped to stdin |
 | DeepSeek Harness | `deepseek` | `dsh --profile headless [flags] -- "<prompt>"` | added to the prompt |
 | Kilo Code | `kilo` | `kilo run --auto [flags] -- "<prompt>"` | piped to stdin |
+| Oh My Pi | `omp` | `omp -p [flags]`, with the prompt on stdin | added to the prompt |
 
 Some providers get a default flag so they run unattended: Codex `--skip-git-repo-check`, Gemini CLI `--skip-trust`, Goose `--quiet`, and Kilo Code `--auto`. `args` cannot remove one; a [key set to `false`](#options-as-keys) can.
 
@@ -146,6 +147,7 @@ for other step types are left out.
 | `goose` | `anthropic-messages`, `openai-responses`, `openai-chat` | None | Yes |
 | `kilo` | `anthropic-messages`, `openai-responses`, `gemini-generate-content`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max`; `low`, `medium`, `high` on `gemini-generate-content` | Yes |
 | `kiro` | None | None | Yes |
+| `omp` | None | None | No |
 | `opencode` | `anthropic-messages`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
 | `pi` | `anthropic-messages`, `openai-responses`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
 | `qwen` | `openai-chat`, `anthropic-messages` | None | Yes |
