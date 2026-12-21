@@ -77,7 +77,7 @@ A value built from a `${...}` reference is stored as a string: `{"last_id": "10"
 | `state.list` | Lists entries, optionally under a key prefix | none |
 | `state.delete` | Deletes one value. A missing key is not an error. | `key` |
 
-Every action also takes `scope` and `namespace`; see [Scopes and Namespaces](#scopes-and-namespaces).
+Every action also takes `scope` and `store`; see [Scopes and Stores](#scopes-and-stores).
 
 ### `state.get`
 
@@ -94,6 +94,7 @@ The result reports `found`, and when found, `value`, `version`, and `hash`. When
 {
   "operation": "get",
   "scope": "dag",
+  "store": "orders-sync",
   "namespace": "orders-sync",
   "key": "cursors/orders",
   "found": true,
@@ -164,16 +165,16 @@ Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 
 Takes `key`. The result reports `deleted`, which is `false` when the key did not exist.
 
-## Scopes and Namespaces
+## Scopes and Stores
 
-Every entry is identified by `scope`, `namespace`, and `key`. `scope` defaults to `dag`.
+Every entry is identified by `scope`, `store`, and `key`. `scope` defaults to `dag`.
 
-| Scope | Default namespace | Use for |
+| Scope | Default store | Use for |
 | --- | --- | --- |
 | `dag` | The current DAG's name | State private to one DAG. A sub-DAG gets its own. |
 | `root_dag` | The root run's DAG name | State shared by a DAG and every sub-DAG it calls |
 | `global` | `_` | State shared across every DAG |
-| `custom` | None: `namespace` is required | A named contract shared by several DAGs |
+| `custom` | None: `store` is required | A named contract shared by several DAGs |
 
 For state that several DAGs share on purpose, prefer `custom` with a versioned name:
 
@@ -183,15 +184,17 @@ steps:
     action: state.set
     with:
       scope: custom
-      namespace: orders-pipeline-v1
+      store: orders-pipeline-v1
       key: cursors/source-a
       value:
         last_id: 1042
 ```
 
-`scope: dag` with another DAG's name as `namespace` reads that DAG's private state. It works, but it couples the two DAGs to a file name; `custom` survives renames.
+`scope: dag` with another DAG's name as `store` reads that DAG's private state. It works, but it couples the two DAGs to a file name; `custom` survives renames.
 
-Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `namespace` must not contain `/` or `\`.
+Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `store` must not contain `/` or `\`.
+
+`namespace` is the deprecated name of `store` and addresses the same store. A step that sets it still runs, and `dagu validate` warns about it; setting both is an error. Each result also repeats `store` as `namespace`. Releases up to 2.31.1 take only `namespace`.
 
 ## Concurrent Updates
 
@@ -247,7 +250,7 @@ paths:
 
 The file store is safe for concurrent processes on the same host. File names are encoded so that hierarchical keys, characters Windows rejects, and keys differing only in case do not collide. See [Configuration](/server-admin/configuration#persistent-state-directory).
 
-**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it under its own `paths.dag_state_dir`. Requests for one scope and namespace always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
+**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it under its own `paths.dag_state_dir`. Requests for one scope and store always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
 
 ## Related Pages
 
