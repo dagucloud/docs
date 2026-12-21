@@ -1019,6 +1019,25 @@ export default withMermaid(
         md.use(issueLinksPlugin);
         md.use(themedImagesPlugin);
 
+        // Commands and plain output are copied or skimmed, not read by line,
+        // so they get no line numbers. A block can opt back in with
+        // `:line-numbers`.
+        const unnumberedLangs =
+          /^(bash|sh|shell|zsh|console|powershell|pwsh|ps1|cmd|bat|text|txt|plaintext)?(\s|$)/;
+        md.core.ruler.push("unnumbered_fences", (state) => {
+          for (const token of state.tokens) {
+            if (
+              token.type === "fence" &&
+              unnumberedLangs.test(token.info) &&
+              !/:(no-)?line-numbers/.test(token.info)
+            ) {
+              token.info = token.info.trim()
+                ? token.info.replace(/^(\S+)/, "$1:no-line-numbers")
+                : "txt:no-line-numbers";
+            }
+          }
+        });
+
         // Add custom link renderer to open external links in new tab
         const defaultLinkRender =
           md.renderer.rules.link_open ||
