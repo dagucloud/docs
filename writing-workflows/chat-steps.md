@@ -1,0 +1,344 @@
+---
+description: Talk with an agent inside a workflow. A chat step replies and waits for a person, continues the conversation on each message, and succeeds when the person ends the chat.
+---
+
+# Chat Steps
+
+A chat step lets a person talk with an agent inside a run. The agent replies to the step's prompt, and the step waits. The person sends a message, and the agent continues the same conversation. When the person ends the chat, the step succeeds with the agent's last reply, and the steps after it run.
+
+`with.chat: true` makes a [`chat.completion`](/step-types/llm/), `agent.run`, or [`harness.run`](/step-types/harness/) step a chat step.
+
+| You want | Use |
+|---|---|
+| A person and an agent agree on something, turn by turn | `with.chat: true` |
+| The agent works alone and asks only when it needs an answer | [`with.ask_user: true`](#let-the-agent-ask) |
+| A later step continues what an earlier step and a person agreed on | [`with.conversation`](#continue-a-conversation-across-steps) |
+| A person reviews one step's output, then approves or rejects | [Approval gate](/writing-workflows/approval) |
+| A person fills in typed values | [Human task](/writing-workflows/human-tasks) |
+
+## Quick Start
+
+```yaml
+steps:
+  - id: plan
+    action: chat.completion
+    output: PLAN
+    with:
+      provider: openai
+      model: gpt-5
+      prompt: Propose a plan to rotate the database credentials.
+      chat: true
+
+  - id: record
+    depends: [plan]
+    run: printf '%s\n' "${PLAN}"
+```
+
+1. `plan` runs its first turn on its prompt. The reply is in the step's log, and the step and the run enter `Waiting`.
+2. Open the run and select the **Chat** tab. Type a message, such as `Do it during the Saturday window.`, and select **Send**. The run resumes, the model answers, and the step waits again.
+3. Select **End chat**. `plan` succeeds, `PLAN` holds the last reply, and `record` runs.
+
+The same from a shell on the host of the runs:
+
+```bash
+dagu chat send --run-id <run-id> --step plan my-dag "Do it during the Saturday window."
+dagu chat end --run-id <run-id> --step plan my-dag
+```
+
+## How a Chat Step Runs {#lifecycle}
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Turn" as Turn
+    state "Waiting" as Waiting
+    [*] --> Turn: the step's prompt
+    Turn --> Waiting: turn succeeds
+    Turn --> Failed: turn fails
+    Waiting --> Turn: message
+    Waiting --> Succeeded: end chat
+    Waiting --> Aborted: stop the run
+```
+
+- **Turn.** One run of the agent on one prompt: the step's prompt first, then each message. In `chat.completion`, a turn is one answer of the model, tool calls included. In `agent.run` and `harness.run`, it is one run of the CLI. The turn's reply is the step's stdout, and its outputs are the step's outputs.
+- **Waiting.** After each turn, the step waits for a person. Steps that depend on it do not start. When nothing else in the run can run, the run shows `Waiting` and its process exits, as for an [approval gate](/writing-workflows/human-in-the-loop#lifecycle). No process runs and no worker slot is held while a chat step waits.
+- **Message.** The message is stored with the run, and the run resumes. The step shows `Not Started` until the resumed run starts the turn that answers it.
+- **End chat.** The step succeeds with the outputs of its last turn, and the run resumes. A step with `approval:` waits for its approval instead; see [The Approval Gate](#the-approval-gate).
+- **Stop the run.** To abandon a chat, [stop the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run). A waiting chat step waits until a person acts or the run is stopped; it has no timeout.
+
+Rules:
+
+- `timeout_sec` limits each turn, not the whole chat.
+- A turn that fails fails the step, and its `retry_policy` applies. A retry of a turn that answered a message answers the same message. A retry of the run or the step continues the conversation.
+- A message is the prompt of its turn, as written. Dagu does not evaluate `${...}` in it and adds nothing to it: no `with.stdin`, no list of skills. The step's prompt and `with.stdin` go to the first turn and to a [push-back](#the-approval-gate) turn only.
+- A message can be up to 65,536 bytes.
+- A chat step cannot be a `handler_on` step or a step in `foreach.steps`, and cannot have `repeat_policy` or `output_schema`.
+
+## Talk to a Chat Step
+
+The UI, the CLI, and the API follow the same rules. Sending a message and ending a chat need the permission to run the DAG, and each writes an audit entry: `dag_step_chat_message`, with the size of the message but not its text, or `dag_step_chat_end`.
+
+### In the UI
+
+Open the run. A waiting chat step shows its conversation on the **Chat** tab, which opens on its own when a chat waits. The run's **Actions** tab and its **Action required** list show waiting chat steps as they show waiting human tasks.
+
+- Type a message and select **Send**, or select **End chat**.
+- While a turn runs, the step shows its log as any running step does, and the message field is disabled.
+- A chat that its run stopped, by a failure or a stop, shows its conversation without a message field.
+
+### From the CLI
+
+[`dagu chat`](/getting-started/cli#chat) `show`, `send`, and `end` read and change the runs on the host where they run. They need no server.
+
+```text
+$ dagu chat send --run-id "$RUN_ID" --step plan plan "Take plan B."
+assistant:
+Plan B: ...
+
+Step plan waits for a message.
+$ dagu chat end --run-id "$RUN_ID" --step plan plan
+Ended the chat of step plan; DAG-run resumed.
+```
+
+`send` runs the resumed run in the foreground until it waits again or finishes, then prints the reply. A run whose queue is configured, or that runs on a worker, is queued for resume instead, and the command says so. Add `--sub-run-id` for a step in a sub DAG run.
+
+### With the REST API
+
+```bash
+STEP=$DAGU_URL/dag-runs/plan/$RUN_ID/steps/plan
+
+curl -s -X POST "$STEP/messages" -H "$AUTH" -H "Content-Type: application/json" \
+  -d '{"message": "Take plan B."}'
+# {"dagRunId":"0358h8yQH2XNcagQeahnpW","resumed":true,"stepName":"plan"}
+
+curl -s "$STEP/messages" -H "$AUTH"      # the conversation
+curl -s -X POST "$STEP/end-chat" -H "$AUTH"
+```
+
+| Response | When |
+| --- | --- |
+| `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is stored. `resumed` tells whether the run resumed. |
+| `400` | The step is not a chat step, or the message is empty or longer than 65,536 bytes. |
+| `404` | The run or the step does not exist. |
+| `409` | The step does not wait for a message: the run is not `waiting`, a turn is pending or runs, or the chat has ended. |
+
+A step of a sub DAG run has the same endpoints under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}`. See [Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference.
+
+In the run details, a chat step's `step` has `chat: true`. Its node has `chat` once a person acted on it: `messagePending` while a message waits for its turn, and `endedAt` and `endedBy` once the chat ended. The node never holds the text of a message.
+
+## Agent Chat Steps
+
+An `agent.run` or `harness.run` chat step holds one conversation of its CLI. Each turn after the first resumes the CLI's session, so the agent recalls every earlier turn.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: plan
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Read issue 42 and propose a fix. Change no files yet.
+      chat: true
+```
+
+| Action | Providers |
+|---|---|
+| `chat.completion` | Every provider |
+| `agent.run` | `claude`, `codex` |
+| `harness.run` | `claude` |
+
+Dagu keeps the conversation with the run, not in the CLI's own folders:
+
+- Before each turn, Dagu copies the conversation's files to the folder where the CLI reads them. The first turn starts a session, and each later turn resumes it.
+- A turn whose CLI exits on its own, with success or failure, is kept. A turn that the step's timeout, a stop, or a signal ended keeps nothing, and a retry runs from the last kept turn.
+- After every turn, Dagu removes the session's files from the CLI's folders, `~/.claude` included, so no session of a chat step stays among the account's own sessions. When a removal fails or the host stops during a turn, the next turn of the step on that host removes them.
+- A turn whose CLI wrote no session file fails, since the conversation could not continue.
+
+A chat step decides which session the CLI resumes and what it reads, so `dagu validate` refuses:
+
+- `with.session` and `with.fallback`, and `chat` in DAG-level `harness:` defaults or a `fallback` entry.
+- In `harness.run`: an option that selects, forks, moves, or turns off a session, such as `--resume`, `--continue`, `--session-id`, `--fork-session`, `--no-session-persistence`, or `--worktree`; a short option in `args`, since Dagu cannot tell which option it is; an option value that starts with `-`; and `--input-format` other than `text`, with which the CLI would ignore each message.
+- A variable in `env` that makes the CLI pick a session, such as `CLAUDE_CODE_RESUME_FROM_SESSION`. This check is best-effort: a settings file of the CLI can still set such a variable.
+- A `harness.run` chat step in a container.
+- `codex` in `harness.run`. Use `agent.run` for a `codex` chat step.
+
+`agent.run` and `harness.run` treat `chat` as a key of Dagu. It never passes to the CLI as a flag.
+
+## The Approval Gate
+
+A chat step can have `approval:`. Its gate opens when the chat ends.
+
+```yaml
+steps:
+  - id: plan
+    action: chat.completion
+    output: PLAN
+    with:
+      provider: openai
+      model: gpt-5
+      prompt: Propose a migration plan.
+      chat: true
+    approval:
+      prompt: Proceed with this plan?
+      input: [FEEDBACK]
+
+  - id: migrate
+    depends: [plan]
+    run: ./migrate.sh
+```
+
+- While the chat waits for a message, the step offers no approval: the `approve`, `reject`, and `push-back` endpoints answer `400`.
+- **End chat** leaves the step waiting for its approval. A message then answers `409`.
+- **Approve** lets the steps after it run. **Reject** ends the run, as on any step.
+- **Push back** runs a turn on the step's prompt and the reviewer's feedback, in the same conversation, and the chat then waits for a message again. In `agent.run` and `harness.run`, the turn resumes the session; its prompt does not name the log of the earlier turn.
+- As for any approval gate, a DAG with one cannot set `worker_selector`. See [Approval Gates](/writing-workflows/approval#limitations).
+
+## Let the Agent Ask {#let-the-agent-ask}
+
+`with.ask_user: true` gives the agent the tool `ask_user`. The agent works on its own and the step waits only when the agent asks a question.
+
+```yaml
+steps:
+  - id: fix
+    action: agent.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: sonnet
+      prompt: Fix the flaky test in the auth module. Ask if the intended behavior is unclear.
+      ask_user: true
+```
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    state "Turn" as Turn
+    state "Waiting" as Waiting
+    [*] --> Turn
+    Turn --> Waiting: agent asked
+    Turn --> Succeeded: agent asked nothing
+    Waiting --> Turn: answer
+    Waiting --> Succeeded: end
+```
+
+- The tool is the one of [Agent DAGs](/writing-workflows/agent): `ask_user`, with one string argument, `question`. A call records the question and tells the agent to end its turn.
+- A turn that asked leaves the step waiting. The question is the reply that the person sees in the **Chat** tab, `dagu chat show`, and `GET …/messages`. The person answers with a message, as to a chat step, and the answer is the next turn's prompt, in the same conversation.
+- A turn that asked more than once has every question as its reply, in the order of the calls, separated by a blank line.
+- A turn that asked nothing ends the conversation: the step succeeds with that turn's outputs. A step with `approval:` waits for its approval instead.
+- A person can end the conversation while it waits, as with a chat step.
+
+Rules:
+
+- `ask_user` takes the actions and providers of a chat step, and every rule of [Agent Chat Steps](#agent-chat-steps). A step cannot set both `chat` and `ask_user`.
+- `ask_user` counts against `max_tools`, and no other tool of the step can take its name.
+- In `chat.completion`, the tool joins the step's tools, and the response that calls it ends the turn.
+- In `agent.run` and `harness.run`, the CLI reaches the tool through an MCP server that Dagu runs for each turn, also in a step without `dags`. A CLI that exits with 0 without reaching that server fails the step.
+- A `harness.run` ask_user step runs Claude Code with `--strict-mcp-config`, so the CLI loads none of its own MCP servers, as with [`mcp_servers`](/step-types/harness/claude#mcp-servers). The step refuses the options `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, and `--permission-prompt-tool`.
+- In the run details, an ask_user step's `step` has `askUser: true`. When the agent ended the conversation, its node has `chat.endedAt` with no `endedBy`.
+
+## Continue a Conversation Across Steps {#continue-a-conversation-across-steps}
+
+`with.conversation` names a conversation that an `agent.run` or `harness.run` step continues. A later step works with what an earlier one and a person agreed on.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: plan
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Propose a fix for issue 42. Change no files yet.
+      chat: true
+      conversation: main
+
+  - id: implement
+    action: harness.run
+    depends: [plan]
+    with:
+      provider: claude
+      args: ["--permission-mode", "acceptEdits"]
+      prompt: Implement the plan that we agreed on.
+      conversation: main
+```
+
+`plan` is a chat step. When the person ends the chat, `implement` runs one turn in the same conversation, so the agent knows the plan and the person's answers.
+
+- The name has 1 to 64 letters, digits, `_`, `.`, or `-`, and no `${...}` reference. It is a key of Dagu, never a CLI flag.
+- The name belongs to the root DAG run. A step of a sub DAG run that names `main` continues the root run's `main`. Two root runs never share a conversation. A chat step that names no conversation has one of its own.
+- A step may set `chat: true` or `ask_user: true` beside `conversation`. Without either, the step runs one turn: it resumes the conversation, is kept when its CLI exits on its own, and keeps nothing on a timeout, a stop, or a kill. A retry runs its prompt again from the last kept turn, so the agent repeats what the failed turn did.
+- A conversation step has the provider rules of an [agent chat step](#agent-chat-steps). `output_schema` and `repeat_policy` stay valid on a step without `chat`.
+- The steps of a DAG that name one conversation use one provider, and may mix `agent.run` and `harness.run`. Each must depend on the one before it, through `depends` or a reference to its output, so no two run at once. `dagu validate` refuses steps that could.
+- Steps of different DAG runs of one root are not ordered when the DAG loads. A turn that starts while a turn of another DAG run of the conversation runs fails, naming the conversation.
+- A step of a sub DAG run continues a named conversation only when the sub DAG run is in the root run's [workspace](/web-ui/workspaces).
+- `GET …/messages` and `dagu chat show` of a conversation step show every kept turn of the conversation, each with the step that ran it. The API leaves out a turn of a DAG run in a workspace that the caller cannot see.
+- A conversation step cannot be a `handler_on` step or a step in `foreach.steps`. `conversation` is not valid in DAG-level `harness:` defaults, in a `fallback` entry, or in a `chat.completion` step, whose steps continue messages through [`depends`](/step-types/llm/#sessions).
+
+## Where Conversations Are Stored
+
+A `chat.completion` chat step keeps its messages with the run, as any [`chat.completion` step](/step-types/llm/#sessions) does.
+
+An `agent.run` or `harness.run` conversation lives in the root DAG run's directory, beside its attempts:
+
+```text
+data/dag-runs/<dag>/dag-runs/2026/12/21/
+└── dag-run_20261221_090000Z_<run-id>/
+    ├── a_20261221_090000_123Z_<attempt>/
+    └── conversations/<conversation>/   # one folder per conversation
+        ├── files/          # the CLI's session files, turn by turn
+        ├── turns.jsonl     # one line per kept turn: prompt, reply, step, sender
+        └── head.json       # the last kept turn and the active one
+```
+
+- The record of each turn holds its prompt and its reply, masked with the run's secrets. The API and `dagu chat show` serve only these records, never the session files.
+- The files are readable only by the Dagu user. Dagu never parses them.
+- Retention deletes a conversation with its run: [`hist_retention_days`](/server-admin/operations#log-cleanup), [server-wide retention](/server-admin/operations#server-wide-retention), or `dagu rm --history`. Nothing of it stays in `~/.claude` or another folder of the CLI.
+- `conversations.max_size` in the server configuration limits the files of one conversation, 256 MiB by default (`DAGU_CONVERSATIONS_MAX_SIZE`, in bytes). A turn that would pass it keeps nothing and fails.
+
+```yaml
+# config.yaml
+conversations:
+  max_size: 268435456
+```
+
+## Chat Steps on Workers
+
+A DAG with a chat, ask_user, or conversation step runs on a [worker](/server-admin/distributed/workers/) as any DAG does, through `worker_selector` or the default execution mode.
+
+- Such a run goes only to a worker that reports that it runs chat steps. A worker of an older release does not report it. While no matching worker reports it, the run waits with the reason `NoMatchingWorker`, or the dispatch fails with `no worker runs chat steps: upgrade the matching workers`.
+- The conversation stays with the root DAG run on the coordinator's host. A turn on a worker downloads the conversation's files from the coordinator and uploads what the turn added. `conversations.max_size` applies on the coordinator's host.
+- A waiting run ends its process on the worker and releases its slot. The next turn runs on whichever worker that runs chat steps claims the resumed run.
+
+## Limits
+
+- A turn on another worker starts from the conversation's files alone. Edits that an earlier turn made to the run's working directory on another worker are not there.
+- A secret that only a sub DAG declares is not masked in the turns of other DAG runs of the same conversation. Declare a secret that the conversation may see in the root DAG.
+- Do not downgrade Dagu while a chat step waits. An older release rejects `chat`, `ask_user`, and `conversation` where it does not know them, so the resumed run fails validation.
+- `codex` holds a conversation only in `agent.run`, not in `harness.run`.
+
+## Errors
+
+`dagu validate` refuses these, among others. For an ask_user step, the errors name an ask_user step.
+
+| Case | Error |
+|---|---|
+| `chat` and `ask_user` on one step | `chat and ask_user cannot be set together` |
+| `output_schema`, `repeat_policy`, `session`, or `fallback` on a chat step | `<key> is not valid in a chat step` |
+| A chat step in `handler_on` | `chat and ask_user steps cannot be used in handler_on.<handler>` |
+| A chat step in `foreach.steps` | `chat and ask_user steps cannot be used inside foreach.steps` |
+| `chat` in a DAG-level `llm` block | `chat is not valid in a DAG-level llm block` |
+| `chat` in DAG-level `harness` defaults | `chat is not valid in DAG-level harness defaults` |
+| A provider that cannot hold a conversation | `the provider "<name>" cannot hold a conversation in <action>; use ...` |
+| A `harness.run` option that selects, forks, or turns off a session | `option_conflict: option "<key>" can select, fork, or turn off a session ...` |
+| A variable that makes the CLI pick a session | `the variable <name> can make the CLI select, fork, or move a session ...` |
+| Steps of one conversation with different providers | `steps "<a>" and "<b>" name the conversation "<name>" with the providers ...` |
+| Steps of one conversation that could run at once | `steps "<a>" and "<b>" name the conversation "<name>" and could run at once ...` |
+
+## Related
+
+- [Human-in-the-Loop](/writing-workflows/human-in-the-loop): waiting, resuming, and stopping a waiting run
+- [Approval Gates](/writing-workflows/approval)
+- [LLM Completion](/step-types/llm/)
+- [Coding agents (`harness.run`)](/step-types/harness/)
+- [`dagu chat`](/getting-started/cli#chat)

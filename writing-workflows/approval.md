@@ -232,6 +232,10 @@ curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/steps/{ste
 
 Run responses record who acted in `approvedBy`/`approvedById`, `rejectedBy`/`rejectedById`, and each `pushBackHistory` entry's `by`/`byId`. See [Approval Endpoints](/web-ui/api#approval-endpoints). MCP clients use [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, or `reject`.
 
+## On a Chat Step
+
+A [chat step](/writing-workflows/chat-steps) can have `approval:`. The gate opens when the chat ends, not after each turn. While the chat waits for a message, approve, reject, and push back answer `400`. A push-back runs a turn on the step's prompt and the feedback in the same conversation, and the chat waits for a message again. See [The Approval Gate](/writing-workflows/chat-steps#the-approval-gate).
+
 ## Limitations
 
 - A DAG with approval steps cannot set `worker_selector`, and a `dag.run` step with a worker selector cannot run it as a child.
@@ -241,5 +245,6 @@ Run responses record who acted in `approvedBy`/`approvedById`, `rejectedBy`/`rej
 
 - [Human-in-the-Loop](/writing-workflows/human-in-the-loop): lifecycle, resume rules, and notifications
 - [Human Tasks](/writing-workflows/human-tasks): typed input without running a command
+- [Chat Steps](/writing-workflows/chat-steps): talk with an agent before the gate opens
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): run a handler when the run enters `Waiting`
 - [Email Notifications](/writing-workflows/email-notifications): email when the run enters `Waiting`

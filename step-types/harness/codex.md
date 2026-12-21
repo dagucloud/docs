@@ -39,6 +39,8 @@ codex exec "Review the current branch for bugs and missing tests." --model gpt-5
 
 The final reply is the step's stdout and is saved as `REVIEW`.
 
+A `harness.run` step of Codex cannot be a [chat step](/writing-workflows/chat-steps); `agent.run` holds a Codex conversation.
+
 ## Let the Agent Edit Files
 
 Codex runs model-generated commands inside its own sandbox. Choose the mode with `--sandbox` in `args`:

@@ -10,6 +10,7 @@ description: Call a model from a workflow step with chat.completion to summarize
 |----------|-----|
 | Text or typed values from a model, in a fixed workflow | `chat.completion` (this page) |
 | A model that calls your DAGs as functions | `chat.completion` with [`dags`](/features/chat/tool-calling) |
+| A model that a person talks with, turn by turn | `chat.completion` with [`chat: true`](#chat-steps) |
 | One choice from a fixed list, with a confidence score | [`decision.evaluate`](/step-types/decision) |
 | A model that chooses which steps run | [Agent DAG](/writing-workflows/agent) |
 | A coding agent CLI, such as Claude Code or Codex, as a step | [`harness.run`](/step-types/harness/) |
@@ -184,6 +185,24 @@ steps:
 - A retry continues the saved session.
 - When an [approval push-back](/writing-workflows/human-in-the-loop#push-back-context) or a [human-task change request](/writing-workflows/human-tasks#requesting-changes) reruns a chat step, Dagu restores the conversation and adds the feedback as the next user message.
 
+## Chat Steps
+
+`chat: true` makes the step wait for a person after each answer. The person's message is the next user message, and the step succeeds when the person ends the chat. `ask_user: true` instead gives the model the tool `ask_user`, and the step waits only when the model asks.
+
+```yaml
+steps:
+  - id: draft
+    action: chat.completion
+    output: DRAFT
+    with:
+      provider: openai
+      model: gpt-5
+      prompt: Draft the release announcement for version 2.4.
+      chat: true
+```
+
+A chat step keeps its messages as any `chat.completion` step does, so a later step that depends on it inherits them. A message is sent as written, with the sender in `metadata.sentBy`. `chat` and `ask_user` are not valid in the DAG-level `llm` block, and a chat step cannot set `output_schema`. See [Chat Steps](/writing-workflows/chat-steps).
+
 ## More Capabilities
 
 | Capability | Field | Page |
@@ -209,7 +228,7 @@ Each step that calls a model records, per provider and model and over every atte
 
 ## Configuration
 
-Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, `max_file_chars`, and `mcp_servers`.
+Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, `max_file_chars`, `mcp_servers`, `chat`, and `ask_user`.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -237,6 +256,8 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 | `max_tools` | `64` | Most tools in the step's catalog. |
 | `tool_result_max_bytes` | `524288` | Largest tool result sent to the model. `0` means no limit. |
 | `tools` | - | Deprecated list of DAG names. Use `dags`. |
+| `chat` | `false` | Wait for a person after each answer. See [Chat Steps](#chat-steps). |
+| `ask_user` | `false` | Give the model the tool `ask_user`, and wait only when it asks. |
 | `output_schema` | - | On the step. JSON Schema of a [structured answer](#structured-output). |
 
 `messages[].content`, `system`, `base_url`, and `files` accept value references such as `${params.TOPIC}` and `${env.LLM_BASE_URL}`.
