@@ -160,7 +160,7 @@ Try it and `dagu connection call` call the tool anew. They do not resume the fai
 
 ## Rate Limits and Quotas
 
-Providers limit requests per client or namespace, and often per account too. These docs state no provider's numbers: they differ per provider and change. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors). Check your provider's quota page and usage dashboard.
+Providers limit requests per client or project, and often per account too. These docs state no provider's numbers: they differ per provider and change. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors). Check your provider's quota page and usage dashboard.
 
 To estimate usage:
 
