@@ -8,14 +8,32 @@ description: Run a coding agent such as Claude Code, Codex, Copilot, OpenCode, o
 
 Use it for work you would hand to a coding agent: review a change, fix failing tests, triage an issue, or write a report about a repository.
 
+```mermaid
+flowchart LR
+  S["harness.run step<br/>provider + prompt"] --> D["Dagu starts the CLI<br/>in working_dir"]
+  D --> A["Agent CLI<br/>claude, codex, ..."]
+  A -->|"reads, edits, runs code"| W[("Working<br/>directory")]
+  A -->|"final reply"| O["Step stdout<br/>output: REVIEW"]
+  O --> N["Later steps"]
+  A -.->|"fails"| F["Next agent<br/>in fallback"]
+  F -.-> O
+```
+
+The agent runs with the tools, settings, and login it has on the host. Dagu passes it the prompt, waits for it to exit, and keeps its final reply.
+
 ## Quick Start
 
 Install the agent CLI on the host, and log in to it under the account that runs Dagu. Then, in the UI:
 
-1. On a workflow page, press `N` or the **+** after a step, search for `harness.run`, and pick **Harness run**.
-2. Under **Model**, pick the **Agent CLI**, such as Claude Code.
-3. Enter the task as the prompt.
-4. Save, and select **Start**. The agent's reply appears in the step's log.
+1. On a workflow page, select the **+** under a step, search for `harness`, and pick **Harness run**.
+
+   ![The Add a step panel over the canvas, with harness typed in the search box and Harness run selected. A new Harness run step appears under the post step, and the panel shows the step it adds: action harness.run, with prompt TODO and provider claude.](/harness-add-step.png)
+
+2. The new step starts with `provider: claude` and `prompt: TODO`. Double-click it, and replace `TODO` with the task in its **YAML** or **Form** tab. To use another agent, change `provider`, such as to `codex`.
+3. Save with `Ctrl`/`Cmd`+`S`, and select **Start**.
+4. When the run ends, double-click the step again. **Log** shows the agent's reply, and **Output** shows the value that `output:` saved:
+
+   ![The review step opened after its run: its YAML with provider claude, the prompt, and output REVIEW, marked Succeeded, and below it the Output tab with the REVIEW variable holding the agent's three findings about the last commit.](/harness-step-output.png)
 
 The same step in YAML:
 
@@ -216,6 +234,14 @@ steps:
       condition: make test
       limit: 5
       on_limit: fail
+```
+
+```mermaid
+flowchart LR
+  A["Agent attempt"] --> C{"make test<br/>passes?"}
+  C -->|"yes"| OK["Step succeeds"]
+  C -->|"no"| A
+  C -->|"no, after limit"| X["Step fails<br/>on_limit: fail"]
 ```
 
 When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](/ai/loops/inner-loop).
