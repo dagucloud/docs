@@ -4,177 +4,92 @@ description: Set up Git Sync on the Git Sync page or in config.yaml, pull workfl
 
 # Git Sync
 
-Git Sync keeps the server's workflows in a Git repository. A pull copies DAG files, the scripts and templates they use, Wiki pages, Wiki attachments, business calendars, A2A publishing files, and skills from a branch into Dagu. A publish commits edits made in Dagu and pushes them to the same branch.
+Git Sync keeps the server's workflows in a branch of a Git repository. **Pull** copies the repository's files into Dagu, and **Publish** commits edits made in Dagu and pushes them. A pull never overwrites an edit made in Dagu: the file becomes a conflict for you to resolve.
 
 ![The Git Sync page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
 
-Open **Git Sync** under **Resources** in the navigation. An admin sets it up there, and users who can edit DAGs pull and publish there. To keep the settings with the server's configuration instead, see [Set Up in `config.yaml`](#set-up-in-config-yaml).
-
-```mermaid
-flowchart LR
-    R[(Remote repository<br/>branch)] <-- "pull / push" --> C["Local clone in<br/>data/gitsync"]
-    C <-- "copy / publish" --> L["DAGs, Wiki, and<br/>calendar directories"]
-```
-
-A pull never overwrites a file that was changed in Dagu. That file becomes a conflict for you to resolve.
+It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, and A2A publishing files. See [Repository Layout](#repository-layout).
 
 ## Set Up Git Sync {#set-up}
 
-1. Open **Git Sync** and select **Set up Git sync**. Only admins see the button.
-2. Keep **Git URL** selected. To sign in with a GitHub account instead of a token, see [Sync Through a GitHub Account](#github-account).
-3. Enter the **Repository URL**, such as `https://github.com/acme/automation.git`, and the **Branch**.
-4. Under **Authentication**, choose how the server signs in to the repository:
-   - **Access token over HTTPS**: enter the **Token**. On GitHub, use a fine-grained personal access token with read and write access to the repository's **Contents**.
-   - **SSH key**: paste the **SSH private key**, and fill in **Passphrase of the SSH key** if the key has one. Use the SSH form of the URL, such as `git@github.com:acme/automation.git`, and see [SSH Host Keys](#ssh-host-keys).
-5. Leave **Publish edits made in Dagu to the repository** on, unless the server should only follow the branch. See [Read-Only Servers](#read-only-servers).
-6. To sync one folder of the repository, set the commit author, or pull on a schedule, open **More options**.
-7. Select **Connect**.
+An admin sets it up on the **Git Sync** page, under **Resources** in the navigation:
+
+1. Select **Set up Git sync**.
+2. Enter the **Repository URL**, such as `https://github.com/acme/automation.git`, and the **Branch**.
+3. Under **Authentication**, enter an access token, or paste an SSH key. On GitHub, use a fine-grained token with read and write access to the repository's **Contents**.
+4. Select **Connect**, then **Pull** to copy the repository's files in.
 
 ![The Set up Git sync dialog with Git URL selected: the repository https://github.com/acme/automation.git on branch main, a token, publishing on, and under More options the folder workflows, a commit author, a pull every 300 seconds, and a pull when the server starts](/git-sync-setup.png)
 
-The settings take effect when you save, without a restart. Select **Pull** on the page to copy the repository's files in. With **Pull when the server starts** on, the save pulls at once.
+- **More options** sets a folder of the repository, the commit author, and scheduled pulls.
+- **Publish edits made in Dagu to the repository** stays on, unless the server should only follow the branch. See [Read-Only Servers](#read-only-servers).
+- **The gear button** on the page reopens these settings. They take effect when you save, without a restart.
+- **Credentials are stored encrypted** with the server's encryption key. Back the key up with the data directory; see [Backup and Restore](/server-admin/backup-restore).
 
-### Settings {#settings}
-
-Later, the gear button on the page, **Git sync settings**, opens the same dialog. Each field sets one key of [`git_sync` in `config.yaml`](#configuration):
-
-| Field | Description | Key |
-| --- | --- | --- |
-| **GitHub**, **Git URL** | Sign in through a [GitHub account linked in Dagu Cloud](#github-account), or with a token or SSH key. | none |
-| **Repository URL** | `github.com/org/repo`, or an `https://`, `http://`, `ssh://`, or `git@` URL. A host and path without a scheme is cloned over HTTPS. | `repository` |
-| **Branch** | Branch to pull from and push to. Starts as `main`. | `branch` |
-| **Authentication** | **Access token over HTTPS** or **SSH key**. | `auth.type` |
-| **Token** | Access token for HTTPS. | `auth.token` |
-| **SSH private key** | The private key itself, such as one that starts with `-----BEGIN OPENSSH PRIVATE KEY-----`. | none: `config.yaml` names a key file in `auth.ssh_key_path` |
-| **Passphrase of the SSH key** | Only for a key that has one. | `auth.ssh_passphrase` |
-| **Publish edits made in Dagu to the repository** | Off makes the server [read-only](#read-only-servers). On by default. | `push_enabled` |
-| **Folder in the repository** | Subdirectory that holds the Dagu files. Empty syncs the whole repository. See [Repository Layout](#repository-layout). | `path` |
-| **Commit author name**, **Commit author email** | Author of published commits. Empty uses `Dagu` and `dagu@localhost`. | `commit.author_name`, `commit.author_email` |
-| **Pull from the repository on a schedule** | Pulls every **Interval in seconds**: a whole number from 1 to 31536000, one year. Starts at 300. | `auto_sync.enabled`, `auto_sync.interval` |
-| **Pull when the server starts** | Pulls when the server starts, and when you save the settings. | `auto_sync.on_startup` |
-| **Node inventory file** | JSON file of [node inventories](#node-inventories) that each pull applies, from the repository root. Empty leaves the inventories alone. | `inventory_path` |
-| **Sync with a Git repository** | Shown after setup. Off keeps the settings and stops pulls and publishes. | `enabled` |
-
-- **Only admins** can open the dialog, save it, and select **Test connection**. Other users do not see the gear button. While Git Sync is off, they see **An admin can sync DAGs and Wiki pages with a Git repository in the Git sync settings.**
-- **The dialog checks the form** before it saves: a repository, a branch, and a token or SSH key are required, and the interval must be a whole number of seconds from 1 to one year. The server also refuses an HTTPS URL that has a user name or token in it, such as `https://user:token@github.com/acme/automation.git`. Put the token in **Token**.
-- **Credentials are write-only.** After a save, the dialog shows only **Set. Leave it empty to keep it, or enter a new one.** **Remove** deletes the stored value when you save, and **Keep it** undoes that.
-- **Credentials are stored encrypted** in `<data_dir>/git-sync/config.json`, with the server's encryption key. Without the key, they cannot be read, so back it up with the data directory. See [Backup and Restore](/server-admin/backup-restore).
-- **Test connection** checks the saved settings, not unsaved edits in the form. On success it shows **The saved settings reach the repository.**
-- **A new repository or branch** takes effect at the next pull, which clones it again.
-- **A new folder** is pulled at once. Until that pull finishes, the page shows **Switching to the folder** *path*, and publishing, deleting, and moving wait.
-- **`git_sync` in `config.yaml` takes precedence.** When `config.yaml` or the `DAGU_GITSYNC_*` environment variables set the repository or turn Git Sync on, the dialog shows those settings read-only and offers no **Save**. Change them there, or remove them to manage the settings on the page.
+To keep the settings in `config.yaml` instead, see [Set Up in `config.yaml`](#set-up-in-config-yaml). Settings there take precedence, and the dialog shows them read-only.
 
 ### Sync Through a GitHub Account {#github-account}
 
-With **GitHub** selected, the server signs in through the Dagu Cloud GitHub App instead of a token. You pick the repository from a list, and Dagu Cloud hands the server a token for that repository when it pulls or pushes. No personal access token is stored on the server.
+With **GitHub** selected instead of **Git URL**, the server signs in through the Dagu Cloud GitHub App and stores no token. It needs the server [connected to Dagu Cloud](/overview/self-host-license#from-the-web-ui).
 
-It needs:
+1. Select **GitHub**, then **Link a GitHub account** if none is linked yet. Dagu Console opens, where you link the account and choose the repositories the app may reach.
+2. Back in Dagu, pick the account and the repository, and select **Connect**.
 
-- **The server connected to Dagu Cloud.** Until it is, the dialog shows **Connect this server to Dagu Cloud in Settings to sync with a GitHub account without keeping a token here.** See [Connect a Server](/overview/self-host-license#from-the-web-ui). A server that is connected starts a new setup on **GitHub**.
-- **[Connections](/features/connections/) turned on**, as they are by default. Without them, the dialog has no **GitHub** choice.
+A repository missing from the list is out of the app's reach: **Choose repositories on GitHub** adds it. The account is saved as a [connection](/features/connections/) named `github-` and the account name, such as `github-acme`.
 
-To set it up:
+## Review Changes {#review-changes}
 
-1. In **Set up Git sync**, select **GitHub**.
-2. If no account is linked yet, select **Link a GitHub account**. Dagu Console opens in a new tab, where you link the account and choose the repositories the GitHub App may reach. Then return to the Dagu window: the dialog reads the accounts again.
-3. Pick the **GitHub account**. **Link another GitHub account** adds one more.
-4. Under **Repository**, pick the repository. Type in the box to filter the list. A lock marks a private repository, and the default branch shown beside it fills **Branch**.
-5. Select **Connect**.
+The page lists files by status, and shows the diff of the file you select against the repository:
 
-- **A repository that is not listed** is out of the GitHub App's reach. **Choose repositories on GitHub** opens the app's settings on GitHub, where you add it, or **Choose repositories in Dagu Console** when GitHub's page is not known. The list reloads when you return to the window.
-- **The account becomes a connection.** On save, Dagu adds it as a connection named `github-` followed by the account name in lowercase, such as `github-acme`, in the `global` workspace. It gets write access when publishing is on; with publishing off, read access is enough.
-- **An account that needs attention** shows as *login* **(needs reconnect)**, with a note to reconnect it in Dagu Console. **The GitHub App no longer reaches** *repository* means the saved repository was removed from the app's reach.
-
-## Review Changes on the Git Sync Page {#review-changes}
-
-The header shows the repository and folder, the branch, when the last sync ran and its commit, **Pulls every** *interval* when a schedule is on, and **Read-only** when publishing is off. Its buttons are **Refresh status**, **Git sync settings** for admins, and **Pull**. The page reads the status again every 30 seconds.
-
-The file list groups files by status, with what needs a decision first. **Synced** stays folded while there are changes; select a section's name to fold or unfold it. To narrow the list, type in **Filter files**, or press `/` to jump there, or pick a type in the **File type** menu: **DAGs**, **Calendars**, **A2A publishing files**, **Wiki pages**, **Attachments**, **Skills**, or **Supporting files**. The menu lists only the types present, with their counts.
-
-| Status | Meaning | CLI and API |
-| --- | --- | --- |
-| **Conflict** | Changed here and in the repository. Also: changed here and deleted in the repository, or never synced and different from the repository's file at the same path. | `conflict` |
-| **Modified** | Changed here since the last pull or publish. | `modified` |
-| **Untracked** | Created here and never published. | `untracked` |
-| **Missing** | Deleted here. The repository still has it. | `missing` |
-| **Synced** | Same as the repository. | `synced` |
-
-Select a file to see how it differs from the repository. The line under its name says what its status means, such as who changed a conflicting file in the repository, at which commit, and with what commit message.
-
-- **Side by side** shows the repository's version, **Repository at** *commit*, beside **This server**. **Inline** shows one column. The buttons appear for a **Modified** or **Conflict** text file that the repository still has, and the browser remembers the choice.
-- A **Synced** file shows its content. An **Untracked** file shows every line as added, and a **Missing** file every line as removed.
-- Unchanged lines fold into **Show** *N* **unchanged lines**.
-- A binary file shows the size of each version. A change of the executable bit shows as **Mode: remote executable, local regular**, or the other way around.
-- In a narrow window, the file opens in a dialog.
-
-In the list, the arrow keys or `j` and `k` move between files and show each one, `Space` checks a file, and `Enter` opens it.
+| Status | Meaning |
+| --- | --- |
+| **Conflict** | Changed here and in the repository |
+| **Modified** | Changed here since the last pull or publish |
+| **Untracked** | Created here and never published |
+| **Missing** | Deleted here, but still in the repository |
+| **Synced** | Same as the repository |
 
 ## Pull {#pull}
 
-Select **Pull**. A message reports how many files were pulled and removed. With a schedule or **Pull when the server starts**, the server also pulls on its own.
+Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 
-What a pull does with each file:
+- updates the files that were not changed here
+- keeps the edits made here, and marks a file **Conflict** when the repository changed it too
+- copies **Missing** files back. To remove one for good, [delete it from the repository](#file-actions).
 
-- **Synced** files take the repository's version.
-- **Modified** files keep the edit made here. If the repository changed them too, they become **Conflict**.
-- A file deleted in the repository is deleted here when it is unchanged, and becomes **Conflict** when it was edited. Empty directories left behind are removed.
-- **Missing** files are copied back from the repository. To remove one for good, [delete it from the repository](#file-actions).
-- A file that Git Sync never tracked, such as one created before Git Sync was set up, keeps its content. When the repository has a different file at the same path, it becomes **Conflict**. A local `etl.yaml` counts as the repository's `etl.yml` when no local `etl.yml` exists, and the other way around; the conflict then takes the repository's extension.
+## Publish {#publish}
 
-When a pull fails, the page shows **The last sync failed** with the error.
+1. Check the files to publish. **Modified** and **Untracked** files are checked already.
+2. Type a commit message, or keep the one shown.
+3. Select **Publish** *N* **files to** *branch*.
 
-## Publish Edits {#publish}
+The files go out in one commit. If the push fails, the commit is rolled back.
 
-The publish box at the bottom of the file list commits the checked files and pushes them in one commit. It appears for users who can [publish](#permissions), while publishing is on and some file is **Modified** or **Untracked**.
-
-1. Check the files to publish. **Modified** and **Untracked** files are checked as they appear, and a section's checkbox checks all of its files. **Conflict** and **Missing** files are not published from here.
-2. Type a **Commit message**, or leave it empty to use the one shown, such as `Update invoice-sync, payroll-export`.
-3. Select **Publish** *N* **files to** *branch*, or press `Ctrl`+`Enter` (`Cmd`+`Enter` on a Mac) in the message.
-
-Dagu commits as the commit author in the settings and pushes to the branch. If the push fails, the commit is rolled back. When some files fail, the others are still published, **Some files were not published** lists the failures, and the failed files stay checked.
-
-To publish one file, open it and select **Publish**, then enter a **Commit message** or keep `Update` *item*, and select **Publish**.
-
-Dagu finds new DAG files at the top of the DAGs directory, and new Wiki pages, attachments, calendars, skill files, and A2A publishing files created on the server. It does not find new supporting files. Commit those to the repository and pull.
+New DAG files, Wiki pages, calendars, and skills created in Dagu appear as **Untracked**. New supporting files, such as scripts, do not: commit them to the repository and pull.
 
 ## Resolve a Conflict {#resolve-a-conflict}
 
-Open the file under **Conflicts** and compare the two versions side by side. Then choose one:
+Open the file under **Conflicts** and compare the two versions. Then choose one:
 
-- **Use the repository version** discards the edit made here and takes the repository's version. It asks first, and it cannot be undone.
-- **Publish mine** replaces the repository's version with the one here. The dialog says **The repository changed this file too. Publishing replaces its version with the one here.** Enter a **Commit message** and select **Replace and publish**.
+- **Use the repository version** discards the edit made here.
+- **Publish mine** replaces the repository's version with the one here.
 
 To keep both changes, copy the lines you need from the repository's version into the file in Dagu, then select **Publish mine**.
 
-## Move, Delete, and Stop Tracking Files {#file-actions}
+## Rename, Delete, and Discard {#file-actions}
 
-A file's header has buttons for its usual actions, and **More actions** (`...`) for the rest:
+A file's **More actions** (`...`) menu has:
 
-| Status | Buttons | More actions |
-| --- | --- | --- |
-| **Conflict** | **Use the repository version**, **Publish mine** | **Move or rename**, **Delete from the repository**, **Stop tracking** |
-| **Modified** | **Discard changes**, **Publish** | **Move or rename**, **Delete from the repository** |
-| **Untracked** | **Publish** | **Stop tracking** |
-| **Missing** | **Stop tracking**, **Delete from the repository** | **Move or rename** |
-| **Synced** | none | **Move or rename**, **Delete from the repository** |
+- **Discard changes:** replace the file here with the repository's version.
+- **Move or rename:** rename the file here and in the repository, in one commit.
+- **Delete from the repository:** delete the file from the repository and from this server.
+- **Stop tracking:** make Git Sync forget the file, without changing it here or in the repository.
 
-| Action | Effect |
-| --- | --- |
-| **Discard changes** | Replaces the file here with the repository's version. Asks first, and cannot be undone. |
-| **Move or rename** | Renames the file here and in the repository in one commit. Enter the **New Item ID**, such as `scripts/render_report.py`, or `backup-postgres` for a DAG, and a **Commit Message**, or keep `Move` *old* `to` *new*. The file keeps its type, and the edits of a **Modified** file are published with it. A **Conflict** file moves only with **Force move (override conflicts)** checked. |
-| **Delete from the repository** | Deletes the file from the repository and from this server, in a commit named `Delete` *item*. Edits made here are lost. Asks first. |
-| **Stop tracking** | Drops Git Sync's record of the file, and changes nothing on disk or in the repository. From then on, Git Sync treats the file as one it never tracked. A DAG, Wiki page, calendar, skill file, or A2A publishing file still on the server shows as **Untracked**. The next pull copies in a file that the repository has and the server does not, and marks it **Conflict** when both have it and they differ. |
-
-To act on many files at once:
-
-- **The Missing section** has **Stop tracking all missing files**, and **Delete all missing files from the repository**, which asks for a **Commit Message** and deletes them in one commit.
-- **The selection menu** (`...`) beside the publish button has **Clear selection** and **Delete** *N* **files from the repository…**. It deletes the checked files, except **Untracked** ones, from the repository and the server in one commit, and warns when edits made here will be lost.
-
-Publishing, moving, and deleting need publishing on. **Discard changes** and **Stop tracking** do not change the repository, but the server still refuses them on a [read-only server](#read-only-servers).
+The **Missing** section can delete or stop tracking all its files at once.
 
 ## Read-Only Servers {#read-only-servers}
 
-A server that should only follow a branch, such as production, has **Publish edits made in Dagu to the repository** off, or `push_enabled: false` in `config.yaml`:
+A server that should only follow a branch, such as production, has publishing off:
 
 ```yaml
 git_sync:
@@ -190,9 +105,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs, calendars, and skills from the UI and API, and every Git Sync action there except pull. The page shows **Read-only** in the header and **Publishing is off: this server pulls from the repository and changes nothing in it.** under the file list. Admins can select **Turn on publishing** there to open the settings, unless `config.yaml` sets them.
-
-The server takes new commits through scheduled pulls. `dagu sync pull` on the server host pulls on demand. **Pull** on the **Git Sync** page and `POST /api/v1/sync/pull` do too, but only with `permissions.write_dags` on; with it off, only scheduled pulls and the CLI pull. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses changes to DAGs, calendars, and skills from the UI and the API, and takes new commits only by pulling. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Repository Layout {#repository-layout}
 
