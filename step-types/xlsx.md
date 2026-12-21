@@ -130,7 +130,7 @@ dagu xlsx inspect orders.xlsx
 dagu xlsx read orders.xlsx --sheet Orders --columns "Invoice No,Amount" --format json
 ```
 
-`inspect` prints what `xlsx.info` publishes plus a few typed sample rows per sheet. `read` prints what `xlsx.read` publishes. Neither creates a run. Pass `-` as the path to read the workbook from stdin, up to 64 MiB. See the [CLI reference](/getting-started/cli#xlsx-inspect). MCP clients use the `dagu_read` tool's [`workbook` target](/mcp/tools#dagu-read).
+`inspect` prints what `xlsx.info` publishes plus a few typed sample rows per sheet. `read` prints what `xlsx.read` publishes. Neither creates a run. Pass `-` as the path to read the workbook from stdin, up to 64 MiB. See the [CLI reference](/getting-started/cli#xlsx-inspect). MCP clients use the `dagu_read` tool's [`workbook` target](/mcp/tools#inspect-a-workbook).
 
 `inspect` prints a profile after each column name:
 
