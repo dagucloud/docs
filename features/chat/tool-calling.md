@@ -280,29 +280,16 @@ steps:
         - refund-policy
 ```
 
-Dagu reads `skills/refund-policy/SKILL.md` from the `skills` folder at the top of the DAGs directory:
-
-```text
-dags/
-├── support-reply.yaml
-└── skills/
-    └── refund-policy/
-        ├── SKILL.md          # front matter with name and description, then instructions
-        └── references/
-            └── regions.md    # read on demand with read_skill_file
-```
+`refund-policy` is a skill on the **Skills** page of the Web UI, stored in `skills/refund-policy/` at the top of the DAGs directory. See [Skills](/features/skills) to write, import, and edit skills.
 
 - The system message lists each skill as `- <name>: <description>`. The model calls the `load_skill` tool to read a skill's instructions, and `read_skill_file` for a text file under `references/` or `scripts/`.
 - Dagu never runs a skill's scripts, and fetches no skill from the network.
-- `SKILL.md` follows the [Agent Skills](https://agentskills.io/specification) format. `name` must match the folder name, and `description` is required.
 - A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or breaks the format.
 - `load_skill` and `read_skill_file` count against `max_tools`.
 
 A step reads each skill from the folder when it starts, also on a worker and on a retry, so an edit applies to the steps that start after it. A skill that was removed, or that now breaks the format, fails the step when it starts, and the error names it. The run records the name, description, and hash of each skill a step read.
 
-The **Skills** page of the Web UI lists the skills with their errors and warnings, and shows, edits, deletes, and downloads them as a ZIP file. Users who may edit DAGs, with `developer` or above, create and change skills there.
-
-A [`harness.run`](/step-types/harness/skills) step can name the same skills; Dagu copies them into the agent's working directory. Skills here are for the model or agent in a step. To teach your coding tool to write workflows, see [Skills](/ai/skills).
+A [`harness.run`](/step-types/harness/skills) step can name the same skills; Dagu copies them into the agent's working directory. Skills here are for the model or agent in a step. To teach your coding tool to write workflows, see [Skill for Coding Tools](/ai/skills).
 
 ## When the Loop Ends
 

@@ -32,7 +32,7 @@ The `dagu` skill teaches an AI coding tool the workflow syntax and the commands 
 gh skill install dagucloud/dagu dagu
 ```
 
-Then ask your tool for a workflow, for example "write a Dagu workflow that backs up `./data` to a dated tar file every night". The skill tells it to look up fields with `dagu schema` and check the file with `dagu validate` instead of guessing. See [Skills](/ai/skills) for scopes and updates.
+Then ask your tool for a workflow, for example "write a Dagu workflow that backs up `./data` to a dated tar file every night". The skill tells it to look up fields with `dagu schema` and check the file with `dagu validate` instead of guessing. See [Skill for Coding Tools](/ai/skills) for scopes and updates.
 
 ## 2. Run a Coding Agent
 

@@ -1,14 +1,14 @@
 ---
-title: Skills
+title: Skill for Coding Tools
 description: Install the dagu skill, or point a coding tool at llms.txt, so an AI assistant writes workflow YAML that validates, and give it the commands that check its work.
 ---
 
-# Skills
+# Skill for Coding Tools
 
 The `dagu` skill teaches an AI coding tool, such as Claude Code, Codex, or Cursor, to write and debug workflow YAML. For tools that read a URL instead of installing skills, the same reference is published as `llms.txt` and `llms-full.txt`.
 
-::: info
-This page covers skills for your coding tool. For skills that a `chat.completion` step offers to its model, and the **Skills** page of the Web UI that manages them, see [Tool Calling](/features/chat/tool-calling#give-the-model-skills).
+::: tip
+This page covers the skill for your coding tool. To manage the skills that workflow steps use, on the **Skills** page of the Web UI, see [Skills](/features/skills).
 :::
 
 ```mermaid

@@ -76,7 +76,7 @@ DAG, calendar, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. O
 
 - **DAGs:** `.yaml` and `.yml` files, except `base.yaml`, which is never synced.
 - **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files.
-- **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the skills of the **Skills** page, which `chat.completion` and `harness.run` steps name. The executable bit is kept. A move keeps a skill file a skill file, and a supporting file a supporting file. Other files under `skills/` are DAGs or supporting files.
+- **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the [skills](/features/skills) of the **Skills** page, which `chat.completion`, `agent.run`, and `harness.run` steps name. The executable bit is kept. A move keeps a skill file a skill file, and a supporting file a supporting file. Other files under `skills/` are DAGs or supporting files.
 - **Wiki:** Markdown files under `wiki/`. A repository that has `docs/` and no `wiki/` keeps using `docs/`. A repository with both fails to pull.
 - **Supporting files:** every other regular file, such as scripts, SQL, templates, certificates, and binaries. The executable bit is kept.
 - **Not synced:** symlinks, submodules, and files outside `git_sync.path`.

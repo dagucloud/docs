@@ -30,7 +30,7 @@ The table follows the navigation: the main pages, then the **Monitor** and **Con
 | --- | --- |
 | **Overview** | Watch runs. **Activity** lists what needs attention, what runs now, and what runs next. **Cockpit** is a board of runs by status. **New view** adds a saved board. See [Cockpit](/web-ui/cockpit). |
 | **Workflows** | Find a workflow and open its [workflow page](#workflow-page). |
-| **Skills** | Manage the skills that `chat.completion` steps offer their model. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills). |
+| **Skills** | Create, import, and edit the skills that `chat.completion`, `agent.run`, and `harness.run` steps use. See [Skills](/features/skills). |
 | **Executions** | Search runs across every workflow. |
 | **Queues** | See each queue's capacity and the runs waiting in it. |
 | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |

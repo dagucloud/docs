@@ -79,7 +79,7 @@ const mcpItems = [
     collapsed: true,
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
-      { text: "Skills", link: "/ai/skills" },
+      { text: "Skill for Coding Tools", link: "/ai/skills" },
     ],
   },
   {
@@ -220,6 +220,7 @@ const fullSidebar = [
         items: [
           { text: "Cockpit", link: "/web-ui/cockpit" },
           { text: "Wiki", link: "/web-ui/wiki" },
+          { text: "Skills", link: "/features/skills" },
           { text: "Workspaces", link: "/web-ui/workspaces" },
           { text: "Profiles", link: "/web-ui/profiles" },
           { text: "DAG Secret Refs", link: "/web-ui/secrets" },
@@ -634,7 +635,8 @@ const fullSidebar = [
           { text: "Background Loops", link: "/ai/loops/background-loop" },
         ],
       },
-      { text: "Skills", link: "/ai/skills" },
+      { text: "Skills", link: "/features/skills" },
+      { text: "Skill for Coding Tools", link: "/ai/skills" },
     ],
   },
   {

@@ -102,4 +102,4 @@ The agent previews every DAG edit before it writes. Its calls appear in the serv
 
 - [Tools](/mcp/tools): every target, action, and input
 - [Authentication](/mcp/authentication): roles, surfaces, and key attribution
-- [Skills](/ai/skills): give the agent Dagu's authoring guide outside MCP too
+- [Skill for Coding Tools](/ai/skills): give the agent Dagu's authoring guide outside MCP too

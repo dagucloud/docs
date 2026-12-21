@@ -1132,6 +1132,7 @@ Projects are a preview of v3.0. The `/projects` endpoints answer `404` while pro
 | `GET` | `/skills/{name}` | A skill's SKILL.md, files, and errors |
 | `PUT` | `/skills/{name}` | Create or replace SKILL.md |
 | `DELETE` | `/skills/{name}` | Delete a skill |
+| `POST` | `/skills/{name}/import` | Create or replace a skill from a set of files. `dryRun=true` only checks them |
 | `GET` | `/skills/{name}/files` | Download one file of a skill |
 | `PUT` | `/skills/{name}/files` | Create or replace one file of a skill |
 | `DELETE` | `/skills/{name}/files` | Delete one file of a skill |

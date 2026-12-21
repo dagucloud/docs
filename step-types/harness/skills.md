@@ -26,7 +26,7 @@ steps:
 
 ## Skill Items
 
-- A name, such as `refund-policy`, is a skill of the `skills` folder at the top of the DAGs directory, which the **Skills** page manages. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills) for its format. Each attempt copies the skill as it is then, scripts with their execute bit, so an edit applies to the next attempt. `dagu validate` rejects a skill that does not exist or breaks the format.
+- A name, such as `refund-policy`, is a skill of the `skills` folder at the top of the DAGs directory, which the **Skills** page manages. See [Skills](/features/skills) for the format and the page. Each attempt copies the skill as it is then, scripts with their execute bit, so an edit applies to the next attempt. `dagu validate` rejects a skill that does not exist or breaks the format.
 - `source` is a GitHub `owner/repo`, optionally followed by `@<tag>` or `@<full commit SHA>`. Without a revision, Dagu uses the default branch. Pin a full commit SHA for repeatable runs; an abbreviated SHA is rejected. `name` is the skill's lowercase name, at most 64 characters.
 - A name appears once per step, and has one source across the DAG.
 - Declare skills on the step. `dagu validate` rejects them in `fallback` entries and in DAG-level `harness:`.
@@ -54,5 +54,5 @@ The GitHub installer runs on Node.js. Dagu adds Node.js 22.22.0 to the DAG's [`t
 
 ## Related
 
-- [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills): the **Skills** page and the skill format
+- [Skills](/features/skills): the **Skills** page and the skill format
 - [Coding agents (`harness.run`)](./): providers, options, and fallbacks

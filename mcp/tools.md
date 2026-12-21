@@ -54,7 +54,7 @@ This is a typical agent session. The instructions the server sends each client a
 | `wiki` | Wiki page tree, or a flat list | | `workspace`, `prefix`, `query` |
 | `wiki_page` | Markdown of one Wiki page | `workspace`, `path` | |
 | `wiki_search` | Wiki pages that contain the text, with snippets | `search` | `workspace`, `prefix`, `cursor`, `limit` |
-| `skills` | The [skills](/features/chat/tool-calling#give-the-model-skills) of the **Skills** page, each with its errors and warnings | | |
+| `skills` | The [skills](/features/skills) of the **Skills** page, each with its errors and warnings | | |
 | `skill` | One skill: its `SKILL.md`, files, errors, warnings, and hash | `name` | |
 | `skill_file` | The text of one file of a skill | `name`, `path` | |
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | | `query` |
