@@ -4,11 +4,13 @@ description: Run Claude Code as a workflow step with harness.run, choose its mod
 
 # Claude Code
 
-[Claude Code](https://code.claude.com/docs/en/overview) is Anthropic's coding agent CLI. With `provider: claude`, Dagu runs it in print mode:
+[Claude Code](https://code.claude.com/docs/en/overview) is Anthropic's coding agent CLI. With `provider: claude`, Dagu runs it in print mode, with the prompt on stdin:
 
 ```text
-claude -p "<prompt>" [flags]
+claude -p [flags]
 ```
+
+Claude Code reads the prompt to the end of stdin, so a prompt that starts with `-` or names a subcommand, such as `mcp`, is never read as one. `with.stdin` follows the prompt after a blank line. With `--input-format` other than `text`, Claude Code reads stdin as messages and ignores the prompt there, so the prompt follows `-p` and `with.stdin` alone is the stdin.
 
 The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
@@ -34,7 +36,7 @@ steps:
 ```
 
 ```text
-claude -p "Review the current branch for bugs and missing tests." --model sonnet
+claude -p --model sonnet
 ```
 
 The final reply is the step's stdout and is saved as `REVIEW`.
@@ -92,7 +94,7 @@ steps:
 ```
 
 ```text
-claude -p "Review the current branch for bugs and missing tests." --effort high --model sonnet --setting-sources user
+claude -p --effort high --model sonnet --setting-sources user
 ```
 
 - `model` takes a model ID of the connection, or the alias `fable`, `haiku`, `opus`, or `sonnet`. Claude Code resolves the alias, so a connection that limits its models must allow the ID the alias resolves to.
@@ -126,11 +128,29 @@ An entry names an `mcp` connection, or is an inline entry with `name` and `url`.
 
 - Every tool of an MCP server counts as a write tool, and a `harness.run` step has no person to approve a call. The agent can call only the tools listed under `unattended`; any other call returns `approval_required` to the agent.
 - Dagu starts Claude Code with `--strict-mcp-config`, a temporary `--mcp-config` file, and `--allowedTools` for each tool of the gateway, so the account's own MCP servers do not load. The agent sees a tool as `mcp__dagu_gateway__<entry>__<tool>`.
-- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a prompt, or a value of a [deprecated option key](./#options-as-keys), that starts with `-`. `--permission-mode` still applies.
+- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a value of a [deprecated option key](./#options-as-keys) that starts with `-`. `--permission-mode` still applies.
 - Declare `mcp_servers` on the step. Every `fallback` entry must also use `claude`, and the step cannot run in a container.
 - An inline entry's `url` and headers cannot refer to a secret, because Claude Code would hold the value. Use an `mcp` connection for a server that needs a key.
 - When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
 - On a distributed worker, the coordinator holds the credentials of each connection and calls its server.
+
+## Chat Steps
+
+`chat: true` makes the step a [chat step](/writing-workflows/chat-steps): Claude Code replies, and the step waits for a person. Each message runs Claude Code again with `--resume`, so it recalls the earlier turns. `ask_user: true` lets it ask only when it needs an answer, and `conversation` lets a later step continue the same session.
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: plan
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Read issue 42 and propose a fix. Change no files yet.
+      chat: true
+```
+
+Dagu keeps the session with the run and removes its files from `~/.claude` after each turn. A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
 
 ## Common Options
 

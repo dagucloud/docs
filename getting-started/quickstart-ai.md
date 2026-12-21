@@ -58,7 +58,7 @@ steps:
 dagu start review.yaml
 ```
 
-Dagu runs `claude -p "<prompt>"` in the repository and saves the reply as a Markdown artifact. To read it, start the UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
+Dagu runs `claude -p` with the prompt on stdin in the repository and saves the reply as a Markdown artifact. To read it, start the UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
 
 To use another agent you already have, set `provider` to `codex`, `copilot`, `gemini`, `cursor`, `pi`, or another [supported CLI](/step-types/harness/#supported-providers). `harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. See [Harness Run Examples](/writing-workflows/examples/harness-run).
 
