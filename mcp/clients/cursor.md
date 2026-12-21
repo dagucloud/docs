@@ -4,7 +4,7 @@ description: Connect Cursor to your server's /mcp endpoint with an API key, keep
 
 # Cursor
 
-Connect Cursor to your server so its agent can read, run, and debug your workflows. Cursor, now named Grok Build, calls the server's `/mcp` endpoint with an [API key](/mcp/authentication), and the key's role limits what it can do.
+Connect Cursor to your server so its agent can read, run, and debug your workflows. Cursor calls the server's `/mcp` endpoint with an [API key](/mcp/authentication), and the key's role limits what it can do.
 
 To connect through Dagu Cloud with OAuth instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
 
@@ -96,8 +96,8 @@ Cursor writes MCP errors to its Output panel. Open it with `Cmd+Shift+U` (`Ctrl+
 | `401`, a JSON parse error at `<`, or a prompt to sign in to `dagu` | The entry sends no key, or the key is wrong, revoked, or replaced. If the entry reads `DAGU_MCP_API_KEY`, export it, then quit and reopen Cursor. Otherwise, create a new key. |
 | `403`: `API key is not allowed for this surface` | The key does not accept MCP calls. In the key's menu, select **Edit**, and check **MCP** under **Accepted Surfaces**. |
 | A call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
-| `dagu` works in the editor, but not in Cloud Agents | Cloud Agents run on remote machines and do not read your `mcp.json`. Add the server in the Grok Build web app at [cursor.com/agents](https://cursor.com/agents), with a URL those machines can reach. |
+| `dagu` works in the editor, but not in Cloud Agents | Cloud Agents run on remote machines and do not read your `mcp.json`. Add the server at [cursor.com/agents](https://cursor.com/agents), with a URL those machines can reach. |
 
 To disconnect Cursor, delete the `dagu` entry from `mcp.json`, then revoke the key on **Administration** › **API Keys**.
 
-Reference: [Grok Build MCP documentation](https://docs.grok.com/build/agents-window/mcp)
+Reference: [Cursor MCP documentation](https://cursor.com/docs/context/mcp)
