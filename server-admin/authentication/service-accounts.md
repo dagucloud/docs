@@ -21,15 +21,15 @@ A service account never signs in to the UI. Service accounts need [builtin authe
 ## Who Can Manage Them
 
 - **Admins** manage every account on **Administration** > **Service Accounts**.
-- **Project managers** open **Service Accounts** from the sidebar while projects are turned on. They manage accounts whose only access is on projects they manage.
+- **Namespace managers** open **Service Accounts** from the sidebar while namespaces are turned on. They manage accounts whose only access is on namespaces they manage.
 
-An account with a server-wide role or workspace access needs an admin. Accounts a project manager cannot manage are not listed.
+An account with a server-wide role or workspace access needs an admin. Accounts a namespace manager cannot manage are not listed.
 
 ## Create an Account
 
 1. Open **Service Accounts** and click **Create account**.
 2. Enter a **Name** and an optional description. Names are unique, ignoring case, and up to 64 characters.
-3. Choose the account's access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access).
+3. Choose the account's access. With namespaces turned on, the fields are **Server-wide role** and **Namespace roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access).
 4. Click **Create account**.
 
 The account's page opens. The account starts enabled and with no keys.
@@ -122,7 +122,7 @@ auth:
 | --- | --- |
 | `name` | Name of the account and of its key. Unique among the entries, ignoring case, and up to 64 characters. |
 | `description` | Optional, up to 500 characters. |
-| `role` | `admin`, `manager`, `developer`, `operator`, or `viewer`. It applies in every workspace and project. |
+| `role` | `admin`, `manager`, `developer`, `operator`, or `viewer`. It applies in every workspace and namespace. |
 | `allowed_surfaces` | One or more of `rest_api`, `mcp`, and `a2a`. See [Accepted Surfaces](./api-keys#accepted-surfaces). |
 | `api_key_file` | File holding the complete key. Read at startup like the other [secret files](/server-admin/configuration#secrets-from-files). |
 
@@ -194,7 +194,7 @@ Changes that a start makes to [declared accounts](#what-each-start-does) are not
 
 ## Manage by API
 
-The endpoints need an admin, or a project manager for the accounts they manage.
+The endpoints need an admin, or a namespace manager for the accounts they manage.
 
 | Action | Endpoint |
 | --- | --- |

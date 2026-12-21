@@ -4,8 +4,8 @@ description: Group workflows, runs, and Wiki pages by team inside one Dagu serve
 
 # Workspaces
 
-::: warning Workspaces Become Projects in v3.0
-v3.0 replaces workspaces with projects, and a migration command moves workspace settings into them. No action is needed now. See [Projects in v3.0](#projects-in-v3-0) for the settings Dagu reports. Leave feedback on [issue #3288](https://github.com/dagucloud/dagu/issues/3288).
+::: warning Workspaces Become Namespaces in v3.0
+v3.0 replaces workspaces with namespaces, and a migration command moves workspace settings into them. No action is needed now. See [Namespaces in v3.0](#namespaces-in-v3-0) for the settings Dagu reports. Leave feedback on [issue #3288](https://github.com/dagucloud/dagu/issues/3288).
 :::
 
 A workspace groups workflows, runs, and Wiki pages by team or function, such as `finance` or `data-platform`, inside one Dagu server. The selector at the top of the navigation switches between them.
@@ -86,9 +86,9 @@ Renaming a workspace moves its Wiki pages to the new name.
 
 Deleting a workspace removes it from the selector. DAG files, run history, users, and API keys stay. Dagu refuses to delete a workspace that still has Wiki pages, since they would become default-workspace pages. Before deleting, also update DAGs labeled `workspace=<name>` and accounts limited to it.
 
-## Projects in v3.0
+## Namespaces in v3.0
 
-When the server starts, it logs one warning, `Workspaces become projects in v3.0, and a migration command moves these settings, so no action is needed now`, with a `settings` attribute listing each workspace setting in use that v3.0 moves into projects:
+When the server starts, it logs one warning, `Workspaces become namespaces in v3.0, and a migration command moves these settings, so no action is needed now`, with a `settings` attribute listing each workspace setting in use that v3.0 moves into namespaces:
 
 | Setting | Reported when |
 | --- | --- |
@@ -103,6 +103,8 @@ When the server starts, it logs one warning, `Workspaces become projects in v3.0
 
 Admins see the same list behind a warning icon in the navigation, with a link to the feedback issue. **Dismiss** hides the icon in that browser until another setting comes into use. Neither appears when no workspace settings are in use.
 
+Releases up to 2.31.1, from before the rename to namespaces, say `Workspaces become projects in v3.0` in the warning and the notice.
+
 ## REST API
 
 | Action | Endpoint |
@@ -111,6 +113,6 @@ Admins see the same list behind a warning icon in the navigation, with a link to
 | Create a workspace | `POST /api/v1/workspaces` |
 | Rename or update a workspace | `PATCH /api/v1/workspaces/{workspaceId}` |
 | Delete a workspace | `DELETE /api/v1/workspaces/{workspaceId}` |
-| List settings that v3.0 moves into projects (admin) | `GET /api/v1/workspaces/deprecation` |
+| List settings that v3.0 moves into namespaces (admin) | `GET /api/v1/workspaces/deprecation` |
 
 Full request and response schemas are in the UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.

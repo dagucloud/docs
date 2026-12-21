@@ -151,7 +151,7 @@ steps:
 The UI's email channels send through the **Email delivery** settings on the Notifications page, which can sign in through the notification connection:
 
 - The notification connection is one `oauth2` connection that belongs to no workspace. No DAG can name it.
-- Whoever may change the notification settings manages it: `developer` or above, or `admin` when projects are on.
+- Whoever may change the notification settings manages it: `developer` or above, or `admin` when namespaces are on.
 - It takes the authorization code grant or, added by an admin, the client credentials grant. It does not take the device code grant.
 
 To set it up:

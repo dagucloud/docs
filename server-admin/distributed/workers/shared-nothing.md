@@ -30,7 +30,7 @@ A broken log stream does not fail the step. The worker keeps output the coordina
 
 `state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it under `paths.dag_state_dir`, `{data_dir}/dag-state` by default.
 
-With several coordinators, each state scope and namespace always goes to the same coordinator, so every worker sees one keyspace. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
+With several coordinators, each state scope and store always goes to the same coordinator, so every worker sees one keyspace. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
 
 ### Packaged Actions
 

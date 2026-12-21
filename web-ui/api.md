@@ -825,7 +825,7 @@ The trigger endpoints take a webhook token, not an API key. See [Webhooks](/serv
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/webhooks/{fileName}` | Queue a run of the DAG. See [Trigger a Webhook](#trigger-a-webhook) |
-| `POST` | `/webhooks/{project}/{fileName}` | Queue a run of a project's DAG. Answers `404` while projects are off |
+| `POST` | `/webhooks/{namespace}/{fileName}` | Queue a run of a namespace's DAG. Answers `404` while namespaces are off |
 | `GET` | `/webhooks` | List the webhooks of every DAG |
 | `GET` | `/dags/{fileName}/webhook` | Read a DAG's webhook |
 | `POST` | `/dags/{fileName}/webhook` | Create a webhook. The response holds the token once |
@@ -1098,9 +1098,9 @@ See [Distributed Execution](/server-admin/distributed/).
 | `GET` | `/license/remote-access` | How far calls from Dagu Cloud may go on this server |
 | `PUT` | `/license/remote-access` | Set how far calls from Dagu Cloud may go |
 
-### Workspaces and Projects
+### Workspaces and Namespaces
 
-Projects are a preview of v3.0. The `/projects` endpoints answer `404` while projects are off. See [Workspaces](/web-ui/workspaces).
+Namespaces are a preview of v3.0. The `/namespaces` endpoints answer `404` while namespaces are off. Releases up to 2.31.1 call them projects, at `/projects`. See [Workspaces](/web-ui/workspaces).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -1109,11 +1109,11 @@ Projects are a preview of v3.0. The `/projects` endpoints answer `404` while pro
 | `GET` | `/workspaces/{workspaceId}` | Read a workspace |
 | `PATCH` | `/workspaces/{workspaceId}` | Rename or describe a workspace |
 | `DELETE` | `/workspaces/{workspaceId}` | Delete a workspace record |
-| `GET` | `/workspaces/deprecation` | Workspace settings that v3.0 moves into projects |
-| `GET` | `/projects` | List projects |
-| `POST` | `/projects` | Create a project |
-| `PATCH` | `/projects/{projectName}` | Change a project's display name |
-| `DELETE` | `/projects/{projectName}` | Delete a project |
+| `GET` | `/workspaces/deprecation` | Workspace settings that v3.0 moves into namespaces |
+| `GET` | `/namespaces` | List namespaces |
+| `POST` | `/namespaces` | Create a namespace |
+| `PATCH` | `/namespaces/{namespaceName}` | Change a namespace's display name |
+| `DELETE` | `/namespaces/{namespaceName}` | Delete a namespace |
 
 ### Base Configuration, Views, and Skills
 

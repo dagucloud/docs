@@ -111,7 +111,7 @@ An admin registers the client at the provider once. Each connection then signs i
 | Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys) | `admin` |
 | Add a client credentials connection, or change its scopes or bound hosts | `admin` |
 | Allow token export on a connection | `admin` |
-| Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above, or `admin` when projects are on |
+| Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above, or `admin` when namespaces are on |
 | Name a connection in a DAG | Whoever may edit the DAG |
 
 No role sees a token, key, or client secret. Responses say only whether one is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.

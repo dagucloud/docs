@@ -65,7 +65,7 @@ sequenceDiagram
 - Before the first step, a worker checks each connection with a request that returns no token.
 - A run asks again only when its token runs low, and reports a refused token through the coordinator, which applies the same one-refresh rule as a local run.
 - Step output that a worker streams to the coordinator is masked as local output is.
-- Runs on workers use connections only in the default project. A run of another project, or of a library DAG, fails its connection checks, saying so.
+- Runs on workers use connections only in the default namespace. A run of another namespace, or of a library DAG, fails its connection checks, saying so.
 
 A coordinator with connections [turned off](/features/connections/#turn-connections-off) refuses token requests, saying connections are not enabled on it.
 
