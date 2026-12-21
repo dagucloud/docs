@@ -201,7 +201,7 @@ steps:
       chat: true
 ```
 
-A chat step keeps its messages as any `chat.completion` step does, so a later step that depends on it inherits them. A message is sent as written, with the sender in `metadata.sentBy`. `chat` and `ask_user` are not valid in the DAG-level `llm` block, and a chat step cannot set `output_schema`. See [Chat Steps](/writing-workflows/chat-steps).
+A chat step keeps its messages as any `chat.completion` step does, so a later step that depends on it inherits them. A message is sent as written, and the stored message names its sender in `metadata.sentBy`. `chat` and `ask_user` are not valid in the DAG-level `llm` block, and a chat step cannot set `output_schema`. See [Chat Steps](/writing-workflows/chat-steps).
 
 ## More Capabilities
 

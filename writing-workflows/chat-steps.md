@@ -268,8 +268,9 @@ steps:
 - The name has 1 to 64 letters, digits, `_`, `.`, or `-`, and no `${...}` reference. It is a key of Dagu, never a CLI flag.
 - The name belongs to the root DAG run. A step of a sub DAG run that names `main` continues the root run's `main`. Two root runs never share a conversation. A chat step that names no conversation has one of its own.
 - A step may set `chat: true` or `ask_user: true` beside `conversation`. Without either, the step runs one turn: it resumes the conversation, is kept when its CLI exits on its own, and keeps nothing on a timeout, a stop, or a kill. A retry runs its prompt again from the last kept turn, so the agent repeats what the failed turn did.
-- A conversation step has the provider rules of an [agent chat step](#agent-chat-steps). `output_schema` and `repeat_policy` stay valid on a step without `chat`.
+- A conversation step has the provider rules of an [agent chat step](#agent-chat-steps). `output_schema` and `repeat_policy` stay valid on a step without `chat` or `ask_user`.
 - The steps of a DAG that name one conversation use one provider, and may mix `agent.run` and `harness.run`. Each must depend on the one before it, through `depends` or a reference to its output, so no two run at once. `dagu validate` refuses steps that could.
+- The steps of one conversation may run on different hosts: the server's host, or any worker that runs chat steps.
 - Steps of different DAG runs of one root are not ordered when the DAG loads. A turn that starts while a turn of another DAG run of the conversation runs fails, naming the conversation.
 - A step of a sub DAG run continues a named conversation only when the sub DAG run is in the root run's [workspace](/web-ui/workspaces).
 - `GET …/messages` and `dagu chat show` of a conversation step show every kept turn of the conversation, each with the step that ran it. The API leaves out a turn of a DAG run in a workspace that the caller cannot see.
@@ -285,7 +286,7 @@ An `agent.run` or `harness.run` conversation lives in the root DAG run's directo
 data/dag-runs/<dag>/dag-runs/2026/12/21/
 └── dag-run_20261221_090000Z_<run-id>/
     ├── a_20261221_090000_123Z_<attempt>/
-    └── conversations/<conversation>/   # one folder per conversation
+    └── conversations/<conversation>-<hash>/   # one folder per conversation
         ├── files/          # the CLI's session files, turn by turn
         ├── turns.jsonl     # one line per kept turn: prompt, reply, step, sender
         └── head.json       # the last kept turn and the active one
@@ -293,7 +294,7 @@ data/dag-runs/<dag>/dag-runs/2026/12/21/
 
 - The record of each turn holds its prompt and its reply, masked with the run's secrets. The API and `dagu chat show` serve only these records, never the session files.
 - The files are readable only by the Dagu user. Dagu never parses them.
-- Retention deletes a conversation with its run: [`hist_retention_days`](/server-admin/operations#log-cleanup), [server-wide retention](/server-admin/operations#server-wide-retention), or `dagu rm --history`. Nothing of it stays in `~/.claude` or another folder of the CLI.
+- Retention deletes a conversation with its run: [`hist_retention_days`](/server-admin/operations#log-cleanup), [server-wide retention](/server-admin/operations#server-wide-retention), or `dagu rm --history`. It does not remove the files that a turn left in the CLI's folder when their removal failed or the host stopped; only a later turn of the step on that host removes them.
 - `conversations.max_size` in the server configuration limits the files of one conversation, 256 MiB by default (`DAGU_CONVERSATIONS_MAX_SIZE`, in bytes). A turn that would pass it keeps nothing and fails.
 
 ```yaml
@@ -314,7 +315,7 @@ A DAG with a chat, ask_user, or conversation step runs on a [worker](/server-adm
 
 - A turn on another worker starts from the conversation's files alone. Edits that an earlier turn made to the run's working directory on another worker are not there.
 - A secret that only a sub DAG declares is not masked in the turns of other DAG runs of the same conversation. Declare a secret that the conversation may see in the root DAG.
-- Do not downgrade Dagu while a chat step waits. An older release rejects `chat`, `ask_user`, and `conversation` where it does not know them, so the resumed run fails validation.
+- Do not downgrade Dagu while a chat or ask_user step waits. An older release does not know `chat`, `ask_user`, and `conversation` where this page adds them, so it cannot answer or end the step, and the resumed run fails. See [Upgrades](/server-admin/upgrades#upgrading-from-2-31-1-or-earlier).
 - `codex` holds a conversation only in `agent.run`, not in `harness.run`.
 
 ## Errors

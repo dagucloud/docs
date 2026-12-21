@@ -18,9 +18,9 @@ To add one, see [Set Up](../#set-up). To run workers in Docker or Kubernetes, se
 
 ## Chat Steps {#chat-steps}
 
-A worker runs [chat steps](/writing-workflows/chat-steps) and reports in its polls and heartbeats that it does. A run with a chat step goes only to such a worker; a worker of an older release never claims one. While no matching worker runs chat steps, the run waits with the reason `NoMatchingWorker`, or its dispatch fails with `no worker runs chat steps: upgrade the matching workers`.
+A worker runs [chat steps](/writing-workflows/chat-steps) and reports in its polls and heartbeats that it does. A run with a chat, ask_user, or conversation step goes only to such a worker; a worker of an older release never claims one. While no matching worker runs chat steps, the run waits with the reason `NoMatchingWorker`, or its dispatch fails with `no worker runs chat steps: upgrade the matching workers`.
 
-- The conversation stays with the root run on the coordinator's host. Each turn downloads its files from the coordinator and uploads what the turn added, at most `conversations.max_size` of the coordinator.
+- The conversation of an `agent.run` or `harness.run` step stays with the root run on the coordinator's host. Each turn downloads its files from the coordinator and uploads what the turn added, at most `conversations.max_size` of the coordinator. A worker that stops during a turn leaves the files in the CLI's folder until a later turn of the step on that worker removes them.
 - A waiting chat step holds no worker slot: the run ends its process on the worker, and the next turn runs on whichever matching worker claims the resumed run.
 - A turn on another worker does not see edits that an earlier turn made to the working directory of another worker.
 

@@ -126,8 +126,9 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 [Chat steps](/writing-workflows/chat-steps) add the step keys `chat` on `agent.run` and `harness.run`, `ask_user`, and `conversation`:
 
 - An `agent.run` or `harness.run` chat step keeps its conversation in its root run's directory, under `conversations/`, until retention deletes the run. Size the data directory for it; `conversations.max_size` limits one conversation to 256 MiB by default.
-- An older release rejects these keys, so a DAG that uses them fails validation there. Do not downgrade while a chat step waits: the resumed run fails.
-- Upgrade the workers that should run chat steps. An older worker does not claim a run with a chat step, and the run waits with the reason `NoMatchingWorker`.
+- An older release does not know these keys. It refuses them when the DAG loads in `agent.run`, in `chat.completion` (`ask_user`, and `chat` before 2.31.1), and in a `harness.run` step with `args`. A `harness.run` step without `args` passes them to Claude Code as the options `--chat`, `--ask-user`, and `--conversation`, which Claude Code rejects, so the step fails when it runs.
+- Do not downgrade while a chat or ask_user step waits. An older release cannot answer or end it, and it lets a person approve the approval gate of an ask_user step that was never answered.
+- A DAG with a `chat.completion` chat step, which 2.31.1 ran on the server's host in every execution mode, now goes to a worker in the distributed mode and may set `worker_selector`. Upgrade the workers that should run chat steps. An older worker does not claim a run with a chat, ask_user, or conversation step, and the run waits with the reason `NoMatchingWorker`.
 - Claude Code steps, in `harness.run` and `agent.run`, get the prompt on stdin after `-p`, not as an argument, so a prompt that starts with `-` or names a subcommand is never read as one. In `harness.run`, `with.stdin` follows the prompt after a blank line. See [Claude Code](/step-types/harness/claude).
 
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
