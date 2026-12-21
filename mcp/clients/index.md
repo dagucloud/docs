@@ -1,68 +1,87 @@
 ---
-description: Choose between Dagu Cloud and a server's own /mcp endpoint, find the setup page for your MCP client, and fix common connection errors.
+description: Find the setup for your MCP client, generate it from your server with a new key, and fix connection errors such as 401, 403, and 405.
 ---
 
 # MCP Clients
 
-Every MCP client connects to Dagu one of two ways: to Dagu Cloud, which reaches all your servers with one sign-in, or to one server's own `/mcp` endpoint with an API key. Nothing is installed per client.
+Connect any MCP client that supports Streamable HTTP. Every client needs a URL and a credential:
 
-To connect a client to your server without creating its key by hand, select **AI agents** on the **Integrations** page: it creates the key and shows the client's setup, as the [Quickstart](/mcp/quickstart#connect-from-the-ui) describes.
+- **Your server:** `https://dagu.example.com/mcp`, with an [API key](/mcp/authentication) in the `Authorization` header. The client reaches that one server.
+- **Dagu Cloud:** `https://console.dagu.sh/mcp`, with an OAuth sign-in in the browser. The client reaches every server in the workspaces you allow.
 
-| | Dagu Cloud | Your server |
-| --- | --- | --- |
-| **URL** | `https://console.dagu.sh/mcp` | `https://dagu.example.com/mcp` |
-| **Reaches** | Every server in the workspaces you choose at sign-in | That one server |
-| **Sign-in** | OAuth in the browser | An [API key](/mcp/authentication) in the `Authorization` header |
-| **The server needs** | A [connection to Dagu Console](/mcp/dagu-cloud#connect), and remote access for logs and actions | To be reachable from the client |
+To decide between them, see [Choose How to Connect](/mcp/#choose-how-to-connect).
 
 ## Pick Your Client
 
-| Client | Setup |
-| --- | --- |
-| [Claude Code](./claude-code) | `claude mcp add` |
-| [Codex](./codex) | `codex mcp add` |
-| [Cursor](./cursor) | Install link, or `mcp.json` |
-| [VS Code](./vscode) | Copilot `mcp-config.json`, or `.mcp.json` |
-| [Gemini CLI](./gemini-cli) | `gemini mcp add`; Antigravity CLI uses `mcp_config.json` |
-| [OpenCode](./opencode) | `opencode mcp add` |
-| [Zed](./zed) | Settings, or `context_servers` |
-| [Cline](./cline) | **MCP Servers** panel, or `cline mcp add` |
-| [Windsurf](./windsurf) | Devin Desktop `mcp_config.json` |
-| [Claude Desktop and Web](./claude-apps) | Custom connector |
-| [ChatGPT and others](./other-clients) | Plugins, generic JSON, or the `mcp-remote` bridge |
+<div class="basic-next-grid">
+  <a href="/mcp/clients/claude-code"><b>Claude Code</b><span><code>claude mcp add</code>, or a shared <code>.mcp.json</code></span></a>
+  <a href="/mcp/clients/codex"><b>Codex</b><span><code>codex mcp add</code>, for the CLI and the IDE extension</span></a>
+  <a href="/mcp/clients/cursor"><b>Cursor</b><span>An install link, or <code>mcp.json</code></span></a>
+  <a href="/mcp/clients/vscode"><b>VS Code</b><span>GitHub Copilot's <code>mcp-config.json</code></span></a>
+  <a href="/mcp/clients/gemini-cli"><b>Gemini CLI</b><span><code>gemini mcp add</code>, and Antigravity CLI</span></a>
+  <a href="/mcp/clients/opencode"><b>OpenCode</b><span><code>opencode mcp add</code>, or <code>opencode.json</code></span></a>
+  <a href="/mcp/clients/zed"><b>Zed</b><span>The MCP Servers settings, or <code>context_servers</code></span></a>
+  <a href="/mcp/clients/cline"><b>Cline</b><span>The MCP Servers panel, or <code>cline mcp add</code></span></a>
+  <a href="/mcp/clients/windsurf"><b>Windsurf</b><span>Devin Desktop and the Devin CLI</span></a>
+  <a href="/mcp/clients/claude-apps"><b>Claude Desktop and Web</b><span>A custom connector, or a bridge to a private server</span></a>
+  <a href="/mcp/clients/other-clients"><b>ChatGPT and others</b><span>ChatGPT, generic JSON, and clients that run only stdio servers</span></a>
+  <a href="/mcp/clients/team-setup"><b>Team Setup</b><span>One entry in the repository, and a key for each person</span></a>
+</div>
 
-For a setup that teammates share through a repository, see [Team Setup](./team-setup).
+## Generate the Setup {#generate-the-setup}
 
-## Configuration Shapes
+Let your server write the setup, with a new MCP-only key in it. You need an admin account and built-in authentication, the default.
 
-Clients agree on the idea and differ in key names. Use this table to translate an example from one client to another.
+1. In the UI, select **Configure** › **Integrations**, then **AI agents**.
+2. Select your client, choose a **Role**, and select **Create key**.
+3. Run the command or add the entry under **Add Dagu to the agent**, and restart the client.
 
-| Client | Configuration | URL key | Secret from the environment |
+When the first call arrives, **Ask the agent** changes from **Waiting for the first call** to **Connected**. The [Quickstart](/mcp/quickstart#connect-from-the-ui) explains each role.
+
+The dialog lists most clients above, plus GitHub Copilot CLI, Qwen Code, Factory Droid, Amp, Kilo CLI, Goose, Kiro, pi, and DeepSeek Harness. For any other client, select **Other MCP client** to get instructions to paste into a coding agent.
+
+The setup holds the key itself. Keep it in your user configuration, not in a file you commit. To share an entry, see [Team Setup](./team-setup).
+
+## Write an Entry by Hand {#configuration-shapes}
+
+Every entry holds the URL, the transport, and the credential, but clients name them differently. Use this table to adapt an example to another client, or to check an entry you wrote.
+
+| Client | URL key | Transport key | Key from the environment |
 | --- | --- | --- | --- |
-| Claude Code | `.mcp.json`, `~/.claude.json` | `"type": "http"` and `url` | `${VAR}`, `${VAR:-default}` |
-| Codex | `~/.codex/config.toml` | `url` | `bearer_token_env_var` |
-| Cursor | `.cursor/mcp.json`, `~/.cursor/mcp.json` | `url` | `${env:VAR}` |
-| VS Code (Copilot) | `.mcp.json`, `~/.copilot/mcp-config.json` | `"type": "http"` and `url` | `${VAR}` |
-| Gemini CLI | `.gemini/settings.json`, `~/.gemini/settings.json` | `httpUrl` | `$VAR`, `${VAR}` |
-| OpenCode | `opencode.json` | `"type": "remote"` and `url` | `{env:VAR}` |
-| Zed | `settings.json` | `url` under `context_servers` | Stored as written |
-| Cline | MCP settings JSON | `"type": "streamableHttp"` and `url` | Stored as written |
-| Windsurf (Devin Desktop) | `mcp_config.json` | `serverUrl` or `url` | `${env:VAR}` |
+| Claude Code | `url` | `"type": "http"` | `${VAR}` |
+| Codex | `url` | Not needed | `bearer_token_env_var` |
+| Cursor | `url` | Not needed | `${env:VAR}` |
+| VS Code | `url` | `"type": "http"` | `${VAR}` |
+| Gemini CLI | `httpUrl` | Not needed | `${VAR}` |
+| OpenCode | `url` | `"type": "remote"` | `{env:VAR}` |
+| Zed | `url` | Not needed | None. Stored as written. |
+| Cline | `url` | `"type": "streamableHttp"` | None. Stored as written. |
+| Windsurf | `serverUrl` | Not needed | `${env:VAR}` |
 
-Three keys cause most failures: Gemini CLI reads `url` as SSE, Cline falls back to SSE without `type`, and Claude Code refuses a `url` without `type`. Dagu serves only Streamable HTTP.
+Copy the URL key and transport key exactly. Claude Code skips a `url` without `type`, Gemini CLI reads `url` as an SSE endpoint, and Cline uses SSE without `type`. Dagu serves Streamable HTTP.
 
-## Verify Any Client
+## Check the Connection
 
-A client connected to your server lists four tools: `dagu_read`, `dagu_change`, `dagu_execute`, and `dagu_watch`. Through Dagu Cloud, the tools follow what you allowed at sign-in. Ask the client to list your Dagu workflows to confirm a call works.
+Open your client's MCP list, where `dagu` shows as connected. Then ask the client to list your Dagu workflows.
+
+- **Your server** offers five tools to every key: `dagu_read`, `dagu_change`, `dagu_execute`, `dagu_sync`, and `dagu_watch`. The key's role decides which calls succeed.
+- **Dagu Cloud** offers the tools that match the access you chose at sign-in. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
 
 ## Troubleshooting
 
-| Symptom | Cause and fix |
+Your client's MCP status or log shows the error. Find it below, in the order a connection fails.
+
+| Symptom | Fix |
 | --- | --- |
-| `401 Unauthorized` | The key is missing, wrong, or was not in the client's environment when it started. See [Authentication](/mcp/authentication). |
-| `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept the `mcp` surface. Create a key with **MCP** under **Accepted Surfaces**. |
-| `404 Not Found` | The URL lacks the server's base path. A server at `/dagu` serves MCP at `/dagu/mcp`. |
-| The client reports a missing command or a stdio server | The entry has a URL but no HTTP type. Add the client's type key. |
-| Tools appear, but calls fail with `unauthorized` | The key's role or workspaces do not allow the call. See [Roles](/mcp/authentication#roles). |
-| The client only supports stdio | Use the [`mcp-remote` bridge](./other-clients#stdio-only-clients). |
-| Every call to a remote server times out | The client cannot reach the URL. Check the host, port, and TLS from the machine running the client. |
+| `ECONNREFUSED`, or calls time out | The client cannot reach the URL. Check the host, port, and TLS from the machine that runs the client. In a container or on another machine, `localhost` is not your server. |
+| Claude or ChatGPT cannot reach your server | They connect from their vendor's cloud, not from your machine. Connect through [Dagu Cloud](/mcp/dagu-cloud). Claude also accepts a public HTTPS URL; see [Claude Desktop and Web](./claude-apps). |
+| An SSE error, or the client skips the entry or asks for a `command` | The entry lacks the client's Streamable HTTP key. Set it as [the table above](#configuration-shapes) shows. |
+| `405 Method Not Allowed` | The URL path is wrong. Use the server's URL followed by `/mcp`. A server with `base_path: /dagu` serves `/dagu/mcp`. |
+| A JSON parse error at `<`, or a prompt to sign in to your server | The entry sends no `Authorization` header. Add one with your API key. OAuth sign-in is for Dagu Cloud. |
+| `401 Unauthorized` | The key is wrong, revoked, or replaced, or its variable was unset when the client started. Export the variable and restart the client, or [generate a new setup](#generate-the-setup). |
+| `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept MCP calls. Create a key with **MCP** under **Accepted Surfaces**. |
+| A call fails with `unauthorized`: `Insufficient permissions` | The key's role or workspace access does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| Dagu Cloud never asks you to sign in | Remove the `Authorization` header from the entry. While one is set, the client skips the sign-in. |
+| A Dagu Cloud tool is missing | The tools follow the access you chose at sign-in. Sign in again from the client, and allow more. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do). |
+
+For errors that Dagu Cloud returns about a plan, remote access, or a server, see [Dagu Cloud troubleshooting](/mcp/dagu-cloud#troubleshooting).
