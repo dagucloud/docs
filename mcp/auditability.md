@@ -90,4 +90,4 @@ Calls that Dagu Cloud carries under [remote access](/overview/cloud-remote-acces
 | `subject_name` | The user's email |
 | `cloud_workspace` | The Dagu Cloud workspace the call came from |
 
-On a server with audit logs, the **Remote access** section of **Plan & features** lists the latest of these calls under **Agent activity**. To keep entries in Dagu Console as well, see [Audit Logs in Dagu Console](/overview/console-audit-logs).
+On a server with audit logs, the **Remote MCP** section of **Plan & features** lists the latest of these calls under **Recent MCP calls**. To keep entries in Dagu Console as well, see [Audit Logs in Dagu Console](/overview/console-audit-logs).

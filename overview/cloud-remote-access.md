@@ -30,24 +30,24 @@ Without remote access, MCP clients still read what the server reports to Dagu Cl
 
 ### From the Web UI
 
-1. Open **Plan & features** as an administrator and select **Turn on** in the **Remote access** section.
+1. Open **Plan & features** as an administrator and select **Turn on** in the **Remote MCP** section.
 2. Choose **Viewer**, **Operator**, or **Developer**. The dialog lists what each allows.
 3. Select **Turn on**.
 4. To let calls approve and reject waiting steps, turn on the **Human tasks** switch. See [Approvals](#approvals).
 
-You can also check **Use this server from MCP clients** on the **Connect to Dagu Cloud** card when you first [connect the server](/overview/self-host-license#from-the-web-ui).
+You can also check **Remote MCP through Dagu Cloud** on the **Connect to Dagu Cloud** card when you first [connect the server](/overview/self-host-license#from-the-web-ui).
 
-The **Remote access** section then shows:
+The **Remote MCP** section then shows:
 
 | Row | Shows |
 | --- | --- |
-| **Access** | The level, with **Change** and **Turn off** |
+| **Role** | The role that calls act with, with **Change** and **Turn off** |
 | **Human tasks** | Whether calls may approve, reject, or push back steps waiting for a person |
 | **Connection** | **Connected**, **Connecting…**, or why the connection failed or Dagu Cloud refused it |
 | **Last call** | The app, person, and time of the latest call through Dagu Cloud, or **No calls yet** |
 | **MCP URL** | The Dagu Cloud MCP URL, with a copy button |
 | **Connect a client** | Steps for Claude and ChatGPT, and the `claude mcp add` command for Claude Code |
-| **Agent activity** | On a server with audit logs, the latest calls with the tool, action, resource, user, and any failure or denial |
+| **Recent MCP calls** | On a server with audit logs, the latest calls with the tool, action, resource, user, and any failure or denial |
 
 During a trial, the section also says until when MCP clients keep working.
 
