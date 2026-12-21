@@ -259,7 +259,7 @@ Behind nginx, forward the WebSocket upgrade headers, as in the [base path exampl
 
 ## Audit Logging
 
-The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. It requires a [self-host license](/overview/self-host-license) that includes audit logs.
+The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. See [Events and Audit Logs](/web-ui/events#audit-logs). It requires a [self-host license](/overview/self-host-license) that includes audit logs.
 
 ```yaml
 audit:
@@ -276,7 +276,7 @@ To keep a copy off the server, set `cloud.audit` to send entries to Dagu Console
 
 ## Event Store
 
-The event store keeps operational events, such as run outcomes and LLM usage, for the **Events** page and `/api/v1/event-logs`. It is on by default.
+The event store keeps the status changes of every run for the **Events** page and `/api/v1/event-logs`. It is on by default. To read them in the UI, see [Events and Audit Logs](/web-ui/events).
 
 ```yaml
 event_store:

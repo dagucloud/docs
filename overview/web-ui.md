@@ -38,7 +38,7 @@ The table follows the navigation, group by group. The navigation shows only the 
 |  | **Skills** | Write, import, and edit the instructions that AI steps load. See [Skills](#skills). |
 |  | **Git Sync** | Pull workflows from a repository, and publish edits back. See [Git Sync](/server-admin/git-sync). |
 | Monitor | **System Status** | Check the scheduler, coordinator, workers, and host resources. See [System Status](#system-status). |
-|  | **Events** | Read operational events, such as run outcomes and LLM usage. See [Event Store](/server-admin/server#event-store). Its **Audit Logs** tab shows who changed or ran what; a lock marks the tab when the license does not include audit logs. See [Audit Logging](/server-admin/server#audit-logging). |
+|  | **Events** | Follow every status change of every run, such as a run that failed or waits for approval. Its **Audit Logs** tab shows who changed or ran what, with a license that includes audit logs. See [Events and Audit Logs](/web-ui/events). |
 |  | **Notifications** | Route run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command. See [Notifications](/web-ui/notifications). |
 | Configure | **Profiles & Secrets** | Manage [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
 |  | **Integrations** | Connect an AI agent over MCP with **AI agents** (see [MCP Quickstart](/mcp/quickstart#connect-from-the-ui)). Open **Connections**, **Webhooks** (the tokens that start DAGs over HTTP; see [Webhooks](/server-admin/authentication/webhooks)), and **API Reference** (see [REST API](/web-ui/api)). |
