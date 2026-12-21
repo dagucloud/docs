@@ -10,13 +10,9 @@ Use it for work you would hand to a coding agent: review a change, fix failing t
 
 ```mermaid
 flowchart LR
-  S["harness.run step<br/>provider + prompt"] --> D["Dagu starts the CLI<br/>in working_dir"]
-  D --> A["Agent CLI<br/>claude, codex, ..."]
-  A -->|"reads, edits, runs code"| W[("Working<br/>directory")]
-  A -->|"final reply"| O["Step stdout<br/>output: REVIEW"]
-  O --> N["Later steps"]
-  A -.->|"fails"| F["Next agent<br/>in fallback"]
-  F -.-> O
+  S["harness.run step<br/>provider + prompt"] -->|"starts in<br/>working_dir"| A["Agent CLI<br/>claude, codex, ..."]
+  A -->|"reads, edits,<br/>runs commands"| W[("Repository")]
+  A -->|"final reply"| O["Step stdout<br/>saved by output:"]
 ```
 
 The agent runs with the tools, settings, and login it has on the host. Dagu passes it the prompt, waits for it to exit, and keeps its final reply.
