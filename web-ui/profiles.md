@@ -27,7 +27,9 @@ A **Protected** profile is visible only to admins, and only an admin can pick it
 3. Add a **Description**, and turn on **Protected** if only admins may pick it.
 4. Select **Save**.
 
-The profile's actions menu has **Edit**, **Disable** or **Enable**, and **Delete**. A disabled profile cannot start new runs.
+The profile's actions menu has **Edit**, **Copy profile**, **Disable** or **Enable**, and **Delete**. A disabled profile cannot start new runs.
+
+**Copy profile** creates a profile under a new name with the same variables, status, and protection. Secret entries are not copied: add them to the new profile.
 
 ## Add Entries
 

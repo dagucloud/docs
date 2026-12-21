@@ -581,7 +581,7 @@ The state carries `available`, `currentVersion`, `state`, and, once known, `late
 
 ## Interactive Reference
 
-Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The UI renders it under **Configure > API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
+Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The UI renders it under **Integrations** > **API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
 
 ![The API Reference page lists endpoints by tag next to the server URL and authentication](/rest-api-reference.png)
 

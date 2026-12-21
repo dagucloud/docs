@@ -111,7 +111,13 @@ With `enabled: true` and no trigger, a step can still find the directory through
 
 A file over its preview limit shows its type and size only. HTML renders in a sandboxed frame. The tree skips symbolic links.
 
-**Artifacts page.** **Artifacts** in the sidebar lists files from every run. Filter by workflow name, file name, and date range, then open a file's run with **Open DAG run**.
+**Artifacts page.** **Artifacts**, under **Resources** in the navigation, lists the files of every run, grouped by run. Select a file to preview it, with the same actions as the tab.
+
+![The Artifacts page: runs of nightly-etl and invoice-sync with their files, and a Markdown revenue report in the preview](/artifacts.png)
+
+- **Filter by workflow name...** and **Filter by file name...** narrow the list. **Quick** picks a period, such as **Today** or **Last 7 days**, and **Custom** a date range.
+- The link icon on a run, or **Open DAG run** under the tree, opens the run of the selected file.
+- **View** saves the filters as a view, like on **Executions**. The tree loads more runs as you scroll, or with **Load more**.
 
 ## REST API
 
