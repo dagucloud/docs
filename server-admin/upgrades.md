@@ -121,6 +121,15 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 ## Version Notes {#version-notes}
 
+### Upgrading From 2.31.1 or Earlier {#upgrading-from-2-31-1-or-earlier}
+
+[Chat steps](/writing-workflows/chat-steps) add the step keys `chat` on `agent.run` and `harness.run`, `ask_user`, and `conversation`:
+
+- An `agent.run` or `harness.run` chat step keeps its conversation in its root run's directory, under `conversations/`, until retention deletes the run. Size the data directory for it; `conversations.max_size` limits one conversation to 256 MiB by default.
+- An older release rejects these keys, so a DAG that uses them fails validation there. Do not downgrade while a chat step waits: the resumed run fails.
+- Upgrade the workers that should run chat steps. An older worker does not claim a run with a chat step, and the run waits with the reason `NoMatchingWorker`.
+- Claude Code steps, in `harness.run` and `agent.run`, get the prompt on stdin after `-p`, not as an argument, so a prompt that starts with `-` or names a subcommand is never read as one. In `harness.run`, `with.stdin` follows the prompt after a blank line. See [Claude Code](/step-types/harness/claude).
+
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
 
 A worker keeps a run for 5 minutes without the coordinator that dispatched it, where it kept it for 90 seconds, and a coordinator fails a silent run after 5 minutes too. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).

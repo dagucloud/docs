@@ -492,6 +492,14 @@ The model lists of [model connections](/features/connections/models), and whethe
 | `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, `1` to `300`. A value above `20` can make `dagu connection test` exceed its 30-second timeout. |
 | `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
 
+## Conversations
+
+The conversations of [chat steps](/writing-workflows/chat-steps#where-conversations-are-stored). On distributed workers, the coordinator's host applies it.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `conversations.max_size`<br>`DAGU_CONVERSATIONS_MAX_SIZE` | int | `268435456` | Largest size of the files of one agent conversation, in bytes (256 MiB). A turn that would pass it keeps nothing and fails. Must be above `0`. |
+
 ## OpenCode
 
 | Key | Type | Default | Description |
