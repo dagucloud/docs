@@ -272,7 +272,7 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 
 | Function or method | Description |
 | --- | --- |
-| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails when the config enables `experimental_projects`. |
+| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails when the config enables `experimental_namespaces`, or `experimental_projects`, its name in releases up to 2.31.1. |
 | `RunFile(ctx, path, ...RunOption) (*Run, error)` | Loads a DAG file or name and starts it. |
 | `RunYAML(ctx, yaml, ...RunOption) (*Run, error)` | Loads a DAG from bytes and starts it. |
 | `Status`, `Outputs`, `Stop` `(ctx, RunRef)` | Operate on a local run by reference. |

@@ -234,7 +234,7 @@ dagu start --node web01 --node web03 deploy
 
 The list is checked before the run exists, and a mistake fails the request:
 
-- Each name must be a node, compared without case: `node "web1" is not a node of the project`.
+- Each name must be a node, compared without case: `node "web1" is not a node of the namespace`.
 - A DAG takes a list only when a step, a `foreach` body, or a handler sets `nodes` or runs a child DAG, or when it is `node: required`.
 - A start of selected steps (`--only`) takes no list.
 

@@ -44,7 +44,7 @@ Each published workflow is one agent. A small YAML file, the publishing file, na
 - The server uses [builtin authentication](/server-admin/authentication/builtin), the default. Callers need an API key.
 - Queues are on, the default. A2A starts runs through the queue.
 - The scheduler runs, so queued runs start. `dagu start-all` runs it. With `dagu server`, also run `dagu scheduler`.
-- The workflow is in the default project and passes `dagu validate`.
+- The workflow is in the default namespace and passes `dagu validate`.
 - Callers outside your machine reach Dagu over HTTPS, through your HTTPS endpoint or [TLS settings](/server-admin/authentication/tls).
 
 ## Set Up
@@ -118,7 +118,7 @@ Use a [service account](/server-admin/authentication/service-accounts), so the c
 
 1. Open **Service Accounts** and click **Create account**.
 2. Name it `agent-gateway`.
-3. Give it **Operator**, the role that runs workflows. With projects on, set it under **Project roles** for the default project. Without projects, set **Workspace Access** to **All workspaces**, because the sample workflow has no workspace label.
+3. Give it **Operator**, the role that runs workflows. With namespaces on, set it under **Namespace roles** for the default namespace. Without namespaces, set **Workspace Access** to **All workspaces**, because the sample workflow has no workspace label.
 4. Click **Create account**. The account's page opens.
 5. Click **Create key** and name the key `a2a-caller`.
 6. Under **Accepted Surfaces**, check only **A2A**.
@@ -441,7 +441,7 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | Field | Required | Meaning |
 | --- | --- | --- |
 | file name | Yes | Agent ID. Letters, digits, `_`, and `-`, up to 64 characters. Extension `.yaml`. |
-| `dag` | Yes | Name of a workflow in the default project. |
+| `dag` | Yes | Name of a workflow in the default namespace. |
 | `name` | No | Name shown to callers. Defaults to the workflow's name. |
 | `description` | No | Description shown to callers. Defaults to the workflow's description. |
 | `tags` | No | List of words that help callers find the agent. |

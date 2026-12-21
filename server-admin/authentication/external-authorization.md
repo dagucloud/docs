@@ -100,6 +100,8 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 | `server` | `dagu` |
 | `remote_node` | The remote node's name |
 
+v3.0 renames the resource type and property `project` to `namespace`, and the actions `projects.read` and `projects.write` to `namespaces.read` and `namespaces.write`, so update policies that match the old names before you upgrade.
+
 ### Actions
 
 | Action | Resource | Operations |

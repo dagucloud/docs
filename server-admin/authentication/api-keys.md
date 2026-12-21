@@ -29,7 +29,7 @@ A key never changes its kind of owner. A service account key stays with its acco
 API keys need [builtin authentication](./builtin).
 
 - **Admins** see every key on **Administration** > **API Keys**.
-- **Project managers** open **API Keys** from the sidebar while projects are turned on. They manage keys whose access is only on projects they manage. For a user owned key, they must also own it.
+- **Namespace managers** open **API Keys** from the sidebar while namespaces are turned on. They manage keys whose access is only on namespaces they manage. For a user owned key, they must also own it.
 
 The page lists each key with its owner, surfaces, last use, and expiry.
 
@@ -94,9 +94,9 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 
 ## User Owned Keys
 
-A user owned key has its own role and workspace access. With projects turned on, the fields are **Server-wide role** and **Project roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access). They work as for users.
+A user owned key has its own role and workspace access. With namespaces turned on, the fields are **Server-wide role** and **Namespace roles**. Otherwise they are **Role** and [**Workspace Access**](./user-management#workspace-access). They work as for users.
 
-An admin sets the owner in **Owner User ID**. A project manager owns the keys they create. An admin can later move a user owned key to another user.
+An admin sets the owner in **Owner User ID**. A namespace manager owns the keys they create. An admin can later move a user owned key to another user.
 
 ### The Owner Caps the Key
 
@@ -185,7 +185,7 @@ remote_nodes:
 
 ## Manage Keys by API
 
-These endpoints cover every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage. See [Where Keys Are Managed](#where-keys-are-managed).
+These endpoints cover every key the caller manages, of both kinds. They need an admin, or a namespace manager for the keys they manage. See [Where Keys Are Managed](#where-keys-are-managed).
 
 | Action | Endpoint |
 | --- | --- |
