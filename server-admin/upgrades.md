@@ -122,7 +122,7 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 ### Upgrading From 2.x to 3.0 {#upgrading-to-3-0}
 
-v3.0 replaces workspaces with projects. Its first start migrates the install, moving the runs, logs, and settings of every DAG into its project, and a v2 binary cannot read the result. Follow [Upgrade to v3.0](/server-admin/upgrade-to-v3) instead of the steps above: it previews the migration, stops every v2 server, scheduler, and coordinator before the first start, and explains the report.
+v3.0 replaces workspaces with namespaces. Its first start migrates the install, moving the runs, logs, and settings of every DAG into its namespace, and a v2 binary cannot read the result. Follow [Upgrade to v3.0](/server-admin/upgrade-to-v3) instead of the steps above: it previews the migration, stops every v2 server, scheduler, and coordinator before the first start, and explains the report.
 
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
 

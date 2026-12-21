@@ -117,7 +117,7 @@ The other fields are those of [HTTP](/step-types/http).
 
 Before its first step, and before its secrets resolve, a run checks every connection its DAG names, except a connection that only mail accounts or `smtp` name:
 
-- The name resolves in the run's project.
+- The name resolves in the run's namespace.
 - A `server` is one of the connection's services. An `mcp` connection takes none.
 - A literal `http.request` URL is HTTPS and on the connection's bound hosts.
 
@@ -160,7 +160,7 @@ Try it and `dagu connection call` call the tool anew. They do not resume the fai
 
 ## Rate Limits and Quotas
 
-Providers limit requests per client or project, and often per account too. These docs state no provider's numbers: they differ per provider and change. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors). Check your provider's quota page and usage dashboard.
+Providers limit requests per client or namespace, and often per account too. These docs state no provider's numbers: they differ per provider and change. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors). Check your provider's quota page and usage dashboard.
 
 To estimate usage:
 

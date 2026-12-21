@@ -69,7 +69,7 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 | `admin` | Every other request, including webhook management |
 
 - A request the local role does not allow returns `403` and is not forwarded.
-- A user with no server-wide role, only project roles, cannot use remote nodes, because local project roles do not map to the remote node's projects.
+- A user with no server-wide role, only namespace roles, cannot use remote nodes, because local namespace roles do not map to the remote node's namespaces.
 - Never forwarded: login, setup, and password changes; metrics; webhook triggers; worker invites and worker removal; node inventories; OAuth apps; and connections, including notification connections.
 - With `auth.mode: none` or `basic`, no roles apply, but `permissions.run_dags` and `permissions.write_dags` still apply to forwarded requests.
 

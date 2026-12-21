@@ -1,5 +1,5 @@
 ---
-description: Send run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command, with channels set once for the server and rules set per project or per DAG.
+description: Send run events to Slack, Microsoft Teams, email, Telegram, webhooks, or a local command, with channels set once for the server and rules set per namespace or per DAG.
 ---
 
 # Notifications
@@ -8,28 +8,28 @@ Notifications send run events, such as a failed run or a step waiting for approv
 
 For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
-![Notification rules of the Billing project: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
+![Notification rules of the Billing namespace: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
 ## How Routing Works
 
-A **channel** is a destination, such as a Slack webhook or an email list. Channels belong to the server. A **rule** sends chosen events to one channel. Rules belong to a [project](/web-ui/projects), and a DAG can override them:
+A **channel** is a destination, such as a Slack webhook or an email list. Channels belong to the server. A **rule** sends chosen events to one channel. Rules belong to a [namespace](/web-ui/namespaces), and a DAG can override them:
 
 ```mermaid
 flowchart LR
   ev["Run event"] --> dag{"DAG override<br/>on?"}
   dag -->|yes| dagr["DAG rules"]
-  dag -->|no| pr["Project rules"]
+  dag -->|no| pr["Namespace rules"]
   dagr --> ch["Matching channels"]
   pr --> ch
 ```
 
-A DAG override with no rules sends nothing. It does not fall back to the project's rules.
+A DAG override with no rules sends nothing. It does not fall back to the namespace's rules.
 
 ## Set It Up
 
 1. As an admin, open the **Channels** tab, select **Add channel**, pick a type, and fill in its destination.
 2. Select **Test** on the channel to send a sample notification.
-3. [Select the project](/web-ui/projects#select-a-project), open the **Rules** tab, and select **Add rule**.
+3. [Select the namespace](/web-ui/namespaces#select-a-namespace), open the **Rules** tab, and select **Add rule**.
 4. Pick the channel under **Send to**, tick the events under **Notify on**, and select **Save changes**.
 
 Adding a channel sends nothing until a rule uses it.
@@ -117,7 +117,7 @@ The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`)
 | `FAILED_STEPS`, `PARTIALLY_SUCCEEDED_STEPS`, `ABORTED_STEPS`, `SUCCEEDED_STEPS` | Comma-separated steps with that status |
 | `RUN_PATH`, `RUN_URL`, `RUN_LINK` | Run path, and the absolute URL and `Run: ...` line when [`public_url`](#dag-run-links) is set |
 | `STARTED_AT`, `FINISHED_AT`, `OBSERVED_AT` | Run start, finish, and event times |
-| `PROJECT_NAME`, `PROJECT_DISPLAY_NAME` | The run's [project](/web-ui/projects) and its display name |
+| `NAMESPACE_NAME`, `NAMESPACE_DISPLAY_NAME` | The run's [namespace](/web-ui/namespaces) and its display name |
 | `WORKSPACE`, `WORKER_ID` | The run's `workspace` label and worker, when present |
 | `EXECUTION_LOG` | Temporary file with up to 1 MiB of the run's logs, ending in `# log truncated` when cut |
 
@@ -139,14 +139,14 @@ Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShel
 
 ## Rules {#rules}
 
-The **Rules** tab holds the rules of the selected project. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
+The **Rules** tab holds the rules of the selected namespace. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
 
 | Level | Where | Choices |
 | --- | --- | --- |
-| Project | The **Rules** tab | Used by every DAG of the project without its own rules |
+| Namespace | The **Rules** tab | Used by every DAG of the namespace without its own rules |
 | DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
 
-Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its project.
+Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its namespace.
 
 ## Message Templates
 
@@ -162,7 +162,7 @@ Each channel except **Local command** has a message template, and email channels
 | <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
 | <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
 | <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
-| <code v-pre>{{project.name}}</code>, <code v-pre>{{project.displayName}}</code> | The run's [project](/web-ui/projects) and its display name |
+| <code v-pre>{{namespace.name}}</code>, <code v-pre>{{namespace.displayName}}</code> | The run's [namespace](/web-ui/namespaces) and its display name |
 | <code v-pre>{{workspace}}</code>, <code v-pre>{{worker.id}}</code> | The run's `workspace` label and worker, when present |
 | <code v-pre>{{event.type}}</code>, <code v-pre>{{event.observedAt}}</code> | Event type and time |
 
@@ -177,15 +177,15 @@ Failed steps: {{run.failed_steps}}
 
 Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an error show as written. Markup in the template itself is kept.
 
-### Project Names {#project-names}
+### Namespace Names {#namespace-names}
 
-Projects share the server's channels, so a notification of a run in a project other than the default one names the project by its display name:
+Namespaces share the server's channels, so a notification of a run in a namespace other than the default one names the namespace by its display name:
 
 - The title, such as a Teams card's title, starts with it: `Ops Team / daily-report failed`, and so does a backfill summary's. An email's default subject reads `[DAGU] Ops Team / daily-report failed`.
-- The default text starts with a `Project: Ops Team` line.
-- A subject or message template that places neither project token is led the same way. A template that places one, and an HTML email body that starts with its doctype, render as written.
+- The default text starts with a `Namespace: Ops Team` line.
+- A subject or message template that places neither namespace token is led the same way. A template that places one, and an HTML email body that starts with its doctype, render as written.
 
-The default project's notifications name no project. A changed display name applies to the next notification, without a restart.
+The default namespace's notifications name no namespace. A changed display name applies to the next notification, without a restart.
 
 ## DAG Run Links {#dag-run-links}
 
@@ -195,7 +195,7 @@ Set `public_url` to the Web UI address recipients open, including any reverse-pr
 public_url: "https://dagu.example.com"
 ```
 
-The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. A scheduler that runs as its own process, as with `dagu scheduler` or the Helm chart, may deliver notifications too, so give it the same `public_url`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. Each run path and link names the run's project with `?project=`.
+The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. A scheduler that runs as its own process, as with `dagu scheduler` or the Helm chart, may deliver notifications too, so give it the same `public_url`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. Each run path and link names the run's namespace with `?namespace=`.
 
 ## Generic Webhook Payload
 
@@ -205,14 +205,14 @@ With **Webhook JSON body template** blank, a webhook channel POSTs a batch of ev
 ```json
 {
   "version": "v1",
-  "message": "DAG daily-report failed: exit status 1\nRun: https://dagu.example.com/dag-runs/daily-report/019e3...?project=default",
+  "message": "DAG daily-report failed: exit status 1\nRun: https://dagu.example.com/dag-runs/daily-report/019e3...?namespace=default",
   "events": [
     {
       "eventType": "dag.run.failed",
       "dagName": "daily-report",
       "dagRunId": "019e3...",
-      "runPath": "/dag-runs/daily-report/019e3...?project=default",
-      "runUrl": "https://dagu.example.com/dag-runs/daily-report/019e3...?project=default",
+      "runPath": "/dag-runs/daily-report/019e3...?namespace=default",
+      "runUrl": "https://dagu.example.com/dag-runs/daily-report/019e3...?namespace=default",
       "status": "failed",
       "error": "exit status 1",
       "observedAt": "2026-05-17T10:00:00Z"
@@ -222,7 +222,7 @@ With **Webhook JSON body template** blank, a webhook channel POSTs a batch of ev
 ```
 :::
 
-In a project other than the default one, each event also carries `project`, the project's name, and the message names the project as [Project Names](#project-names) describes. With **HMAC secret** set, `X-Dagu-Signature` signs the exact request body.
+In a namespace other than the default one, each event also carries `namespace`, the namespace's name, and the message names the namespace as [Namespace Names](#namespace-names) describes. With **HMAC secret** set, `X-Dagu-Signature` signs the exact request body.
 
 ### Custom JSON Body
 
@@ -273,11 +273,11 @@ The Dagu server sends notifications from the run events it records, not from a w
 
 ## Permissions
 
-Managing rules needs the `developer` role or higher in the project. Channels and **Email delivery** are server-wide, and only admins create, edit, delete, or test them. Other users see a channel's name and type, not its settings.
+Managing rules needs the `developer` role or higher in the namespace. Channels and **Email delivery** are server-wide, and only admins create, edit, delete, or test them. Other users see a channel's name and type, not its settings.
 
 ## Related
 
 - [Incident Routing](/web-ui/incidents)
-- [Projects](/web-ui/projects)
+- [Namespaces](/web-ui/namespaces)
 - [Email Notifications](/writing-workflows/email-notifications)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)

@@ -11,17 +11,17 @@ Dagu はすべての状態を `DAGU_HOME` の下のファイルに保存しま�
 ```text
 $DAGU_HOME/
 ├── config.yaml           サーバーの設定
-├── base.yaml             デフォルトプロジェクトの DAG の共通デフォルト
+├── base.yaml             デフォルト名前空間の DAG の共通デフォルト
 ├── calendars/            ビジネスカレンダー
-├── dags/                 デフォルトプロジェクトの DAG ファイル。Wiki は dags/wiki/
-├── projects/             その他のプロジェクトの DAG ファイル、ベース設定、Wiki
+├── dags/                 デフォルト名前空間の DAG ファイル。Wiki は dags/wiki/
+├── namespaces/           その他の名前空間の DAG ファイル、ベース設定、Wiki
 ├── data/
 │   ├── auth/             暗号鍵、サインイントークンのシークレット
 │   ├── license/          サーバー ID とライセンス
-│   ├── users/  apikeys/  projects.json
+│   ├── users/  apikeys/  namespaces.json
 │   ├── scheduler/
 │   │   └── locks/        除外
-│   ├── projects/<name>/  各プロジェクトの実行履歴、ログ、アーティファクト、シークレット、設定
+│   ├── namespaces/<name>/  各名前空間の実行履歴、ログ、アーティファクト、シークレット、設定
 │   │   ├── state/proc/          除外
 │   │   └── library/state/proc/  除外
 │   ├── service-registry/ 除外
@@ -32,7 +32,7 @@ $DAGU_HOME/
 
 `除外` と記したディレクトリ以外をすべてバックアップします。これらはリストア後には存在しないプロセスの情報です。`dags/` を省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
 
-`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中の主なパスが表示されます。`paths.dags_dir`、`paths.projects_dir`、`paths.alt_dags_dir`、`paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
+`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中の主なパスが表示されます。`paths.dags_dir`、`paths.namespaces_dir`、`paths.alt_dags_dir`、`paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
 
 | インストール方法 | デフォルトの `DAGU_HOME` |
 | --- | --- |
@@ -71,8 +71,8 @@ $DAGU_HOME/
 sudo systemctl stop dagu
 
 sudo tar -C /var/lib -czf /backup/dagu-$(date +%F).tar.gz \
-  --exclude='dagu/data/projects/*/state/proc' \
-  --exclude='dagu/data/projects/*/library/state/proc' \
+  --exclude='dagu/data/namespaces/*/state/proc' \
+  --exclude='dagu/data/namespaces/*/library/state/proc' \
   --exclude='dagu/data/service-registry' \
   --exclude='dagu/data/scheduler/locks' \
   --exclude='dagu/data/cache' \

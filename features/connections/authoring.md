@@ -10,7 +10,7 @@ Connections are experimental and off by default. Turn them on with `experimental
 
 ## Editor Completion
 
-The DAG editor in the Web UI completes connection fields from the connections of the DAG's project:
+The DAG editor in the Web UI completes connection fields from the connections of the DAG's namespace:
 
 | Field | Completes |
 | --- | --- |
@@ -19,7 +19,7 @@ The DAG editor in the Web UI completes connection fields from the connections of
 | `tool` and the keys of `arguments` in `mcp.call` | The tools of the `mcp` connection the step names, with their input schemas |
 
 - The editor reads the connection list once per editing session, and the tools of each connection it names once. A keystroke reads nothing.
-- Tools come from the connection's tool list, which the server lists again from the MCP server when it is over 10 minutes old. Reading it needs `developer` or above in the project.
+- Tools come from the connection's tool list, which the server lists again from the MCP server when it is over 10 minutes old. Reading it needs `developer` or above in the namespace.
 - A DAG of a [remote node](/server-admin/remote-nodes) gets no completion, since this server does not serve that node's connections.
 
 ## Editor Warnings
@@ -28,16 +28,16 @@ While connections are on, the editor's validation checks the connections a DAG n
 
 | Warning | Cause |
 | --- | --- |
-| `connection "x" is not in project "ops"; a run fails before its first step` | The DAG's project has no such connection. For a mail account or `smtp`, mail sent through it fails instead |
+| `connection "x" is not in namespace "ops"; a run fails before its first step` | The DAG's namespace has no such connection. For a mail account or `smtp`, mail sent through it fails instead |
 | An [admission check](/features/connections/steps#checks-before-the-run) fails | A literal `http.request` URL is not HTTPS on a bound host, or an `mcp.call` sets `server` beside an `mcp` or `oauth2` connection |
 | `connection "x" is an mcp connection, whose token is only for its MCP server; use an oauth2 connection` | An `mcp` connection in `http.request`, a mail account, or `smtp` |
 | `the oauth block is deprecated, and keeps working; ...` | A mail `oauth` block. See [Move From `oauth` Blocks](/features/connections/import#the-editor-warning) |
 
-The checks read each named connection's record, and no token. A `pending` or `needs_reconnect` connection passes them. Users with no role in the DAG's project get no connection warnings, since the warnings tell which connections it has.
+The checks read each named connection's record, and no token. A `pending` or `needs_reconnect` connection passes them. Users with no role in the DAG's namespace get no connection warnings, since the warnings tell which connections it has.
 
 ## Try It and Copy as Step
 
-The **Tools** panel of the connection page lists each tool of an MCP connection, with its input schema. Developers of the project can:
+The **Tools** panel of the connection page lists each tool of an MCP connection, with its input schema. Developers of the namespace can:
 
 - **Try it**: fill in a form built from the tool's input schema and call the tool once. A tool not marked read-only asks first. A confirmation request from the server is shown inline, and only the user who started the call can answer it.
 - **Copy as step**: copy the tool as an `mcp.call` step that names the connection, with the arguments in the form. A `$` in an argument is escaped, so the step sends the same text that Try it sent.
@@ -55,8 +55,8 @@ The **Tools** panel of the connection page lists each tool of an MCP connection,
 The CLI does the same:
 
 ```bash
-dagu connection tools tracker --project ops
-dagu connection call tracker --project ops --tool create_issue --args '{"title": "Disk full"}'
+dagu connection tools tracker --namespace ops
+dagu connection call tracker --namespace ops --tool create_issue --args '{"title": "Disk full"}'
 ```
 
 `dagu connection call` prints the step's output as JSON. A tool not marked read-only is called only after a yes, or with `--yes`. `--yes` never answers the server's own form. Without a terminal, the command declines each form and fails with `confirmation_required`.
@@ -113,8 +113,8 @@ steps:
       arguments: ${params.ARGUMENTS}
 ```
 
-The getting started list on the home page offers **Connect an account** until the selected project has a connection that signed in.
+The getting started list on the home page offers **Connect an account** until the selected namespace has a connection that signed in.
 
 ## Read Connections From an MCP Client
 
-Dagu's own MCP server lets an AI client read connections while they are on. `dagu_read` takes `target=connections`, a page of 50 connections unless `perPage` says otherwise, and `target=connection`, one connection with the tools of each MCP service from its saved tool list. Both read the project that `project` names, the default project without it, and return names, providers, services, bound hosts, the MCP server's URL, and status, with the roles of the Connections page, and never a token or secret. The tools of each MCP service need `developer` or above in the connection's project; a caller below that gets the connection with `toolsOmitted`.
+Dagu's own MCP server lets an AI client read connections while they are on. `dagu_read` takes `target=connections`, a page of 50 connections unless `perPage` says otherwise, and `target=connection`, one connection with the tools of each MCP service from its saved tool list. Both read the namespace that `namespace` names, the default namespace without it, and return names, providers, services, bound hosts, the MCP server's URL, and status, with the roles of the Connections page, and never a token or secret. The tools of each MCP service need `developer` or above in the connection's namespace; a caller below that gets the connection with `toolsOmitted`.

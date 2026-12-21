@@ -66,8 +66,8 @@ What the fields hold:
 - **`name`** is a DAG name, except for `node` (a node name) and `reference` (a guide topic). For `run`, `dagRunId` may be `latest`, the newest run. Log targets need the real ID.
 - **`subRunId`** reads a child run under its root run. A step's `subRuns` in a `run` result lists the child IDs.
 - **`item`** is a foreach item's index, such as `3`. For an item of a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`.
-- **`project`** names the [project](/web-ui/projects) to read, matched without regard to case, and defaults to `default`. Every target takes it except `references`, `reference`, and `workbook`. `dag_search` and `wiki_search` without it search every project the caller can see, and each result names its project; `dag_search` with `library: true` and no `project` searches the library in the default project. A project the caller cannot see is not found.
-- **`library`** set to `true` reads the [library](/web-ui/projects#library) DAGs that run in `project`, and their runs there. `dags`, `dag`, `dag_spec`, `dag_search`, and the run targets take it.
+- **`namespace`** names the [namespace](/web-ui/namespaces) to read, matched without regard to case, and defaults to `default`. Every target takes it except `references`, `reference`, and `workbook`. `dag_search` and `wiki_search` without it search every namespace the caller can see, and each result names its namespace; `dag_search` with `library: true` and no `namespace` searches the library in the default namespace. A namespace the caller cannot see is not found.
+- **`library`** set to `true` reads the [library](/web-ui/namespaces#library) DAGs that run in `namespace`, and their runs there. `dags`, `dag`, `dag_spec`, `dag_search`, and the run targets take it.
 - **`path`** is a Wiki page path without `.md`, or for `workbook` a file path the server process can read.
 - **`cursor`** continues a search. When a result has `hasMore: true`, pass its `nextCursor` and keep the other fields the same. `limit` is 1 to 50, default 20.
 
@@ -188,7 +188,7 @@ For each sheet it returns the used range, the detected header row and headers, c
 
 ::: details Deprecated and experimental targets
 - `docs`, `doc`, and `doc_search` still work as aliases of `wiki`, `wiki_page`, and `wiki_search`.
-- `connections` and `connection` read the project's [connections](/features/connections/) and exist only while the server runs with connections enabled.
+- `connections` and `connection` read the namespace's [connections](/features/connections/) and exist only while the server runs with connections enabled.
 :::
 
 ## dagu_change {#dagu-change}
@@ -208,12 +208,12 @@ Call with `preview` first, then repeat the same call with `mode: "apply"`.
 | `rename_dag` | Rename a stored DAG. The YAML and past runs are not rewritten. | `name`, `newName` |
 | `delete_dag` | Delete a DAG definition | `name` |
 | `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server-side setting outside the YAML | `name`, `profile` |
-| `clear_dag_profile` | Remove that setting, so the project's default applies | `name` |
+| `clear_dag_profile` | Remove that setting, so the namespace's default applies | `name` |
 | `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `path`, `content` |
 | `rename_wiki_page` | Move a Wiki page or directory | `path`, `newPath` |
 | `delete_wiki_page` | Delete a Wiki page or directory | `path` |
 
-Every change type takes `project`, which defaults to `default`: a change addresses that project's DAGs or Wiki. A field that the type does not use is refused.
+Every change type takes `namespace`, which defaults to `default`: a change addresses that namespace's DAGs or Wiki. A field that the type does not use is refused.
 
 ### Change Examples
 
@@ -236,13 +236,13 @@ Rename a DAG:
 { "mode": "apply", "type": "rename_dag", "name": "backup-db", "newName": "backup-postgres" }
 ```
 
-Write a runbook page in the `operations` project:
+Write a runbook page in the `operations` namespace:
 
 ```json
 {
   "mode": "apply",
   "type": "upsert_wiki_page",
-  "project": "operations",
+  "namespace": "operations",
   "path": "runbooks/restart",
   "content": "# Restart the API\n\n1. Drain traffic.\n2. Restart the service.\n"
 }
@@ -266,7 +266,7 @@ A DAG change returns `valid`, `errors`, `applied`, and `dagUri`. An apply also r
 }
 ```
 
-A Wiki change returns `project`, `path`, `valid`, `applied`, and, except for a deletion, `wikiPageUri`; a rename also returns `newWikiPageUri`. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
+A Wiki change returns `namespace`, `path`, `valid`, `applied`, and, except for a deletion, `wikiPageUri`; a rename also returns `newWikiPageUri`. A profile change returns `profile`, which is `null` after `clear_dag_profile`. A valid DAG with profile-scoped schedules gets the warning `profile_scoped_schedule_requires_default`: those schedules stay inactive until the DAG's effective default profile matches, which `set_dag_profile` sets.
 
 ## dagu_execute {#dagu-execute}
 
@@ -282,7 +282,7 @@ A Wiki change returns `project`, `path`, `valid`, `applied`, and, except for a d
 | `backfill`, `backfill_resume`, `backfill_cancel` | [Run past schedule slots](#backfilling) | `name` |
 | `add_worker` | [Invite a worker on another host](#adding-a-worker) | none |
 
-Every action except `add_worker` takes `project`, which defaults to `default`. Runs that start, queue, or are retried belong to that project. `library: true` starts a library DAG, or retries or stops one of its runs, in the project.
+Every action except `add_worker` takes `namespace`, which defaults to `default`. Runs that start, queue, or are retried belong to that namespace. `library: true` starts a library DAG, or retries or stops one of its runs, in the namespace.
 
 ### Start and Enqueue
 
@@ -371,7 +371,7 @@ When a `run` read shows a step with `approval` or `humanTask`, the step waits fo
 | `reject` | Rejects the step and the run, recording `reason` | Not allowed: a human task cannot be rejected |
 | `push_back` | Sends the step back to run again, with `inputs` as feedback strings | Sends the task back, with `inputs` as its feedback |
 
-- Deciding needs `operator` or above in the run's project, as in the Web UI. A decision resumes the run the same way.
+- Deciding needs `operator` or above in the run's namespace, as in the Web UI. A decision resumes the run the same way.
 - Human-task `inputs` are typed JSON values, as with `dagu human-task complete --inputs-json`.
 - `subDAGRunId` names the sub-DAG run that owns the step, when the step is inside one.
 - `attemptId` is optional on the server's own endpoint. Calls through Dagu Cloud must pass it and need [remote approvals](/overview/cloud-remote-access#approvals) on.

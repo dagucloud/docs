@@ -52,19 +52,19 @@ In `basic` mode, every request carries the shared username and password and acts
 | `operator` | Run, stop, retry, and approve workflow runs |
 | `viewer` | Read workflows, runs, and logs |
 
-Roles apply to users and service accounts. A service account's keys use the account's roles. A user owned key has its own roles, capped by its owner's current access. [User Management](./user-management) covers server-wide and per-project roles.
+Roles apply to users and service accounts. A service account's keys use the account's roles. A user owned key has its own roles, capped by its owner's current access. [User Management](./user-management) covers server-wide and per-namespace roles.
 
 ## In This Section
 
 | Page | Covers |
 | --- | --- |
 | [Builtin Auth (RBAC)](./builtin) | Token settings, first admin, password login |
-| [User Management](./user-management) | Accounts, roles, project access |
+| [User Management](./user-management) | Accounts, roles, namespace access |
 | [API Keys](./api-keys) | Credentials for CI, scripts, MCP clients, A2A callers, and remote nodes |
 | [Service Accounts](./service-accounts) | Identities for automation that hold roles and several keys |
 | [Webhooks](./webhooks) | Starting a workflow from another system |
 | [Public Webhook URLs](./public-webhook-urls) | Receiving GitHub, Stripe, or Slack events without an open port |
-| [OIDC](./oidc) and [OIDC Project Access](./oidc-workspace-access) | Single sign-on and group-to-role mapping |
+| [OIDC](./oidc) and [OIDC Namespace Access](./oidc-workspace-access) | Single sign-on and group-to-role mapping |
 | [Proxy Authentication](./proxy) | Identity headers from an authenticating proxy |
 | [TLS/HTTPS](./tls) | Serving the Web UI and API over HTTPS |
 | [Remote Nodes](./remote-nodes) | Credentials one Dagu server uses to reach another |

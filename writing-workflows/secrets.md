@@ -58,7 +58,7 @@ secrets:
     ref: prod/db-password
 ```
 
-- A DAG looks up `prod/db-password` in its [project](/web-ui/projects) only, never in another project or a server-wide store. Do not put the project in `ref`.
+- A DAG looks up `prod/db-password` in its [namespace](/web-ui/namespaces) only, never in another namespace or a server-wide store. Do not put the namespace in `ref`.
 - A disabled secret fails the run.
 
 ### SSH Credentials
@@ -225,7 +225,7 @@ A secret overrides a DAG `env:` or dotenv variable with the same name. A step's 
 | Registry ref | The coordinator, which sends the value over gRPC | Nothing else |
 | Direct provider ref | The worker | The provider's credentials, files, and network access |
 
-The coordinator answers only the refs the DAG declares or uses for SSH credentials, and resolves every ref, a child DAG's included, in the run's project. When steps list their secrets, the worker checks each registry secret at run start and fetches its value when a step that lists it starts. Outside an isolated network, protect coordinator traffic with [TLS or mTLS](/server-admin/distributed/transport-security).
+The coordinator answers only the refs the DAG declares or uses for SSH credentials, and resolves every ref, a child DAG's included, in the run's namespace. When steps list their secrets, the worker checks each registry secret at run start and fetches its value when a step that lists it starts. Outside an isolated network, protect coordinator traffic with [TLS or mTLS](/server-admin/distributed/transport-security).
 
 ## Masking {#masking}
 

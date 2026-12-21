@@ -56,10 +56,10 @@ All state lives under one home directory. `dagu config` prints the paths in use.
 | `~/.dagu` exists | `~/.dagu` |
 | Neither | Configuration and DAGs in `~/.config/dagu`. Data and logs in `~/.local/share/dagu` (Linux), `~/Library/Application Support/dagu` (macOS), or `%LOCALAPPDATA%\dagu` (Windows). |
 
-A run's files, in the state directory of its [project](/web-ui/projects), here the default project:
+A run's files, in the state directory of its [namespace](/web-ui/namespaces), here the default namespace:
 
 ```text
-data/projects/default/runs/etl-daily/dag-runs/2026/12/04/
+data/namespaces/default/runs/etl-daily/dag-runs/2026/12/04/
 └── dag-run_20261204_020000Z_<run-id>/
     ├── a_20261204_020000_123Z_<attempt>/   # one directory per attempt
     │   ├── status.jsonl                    # status updates, appended
@@ -67,14 +67,14 @@ data/projects/default/runs/etl-daily/dag-runs/2026/12/04/
     │   └── outputs.json                    # step outputs, when present
     └── sub/<sub-run-id>/                   # sub-DAG runs, same layout
 
-data/projects/default/logs/etl-daily/dag-run_20261204_020000Z_<run-id>/
+data/namespaces/default/logs/etl-daily/dag-run_20261204_020000Z_<run-id>/
 ├── dag-run_20261204.020000.000.<id>.log    # run log
 └── run_20261204_020000Z_<attempt>/
     ├── extract.20261204.020000.100.<id>.out
     └── extract.20261204.020000.100.<id>.err
 ```
 
-The rest of each project's directory holds its secrets, settings, queues, process heartbeats, and other state. The rest of `data/` holds the list of projects, users, API keys, scheduler locks, and the queues defined in `config.yaml`. [Backup and Restore](/server-admin/backup-restore#what-to-back-up) lists every directory and which ones to back up.
+The rest of each namespace's directory holds its secrets, settings, queues, process heartbeats, and other state. The rest of `data/` holds the list of namespaces, users, API keys, scheduler locks, and the queues defined in `config.yaml`. [Backup and Restore](/server-admin/backup-restore#what-to-back-up) lists every directory and which ones to back up.
 
 ## Scheduler High Availability
 

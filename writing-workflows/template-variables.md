@@ -142,7 +142,7 @@ Dynamic evaluation runs only in `params[].eval` and precondition `eval`. Dagu re
 When the same name comes from several sources, the later source in this list wins. The run scope is built once at run start:
 
 1. Host process environment, filtered
-2. Runtime profile defaults of the DAG's project
+2. Runtime profile defaults of the DAG's namespace
 3. Parameters
 4. Root `env` (base configuration entries first), then dotenv files
 5. Selected runtime profile variables

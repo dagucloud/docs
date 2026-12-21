@@ -50,7 +50,7 @@ labels:
 labels: "team=data env=prod"
 ```
 
-A `workspace` label is an ordinary label, with [one exception](/web-ui/projects#add-workflows) after an upgrade from v2. A workflow's [project](/web-ui/projects) is the DAG directory that holds its file.
+A `workspace` label is an ordinary label, with [one exception](/web-ui/namespaces#add-workflows) after an upgrade from v2. A workflow's [namespace](/web-ui/namespaces) is the DAG directory that holds its file.
 
 ## Filter Workflows and Runs {#filter-syntax}
 
@@ -109,5 +109,5 @@ The API field goes in the body of `POST /api/v1/dags/{fileName}/start` or `/enqu
 ## Related
 
 - [Worker Labels](/server-admin/distributed/worker-labels): route steps to workers. Worker labels are separate from workflow labels.
-- [Projects](/web-ui/projects): give each team its own workflows, runs, and access.
+- [Namespaces](/web-ui/namespaces): give each team its own workflows, runs, and access.
 - [CLI Reference](/getting-started/cli#history): every `dagu history` flag.

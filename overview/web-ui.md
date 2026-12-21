@@ -45,14 +45,14 @@ The table follows the navigation: the main pages, then the **Monitor**, **Config
 | **Webhooks** | Manage the tokens that start DAGs over HTTP. See [Webhooks](/server-admin/authentication/webhooks). |
 | **Git Sync** | Pull and publish workflows from a repository. See [Git Sync](/server-admin/git-sync). |
 | **API Reference** | Browse the REST API. See [REST API](/web-ui/api). |
-| **Projects** | Create projects and delete them. Admins only. See [Projects](/web-ui/projects). |
-| **Users**, **API Keys** | Manage accounts and keys, with built-in authentication. A project manager finds **API Keys** under **Configure**, for the keys of the projects they manage. |
+| **Namespaces** | Create namespaces and delete them. Admins only. See [Namespaces](/web-ui/namespaces). |
+| **Users**, **API Keys** | Manage accounts and keys, with built-in authentication. A namespace manager finds **API Keys** under **Configure**, for the keys of the namespaces they manage. |
 | **Settings** | Manage the license and plan, the connection to Dagu Cloud, and remote nodes. |
 | **Terminal** | Open a shell on the server, when [enabled](#server-settings-for-the-ui). |
 
 **Search...** at the top of the navigation, or `Ctrl`/`Cmd`+`K`, opens the command palette. It finds workflows, pages, and actions, and searches inside workflow definitions.
 
-Above it, the project selector switches every page to another [project](/web-ui/projects). It appears when you can see more than one project.
+Above it, the namespace selector switches every page to another [namespace](/web-ui/namespaces). It appears when you can see more than one namespace.
 
 The language menu at the bottom of the navigation switches the Web UI between English, Chinese (Simplified), Japanese, German, and French. The UI starts in English, and the choice is kept in that browser.
 
@@ -65,7 +65,7 @@ The **Workflows** page lists every workflow you can access, with its status, las
 - **Filter and sort** by name or label, and sort by name, status, or last run. Sorting by status or last run works while 300 or fewer workflows match.
 - **Open a workflow** by clicking its row. The workflow page opens over the list, at its own URL. `Up` and `Down` step through the rows, `Esc` returns to the list, and **Open workflow** keeps the workflow page as the page.
 - **Open in a new tab** with `Ctrl`/`Cmd`+click. On screens narrower than 768 pixels, a click opens the page directly.
-- **Edit** with the pencil on a row, which opens the workflow's **YAML** tab. It shows only to users who can write in the workflow's project.
+- **Edit** with the pencil on a row, which opens the workflow's **YAML** tab. It shows only to users who can write in the workflow's namespace.
 
 Runs listed on **Executions** and **Overview** open the same way, on the selected run.
 
@@ -244,7 +244,7 @@ remote_nodes:          # other servers to manage from this UI
 ## Related
 
 - [Authentication](/server-admin/authentication/): users, roles, and single sign-on
-- [Projects](/web-ui/projects)
+- [Namespaces](/web-ui/namespaces)
 - [Cockpit](/web-ui/cockpit)
 - [Notifications](/web-ui/notifications)
 - [REST API](/web-ui/api)

@@ -211,10 +211,10 @@ steps:
 
 | DAG | Directory |
 | --- | --- |
-| `operations` in the default project | `<paths.wiki_dir>/operations` |
-| `operations` in project `platform` | `operations/` in the [Wiki directory](/web-ui/projects#what-a-project-owns) of `platform` |
+| `operations` in the default namespace | `<paths.wiki_dir>/operations` |
+| `operations` in namespace `platform` | `operations/` in the [Wiki directory](/web-ui/namespaces#what-a-namespace-owns) of `platform` |
 
-`DAGU_WIKI_DIR` sets the default project's Wiki root, where a project made from a v2 workspace also reads its old pages; other projects use `wiki/` in their DAG directory. See [Configuration](/server-admin/configuration#wiki-directory). The deprecated `${context.paths.docs_dir}` and `DAG_DOCS_DIR` still resolve to the same directory.
+`DAGU_WIKI_DIR` sets the default namespace's Wiki root, where a namespace made from a v2 workspace also reads its old pages; other namespaces use `wiki/` in their DAG directory. See [Configuration](/server-admin/configuration#wiki-directory). The deprecated `${context.paths.docs_dir}` and `DAG_DOCS_DIR` still resolve to the same directory.
 
 ## Artifacts Directory {#artifacts-directory}
 

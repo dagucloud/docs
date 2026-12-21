@@ -204,7 +204,7 @@ git_sync:
 
 A `repository` without a scheme, such as `github.com/acme/automation`, is cloned over HTTPS. Set `ssh_passphrase_file` only for a key that has a passphrase. An SSH key signs in as the user the repository names, as in `deploy@git.example.com:acme/automation.git` or `ssh://deploy@git.example.com/acme/automation.git`, else as `git`.
 
-A repository on the server itself, given as a path such as `/srv/git/dags.git` or as a `file:///srv/git/dags.git` URL, is cloned as given. It needs `git` installed on the server, as the default Docker image has it. Only admins set a repository, in `config.yaml` or on the **Git Sync** page, so no project manager or developer can point a project at the server's disk.
+A repository on the server itself, given as a path such as `/srv/git/dags.git` or as a `file:///srv/git/dags.git` URL, is cloned as given. It needs `git` installed on the server, as the default Docker image has it. Only admins set a repository, in `config.yaml` or on the **Git Sync** page, so no namespace manager or developer can point a namespace at the server's disk.
 
 `token_file` and `ssh_passphrase_file` read the secret from a file, such as a mounted Docker or Kubernetes secret. Do not set both forms of one secret. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
@@ -236,7 +236,7 @@ Treat the repository as code that runs on the server. Review changes before they
 
 | Action | Requires, when authentication is on |
 | --- | --- |
-| View status, diffs, and settings | A role in the project it syncs |
+| View status, diffs, and settings | A role in the namespace it syncs |
 | Pull | The above, the developer role or higher, and `permissions.write_dags` |
 | Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |

@@ -162,7 +162,7 @@ The page also lists the workflows that use the calendar and the calendars it inc
 
 - A calendar cannot be deleted while a start schedule uses it, directly or through an include, or while another calendar includes it.
 - The built-in `weekdays` is read-only.
-- Creating, saving, and deleting need `permissions.write_dags` and, where roles apply, the developer role or above. Calendars serve every project, so the user's server-wide role decides.
+- Creating, saving, and deleting need `permissions.write_dags` and, where roles apply, the developer role or above. Calendars serve every namespace, so the user's server-wide role decides.
 
 ## REST API {#rest-api}
 

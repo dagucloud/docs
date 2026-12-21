@@ -247,7 +247,7 @@ If the scheduler was down from 10:00 to 14:00, it replays 10:00, 11:00, 12:00, a
 - **Queues must be enabled** (`queues.enabled`, `true` by default). Catch-up runs go through the DAG's queue. With queues off, the scheduler logs a warning and replays nothing.
 - **One slot per minute.** The scheduler queues one replayed slot per tick, and only while the DAG has no running or queued run. Catch-up goes before the live schedule.
 - **Window.** A Go duration with `d` for days, such as `30m`, `6h`, or `2d12h`. Replay starts from the latest of now minus the window, the scheduler's last tick, and the DAG's last scheduled slot. Omitted or zero: no replay.
-- **New projects.** A [project](/web-ui/projects) created on v3.0 replays no slot from before its creation, even for DAG files that were in its directory already, such as from a git checkout. The default project and projects made from v2 workspaces keep the whole window.
+- **New namespaces.** A [namespace](/web-ui/namespaces) created on v3.0 replays no slot from before its creation, even for DAG files that were in its directory already, such as from a git checkout. The default namespace and namespaces made from v2 workspaces keep the whole window.
 - **At most 1,000** missed slots per DAG, the newest ones.
 - **No duplicates.** A slot's run ID is derived from the DAG and the slot time, so a slot that already has a run, live or replayed, is not run again, even across restarts.
 

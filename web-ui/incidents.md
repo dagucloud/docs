@@ -1,5 +1,5 @@
 ---
-description: Open a PagerDuty or SolarWinds incident when a workflow finally fails, and resolve it when it recovers, with project and DAG routing.
+description: Open a PagerDuty or SolarWinds incident when a workflow finally fails, and resolve it when it recovers, with namespace and DAG routing.
 ---
 
 # Incident Routing
@@ -35,7 +35,7 @@ flowchart LR
 
 1. Set [`public_url`](/web-ui/notifications#dag-run-links) so incidents link back to the run.
 2. As an admin, add a connection on the **Connections** tab, then select **Test**.
-3. [Select the project](/web-ui/projects#select-a-project). On the **Routing** tab, choose **Send incidents**, select **Add connection**, and pick the connection.
+3. [Select the namespace](/web-ui/namespaces#select-a-namespace). On the **Routing** tab, choose **Send incidents**, select **Add connection**, and pick the connection.
 4. Set **Severity**, edit **Message** and **Details** if needed, and select **Save routing**.
 
 ## Connections
@@ -49,14 +49,14 @@ Routing keys and webhook URLs are encrypted at rest. After saving, the page show
 
 ## Routing
 
-A workflow's own routing wins over its project's.
+A workflow's own routing wins over its namespace's.
 
 | Level | Where | Choices |
 | --- | --- | --- |
-| Project | **Routing** tab, for the selected project | **Send incidents** or **Off** |
+| Namespace | **Routing** tab, for the selected namespace | **Send incidents** or **Off** |
 | Workflow | The **Incidents** tab of a workflow's **Workflow** panel | Inherit, its own connections, or off |
 
-**Off** stops new incidents from that level. Keep most workflows inheriting; project routes are easier to audit.
+**Off** stops new incidents from that level. Keep most workflows inheriting; namespace routes are easier to audit.
 
 Each route under **Send Incidents To** has:
 
@@ -71,7 +71,7 @@ Message and Details take the same tokens as [notification templates](/web-ui/not
 
 ## Deduplication
 
-Dagu keys each incident by its provider, the workflow name, and the `workspace` label, and, outside the default project, the project, so the same workflow name in two projects opens two incidents. Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
+Dagu keys each incident by its provider, the workflow name, and the `workspace` label, and, outside the default namespace, the namespace, so the same workflow name in two namespaces opens two incidents. Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
 
 The `dedupKeyTemplate` field of a route is deprecated and ignored.
 
@@ -81,7 +81,7 @@ The Dagu server opens and resolves incidents from the run events it records, so 
 
 ## Permissions
 
-Managing routing needs the `developer` role or higher in the project, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type, not its settings.
+Managing routing needs the `developer` role or higher in the namespace, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type, not its settings.
 
 ## REST API
 
@@ -91,7 +91,7 @@ Managing routing needs the `developer` role or higher in the project, and an act
 | Read, update, or delete a connection | `GET`, `PUT`, `DELETE /api/v1/incident-providers/{providerId}` |
 | Test a connection | `POST /api/v1/incident-providers/{providerId}/test` |
 | List routing | `GET /api/v1/incident-policies` |
-| Project routing | `GET`, `PUT /api/v1/incident-policies/project` |
+| Namespace routing | `GET`, `PUT /api/v1/incident-policies/namespace` |
 | Workflow routing | `GET`, `PUT`, `DELETE /api/v1/dags/{fileName}/incidents` |
 
 Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
@@ -99,4 +99,4 @@ Full request and response schemas are in the Web UI's [API reference](/web-ui/ap
 ## Related
 
 - [Notifications](/web-ui/notifications)
-- [Projects](/web-ui/projects)
+- [Namespaces](/web-ui/namespaces)

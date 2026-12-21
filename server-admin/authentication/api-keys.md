@@ -19,8 +19,8 @@ Every key has an owner. A request with the key acts as that owner.
 
 | Owner | Access of the key | Use for |
 | --- | --- | --- |
-| **Service account** | The [service account](./service-accounts)'s server-wide role and project roles | Shared automation: a CI job, a bot, an agent |
-| **User owned** | Its own server-wide role and project roles, capped by its owner's access | One person's script |
+| **Service account** | The [service account](./service-accounts)'s server-wide role and namespace roles | Shared automation: a CI job, a bot, an agent |
+| **User owned** | Its own server-wide role and namespace roles, capped by its owner's access | One person's script |
 
 A key never changes its kind of owner. A service account key stays with its account.
 
@@ -29,7 +29,7 @@ A key never changes its kind of owner. A service account key stays with its acco
 API keys need [builtin authentication](./builtin).
 
 - **Admins** see every key on **Administration** > **API Keys**.
-- **Project managers**, users with the `manager` role in a project, find **API Keys** under **Configure** in the sidebar. They manage keys whose access is only on projects they manage. For a user owned key, they must also own it.
+- **Namespace managers**, users with the `manager` role in a namespace, find **API Keys** under **Configure** in the sidebar. They manage keys whose access is only on namespaces they manage. For a user owned key, they must also own it.
 
 The page lists each key with its owner, surfaces, last use, and expiry.
 
@@ -94,13 +94,13 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 
 ## User Owned Keys
 
-A user owned key has its own access: a **Server-wide role**, **Project roles**, or both. They work as for users; see [User Management](./user-management#project-access). The **Role** column shows **Project roles only** for a key with no server-wide role.
+A user owned key has its own access: a **Server-wide role**, **Namespace roles**, or both. They work as for users; see [User Management](./user-management#namespace-access). The **Role** column shows **Namespace roles only** for a key with no server-wide role.
 
-An admin sets the owner in **Owner User ID**, and can later move the key to another user. A project manager owns the keys they create, gives them roles only in projects they manage, and cannot give a server-wide role.
+An admin sets the owner in **Owner User ID**, and can later move the key to another user. A namespace manager owns the keys they create, gives them roles only in namespaces they manage, and cannot give a server-wide role.
 
 ### The Owner Caps the Key
 
-A user owned key never has more access than its owner has now. Server-wide and in each project, the key gets the lower of its own role and its owner's role there. Where either has no role, the key has none. The owner's role in a project is the higher of the owner's server-wide role and the owner's grants on it.
+A user owned key never has more access than its owner has now. Server-wide and in each namespace, the key gets the lower of its own role and its owner's role there. Where either has no role, the key has none. The owner's role in a namespace is the higher of the owner's server-wide role and the owner's grants on it.
 
 For example, alice is a `viewer` and her key is a `developer` key. The key can read workflows but cannot run them. When alice becomes a `developer`, the key can run them too.
 
@@ -188,7 +188,7 @@ remote_nodes:
 
 ## Manage Keys by API
 
-These endpoints cover every key the caller manages, of both kinds. They need an admin, or a project manager for the keys they manage. See [Where Keys Are Managed](#where-keys-are-managed).
+These endpoints cover every key the caller manages, of both kinds. They need an admin, or a namespace manager for the keys they manage. See [Where Keys Are Managed](#where-keys-are-managed).
 
 | Action | Endpoint |
 | --- | --- |
@@ -203,7 +203,7 @@ The examples below use two variables:
 - `ADMIN_TOKEN`: an admin's API key, or a session token from [`POST /api/v1/auth/login`](/web-ui/api#sign-in-for-a-token).
 - `OWNER_USER_ID`: the `id` of the key's owner, from `GET /api/v1/users`.
 
-Create a user owned key with the `operator` role in project `billing`, expiring at the end of 2027:
+Create a user owned key with the `operator` role in namespace `billing`, expiring at the end of 2027:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/api-keys \
@@ -212,7 +212,7 @@ curl -X POST http://localhost:8080/api/v1/api-keys \
   -d '{
     "name": "release-script",
     "description": "Nightly release job",
-    "projectGrants": [{ "project": "billing", "role": "operator" }],
+    "namespaceGrants": [{ "namespace": "billing", "role": "operator" }],
     "allowedSurfaces": ["rest_api"],
     "attributionClass": "user_owned",
     "ownerUserId": "'"$OWNER_USER_ID"'",
@@ -220,7 +220,7 @@ curl -X POST http://localhost:8080/api/v1/api-keys \
   }'
 ```
 
-- `name`, `allowedSurfaces`, and `attributionClass` are required, with `role`, the server-wide role, or `projectGrants`, or both. Without `role`, the key has only its project roles.
+- `name`, `allowedSurfaces`, and `attributionClass` are required, with `role`, the server-wide role, or `namespaceGrants`, or both. Without `role`, the key has only its namespace roles.
 - `attributionClass` is `user_owned` or `service_account`. A user owned key also needs `ownerUserId`.
 - The response holds the key's details in `apiKey` and the secret in `key`. The secret is returned only this once.
 - A key's `role` is in responses only when it has a server-wide role. To remove it, send `"clearRole": true` to `PATCH /api/v1/api-keys/{keyId}`. It cannot be sent with `role`.
@@ -232,7 +232,7 @@ With `"attributionClass": "service_account"`, this endpoint creates a new servic
 
 - One key per pipeline or integration, so you can revoke one without breaking others.
 - A service account for shared automation, so its runs do not depend on one person's account.
-- The lowest role that works, in only the projects it touches.
+- The lowest role that works, in only the namespaces it touches.
 - Only the surfaces the key uses.
 - An expiry on keys that are meant to be temporary.
 - Keys live in a secret store, never in Git.

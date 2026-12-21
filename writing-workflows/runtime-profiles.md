@@ -1,5 +1,5 @@
 ---
-description: Run the same DAG against dev, staging, or prod by choosing a named set of variables and secrets at launch, with project defaults, selection rules, and precedence.
+description: Run the same DAG against dev, staging, or prod by choosing a named set of variables and secrets at launch, with namespace defaults, selection rules, and precedence.
 ---
 
 # Runtime Profiles
@@ -17,14 +17,14 @@ dagu start deploy.yaml --profile prod
 
 Every step of that run sees `API_BASE_URL` and `API_TOKEN` as environment variables, and the token is masked in logs.
 
-Profiles are stored on the server, not in the DAG file, and each [project](/web-ui/projects) has its own. They change the values a run receives, not where it runs: the scheduler, workers, queues, and storage stay shared. Use [separate deployments](/server-admin/deployment/multi-environment) when environments need isolated infrastructure.
+Profiles are stored on the server, not in the DAG file, and each [namespace](/web-ui/namespaces) has its own. They change the values a run receives, not where it runs: the scheduler, workers, queues, and storage stay shared. Use [separate deployments](/server-admin/deployment/multi-environment) when environments need isolated infrastructure.
 
 ## When to Use a Profile
 
 | The value | Put it in |
 | --- | --- |
 | Depends on the target environment, and the operator picks it at launch | A runtime profile |
-| Is shared by every DAG of a project | The [project's defaults](#project-defaults) |
+| Is shared by every DAG of a namespace | The [namespace's defaults](#namespace-defaults) |
 | Belongs to the workflow itself | DAG [`env`](/writing-workflows/environment-variables) |
 | Is one run's business input, such as a date or an account ID | [`params`](/writing-workflows/parameters) |
 | Is a credential the DAG always reads from the same place | DAG [`secrets`](/writing-workflows/secrets) |
@@ -35,23 +35,23 @@ A run can receive values from up to two profile layers. Later layers override ea
 
 ```mermaid
 flowchart TB
-    G["Project defaults"]
+    G["Namespace defaults"]
     D["DAG params, env, dotenv"]
     P["Selected profile"]
     S["DAG secrets"]
     G --> D --> P --> S
 ```
 
-- **The project's defaults** are fallbacks. DAG `params`, `env`, and dotenv values override them.
+- **The namespace's defaults** are fallbacks. DAG `params`, `env`, and dotenv values override them.
 - **The selected profile** overrides DAG `env` and dotenv values of the same name, but not DAG `secrets`.
 - **Step `env`** overrides all of them for that step.
 - Dagu-managed variables such as `DAG_RUN_ID` cannot be replaced by any layer.
 
 The full order, including step-level layers, is in [Variable Precedence](/writing-workflows/template-variables#variable-precedence).
 
-## Project Defaults
+## Namespace Defaults
 
-A project's defaults apply to every run of its DAGs without being selected. No server-wide layer applies. Manage them in the `_defaults` row of the Web UI **Profiles** tab, or at `/api/v1/profiles/_defaults?project=<name>`. The CLI manages named profiles only.
+A namespace's defaults apply to every run of its DAGs without being selected. No server-wide layer applies. Manage them in the `_defaults` row of the Web UI **Profiles** tab, or at `/api/v1/profiles/_defaults?namespace=<name>`. The CLI manages named profiles only.
 
 ## How a Run Gets Its Profile
 
@@ -59,8 +59,8 @@ Dagu picks the selected profile in this order and stops at the first match:
 
 1. **Chosen at launch**: `--profile` on the CLI, `profile` in the REST API, the **Profile** selector in the Web UI, or a webhook's profile header or token.
 2. **The DAG's default profile**: set in the workflow's **Overview** tab under **Runtime profile**, or with `PUT /api/v1/dags/<file>/settings` and `{"profile": "prod"}`.
-3. **The project's default profile**: set in the **Default profile** row of the **Profiles** tab, or with `PATCH /api/v1/profiles/_defaults?project=<name>` and `{"defaultProfile": "prod"}`.
-4. Otherwise the run has no selected profile and receives only the project's defaults.
+3. **The namespace's default profile**: set in the **Default profile** row of the **Profiles** tab, or with `PATCH /api/v1/profiles/_defaults?namespace=<name>` and `{"defaultProfile": "prod"}`.
+4. Otherwise the run has no selected profile and receives only the namespace's defaults.
 
 The profile must exist and be active. The run records its profile name, shown as `${context.profile.name}`, and which entries it received. Values are read again at the start of every attempt.
 
@@ -115,7 +115,7 @@ A request without the header uses the default selection. Webhook credentials can
 
 ## Scheduled Runs
 
-A schedule entry with `profile` fires only when that name is the DAG's effective default profile, from the DAG or its project. The scheduled run then uses that default profile.
+A schedule entry with `profile` fires only when that name is the DAG's effective default profile, from the DAG or its namespace. The scheduled run then uses that default profile.
 
 ```yaml
 schedule:
@@ -134,7 +134,7 @@ A retry keeps the profile of the run it retries. `dagu retry` has no `--profile`
 
 ## Sub-DAGs
 
-A sub-DAG run uses its parent's selected profile, and its retries keep it. A child runs in its parent's project and receives that project's defaults.
+A sub-DAG run uses its parent's selected profile, and its retries keep it. A child runs in its parent's namespace and receives that namespace's defaults.
 
 ## Distributed Runs
 
@@ -149,9 +149,9 @@ Mark a profile as protected for production credentials or other high-risk values
 | Create, view, edit, delete | Manager or admin | Admin |
 | Select explicitly for a run | Anyone who can run the DAG | Admin |
 | Set as a DAG's default | Manager or admin | Admin |
-| Set as a project's default | Developer or higher in that project; admin in the default project | Admin |
+| Set as a namespace's default | Developer or higher in that namespace; admin in the default namespace | Admin |
 
-Protection controls who may choose a profile. A run that receives a protected profile as the DAG's or project's default, or keeps it on retry, uses it whoever starts that run. Protection is not an approval step; use [audit logs](/server-admin/server#audit-logging) to review changes.
+Protection controls who may choose a profile. A run that receives a protected profile as the DAG's or namespace's default, or keeps it on retry, uses it whoever starts that run. Protection is not an approval step; use [audit logs](/server-admin/server#audit-logging) to review changes.
 
 ## Profiles and DAG Secrets
 
@@ -164,13 +164,13 @@ Manage profile secrets through the profile CLI, API, or UI, not as standalone se
 
 ## REST API
 
-All paths are under `/api/v1` and take `project`; without it, they address the default project. A named profile and the project's defaults share the same entry routes:
+All paths are under `/api/v1` and take `namespace`; without it, they address the default namespace. A named profile and the namespace's defaults share the same entry routes:
 
 | Method and path | Purpose |
 | --- | --- |
 | `GET`, `POST` `/profiles` | List, or create a named profile |
 | `GET`, `PATCH`, `DELETE` `/profiles/{name}` | Read, update description, status, or protection, or delete |
-| `GET`, `PATCH` `/profiles/_defaults` | Read or update the project's defaults and default profile |
+| `GET`, `PATCH` `/profiles/_defaults` | Read or update the namespace's defaults and default profile |
 | `PUT` `{layer}/variables/{key}` | Set a variable |
 | `PUT` `{layer}/secrets/{key}` | Set or rotate a secret |
 | `DELETE` `{layer}/entries/{key}` | Delete an entry |
@@ -195,5 +195,5 @@ The full schema is in the [REST API reference](/web-ui/api).
 - [Profiles](/web-ui/profiles): managing profiles in the Web UI
 - [Variables Reference](/writing-workflows/template-variables): where profile values sit in the full precedence order
 - [Secrets](/writing-workflows/secrets): DAG `secrets` and providers
-- [Projects](/web-ui/projects): what each project owns
+- [Namespaces](/web-ui/namespaces): what each namespace owns
 - [Multi-Environment Deployments](/server-admin/deployment/multi-environment): separate infrastructure per environment

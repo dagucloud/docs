@@ -24,9 +24,9 @@ A card shows the workflow name, status, duration, the scheduled time of a schedu
 
 Today's and yesterday's rows update live. Scroll down, or select **Load older day**, to load earlier days.
 
-## Projects
+## Namespaces
 
-The board shows the runs of the project selected at the top of the navigation. See [Select a Project](/web-ui/projects#select-a-project).
+The board shows the runs of the namespace selected at the top of the navigation. See [Select a Namespace](/web-ui/namespaces#select-a-namespace).
 
 ## Service DAGs
 
@@ -50,7 +50,7 @@ On screens narrower than 768 pixels, a click opens the workflow page directly.
 2. Select a workflow. Its workflow page opens over the board.
 3. Select **Start**, fill in the parameters, then select **Start** or **Enqueue**.
 
-The template list shows the selected project's workflows, and the run starts in that project.
+The template list shows the selected namespace's workflows, and the run starts in that namespace.
 
 ## Custom Views
 
@@ -69,5 +69,5 @@ Each view opens as its own tab on **Overview**. A view's board includes service 
 ## Related
 
 - [Web UI Overview](/overview/web-ui)
-- [Projects](/web-ui/projects)
+- [Namespaces](/web-ui/namespaces)
 - [Workflow Page](/overview/web-ui#workflow-page)

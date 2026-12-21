@@ -48,12 +48,12 @@ auth:
       groups: X-Auth-Request-Groups
     role_mapping:
       default_role: viewer
-      default_project_access: none
+      default_namespace_access: none
       group_mappings:
         dagu-admins: admin
-      project_mappings:
+      namespace_mappings:
         payments-team:
-          - project: payments
+          - namespace: payments
             role: developer
 ```
 
@@ -65,14 +65,14 @@ Restart Dagu after you change it. The login page then shows **Continue with SSO*
 | `source` | empty | Name for the login system; see below |
 | `button_label` | `Continue with SSO` | Login-page button text |
 | `headers.user` | | Header with the stable user identifier. Required when enabled. |
-| `headers.groups` | | Header with comma-separated groups. Required with group or project mappings. |
+| `headers.groups` | | Header with comma-separated groups. Required with group or namespace mappings. |
 | `auto_signup` | `true` | Create users on their first login |
-| `role_mapping.default_role` | `viewer` | Server-wide role for an unmatched user when `default_project_access` is `all` |
-| `role_mapping.default_project_access` | `none` | `all` or `none`: what an unmatched user gets; see [Access Mapping](#access-mapping) |
+| `role_mapping.default_role` | `viewer` | Server-wide role for an unmatched user when `default_namespace_access` is `all` |
+| `role_mapping.default_namespace_access` | `none` | `all` or `none`: what an unmatched user gets; see [Access Mapping](#access-mapping) |
 | `role_mapping.require_mapping` | `false` | Reject identities that match no mapping |
 | `role_mapping.skip_org_role_sync` | `false` | Keep access unchanged on later logins |
 | `role_mapping.group_mappings` | `{}` | Group to server-wide role |
-| `role_mapping.project_mappings` | `{}` | Group to a list of `project` and `role` grants |
+| `role_mapping.namespace_mappings` | `{}` | Group to a list of `namespace` and `role` grants |
 
 An account is identified by `source` and the user header value together. Leave `source` empty when one proxy supplies every login. Give each login system its own `source` when two might send the same user value. Changing `source` creates new accounts; it does not move existing ones. `source` holds up to 128 characters, without control characters or surrounding whitespace.
 
@@ -87,11 +87,11 @@ DAGU_AUTH_PROXY_HEADERS_USER=X-Auth-Request-User
 DAGU_AUTH_PROXY_HEADERS_GROUPS=X-Auth-Request-Groups
 DAGU_AUTH_PROXY_AUTO_SIGNUP=true
 DAGU_AUTH_PROXY_DEFAULT_ROLE=viewer
-DAGU_AUTH_PROXY_DEFAULT_PROJECT_ACCESS=none
+DAGU_AUTH_PROXY_DEFAULT_NAMESPACE_ACCESS=none
 DAGU_AUTH_PROXY_REQUIRE_MAPPING=false
 DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC=false
 DAGU_AUTH_PROXY_GROUP_MAPPINGS='{"dagu-admins":"admin"}'
-DAGU_AUTH_PROXY_PROJECT_MAPPINGS='{"payments-team":[{"project":"payments","role":"developer"}]}'
+DAGU_AUTH_PROXY_NAMESPACE_MAPPINGS='{"payments-team":[{"namespace":"payments","role":"developer"}]}'
 ```
 
 Invalid JSON, duplicate keys, unknown grant fields, or trailing input in the mapping variables stops startup.
@@ -154,13 +154,13 @@ Check which claim fills the user header. Email addresses and editable usernames 
 Dagu works out access from the groups in this order:
 
 1. A `group_mappings` match grants its role server-wide. The highest matching role wins.
-2. All matching `project_mappings` grants are merged. The highest role wins per project. In each project, the user gets the higher of this and the server-wide role.
+2. All matching `namespace_mappings` grants are merged. The highest role wins per namespace. In each namespace, the user gets the higher of this and the server-wide role.
 3. With `require_mapping: true`, an identity with no match is rejected.
-4. Otherwise `default_project_access` applies: `all` grants `default_role` server-wide; `none` grants no role in any project.
+4. Otherwise `default_namespace_access` applies: `all` grants `default_role` server-wide; `none` grants no role in any namespace.
 
-Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. `admin` cannot be a project role. A `project` value names the project of exactly that name, else of that name without regard to case; `default` names the default project. With the defaults, an unmatched user signs in with no role in any project. On a data directory upgraded from v2 whose configuration sets no default access and no project or workspace mappings, an unmatched user gets `viewer` in the default project instead. See [Project Access](./user-management#project-access).
+Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. `admin` cannot be a namespace role. A `namespace` value names the namespace of exactly that name, else of that name without regard to case; `default` names the default namespace. With the defaults, an unmatched user signs in with no role in any namespace. On a data directory upgraded from v2 whose configuration sets no default access and no namespace or workspace mappings, an unmatched user gets `viewer` in the default namespace instead. See [Namespace Access](./user-management#namespace-access).
 
-`workspace_mappings` and `default_workspace_access` are read as `project_mappings` and `default_project_access` until v3.1, with a startup warning that says how to convert each. Setting a workspace key and its project key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
+`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, with a startup warning that says how to convert each. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 
 Dagu recalculates access on every login. Set `skip_org_role_sync: true` to keep changes an administrator makes in the Web UI; new users still get the current mapping, and `require_mapping` still gates login.
 
@@ -217,7 +217,7 @@ auth:
       groups: X-Auth-Request-Groups
     roleMapping:
       defaultRole: viewer
-      defaultProjectAccess: none
+      defaultNamespaceAccess: none
       groupMappings:
         dagu-admins: admin
 

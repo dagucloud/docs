@@ -46,12 +46,12 @@ CI builds Dagu from the current main branch before running this check.
 ## Directory overview
 
 - `index.md`: landing page for the documentation.
-- `overview/`: high-level concepts, CLI, API, and project references.
+- `overview/`: high-level concepts, CLI, API, and namespace references.
 - `getting-started/`: onboarding material for new Dagu users.
 - `features/`: feature-focused guides.
 - `writing-workflows/`: authoring workflows and best practices.
 - `step-types/`: built-in step type references.
-- `web-ui/`: Cockpit, projects, operational pages, and REST API guides.
+- `web-ui/`: Cockpit, namespaces, operational pages, and REST API guides.
 - `server-admin/`: server configuration, operations, authentication, and deployment guides.
 - `embedding/`: embedded Dagu API and licensing notes.
 - `migration/`: migration guides from other schedulers.

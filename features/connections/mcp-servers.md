@@ -131,7 +131,7 @@ Discovery and registration fetch only HTTPS URLs:
 
 ## From the Web UI
 
-1. Open **Connections** in the project that will own the connection, and click **New connection**.
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
 2. Pick **Any MCP server**.
 3. Enter the name and the **MCP server URL**.
 4. Optionally, open **Advanced settings** and choose the **OAuth client**: **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. Add scopes if the server needs others than it names.
@@ -144,7 +144,7 @@ The connection page shows the server URL, the client kind, the scopes, and the g
 ## From the CLI
 
 ```bash
-dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp
 ```
 
 | Flag | Meaning |
@@ -158,21 +158,21 @@ dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp
 For a public URL the authorization server cannot reach:
 
 ```bash
-dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp --client dcr
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp --client dcr
 ```
 
 For an authorization server that takes neither CIMD nor DCR:
 
 ```bash
-dagu connection add mcp tracker --project ops --url https://mcp.example.com/mcp \
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp \
   --app tracker-client --scopes read,offline_access
 ```
 
 Then list the server's tools, and call one to check the connection:
 
 ```bash
-dagu connection tools tracker --project ops
-dagu connection call tracker --project ops --tool list_issues --args '{"state": "open"}'
+dagu connection tools tracker --namespace ops
+dagu connection call tracker --namespace ops --tool list_issues --args '{"state": "open"}'
 ```
 
 ## Related

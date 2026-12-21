@@ -77,7 +77,7 @@ auth:
         dagu-admin: admin
 ```
 
-Decode a test login's ID token to confirm the claim is there. See [OIDC Project Access](./oidc-workspace-access) for project mappings.
+Decode a test login's ID token to confirm the claim is there. See [OIDC Namespace Access](./oidc-workspace-access) for namespace mappings.
 
 ## Troubleshooting
 

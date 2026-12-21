@@ -11,17 +11,17 @@ Dagu keeps all of its state in files under `DAGU_HOME`. A backup is a copy of th
 ```text
 $DAGU_HOME/
 ├── config.yaml           server configuration
-├── base.yaml             the default project's DAG defaults
+├── base.yaml             the default namespace's DAG defaults
 ├── calendars/            business calendars
-├── dags/                 the default project's DAG files, and its Wiki in dags/wiki/
-├── projects/             the other projects' DAG files, base config, and Wiki
+├── dags/                 the default namespace's DAG files, and its Wiki in dags/wiki/
+├── namespaces/           the other namespaces' DAG files, base config, and Wiki
 ├── data/
 │   ├── auth/             encryption key, sign-in token secret
 │   ├── license/          server ID and license
-│   ├── users/  apikeys/  projects.json
+│   ├── users/  apikeys/  namespaces.json
 │   ├── scheduler/
 │   │   └── locks/        LEAVE OUT
-│   ├── projects/<name>/  each project's runs, logs, artifacts, secrets, and settings
+│   ├── namespaces/<name>/  each namespace's runs, logs, artifacts, secrets, and settings
 │   │   ├── state/proc/          LEAVE OUT
 │   │   └── library/state/proc/  LEAVE OUT
 │   ├── service-registry/ LEAVE OUT
@@ -32,7 +32,7 @@ $DAGU_HOME/
 
 Back up everything except the directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/` only when [Git Sync](/server-admin/git-sync) holds every file in it.
 
-To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints the main paths in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir`, `paths.projects_dir`, `paths.alt_dags_dir`, or `paths.log_dir`, as well.
+To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints the main paths in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir`, `paths.namespaces_dir`, `paths.alt_dags_dir`, or `paths.log_dir`, as well.
 
 | Install | Default `DAGU_HOME` |
 | --- | --- |
@@ -71,8 +71,8 @@ This example is for the script installer's system service, with `DAGU_HOME=/var/
 sudo systemctl stop dagu
 
 sudo tar -C /var/lib -czf /backup/dagu-$(date +%F).tar.gz \
-  --exclude='dagu/data/projects/*/state/proc' \
-  --exclude='dagu/data/projects/*/library/state/proc' \
+  --exclude='dagu/data/namespaces/*/state/proc' \
+  --exclude='dagu/data/namespaces/*/library/state/proc' \
   --exclude='dagu/data/service-registry' \
   --exclude='dagu/data/scheduler/locks' \
   --exclude='dagu/data/cache' \

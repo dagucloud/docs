@@ -1,10 +1,10 @@
 ---
-description: Map identity-provider groups to a server-wide Dagu role or to roles in selected projects, and control what happens to users who match no group.
+description: Map identity-provider groups to a server-wide Dagu role or to roles in selected namespaces, and control what happens to users who match no group.
 ---
 
-# OIDC Project Access
+# OIDC Namespace Access
 
-`role_mapping` turns the groups in a user's OIDC token into a server-wide Dagu role, roles in selected projects, or both. Dagu applies it at every OIDC login. It assumes [OIDC](./oidc) already works. See [Projects](/web-ui/projects#access) for how server-wide and project roles combine.
+`role_mapping` turns the groups in a user's OIDC token into a server-wide Dagu role, roles in selected namespaces, or both. Dagu applies it at every OIDC login. It assumes [OIDC](./oidc) already works. See [Namespaces](/web-ui/namespaces#access) for how server-wide and namespace roles combine.
 
 ```yaml
 auth:
@@ -13,68 +13,68 @@ auth:
       groups_claim: groups
       group_mappings:
         dagu-admins: admin
-      project_mappings:
+      namespace_mappings:
         payments-team:
-          - project: payments
+          - namespace: payments
             role: developer
         sre-team:
-          - project: infra
+          - namespace: infra
             role: operator
-      default_project_access: none
+      default_namespace_access: none
 ```
 
-With this mapping, `dagu-admins` members are admins in every project, the payments and SRE teams have roles only in their projects, and everyone else signs in with no role in any project. Group names are exact and case-sensitive: use the strings the token carries.
+With this mapping, `dagu-admins` members are admins in every namespace, the payments and SRE teams have roles only in their namespaces, and everyone else signs in with no role in any namespace. Group names are exact and case-sensitive: use the strings the token carries.
 
 ::: info Workspace keys
-`workspace_mappings` and `default_workspace_access` are read as `project_mappings` and `default_project_access` until v3.1, and the server warns at startup with how to convert each. Setting a workspace key and its project key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
+`workspace_mappings` and `default_workspace_access` are read as `namespace_mappings` and `default_namespace_access` until v3.1, and the server warns at startup with how to convert each. Setting a workspace key and its namespace key together stops startup. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 :::
 
 ## Evaluation Order
 
 1. `role_attribute_path` returns a valid role: that role server-wide.
 2. Otherwise, a group is in `group_mappings`: the highest matching role server-wide.
-3. A group is in `project_mappings`: its project grants, merged with those of the user's other groups.
+3. A group is in `namespace_mappings`: its namespace grants, merged with those of the user's other groups.
 4. Nothing matched and `role_attribute_strict` is `true`: login denied.
-5. Nothing matched: `default_project_access` decides; see [Unmatched Users](#unmatched-users).
+5. Nothing matched: `default_namespace_access` decides; see [Unmatched Users](#unmatched-users).
 
-- Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. When several groups match, the highest wins, per project for project grants.
-- In each project, a user gets the higher of the server-wide role and the project grant. A user who matches a global `viewer` and `payments: developer` is `developer` in `payments` and `viewer` in every other project.
-- A user matched only by `project_mappings` has no server-wide role and no role in any project the grants leave out, the default project included.
-- `default_role` (default `viewer`) applies only to unmatched users with `default_project_access: all`.
+- Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. When several groups match, the highest wins, per namespace for namespace grants.
+- In each namespace, a user gets the higher of the server-wide role and the namespace grant. A user who matches a global `viewer` and `payments: developer` is `developer` in `payments` and `viewer` in every other namespace.
+- A user matched only by `namespace_mappings` has no server-wide role and no role in any namespace the grants leave out, the default namespace included.
+- `default_role` (default `viewer`) applies only to unmatched users with `default_namespace_access: all`.
 
 ## Unmatched Users
 
 | Setting | Result for a user who matches no mapping |
 | --- | --- |
-| `default_project_access: all` | `default_role` server-wide |
-| `default_project_access: none` | No role in any project |
+| `default_namespace_access: all` | `default_role` server-wide |
+| `default_namespace_access: none` | No role in any namespace |
 | `role_attribute_strict: true` | Login denied |
 
-`default_project_access` defaults to `all` and must be set explicitly when `project_mappings` is not empty. Use `none` when projects must stay separate by default.
+`default_namespace_access` defaults to `all` and must be set explicitly when `namespace_mappings` is not empty. Use `none` when namespaces must stay separate by default.
 
 ::: warning Test existing users before you turn on strict mode
 `role_attribute_strict: true` applies at every login, including users who already exist. When their token no longer matches a mapping, login is denied instead of keeping their stored access.
 :::
 
-## Project Grants
+## Namespace Grants
 
-- A project grant can be any role except `admin`, which only `group_mappings` and `role_attribute_path` give.
-- `project` is a project's name. It matches the project of exactly that name, else the project of that name without regard to case. `default` names the default project.
-- One group can grant several projects, and several groups can grant the same project.
-- A grant for a project that does not exist gives no role, and Dagu logs `OIDC project grant references a nonexistent project` at login. Creating the project activates it at the user's next login.
+- A namespace grant can be any role except `admin`, which only `group_mappings` and `role_attribute_path` give.
+- `namespace` is a namespace's name. It matches the namespace of exactly that name, else the namespace of that name without regard to case. `default` names the default namespace.
+- One group can grant several namespaces, and several groups can grant the same namespace.
+- A grant for a namespace that does not exist gives no role, and Dagu logs `OIDC namespace grant references a nonexistent namespace` at login. Creating the namespace activates it at the user's next login.
 
 ```yaml
 role_mapping:
-  project_mappings:
+  namespace_mappings:
     engineering:
-      - project: platform
+      - namespace: platform
         role: developer
     on-call:
-      - project: platform
+      - namespace: platform
         role: operator
-      - project: incidents
+      - namespace: incidents
         role: operator
-  default_project_access: none
+  default_namespace_access: none
 ```
 
 A user in both groups gets `developer` in `platform` and `operator` in `incidents`.
@@ -96,13 +96,13 @@ role_mapping:
     else empty end
 ```
 
-A valid role (any letter case) becomes the server-wide role, and `project_mappings` still adds the grants of the user's groups. `empty`, an unknown role, or an error lets evaluation continue to `group_mappings` and `project_mappings`.
+A valid role (any letter case) becomes the server-wide role, and `namespace_mappings` still adds the grants of the user's groups. `empty`, an unknown role, or an error lets evaluation continue to `group_mappings` and `namespace_mappings`.
 
 ## Synchronization and User Management
 
-OIDC manages a user's project roles when `project_mappings` is not empty or `default_project_access` is `none`. With the default `skip_org_role_sync: false`:
+OIDC manages a user's namespace roles when `namespace_mappings` is not empty or `default_namespace_access` is `none`. With the default `skip_org_role_sync: false`:
 
-- Dagu recomputes the server-wide role and project roles at every OIDC login and overwrites manual changes.
+- Dagu recomputes the server-wide role and namespace roles at every OIDC login and overwrites manual changes.
 - **Administration** > **Users** shows **Managed by SSO**, and the roles are read-only there. Administrators can still rename, disable, enable, or delete the account.
 - If Dagu cannot save the new access, the login is denied and the stored access stays.
 - Signed-in sessions use the stored access on their next request.
@@ -121,29 +121,29 @@ All keys are under `auth.oidc.role_mapping`. Each key except `group_mappings` al
 | --- | --- | --- |
 | `groups_claim` | `groups` | Claim holding the groups. Dots address nested claims. |
 | `group_mappings` | | Group to server-wide role. Configuration file only. |
-| `project_mappings` | | Group to a list of `project` and `role` grants |
-| `default_project_access` | `all` | `all` or `none` for unmatched users. Required with `project_mappings`. |
+| `namespace_mappings` | | Group to a list of `namespace` and `role` grants |
+| `default_namespace_access` | `all` | `all` or `none` for unmatched users. Required with `namespace_mappings`. |
 | `default_role` | `viewer` | Server-wide role for unmatched users with `all` |
 | `role_attribute_path` | | jq expression returning a server-wide role |
 | `role_attribute_strict` | `false` | Deny login when nothing matches |
 | `skip_org_role_sync` | `false` | Keep first-login access |
 
-`DAGU_AUTH_OIDC_PROJECT_MAPPINGS` is one JSON object, set together with the default access:
+`DAGU_AUTH_OIDC_NAMESPACE_MAPPINGS` is one JSON object, set together with the default access:
 
 ```bash
-export DAGU_AUTH_OIDC_PROJECT_MAPPINGS='{"payments-team":[{"project":"payments","role":"developer"}]}'
-export DAGU_AUTH_OIDC_DEFAULT_PROJECT_ACCESS=none
+export DAGU_AUTH_OIDC_NAMESPACE_MAPPINGS='{"payments-team":[{"namespace":"payments","role":"developer"}]}'
+export DAGU_AUTH_OIDC_DEFAULT_NAMESPACE_ACCESS=none
 ```
 
-Dagu refuses to start on malformed JSON or unknown grant fields in that variable, blank group names, empty grant lists, invalid project names or roles, a project name listed twice, spelled the same, for one group, or an `admin` project grant.
+Dagu refuses to start on malformed JSON or unknown grant fields in that variable, blank group names, empty grant lists, invalid namespace names or roles, a namespace name listed twice, spelled the same, for one group, or an `admin` namespace grant.
 
 ## Rollout Checklist
 
 1. Create a local recovery administrator and confirm it works.
 2. Decode the ID token of a real test login and note the exact group values.
-3. Map only the groups Dagu needs, and set `default_project_access` explicitly.
-4. Test a user with a server-wide role, each project group, a user in overlapping groups, an unmapped user, and a removed membership.
+3. Map only the groups Dagu needs, and set `default_namespace_access` explicitly.
+4. Test a user with a server-wide role, each namespace group, a user in overlapping groups, an unmapped user, and a removed membership.
 5. Before turning on strict mode, confirm every existing user's token matches a mapping.
-6. Grant `default` to each group that needs the default project's DAGs.
+6. Grant `default` to each group that needs the default namespace's DAGs.
 
-Provider-specific group claims: [Okta](./oidc-okta#groups-and-roles), [Microsoft Entra ID](./oidc-entra#groups-and-roles), [Keycloak](./oidc-keycloak#groups-and-roles). To try a mapping locally, see [Test OIDC Project Access With Keycloak](./oidc-workspace-access-keycloak).
+Provider-specific group claims: [Okta](./oidc-okta#groups-and-roles), [Microsoft Entra ID](./oidc-entra#groups-and-roles), [Keycloak](./oidc-keycloak#groups-and-roles). To try a mapping locally, see [Test OIDC Namespace Access With Keycloak](./oidc-workspace-access-keycloak).

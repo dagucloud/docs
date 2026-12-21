@@ -1,14 +1,14 @@
 ---
-description: Share env, handlers, email, timeouts, and connection defaults across every workflow of a project with base.yaml, and see how DAG files override them.
+description: Share env, handlers, email, timeouts, and connection defaults across every workflow of a namespace with base.yaml, and see how DAG files override them.
 ---
 
 # Base Configuration
 
-`base.yaml` holds DAG fields that every workflow of a [project](/web-ui/projects) inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
+`base.yaml` holds DAG fields that every workflow of a [namespace](/web-ui/namespaces) inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
 
 ```mermaid
 flowchart LR
-    G["Project<br/>base.yaml"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
+    G["Namespace<br/>base.yaml"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
 
     style G stroke:#3b82f6,stroke-width:1.6px
     style D stroke:#22c55e,stroke-width:1.6px
@@ -44,12 +44,12 @@ steps:
 
 | File | Path | Applies to |
 | --- | --- | --- |
-| Default project | `{DAGU_HOME}/base.yaml`, or `~/.config/dagu/base.yaml` in XDG mode. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | DAGs of the default project |
-| Other project | `base.yaml` in the project's DAG directory, `{paths.projects_dir}/<name>/base.yaml` | DAGs of that project |
+| Default namespace | `{DAGU_HOME}/base.yaml`, or `~/.config/dagu/base.yaml` in XDG mode. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | DAGs of the default namespace |
+| Other namespace | `base.yaml` in the namespace's DAG directory, `{paths.namespaces_dir}/<name>/base.yaml` | DAGs of that namespace |
 
-`dagu config` prints the resolved path of the addressed project's file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how the home directory is chosen.
+`dagu config` prints the resolved path of the addressed namespace's file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how the home directory is chosen.
 
-When the default project's file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+When the default namespace's file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
 
 The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
@@ -57,15 +57,15 @@ The file accepts DAG fields only. A server key such as `auth` makes every DAG fa
 
 ![Base Configuration editor](/base-config-editor.png)
 
-Open **Base Config** under **Configure** in the sidebar. It edits the selected project's file. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
+Open **Base Config** under **Configure** in the sidebar. It edits the selected namespace's file. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
 
-Saving needs the developer role or above in the project. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
+Saving needs the developer role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
 
-## Projects
+## Namespaces
 
-A DAG inherits only its own project's base config. No server-wide file applies to other projects, and a project without a `base.yaml` has no base config. A child started with `dag.run`, a [library](/web-ui/projects#library) DAG included, gets its caller's project's base config.
+A DAG inherits only its own namespace's base config. No server-wide file applies to other namespaces, and a namespace without a `base.yaml` has no base config. A child started with `dag.run`, a [library](/web-ui/namespaces#library) DAG included, gets its caller's namespace's base config.
 
-A project made from a v2 workspace reads `paths.base_config`, then that workspace's `{paths.dags_dir}/workspaces/<workspace>/base.yaml`, until its own `base.yaml` exists. See [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade).
+A namespace made from a v2 workspace reads `paths.base_config`, then that workspace's `{paths.dags_dir}/workspaces/<workspace>/base.yaml`, until its own `base.yaml` exists. See [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade).
 
 ## How Inheritance Works {#how-inheritance-works}
 
@@ -94,7 +94,7 @@ Three cases skip part of the base file:
 
 ### Saved Runs
 
-A run stores the base settings it started with. Retries and restarts reuse them, except `smtp`, which they reload from the project's current base config before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
+A run stores the base settings it started with. Retries and restarts reuse them, except `smtp`, which they reload from the namespace's current base config before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
 
 See [Run Snapshots and Retries](/writing-workflows/email-notifications#run-snapshots-and-retries) for credential storage.
 
@@ -190,4 +190,4 @@ Any top-level DAG field works in `base.yaml`. These are common choices:
 - [Configuration](/server-admin/configuration): where `base.yaml` sits among server settings.
 - [Environment Variables](/writing-workflows/environment-variables): how `env` layers resolve.
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): handler events and context values.
-- [Projects](/web-ui/projects): what else each project owns.
+- [Namespaces](/web-ui/namespaces): what else each namespace owns.
