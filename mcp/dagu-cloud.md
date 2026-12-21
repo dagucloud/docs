@@ -81,6 +81,12 @@ codex mcp login dagu
 }
 ```
 
+```bash [Gemini CLI]
+gemini mcp add --transport http --scope user \
+  dagu https://console.dagu.sh/mcp
+# Then run /mcp auth dagu in Gemini CLI, and sign in.
+```
+
 :::
 
 Cursor reads `~/.cursor/mcp.json`, or installs from [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=dagu&config=eyJ1cmwiOiJodHRwczovL2NvbnNvbGUuZGFndS5zaC9tY3AifQ%3D%3D). VS Code reads `~/.copilot/mcp-config.json`; select **Authenticate** on the server to sign in. For other clients, see [Clients](/mcp/clients/).
