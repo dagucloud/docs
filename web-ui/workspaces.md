@@ -10,7 +10,7 @@ v3.0 replaces workspaces with [namespaces](/web-ui/namespaces). The first start 
 | --- | --- |
 | The workspace selector, with **All workspaces** and **Default workspace** | The [namespace selector](/web-ui/namespaces#select-a-namespace). Each page shows one namespace, and the default namespace holds what had no workspace |
 | The label `workspace=<name>` puts a DAG in a workspace | A DAG belongs to the namespace whose DAG directory holds its file, `<paths.namespaces_dir>/<name>/`. A workspace's DAG files keep running in place as its namespace's after the [upgrade](/server-admin/upgrade-to-v3). The label is an ordinary label, with [one exception](/web-ui/namespaces#add-workflows) |
-| Global `base.yaml`, then `<paths.dags_dir>/workspaces/<name>/base.yaml` | `base.yaml` in the namespace's DAG directory. No server-wide layer applies. A namespace made from a workspace reads the two old files until it has a `base.yaml` of its own |
+| Global `base.yaml`, then `<paths.dags_dir>/workspaces/<name>/base.yaml` | `base.yaml` in the namespace's DAG directory. No server-wide layer applies. A namespace made from a workspace reads the two old files until it has a `base.yaml` of its own; copy what it needs from both, as [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade) says |
 | Secret refs resolve in the workspace, then in **Global** | Secret refs resolve in the DAG's namespace only |
 | Global profile defaults, then the workspace's | The namespace's profile defaults |
 | Notification routes and incident routing inherit the global ones | Each namespace has its own routes and policies |
