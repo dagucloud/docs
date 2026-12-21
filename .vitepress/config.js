@@ -219,6 +219,7 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Cockpit", link: "/web-ui/cockpit" },
+          { text: "Executions", link: "/web-ui/executions" },
           { text: "Events and Audit Logs", link: "/web-ui/events" },
           { text: "Wiki", link: "/web-ui/wiki" },
           { text: "Skills", link: "/features/skills" },

@@ -121,7 +121,7 @@ While the scheduler is down, nothing fails such a run, and a queued one keeps re
 ## In the UI {#in-the-web-ui}
 
 - **Workflow list.** A service shows **Enabled**, **Stopped** after an operator stopped an `unless-stopped` service, or **Suspended**, where a scheduled workflow shows **Live**. The switch suspends and resumes it.
-- **Service cards.** The Overview, the Cockpit, and the Executions page leave service runs out of their lists and show a card per service under **Service DAGs**: its state, how long it has been up or when it restarts, and why it keeps failing. On the Executions page a card opens the service's latest runs.
+- **Service cards.** The Overview, the Cockpit, and the Executions page leave service runs out of their lists and show a card per service under **Service DAGs**: its state, how long it has been up or when it restarts, and why it keeps failing. On the Executions page, a card opens the service's workflow page, and the arrow on it lists its latest runs.
 - **Needs attention.** A service that keeps failing, or whose run waits for approval, is listed under **Needs attention** on the Overview.
 - **Queues.** The Queues page lists the queue of each service that does not set `queue` apart from the other queues.
 

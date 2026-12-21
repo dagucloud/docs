@@ -31,7 +31,7 @@ The table follows the navigation, group by group. The navigation shows only the 
 | --- | --- | --- |
 | Main | **Overview** | See what needs attention, what runs now, and what runs next. See [Overview](#overview). |
 |  | **Workflows** | Find a workflow and open its [workflow page](#workflow-page). |
-|  | **Executions** | Search runs across every workflow. See [Executions and Queues](#executions-and-queues). |
+|  | **Executions** | Search runs across every workflow, and retry, reschedule, or delete them in bulk. See [Executions](/web-ui/executions). |
 |  | **Queues** | See each queue's capacity and the runs waiting in it. See [Queues](/server-admin/queues). |
 | Resources | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
 |  | **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
@@ -78,6 +78,7 @@ The **Workflows** page lists every workflow you can access, with its status, las
 ![The Workflows list](/dag-definitions.png)
 
 - **Filter and sort** by name or label, and sort by name, status, or last run. Sorting by status or last run works while 300 or fewer workflows match.
+- **Save the filters** as a shared view with the **View** menu next to the title. See [Saved Views](/web-ui/executions#saved-views).
 - **Open a workflow** by clicking its row. The workflow page opens over the list, at its own URL. `Up` and `Down` step through the rows, `Esc` returns to the list, and **Open workflow** keeps the workflow page as the page.
 - **Open in a new tab** with `Ctrl`/`Cmd`+click. On screens narrower than 768 pixels, a click opens the page directly.
 - **Edit** with the pencil on a row, which opens the workflow's **YAML** tab. It shows only to users who can write in the workflow's workspace.
@@ -208,9 +209,9 @@ The [demo README](https://github.com/dagucloud/dagu/tree/main/examples/workspace
 
 ## Executions and Queues
 
-**Executions** lists runs across every workflow. Filter by workflow name, run ID, status, labels, and date, and choose **All runs**, **Without backfills**, or **Backfill runs only** for [backfills](/writing-workflows/backfill). Runs of [service DAGs](/writing-workflows/services) are left out until a name, run ID, status, or label filter is set; a card for each service shows its state instead.
+**Executions** lists the runs of every workflow, newest first, starting with today's. Filter by workflow name, run ID, status, labels, backfill, and date, open a run on its workflow page, or select runs to retry, reschedule, or delete them in bulk. The **View** menu saves a set of filters as a view that everyone shares. See [Executions](/web-ui/executions).
 
-![The Executions page](/executions.png)
+![The Executions page: three failed runs selected, with Retry selected, Reschedule selected, and Delete selected in the bar, the event-relay service card, and succeeded, running, and failed runs](/executions-page.png)
 
 **Queues** shows each queue's capacity, with how many runs are running and queued. A service DAG without a `queue` is listed under **Service DAGs**. See [Queues](/server-admin/queues).
 
