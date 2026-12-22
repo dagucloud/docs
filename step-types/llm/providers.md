@@ -4,7 +4,7 @@ description: Provider names, API key variables, and default endpoints for chat.c
 
 # Providers & Endpoints
 
-Pick a provider with `provider`, give the step its API key, and point it at another endpoint with `base_url` when needed. [`decision.evaluate`](/step-types/decision) resolves keys the same way.
+Pick a provider with `provider`, give the step its API key, and point it at another endpoint with `base_url` when needed. [`decision.evaluate`](/step-types/decision) needs its key in the step too; [Making the Key Reachable](#making-the-key-reachable) lists the differences.
 
 ## Providers and Credentials
 
@@ -37,7 +37,7 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-The step then needs no `secrets`, `env`, or `env_passthrough` entry for the key. `llm.connection` sets a connection for every chat step of the DAG that sets no `provider`, `connection`, or `model` list; see [A DAG Default](/features/connections/models#a-dag-default).
+The step then needs no `secrets` or `env` entry for the key. `llm.connection` sets a connection for every chat step of the DAG that sets no `provider`, `connection`, or `model` list; see [A DAG Default](/features/connections/models#a-dag-default).
 
 ## Making the Key Reachable
 
@@ -47,10 +47,8 @@ Steps do not inherit the whole environment of the Dagu process. By default they 
 flowchart LR
   P[Dagu process environment] --> S[secrets]
   P --> E[env]
-  P --> C[env_passthrough]
   S --> R[Step environment]
   E --> R
-  C --> R
   R --> K[API key lookup]
 ```
 
@@ -63,15 +61,9 @@ secrets:
     key: OPENROUTER_API_KEY
 ```
 
-Two alternatives:
+An `env` entry in the DAG, `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}`, works too, but its value is not masked in logs.
 
-- **`env`** in the DAG: `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}`. The value is not masked in logs.
-- **`env_passthrough`** in the [server configuration](/server-admin/reference), default `~/.config/dagu/config.yaml`, forwards the variable to every workflow on that server:
-
-  ```yaml
-  env_passthrough:
-    - OPENROUTER_API_KEY
-  ```
+[`env_passthrough`](/server-admin/operations#environment-variable-filtering) in the server configuration is not enough for `chat.completion`. It forwards a variable to commands and to `decision.evaluate`, but `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent) do not read their key from it.
 
 ## OpenAI-Compatible Endpoints
 
