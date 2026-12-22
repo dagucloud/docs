@@ -166,7 +166,50 @@ A Linux system service and the Windows service do not share folders with the `da
 
 `dagu start-all` without `--dags` serves the default DAGs directory. When that directory is empty, Dagu fills it with six example workflows, `example-01-basic-sequential` through `example-06-retry-on-failure`. Set `DAGU_SKIP_EXAMPLES=true` or `skip_examples: true` in `config.yaml` to turn them off.
 
-## 5. Grow the Workflow
+## 5. When a Step Fails
+
+Save this as `greet.yaml` next to `hello.yaml`. It fails, because `greeting.txt` does not exist yet:
+
+```yaml
+working_dir: .          # the folder that holds this YAML file
+
+steps:
+  - id: prepare
+    run: echo "Preparing"
+  - id: print
+    run: cat greeting.txt
+    depends: prepare
+```
+
+1. **Run it.** In the UI, open **greet** and click **Start**, or run `dagu start greet.yaml`.
+2. **Read the log.** Select the failed `print` step. Its log opens on the error output. The terminal shows the same text:
+
+   ```text
+   └─print (28ms) [failed]
+     ├─cat greeting.txt
+     │
+     ├─stderr: .../print.20261222.194620.662.035J3otb.err
+     │   cat: greeting.txt: No such file or directory
+     │
+     └─error: exit status 1
+   ```
+
+3. **Fix the cause.** Create the file in the same folder:
+
+   ```bash
+   echo "Hello again" > greeting.txt
+   ```
+
+4. **Retry the run.** In the UI, click **Retry** at the top and confirm. From the terminal, take the run ID from the history:
+
+   ```bash
+   dagu history greet
+   dagu retry --run-id <run-id> greet
+   ```
+
+The retry runs `print` again and keeps the result of `prepare`. It uses the YAML that the run started with, so after you edit `greet.yaml`, start a new run instead. With Docker, put both files in `~/.dagu/dags`.
+
+## 6. Grow the Workflow {#_5-grow-the-workflow}
 
 Real workflows fan out, take inputs, retry, and run on a schedule. Save this as `page-check.yaml` next to `hello.yaml`:
 
