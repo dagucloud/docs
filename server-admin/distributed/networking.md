@@ -41,6 +41,8 @@ sequenceDiagram
 
 So `coordinator.advertise` must also resolve and route from every worker. With one coordinator, both addresses reach the same process.
 
+A separate `dagu scheduler` or `dagu server`, and CLI commands that send runs to workers, find the coordinator by the advertised address too, so it must resolve on their hosts as well. After v2.31.1, `start-all` and the runs it launches reach their own coordinator directly and do not need to resolve it.
+
 With `start-all`, pass the same `--coordinator.*` and `--peer.*` flags as with `dagu coordinator`.
 
 ## Direct Connection
@@ -138,5 +140,6 @@ dagu worker --worker.coordinators=127.0.0.1:50055
 | --- | --- |
 | The worker cannot connect | Run [`dagu worker --check`](./transport-security#check-worker-connections) on the worker host. Confirm that the coordinator listens on a reachable `coordinator.host`, that the address resolves from the worker, and that the port is open on the path. |
 | The worker connects, but acknowledgments, status, or logs fail | `coordinator.advertise` does not route from the worker. Advertise an address every worker reaches, or `127.0.0.1` when every worker uses an SSH forward. |
+| Runs stay queued, and the scheduler logs `name resolver error: produced zero addresses` | The scheduler's host does not resolve `coordinator.advertise`. Make the name resolve there, such as with `hostAliases` in a pod. With `start-all`, upgrade to a release after v2.31.1 instead. |
 | `error reading server preface: EOF` through Tailscale | `tailscale serve` runs in HTTP or HTTPS mode. Use `--tcp`. |
 | The worker falls back to plaintext | A proxy on the path expects plaintext gRPC. See [Fallback to h2c](./transport-security#fallback-to-h2c). |
