@@ -19,6 +19,11 @@ A chat step lets a person talk with an agent inside a run. The agent replies to 
 ## Quick Start
 
 ```yaml
+secrets:
+  - name: OPENAI_API_KEY
+    provider: env
+    key: OPENAI_API_KEY
+
 steps:
   - id: plan
     action: chat.completion
@@ -33,6 +38,8 @@ steps:
     depends: [plan]
     run: printf '%s\n' "${PLAN}"
 ```
+
+`secrets` passes `OPENAI_API_KEY` from the environment of the Dagu process to the step. Without it, the provider answers `401`. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
 
 1. `plan` runs its first turn on its prompt. The reply is in the step's log, and the step and the run enter `Waiting`.
 2. Open the run and select **Reply**. Type a message, such as `Do it during the Saturday window.`, and press Enter. The run resumes, the model answers, and the step waits again.
@@ -185,6 +192,11 @@ A chat step decides which session the CLI resumes and what it reads, so `dagu va
 A chat step can have `approval:`. Its gate opens when the chat ends.
 
 ```yaml
+secrets:
+  - name: OPENAI_API_KEY
+    provider: env
+    key: OPENAI_API_KEY
+
 steps:
   - id: plan
     action: chat.completion

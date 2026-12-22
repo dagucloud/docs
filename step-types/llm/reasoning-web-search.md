@@ -6,6 +6,8 @@ description: Turn on model reasoning with thinking and provider web search with 
 
 `thinking` asks the model to reason before it answers, and `web_search` lets it search the web through the provider. Both are fields of `chat.completion` and of the DAG-level `llm` block. Each provider maps them to its own API, as the tables below show.
 
+The examples need the provider's API key in the step. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+
 ## Reasoning
 
 ```yaml

@@ -19,6 +19,8 @@ steps:
         - refund-policy
 ```
 
+The step also needs the provider's API key. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+
 Manage skills on the **Skills** page, under **Resources** in the navigation:
 
 ![The Skills page: a list of six skills with name, description, and file count. ticket-triage shows a warning that its description is too short.](/skills.png)
