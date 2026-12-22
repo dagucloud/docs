@@ -175,7 +175,7 @@ Schema validation errors were encountered.
   /…/triage.json::$.severity: 'critical' is not one of ['low', 'high']
 ```
 
-[`output_schema`](./open-loop#validate-the-shape) checks the same thing as a gate: it fails the step, and a retry sends the same prompt again. The difference between the two is the route back.
+[`output_schema`](./open-loop#validate-the-shape) checks the same thing as a gate: the agent gets one try to rewrite its reply, then the step fails, and a retry sends the same prompt again. The difference between the two is the route back.
 
 ## Loops That Only Look Closed
 
@@ -190,7 +190,7 @@ These are easy to build by accident, and most of them finish green.
 | `repeat_policy` on a `dag.run` step, and a child prompt that names no output | **Route back.** The child's agent gets no `## Repeat Context`, so it is not told what failed | Write the check's output to a file, and [say in the prompt that the check decides](./inner-loop#say-that-the-check-decides) |
 | `retry_policy` or `with.fallback` | **Route back.** The next attempt gets the same prompt | Keep them for crashes and outages, and add `repeat_policy` for the work itself |
 | A test step after the agent | **Route back.** It is a gate: it can fail the run, but it cannot send anything back | Make the test the condition |
-| `output_schema` | **Route back.** It is a gate: the step fails, and the agent never learns why | [Run a validator in the condition](#any-command-can-close-it) |
+| `output_schema` | **Route back.** It is a gate: the agent can rewrite the form of its reply once, but nothing sends it back to the work | [Run a validator in the condition](#any-command-can-close-it) |
 | `human.task` without `with.push_back` | **Route back.** It is a gate: the person can complete the task or stop the run | [Add `with.push_back`](#close-a-gate) |
 | A nightly schedule | **Route back.** Nothing about last night's result reaches tonight's run | Keep results where the next run reads them, and close a loop inside each run |
 | `repeat_policy` without `limit` | **Limit.** The step repeats until the condition is met or the run stops | Set `limit` |

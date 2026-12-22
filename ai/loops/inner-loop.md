@@ -269,8 +269,6 @@ steps:
         If ${params.state}/review.json exists, it holds your last review.
         Do not reverse it.
         List only issues that must be fixed before merge.
-        Return only one JSON object, with no Markdown fences:
-        {"approved": true|false, "issues": ["..."]}
     stdout: ${params.state}/review-${params.round}.json
     output_schema:
       type: object

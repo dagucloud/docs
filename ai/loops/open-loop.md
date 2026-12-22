@@ -55,7 +55,7 @@ Send the digest on with a [notification rule](/web-ui/notifications) or a [mail 
 
 ## Validate the Shape
 
-When a later step consumes the result, check its structure with `output_schema`. The step fails unless stdout is exactly one JSON object that matches the schema.
+When a later step consumes the result, check its structure with `output_schema`. Dagu gives the agent the schema, and has it rewrite a reply that does not match once. The step fails when that reply does not match either.
 
 ```yaml
 type: graph
@@ -74,8 +74,6 @@ steps:
       model: sonnet
       prompt: |
         Triage this bug report: ${params.issue}
-        Return only one JSON object, with no Markdown fences:
-        {"severity": "low|high", "area": "...", "summary": "..."}
     output_schema:
       type: object
       additionalProperties: false
@@ -111,7 +109,7 @@ steps:
 
 Pass model output to commands through `env`, never by writing `${triage.output.summary}` into `run`. Dagu substitutes the text into the command before the shell reads it, so an apostrophe breaks the command, and text that came from a bug report can run as shell code. In a container or another interpreter, read it differently; see [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands).
 
-`output_schema` is a gate, not a loop. A malformed reply fails the step, and the retry runs the agent again with the same prompt; the agent never learns what was malformed. When that happens often, close the loop: [run a validator in the condition](./closed-loop#any-command-can-close-it) and send its message back.
+`output_schema` is a gate, not a loop. The agent gets one try to fix the form of its reply, but not to redo the work. After that the step fails, and `retry_policy` runs the agent again with the same prompt. To send back what a check found, close the loop: [run a validator in the condition](./closed-loop#any-command-can-close-it) and send its message back.
 
 ## Gate What Ships
 

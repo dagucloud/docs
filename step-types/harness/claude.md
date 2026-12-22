@@ -171,7 +171,7 @@ Dagu keeps the session with the run and removes its files from `~/.claude` after
 
 Run `claude --help` for the full list.
 
-Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, use [`output_schema`](./#structured-json-output).
 
 ## Related
 

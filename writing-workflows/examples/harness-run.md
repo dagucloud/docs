@@ -63,11 +63,7 @@ steps:
     action: harness.run
     with:
       provider: claude
-      prompt: |
-        Review the authentication code.
-        Return only one JSON object in this form:
-        {"summary": "...", "risk": "low|medium|high"}
-        Do not include Markdown fences or any other text.
+      prompt: Review the authentication code.
     output_schema:
       type: object
       additionalProperties: false
@@ -86,7 +82,7 @@ steps:
       message: "Risk: ${analyze_auth.output.risk}. ${analyze_auth.output.summary}"
 ```
 
-After the agent exits, Dagu decodes the whole stdout as one JSON value and checks it against the schema. The step fails when stdout holds anything else, such as logs or Markdown fences. To use a field in a shell command, pass it through `env`. See [Validated JSON](/step-types/harness/#validated-json).
+Dagu adds the schema to the prompt, and checks the reply against it after the agent exits. A reply that does not match goes back to the agent once to be rewritten, without the task. The step fails when that reply does not match either. To use a field in a shell command, pass it through `env`. See [Validated JSON](/step-types/harness/#validated-json).
 
 ## Install the Agent per Workflow {#zero-install-opencode-review}
 

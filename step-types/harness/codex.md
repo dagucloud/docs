@@ -146,7 +146,7 @@ steps:
 
 On a [model connection](#use-a-model-connection), set `effort` instead, since `--config` is not allowed there.
 
-Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, use [`output_schema`](./#structured-json-output).
 
 ## Related
 

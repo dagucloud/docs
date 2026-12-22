@@ -137,7 +137,7 @@ The reply is the step's stdout. Read it in later steps with `output:`, or save i
 
 ### Validated JSON
 
-When later steps need fields, ask for JSON in the prompt, and put `output_schema` on the step:
+When later steps need fields, put `output_schema` on the step. Dagu adds the schema to the prompt, so the prompt does not repeat it:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -147,9 +147,7 @@ steps:
     action: harness.run
     with:
       provider: claude
-      prompt: |
-        Review the authentication code.
-        Return only one JSON object: {"summary": "...", "risk": "low|medium|high"}
+      prompt: Review the authentication code.
     output_schema:
       type: object
       additionalProperties: false
@@ -165,7 +163,9 @@ steps:
       message: "Risk: ${analyze.output.risk}. ${analyze.output.summary}"
 ```
 
-The step fails when the reply is not one JSON value that matches the schema.
+A code fence around the JSON is removed. When the reply does not match, Dagu runs the agent once more to rewrite it. That run gets the reply, the reason, and the schema, but not your prompt, so the agent does not repeat the task. The step's stderr says why the reply was rejected. The step fails when the second reply does not match either.
+
+An agent that writes its own JSON form, for example with `args: ["--output-format", "json"]`, gets no schema and no second try. Its stdout must match `output_schema` as it is.
 
 ### Model Output in Shell Commands
 
