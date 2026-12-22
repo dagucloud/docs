@@ -1,10 +1,10 @@
 ---
-description: Install Dagu on Linux with the guided script installer and a systemd service, from the apt or dnf repository, as the Dagu Desktop app, or with Homebrew, npm, or a release archive.
+description: Install Dagu on Linux with the guided script installer and a systemd service, from the apt or dnf repository, with Homebrew, npm, or a release archive, or as the Dagu Desktop app (beta).
 ---
 
 # Install on Linux
 
-The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](#apt-and-dnf) instead. On a workstation, you can install the [desktop app](#desktop-app).
+The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](#apt-and-dnf) instead. On a workstation, you can install the [desktop app](#desktop-app) (beta).
 
 ## Requirements
 
@@ -15,10 +15,6 @@ The script installer is the usual path on Linux. It installs `dagu`, can registe
 - For the desktop app: amd64 or arm64, with a systemd user manager for the background service
 
 ## Install
-
-**Desktop app:** download the AppImage for [x86_64](https://dagu.sh/api/desktop-download/linux-x64) or [arm64](https://dagu.sh/api/desktop-download/linux-arm64), or install the `dagu-desktop` package. See [Desktop App](#desktop-app).
-
-**Command line or server:**
 
 ::: code-group
 
@@ -55,6 +51,8 @@ sudo install dagu /usr/local/bin/
 
 :::
 
+**Desktop app (beta):** download the AppImage for [x86_64](https://dagu.sh/api/desktop-download/linux-x64) or [arm64](https://dagu.sh/api/desktop-download/linux-arm64), or install the `dagu-desktop` package. See [Desktop App (Beta)](#desktop-app).
+
 ### Choose the Service Scope
 
 The script asks whether to run Dagu as a background service and, if so, which kind:
@@ -86,36 +84,6 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 :::
 
 The service gets the `PATH` of the shell you ran the installer in, saved in `/etc/dagu/dagu.env` (system) or `~/.config/dagu/dagu.env` (user), so workflow steps find the same tools. If you install new tools later, rerun the installer or edit that file. All flags are listed in [Installer Flags](/getting-started/installation/#installer-flags).
-
-## Desktop App
-
-Dagu Desktop runs Dagu in the background for your user account, with its own window and a tray icon. Download the AppImage for [x86_64](https://dagu.sh/api/desktop-download/linux-x64) or [arm64](https://dagu.sh/api/desktop-download/linux-arm64), or install the `dagu-desktop` package on Ubuntu 22.04, Debian 12, Fedora 40, or later:
-
-::: code-group
-
-```bash [AppImage]
-chmod +x dagu-desktop_<version>_linux_amd64.AppImage
-./dagu-desktop_<version>_linux_amd64.AppImage
-```
-
-```bash [apt]
-sudo install -d -m 0755 /etc/apt/keyrings
-sudo curl -fsSL https://pkg.dagu.sh/gpg.key -o /etc/apt/keyrings/dagu.asc
-echo "deb [signed-by=/etc/apt/keyrings/dagu.asc] https://pkg.dagu.sh/apt stable main" | \
-  sudo tee /etc/apt/sources.list.d/dagu.list
-sudo apt update && sudo apt install dagu-desktop
-```
-
-```bash [dnf]
-sudo curl -fsSL https://pkg.dagu.sh/rpm/dagu.repo -o /etc/yum.repos.d/dagu.repo
-sudo dnf install dagu-desktop
-```
-
-:::
-
-After a package install, open **Dagu Desktop** from the applications menu. The app starts Dagu and opens the UI signed in.
-
-The AppImage updates itself, and the package updates with apt or dnf. To use `dagu` in a terminal, choose **Install CLI…** in **Settings > Developer tools**. See [Dagu Desktop](/getting-started/installation/desktop) for tray support, the first start, and settings.
 
 ## apt and dnf
 
@@ -176,6 +144,36 @@ The package does not install over the script installer's system service, which u
 4. Carry the settings you changed, such as `DAGU_PORT` or `PATH`, from `/root/dagu.env.script` into the package's `/etc/dagu/dagu.env`, then run `sudo systemctl restart dagu`.
 
 A `dagu` left in `/usr/local/bin` comes before `/usr/bin/dagu` in shells. The service always runs `/usr/bin/dagu`.
+
+## Desktop App (Beta) {#desktop-app}
+
+Dagu Desktop runs Dagu in the background for your user account, with its own window and a tray icon. Download the AppImage for [x86_64](https://dagu.sh/api/desktop-download/linux-x64) or [arm64](https://dagu.sh/api/desktop-download/linux-arm64), or install the `dagu-desktop` package on Ubuntu 22.04, Debian 12, Fedora 40, or later:
+
+::: code-group
+
+```bash [AppImage]
+chmod +x dagu-desktop_<version>_linux_amd64.AppImage
+./dagu-desktop_<version>_linux_amd64.AppImage
+```
+
+```bash [apt]
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://pkg.dagu.sh/gpg.key -o /etc/apt/keyrings/dagu.asc
+echo "deb [signed-by=/etc/apt/keyrings/dagu.asc] https://pkg.dagu.sh/apt stable main" | \
+  sudo tee /etc/apt/sources.list.d/dagu.list
+sudo apt update && sudo apt install dagu-desktop
+```
+
+```bash [dnf]
+sudo curl -fsSL https://pkg.dagu.sh/rpm/dagu.repo -o /etc/yum.repos.d/dagu.repo
+sudo dnf install dagu-desktop
+```
+
+:::
+
+After a package install, open **Dagu Desktop** from the applications menu. The app starts Dagu and opens the UI signed in.
+
+The AppImage updates itself, and the package updates with apt or dnf. To use `dagu` in a terminal, choose **Install CLI…** in **Settings > Developer tools**. See [Dagu Desktop](/getting-started/installation/desktop) for tray support, the first start, and settings.
 
 ## Verify
 

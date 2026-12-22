@@ -1,10 +1,10 @@
 ---
-description: Windows にグラフィカルインストーラ、Dagu Desktop、PowerShell または CMD のスクリプトインストーラ、Scoop、リリースアーカイブで Dagu をインストールし、Windows サービスとして実行します。
+description: Windows にグラフィカルインストーラ、PowerShell または CMD のスクリプトインストーラ、Scoop、リリースアーカイブ、Dagu Desktop (ベータ) で Dagu をインストールし、Windows サービスとして実行します。
 ---
 
 # Windows へのインストール {#install-on-windows}
 
-画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。管理者権限なしで、自分のユーザーだけで Dagu を動かすには、[デスクトップアプリ](#desktop-app)をインストールします。
+画面の操作でセットアップするにはグラフィカルインストーラを、スクリプトで自動化するには PowerShell インストーラを使います。どちらも、Windows の起動時に開始する Windows サービスとして Dagu を登録できます。管理者権限なしで、自分のユーザーだけで Dagu を動かすには、[デスクトップアプリ](#desktop-app) (ベータ) をインストールします。
 
 ## 要件 {#requirements}
 
@@ -14,8 +14,6 @@ description: Windows にグラフィカルインストーラ、Dagu Desktop、Po
 ## インストール {#install}
 
 **グラフィカルインストーラ:** [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) をダウンロードして実行します。画面の内容は[次の節](#installer-recommended)で説明します。
-
-**デスクトップアプリ:** [x64](https://dagu.sh/api/desktop-download/windows-x64) または [arm64](https://dagu.sh/api/desktop-download/windows-arm64) のセットアップをダウンロードして実行します。詳しくは[デスクトップアプリ](#desktop-app)で説明します。
 
 **スクリプトまたはパッケージマネージャ:**
 
@@ -38,6 +36,8 @@ scoop install dagu
 
 Scoop と [GitHub Releases](https://github.com/dagucloud/dagu/releases) のリリースアーカイブでは、`dagu.exe` だけがインストールされます。Scoop でインストールした場合は `scoop update dagu` で更新します。
 
+**デスクトップアプリ (ベータ):** [x64](https://dagu.sh/api/desktop-download/windows-x64) または [arm64](https://dagu.sh/api/desktop-download/windows-arm64) のセットアップをダウンロードして実行します。詳しくは[デスクトップアプリ (ベータ)](#desktop-app)で説明します。
+
 ## インストーラ (推奨) {#installer-recommended}
 
 グラフィカルインストーラでは、次の 2 点を指定します。
@@ -54,16 +54,6 @@ Scoop と [GitHub Releases](https://github.com/dagucloud/dagu/releases) のリ�
 ```
 
 コマンドラインツールだけをインストールするには `/TASKS=manual,path` を指定します。`PATH` を変更しない場合は `path` を外します。
-
-## デスクトップアプリ {#desktop-app}
-
-Dagu Desktop は、ログオンからログアウトまで Dagu をバックグラウンドで動かし、専用のウィンドウとトレイアイコンを備えたアプリです。自分のユーザーだけにインストールされ、管理者権限は不要です。
-
-1. [x64](https://dagu.sh/api/desktop-download/windows-x64) または [arm64](https://dagu.sh/api/desktop-download/windows-arm64) のセットアップをダウンロードして実行します。
-2. ターミナルで `dagu` を使う場合は、`dagu` を `PATH` に追加するチェックボックスをオンのままにします。
-3. Dagu Desktop を開きます。アプリが Dagu を起動し、サインイン済みの UI を開きます。
-
-更新はアプリ自身が行います。初回起動や設定については、[Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
 
 ## PowerShell {#powershell}
 
@@ -84,6 +74,16 @@ $daguInstaller = [scriptblock]::Create(
 ```
 
 CMD ランチャーは同じスクリプトをダウンロードし、同じパラメータを受け付けます (例: `.\installer.cmd -Version v2.28.1`)。すべてのパラメータは[インストーラのフラグ](/ja/getting-started/installation/#installer-flags)に記載しています。
+
+## デスクトップアプリ (ベータ) {#desktop-app}
+
+Dagu Desktop は、ログオンからログアウトまで Dagu をバックグラウンドで動かし、専用のウィンドウとトレイアイコンを備えたアプリです。自分のユーザーだけにインストールされ、管理者権限は不要です。
+
+1. [x64](https://dagu.sh/api/desktop-download/windows-x64) または [arm64](https://dagu.sh/api/desktop-download/windows-arm64) のセットアップをダウンロードして実行します。
+2. ターミナルで `dagu` を使う場合は、`dagu` を `PATH` に追加するチェックボックスをオンのままにします。
+3. Dagu Desktop を開きます。アプリが Dagu を起動し、サインイン済みの UI を開きます。
+
+更新はアプリ自身が行います。初回起動や設定については、[Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
 
 ## 確認 {#verify}
 

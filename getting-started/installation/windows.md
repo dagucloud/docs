@@ -1,10 +1,10 @@
 ---
-description: Install Dagu on Windows with the graphical installer, the Dagu Desktop app, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
+description: Install Dagu on Windows with the graphical installer, the PowerShell or CMD script installer, Scoop, a release archive, or the Dagu Desktop app (beta), and run it as a Windows service.
 ---
 
 # Install on Windows
 
-Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows. To run Dagu for your user only, without administrator rights, install the [desktop app](#desktop-app).
+Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows. To run Dagu for your user only, without administrator rights, install the [desktop app](#desktop-app) (beta).
 
 ## Requirements
 
@@ -14,8 +14,6 @@ Use the graphical installer for a point-and-click setup, or the PowerShell insta
 ## Install
 
 **Graphical installer:** download [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) and run it. The [next section](#installer-recommended) walks through its pages.
-
-**Desktop app:** download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it. See [Desktop App](#desktop-app).
 
 **Script or package manager:**
 
@@ -38,6 +36,8 @@ scoop install dagu
 
 Scoop and the release archives on [GitHub Releases](https://github.com/dagucloud/dagu/releases) install `dagu.exe` only. Upgrade Scoop installs with `scoop update dagu`.
 
+**Desktop app (beta):** download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it. See [Desktop App (Beta)](#desktop-app).
+
 ## Installer (Recommended)
 
 The graphical installer asks two things:
@@ -54,16 +54,6 @@ For an unattended install, run the installer silently:
 ```
 
 Use `/TASKS=manual,path` for the command-line tool only, and leave out `path` to keep `PATH` unchanged.
-
-## Desktop App
-
-Dagu Desktop runs Dagu in the background from logon to logout, with its own window and a tray icon. It installs for your user only and needs no administrator rights.
-
-1. Download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it.
-2. Keep **Add dagu to PATH** checked to use `dagu` in a terminal.
-3. Open Dagu Desktop. It starts Dagu and opens the UI signed in.
-
-The app updates itself. See [Dagu Desktop](/getting-started/installation/desktop) for the first start, settings, and updates.
 
 ## PowerShell
 
@@ -84,6 +74,16 @@ $daguInstaller = [scriptblock]::Create(
 ```
 
 The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v2.28.1`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
+
+## Desktop App (Beta) {#desktop-app}
+
+Dagu Desktop runs Dagu in the background from logon to logout, with its own window and a tray icon. It installs for your user only and needs no administrator rights.
+
+1. Download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it.
+2. Keep **Add dagu to PATH** checked to use `dagu` in a terminal.
+3. Open Dagu Desktop. It starts Dagu and opens the UI signed in.
+
+The app updates itself. See [Dagu Desktop](/getting-started/installation/desktop) for the first start, settings, and updates.
 
 ## Verify
 

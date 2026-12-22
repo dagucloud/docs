@@ -1,10 +1,10 @@
 ---
-description: Linux にガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Dagu Desktop、Homebrew、npm、リリースアーカイブも使えます。
+description: Linux にガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Homebrew、npm、リリースアーカイブ、Dagu Desktop (ベータ) も使えます。
 ---
 
 # Linux へのインストール {#install-on-linux}
 
-Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。ワークステーションでは、[デスクトップアプリ](#desktop-app)も使えます。
+Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。ワークステーションでは、[デスクトップアプリ](#desktop-app) (ベータ) も使えます。
 
 ## 要件 {#requirements}
 
@@ -14,10 +14,6 @@ Linux では、スクリプトインストーラが標準の方法です。`dagu
 - デスクトップアプリの場合は amd64 または arm64。バックグラウンドサービスには systemd のユーザーマネージャが必要
 
 ## インストール {#install}
-
-**デスクトップアプリ:** [x86_64](https://dagu.sh/api/desktop-download/linux-x64) または [arm64](https://dagu.sh/api/desktop-download/linux-arm64) の AppImage をダウンロードするか、`dagu-desktop` パッケージをインストールします。詳しくは[デスクトップアプリ](#desktop-app)で説明します。
-
-**コマンドラインまたはサーバー:**
 
 ::: code-group
 
@@ -40,6 +36,8 @@ sudo install dagu /usr/local/bin/
 ```
 
 :::
+
+**デスクトップアプリ (ベータ):** [x86_64](https://dagu.sh/api/desktop-download/linux-x64) または [arm64](https://dagu.sh/api/desktop-download/linux-arm64) の AppImage をダウンロードするか、`dagu-desktop` パッケージをインストールします。詳しくは[デスクトップアプリ (ベータ)](#desktop-app)で説明します。
 
 ### サービスの種類を選ぶ {#choose-the-service-scope}
 
@@ -77,7 +75,7 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 すべてのフラグは[インストーラのフラグ](/ja/getting-started/installation/#installer-flags)に記載しています。
 
-## デスクトップアプリ {#desktop-app}
+## デスクトップアプリ (ベータ) {#desktop-app}
 
 Dagu Desktop は、自分のユーザーアカウントで Dagu をバックグラウンドで動かし、専用のウィンドウとトレイアイコンを備えたアプリです。[x86_64](https://dagu.sh/api/desktop-download/linux-x64) または [arm64](https://dagu.sh/api/desktop-download/linux-arm64) の AppImage をダウンロードするか、Ubuntu 22.04、Debian 12、Fedora 40 以降では `dagu-desktop` パッケージをインストールします。
 

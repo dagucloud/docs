@@ -2,7 +2,7 @@
 description: Install Dagu Desktop on macOS, Windows, or Linux. The app runs Dagu in the background for your user account, with a menu bar or tray icon, notifications, and updates.
 ---
 
-# Dagu Desktop
+# Dagu Desktop (Beta)
 
 Dagu Desktop is an app that runs Dagu on your own computer. It starts Dagu as a background service for your user account, shows the UI in its own window, and adds an icon to the menu bar (macOS) or system tray (Windows, Linux). Schedules keep running after you close the window.
 
