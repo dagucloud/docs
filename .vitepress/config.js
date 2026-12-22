@@ -345,6 +345,7 @@ const fullSidebar = [
           { text: "Overview", link: "/writing-workflows/human-in-the-loop" },
           { text: "Human Tasks", link: "/writing-workflows/human-tasks" },
           { text: "Approval Gates", link: "/writing-workflows/approval" },
+          { text: "Chat Steps", link: "/writing-workflows/chat-steps" },
         ],
       },
       {

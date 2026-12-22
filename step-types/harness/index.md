@@ -117,15 +117,17 @@ with:
 ```
 
 ```text
-claude -p "Fix the failing test." --model sonnet --permission-mode acceptEdits --max-turns 5
+claude -p --model sonnet --permission-mode acceptEdits --max-turns 5
 ```
+
+Claude Code reads the prompt on stdin.
 
 Each provider's page, such as [Claude Code](./claude) or [Codex](./codex), lists the options that matter. Dagu passes them as written and does not check them.
 
 ::: details More about args
 - `args` follow the flags that Dagu builds, such as `--model`. DeepSeek Harness reads launcher options such as `--patch` only first, so its `args` come before them.
 - A `${...}` reference resolves inside an item. Nothing splits an item, so `"two words"` stays one argument. Quote an item that YAML would read as a number or a boolean.
-- Beside `args`, `with` holds only keys of `harness.run`, such as `prompt`, `provider`, `model`, `fallback`, and `skills`. Another key fails validation.
+- Beside `args`, `with` holds only keys of `harness.run`, such as `prompt`, `provider`, `model`, `fallback`, `skills`, `chat`, `ask_user`, and `conversation`. Another key fails validation.
 - Where Dagu guards an option, such as one that would bypass a [model connection](./connections#limits), it refuses a short option such as `-c`. Use the long form.
 :::
 
@@ -345,7 +347,11 @@ A step's own `args` or `fallback` replaces the list of `harness:`. `skills` and 
 
 ### Push-back
 
-When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a harness step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](/ai/loops/outer-loop).
+When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a harness step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](/ai/loops/outer-loop). A [chat step](/writing-workflows/chat-steps#the-approval-gate) instead continues its conversation with the step's prompt and the feedback.
+
+### Chat Steps
+
+`with.chat: true` makes a Claude Code step wait for a person after each turn and continue the same session on each message. See [Chat Steps](/writing-workflows/chat-steps).
 
 ## Reference
 
@@ -353,7 +359,7 @@ When a [human task](/writing-workflows/human-tasks#requesting-changes) or an app
 
 | Agent | `provider` | Command Dagu runs | `with.stdin` |
 |-------|------------|-------------------|--------------|
-| [Claude Code](./claude) | `claude` | `claude -p "<prompt>" [flags]` | piped to stdin |
+| [Claude Code](./claude) | `claude` | `claude -p [flags]`, with the prompt on stdin; with `--input-format` other than `text`, [after `-p`](./claude) | piped to stdin, after the prompt |
 | [Codex](./codex) | `codex` | `codex exec "<prompt>" [flags]` | piped to stdin |
 | [GitHub Copilot](./copilot) | `copilot` | `copilot -p "<prompt>" [flags]` | piped to stdin |
 | [OpenCode](./opencode) | `opencode` | managed session, or `opencode run "<prompt>" [flags]` | piped to stdin (CLI) |
@@ -469,6 +475,9 @@ Without `args`, every `with` key that is not a key of `harness.run` becomes a fl
 | `with.stdin` | no | [Extra input](#extra-input-on-stdin) |
 | `with.managed` | no | OpenCode only: the [managed session](./opencode#managed-sessions) |
 | `with.acp_permission`, `with.session`, `with.session_config` | no | [ACP agents](./acp) only |
+| `with.chat` | no | Claude Code only: wait for a person after each turn. See [Chat Steps](/writing-workflows/chat-steps) |
+| `with.ask_user` | no | Claude Code only: let the agent ask a person. See [Let the Agent Ask](/writing-workflows/chat-steps#let-the-agent-ask) |
+| `with.conversation` | no | Claude Code only: continue a [named conversation](/writing-workflows/chat-steps#continue-a-conversation-across-steps) |
 | `output_schema` | no | [JSON Schema](#validated-json) that the reply must match |
 
 ### Exit Codes

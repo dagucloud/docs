@@ -121,6 +121,16 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 ## Version Notes {#version-notes}
 
+### Upgrading From 2.31.1 or Earlier {#upgrading-from-2-31-1-or-earlier}
+
+[Chat steps](/writing-workflows/chat-steps) add the step keys `chat` on `agent.run` and `harness.run`, `ask_user`, and `conversation`:
+
+- An `agent.run` or `harness.run` chat step keeps its conversation in its root run's directory, under `conversations/`, until retention deletes the run. Size the data directory for it; `conversations.max_size` limits one conversation to 256 MiB by default.
+- An older release does not know these keys. It refuses them when the DAG loads in `agent.run`, in `chat.completion` (`ask_user`, and `chat` before 2.31.1), and, from 2.31.0, in a `harness.run` step with `args`. Any other `harness.run` step passes them to Claude Code as the options `--chat`, `--ask-user`, and `--conversation`, which Claude Code rejects, so the step fails when it runs.
+- Do not downgrade while a chat or ask_user step waits. 2.31.1 accepts a message or an end for a waiting `agent.run` or `harness.run` chat step but does not continue its conversation, and earlier releases do not know chat steps at all. No older release can answer an ask_user step, and an older release lets a person approve the approval gate of an ask_user step that was never answered.
+- A DAG with a `chat.completion` chat step, which 2.31.1 ran on the server's host in every execution mode, now goes to a worker in the distributed mode and may set `worker_selector`. Upgrade the workers that should run chat steps. An older worker does not claim a run with a chat, ask_user, or conversation step, and the run waits with the reason `NoMatchingWorker`.
+- Claude Code steps, in `harness.run` and `agent.run`, get the prompt on stdin after `-p`, not as an argument, so a prompt that starts with `-` or names a subcommand is never read as one. In `harness.run`, `with.stdin` follows the prompt after a blank line. A `harness.run` step with `--input-format` other than `text` still gets the prompt after `-p`, which Claude Code ignores, and `with.stdin` alone on stdin. See [Claude Code](/step-types/harness/claude).
+
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
 
 A worker keeps a run for 5 minutes without the coordinator that dispatched it, where it kept it for 90 seconds, and a coordinator fails a silent run after 5 minutes too. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).

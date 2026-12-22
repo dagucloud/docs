@@ -4,7 +4,7 @@ description: Pause a workflow until a person approves a step, fills in a form, o
 
 # Human-in-the-Loop
 
-A run can stop at a step until a person acts on it. Use an [approval gate](/writing-workflows/approval) to review what a step just produced, and a [human task](/writing-workflows/human-tasks) to collect a decision or typed values before work continues.
+A run can stop at a step until a person acts on it. Use an [approval gate](/writing-workflows/approval) to review what a step just produced, a [human task](/writing-workflows/human-tasks) to collect a decision or typed values before work continues, and a [chat step](/writing-workflows/chat-steps) to talk with an agent turn by turn.
 
 ![A run waiting for approval: the approve step shows Waiting and the canvas offers Open actions](/hitl-waiting-run.png)
 
@@ -192,5 +192,6 @@ A waiting sub-DAG run cannot be stopped on its own; stop its root run. Retrying 
 
 - [Approval Gates](/writing-workflows/approval): review a step's output, approve, push back, or reject
 - [Human Tasks](/writing-workflows/human-tasks): typed forms, generated outputs, and the CLI
+- [Chat Steps](/writing-workflows/chat-steps): talk with an agent in a step, turn by turn
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): `handler_on.wait`
 - [Cockpit](/web-ui/cockpit): the review queue across runs

@@ -23,6 +23,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | [`backfill`](#backfill) | Run a scheduled DAG for past schedule slots | |
 | [`human-task complete`](#human-task-complete) | Complete a step that waits for a person | |
 | [`human-task push-back`](#human-task-push-back) | Send a waiting task back with feedback | |
+| [`chat`](#chat) | Read, answer, or end a waiting chat step | |
 
 **Inspect runs and DAGs**
 
@@ -423,6 +424,38 @@ dagu human-task push-back --run-id review-42 --step review \
 ```
 
 The command prints `Pushed back human task <step> to <target>;` and whether the run was queued. The push-back is saved before the run is queued, so if queueing fails, run the same command again.
+
+### `chat`
+
+Read the conversation of a [chat step](/writing-workflows/chat-steps), send it a message, or end the chat.
+
+```bash
+dagu chat show --run-id <run-id> [--sub-run-id <id>] --step <step> <DAG name or file>
+dagu chat send --run-id <run-id> [--sub-run-id <id>] --step <step> <DAG name or file> "<message>"
+dagu chat end  --run-id <run-id> [--sub-run-id <id>] --step <step> <DAG name or file>
+```
+
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run that holds the step (required) |
+| `-s, --sub-run-id` | Sub DAG run under `--run-id` that holds the step. The DAG argument still names the root DAG. |
+| `--step` | Name of the chat step (required) |
+
+```text
+$ dagu chat send --run-id "$RUN_ID" --step plan plan "Take plan B."
+assistant:
+Plan B: ...
+
+Step plan waits for a message.
+$ dagu chat end --run-id "$RUN_ID" --step plan plan
+Ended the chat of step plan; DAG-run resumed.
+```
+
+- `show` prints the stored, masked messages as `user:` and `assistant:` blocks, then the state of the step: `Step <step> waits for a message.`, `The chat of step <step> has ended.`, or `Step <step> is <status>.`
+- `send` and `end` accept and refuse what the [REST API](/web-ui/api#chat-step-endpoints) does, and write the same audit entries as the OS user when audit logging is on.
+- When the run resumes, `send` and `end` run it in the foreground until it waits again or finishes. `send` then prints the reply of its turn. A root run whose queue is configured, or that runs on a worker, is queued for resume instead, and the command says so. A resume that must run on a worker but cannot be queued, such as that of a sub DAG run, is refused, and the step stays as it was.
+- A resumed run that fails makes the command exit non-zero after it prints the state of the step. A retry that fails to start leaves the step waiting, as it was.
+- The commands read and change the runs on the host where they run, and need no server. They work in the local context only.
 
 ## Inspect Runs and DAGs
 
