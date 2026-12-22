@@ -133,10 +133,13 @@ dagu start-all --dags .
 
 ```bash [Docker]
 docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
+  -e DAGU_TZ=Asia/Tokyo \
   ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
+
+Docker の場合は、`DAGU_TZ` でタイムゾーンを指定します。指定しないと、イメージは UTC を使います。
 
 `--dags .` を指定すると、現在のフォルダにあるすべての YAML ファイルがワークフローとして読み込まれます。そのため、`hello.yaml` は空のフォルダに置いています。サーバーは `Ctrl+C` を押すまでフォアグラウンドで動き続けます。
 
@@ -191,7 +194,7 @@ flowchart LR
   fetch --> links --> report
 ```
 
-`fetch` は 10 秒間隔で最大 3 回リトライします。`size` と `links` は `fetch` を待ってから並行して実行し、`report` は両方を待ちます。ステップは実行ごとの作業ディレクトリを共有するため、`fetch` が保存した `page.html` を後続のステップで読めます。1 回の実行だけパラメータを変えるには、`dagu start page-check.yaml -- URL=https://example.org` を実行します。スケジュールは、`dagu start-all` (または `dagu scheduler`) が動いている間だけ起動します。
+`fetch` は 10 秒間隔で最大 3 回リトライします。`size` と `links` は `fetch` を待ってから並行して実行し、`report` は両方を待ちます。ステップは実行ごとの作業ディレクトリを共有するため、`fetch` が保存した `page.html` を後続のステップで読めます。1 回の実行だけパラメータを変えるには、`dagu start page-check.yaml -- URL=https://example.org` を実行します。スケジュールは、`dagu start-all` (または `dagu scheduler`) が動いている間だけ起動します。02:00 はサーバーの[タイムゾーン](/writing-workflows/scheduling#timezone-support) (英語) での時刻です。ホストのローカル時刻、Docker では `DAGU_TZ` に従います。
 
 | やりたいこと | 追加するもの | 詳細 (英語) |
 | --- | --- | --- |

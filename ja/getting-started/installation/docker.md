@@ -18,6 +18,7 @@ description: Docker または Docker Compose で Dagu を実行し、ワーク�
 ```bash [docker run]
 docker run -d --name dagu \
   -p 8080:8080 \
+  -e DAGU_TZ=Asia/Tokyo \
   -v ~/.dagu:/var/lib/dagu \
   ghcr.io/dagucloud/dagu:latest
 ```
@@ -37,6 +38,8 @@ volumes:
 ```
 
 :::
+
+`DAGU_TZ` にはタイムゾーンを指定します。指定しないと、02:00 のスケジュールは UTC の 02:00 に起動します。
 
 Compose の場合は `docker compose up -d` で起動します。<http://localhost:8080> を開き、初回アクセス時に管理者アカウントを作成します。ワークフローのファイルは、ボリューム内の `dags/` (上の `docker run` の例では `~/.dagu/dags/`) に置くか、UI で作成します。
 
@@ -70,6 +73,7 @@ docker exec dagu dagu version
 ```bash [docker run]
 docker run -d --name dagu \
   -p 8080:8080 \
+  -e DAGU_TZ=Asia/Tokyo \
   -v dagu-data:/var/lib/dagu \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --user 0:0 \
@@ -84,6 +88,8 @@ services:
     image: ghcr.io/dagucloud/dagu:latest
     ports:
       - "8080:8080"
+    environment:
+      - DAGU_TZ=Asia/Tokyo
     volumes:
       - dagu-data:/var/lib/dagu
       - /var/run/docker.sock:/var/run/docker.sock

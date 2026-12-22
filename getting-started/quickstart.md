@@ -133,10 +133,13 @@ dagu start-all --dags .
 
 ```bash [Docker]
 docker run --rm -p 8080:8080 -v ~/.dagu:/var/lib/dagu \
+  -e DAGU_TZ=America/New_York \
   ghcr.io/dagucloud/dagu:latest
 ```
 
 :::
+
+With Docker, set `DAGU_TZ` to your time zone. The image uses UTC otherwise.
 
 `--dags .` serves every YAML file in the current folder as a workflow, which is why `hello.yaml` lives in an empty folder. The server keeps running in the foreground until you press `Ctrl+C`.
 
@@ -189,7 +192,7 @@ flowchart LR
   fetch --> links --> report
 ```
 
-`fetch` retries up to three times, 10 seconds apart. `size` and `links` wait for it and then run in parallel, and `report` waits for both. The steps share the run's work directory, so `page.html` from `fetch` is there for the next steps. Override the parameter for one run with `dagu start page-check.yaml -- URL=https://example.org`. The schedule fires only while `dagu start-all` (or `dagu scheduler`) is running.
+`fetch` retries up to three times, 10 seconds apart. `size` and `links` wait for it and then run in parallel, and `report` waits for both. The steps share the run's work directory, so `page.html` from `fetch` is there for the next steps. Override the parameter for one run with `dagu start page-check.yaml -- URL=https://example.org`. The schedule fires only while `dagu start-all` (or `dagu scheduler`) is running. 02:00 is in the server's [time zone](/writing-workflows/scheduling#timezone-support): the host's local time, or `DAGU_TZ` in Docker.
 
 | To | Add | Learn more |
 | --- | --- | --- |

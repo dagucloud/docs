@@ -18,6 +18,7 @@ The `ghcr.io/dagucloud/dagu` image runs `dagu start-all`: the UI, the scheduler,
 ```bash [docker run]
 docker run -d --name dagu \
   -p 8080:8080 \
+  -e DAGU_TZ=America/New_York \
   -v ~/.dagu:/var/lib/dagu \
   ghcr.io/dagucloud/dagu:latest
 ```
@@ -37,6 +38,8 @@ volumes:
 ```
 
 :::
+
+Set `DAGU_TZ` to your time zone. Without it, a schedule for 02:00 runs at 02:00 UTC.
 
 With Compose, start it with `docker compose up -d`. Open <http://localhost:8080> and create the admin account on the first visit. Put workflow files in `dags/` inside the volume (`~/.dagu/dags/` in the `docker run` example), or create them in the UI.
 
@@ -70,6 +73,7 @@ Steps with `container:`, `action: docker.run`, or a containerized `harness.run` 
 ```bash [docker run]
 docker run -d --name dagu \
   -p 8080:8080 \
+  -e DAGU_TZ=America/New_York \
   -v dagu-data:/var/lib/dagu \
   -v /var/run/docker.sock:/var/run/docker.sock \
   --user 0:0 \
@@ -84,6 +88,8 @@ services:
     image: ghcr.io/dagucloud/dagu:latest
     ports:
       - "8080:8080"
+    environment:
+      - DAGU_TZ=America/New_York
     volumes:
       - dagu-data:/var/lib/dagu
       - /var/run/docker.sock:/var/run/docker.sock
