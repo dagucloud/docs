@@ -1,5 +1,5 @@
 ---
-description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, or as the Dagu Desktop app (beta), and find where it keeps its files.
+description: Choose how to install Dagu on macOS, Linux, Windows, Docker, Kubernetes, GitHub Actions, npm, or from source, or as the Dagu Desktop app, and find where it keeps its files.
 ---
 
 # Installation
@@ -8,7 +8,7 @@ Dagu is a single binary with the UI built in. Pick the method that matches where
 
 | Method | Platforms | Background service | First admin account | Guide |
 | --- | --- | --- | --- | --- |
-| Dagu Desktop (beta) | macOS, Windows, Linux | Per-user service, with a menu bar or tray icon | Created by the app | [Dagu Desktop](/getting-started/installation/desktop) |
+| Dagu Desktop | macOS, Windows, Linux | Per-user service, with a menu bar or tray icon | Created by the app | [Dagu Desktop](/getting-started/installation/desktop) |
 | Script installer | macOS, Linux | LaunchAgent or systemd | Created by the installer | [macOS](/getting-started/installation/macos), [Linux](/getting-started/installation/linux) |
 | apt or dnf package | Linux | systemd: `systemctl enable --now dagu` | On first visit | [Linux](/getting-started/installation/linux#apt-and-dnf) |
 | Homebrew | macOS, Linux | `brew services start dagu` | On first visit | [macOS](/getting-started/installation/macos#homebrew) |
@@ -20,7 +20,7 @@ Dagu is a single binary with the UI built in. Pick the method that matches where
 | setup-dagu action | GitHub Actions runners | None | Not needed | [GitHub Actions](/getting-started/installation/github-actions) |
 | Source build | Any Go toolchain | None | On first visit | [Build from Source](/getting-started/installation/source) |
 
-**Not sure?** On a laptop, use Dagu Desktop (beta), or Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, an apt or dnf package, Docker, or Helm.
+**Not sure?** On a laptop, use Dagu Desktop, or Homebrew (macOS), the script installer (Linux), or the graphical installer (Windows). On a shared server, use a script installer with a background service, an apt or dnf package, Docker, or Helm.
 
 ## What the Script Installers Do
 

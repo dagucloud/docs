@@ -32,7 +32,7 @@ docker pull ghcr.io/dagucloud/dagu:latest
 
 :::
 
-スクリプトインストーラは対話形式のセットアップを開始し、`dagu` を `PATH` に追加し、Dagu をバックグラウンドサービスとして登録し、最初の管理者アカウントを作成できます。Homebrew、npm、Docker では、バイナリまたはイメージだけがインストールされます。バージョンやインストール先の指定、Windows の[グラフィカルインストーラ](/ja/getting-started/installation/windows#installer-recommended)については、[インストール](/ja/getting-started/installation/)を参照してください。メニューバーやトレイのアイコンから使えるアプリとして動かす場合は、[Dagu Desktop](/getting-started/installation/desktop) (ベータ、英語) をインストールし、[コマンドラインツール](/getting-started/installation/desktop#command-line-tool) (英語) を設定すると、このガイドの手順に沿って進められます。
+スクリプトインストーラは対話形式のセットアップを開始し、`dagu` を `PATH` に追加し、Dagu をバックグラウンドサービスとして登録し、最初の管理者アカウントを作成できます。Homebrew、npm、Docker では、バイナリまたはイメージだけがインストールされます。バージョンやインストール先の指定、Windows の[グラフィカルインストーラ](/ja/getting-started/installation/windows#installer-recommended)については、[インストール](/ja/getting-started/installation/)を参照してください。メニューバーやトレイのアイコンから使えるアプリとして動かす場合は、[Dagu Desktop](/getting-started/installation/desktop) (英語) をインストールし、[コマンドラインツール](/getting-started/installation/desktop#command-line-tool) (英語) を設定すると、このガイドの手順に沿って進められます。
 
 インストールを確認します。
 

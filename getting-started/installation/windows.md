@@ -1,19 +1,21 @@
 ---
-description: Install Dagu on Windows with the graphical installer, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
+description: Install Dagu on Windows with the graphical installer, the Dagu Desktop app, the PowerShell or CMD script installer, Scoop, or a release archive, and run it as a Windows service.
 ---
 
 # Install on Windows
 
-Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows. For an app that runs Dagu for your user only, with a tray icon and no administrator rights, see [Dagu Desktop](/getting-started/installation/desktop), now in beta.
+Use the graphical installer for a point-and-click setup, or the PowerShell installer when you want to script it. Both can run Dagu as a Windows service that starts with Windows. To run Dagu for your user only, without administrator rights, install the [desktop app](#desktop-app).
 
 ## Requirements
 
-- Windows on x64. The release archives also cover arm64 and 386.
+- Windows on x64. The desktop app also covers arm64, and the release archives cover arm64 and 386.
 - Administrator rights for a Windows service. The installers ask to elevate when they need it.
 
 ## Install
 
 **Graphical installer:** download [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) and run it. The [next section](#installer-recommended) walks through its pages.
+
+**Desktop app:** download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it. See [Desktop App](#desktop-app).
 
 **Script or package manager:**
 
@@ -52,6 +54,16 @@ For an unattended install, run the installer silently:
 ```
 
 Use `/TASKS=manual,path` for the command-line tool only, and leave out `path` to keep `PATH` unchanged.
+
+## Desktop App
+
+Dagu Desktop runs Dagu in the background from logon to logout, with its own window and a tray icon. It installs for your user only and needs no administrator rights.
+
+1. Download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it.
+2. Keep **Add dagu to PATH** checked to use `dagu` in a terminal.
+3. Open Dagu Desktop. It starts Dagu and opens the UI signed in.
+
+The app updates itself. See [Dagu Desktop](/getting-started/installation/desktop) for the first start, settings, and updates.
 
 ## PowerShell
 

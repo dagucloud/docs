@@ -32,7 +32,7 @@ docker pull ghcr.io/dagucloud/dagu:latest
 
 :::
 
-The script installers start a guided setup that can add `dagu` to your `PATH`, run Dagu as a background service, and create the first admin account. Homebrew, npm, and Docker install the binary or image only. For versions, custom directories, and the Windows graphical installer, see [Installation](/getting-started/installation/). To run Dagu as an app with a menu bar or tray icon, install [Dagu Desktop](/getting-started/installation/desktop) (beta) and set up its [command line tool](/getting-started/installation/desktop#command-line-tool) to follow this guide.
+The script installers start a guided setup that can add `dagu` to your `PATH`, run Dagu as a background service, and create the first admin account. Homebrew, npm, and Docker install the binary or image only. For versions, custom directories, and the Windows graphical installer, see [Installation](/getting-started/installation/). To run Dagu as an app with a menu bar or tray icon, install [Dagu Desktop](/getting-started/installation/desktop) and set up its [command line tool](/getting-started/installation/desktop#command-line-tool) to follow this guide.
 
 Check the install:
 

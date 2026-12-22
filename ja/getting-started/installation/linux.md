@@ -1,18 +1,23 @@
 ---
-description: Linux にガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Homebrew、npm、リリースアーカイブも使えます。
+description: Linux にガイド付きのスクリプトインストーラと systemd サービスで Dagu をインストールします。Dagu Desktop、Homebrew、npm、リリースアーカイブも使えます。
 ---
 
 # Linux へのインストール {#install-on-linux}
 
-Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。トレイにアイコンを置くデスクトップアプリが必要な場合は、ベータ版の [Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
+Linux では、スクリプトインストーラが標準の方法です。`dagu` をインストールし、systemd サービスを登録し、最初の管理者アカウントを作成できます。ワークステーションでは、[デスクトップアプリ](#desktop-app)も使えます。
 
 ## 要件 {#requirements}
 
 - Linux (amd64、arm64、armv6、armv7、386、ppc64le、s390x)
 - `bash`、および `curl` または `wget`
 - システム全体のサービスとして登録する場合、または `/usr/local/bin` にインストールする場合は `sudo`
+- デスクトップアプリの場合は amd64 または arm64。バックグラウンドサービスには systemd のユーザーマネージャが必要
 
 ## インストール {#install}
+
+**デスクトップアプリ:** [x86_64](https://dagu.sh/api/desktop-download/linux-x64) または [arm64](https://dagu.sh/api/desktop-download/linux-arm64) の AppImage をダウンロードするか、`dagu-desktop` パッケージをインストールします。詳しくは[デスクトップアプリ](#desktop-app)で説明します。
+
+**コマンドラインまたはサーバー:**
 
 ::: code-group
 
@@ -71,6 +76,36 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 サービスには、インストーラを実行したシェルの `PATH` が渡されます。この値は `/etc/dagu/dagu.env` (システムサービス) または `~/.config/dagu/dagu.env` (ユーザーサービス) に保存されるため、ワークフローのステップからも同じツールを使えます。後からツールを追加した場合は、インストーラを再実行するか、このファイルを編集してください。
 
 すべてのフラグは[インストーラのフラグ](/ja/getting-started/installation/#installer-flags)に記載しています。
+
+## デスクトップアプリ {#desktop-app}
+
+Dagu Desktop は、自分のユーザーアカウントで Dagu をバックグラウンドで動かし、専用のウィンドウとトレイアイコンを備えたアプリです。[x86_64](https://dagu.sh/api/desktop-download/linux-x64) または [arm64](https://dagu.sh/api/desktop-download/linux-arm64) の AppImage をダウンロードするか、Ubuntu 22.04、Debian 12、Fedora 40 以降では `dagu-desktop` パッケージをインストールします。
+
+::: code-group
+
+```bash [AppImage]
+chmod +x dagu-desktop_<version>_linux_amd64.AppImage
+./dagu-desktop_<version>_linux_amd64.AppImage
+```
+
+```bash [apt]
+sudo install -d -m 0755 /etc/apt/keyrings
+sudo curl -fsSL https://pkg.dagu.sh/gpg.key -o /etc/apt/keyrings/dagu.asc
+echo "deb [signed-by=/etc/apt/keyrings/dagu.asc] https://pkg.dagu.sh/apt stable main" | \
+  sudo tee /etc/apt/sources.list.d/dagu.list
+sudo apt update && sudo apt install dagu-desktop
+```
+
+```bash [dnf]
+sudo curl -fsSL https://pkg.dagu.sh/rpm/dagu.repo -o /etc/yum.repos.d/dagu.repo
+sudo dnf install dagu-desktop
+```
+
+:::
+
+パッケージの場合は、インストール後にアプリケーションメニューから **Dagu Desktop** を開きます。アプリが Dagu を起動し、サインイン済みの UI を開きます。
+
+AppImage はアプリ自身が更新し、パッケージは apt または dnf で更新します。初回起動、ターミナルで `dagu` を使うための設定、トレイの対応環境については、[Dagu Desktop](/getting-started/installation/desktop) (英語) を参照してください。
 
 ## 確認 {#verify}
 
