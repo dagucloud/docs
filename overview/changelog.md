@@ -10,6 +10,8 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 
 | Version | Released | Main changes |
 | --- | --- | --- |
+| [v2.31](#v2-31) | 2026-12-20 | `fail_on`, chat steps, MCP diagnosis and upgrades, ACP sessions |
+| [v2.30](#v2-30) | 2026-12-16 | ssh-agent sign-in, child DAG mocks in tests, Oh My Pi |
 | [v2.29](#v2-29) | 2026-12-14 | Dagu Desktop, model connections, MCP servers in steps, service accounts |
 | [v2.28](#v2-28) | 2026-11-29 | Workflow tests, node inventories, worker invites, security fixes |
 | [v2.27](#v2-27) | 2026-11-16 | Backfills, schedule slots and dates, upgrades from the UI |
@@ -19,6 +21,30 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 | [v2.23](#v2-23) | 2026-10-26 | Model usage per step, browser write gate |
 | [v2.22](#v2-22) | 2026-10-22 | ACP agents, command notifications, `allowed_hosts` check |
 | [v2.21](#v2-21) | 2026-10-18 | ClickHouse step, per-run worker selection |
+
+## v2.31
+
+**v2.31.0**, **v2.31.1** 2026-12-20
+
+- **`fail_on` (v2.31.1):** fails a step whose command succeeded, on exit code 0 or on a line of its stdout or stderr that matches a pattern, so `retry_policy`, `continue_on`, and `handler_on.failure` apply.
+- **[Chat steps](/writing-workflows/chat-steps) (v2.31.1):** with `chat: true`, a `chat.completion` step waits for a person after each reply. The REST API can send messages and end the chat.
+- **[MCP tools](/mcp/tools):** `dagu_watch` waits for a run or a DAG to change, and `diagnose` finds the failures across a run and its child runs. A retry can target a step in a child run, and `dryRun` previews it. In v2.31.1, admins can [upgrade the server](/mcp/tools#upgrading-dagu).
+- **Coding agents:** `harness.run` passes [CLI options in `args`](/step-types/harness/#with-to-flag-mapping). `harness.run` and `agent.run` can continue and configure an [ACP session](/step-types/harness/acp#sessions), and local ACP agents accept `mcp_servers`.
+- **A2A agents:** a run reads a stable key of its authenticated conversation as `${context.a2a.context_key}`, and `stream_progress: true` streams ACP tool progress to clients.
+- **Access:** the server configuration can [declare service accounts](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration) and their API keys. A server without a license can [manage admin users](/server-admin/authentication/user-management).
+- **Workflows:** lifecycle handlers get the names of failed steps in [`DAG_FAILED_STEPS`](/writing-workflows/lifecycle-handlers), and the REST API returns [model usage](/step-types/llm/#model-usage) for runs and steps.
+- **UI and Dagu Desktop:** runtime profiles have [**Copy profile**](/web-ui/profiles), a dismissed backfill notice is hidden for every user, and Dagu Desktop notifies you when an update is ready.
+
+## v2.30
+
+**v2.30.1** 2026-12-16, the first published v2.30 release. The v2.30.0 tag has no release.
+
+- **ssh-agent keys:** [SSH steps](/step-types/ssh#keys-in-ssh-agent), [`git.checkout`](/step-types/git#authenticate), and [Git Sync](/server-admin/git-sync) can sign in with a key that ssh-agent holds, when the key setting points to its `.pub` file. An SSH connection without a key or password tries the default keys in `~/.ssh`, then those in ssh-agent.
+- **[Workflow tests](/writing-workflows/workflow-tests):** the `children` key mocks or runs the steps of a child DAG that a real step starts, and the report lists steps and handlers that no case reaches or asserts.
+- **Coding agents:** `harness.run` and `agent.run` can run the Oh My Pi CLI (`omp`).
+- **A2A agents:** a run reads the message's `contextId` as `${context.a2a.context_id}` and `DAGU_A2A_CONTEXT_ID`.
+- **UI:** one dialog creates an API key and shows how to [connect an AI agent](/mcp/quickstart#connect-from-the-ui) over MCP.
+- **Dagu Desktop:** **Settings** switches between your shell's Dagu profile and a [separate one](/getting-started/installation/desktop#where-data-lives), and a run notification can mute its workflow or workspace.
 
 ## v2.29
 
