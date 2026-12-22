@@ -39,7 +39,7 @@ steps:
     run: printf '%s\n' "${PLAN}"
 ```
 
-`secrets` passes `OPENAI_API_KEY` from the environment of the Dagu process to the step. Without it, the provider answers `401`. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+`secrets` passes `OPENAI_API_KEY` from the environment of the Dagu process to the step. Without it, the step fails before any request with `no API key provided`. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
 
 1. `plan` runs its first turn on its prompt. The reply is in the step's log, and the step and the run enter `Waiting`.
 2. Open the run and select **Reply**. Type a message, such as `Do it during the Saturday window.`, and press Enter. The run resumes, the model answers, and the step waits again.

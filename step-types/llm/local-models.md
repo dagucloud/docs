@@ -76,7 +76,7 @@ steps:
       prompt: Summarize this repository in one paragraph.
 ```
 
-The variable must reach the step; see [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+The variable must reach the step; see [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable). If it does not, the request goes out without a key, and when the server answers `401`, the error names the variable.
 
 ## What the Local Provider Sends
 

@@ -41,7 +41,7 @@ The step then needs no `secrets` or `env` entry for the key. `llm.connection` se
 
 ## Making the Key Reachable
 
-Steps do not inherit the whole environment of the Dagu process. By default they get a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`. An `OPENROUTER_API_KEY` exported in the shell that started Dagu does not reach the step, and the provider answers `401`.
+Steps do not inherit the whole environment of the Dagu process. By default they get a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`. An `OPENROUTER_API_KEY` exported in the shell that started Dagu does not reach the step, which then [fails before any request](#when-the-key-is-missing).
 
 ```mermaid
 flowchart LR
@@ -65,6 +65,30 @@ An `env` entry in the DAG, `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}`, works 
 
 [`env_passthrough`](/server-admin/operations#environment-variable-filtering) in the server configuration is not enough for `chat.completion`. It forwards a variable to commands and to `decision.evaluate`, but `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent) do not read their key from it.
 
+### When the Key Is Missing
+
+A key is missing when its variable is unset or empty, or holds only a reference that nothing resolved, such as `${OPENROUTER_API_KEY}`. The step then fails before any request:
+
+```text
+chat request failed: no API key provided: the variable OPENROUTER_API_KEY is unset or empty for this step; declare it under secrets in the DAG, since exporting it for the Dagu process is not enough
+```
+
+A server that may need no key gets the request without one instead:
+
+| Server | `api_key_name` | Missing key |
+|--------|----------------|-------------|
+| The provider's own host | Set or not | Fails before any request |
+| `base_url` on another host | Not set | Sends the request without a key |
+| `base_url` on another host | Set | Fails before any request. The error adds `if the server needs no key, remove api_key_name`. |
+| `local`, any `base_url` | Set or not | Sends the request without a key |
+
+- When a server answers `401` to a request without a key, the error has the server's answer and names the variable that would hold the key, if there is one.
+- When the DAG declares the secret but the step does not list it, the error is `this step does not get the secret OPENROUTER_API_KEY; add it to the secrets of the step`. See [Limit a Secret to Some Steps](/writing-workflows/secrets#step-secrets).
+- In a [`model` fallback list](/step-types/llm/reliability#model-fallback), the next entry is tried.
+- `decision.evaluate` always needs a key, whatever its `base_url`.
+
+In v2.31.1 and earlier, `chat.completion` sent the request anyway, and the provider answered `401`.
+
 ## OpenAI-Compatible Endpoints
 
 Use a native provider when one exists. It knows the provider's reasoning, web search, and usage fields, which a generic endpoint may not return.
@@ -86,6 +110,7 @@ steps:
 - `base_url` is the API root. Include the version prefix, such as `/v1`. Dagu drops a trailing slash and appends `/chat/completions`.
 - `model` is passed to the endpoint unchanged.
 - Compatibility varies. Plain completions may work while streaming, tool calls, or usage data do not.
+- For an endpoint that needs no key, leave out `api_key_name`. The request then has no key, unless the step has one in the provider's own variable, here `OPENAI_API_KEY`.
 
 For a server that needs no key, such as Ollama or vLLM, use `local`. See [Local Models](/step-types/llm/local-models).
 
