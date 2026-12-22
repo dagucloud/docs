@@ -154,7 +154,16 @@ Docker の場合は、`DAGU_TZ` でタイムゾーンを指定します。指定
 UI の表示言語は、ログイン画面またはサイドバー下部の言語メニューで日本語に切り替えられます。このドキュメントでは、既定の英語表示のラベルを記載しています。
 
 ::: tip サービスとしてすでに動いている場合
-インストーラでバックグラウンドサービスを登録した場合、Dagu はすでに <http://localhost:8080> で動いています。スクリプトインストーラが作成した管理者アカウントでサインインするか、初回アクセス時にアカウントを作成します。2 つ目のサーバーを起動せず、インストーラが表示した DAG ディレクトリ (Windows のグラフィカルインストーラでは `C:\ProgramData\Dagu\dags`) に `hello.yaml` をコピーしてください。Windows では、管理者として実行した PowerShell からコピーするか、UI でワークフローを作成します。DAG ディレクトリは `dagu config` で確認できます。
+インストーラでバックグラウンドサービスを登録した場合、Dagu はすでに <http://localhost:8080> で動いています。スクリプトインストーラが作成した管理者アカウントでサインインするか、初回アクセス時にアカウントを作成します。2 つ目のサーバーを起動せず、UI でワークフローを作成するか、サービスの DAG ディレクトリに `hello.yaml` をコピーしてください。
+
+| サービス | DAG ディレクトリ |
+| --- | --- |
+| macOS、Linux のユーザーサービス | `~/.dagu/dags` |
+| Linux のシステムサービス (スクリプトインストーラ) | `/var/lib/dagu/dags` |
+| Linux の apt または dnf パッケージ | `/var/lib/dagu/dags`。`sudo install -o dagu -g dagu -m 644 hello.yaml /var/lib/dagu/dags/` でコピーします |
+| Windows | `C:\ProgramData\Dagu\dags`。管理者として実行した PowerShell からコピーします |
+
+Linux のシステムサービスと Windows サービスは、シェルの `dagu` コマンドとは別のディレクトリを使います。この場合、`dagu config` は自分のアカウントのディレクトリを表示し、シェルから開始した実行はサービスの UI に表示されません。
 :::
 
 `--dags` を指定せずに `dagu start-all` を実行すると、既定の DAG ディレクトリが読み込まれます。このディレクトリが空の場合、Dagu は `example-01-basic-sequential` から `example-06-retry-on-failure` までの 6 つのサンプルワークフローを作成します。作成しないようにするには、`DAGU_SKIP_EXAMPLES=true` を設定するか、`config.yaml` に `skip_examples: true` を設定します。
