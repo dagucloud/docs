@@ -144,6 +144,8 @@ curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/resume"
 
 A retry while the run is already queued or running does not start another execution.
 
+You do not have to retry by hand. When a scheduler runs, it also resumes a run whose approval or push-back was stored but whose resume failed or never started, for example because the server stopped. See [If Dagu Stops Before the Run Resumes](/writing-workflows/chat-steps#interrupted-resume).
+
 ## Examples
 
 ### Gating a Sub-DAG

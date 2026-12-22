@@ -152,7 +152,7 @@ steps:
       chat: true
 ```
 
-Dagu keeps the session with the run and removes its files from `~/.claude` after each turn; when that removal fails or the host stops during a turn, a later turn of the step on that host removes them. A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
+Dagu keeps the session with the run and removes its files from `~/.claude` after each turn. If Dagu is killed or the host stops during a turn, Dagu removes them [the next time it starts on that host](/writing-workflows/chat-steps#interrupted-turn). A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
 
 ## Common Options
 

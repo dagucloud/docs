@@ -35,8 +35,10 @@ steps:
 ```
 
 1. `plan` runs its first turn on its prompt. The reply is in the step's log, and the step and the run enter `Waiting`.
-2. Open the run and select the **Chat** tab. Type a message, such as `Do it during the Saturday window.`, and select **Send**. The run resumes, the model answers, and the step waits again.
-3. Select **End chat**. `plan` succeeds, `PLAN` holds the last reply, and `record` runs.
+2. Open the run and select **Reply**. Type a message, such as `Do it during the Saturday window.`, and press Enter. The run resumes, the model answers, and the step waits again.
+3. Select **Continue to record**. The chat ends, `plan` succeeds, `PLAN` holds the last reply, and `record` runs.
+
+![The chat of the plan step beside the graph: the conversation, and a box with Continue to record and a message field](/chat-step-panel.png)
 
 The same from a shell on the host of the runs:
 
@@ -56,14 +58,14 @@ stateDiagram-v2
     Turn --> Waiting: turn succeeds
     Turn --> Failed: turn fails
     Waiting --> Turn: message
-    Waiting --> Succeeded: end chat
+    Waiting --> Succeeded: end the chat
     Waiting --> Aborted: stop the run
 ```
 
 - **Turn.** One run of the agent on one prompt: the step's prompt first, then each message. In `chat.completion`, a turn is one answer of the model, tool calls included. In `agent.run` and `harness.run`, it is one run of the CLI. The turn's reply is the step's stdout, and its outputs are the step's outputs.
 - **Waiting.** After each turn, the step waits for a person. Steps that depend on it do not start. When nothing else in the run can run, the run shows `Waiting` and its process exits, as for an [approval gate](/writing-workflows/human-in-the-loop#lifecycle). No process runs and no worker slot is held while a chat step waits.
 - **Message.** The message is stored with the run, and the run resumes. The step shows `Not Started` until the resumed run starts the turn that answers it.
-- **End chat.** The step succeeds with the outputs of its last turn, and the run resumes. A step with `approval:` waits for its approval instead; see [The Approval Gate](#the-approval-gate).
+- **End of the chat.** The step succeeds with the outputs of its last turn, and the run resumes. A step with `approval:` waits for its approval instead; see [The Approval Gate](#the-approval-gate).
 - **Stop the run.** To abandon a chat, [stop the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run). A waiting chat step waits until a person acts or the run is stopped; it has no timeout.
 
 Rules:
@@ -74,17 +76,29 @@ Rules:
 - A message can be up to 65,536 bytes.
 - A chat step cannot be a `handler_on` step or a step in `foreach.steps`, and cannot have `repeat_policy` or `output_schema`.
 
+### If Dagu Stops Before the Run Resumes {#interrupted-resume}
+
+The server or `dagu chat` stores a message or the end of a chat first, and resumes the run second. If that process dies in between, a running scheduler resumes the run by itself, usually within two minutes. Do not send the message again.
+
+- The same holds for an approval, a push-back, a rejection in a sub DAG run, and an answer to a coding agent's question.
+- A sub DAG run resumes only while its root run waits. Once the root run has ended, nothing resumes.
+- When the resume itself keeps failing, the scheduler tries six times with growing waits, then logs `Gave up resuming a DAG run after its manual action`. The message stays stored. Continue the run with `dagu retry --run-id <run-id> <dag>`. For a sub DAG run, name the next step to run: `dagu retry --run-id <root-run-id> --sub-run-id <id> --step <step> <root-dag>`.
+- Without a running scheduler, continue the run with `dagu retry` as well.
+
 ## Talk to a Chat Step
 
 The UI, the CLI, and the API follow the same rules. Sending a message and ending a chat need the permission to run the DAG, and each writes an audit entry: `dag_step_chat_message`, with the size of the message but not its text, or `dag_step_chat_end`.
 
 ### In the UI
 
-Open the run. A waiting chat step shows its conversation on the **Chat** tab, which opens on its own when a chat waits. The run's **Actions** tab and its **Action required** list show waiting chat steps as they show waiting human tasks.
+Open the run and select **Reply**, or select the waiting step in the graph. On a wide window, the chat opens in a tab of the right column, and you can switch to another tab without losing a message you have not sent. On a narrow window, and for a sub DAG run, the chat is on the **Actions** tab. The run's **Action required** list shows waiting chat steps beside waiting human tasks. The **Chat** tab under the graph keeps the conversation of every chat step.
 
-- Type a message and select **Send**, or select **End chat**.
-- While a turn runs, the step shows its log as any running step does, and the message field is disabled.
-- A chat that its run stopped, by a failure or a stop, shows its conversation without a message field.
+- **To send a message,** type it and press Enter, or select **Send**. Shift+Enter starts a new line.
+- **To accept the last reply,** select the button above the message field. It ends the chat and names what follows: **Continue to record** when one step waits for this one, **Continue** when several do, and **Finish chat** when none does or the step has an approval gate. When the step has an `output`, the line beside the button says which variable the last reply becomes.
+- **For an [ask_user](#let-the-agent-ask) step,** the question is highlighted. Answer it, or select **Finish without answering**.
+- **While a turn runs,** a `chat.completion` reply appears as the model writes it. An `agent.run` or `harness.run` turn shows the time it has taken, with its log under **Show log**, and its reply when the turn ends. You can write the next message, and send it after the reply.
+- **An image in a reply** shows as a link, so a reply cannot make your browser contact another site.
+- **A chat that its run stopped,** by a failure or a stop, shows its conversation without a message field.
 
 ### From the CLI
 
@@ -152,7 +166,7 @@ Dagu keeps the conversation with the run, not in the CLI's own folders:
 
 - Before each turn, Dagu copies the conversation's files to the folder where the CLI reads them. The first turn starts a session, and each later turn resumes it.
 - A turn whose CLI exits on its own, with success or failure, is kept. A turn that the step's timeout, a stop, or a signal ended keeps nothing, and a retry runs from the last kept turn.
-- After every turn, Dagu removes the session's files from the CLI's folders, `~/.claude` included, so no session of a chat step stays among the account's own sessions. When a removal fails or the host stops during a turn, the next turn of the step on that host removes them.
+- After every turn, Dagu removes the session's files from the CLI's folders, `~/.claude` included, so no session of a chat step stays among the account's own sessions. If Dagu is killed or the host stops during a turn, Dagu removes them the next time it starts on that host. See [Files of an Interrupted Turn](#interrupted-turn).
 - A turn whose CLI wrote no session file fails, since the conversation could not continue.
 
 A chat step decides which session the CLI resumes and what it reads, so `dagu validate` refuses:
@@ -189,7 +203,7 @@ steps:
 ```
 
 - While the chat waits for a message, the step offers no approval: the `approve`, `reject`, and `push-back` endpoints answer `400`.
-- **End chat** leaves the step waiting for its approval. A message then answers `409`.
+- **Finish chat** ends the chat and leaves the step waiting for its approval, which the UI then shows under the conversation. A message then answers `409`.
 - **Approve** lets the steps after it run. **Reject** ends the run, as on any step.
 - **Push back** runs a turn on the step's prompt and the reviewer's feedback, in the same conversation, and the chat then waits for a message again. In `agent.run` and `harness.run`, the turn resumes the session; its prompt does not name the log of the earlier turn.
 - As for any approval gate, a DAG with one cannot set `worker_selector`. See [Approval Gates](/writing-workflows/approval#limitations).
@@ -223,7 +237,7 @@ stateDiagram-v2
 ```
 
 - The tool is the one of [Agent DAGs](/writing-workflows/agent): `ask_user`, with one string argument, `question`. A call records the question and tells the agent to end its turn.
-- A turn that asked leaves the step waiting. The question is the reply that the person sees in the **Chat** tab, `dagu chat show`, and `GET …/messages`. The person answers with a message, as to a chat step, and the answer is the next turn's prompt, in the same conversation.
+- A turn that asked leaves the step waiting. The question is the reply that the person sees in the UI, `dagu chat show`, and `GET …/messages`. The person answers with a message, as to a chat step, and the answer is the next turn's prompt, in the same conversation.
 - A turn that asked more than once has every question as its reply, in the order of the calls, separated by a blank line.
 - A turn that asked nothing ends the conversation: the step succeeds with that turn's outputs. A step with `approval:` waits for its approval instead.
 - A person can end the conversation while it waits, as with a chat step.
@@ -294,7 +308,7 @@ data/dag-runs/<dag>/dag-runs/2026/12/21/
 
 - The record of each turn holds its prompt and its reply, masked with the run's secrets. The API and `dagu chat show` serve only these records, never the session files.
 - The files are readable only by the Dagu user. Dagu never parses them.
-- Retention deletes a conversation with its run: [`hist_retention_days`](/server-admin/operations#log-cleanup), [server-wide retention](/server-admin/operations#server-wide-retention), or `dagu rm --history`. It does not remove the files that a turn left in the CLI's folder when their removal failed or the host stopped; only a later turn of the step on that host removes them.
+- Retention deletes a conversation with its run: [`hist_retention_days`](/server-admin/operations#log-cleanup), [server-wide retention](/server-admin/operations#server-wide-retention), or `dagu rm --history`.
 - `conversations.max_size` in the server configuration limits the files of one conversation, 256 MiB by default (`DAGU_CONVERSATIONS_MAX_SIZE`, in bytes). A turn that would pass it keeps nothing and fails.
 
 ```yaml
@@ -302,6 +316,22 @@ data/dag-runs/<dag>/dag-runs/2026/12/21/
 conversations:
   max_size: 268435456
 ```
+
+### Files of an Interrupted Turn {#interrupted-turn}
+
+Before a turn places the conversation's files in the CLI's folders, Dagu records them in `agent-turns/` of the data directory on the host that runs the turn. When the turn ends, Dagu removes the files, then the record. The record names folders and the conversation's ID. It holds no prompt or reply.
+
+When Dagu is killed or the host stops during a turn, the files are removed the next time one of these starts on that host:
+
+- `dagu server`, `dagu scheduler`, `dagu worker`, or `dagu start-all`
+- a DAG run on the host, such as `dagu start`
+- a turn of any agent chat, ask_user, or conversation step
+
+Dagu leaves the files alone while the CLI of the interrupted turn, or another turn of the same conversation, still runs. It never follows a link. When it cannot remove a file, it logs a warning and tries again at the next start.
+
+- **The data directory must be writable** on every host that runs these steps, workers included. Otherwise the turn fails before the CLI starts, with `chat: record the files of the turn`.
+- **Containers need a fixed host name** when the CLI's folders, such as `~/.claude`, are in a volume. A host removes only the files recorded under its own host name, so a container that is recreated with a new name leaves the old files in the volume. Set `hostname` in Docker Compose, or `--hostname` in `docker run`.
+- **Files left by an older release** have no record. Only the next turn of that step on that host removes them.
 
 ## Chat Steps on Workers
 
