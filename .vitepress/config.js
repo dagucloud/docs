@@ -180,7 +180,7 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/getting-started/installation/" },
-          { text: "Desktop", link: "/getting-started/installation/desktop" },
+          { text: "Desktop (Beta)", link: "/getting-started/installation/desktop" },
           { text: "macOS", link: "/getting-started/installation/macos" },
           { text: "Linux", link: "/getting-started/installation/linux" },
           { text: "Windows", link: "/getting-started/installation/windows" },
