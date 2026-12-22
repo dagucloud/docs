@@ -564,6 +564,7 @@ steps:
 | Actions | Purpose |
 | --- | --- |
 | `a2a.send`, `a2a.get_task` | Call a remote [A2A](/step-types/a2a) agent |
+| `agent.run` | Coding agent with only the tools the step names, and typed outputs. See [Agent Run](/step-types/agent-run). |
 | `archive.create`, `archive.extract`, `archive.list` | [Archives](/step-types/archive) |
 | `artifact.list`, `artifact.read`, `artifact.write` | [Run artifacts](/step-types/artifact) |
 | `browser.run`, `browser.extract` | [Browser](/step-types/browser) automation |

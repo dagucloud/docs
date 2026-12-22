@@ -24,6 +24,7 @@ flowchart LR
 | Summarize, extract, or draft text | [`chat.completion`](#call-a-model) |
 | Classify or score input, then branch on the answer | [`decision.evaluate`](#classify-and-branch) |
 | Hand code work, such as a review or a fix, to a coding agent | [`harness.run`](#run-a-coding-agent) |
+| Give a coding agent only the tools you name, and get typed values back | [`agent.run`](#agent-run) |
 | State goals, and let a model choose which steps run | [Agent DAG](#let-a-model-choose-the-steps) |
 | Work a website or a desktop app from plain-language steps | [`browser.run`, `computer.run`](#automate-browsers-and-desktops) |
 | Have an AI client write, run, and debug workflows | [MCP](#write-workflows-with-an-ai-tool) |
@@ -114,6 +115,10 @@ Install the CLI on the host, and log in to it under the account that runs the se
 
 See [Coding Agents](/step-types/harness/) for every option.
 
+### Name What the Agent Gets {#agent-run}
+
+`action: agent.run` runs the same CLIs without the host's settings, login, or tools. The agent gets only the tools, DAGs, MCP servers, and skills that the step names, and a key from a [model connection](/features/connections/models). With `claude`, `codex`, `goose`, or `qwen`, `output_schema` turns the answer into typed step outputs. See [Agent Run](/step-types/agent-run).
+
 ## Give Models Skills and Tools {#give-models-skills-and-tools}
 
 A skill tells a model or an agent how to do a job. A tool lets it act. Both are named in the step, so each step gets only what its job needs.
@@ -124,8 +129,8 @@ A skill tells a model or an agent how to do a job. A tool lets it act. Both are 
 
 | Tool | Steps | Set |
 | --- | --- | --- |
-| Your DAGs, called as functions | `chat.completion` | [`dags`](/features/chat/tool-calling) |
-| The tools of MCP servers | `chat.completion`, and `harness.run` with Claude Code | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) |
+| Your DAGs, called as functions | `chat.completion`, `agent.run` | [`dags`](/features/chat/tool-calling) |
+| The tools of MCP servers | `chat.completion`, `agent.run`, and `harness.run` with Claude Code | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) |
 | Pinned command-line tools, such as `jq` | Steps on the host, agents included | [`tools`](/writing-workflows/tools) |
 
 <!-- dagu-example: no-validate; the skill, the DAG, and both connections must exist -->

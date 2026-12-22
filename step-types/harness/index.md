@@ -492,6 +492,7 @@ On failure, the error includes the last 1024 bytes of the agent's stderr and std
 
 ## Related
 
+- [Agent Run (`agent.run`)](/step-types/agent-run): the same CLIs with only the tools the step names, and typed outputs
 - [Model Connections in `harness.run`](./connections): use a key that Dagu holds
 - [Skills in `harness.run`](./skills): give the agent skills before each attempt
 - [Sandboxed Execution](./sandbox/): run the agent in a container with explicit mounts and credentials

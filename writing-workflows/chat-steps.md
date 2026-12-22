@@ -6,7 +6,7 @@ description: Talk with an agent inside a workflow. A chat step replies and waits
 
 A chat step lets a person talk with an agent inside a run. The agent replies to the step's prompt, and the step waits. The person sends a message, and the agent continues the same conversation. When the person ends the chat, the step succeeds with the agent's last reply, and the steps after it run.
 
-`with.chat: true` makes a [`chat.completion`](/step-types/llm/), `agent.run`, or [`harness.run`](/step-types/harness/) step a chat step.
+`with.chat: true` makes a [`chat.completion`](/step-types/llm/), [`agent.run`](/step-types/agent-run), or [`harness.run`](/step-types/harness/) step a chat step.
 
 | You want | Use |
 |---|---|

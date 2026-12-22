@@ -489,6 +489,7 @@ const fullSidebar = [
             ],
           },
           { text: "Coding Agents", link: "/step-types/harness/" },
+          { text: "Agent Run", link: "/step-types/agent-run" },
         ],
       },
       {
@@ -618,6 +619,7 @@ const fullSidebar = [
       { text: "Decision Steps", link: "/step-types/decision" },
       { text: "Agent DAGs", link: "/writing-workflows/agent" },
       { text: "Coding Agents", link: "/step-types/harness/" },
+      { text: "Agent Run", link: "/step-types/agent-run" },
       { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
       {
         text: "Agent Loops",
