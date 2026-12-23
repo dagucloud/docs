@@ -122,7 +122,7 @@ $ dagu chat end --run-id "$RUN_ID" --step plan plan
 Ended the chat of step plan; DAG-run resumed.
 ```
 
-`send` runs the resumed run in the foreground until it waits again or finishes, then prints the reply. A run whose queue is configured, or that runs on a worker, is queued for resume instead, and the command says so. Add `--sub-run-id` for a step in a sub DAG run.
+`send` runs the resumed run in the foreground until it waits again or finishes, then prints the reply. A run whose queue is configured, or that needs a worker, is left to the scheduler instead, and the command says so. Add `--sub-run-id` for a step in a sub DAG run.
 
 ### With the REST API
 
@@ -139,10 +139,11 @@ curl -s -X POST "$STEP/end-chat" -H "$AUTH"
 
 | Response | When |
 | --- | --- |
-| `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is stored. `resumed` tells whether the run resumed. |
+| `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is stored. `resumed` tells whether the run resumed. `workerWait` is set while the run [waits for a worker](#no-worker). |
 | `400` | The step is not a chat step, or the message is empty or longer than 65,536 bytes. |
 | `404` | The run or the step does not exist. |
 | `409` | The step does not wait for a message: the run is not `waiting`, a turn is pending or runs, or the chat has ended. |
+| `503` | The run needs a worker, none is up, and no scheduler runs to resume it later. Nothing is stored. |
 
 A step of a sub DAG run has the same endpoints under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}`. See [Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference.
 
@@ -352,7 +353,24 @@ A DAG with a chat, ask_user, or conversation step runs on a [worker](/server-adm
 
 - Such a run goes only to a worker that reports that it runs chat steps. A worker of an older release does not report it. While no matching worker reports it, the run waits with the reason `NoMatchingWorker`, or the dispatch fails with `no worker runs chat steps: upgrade the matching workers`.
 - The conversation stays with the root DAG run on the coordinator's host. A turn on a worker downloads the conversation's files from the coordinator and uploads what the turn added. `conversations.max_size` applies on the coordinator's host.
-- A waiting run ends its process on the worker and releases its slot. The next turn runs on whichever worker that runs chat steps claims the resumed run.
+- A waiting run ends its process on the worker and releases its slot. The next turn runs on whichever worker that runs chat steps claims the resumed run. The worker of an earlier turn may be gone, with its disk.
+- A chat or ask_user step may be in a sub DAG run, on a worker of its own or in the process of its caller. Every run that calls it waits too and releases its slot.
+
+### When No Worker Is Up {#no-worker}
+
+Workers may start on demand, such as in a sandbox, and be gone between two turns. A message, an answer, the end of a chat, or an approval is stored also while no matching worker is up:
+
+- The run waits for a worker without a time limit. It takes no queue slot and does not repeat `handler_on.wait`, its mail, or its notifications.
+- The chat shows **Message saved. Waits for a worker with** and the labels. `dagu chat`, the REST API (`workerWait`), and MCP report the same.
+- Within seconds after a matching worker starts, the run resumes and the turn runs once.
+- A second message gets `409` until the first one is answered.
+- [Stopping the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run) ends the wait.
+
+The scheduler resumes the run, so it must be running. Without it, a message is refused and not stored; an approval stays stored.
+
+- **A worker that stops just as the run resumes:** a sub DAG run on a worker of its own is held for `coordinator.worker_wait_timeout`, then waits again. `handler_on.wait`, its mail, and its notifications run once more. A root run stays queued for the next worker and keeps its queue slot.
+- **A DAG from the library** cannot wait for a worker: the message is refused.
+- **An agent session** that asks a question, such as in `agent.run` with `opencode`, continues only on the worker that holds it.
 
 ## Limits
 

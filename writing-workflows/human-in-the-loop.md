@@ -74,7 +74,7 @@ stateDiagram-v2
     Waiting --> Aborted: stop the run
 ```
 
-- **Waiting**: the step and the run show `Waiting`. Steps that depend on the waiting step stay `Not Started`. Independent branches keep running, and when nothing else can run, the run stops and releases its process or worker slot.
+- **Waiting**: the step and the run show `Waiting`. Steps that depend on the waiting step stay `Not Started`. Independent branches keep running, and when nothing else can run, the run stops and releases its process or worker slot. If the run needs a worker and none is up when a person acts, it [waits for one](/writing-workflows/chat-steps#no-worker).
 - **Succeeded**: an approval or a completion lets dependent steps run. See [Resuming](#resuming).
 - **Push back**: the restart point and every step after it return to `Not Started`, run again with the reviewer's feedback, and the step waits again. See [Push-back](#push-back).
 - **Rejected**: approval gates only. The run ends `Rejected` and dependents never run.

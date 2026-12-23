@@ -22,7 +22,7 @@ A worker runs [chat steps](/writing-workflows/chat-steps) and reports in its pol
 
 - The conversation of an `agent.run` or `harness.run` step stays with the root run on the coordinator's host. Each turn downloads its files from the coordinator and uploads what the turn added, at most `conversations.max_size` of the coordinator. A worker that dies during a turn removes the files from the CLI's folder when it starts again.
 - The worker needs a writable data directory, where it records the files of each turn. A worker in a container that keeps the CLI's folder in a volume also needs a fixed host name. See [Files of an Interrupted Turn](/writing-workflows/chat-steps#interrupted-turn).
-- A waiting chat step holds no worker slot: the run ends its process on the worker, and the next turn runs on whichever matching worker claims the resumed run.
+- A waiting chat step holds no worker slot: the run ends its process on the worker, and the next turn runs on whichever matching worker claims the resumed run. While none is up, a reply is stored and the run waits for one, without a time limit. See [When No Worker Is Up](/writing-workflows/chat-steps#no-worker).
 - A turn on another worker does not see edits that an earlier turn made to the working directory of another worker.
 
 ## Worker ID

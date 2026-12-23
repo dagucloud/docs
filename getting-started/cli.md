@@ -462,7 +462,8 @@ Ended the chat of step plan; DAG-run resumed.
 
 - `show` prints the stored, masked messages as `user:` and `assistant:` blocks, then the state of the step: `Step <step> waits for a message.`, `The chat of step <step> has ended.`, or `Step <step> is <status>.`
 - `send` and `end` accept and refuse what the [REST API](/web-ui/api#chat-step-endpoints) does, and write the same audit entries as the OS user when audit logging is on.
-- When the run resumes, `send` and `end` run it in the foreground until it waits again or finishes. `send` then prints the reply of its turn. A root run whose queue is configured, or that runs on a worker, is queued for resume instead, and the command says so. A resume that must run on a worker but cannot be queued, such as that of a sub DAG run, is refused, and the step stays as it was.
+- When the run resumes, `send` and `end` run it in the foreground until it waits again or finishes. `send` then prints the reply of its turn. A run whose queue is configured, or that needs a worker, is left to the scheduler instead, and the command says so. While [no matching worker is up](/writing-workflows/chat-steps#no-worker), it also names the labels the run waits for.
+- A resume that is left to the scheduler is refused when no scheduler runs, and the step stays as it was.
 - A resumed run that fails makes the command exit non-zero after it prints the state of the step. A retry that fails to start leaves the step waiting, as it was.
 - The commands read and change the runs on the host where they run, and need no server. They work in the local context only.
 

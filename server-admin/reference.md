@@ -286,7 +286,7 @@ See [Queues](/server-admin/queues).
 | `coordinator.port`<br>`DAGU_COORDINATOR_PORT` | int | `50055` | gRPC port. Flag `--coordinator.port`. |
 | `coordinator.advertise`<br>`DAGU_COORDINATOR_ADVERTISE` | string | hostname | Address workers use to reach it. Flag `--coordinator.advertise`. |
 | `coordinator.health_port`<br>`DAGU_COORDINATOR_HEALTH_PORT` | int | `8091` | Health check port. `0` turns it off. |
-| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, queued, for a matching worker before it fails. `0` fails at once. |
+| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, queued, for a matching worker before it fails. `0` fails at once. A run that resumes after a person acted [waits without a limit](/writing-workflows/chat-steps#no-worker). |
 | `coordinator.require_token`<br>`DAGU_COORDINATOR_REQUIRE_TOKEN` | bool | `false` | Reject calls without the peer token or an eligible client certificate. |
 | `coordinator.require_tls`<br>`DAGU_COORDINATOR_REQUIRE_TLS` | bool | `false` | Refuse plaintext calls, except health checks, when serving built-in TLS. |
 
