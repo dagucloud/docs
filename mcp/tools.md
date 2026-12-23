@@ -125,6 +125,11 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 
 3. Send the same call with `"mode": "apply"`. The result has `applied: true`, and `created` or `updated`. With Git Sync on, it also lists the files it changed under `git.items`, ready to [publish](#dagu-sync).
 
+The file name names the DAG, so `dagu_change` refuses a spec that adds or changes a top-level `name`, as `dagu validate` does. Two cases of a stored DAG return a warning instead:
+
+- **The file already has a `name`:** keep the line. Without it, the run history, DAG-scoped state, and default queue stay under the old name, and only the web editor can put the line back.
+- **The file already breaks another rule of `dagu validate`,** such as an empty document: the edit is saved.
+
 Wiki pages and skills take the same two steps with another `type`, such as `upsert_wiki_page` with `workspace`, `path`, and `content`. [Change Types](#change-types) lists every type and the fields it needs.
 
 ## Run a Workflow {#dagu-execute}
