@@ -142,8 +142,8 @@ curl -s -X POST "$STEP/end-chat" -H "$AUTH"
 | `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is stored. `resumed` tells whether the run resumed. `workerWait` is set while the run [waits for a worker](#no-worker). |
 | `400` | The step is not a chat step, or the message is empty or longer than 65,536 bytes. |
 | `404` | The run or the step does not exist. |
-| `409` | The step does not wait for a message: the run is not `waiting`, a turn is pending or runs, or the chat has ended. |
-| `503` | The run needs a worker, none is up, and no scheduler runs to resume it later. Nothing is stored. |
+| `409` | The step does not wait for a message: the run is not `waiting`, a turn is pending or runs, or the chat has ended. Also when the run needs a worker, none is up, and the run cannot wait for one, such as that of a library DAG. |
+| `503` | The run would wait for a worker or in a queue, but no scheduler runs. Nothing is stored. |
 
 A step of a sub DAG run has the same endpoints under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}`. See [Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference.
 
@@ -360,7 +360,7 @@ A DAG with a chat, ask_user, or conversation step runs on a [worker](/server-adm
 
 Workers may start on demand, such as in a sandbox, and be gone between two turns. A message, an answer, the end of a chat, or an approval is stored also while no matching worker is up:
 
-- The run waits for a worker without a time limit. It takes no queue slot and does not repeat `handler_on.wait`, its mail, or its notifications.
+- The run waits for a worker without a time limit. It takes no queue slot and does not repeat `handler_on.wait`, its mail, or its notifications. A root run that resumes on its own shows `Queued`; one that resumes through a sub DAG run stays `Waiting`, as does every run in between.
 - The chat shows **Message saved. Waits for a worker with** and the labels. `dagu chat`, the REST API (`workerWait`), and MCP report the same.
 - Within seconds after a matching worker starts, the run resumes and the turn runs once.
 - A second message gets `409` until the first one is answered.

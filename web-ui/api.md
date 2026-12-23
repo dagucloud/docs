@@ -502,8 +502,8 @@ curl -s -X POST "$STEP/messages" -H "$AUTH" -H "Content-Type: application/json" 
 - A `POST` answers `200` with `dagRunId`, `stepName`, and `resumed`, whether the run resumed.
 - A `POST` needs permission to run the DAG; for a step of a sub DAG run, also to run the root run. It writes the audit entry `dag_step_chat_message`, with the message's size in bytes but not its text, or `dag_step_chat_end`, prefixed with `sub_` for a sub DAG run.
 - `409`: the step does not wait for a message. The run is not `waiting`, a turn is pending or runs, or the chat has ended.
-- `503`: the run needs a worker, none is up, and no scheduler runs to resume it later. Nothing is stored.
-- While no matching worker is up, the answer is `200` with `workerWait`, the run's `WorkerReady` condition with the labels it waits for. See [When No Worker Is Up](/writing-workflows/chat-steps#no-worker).
+- `503`: the run would wait for a worker or in a queue, but no scheduler runs. Nothing is stored.
+- While no matching worker is up, the answer is `200` with `workerWait`, the run's `WorkerReady` condition with the labels it waits for in `workerSelector`. Do not send the message again. After an approval or a push-back, read the condition in the run's `conditions`. See [When No Worker Is Up](/writing-workflows/chat-steps#no-worker).
 - `400`: the step is not a chat step, or the message is empty or longer than 65,536 bytes. `404`: the run or the step does not exist.
 - `GET …/messages` of an `agent.run` or `harness.run` chat step serves each kept turn as a `user` message, its prompt, and an `assistant` message, its reply, masked, each with `metadata.step`. It never serves the conversation's files.
 

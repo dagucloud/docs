@@ -259,6 +259,23 @@ In a `run` result, a step that waits for a person has `statusLabel: "waiting"` a
 | `invalid_tool_input` | `reject` on a human task, a missing or non-string approval input, or form values the task refuses |
 | `resource_not_found` | The run has no such step |
 
+### Reply to a Chat Step {#chat-steps}
+
+Answer a waiting [chat or ask_user step](/writing-workflows/chat-steps) with `send_message`, and end a chat with `end_chat`:
+
+```json
+{
+  "action": "send_message",
+  "name": "plan",
+  "dagRunId": "0358h8yQH2XNcagQeahnpW",
+  "stepName": "plan",
+  "message": "Take plan B.",
+  "wait": true
+}
+```
+
+When [no matching worker is up](/writing-workflows/chat-steps#no-worker), the reply is stored and the result has `workerWait`, with the labels of the worker the run waits for. Do not send the reply again.
+
 ## Publish Changes to Git {#dagu-sync}
 
 With [Git Sync](/server-admin/git-sync) on, `dagu_change` writes to the server's copy of the repository. `dagu_sync` commits those changes to the branch, pulls the branch, or discards local changes. Like `dagu_change`, it only previews until you send `"mode": "apply"`.
