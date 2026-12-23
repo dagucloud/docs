@@ -279,6 +279,8 @@ With [Git Sync](/server-admin/git-sync) on, `dagu_change` writes to the server's
    The preview shows the commit message with the `Dagu-Actor` and `Dagu-Via` trailers the server adds, a unified diff, and `remote.behind`, which is `true` when the branch has commits the server has not pulled.
 3. Send the same call with `"mode": "apply"`. The server commits the listed items in one commit, pushes it, and returns the `commit`. Items you did not list stay unpublished.
 
+The result of a pull lists renamed DAGs that are not suspended under `notSuspended`, and webhooks left with an old name under `leftWebhooks`.
+
 ::: warning A push reaches every server on the branch
 Each server that pulls the branch, production included, gets the commit at its next pull. Review the preview's diff before you apply.
 :::
@@ -450,7 +452,7 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 | `type` | Effect | Required fields |
 | --- | --- | --- |
 | `upsert_dag` (default) | Create or replace a DAG from full YAML | `name`, `spec` |
-| `rename_dag` | Rename a DAG. Its YAML and past runs keep the old name. | `name`, `newName` |
+| `rename_dag` | Rename a DAG. It keeps its settings, webhook, pin, and suspension. Its YAML and past runs keep the old name. A name that another DAG has is a `conflict`. | `name`, `newName` |
 | `delete_dag` | Delete a DAG definition | `name` |
 | `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server setting outside the YAML | `name`, `profile` |
 | `clear_dag_profile` | Remove that setting, so the workspace default applies | `name` |

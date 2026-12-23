@@ -141,7 +141,7 @@ Dagu Cloud drops a request that waits more than 7 days, and refuses requests whi
 - **New URL** makes a new token. The old URL stops working at once. Requests Dagu Cloud already took through it are still delivered.
 - Turning the URL off removes it, drops every request waiting for it, and clears its delivery list. Turning it on again makes a new URL.
 - Deleting the webhook or the DAG also removes the URL.
-- Renaming the DAG keeps its webhook, its URL, and the requests waiting for it.
+- Renaming the DAG in Dagu keeps its webhook, its URL, and the requests waiting for it. A rename in the repository that a [Git Sync pull](/server-admin/git-sync#renamed-dags) finds does not: create a webhook and a URL for the new DAG.
 
 Changes take effect within about 10 seconds. If the scheduler is stopped, they take effect when it starts again.
 

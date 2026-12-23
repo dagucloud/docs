@@ -56,6 +56,7 @@ Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 - updates the files that were not changed here
 - keeps the edits made here, and marks a file **Conflict** when the repository changed it too
 - copies **Missing** files back. To remove one for good, [delete it from the repository](#file-actions).
+- treats a new DAG file with the content of one that left the repository as a rename: the DAG [keeps its settings](#renamed-dags), except its webhook
 
 ## Publish {#publish}
 
@@ -86,6 +87,15 @@ A file's **More actions** (`...`) menu has:
 - **Stop tracking:** make Git Sync forget the file, without changing it here or in the repository.
 
 The **Missing** section can delete or stop tracking all its files at once.
+
+### What a Renamed DAG Keeps {#renamed-dags}
+
+A renamed DAG stays suspended if it was, and keeps its default profile, notification settings, incident policy, pin, and webhook. Past runs stay under the old name, unless the file sets `name`.
+
+- **Rename found by a pull:** the webhook stays with the old name, since matching content only suggests a rename. The result names it. Create a webhook for the new DAG, give senders its URL, and delete the old one.
+- **Another DAG has the new file name**, also in another folder: settings and webhook stay under the old name. If the other DAG is in the DAGs directory and is not suspended, the renamed DAG is not suspended either, and the result says so. Give it another file name to suspend it alone.
+- **The other DAG is only in a search path or the library:** the renamed DAG hides it and stays suspended. Queued runs and retries of the hidden DAG wait too.
+- **Renamed and edited in one pull:** the file counts as a new DAG. It starts active, without the old settings.
 
 ## Read-Only Servers {#read-only-servers}
 

@@ -206,6 +206,14 @@ The response holds the updated webhook and the full `token`. The caller sends it
 
 Through a [remote node](./remote-nodes), managing a webhook needs a local admin. Trigger requests are not forwarded to remote nodes: callers send them to the server that runs the workflow.
 
+## Rename a Workflow
+
+A webhook moves with its workflow when you rename it in the UI, by API or MCP, or with **Move or rename** in Git Sync. The token stays valid, but the URL contains the file name: give senders the new one. A [public URL](./public-webhook-urls) does not change.
+
+A rename in the repository that a [Git Sync pull](/server-admin/git-sync#renamed-dags) finds leaves the webhook with the old name, where requests get `404 Not Found`. Create a webhook for the new name and delete the old one.
+
+If a deleted workflow left a webhook under the new name, a rename in the UI or by API answers `409 Conflict`. Delete that webhook first.
+
 ## Trigger Responses
 
 | Status | Cause |

@@ -588,10 +588,10 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 | Call | Body | Response |
 | --- | --- | --- |
 | `GET /sync/status` | | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
-| `POST /sync/pull` | | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors` |
+| `POST /sync/pull` | | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
 | `POST /sync/publish-all` | `message`, `itemIds` (omit to publish every change) | Sync result |
 | `POST /sync/items/{itemId}/publish` | `message`, `force` | Sync result, or `409` with `remoteCommit`, `remoteAuthor`, and `remoteMessage` |
-| `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, or `409` like publish |
+| `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, which also says when a DAG is not suspended under its new name, or `409` like publish |
 | `POST /sync/items/{itemId}/delete` | `message`, `force` | `message` |
 | `POST /sync/delete-batch` | `itemIds`, `message`, `force` | `deleted`, `message` |
 | `POST /sync/delete-missing` | `message` | `deleted`, `message` |
@@ -670,7 +670,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `DELETE` | `/dags/{fileName}` | Delete a DAG file |
 | `GET` | `/dags/{fileName}/spec` | Read the DAG's YAML |
 | `PUT` | `/dags/{fileName}/spec` | Replace the DAG's YAML |
-| `POST` | `/dags/{fileName}/rename` | Rename the DAG file |
+| `POST` | `/dags/{fileName}/rename` | Rename the DAG file. The DAG keeps its settings, webhook, pin, and suspension. `409` when another DAG, or the webhook of a deleted one, has the new name |
 | `POST` | `/dags/{fileName}/suspend` | Suspend or resume scheduling. See [Suspend Scheduling](#suspend-resume-dag-scheduling) |
 | `PUT` | `/dags/{fileName}/pin` | Pin the DAG to the top of the DAG list |
 | `DELETE` | `/dags/{fileName}/pin` | Remove the pin |

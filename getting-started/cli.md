@@ -958,13 +958,13 @@ Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sy
 | Subcommand | What it does |
 | --- | --- |
 | `status` | Repository, branch, last sync, counts per state, and the items not in sync |
-| `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts |
+| `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts. Names renamed DAGs that are not suspended, and webhooks left with an old name |
 | `publish <item> \| --all` | Commit and push an item, or every modified and untracked item. `-m` sets the message; `-f, --force` publishes over a conflict |
 | `discard <item>` | Throw away local changes to an item |
 | `forget <item>...` | Drop state entries of missing, untracked, or conflicting items. Files are not touched |
 | `cleanup` | Drop every missing entry from the state. Files are not touched |
 | `delete <item> \| --all-missing` | Delete items from the remote, the disk, and the state. Untracked items cannot be deleted; use `forget` |
-| `mv <old> <new>` | Rename an item locally and in the remote. Both must be the same kind |
+| `mv <old> <new>` | Rename an item locally and in the remote. Both must be the same kind. A DAG [keeps its settings](/server-admin/git-sync#renamed-dags), webhook, and suspension, unless another DAG has the new file name |
 
 `discard`, `forget`, `cleanup`, `delete`, and `mv` take `-y, --yes` to skip confirmation. `cleanup`, `delete`, and `mv` take `--dry-run`; `delete` and `mv` take `-m` and `--force`.
 
