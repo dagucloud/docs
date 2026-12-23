@@ -348,7 +348,8 @@ dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=load etl-da
 ```
 
 - `--sub-run-id` requires `--step`. A child run cannot be retried as a top-level run.
-- `--downstream` also retries the steps after `--step` inside the child, and `--bypass-preconditions` skips their step preconditions for this retry. See the [CLI reference](/getting-started/cli#retry).
+- `--downstream` also retries the steps after `--step` inside the child. Without it, a child with aborted later steps ends `aborted`, and so does the step that called it.
+- `--bypass-preconditions` skips the step preconditions of the retried steps for this retry. See the [CLI reference](/getting-started/cli#retry).
 - The REST API serves child runs under the root run: `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...`.
 
 ## Root Run Identity

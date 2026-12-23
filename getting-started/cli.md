@@ -301,7 +301,7 @@ dagu retry --run-id <run-id> [flags] <DAG>
 | --- | --- |
 | `-r, --run-id` | Run to retry (required) |
 | `--step` | Retry only this step |
-| `--downstream` | With `--step`: also retry the steps after it |
+| `--downstream` | With `--step`: also retry the steps after it. Without it, later steps keep their status |
 | `-s, --sub-run-id` | With `--step`: the child run that holds the step, to retry a step inside a sub-DAG |
 | `--bypass-preconditions` | With `--step`: skip step preconditions for the retried steps. Local context only |
 | `--default-working-dir` | Working directory for a DAG without `working_dir` |
@@ -312,6 +312,15 @@ dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
 ```
 
 - A retry keeps the original run's profile and takes no `--profile`.
+- `--step` alone leaves the later steps as they are. If one of them is `aborted`, for example because it never ran after the step failed, the run ends `aborted` instead of `succeeded` and the command exits with code 1:
+
+  ```text
+  Result: Aborted
+  Error: the run is incomplete, steps not completed: c; to run them, retry the run, or retry a step together with its downstream steps (--downstream)
+  ```
+
+  To run them, retry the whole run, which keeps the succeeded steps, or add `--downstream`. A DAG-level `retry_policy` does not retry such a run.
+- If another step stays `failed` after a `--step` retry and `continue_on` does not cover it, the run ends `failed` and the command exits with code 1.
 - `--bypass-preconditions` applies to this retry only. DAG-level preconditions, handlers, and the steps inside child DAGs keep their checks. Use it when a step's precondition, such as a time window, no longer holds.
 - A retried step with `nodes` runs again only on the nodes that did not succeed. See [Retry Failed Nodes](/writing-workflows/node-targeting#retry-failed-nodes).
 - For a [service DAG](/writing-workflows/services#one-run-at-a-time), it fails while another run is active.
