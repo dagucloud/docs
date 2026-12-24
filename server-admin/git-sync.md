@@ -55,8 +55,11 @@ Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 
 - updates the files that were not changed here
 - keeps the edits made here, and marks a file **Conflict** when the repository changed it too
-- copies **Missing** files back. To remove one for good, [delete it from the repository](#file-actions).
+- keeps the files deleted here as **Missing**, until you [delete them from the repository](#file-actions) or discard the deletion
+- copies every file back when the DAGs directory is lost, so that it holds none of the synced files, as on a new volume
 - treats a new DAG file with the content of one that left the repository as a rename: the DAG [keeps its settings](#renamed-dags), except its webhook
+
+With publishing off, a pull copies every **Missing** file back.
 
 ## Publish {#publish}
 
