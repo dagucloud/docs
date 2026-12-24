@@ -420,6 +420,32 @@ const fullSidebar = [
     ],
   },
   {
+    text: "Workload Identity",
+    items: [
+      {
+        text: "Get Started",
+        items: [
+          { text: "Guide", link: "/features/identity/" },
+          { text: "Replace Access Keys", link: "/features/identity/access-keys" },
+        ],
+      },
+      {
+        text: "Approve",
+        items: [
+          { text: "Security Model", link: "/features/identity/security" },
+          { text: "Architecture", link: "/features/identity/architecture" },
+          { text: "Trust Policies", link: "/features/identity/trust-policies" },
+        ],
+      },
+      {
+        text: "Operate",
+        items: [
+          { text: "Reference", link: "/features/identity/reference" },
+        ],
+      },
+    ],
+  },
+  {
     text: "Actions",
     items: [
       {
@@ -951,7 +977,7 @@ export default withMermaid(
         { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
         { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
         { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$))" },
-        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/)" },
+        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/(?!identity(?:/|$)))" },
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
         { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
         { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },
