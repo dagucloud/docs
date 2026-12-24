@@ -8,14 +8,15 @@ description: What decides an approval of workload identity. What a DAG author, a
 Workload identity comes with the next release of Dagu. Until then, the commands can still change.
 :::
 
-Six facts decide whether workload identity fits. The worst comes first.
+Seven facts decide whether workload identity fits. The worst comes first.
 
 1. **DAG authors share all identities of their server.** Whoever can write a DAG can get a token for any other DAG of that server. They can also copy the signing key and sign tokens elsewhere until you replace it. Running on workers does not change this.
 2. **Every worker can get tokens for any run that waits for a worker.** Labels and `worker_selector` route runs. They do not protect them.
 3. **AWS and Azure trust the keys that Dagu Cloud publishes.** Whoever controls Dagu Cloud can publish a key there and sign tokens that your roles accept. Google Cloud and Vault take the keys from you alone.
 4. **Cloud credentials outlive the token.** The token lasts 15 minutes, the credentials [an hour or more](#stop-a-stolen-identity). Replacing the signing key does not end them.
-5. **The signing key is a file on the server.** By default, the key that encrypts it lies in the same data directory. Dagu supports no KMS or HSM for it.
-6. **Dagu writes no audit entry for each token.** Your [cloud's log](#logs) can show each use.
+5. **The cloud trusts the path of a DAG file, not its content.** A new DAG at the path of a deleted one gets its access, until you [remove the old trust](/features/identity/trust-policies#remove).
+6. **The signing key is a file on the server.** By default, the key that encrypts it lies in the same data directory. Dagu supports no KMS or HSM for it.
+7. **Dagu writes no audit entry for each token.** Your [cloud's log](#logs) can show each use.
 
 In return, no cloud key is stored on your hosts, credentials expire by themselves, and AWS CloudTrail names the DAG and the run.
 

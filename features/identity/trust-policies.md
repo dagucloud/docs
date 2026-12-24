@@ -91,7 +91,15 @@ The cloud refuses the DAG after a change to its `iss` or `sub`. Run `dagu identi
 - **the `workspace` label changes**, with the scope `dag` or `namespace`
 - **the server ID or `license.cloud_url` changes.** This breaks every trust. A lost data directory means a new server ID, so [back it up](/server-admin/backup-restore). See [The Data Directory Is Lost](/features/identity/operate#lost).
 
-The setup adds the new trust and leaves the old one. Remove the old `sub` yourself: a new DAG at the old path would get the access. The steps are on the pages of [AWS](/features/identity/aws#remove), [Google Cloud](/features/identity/google-cloud#remove), [Azure](/features/identity/azure#remove), and [Vault](/features/identity/vault#remove).
+The setup adds the new trust and leaves the old one.
+
+## Remove the Trust of a DAG That Is Gone {#remove}
+
+::: warning
+With the scope `dag`, the trust names the path of the DAG file. After you delete, move, or rename a DAG, a new DAG at the old path gets its access.
+:::
+
+Dagu does not change your cloud, so remove the old `sub` there yourself. The steps are on the pages of [AWS](/features/identity/aws#remove), [Google Cloud](/features/identity/google-cloud#remove), [Azure](/features/identity/azure#remove), and [Vault](/features/identity/vault#remove).
 
 ## Limit What a Stolen Credential Can Do {#limits}
 
