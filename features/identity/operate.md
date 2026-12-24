@@ -1,0 +1,116 @@
+---
+description: Step by step, rotate the signing key, react to a leaked key, move the Dagu server to another host, and recover after its data directory is lost.
+---
+
+# Runbooks
+
+::: info Not released yet
+Workload identity comes with the next release of Dagu. Until then, the commands can still change.
+:::
+
+Each runbook starts in a terminal that is [connected to the server](/features/identity/#before-you-start) with the API key of an **admin**.
+
+## Rotate the Key {#rotate}
+
+Dagu never rotates the key by itself. A planned rotation takes a little over an hour and interrupts no run.
+
+**1. Add the next key.** It does not sign yet:
+
+```bash
+dagu identity rotate add
+```
+
+**2. Send it to Google Cloud and Vault**, if you use them. Run this once for each pool provider and each auth mount, with any DAG that uses it, signed in as the provider's admin:
+
+```bash
+dagu identity setup <dag> --format keys | sh
+```
+
+If Terraform made the provider or the mount, use `--format terraform` instead, and apply the part per server again.
+
+AWS, Azure, and OIDC services fetch the key from Dagu Cloud. You do nothing there.
+
+**3. After one hour, let it sign:**
+
+```bash
+dagu identity rotate activate
+```
+
+Before that, a cloud may not know the key yet, and the command is refused:
+
+```text
+Error: the identity keys cannot be rotated: verifiers may not know the next key yet, since Dagu Cloud got it less than an hour ago; it can be activated from 2026-12-24T07:34:58Z
+```
+
+**4. Check:**
+
+```bash
+dagu identity show
+dagu identity test <dag>
+```
+
+The old key stays published for 20 minutes, until every token that it signed has expired. Dagu then removes it. At your next rotation, step 2 also removes it from Google Cloud and Vault. To remove it now, repeat step 2 after the 20 minutes.
+
+## A Key Leaked {#leaked-key}
+
+Follow this if someone could have read the server's data directory or a backup of it, or could write DAGs without your consent. If they are using the key right now, first [refuse new tokens in the cloud](/features/identity/security#stop-a-stolen-identity).
+
+**1. Take away their access** to the server and its DAGs. Otherwise they can take the new key too.
+
+**2. Replace every key at once:**
+
+```bash
+dagu identity rotate replace
+```
+
+```text
+The key b1igCRnvBuG7_nOvJ3gg8wEc1H3Txg16soW--RlzK58 signs from now on.
+A provider trusts the old keys, also a leaked one, until it has the new key alone:
+...
+```
+
+**3. Check that Dagu Cloud has the new key.** `dagu identity show` must say `has the keys`. Until then, AWS, Azure, and OIDC services go on trusting the old key.
+
+**4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. Once for each pool provider and each auth mount:
+
+```bash
+dagu identity setup <dag> --format keys | sh
+```
+
+**5. AWS, Azure, and OIDC services** fetch the new key once their copy expires. AWS and Azure do not document when that is. To shut the old key out now, delete the trust and create it again later: [AWS](/features/identity/aws#remove), [Azure](/features/identity/azure#remove).
+
+**6. End the credentials that were already given out.** A new key does not end them. See [Stop a Stolen Identity](/features/identity/security#stop-a-stolen-identity).
+
+A running step can fail until it gets a token of the new key.
+
+## Move the Server {#move}
+
+The server ID and the keys are in the [data directory](/server-admin/backup-restore). Take it along, and no cloud needs a change:
+
+1. Stop the old server.
+2. Copy the data directory to the new host. If `DAGU_ENCRYPTION_KEY` was set, set the same value there.
+3. Start the new server, and run `dagu identity show`. The server ID must be the old one.
+4. Run `dagu identity test <dag>` for one DAG of each provider.
+
+Never run both servers. They would share one ID, and each rotation on one would shut out the other.
+
+## The Data Directory Is Lost {#lost}
+
+**With a backup:** restore it. If the key was rotated after the backup, `dagu identity show` says:
+
+```text
+Dagu Cloud:  does not have the keys: this server does not have the keys that Dagu Cloud has for it, so clouds refuse its tokens. ...
+```
+
+An owner of the Dagu Cloud workspace must then allow the new key on the page that the message names. That holds for one hour, and the server sends its keys again by itself. Then [send the keys](#rotate) to Google Cloud and Vault.
+
+**Without a backup,** the new server has a new ID, so every cloud refuses its tokens. For each DAG:
+
+| Provider | What to do |
+|---|---|
+| AWS, Azure | Run `dagu identity setup <dag> \| sh` again |
+| Google Cloud | The old provider refuses another issuer. Name a new provider in the DAG, then run the setup |
+| Vault | The old mount refuses another issuer. Name a new `mount` in the DAG, then run the setup and give the role its [policies](/features/identity/vault#policies) |
+| OIDC services | Change the `iss` and `sub` that the service accepts |
+
+Then remove the trust in the old server at [AWS](/features/identity/aws#remove), [Google Cloud](/features/identity/google-cloud#remove), [Azure](/features/identity/azure#remove), and [Vault](/features/identity/vault#remove). Its keys may still exist on the lost disk.

@@ -13,8 +13,8 @@ The trust policy in your cloud decides which DAGs may use a role. `dagu identity
 ## The Two Claims That Matter {#iss-and-sub}
 
 ```text
-iss  https://console.dagu.sh/oidc/servers/01a2a617-0a5e-765a-975d-cf870bde4f4c
-sub  server:01a2a617-0a5e-765a-975d-cf870bde4f4c:namespace:default:dag:etl
+iss  https://console.dagu.sh/oidc/servers/01a2a6c1-6296-7acd-93df-e82be1f00761
+sub  server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:etl
 ```
 
 - **`iss`** names one Dagu server, so a trust never lets in someone else's.
@@ -44,7 +44,10 @@ A DAG with the label `workspace=ops` has `namespace:ops` in its `sub`. The label
   "Condition": {
     "StringEquals": {
       "ISSUER:aud": "sts.amazonaws.com",
-      "ISSUER:sub": "server:ID:namespace:default:dag:etl"
+      "ISSUER:sub": [
+        "server:ID:namespace:default:dag:etl",
+        "server:ID:namespace:default:dag:report"
+      ]
     }
   }
 }
@@ -54,9 +57,9 @@ A DAG with the label `workspace=ops` has `namespace:ops` in its `sub`. The label
 |---|---|---|
 | `Federated` | The token's `iss`: this server | |
 | `:aud` | The token was made for AWS | A token that a step sent to another service may work here, if the OIDC provider lists that audience |
-| `:sub` | The DAG | **Every DAG of the server can use the role** |
+| `:sub` | The DAG, one of the list | **Every DAG of the server can use the role** |
 
-To let in a folder, use `StringLike` with `...:dag:finance/*`. Keep the `/`: `...:dag:finance*` also lets in `finance-test`.
+`dagu identity setup` keeps one such statement for each server, and adds each DAG to its list. To let in a folder, write the condition yourself with `StringLike` and `...:dag:finance/*`. Keep the `/`: `...:dag:finance*` also lets in `finance-test`.
 
 ## Google Cloud
 
@@ -78,15 +81,17 @@ A federated credential holds `issuer`, `subject`, and `audiences`, and Azure com
 |---|---|---|
 | `bound_claims.iss` | This server | |
 | `bound_audiences` | The token was made for this Vault | |
-| `bound_subject` | The DAG | Missing: every DAG of the server |
+| `bound_claims.sub` | The DAG, one of the list | Missing: every DAG of the server |
 
 ## What Breaks a Trust {#what-breaks-a-trust}
 
-The cloud refuses the DAG after a change to its `iss` or `sub`. [Change the trust](/features/identity/reference#change-a-trust) when:
+The cloud refuses the DAG after a change to its `iss` or `sub`. Run `dagu identity setup <dag>` again when:
 
 - **the DAG file is moved or renamed**, with the scope `dag`
 - **the `workspace` label changes**, with the scope `dag` or `namespace`
-- **the server ID or `license.cloud_url` changes.** This breaks every trust. A lost data directory means a new server ID, so [back it up](/server-admin/backup-restore). Never run two servers from copies of one data directory.
+- **the server ID or `license.cloud_url` changes.** This breaks every trust. A lost data directory means a new server ID, so [back it up](/server-admin/backup-restore). See [The Data Directory Is Lost](/features/identity/operate#lost).
+
+The setup adds the new trust and leaves the old one. Remove the old `sub` yourself: a new DAG at the old path would get the access. The steps are on the pages of [AWS](/features/identity/aws#remove), [Google Cloud](/features/identity/google-cloud#remove), [Azure](/features/identity/azure#remove), and [Vault](/features/identity/vault#remove).
 
 ## Limit What a Stolen Credential Can Do {#limits}
 

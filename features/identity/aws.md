@@ -1,0 +1,140 @@
+---
+description: Let a DAG assume an IAM role without an access key. Create the trust with a script or Terraform, give the role its permissions, add a second DAG, and remove the trust again.
+---
+
+# Set Up AWS
+
+A DAG assumes an IAM role with its own token. No access key is stored anywhere.
+
+::: info Not released yet
+Workload identity comes with the next release of Dagu. Until then, the commands can still change.
+:::
+
+This page was tested with the AWS CLI against a stand-in for AWS, not with an AWS account.
+
+## Before You Start
+
+- [Connect the server and your terminal](/features/identity/#before-you-start).
+- In that terminal, sign in the AWS CLI to the account of the role. You need the right to create IAM roles and OIDC providers.
+- Install the AWS CLI where the steps run, if they call it.
+
+## 1. Name the Role
+
+Save this DAG as `etl`. The role need not exist yet:
+
+```yaml
+identity:
+  aws: arn:aws:iam::111122223333:role/dagu-etl
+
+steps:
+  - id: extract
+    run: aws s3 cp s3://example-raw/today.csv .
+```
+
+## 2. Create the Trust {#trust}
+
+```bash
+dagu identity setup etl | sh
+```
+
+```text
+Issuer:    https://console.dagu.sh/oidc/servers/01a2a6c1-6296-7acd-93df-e82be1f00761
+Subject:   server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:etl
+Provider:  aws
+Role ARN:  arn:aws:iam::111122223333:role/dagu-etl
+Audience:  sts.amazonaws.com
+Scope:     dag
+...
+Once per server: IAM accepts the tokens of this Dagu server.
+...
+Per DAG: the role trusts its sub.
+```
+
+The script first looks up what exists, so you can run it again at any time:
+
+- **Once per server**, it creates an IAM OIDC provider.
+- **Per DAG**, it creates the role, or adds the DAG to the trust policy of a role that exists. That role keeps its permissions and whatever else it trusts.
+
+## 3. Give the Role Permissions {#permissions}
+
+The setup grants none. Attach the policies that the DAG needs, for example:
+
+```bash
+aws iam attach-role-policy --role-name dagu-etl \
+  --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+```
+
+## 4. Test and Run
+
+```bash
+dagu identity test etl
+```
+
+```text
+Issuer:       https://console.dagu.sh/oidc/servers/01a2a6c1-6296-7acd-93df-e82be1f00761
+Subject:      server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:etl
+Audience:     sts.amazonaws.com
+Accepted as:  arn:aws:sts::111122223333:assumed-role/dagu-etl/dagu-identity-test
+```
+
+The test shows that AWS accepts the token. It does not check the permissions of the role; a run does:
+
+```bash
+dagu start etl
+```
+
+The credentials last one hour. The AWS CLI and SDKs renew them by themselves during a long step.
+
+## Add Another DAG
+
+Name the same role in the second DAG, here `report`, and run its setup:
+
+```bash
+dagu identity setup report | sh
+```
+
+The role now trusts both DAGs, and both have the same permissions. For other permissions, name another role.
+
+To trust every DAG at once, set a wider [scope](/features/identity/reference#scopes).
+
+## Use Terraform
+
+```bash
+dagu identity setup etl --format terraform > dagu-etl.tf
+```
+
+The file has two parts:
+
+- **Once per server:** the OIDC provider. Keep this part in one configuration only.
+- **Per DAG:** the role. For another DAG with the same role, add its `sub` to the list in this part.
+
+Do not run the script for a role that Terraform manages. The next `terraform apply` would undo the change.
+
+## Remove the Trust {#remove}
+
+**One DAG.** Save the trust policy, take the `sub` of the DAG out of its list, and put it back:
+
+```bash
+aws iam get-role --role-name dagu-etl \
+  --query Role.AssumeRolePolicyDocument > trust.json
+# edit trust.json, then:
+aws iam update-assume-role-policy --role-name dagu-etl \
+  --policy-document file://trust.json
+```
+
+**The role.** Detach its policies first:
+
+```bash
+aws iam detach-role-policy --role-name dagu-etl \
+  --policy-arn arn:aws:iam::aws:policy/AmazonS3ReadOnlyAccess
+aws iam delete-role --role-name dagu-etl
+```
+
+**The whole server.** AWS then refuses every new token of this server. `dagu identity show` prints the server ID:
+
+```bash
+aws iam delete-open-id-connect-provider --open-id-connect-provider-arn \
+  arn:aws:iam::111122223333:oidc-provider/console.dagu.sh/oidc/servers/<server-id>
+```
+
+Credentials that a step already has work until they expire. To end them now, see [Stop a Stolen Identity](/features/identity/security#stop-a-stolen-identity).

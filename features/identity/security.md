@@ -30,19 +30,20 @@ Within one server, a trust on one DAG prevents mistakes and shows which DAG acte
 | Who | Can | Cannot |
 |---|---|---|
 | Can write a DAG: in the UI, the API, Git, or on a host | Everything in facts 1 and 2 | Use another server's identities |
-| Took over a worker | Get tokens for its runs and for any waiting run | Read the signing key, which is not on the worker |
-| Reaches the coordinator's port | Start DAGs and get tokens, unless you [require a credential](#workers) | Use another server's identities |
+| Took over a [worker](#workers) | Start DAGs, and get tokens for any run that waits for a worker | Read the signing key, which is not on a worker. Use another server's identities |
 | Controls Dagu Cloud | Sign in to AWS and Azure as any of your DAGs, or stop publishing your keys | Read the signing key, a token, or a credential |
 | Has your Dagu Cloud license key | Cut the server off from Dagu Cloud | Replace keys that are published |
 | Has a token | Use it until it expires, more than once | Get another one |
 
 ## Workers {#workers}
 
-Workers join with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites). Keep the coordinator's port on a network that you trust, or set [`coordinator.require_token`](/server-admin/distributed/transport-security#peer-token) to accept only callers with a credential.
+Workers join with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites). You decide who reaches the coordinator's port. With [`coordinator.require_token`](/server-admin/distributed/transport-security#peer-token), it accepts only callers with a credential.
 
 ## The Signing Key {#signing-key}
 
 The key is in `identity/keys.json` in the [data directory](/server-admin/backup-restore), and the key that encrypts it is in `auth/encryption_key` there. Only Dagu's OS user can read them. Dagu sends neither of them to a worker or to Dagu Cloud.
+
+Tokens are signed with a 2048-bit RSA key (RS256). You can [check the published keys](/features/identity/verify) yourself.
 
 **A backup that holds both files holds the signing key.** To keep the encryption key out of the directory and its backups, set `DAGU_ENCRYPTION_KEY` from your secret manager. This does not protect the signing key from DAG authors.
 
@@ -59,7 +60,7 @@ The key is in `identity/keys.json` in the [data directory](/server-admin/backup-
 
 **2. Take away the thief's access** to your DAGs and hosts. Otherwise they copy the new key too.
 
-**3. [Replace the signing key](/features/identity/reference#rotate-the-key)** with an emergency rotation. Google Cloud and Vault trust the old key until you [send them the new one](/features/identity/reference#send-the-keys).
+**3. Replace the signing key** if they could have read it. The [runbook](/features/identity/operate#leaked-key) has each step.
 
 ## What Dagu Cloud Receives
 
@@ -79,7 +80,7 @@ Dagu Cloud publishes no availability target. For a DAG that must run through an 
 
 | Where | What |
 |---|---|
-| Dagu's [audit log](/web-ui/events), with a Team or Pro license | Key rotations, keys at Dagu Cloud that differ from the server's, and changes to identity connections |
+| Dagu's [audit log](/web-ui/events), with a Team or Pro license | Key rotations, keys at Dagu Cloud that differ from the server's, tests of a trust, and changes to identity connections |
 | The run's status file in the data directory | Role, `sub`, number of tokens, and the ID of the first one. The UI does not show them |
 | AWS CloudTrail | [`AssumeRoleWithWebIdentity`](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html) with the `sub`. Later calls carry the session name `dagu-<dag>-<run ID>` |
 | Google Cloud | [`ExchangeToken`](https://docs.cloud.google.com/iam/docs/audit-logging/examples-workload-identity) with the `sub`, once you enable Data Access logs for the IAM and the Security Token Service API |

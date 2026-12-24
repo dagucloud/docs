@@ -42,7 +42,7 @@ The two kinds of clouds differ in who must be up and whom they trust:
 |---|---|---|
 | Take the keys from | Dagu Cloud | You, at setup |
 | Trust Dagu Cloud | Yes | No |
-| At a key rotation | Fetch the new key | Need it [from you](/features/identity/reference#send-the-keys) first |
+| At a key rotation | Fetch the new key | Need it [from you](/features/identity/operate#rotate) first |
 
 ## How a Step Gets Its Credentials
 
@@ -88,13 +88,13 @@ Workload identity needs no connection into your network.
 
 ```text
 Planned rotation
-         rotate    activate   +20 min
+           add     activate   +20 min
            |   1 h+   |          |
 old key ━━━━━━━━━━━━━━┄┄┄┄┄┄┄┄┄┄┄
 new key    ┄┄┄┄┄┄┄┄┄┄┄━━━━━━━━━━━━━━
 
-Emergency rotation
-         rotate
+A key leaked
+         replace
            |
 old key ━━━  withdrawn
 new key    ━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -104,6 +104,6 @@ new key    ━━━━━━━━━━━━━━━━━━━━━━━
 
 - **The hour** gives the clouds time to learn the new key. Dagu refuses to activate it earlier.
 - **The 20 minutes** cover every token that the old key signed, plus five minutes for clocks that differ.
-- **An emergency rotation** withdraws all keys at once and signs with a new one. Until a cloud has the new key, it trusts the old ones and refuses new tokens. AWS and Azure fetch it by themselves. Google Cloud and Vault get it only [from you](/features/identity/reference#send-the-keys).
+- **After a leak,** `replace` withdraws all keys at once and signs with a new one. Until a cloud has the new key, it trusts the old ones and refuses new tokens. AWS and Azure fetch it by themselves. Google Cloud and Vault get it only [from you](/features/identity/operate#leaked-key).
 
-Dagu never rotates a key by itself.
+Dagu never rotates a key by itself. The [runbooks](/features/identity/operate) have the commands.
