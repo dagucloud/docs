@@ -41,7 +41,7 @@ Workers join with an [invite](/server-admin/distributed/transport-security#add-w
 
 ## The Signing Key {#signing-key}
 
-The key is in `identity/keys.json` in the [data directory](/server-admin/backup-restore), and the key that encrypts it is in `auth/encryption_key` there. Only Dagu's OS user can read them. Dagu sends neither of them to a worker or to Dagu Cloud.
+The key is in `identity/keys.json` in the [data directory](/server-admin/backup-restore), and the key that encrypts it is in `auth/encryption_key` there. Only Dagu's OS user can read them. On its own, Dagu sends neither of them to a worker or to Dagu Cloud. DAG authors can still copy both.
 
 Tokens are signed with a 2048-bit RSA key (RS256). You can [check the published keys](/features/identity/verify) yourself.
 

@@ -120,12 +120,13 @@ An [`s3.*`](/step-types/s3) step with an `aws` identity works with the credentia
 
 `scope` says how much the token's `sub` names. A wider scope needs fewer trusts, and lets more DAGs use each of them.
 
-| `scope` | `sub` | Who can use a target that trusts it |
+| `scope` | `sub` | DAGs that can use a target that trusts it |
 |---|---|---|
 | `dag`, the default | `server:<server-id>:namespace:default:dag:etl/daily` | One DAG file |
 | `namespace`, the default of `azure` | `server:<server-id>:namespace:default` | Every DAG without a `workspace` label, or every DAG of one workspace |
 | `server` | `server:<server-id>` | Every DAG of the server |
 
+- No scope separates the people who can write DAGs on the server. See the [Security Model](/features/identity/security).
 - The path is that of the file in the DAGs directory, without `.yaml`. A `.yml` file keeps its extension.
 - **With the scope `dag`, moving or renaming the file changes the `sub`.** Run `dagu identity setup` again, and [remove the old one](/features/identity/trust-policies#what-breaks-a-trust). A retry of an earlier run keeps the old `sub`.
 - A file behind a symbolic link has the path that the DAGs directory shows, as in a mounted Kubernetes ConfigMap. The path stays when the link is pointed elsewhere.
