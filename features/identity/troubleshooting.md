@@ -82,7 +82,7 @@ The script stops before it changes something that is not its own.
 | `The provider trusts another issuer` | Another server uses the provider. Name another provider in the DAG |
 | `<role or mount> exists, and this script needs jq to edit it.` | Install [jq](https://jqlang.org), and run the script again. The role or the mount is unchanged |
 | `<role> exists, and it is not as this setup makes one.` | Name another Vault role in the DAG |
-| `Vault did not keep all settings of <path>.` | Vault reset the settings that the message lists, and a second run does not show them. Write all settings of that path again, these included |
+| `Vault did not keep all settings of <path>.` | Vault reset the settings that the message lists, and a second run does not show them. Read the others with `vault read <path>`, then write all of them again, with the values from the message. A write to a mount's configuration replaces all of it |
 | `The auth mount <path> holds no keys that this could replace: it fetches them.` | The mount fetches keys itself. Set another `mount` in the DAG |
 | `DAGU_ROLE: is not set` | Name the role for the DAG: `... \| DAGU_ROLE=<role> sh` |
 | `If it has none, run 'az ad sp create ...' first.` | The app registration has no service principal. Run that command |
