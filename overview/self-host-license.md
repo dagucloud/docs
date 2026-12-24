@@ -34,11 +34,11 @@ The **Features** list on a server's **Plan & features** page shows which of thes
 
 ### In Dagu Cloud
 
-A Community server can still use Dagu Cloud on free monitoring: one server per workspace, on Dagu v2.19.2 or later. [Free and Paid](/overview/console-monitoring#free-and-paid) lists every monitoring limit.
+A Community server can still use Dagu Cloud on free monitoring: up to 3 servers per workspace, on Dagu v2.19.2 or later. [Free and Paid](/overview/console-monitoring#free-and-paid) lists every monitoring limit.
 
 | Capability | Free monitoring | Team or Pro |
 | --- | --- | --- |
-| Servers | 1 per workspace | 3 or 15 |
+| Servers | 3 per workspace | 3 or 15 |
 | [Workload identity](/features/identity/) (beta) | ✓ | ✓ |
 | Reports | Every 5 minutes, up to 100 runs a day | Every minute, up to 2,000 runs a day |
 | Run history | 7 days | 30 days |
@@ -47,7 +47,7 @@ A Community server can still use Dagu Cloud on free monitoring: one server per w
 | Machine CPU, memory, and disk, weekly summary | - | ✓ |
 | [Server audit logs, kept 90 days](/overview/console-audit-logs) | - | ✓ |
 | [People in the workspace](/overview/console-members) | Owner only | Up to 10 |
-| [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | 1 | Up to 1,000 per server |
+| [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | 1 per server | Up to 1,000 per server |
 | [Remote access](/overview/cloud-remote-access): MCP clients and actions from Dagu Console | - | ✓ |
 | [Job runs](/overview/console-job-runs) a month | 1,000 | 10,000 on Team, 20,000 on Pro |
 
@@ -55,16 +55,16 @@ Run Monitoring plans add job runs without covering any server: 10,000 runs a mon
 
 ## Trial
 
-A 14-day trial gives one server everything Team and Pro include, with two exceptions:
+A 14-day trial gives up to 3 servers everything Team and Pro include, with two exceptions:
 
 - The workspace cannot invite people.
-- The server has one public webhook URL.
+- Each server has one public webhook URL.
 
 It needs no credit card. Start it with **Start free trial** on **Plan & features**, checked by default when you connect a server and offered again for a server on free monitoring, or with **Start 14-Day Free Trial** on the **Servers** page in Dagu Console. Workspace owners get an email when the trial is about to end and another when it has ended.
 
 ## Connect a Server
 
-A Dagu Console workspace has one server slot per server its plan covers, or one slot for free monitoring without a plan. Each Dagu server that uses the workspace's license takes one slot. The **Servers** page in Dagu Console lists every connected server with its status, Dagu version, and last report.
+A Dagu Console workspace has one server slot per server its plan covers, or 3 slots in a trial or on free monitoring. Each Dagu server that uses the workspace's license takes one slot. The **Servers** page in Dagu Console lists every connected server with its status, Dagu version, and last report.
 
 ```mermaid
 sequenceDiagram
@@ -165,12 +165,12 @@ An offline server holds a slot until its license is revoked. A license made duri
 
 When a plan ends, its license is suspended. At each server's next check-in, within an hour:
 
-- One server on Dagu v2.19.2 or later moves to free monitoring, if no other server holds the free slot.
+- Up to 3 servers on Dagu v2.19.2 or later move to free monitoring, in the order they check in, while a free slot is open.
 - Every other server stops using the license and runs as Community.
 
 Single sign-on, audit logs, and incident routing turn off. With RBAC off, users keep their roles, but any role you assign is `admin`. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.
 
-When a trial ends, its server moves to free monitoring the same way, with no 14-day period.
+When a trial ends, its servers move to free monitoring the same way, with no 14-day period.
 
 ## Related Pages
 

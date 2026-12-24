@@ -48,9 +48,9 @@ Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authenticatio
 
 ## Plans
 
-- **Free**: one server per workspace with [free monitoring](/overview/console-monitoring#free-and-paid): reports every 5 minutes, 7 days of run history, and alert emails to owners and admins. The server stays on Community.
+- **Free**: up to 3 servers per workspace with [free monitoring](/overview/console-monitoring#free-and-paid): reports every 5 minutes, 7 days of run history, and alert emails to owners and admins. The servers stay on Community.
 - **Team and Pro**: 3 or 15 servers with every feature above, including licenses, alerts to chat, PagerDuty, and webhooks, acting on runs, and up to 10 people.
-- **Trial**: 14 days for one server with Team's features, no card needed. Inviting people needs Team or Pro.
+- **Trial**: 14 days for up to 3 servers with Team's features, no card needed. Inviting people needs Team or Pro.
 
 Prices and the full comparison are on [Plans and Licenses](/overview/self-host-license) and the [pricing page](https://dagu.sh/pricing).
 

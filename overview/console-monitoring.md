@@ -1,10 +1,10 @@
 ---
-description: Connect self-hosted Dagu servers to Dagu Console to see their health, runs, and trends in one place and get alerts. Free for one server; logs stay on it.
+description: Connect self-hosted Dagu servers to Dagu Console to see their health, runs, and trends in one place and get alerts. Free for up to 3 servers; logs stay on them.
 ---
 
 # Monitoring
 
-[Dagu Console](https://console.dagu.sh) shows the health, runs, and trends of every connected Dagu server on one set of pages, and alerts you when a workflow fails or a server stops reporting. Each server reports to it over outbound HTTPS. Logs, outputs, and secrets stay on the server, and one server is monitored for free.
+[Dagu Console](https://console.dagu.sh) shows the health, runs, and trends of every connected Dagu server on one set of pages, and alerts you when a workflow fails or a server stops reporting. Each server reports to it over outbound HTTPS. Logs, outputs, and secrets stay on the server, and up to 3 servers are monitored for free.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/console-monitoring-portrait.svg">
@@ -47,11 +47,11 @@ Dagu waits up to an hour for the approval, so there is time to sign up or choose
 
 ## Free and Paid
 
-A workspace without a plan or trial monitors one server for free. Free monitoring turns on no paid Dagu feature: the server stays on Community, without single sign-on, RBAC, audit logs, or incident routing. Prices are on [Plans and Licenses](/overview/self-host-license).
+A workspace without a plan or trial monitors up to 3 servers for free. Free monitoring turns on no paid Dagu feature: the servers stay on Community, without single sign-on, RBAC, audit logs, or incident routing. Prices are on [Plans and Licenses](/overview/self-host-license).
 
 | | Free | Trial, Team, or Pro |
 | --- | --- | --- |
-| Servers | 1 | 1 in a trial, 3 on Team, 15 on Pro |
+| Servers | 3 | 3 in a trial or on Team, 15 on Pro |
 | Dagu version | v2.19.2 or later | v2.19.1 or later |
 | Reports | Every 5 minutes; early reports at most every 30 seconds | Every 60 seconds; early reports within about 5 seconds |
 | Stopped-reporting alert | After 25 minutes without a report | After 10 minutes without a report |
@@ -66,9 +66,9 @@ A workspace without a plan or trial monitors one server for free. Free monitorin
 | Weekly summary | None | Mondays at 8:00 in the workspace's time zone, to each owner |
 | [Members](/overview/console-members) | Owner only | Up to 10 on Team or Pro; none invited in a trial |
 
-A trial gives one server everything a plan's monitoring does for 14 days, with no card, except inviting people. Owners get an email three days before it ends and another when it has ended.
+A trial gives up to 3 servers everything a plan's monitoring does for 14 days, with no card, except inviting people. Owners get an email three days before it ends and another when it has ended.
 
-Starting a trial or plan moves the free server onto it. Dagu picks up the new license when you return to **Plan & features** from Dagu Console, at its next report, or at its hourly check-in; **Check now** picks it up at any time. When the plan or trial ends, the server returns to free monitoring at its next check-in, provided no other server holds the free slot.
+Starting a trial or plan moves the free servers onto it. Dagu picks up the new license when you return to **Plan & features** from Dagu Console, at its next report, or at its hourly check-in; **Check now** picks it up at any time. When the plan or trial ends, each server returns to free monitoring at its next check-in while one of the 3 free slots is open.
 
 ## Turn It On
 
