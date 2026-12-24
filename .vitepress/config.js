@@ -420,40 +420,6 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Workload Identity",
-    items: [
-      {
-        text: "Get Started",
-        items: [
-          { text: "Overview", link: "/features/identity/" },
-          { text: "AWS", link: "/features/identity/aws" },
-          { text: "Google Cloud", link: "/features/identity/google-cloud" },
-          { text: "Azure", link: "/features/identity/azure" },
-          { text: "HashiCorp Vault", link: "/features/identity/vault" },
-          { text: "Other OIDC Services", link: "/features/identity/oidc" },
-          { text: "Replace Access Keys", link: "/features/identity/access-keys" },
-        ],
-      },
-      {
-        text: "Approve",
-        items: [
-          { text: "Security Model", link: "/features/identity/security" },
-          { text: "Architecture", link: "/features/identity/architecture" },
-          { text: "Trust Policies", link: "/features/identity/trust-policies" },
-          { text: "Verify a Token", link: "/features/identity/verify" },
-        ],
-      },
-      {
-        text: "Operate",
-        items: [
-          { text: "Runbooks", link: "/features/identity/operate" },
-          { text: "Troubleshooting", link: "/features/identity/troubleshooting" },
-          { text: "Reference", link: "/features/identity/reference" },
-        ],
-      },
-    ],
-  },
-  {
     text: "Actions",
     items: [
       {
@@ -640,6 +606,40 @@ const fullSidebar = [
           { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
           { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
           { text: "Self-Upgrade", link: "/server-admin/self-upgrade" },
+        ],
+      },
+    ],
+  },
+  {
+    text: "Workload Identity",
+    items: [
+      {
+        text: "Get Started",
+        items: [
+          { text: "Overview", link: "/features/identity/" },
+          { text: "AWS", link: "/features/identity/aws" },
+          { text: "Google Cloud", link: "/features/identity/google-cloud" },
+          { text: "Azure", link: "/features/identity/azure" },
+          { text: "HashiCorp Vault", link: "/features/identity/vault" },
+          { text: "Other OIDC Services", link: "/features/identity/oidc" },
+          { text: "Replace Access Keys", link: "/features/identity/access-keys" },
+        ],
+      },
+      {
+        text: "Approve",
+        items: [
+          { text: "Security Model", link: "/features/identity/security" },
+          { text: "Architecture", link: "/features/identity/architecture" },
+          { text: "Trust Policies", link: "/features/identity/trust-policies" },
+          { text: "Verify a Token", link: "/features/identity/verify" },
+        ],
+      },
+      {
+        text: "Operate",
+        items: [
+          { text: "Runbooks", link: "/features/identity/operate" },
+          { text: "Troubleshooting", link: "/features/identity/troubleshooting" },
+          { text: "Reference", link: "/features/identity/reference" },
         ],
       },
     ],
