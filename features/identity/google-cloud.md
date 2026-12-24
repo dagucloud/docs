@@ -10,7 +10,7 @@ This page was tested with the `gcloud` CLI against a stand-in for Google Cloud, 
 
 ## Before You Start
 
-- [Connect the server and your terminal](/features/identity/#before-you-start).
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
 - In that terminal, sign in `gcloud` as an admin of the project. You need the right to create workload identity pools and to change the policy of the service account.
 - Turn on the APIs that the exchange uses:
 

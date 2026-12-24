@@ -10,7 +10,7 @@ This page was tested with the AWS CLI against a stand-in for AWS, not with an AW
 
 ## Before You Start
 
-- [Connect the server and your terminal](/features/identity/#before-you-start).
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
 - In that terminal, sign in the AWS CLI to the account of the role. You need the right to create IAM roles and OIDC providers.
 - If the role exists already, install [jq](https://jqlang.org) where you run the script. The script edits the trust policy with it.
 - Install the AWS CLI where the steps run, if they call it.

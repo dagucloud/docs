@@ -29,7 +29,7 @@ A token lasts 15 minutes, and Dagu replaces the file in time. Read the file for 
 
 ## 2. Configure the Service {#checks}
 
-[Connect the server and your terminal](/features/identity/#before-you-start), then print what the service must accept:
+[Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli), then print what the service must accept:
 
 ```bash
 dagu identity setup call

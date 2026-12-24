@@ -53,7 +53,7 @@ A failed step ends its log with the same facts. In most cases, the cause is one 
 
 | Message | What to do |
 |---|---|
-| `401 Unauthorized` and `The server needs an API key` | Add a [context with an API key](/features/identity/#before-you-start) |
+| `401 Unauthorized` and `The server needs an API key` | Add a [context with an API key](/features/identity/#cli) |
 | `the server at <url> does not serve workload identity` | The server is older than this feature. Upgrade it |
 | `There is no DAG <name>` | Use the name of the DAG's file, without `.yaml`. A DAG in a subdirectory is not found |
 | `The DAG <name> is in the file <file>. Use the name of the file` | The DAG has another `name` than its file. Use the file's |

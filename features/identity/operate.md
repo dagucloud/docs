@@ -4,7 +4,7 @@ description: Step by step, rotate the signing key, react to a leaked key, move t
 
 # Runbooks
 
-Each runbook starts in a terminal that is [connected to the server](/features/identity/#before-you-start) with the API key of an **admin**.
+Each runbook starts in a terminal that is [connected to the server](/features/identity/#cli) with the API key of an **admin**.
 
 ## Rotate the Key {#rotate}
 

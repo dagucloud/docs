@@ -10,7 +10,7 @@ This page was tested with Vault 2.2.3.
 
 ## Before You Start
 
-- [Connect the server and your terminal](/features/identity/#before-you-start).
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
 - In that terminal, set `VAULT_ADDR` and sign in the Vault CLI. You need the right to create auth methods, roles, and policies.
 - Install [jq](https://jqlang.org) where you run the script. A new mount and a new role need none, but a second DAG and each new key of the server do.
 - Install the Vault CLI where the steps run, if they call it.
