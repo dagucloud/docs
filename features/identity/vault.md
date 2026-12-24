@@ -6,10 +6,6 @@ description: Let a DAG log in to HashiCorp Vault with a short-lived token instea
 
 Dagu logs in to Vault for the DAG, and ends the Vault token after the step. No Vault token is stored anywhere.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 This page was tested with Vault 2.2.3.
 
 ## Before You Start

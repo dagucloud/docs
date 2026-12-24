@@ -4,10 +4,6 @@ description: What decides an approval of workload identity. What a DAG author, a
 
 # Security Model
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 Seven facts decide whether workload identity fits. The worst comes first.
 
 1. **DAG authors share all identities of their server.** Whoever can write a DAG can get a token for any other DAG of that server. They can also copy the signing key and sign tokens elsewhere until you replace it. Running on workers does not change this.

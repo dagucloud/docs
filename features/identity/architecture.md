@@ -4,10 +4,6 @@ description: Which part of workload identity holds what, how a step gets a token
 
 # Architecture
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 Your Dagu server signs the tokens. Dagu Cloud only publishes the server's public keys, so that a cloud can check a token without reaching your network.
 
 ## Who Holds What

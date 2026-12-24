@@ -6,10 +6,6 @@ description: Let DAGs sign in to Azure as an app registration or a managed ident
 
 A DAG signs in as an app registration or a managed identity. No client secret is stored anywhere.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 This page was tested with stand-ins for the Azure CLI and for Microsoft Entra ID, not with an Azure tenant.
 
 ## Before You Start

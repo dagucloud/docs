@@ -4,10 +4,6 @@ description: Step by step, rotate the signing key, react to a leaked key, move t
 
 # Runbooks
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 Each runbook starts in a terminal that is [connected to the server](/features/identity/#before-you-start) with the API key of an **admin**.
 
 ## Rotate the Key {#rotate}

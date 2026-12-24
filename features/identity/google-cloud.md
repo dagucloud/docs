@@ -6,10 +6,6 @@ description: Let a DAG work as a Google Cloud service account, or with a role of
 
 A DAG exchanges its token for the access of a service account. No service account key is stored anywhere.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 This page was tested with the `gcloud` CLI against a stand-in for Google Cloud, not with a Google Cloud project.
 
 ## Before You Start

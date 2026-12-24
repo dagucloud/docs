@@ -4,10 +4,6 @@ description: Find the exact error text of workload identity, from the dagu ident
 
 # Troubleshooting
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 Search this page for a part of the message.
 
 ## A Cloud Refuses the Token {#refused}

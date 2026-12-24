@@ -6,10 +6,6 @@ description: Let a DAG assume an IAM role without an access key. Create the trus
 
 A DAG assumes an IAM role with its own token. No access key is stored anywhere.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 This page was tested with the AWS CLI against a stand-in for AWS, not with an AWS account.
 
 ## Before You Start

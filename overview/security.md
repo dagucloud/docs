@@ -64,7 +64,7 @@ Off until an administrator turns it on. Each `dagu server` or `dagu start-all` p
 
 ### Workload Identity {#workload-identity}
 
-Comes with the next release of Dagu. Off until a DAG, a setup, or a test first uses an identity on a server connected to Dagu Console. Any DAG author can start it. The Dagu server, the coordinator, or the process of a run on the server's host sends to `console.dagu.sh`. See the [Security Model](/features/identity/security).
+Off until a DAG, a setup, or a test first uses an identity on a server connected to Dagu Console. Any DAG author can start it. The Dagu server, the coordinator, or the process of a run on the server's host sends to `console.dagu.sh`. See the [Security Model](/features/identity/security).
 
 - **Sent**: the server's public signing keys, its license ID, and its server ID. Never the private key, a token, a cloud credential, or the name of a DAG.
 - **Kept**: the public keys, which anyone can read at the server's issuer URL, so that clouds can check its tokens. After you disconnect the server, Dagu Cloud stops publishing them and keeps its copy. No date of deletion is set.

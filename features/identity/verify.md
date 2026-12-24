@@ -6,10 +6,6 @@ description: Check for yourself that the published keys are those of your server
 
 You need not take Dagu's word for what a token says. This page checks the published keys and a real token with other tools.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 ## Check the Published Keys
 
 `dagu identity show` lists the keys that your server has. It needs an API key of an admin:

@@ -4,10 +4,6 @@ description: Decide between stored access keys, the role of the host, and a work
 
 # Replace Access Keys
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 ## Choose a Method
 
 | | Stored key | Role of the host | Workload identity |

@@ -4,10 +4,6 @@ description: What each line of the trust policy checks, how the iss and sub of a
 
 # Trust Policies
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 The trust policy in your cloud decides which DAGs may use a role. `dagu identity setup` prints it. This page explains it line by line, so that you can review it.
 
 ## The Two Claims That Matter {#iss-and-sub}

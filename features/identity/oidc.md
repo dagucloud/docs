@@ -6,10 +6,6 @@ description: Give a DAG a signed token for any service that accepts OpenID Conne
 
 With `oidc`, a step gets the signed token itself, in a file. It sends the token to a service that can check it, such as an API of your own.
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 This page was tested with a small service that makes the four checks below.
 
 ## 1. Name the Audience

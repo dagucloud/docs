@@ -4,10 +4,6 @@ description: Every setting of identity, which steps and secrets get one, scopes 
 
 # Workload Identity Reference
 
-::: info Not released yet
-Workload identity comes with the next release of Dagu. Until then, the commands can still change.
-:::
-
 ## Settings
 
 `identity` on a DAG or a step takes one of:
