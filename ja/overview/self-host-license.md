@@ -39,6 +39,7 @@ Community サーバーも、無料の監視で Dagu Cloud を利用できます�
 | 機能 | 無料の監視 | Team または Pro |
 | --- | --- | --- |
 | サーバー | ワークスペースごとに 1 台 | 3 台または 15 台 |
+| [Workload Identity](/features/identity/)（ベータ、英語） | ✓ | ✓ |
 | 報告 | 5 分ごと、1 日 100 実行まで | 1 分ごと、1 日 2,000 実行まで |
 | 実行履歴 | 7 日間 | 30 日間 |
 | アラート | オーナーへのメール | オーナーと追加したメンバーおよびアドレスへのメール、Slack、Teams、Google Chat、Discord、PagerDuty、Webhook |
