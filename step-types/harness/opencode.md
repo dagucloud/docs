@@ -129,7 +129,10 @@ Dagu does not change OpenCode's configuration or add plugins. Existing configura
 DAG-level `secrets` and `tools` reach CLI-mode steps only. The managed server does not read them.
 
 ::: warning
-One managed server serves all trusted workflows of a Dagu process under one service identity. Run workflows that need isolation from each other on separate workers, or in CLI mode inside a [container](./sandbox/opencode).
+One managed server serves all workflows of a Dagu process, as the Dagu service account. They share its OpenCode login, sessions, and files.
+
+- **To limit what an agent can reach**, run it in CLI mode inside a [container](./sandbox/opencode).
+- **To keep workflow authors apart**, give each group [its own Dagu server](/features/connections/security#local-mode). Separate workers do not keep them apart: a workflow chooses its own worker, and can always run on the server.
 :::
 
 ### OpenCode v2
