@@ -51,6 +51,7 @@ dagu identity setup etl | sh
 Created workload identity pool [dagu].
 Created workload identity pool provider [prod].
 Once per server: the pool provider accepts the tokens of this Dagu server.
+...
 Updated IAM policy for serviceAccount [dagu-etl@example-plant.iam.gserviceaccount.com].
 ...
 Per DAG: its sub has the access.

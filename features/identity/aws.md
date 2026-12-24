@@ -16,6 +16,7 @@ This page was tested with the AWS CLI against a stand-in for AWS, not with an AW
 
 - [Connect the server and your terminal](/features/identity/#before-you-start).
 - In that terminal, sign in the AWS CLI to the account of the role. You need the right to create IAM roles and OIDC providers.
+- If the role exists already, install [jq](https://jqlang.org) where you run the script. The script edits the trust policy with it.
 - Install the AWS CLI where the steps run, if they call it.
 
 ## 1. Name the Role
@@ -47,7 +48,7 @@ Scope:     dag
 ...
 Once per server: IAM accepts the tokens of this Dagu server.
 ...
-Per DAG: the role trusts its sub.
+Per DAG: the new role trusts its sub.
 ```
 
 The script first looks up what exists, so you can run it again at any time:
@@ -93,7 +94,14 @@ Name the same role in the second DAG, here `report`, and run its setup:
 dagu identity setup report | sh
 ```
 
-The role now trusts both DAGs, and both have the same permissions. For other permissions, name another role.
+The role exists now, so the script needs [jq](https://jqlang.org).
+
+```text
+...
+Per DAG: the trust policy lists its sub now. dagu identity test shows if the role accepts it.
+```
+
+Run that test too: another condition or a `Deny` in the policy of an older role can still refuse the DAG. Both DAGs have the same permissions. For others, name another role.
 
 To trust every DAG at once, set a wider [scope](/features/identity/reference#scopes).
 

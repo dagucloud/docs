@@ -15,7 +15,7 @@ This page sets up one DAG with AWS. For another provider, follow its page instea
 ## Before You Start
 
 - **Connect the server to Dagu Cloud**, which publishes the server's public keys to the clouds. A free license is enough. See [Connect a Server](/overview/self-host-license#connect-a-server).
-- **Connect your terminal to the server.** Use one where the cloud's CLI is signed in as an admin:
+- **Connect your terminal to the server.** Use a Unix shell where the cloud's CLI is signed in as an admin. On Windows, that is WSL:
 
   ```bash
   dagu context add prod --server https://dagu.example.com/api/v1
@@ -23,6 +23,7 @@ This page sets up one DAG with AWS. For another provider, follow its page instea
   ```
 
   The first command asks for an [API key](/server-admin/authentication/api-keys) with the role manager or above. On the server's own host, leave out `context use` and add `--context prod` to each command below.
+- **Install [jq](https://jqlang.org) there too** if the AWS role exists already, or the auth mount or the role in Vault. The script edits those with it. New ones, Google Cloud, and Azure need none.
 - **Install the cloud's CLI** where the DAG's steps run, if they call it.
 
 ## 1. Name a Role in the DAG
@@ -56,7 +57,7 @@ Scope:     dag
 ...
 Once per server: IAM accepts the tokens of this Dagu server.
 ...
-Per DAG: the role trusts its sub.
+Per DAG: the new role trusts its sub.
 ```
 
 To read the script first, leave out `| sh`. Dagu itself changes nothing in your account. Prefer Terraform? Add `--format terraform`.

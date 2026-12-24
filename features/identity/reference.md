@@ -179,6 +179,8 @@ The commands ask the running server, over the API. Add `--context <name>` for a 
 
 The document goes to stdout, and everything else to stderr, so `dagu identity setup etl > setup.sh` saves only the script.
 
+The script is for a Unix shell. On Windows, that is WSL. It needs [jq](https://jqlang.org) to edit what exists: a role in AWS, and a mount or a role in Vault. `--format keys` always needs it for Vault. A new role or mount, Google Cloud, and Azure need none.
+
 The [runbooks](/features/identity/operate) show how to rotate a key.
 
 ## Identity Connections

@@ -16,6 +16,7 @@ This page was tested with Vault 2.2.3.
 
 - [Connect the server and your terminal](/features/identity/#before-you-start).
 - In that terminal, set `VAULT_ADDR` and sign in the Vault CLI. You need the right to create auth methods, roles, and policies.
+- Install [jq](https://jqlang.org) where you run the script. A new mount and a new role need none, but a second DAG and each new key of the server do.
 - Install the Vault CLI where the steps run, if they call it.
 
 ## 1. Name the Vault Role
@@ -124,13 +125,13 @@ dagu identity setup report | sh
 ```
 
 ```text
-Success! Data written to: auth/jwt/config
 Once per server: the auth mount accepts the tokens of this Dagu server.
+Adding to the bound_claims of auth/jwt/role/dagu-etl: server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:report
 Success! Data written to: auth/jwt/role/dagu-etl
-Per DAG: the role trusts its sub too.
+Per DAG: the bound_claims list its sub now. dagu identity test shows if the role accepts it.
 ```
 
-Both DAGs now have the same policies. For other policies, name another role.
+Run that test too: another claim that the role checks can still refuse the DAG. Both DAGs have the same policies. For others, name another role.
 
 ## Use Terraform
 
@@ -148,7 +149,7 @@ Vault holds a copy of the server's public keys. It never fetches them, so it doe
 dagu identity setup etl --format keys | sh
 ```
 
-Once for each auth mount is enough, with any DAG that uses it. The [runbooks](/features/identity/operate) say when.
+The script needs [jq](https://jqlang.org). Once for each auth mount is enough, with any DAG that uses it. The [runbooks](/features/identity/operate) say when.
 
 ## Remove the Trust {#remove}
 

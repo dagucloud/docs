@@ -20,7 +20,7 @@ Dagu never rotates the key by itself. A planned rotation takes a little over an 
 dagu identity rotate add
 ```
 
-**2. Send it to Google Cloud and Vault**, if you use them. Run this once for each pool provider and each auth mount, with any DAG that uses it, signed in as the provider's admin:
+**2. Send it to Google Cloud and Vault**, if you use them. Run this once for each pool provider and each auth mount, with any DAG that uses it, signed in as the provider's admin. For Vault, the script needs [jq](https://jqlang.org):
 
 ```bash
 dagu identity setup <dag> --format keys | sh
@@ -77,13 +77,15 @@ A provider trusts the old keys, also a leaked one, until it has the new key alon
 
 **3. Check that Dagu Cloud has the new key.** `dagu identity show` must say `has the keys`. Until then, AWS, Azure, and OIDC services go on trusting the old key.
 
-**4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. Once for each pool provider and each auth mount:
+**4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. For Vault, the script needs [jq](https://jqlang.org). Once for each pool provider and each auth mount:
 
 ```bash
 dagu identity setup <dag> --format keys | sh
 ```
 
 ```text
+Replacing all keys of the auth mount jwt with those that this Dagu server publishes now.
+Success! Data written to: auth/jwt/config
 The auth mount jwt trusts only the keys that this Dagu server publishes now.
 ```
 
@@ -118,7 +120,8 @@ An owner of the Dagu Cloud workspace must then allow the new key on the page tha
 
 | Provider | What to do |
 |---|---|
-| AWS, Azure | Run `dagu identity setup <dag> \| sh` again |
+| AWS | Run `dagu identity setup <dag> \| sh` again. The role exists, so the script needs [jq](https://jqlang.org) |
+| Azure | Run `dagu identity setup <dag> \| sh` again |
 | Google Cloud | The old provider refuses another issuer. Name a new provider in the DAG, then run the setup |
 | Vault | The old mount refuses another issuer. Name a new `mount` in the DAG, then run the setup and give the role its [policies](/features/identity/vault#policies) |
 | OIDC services | Change the `iss` and `sub` that the service accepts |

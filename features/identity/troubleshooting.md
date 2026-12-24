@@ -29,7 +29,7 @@ A failed step ends its log with the same facts. In most cases, the cause is one 
 
 | Message | Cause | What to do |
 |---|---|---|
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The role does not trust the `sub`, or does not exist | Run the setup of the DAG |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The role does not trust the `sub`, or does not exist | Run the setup of the DAG. If it says that the trust policy lists the `sub` already, another condition or a `Deny` in that policy refuses it |
 | `No OpenIDConnect provider found in your account` | The account does not know this server | Run the setup of the DAG |
 | `Incorrect token audience` | The OIDC provider in IAM does not list the audience | Run the setup of the DAG |
 | `Couldn't retrieve verification key from your identity provider` | AWS cannot read the keys at the issuer | Check that `dagu identity show` says `has the keys` |
@@ -80,7 +80,9 @@ The script stops before it changes something that is not its own.
 | `The identity is in the Vault at <a>, and VAULT_ADDR is <b>.` | Set `VAULT_ADDR` to the `address` in the DAG |
 | `The auth mount <path> serves another issuer` | Something else uses the mount. Set another `mount` in the DAG |
 | `The provider trusts another issuer` | Another server uses the provider. Name another provider in the DAG |
-| `<role> exists, and this setup did not make it.` | Name another Vault role in the DAG |
+| `<role or mount> exists, and this script needs jq to edit it.` | Install [jq](https://jqlang.org), and run the script again. The role or the mount is unchanged |
+| `<role> exists, and it is not as this setup makes one.` | Name another Vault role in the DAG |
+| `Vault did not keep all settings of <path>.` | Vault reset the settings that the message lists, and a second run does not show them. Write all settings of that path again, these included |
 | `The auth mount <path> holds no keys that this could replace: it fetches them.` | The mount fetches keys itself. Set another `mount` in the DAG |
 | `DAGU_ROLE: is not set` | Name the role for the DAG: `... \| DAGU_ROLE=<role> sh` |
 | `If it has none, run 'az ad sp create ...' first.` | The app registration has no service principal. Run that command |
