@@ -49,7 +49,13 @@ dagu identity show
 dagu identity test <dag>
 ```
 
-The old key stays published for 20 minutes, until every token that it signed has expired. Dagu then removes it. At your next rotation, step 2 also removes it from Google Cloud and Vault. To remove it now, repeat step 2 after the 20 minutes.
+```text
+KEY                                          STATE    AGE
+x9_3MQqu9UNHIOezQzlCP5rVcW3MKwSY7BrZOamXvTM  retired  22m27s
+V-o8QymUWjUpNz-7EDbv3uZmTuPhr0p5tGekndsbN4I  current  21m15s
+```
+
+The retired key stays published for 20 minutes, until every token that it signed has expired. Dagu then removes it. At your next rotation, step 2 also removes it from Google Cloud and Vault. To remove it now, repeat step 2 after the 20 minutes.
 
 ## A Key Leaked {#leaked-key}
 
@@ -75,6 +81,10 @@ A provider trusts the old keys, also a leaked one, until it has the new key alon
 
 ```bash
 dagu identity setup <dag> --format keys | sh
+```
+
+```text
+The auth mount jwt trusts only the keys that this Dagu server publishes now.
 ```
 
 **5. AWS, Azure, and OIDC services** fetch the new key once their copy expires. AWS and Azure do not document when that is. To shut the old key out now, delete the trust and create it again later: [AWS](/features/identity/aws#remove), [Azure](/features/identity/azure#remove).

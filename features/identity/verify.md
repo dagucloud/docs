@@ -37,7 +37,7 @@ curl -fsS https://console.dagu.sh/oidc/servers/<server-id>/jwks.json | jq -r '.k
 x9_3MQqu9UNHIOezQzlCP5rVcW3MKwSY7BrZOamXvTM
 ```
 
-**Both lists must be the same.** AWS, Azure, and OIDC services trust every key that the issuer publishes. If it publishes one that your server does not have, someone else can sign tokens for your DAGs. [Delete the OIDC provider](/features/identity/security#stop-a-stolen-identity) in the cloud first, then ask.
+**Both lists must be the same.** AWS, Azure, and OIDC services trust every key that the issuer publishes. If it publishes one that your server does not have, someone else can sign tokens for your DAGs. [Delete the OIDC provider](/features/identity/security#stop-a-stolen-identity) in the cloud first, then [report it](/features/identity/security#report-a-vulnerability).
 
 The ID of a key is its [SHA-256 thumbprint](https://www.rfc-editor.org/rfc/rfc7638), so two keys never share one.
 
