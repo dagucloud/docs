@@ -322,7 +322,10 @@ dagu identity rotate --activate --now
 
 The command asks for confirmation. Without a terminal, add `--yes`.
 
-Tokens that are already signed stop working, and clouds can refuse new tokens for up to an hour. Google Cloud and Vault refuse them until you [send them the keys](#send-the-keys).
+Until a cloud has the new key, it trusts the old ones and refuses new tokens:
+
+- **Google Cloud and Vault** have it once you [send them the keys](#send-the-keys). Do that at once.
+- **AWS and Azure** fetch it from Dagu Cloud when their copy expires. Neither documents when that is.
 
 ### Send the Keys to Google Cloud and Vault {#send-the-keys}
 

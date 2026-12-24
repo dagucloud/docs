@@ -27,7 +27,7 @@ flowchart LR
     style C stroke:#22c55e,stroke-width:1.6px
 ```
 
-The private key stays on your server. Dagu Cloud publishes only the public keys, so that a cloud can check the tokens.
+Dagu sends the private key nowhere. Dagu Cloud publishes only the public keys, so that a cloud can check the tokens.
 
 ::: info Not released yet
 Workload identity comes with the next release of Dagu. Until then, the commands can still change.

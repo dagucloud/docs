@@ -42,7 +42,7 @@ Workers join with an [invite](/server-admin/distributed/transport-security#add-w
 
 ## The Signing Key {#signing-key}
 
-The key is in `identity/keys.json` in the [data directory](/server-admin/backup-restore), and the key that encrypts it is in `auth/encryption_key` there. Only Dagu's OS user can read them. Dagu sends neither to a worker or to Dagu Cloud.
+The key is in `identity/keys.json` in the [data directory](/server-admin/backup-restore), and the key that encrypts it is in `auth/encryption_key` there. Only Dagu's OS user can read them. Dagu sends neither of them to a worker or to Dagu Cloud.
 
 **A backup that holds both files holds the signing key.** To keep the encryption key out of the directory and its backups, set `DAGU_ENCRYPTION_KEY` from your secret manager. This does not protect the signing key from DAG authors.
 
@@ -59,7 +59,7 @@ The key is in `identity/keys.json` in the [data directory](/server-admin/backup-
 
 **2. Take away the thief's access** to your DAGs and hosts. Otherwise they copy the new key too.
 
-**3. [Replace the signing key](/features/identity/reference#rotate-the-key)** with an emergency rotation.
+**3. [Replace the signing key](/features/identity/reference#rotate-the-key)** with an emergency rotation. Google Cloud and Vault trust the old key until you [send them the new one](/features/identity/reference#send-the-keys).
 
 ## What Dagu Cloud Receives
 

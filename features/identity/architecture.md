@@ -46,7 +46,7 @@ The two kinds of clouds differ in who must be up and whom they trust:
 
 ## How a Step Gets Its Credentials
 
-On a worker, the coordinator signs each token, and the worker never gets the key:
+On a worker, the coordinator signs each token. Dagu does not send the key to the worker:
 
 ```mermaid
 sequenceDiagram
@@ -104,6 +104,6 @@ new key    ━━━━━━━━━━━━━━━━━━━━━━━
 
 - **The hour** gives the clouds time to learn the new key. Dagu refuses to activate it earlier.
 - **The 20 minutes** cover every token that the old key signed, plus five minutes for clocks that differ.
-- **An emergency rotation** withdraws all keys at once and signs with a new one. AWS and Azure can go on accepting an old token until their copy of the keys expires. Every cloud refuses new tokens until it has the new key.
+- **An emergency rotation** withdraws all keys at once and signs with a new one. Until a cloud has the new key, it trusts the old ones and refuses new tokens. AWS and Azure fetch it by themselves. Google Cloud and Vault get it only [from you](/features/identity/reference#send-the-keys).
 
 Dagu never rotates a key by itself.
