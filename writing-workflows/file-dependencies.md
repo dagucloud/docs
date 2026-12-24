@@ -87,6 +87,16 @@ Globs support `*`, `?`, character classes, and `**`. Overlapping declarations in
 
 Declarations are relative to the DAG's `working_dir`, or to the DAG file's directory when `working_dir` is not set. They must be literal paths: no `${...}` references, absolute paths, `..`, or paths into `.git`. Only regular files and directories are copied; symbolic links and special files are rejected. A `.git` directory inside a selected directory is left out.
 
+A [`params.schema`](/writing-workflows/parameters) file is a file like any other. When a DAG that declares files runs on a worker, list its schema too:
+
+```yaml
+params:
+  schema: ./deploy-params.json
+steps:
+  - run: ./deploy.sh ${params.env}
+    dependencies: [deploy.sh, deploy-params.json]
+```
+
 `dependencies` copies scripts, not the runtimes that execute them. A worker running a PowerShell or Node.js script still needs PowerShell or Node.js installed.
 
 ## Where Files Land
