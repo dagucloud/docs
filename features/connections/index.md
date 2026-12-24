@@ -67,7 +67,7 @@ While the switch is off:
 
 On **Connections**, pick the workspace, click **New connection**, and pick a tile:
 
-![The New connection dialog with four tiles: Google Workspace, Microsoft 365 (not available yet), Any MCP server, and Custom OAuth2](/connections-new-dialog.png)
+![The New connection dialog with nine tiles: Google Workspace, Any MCP server, Custom OAuth2, Model API, AWS, Google Cloud, Microsoft Entra ID, HashiCorp Vault, and OpenID Connect](/connections-new-dialog.png)
 
 | Tile | CLI | Guide |
 |---|---|---|
@@ -75,6 +75,7 @@ On **Connections**, pick the workspace, click **New connection**, and pick a til
 | **Any MCP server** | `dagu connection add mcp`, for a sign-in | [Connect Any MCP Server](/features/connections/mcp-servers) |
 | **Model API** | `dagu connection add model` | [Model Connections](/features/connections/models) |
 | **Google Workspace** | `dagu connection add google` | A preset for Google services such as Gmail, Calendar, and Drive. These pages cover the generic providers |
+| **AWS**, **Google Cloud**, **Microsoft Entra ID**, **HashiCorp Vault**, **OpenID Connect** | `dagu connection add aws`, `gcp`, `azure`, `vault`, or `oidc` | [Workload Identity](/features/identity/web-ui#connection): short-lived credentials, without a sign-in or a stored secret |
 
 The CLI runs the same flow as the UI, through the server's REST API, and `--workspace` picks the workspace. Each wizard warns that DAGs running on the server, rather than on a worker, run as Dagu's OS user, so their authors can read the connection's tokens; see [Security and Workers](/features/connections/security#local-mode).
 

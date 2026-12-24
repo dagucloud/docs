@@ -99,6 +99,8 @@ The new role may do nothing yet. [Give it permissions](/features/identity/aws#pe
 
 ![The identity of the DAG etl in the web UI: the script to copy, the Test button, and the answer that AWS accepted the token as the role dagu-etl](/identity-dag.png)
 
+[Workload Identity in the Web UI](/features/identity/web-ui) covers connections, Terraform, and the answers of the test.
+
 ## Before You Rely on It
 
 A server and its workers are one trust domain: whoever can write DAGs on the server can get a token for any of its DAGs. Give teams that must not share access their own Dagu servers. The [Security Model](/features/identity/security) has the rest.

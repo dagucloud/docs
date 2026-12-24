@@ -645,6 +645,7 @@ const fullSidebar = [
         text: "Get Started",
         items: [
           { text: "Overview", link: "/features/identity/" },
+          { text: "Web UI", link: "/features/identity/web-ui" },
           { text: "AWS", link: "/features/identity/aws" },
           { text: "Google Cloud", link: "/features/identity/google-cloud" },
           { text: "Azure", link: "/features/identity/azure" },

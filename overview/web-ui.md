@@ -112,7 +112,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 | **Events** | Follow every run's status changes, and on **Audit Logs**, who changed or ran what. See [Events and Audit Logs](/web-ui/events). |
 | **Notifications** | Send run events to Slack, Teams, email, or webhooks. See [Notifications](/web-ui/notifications). |
 | **Profiles & Secrets** | Manage the [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
-| **Integrations** | Connect an [AI agent over MCP](/mcp/quickstart#connect-from-the-ui), and manage connections, [webhooks](/server-admin/authentication/webhooks), and the [REST API](/web-ui/api). |
+| **Integrations** | Connect an [AI agent over MCP](/mcp/quickstart#connect-from-the-ui), and manage [connections](/features/connections/), [workload identities](/features/identity/web-ui), [webhooks](/server-admin/authentication/webhooks), and the [REST API](/web-ui/api). |
 | **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. |
 | **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
 | **System Status** | Check the scheduler, workers, and host. See [System Status](#system-status). |

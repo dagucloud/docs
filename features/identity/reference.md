@@ -199,7 +199,7 @@ steps:
 Then run `dagu identity setup <dag>` as for any other identity.
 
 - `add` takes `aws`, `gcp`, `azure`, `vault`, or `oidc`. `dagu connection add <provider> --help` lists the settings.
-- In the web UI, open **Connections**, click **New connection**, and pick the cloud.
+- In the web UI, open **Connections**, click **New connection**, and pick the cloud. See [Workload Identity in the Web UI](/features/identity/web-ui#connection).
 - `dagu connection remove etl-role` does not remove the trust in the cloud.
 - Creating or changing one needs the role manager or above.
 
