@@ -246,6 +246,25 @@ A sub-DAG run masks the secrets it inherits from its parent as well as its own, 
 The step process receives the real value. It can write it to a file, a database, an API, or an output variable that later steps read.
 :::
 
+::: warning One field of a JSON secret is not masked
+Dagu masks the whole value of a secret, not its parts. When `DB` holds `{"user": "app", "password": "..."}`, a step that prints `${DB.password}` shows the password in its log, and an output that holds it is stored in plain text. Give each sensitive field its own entry:
+
+```yaml
+secrets:
+  - name: DB_PASSWORD
+    provider: aws
+    key: production/database
+    options:
+      field: password
+```
+
+The AWS, Google Cloud, Azure, and Alibaba providers have `options.field`. The Vault and Kubernetes providers read one field anyway. For the others, store the field as a secret of its own.
+:::
+
+::: warning Params are not secrets
+A secret that you pass to a [sub-DAG](/writing-workflows/sub-dags) as a param is stored in plain text with the child run. Declare the secret in the child DAG instead.
+:::
+
 A later step of the same run reads an output that holds a secret intact. A run that reuses a stored result instead, such as a retry, or resume after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), sees the masked value. A step that reads such an output fails:
 
 ```text
