@@ -639,7 +639,7 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Workload Identity",
+    text: "Workload Identity (Beta)",
     items: [
       {
         text: "Get Started",

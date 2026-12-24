@@ -39,6 +39,7 @@ A Community server can still use Dagu Cloud on free monitoring: one server per w
 | Capability | Free monitoring | Team or Pro |
 | --- | --- | --- |
 | Servers | 1 per workspace | 3 or 15 |
+| [Workload identity](/features/identity/) (beta) | ✓ | ✓ |
 | Reports | Every 5 minutes, up to 100 runs a day | Every minute, up to 2,000 runs a day |
 | Run history | 7 days | 30 days |
 | Alerts | Email to owners | Email to owners and the members and addresses you add, Slack, Teams, Google Chat, Discord, PagerDuty, and webhooks |
