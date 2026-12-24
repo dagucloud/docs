@@ -23,9 +23,9 @@ Failed:    vault login to role "dagu-etl" at auth/jwt/login: 400: error validati
 
 A failed step ends its log with the same facts. In most cases, the cause is one of three:
 
-- **The DAG has no trust yet,** or its file was renamed. Run `dagu identity setup <dag> | sh`.
+- **The DAG has no trust yet,** or its file was renamed. Run the script that `dagu identity setup <dag>` prints.
 - **The server's key is new.** AWS and Azure can take up to an hour to accept it. The test says so when the key is younger than that.
-- **Google Cloud or Vault holds the old key** after a rotation. Run `dagu identity setup <dag> --format keys | sh`.
+- **Google Cloud or Vault holds the old key** after a rotation. Run the script that `dagu identity setup <dag> --format keys` prints.
 
 | Message | Cause | What to do |
 |---|---|---|
@@ -36,7 +36,7 @@ A failed step ends its log with the same facts. In most cases, the cause is one 
 | `iam.serviceAccounts.getAccessToken` | The service account does not let the DAG in | Run the setup of the DAG |
 | `AADSTS70021` | No federated credential matches, or it is some minutes old | Repeat the test. If it goes on, run the setup |
 | `claim "sub" does not match any associated bound claim values` | The Vault role does not trust the DAG | Run the setup of the DAG |
-| `no known key successfully validated the token signature` | The Vault holds the old key | `dagu identity setup <dag> --format keys \| sh` |
+| `no known key successfully validated the token signature` | The Vault holds the old key | Run the script that `dagu identity setup <dag> --format keys` prints |
 | `role "<role>" could not be found` | The Vault role does not exist | Run the setup of the DAG |
 | `auth/<mount>/login: 403: permission denied` | The Vault has no auth method at that path | Compare `mount` in the DAG with `vault auth list`, or run the setup |
 

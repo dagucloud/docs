@@ -42,7 +42,8 @@ steps:
 ## 2. Create the Trust {#trust}
 
 ```bash
-dagu identity setup etl | sh
+dagu identity setup etl > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -121,7 +122,8 @@ Dagu masks the value in logs.
 Name the same role in the second DAG, here `report`, and run its setup:
 
 ```bash
-dagu identity setup report | sh
+dagu identity setup report > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -146,7 +148,8 @@ The file has a part per server, the auth mount, and a part per DAG, the role. Ke
 Vault holds a copy of the server's public keys. It never fetches them, so it does not depend on Dagu Cloud, and it must get the new key from you at each rotation:
 
 ```bash
-dagu identity setup etl --format keys | sh
+dagu identity setup etl --format keys > keys.sh
+sh keys.sh   # read it first
 ```
 
 The script needs [jq](https://jqlang.org). Once for each auth mount is enough, with any DAG that uses it. The [runbooks](/features/identity/operate) say when.

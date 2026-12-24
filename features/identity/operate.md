@@ -23,7 +23,8 @@ dagu identity rotate add
 **2. Send it to Google Cloud and Vault**, if you use them. Run this once for each pool provider and each auth mount, with any DAG that uses it, signed in as the provider's admin. For Vault, the script needs [jq](https://jqlang.org):
 
 ```bash
-dagu identity setup <dag> --format keys | sh
+dagu identity setup <dag> --format keys > keys.sh
+sh keys.sh   # read it first
 ```
 
 If Terraform made the provider or the mount, use `--format terraform` instead, and apply the part per server again.
@@ -80,7 +81,8 @@ A provider trusts the old keys, also a leaked one, until it has the new key alon
 **4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. For Vault, the script needs [jq](https://jqlang.org). Once for each pool provider and each auth mount:
 
 ```bash
-dagu identity setup <dag> --format keys | sh
+dagu identity setup <dag> --format keys > keys.sh
+sh keys.sh   # read it first
 ```
 
 ```text
@@ -120,8 +122,8 @@ An owner of the Dagu Cloud workspace must then allow the new key on the page tha
 
 | Provider | What to do |
 |---|---|
-| AWS | Run `dagu identity setup <dag> \| sh` again. The role exists, so the script needs [jq](https://jqlang.org) |
-| Azure | Run `dagu identity setup <dag> \| sh` again |
+| AWS | Run the script of `dagu identity setup <dag>` again. The role exists, so the script needs [jq](https://jqlang.org) |
+| Azure | Run the script of `dagu identity setup <dag>` again |
 | Google Cloud | The old provider refuses another issuer. Name a new provider in the DAG, then run the setup |
 | Vault | The old mount refuses another issuer. Name a new `mount` in the DAG, then run the setup and give the role its [policies](/features/identity/vault#policies) |
 | OIDC services | Change the `iss` and `sub` that the service accepts |

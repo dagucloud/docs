@@ -34,7 +34,8 @@ Move one DAG at a time. You can undo every step but the last. This example moves
 
    ```bash
    dagu connection add aws etl-role --role-arn arn:aws:iam::111122223333:role/dagu-etl
-   dagu identity setup etl --identity etl-role | sh
+   dagu identity setup etl --identity etl-role > setup.sh
+   sh setup.sh   # read it first
    dagu identity test etl --identity etl-role
    ```
 

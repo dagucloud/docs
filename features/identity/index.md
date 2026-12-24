@@ -41,10 +41,11 @@ steps:
 
 ## 2. Let AWS Trust the DAG
 
-`dagu identity setup` prints a script, and `sh` runs it as you:
+`dagu identity setup` prints a script. Save it, read it, and run it. It runs with your admin rights in AWS:
 
 ```bash
-dagu identity setup etl | sh
+dagu identity setup etl > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -60,7 +61,7 @@ Once per server: IAM accepts the tokens of this Dagu server.
 Per DAG: the new role trusts its sub.
 ```
 
-To read the script first, leave out `| sh`. Dagu itself changes nothing in your account. Prefer Terraform? Add `--format terraform`.
+Dagu itself changes nothing in your account. Prefer Terraform? Add `--format terraform`.
 
 ## 3. Test the Trust
 

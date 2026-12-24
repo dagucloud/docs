@@ -43,7 +43,8 @@ The Azure SDKs find the token by themselves. The Azure CLI does not, so the step
 ## 2. Create the Trust {#trust}
 
 ```bash
-dagu identity setup etl | sh
+dagu identity setup etl > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -99,7 +100,8 @@ With the default scope, name the same `client_id` in the second DAG. It needs no
 With `scope: dag`, run the setup for each DAG. Each one takes one of the 20 credentials:
 
 ```bash
-dagu identity setup report | sh
+dagu identity setup report > setup.sh
+sh setup.sh   # read it first
 ```
 
 ## Use Terraform

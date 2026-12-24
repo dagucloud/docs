@@ -44,7 +44,8 @@ steps:
 ## 2. Create the Trust {#trust}
 
 ```bash
-dagu identity setup etl | sh
+dagu identity setup etl > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -95,7 +96,8 @@ Here the test shows only that Google Cloud accepts the token. It cannot show whe
 Name the same provider and service account in the second DAG, here `report`, and run its setup:
 
 ```bash
-dagu identity setup report | sh
+dagu identity setup report > setup.sh
+sh setup.sh   # read it first
 ```
 
 Both DAGs now have the same access. For other access, name another service account.
@@ -113,7 +115,8 @@ The file has a part per server, the pool and its provider, and a part per DAG. K
 Google Cloud holds a copy of the server's public keys. It never fetches them, so it does not depend on Dagu Cloud, and it must get the new key from you at each rotation:
 
 ```bash
-dagu identity setup etl --format keys | sh
+dagu identity setup etl --format keys > keys.sh
+sh keys.sh   # read it first
 ```
 
 Once for each provider is enough, with any DAG that uses it. The [runbooks](/features/identity/operate) say when.

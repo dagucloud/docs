@@ -35,7 +35,8 @@ steps:
 ## 2. Create the Trust {#trust}
 
 ```bash
-dagu identity setup etl | sh
+dagu identity setup etl > setup.sh
+sh setup.sh   # read it first
 ```
 
 ```text
@@ -91,7 +92,8 @@ The credentials last one hour. The AWS CLI and SDKs renew them by themselves dur
 Name the same role in the second DAG, here `report`, and run its setup:
 
 ```bash
-dagu identity setup report | sh
+dagu identity setup report > setup.sh
+sh setup.sh   # read it first
 ```
 
 The role exists now, so the script needs [jq](https://jqlang.org).
