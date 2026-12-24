@@ -89,6 +89,7 @@ Declarations are relative to the DAG's `working_dir`, or to the DAG file's direc
 
 A [`params.schema`](/writing-workflows/parameters) file is a file like any other. When a DAG that declares files runs on a worker, list its schema too:
 
+<!-- dagu-example: no-validate; deploy-params.json must exist beside the DAG -->
 ```yaml
 params:
   schema: ./deploy-params.json
