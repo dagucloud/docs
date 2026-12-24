@@ -265,6 +265,19 @@ The AWS, Google Cloud, Azure, and Alibaba providers have `options.field`. The Va
 A secret that you pass to a [sub-DAG](/writing-workflows/sub-dags) as a param is stored in plain text with the child run. Declare the secret in the child DAG instead.
 :::
 
+::: warning Do not copy a secret's variable into `env`
+With `DB_PW` in Dagu's environment, an entry such as `URL: postgres://app:${DB_PW}@db` is stored in plain text with the run, also when a `secrets:` entry reads `DB_PW`. Use the secret in the step that needs it:
+
+```yaml
+secrets:
+  - name: DB_PASSWORD
+    provider: env
+    key: DB_PW
+steps:
+  - run: psql "postgres://app:${DB_PASSWORD}@db"
+```
+:::
+
 A later step of the same run reads an output that holds a secret intact. A run that reuses a stored result instead, such as a retry, or resume after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), sees the masked value. A step that reads such an output fails:
 
 ```text
