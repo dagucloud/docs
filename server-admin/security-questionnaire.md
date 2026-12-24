@@ -25,7 +25,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Question | Sample answer |
 | --- | --- |
 | Is there role-based access control? | Yes, with five roles: `admin`, `manager`, `developer`, `operator`, and `viewer`. Roles other than `admin` need a license. |
-| At what level are roles assigned? | For the whole server or per workspace. To separate permissions between jobs, put the jobs in separate workspaces. |
+| At what level are roles assigned? | For the whole server or per workspace. Workspaces limit who can view, run, and edit which jobs. They do not isolate the jobs from each other: whoever can write a job can reach what other jobs on the same server can, including their [workload identities](/features/identity/security) (next release). Teams that must not share access need separate Dagu servers. |
 | Which permissions do job commands run with? | Those of the OS user that runs Dagu. Create a dedicated OS user, and limit who can edit DAGs. |
 | Is there a web terminal? | Yes, and it is off by default. When turned on, only the built-in `admin` role can use it, and its activity is written to the audit log. ⟨Off here⟩ |
 
@@ -61,7 +61,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Question | Sample answer |
 | --- | --- |
 | Do jobs need an outside connection to run? | No. Dagu runs in a [closed network](/server-admin/deployment/closed-network). |
-| Is any information sent outside? | Only when the server is connected to Dagu Console: license check-ins, monitoring data at the level you choose, and data for features an administrator turns on (audit log shipping, public webhook URLs, remote access). Apart from that, Dagu reads the list of releases from the GitHub API to show update notices, sending nothing about the server; `check_updates: false` turns it off. See [Security and Data Flow](/overview/security). ⟨None here: closed network⟩ |
+| Is any information sent outside? | Only when the server is connected to Dagu Console: license check-ins, monitoring data at the level you choose, and data for features an administrator turns on (audit log shipping, public webhook URLs, remote access). From the next release, a server that uses [workload identity](/overview/security#workload-identity) also sends its public signing keys, license ID, and server ID. Apart from that, Dagu reads the list of releases from the GitHub API to show update notices, sending nothing about the server; `check_updates: false` turns it off. See [Security and Data Flow](/overview/security). ⟨None here: closed network⟩ |
 | Is there usage telemetry? | No. Traces go only to an OpenTelemetry collector you configure. |
 
 ## Vulnerabilities and Supply Chain

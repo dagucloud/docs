@@ -4,11 +4,11 @@ description: What a self-hosted Dagu server sends to Dagu Cloud, what Dagu Cloud
 
 # Security and Data Flow
 
-Workflows run only on your servers and their workers. Dagu contains no telemetry: a server talks to Dagu Cloud only once you connect it to [Dagu Console](https://console.dagu.sh), and each feature below stays off until an administrator of the server turns it on. Servers that must never connect use an [offline license](/overview/self-host-license#air-gapped-servers).
+Workflows run only on your servers and their workers. Dagu contains no telemetry: a server talks to Dagu Cloud only once you connect it to [Dagu Console](https://console.dagu.sh), and each feature below stays off until an administrator of the server turns it on. The exception is [workload identity](#workload-identity), which starts when it is first used. Servers that must never connect use an [offline license](/overview/self-host-license#air-gapped-servers).
 
 ```mermaid
 flowchart LR
-    D["dagu server or start-all"] -->|"check-in · reports · audit"| C["console.dagu.sh"]
+    D["dagu server or start-all"] -->|"check-in · reports · audit · public keys"| C["console.dagu.sh"]
     D -->|"remote access"| R["relay.dagu.sh"]
     S["scheduler holding the lock"] -->|"public webhooks"| R
     M["MCP clients"] --> C
@@ -62,6 +62,13 @@ Off until an administrator turns it on. Each `dagu server` or `dagu start-all` p
 - **Sent**: answers to the calls MCP clients make, within the server's level. Dagu Cloud passes them on without storing them.
 - **Kept**: nothing. Dagu Cloud keeps no log of calls. Each server records the calls it receives in its own audit log, which reaches Dagu Cloud only when the server sends its [audit logs](#audit-logs).
 
+### Workload Identity {#workload-identity}
+
+Comes with the next release of Dagu. Off until a DAG, a setup, or a test first uses an identity on a server connected to Dagu Console. Any DAG author can start it. The Dagu server, the coordinator, or the process of a run on the server's host sends to `console.dagu.sh`. See the [Security Model](/features/identity/security).
+
+- **Sent**: the server's public signing keys, its license ID, and its server ID. Never the private key, a token, a cloud credential, or the name of a DAG.
+- **Kept**: the public keys, which anyone can read at the server's issuer URL, so that clouds can check its tokens. After you disconnect the server, Dagu Cloud stops publishing them and keeps its copy. No date of deletion is set.
+
 ### Other Outbound Connections
 
 - **Update check.** `dagu server` and `dagu start-all` ask the GitHub API for the latest release when they start and once a day, to show an update notice in the UI. Only the release list is fetched; nothing about the server is sent. Turn it off with `check_updates: false`. `dagu upgrade` checks GitHub only when you run it.
@@ -69,13 +76,14 @@ Off until an administrator turns it on. Each `dagu server` or `dagu start-all` p
 
 ## Firewall
 
-Allow outbound HTTPS (port 443) for the features you use. Workers need nothing.
+Allow outbound HTTPS (port 443) for the features you use. Workers need nothing for them. A step with an identity also needs its [cloud's endpoints](/features/identity/architecture#connections-to-allow).
 
 | Feature | Opened by | Host |
 | --- | --- | --- |
 | License check-in, monitoring, audit logs | `dagu server` or `dagu start-all` | `console.dagu.sh` |
 | Public webhook URLs | The scheduler holding the scheduler lock | `console.dagu.sh`, `relay.dagu.sh` |
 | Remote access | Each process that serves the UI | `console.dagu.sh`, `relay.dagu.sh` |
+| Workload identity | The Dagu server, the coordinator, and runs on the server's host | `console.dagu.sh` |
 | Update notice (`check_updates`) | `dagu server` or `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` is where webhook senders post; your server never contacts it.
@@ -108,6 +116,7 @@ Deciding a step that waits for a person also needs approvals allowed by the conn
 - **Answers in transit.** The relay runs on Cloudflare and terminates TLS, so answers to remote calls, which can include logs at the levels you allow, pass through it in memory. This is the trust any hosted tunnel asks, such as Cloudflare Tunnel. Dagu Cloud does not store answers.
 - **Signing calls.** Whoever controlled Dagu Cloud could make calls to servers with remote access on, up to each server's level. Each server keeps the final say: remote access is off until its administrator turns it on, the administrator sets the highest level and whether approvals are allowed, turning it off closes the connection at once, and every call is in the server's own audit log.
 - **Monitoring and webhooks.** Dagu Console never connects to a server and never runs a workflow. A public webhook URL starts only its own DAG, and once you [choose its sender](/server-admin/authentication/public-webhook-urls#choose-the-sender), only for requests with that sender's valid signature.
+- **Publishing identity keys.** AWS, Azure, and OIDC services trust the keys that Dagu Cloud publishes for your server. Whoever controlled Dagu Cloud could publish a key of their own and sign in as any DAG that these trust. Google Cloud and Vault take the keys from you alone. This applies only if you use [workload identity](/features/identity/security).
 
 ## AI Providers
 

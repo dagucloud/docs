@@ -4,11 +4,11 @@ description: セルフホストの Dagu サーバーが Dagu Cloud に送信す�
 
 # セキュリティとデータの流れ {#dagu-cloud-security-and-data-flow}
 
-ワークフローは、お使いのサーバーとそのワーカーでのみ実行されます。Dagu にテレメトリは含まれていません。サーバーが Dagu Cloud と通信するのは、[Dagu Console](https://console.dagu.sh) に接続した後だけです。また、以下の各機能は、サーバーの管理者が有効にするまで無効のままです。接続してはならないサーバーでは、[オフラインライセンス](/ja/overview/self-host-license#air-gapped-servers)を使用します。
+ワークフローは、お使いのサーバーとそのワーカーでのみ実行されます。Dagu にテレメトリは含まれていません。サーバーが Dagu Cloud と通信するのは、[Dagu Console](https://console.dagu.sh) に接続した後だけです。また、以下の各機能は、サーバーの管理者が有効にするまで無効のままです。ただし、[ワークロード ID](#workload-identity) は、最初に使用した時点で送信を始めます。接続してはならないサーバーでは、[オフラインライセンス](/ja/overview/self-host-license#air-gapped-servers)を使用します。
 
 ```mermaid
 flowchart LR
-    D["dagu server または start-all"] -->|"チェックイン · 報告 · 監査"| C["console.dagu.sh"]
+    D["dagu server または start-all"] -->|"チェックイン · 報告 · 監査 · 公開鍵"| C["console.dagu.sh"]
     D -->|"リモートアクセス"| R["relay.dagu.sh"]
     S["スケジューラ<br/>(ロック保持)"] -->|"公開 Webhook"| R
     M["MCP クライアント"] --> C
@@ -62,6 +62,13 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 - **送信内容**: MCP クライアントが行う呼び出しへの応答 (サーバーのレベルの範囲内)。Dagu Cloud は、応答を保存せずに転送します。
 - **保持内容**: なし。Dagu Cloud は呼び出しのログを保持しません。各サーバーは、受信した呼び出しを自身の監査ログに記録します。その監査ログが Dagu Cloud に届くのは、サーバーが[監査ログ](#audit-logs)を送信する場合だけです。
 
+### ワークロード ID {#workload-identity}
+
+Dagu の次のリリースで利用できます。Dagu Console に接続したサーバーで、DAG、セットアップ、テストのいずれかが最初に ID を使用するまで無効です。DAG を作成できるユーザーなら誰でも使い始めることができます。Dagu サーバー、コーディネーター、またはサーバーのホスト上の実行プロセスが `console.dagu.sh` に送信します。詳細は[セキュリティモデル](/features/identity/security) (英語) を参照してください。
+
+- **送信内容**: サーバーの署名用の公開鍵、ライセンス ID、サーバー ID。秘密鍵、トークン、クラウドの認証情報、DAG の名前は送信しません。
+- **保持内容**: 公開鍵。クラウドがトークンを検証できるように、サーバーの発行者 URL で誰でも読み取れます。サーバーを切断すると、Dagu Cloud は公開を停止しますが、コピーは保持します。削除の期日は定めていません。
+
 ### その他のアウトバウンド接続 {#upgrade-check-and-tracing}
 
 - **更新の確認。** `dagu server` と `dagu start-all` は、起動時と 1 日 1 回、GitHub API に最新のリリースを問い合わせ、UI に更新の通知を表示します。取得するのはリリースの一覧だけで、サーバーに関する情報は送信しません。`check_updates: false` で無効にできます。`dagu upgrade` が GitHub を確認するのは、実行したときだけです。
@@ -69,13 +76,14 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 
 ## ファイアウォール {#firewall}
 
-使用する機能について、アウトバウンドの HTTPS (ポート 443) を許可してください。ワーカーには何も必要ありません。
+使用する機能について、アウトバウンドの HTTPS (ポート 443) を許可してください。これらの機能のために、ワーカーに必要な許可はありません。ID を使用するステップには、[クラウドのエンドポイント](/features/identity/architecture#connections-to-allow) (英語) への接続も必要です。
 
 | 機能 | 接続元 | ホスト |
 | --- | --- | --- |
 | ライセンスのチェックイン、監視、監査ログ | `dagu server` または `dagu start-all` | `console.dagu.sh` |
 | 公開 Webhook URL | スケジューラロックを保持するスケジューラ | `console.dagu.sh`、`relay.dagu.sh` |
 | リモートアクセス | UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
+| ワークロード ID | Dagu サーバー、コーディネーター、サーバーのホスト上の実行 | `console.dagu.sh` |
 | 更新の通知 (`check_updates`) | `dagu server` または `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` は、Webhook の送信元が POST する宛先です。お使いのサーバーがこのホストに接続することはありません。
@@ -108,6 +116,7 @@ Dagu Cloud に接続した MCP クライアントは、サーバーが報告し�
 - **転送中の応答**。リレーは Cloudflare 上で動作し、TLS を終端します。そのため、リモート呼び出しへの応答は、メモリ上でリレーを通過します。応答には、許可したレベルによってはログが含まれます。これは、Cloudflare Tunnel などのホスト型トンネルに求められるものと同じ信頼です。Dagu Cloud は応答を保存しません。
 - **呼び出しへの署名**。Dagu Cloud を掌握した者は、リモートアクセスが有効なサーバーに対して、各サーバーのレベルの範囲で呼び出しを行うことができます。最終的な判断は各サーバーが行います。リモートアクセスは、サーバーの管理者が有効にするまで無効です。管理者は、最高レベルと承認を許可するかどうかを設定します。リモートアクセスを無効にすると、接続は直ちに閉じられます。すべての呼び出しは、サーバー自身の監査ログに記録されます。
 - **監視と Webhook**。Dagu Console がサーバーに接続したり、ワークフローを実行したりすることはありません。公開 Webhook URL が起動するのは、その URL の DAG のみです。[送信元を選択](/server-admin/authentication/public-webhook-urls#choose-the-sender)すると、その送信元の有効な署名を持つリクエストに対してのみ起動します。
+- **ID の公開鍵の公開**。AWS、Azure、OIDC サービスは、Dagu Cloud がサーバーのために公開する鍵を信頼します。Dagu Cloud を掌握した者は、自身の鍵を公開し、これらが信頼する任意の DAG としてサインインできます。Google Cloud と Vault は、お使いの環境から直接渡された鍵だけを使用します。[ワークロード ID](/features/identity/security) (英語) を使用する場合にのみ該当します。
 
 ## AI プロバイダ {#ai-providers}
 
