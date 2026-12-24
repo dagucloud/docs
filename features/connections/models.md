@@ -313,7 +313,7 @@ A step on a worker sends each model request to the coordinator, which holds the 
 - The coordinator dispatches a DAG that uses a model connection only to a worker of v2.29.0 or later. A worker under an older coordinator fails such a run before its first step with `relay_unavailable`.
 - A loopback base URL, such as the `ollama` default, names the Dagu host. A run on a worker fails admission with such a connection.
 
-A step that runs on the server as Dagu's OS user can read the encryption key, so a connection hides its key from DAG authors only on a worker set up as [Local Mode](/features/connections/security#local-mode) describes.
+A step that runs on the server as Dagu's OS user can read the encryption key, and a DAG author can always run steps there. A connection therefore keeps its key off the workers, but not from DAG authors. To separate authors, use [separate Dagu servers](/features/connections/security#local-mode).
 
 ## Require Connections
 

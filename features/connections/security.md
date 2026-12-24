@@ -19,19 +19,22 @@ description: What connections protect against and what they do not, how runs on 
 
 ### Local Mode
 
-Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Workspaces, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author on the server's host.
+Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Workspaces, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author.
 
-A worker isolates tokens from DAG authors only when all of these hold:
+Workers do not separate DAG authors either:
 
-- The worker has its own data directory, as a [shared-nothing worker](/server-admin/distributed/workers/shared-nothing) does, not the server's data directory on a [shared filesystem](/server-admin/distributed/workers/shared-filesystem).
-- It has its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
-- It authenticates with a [per-worker certificate](/server-admin/distributed/transport-security#add-workers-with-invites), added with an invite, rather than the shared [peer token](/server-admin/distributed/transport-security#peer-token), which any process that reads it can use to call the coordinator. See [Runs on Workers](#runs-on-workers).
+- **A DAG author can always run steps on the server.** [`worker_selector: local`](/server-admin/distributed/worker-labels#worker-selector-local) in the DAG keeps its run there, also with `default_execution_mode: distributed`.
+- **Every worker is trusted with all runs.** A worker reports its own labels, so [worker labels](/server-admin/distributed/worker-labels) route runs but do not protect them. Steps on a worker run as its OS user. They can read the worker's credential, `<data_dir>/worker/credential.json` for a worker added with an invite, and act as that worker for any waiting run.
 
-Such a worker never reads the server's connection records, and receives from the coordinator only the access tokens of the connections named by the DAGs it runs. If DAG authors must not reach every connection, run their DAGs on such workers.
+**To keep DAG authors from each other's connections, give each group its own Dagu server**, with its own data directory, encryption key, and workers, on hosts where the steps of one server cannot read the files of another.
 
-This holds per worker, not per run. Runs on one worker share its OS user, so a step can read the credential of a worker added with an invite, `<data_dir>/worker/credential.json`, and act as that worker for any attempt dispatched to it, and can read the exported tokens in other runs' environments. Keep DAG authors who must not reach each other's connections on separate workers, routed with [worker labels](/server-admin/distributed/worker-labels).
+These settings still limit what a single worker holds:
 
-Every connection wizard shows this warning, whatever the server's mode. The warning itself names the condition: DAGs that run on the server, rather than on a worker.
+- Its own data directory, as a [shared-nothing worker](/server-admin/distributed/workers/shared-nothing) has. It then never reads the server's connection records.
+- Its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
+- A [per-worker certificate](/server-admin/distributed/transport-security#add-workers-with-invites), added with an invite. The shared [peer token](/server-admin/distributed/transport-security#peer-token) also admits its holder to the coordinator's administration calls. See [Runs on Workers](#runs-on-workers).
+
+Every connection wizard warns about DAGs that run on the server. The warning applies to every server, since any DAG can choose to run there.
 
 ### Exported Tokens
 
