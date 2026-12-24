@@ -26,7 +26,11 @@ None of the three separates people who write DAGs on the same server. See the [s
 Move one DAG at a time. You can undo every step but the last. This example moves the DAG `etl` on AWS.
 
 1. **Find out what the key may do.** Give a new role the same permissions, or fewer.
-2. **Set up the trust while the key keeps working.** An [identity connection](/features/identity/reference#identity-connections) lets you do that before you change the DAG:
+2. **Set up the trust while the key keeps working.** [Create an identity connection](/features/identity/web-ui#connection) named `etl-role`. On its page, enter `etl` under **DAG to trust**, run the script, and click **Test**.
+
+   ::: details With the CLI
+
+   [Sign the command in to your server](/features/identity/#cli) once. Then:
 
    ```bash
    dagu connection add aws etl-role --role-arn arn:aws:iam::111122223333:role/dagu-etl
@@ -34,6 +38,8 @@ Move one DAG at a time. You can undo every step but the last. This example moves
    sh setup.sh   # read it first
    dagu identity test etl --identity etl-role
    ```
+
+   :::
 
 3. **Switch the DAG.** Add `identity: etl-role`, and remove the key from its `env` and `secrets`. Start the DAG and check it. With an identity, a step no longer sees `AWS_ACCESS_KEY_ID`.
 4. **Turn the key off, but keep it.** On AWS, first see [when it was last used](https://docs.aws.amazon.com/IAM/latest/UserGuide/id-credentials-access-keys-update.html):

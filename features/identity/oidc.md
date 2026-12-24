@@ -29,7 +29,11 @@ A token lasts 15 minutes, and Dagu replaces the file in time. Read the file for 
 
 ## 2. Configure the Service {#checks}
 
-[Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli), then print what the service must accept:
+[Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). Then open the DAG in the web UI, choose **Workflow** > **Overview**, and open **OpenID Connect** under **Identities**. It shows the issuer, subject, and audience to accept.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
 
 ```bash
 dagu identity setup call
@@ -45,25 +49,23 @@ Scope:     dag
 Configure the service that takes the tokens to accept only this issuer, subject, and audience. Then run 'dagu identity test call --context plant'.
 ```
 
+:::
+
 The service must check all four of these. A JWT library does it for you once you give it the values:
 
 | Check | Value |
 |---|---|
 | Signature | RS256, with the keys at the `jwks_uri` in `<issuer>/.well-known/openid-configuration` |
-| `iss` | The issuer above |
-| `aud` | The audience above |
-| `sub` | The subject above. **Without this check, every DAG of the server gets in** |
+| `iss` | The issuer that the page shows |
+| `aud` | The audience |
+| `sub` | The subject. **Without this check, every DAG of the server gets in** |
 
 The library must also refuse a token after its `exp`. Let it fetch the keys again when it meets a key ID that it does not know, so that a [key rotation](/features/identity/operate) needs no work from you.
 
 ## 3. Run
 
-```bash
-dagu start call
-```
-
-`dagu identity test` sends nothing for `oidc`, because only your service can say whether it accepts the token. To see a token and check it yourself, go to [Verify a Token](/features/identity/verify).
+Run the DAG. **Test** sends nothing for `oidc`, because only your service can say whether it accepts the token. To see a token and check it yourself, go to [Verify a Token](/features/identity/verify).
 
 ## Add or Remove a DAG
 
-Add the `sub` of the DAG to the list in your service, or take it out. `dagu identity setup <dag>` prints it.
+Add the `sub` of the DAG to the list in your service, or take it out. The DAG's page shows it under **Identities**.

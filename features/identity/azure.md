@@ -10,8 +10,8 @@ This page was tested with stand-ins for the Azure CLI and for Microsoft Entra ID
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
-- In that terminal, sign in the Azure CLI to the tenant. You need the right to change the app registration or the managed identity.
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- In a terminal, sign in the Azure CLI to the tenant. On Windows, use WSL. You need the right to change the app registration or the managed identity.
 - Have the client ID of an app registration with a service principal, or of a managed identity.
 
 ## 1. Name the Application
@@ -38,6 +38,14 @@ The Azure SDKs find the token by themselves. The Azure CLI does not, so the step
 
 ## 2. Create the Trust {#trust}
 
+1. Open the DAG in the web UI, and choose **Workflow** > **Overview**.
+2. Under **Identities**, open **Microsoft Entra ID**.
+3. Copy the script, read it, and run it in the terminal that is signed in to Azure.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity setup etl > setup.sh
 sh setup.sh   # read it first
@@ -57,6 +65,8 @@ Once per server: nothing. Azure trusts each sub by itself.
 Per namespace: the application trusts its sub.
 ```
 
+:::
+
 The script adds a federated credential to the app registration or the managed identity. It finds out which of the two the client ID names.
 
 ## 3. Assign a Role
@@ -72,6 +82,12 @@ az role assignment create \
 
 ## 4. Test and Run
 
+Click **Test** below the script. **Accepted as** means that Azure trusts the DAG. Then run the DAG.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity test etl
 ```
@@ -83,24 +99,23 @@ Audience:     api://AzureADTokenExchange
 Accepted as:  66666666-7777-8888-9999-000000000000
 ```
 
-Azure can refuse a new federated credential for [some minutes](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations). If the test fails with `AADSTS70021`, repeat it.
-
 ```bash
 dagu start etl
 ```
+
+:::
+
+Azure can refuse a new federated credential for [some minutes](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations). If the test fails with `AADSTS70021`, repeat it.
 
 ## Add Another DAG
 
 With the default scope, name the same `client_id` in the second DAG. It needs no setup.
 
-With `scope: dag`, run the setup for each DAG. Each one takes one of the 20 credentials:
-
-```bash
-dagu identity setup report > setup.sh
-sh setup.sh   # read it first
-```
+With `scope: dag`, run the setup for each DAG. Each one takes one of the 20 credentials.
 
 ## Use Terraform
+
+Choose the **Terraform** tab above the script and copy the configuration. With the CLI:
 
 ```bash
 dagu identity setup etl --format terraform > dagu-etl.tf

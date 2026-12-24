@@ -10,8 +10,8 @@ This page was tested with Vault 2.2.3.
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
-- In that terminal, set `VAULT_ADDR` and sign in the Vault CLI. You need the right to create auth methods, roles, and policies.
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- In a terminal, set `VAULT_ADDR` and sign in the Vault CLI. On Windows, use WSL. You need the right to create auth methods, roles, and policies.
 - Install [jq](https://jqlang.org) where you run the script. A new mount and a new role need none, but a second DAG and each new key of the server do.
 - Install the Vault CLI where the steps run, if they call it.
 
@@ -37,6 +37,14 @@ steps:
 
 ## 2. Create the Trust {#trust}
 
+1. Open the DAG in the web UI, and choose **Workflow** > **Overview**.
+2. Under **Identities**, open **HashiCorp Vault**.
+3. Copy the script, read it, and run it in the terminal that is signed in to Vault.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity setup etl > setup.sh
 sh setup.sh   # read it first
@@ -48,6 +56,8 @@ Once per server: the auth mount accepts the tokens of this Dagu server.
 Success! Data written to: auth/jwt/role/dagu-etl
 Per DAG: the new role trusts its sub.
 ```
+
+:::
 
 You can run the script again at any time. A role that it made keeps its policies and the other DAGs that it trusts.
 
@@ -74,6 +84,12 @@ Set `token_ttl` a little longer than your longest step. Dagu does not renew the 
 
 ## 4. Test and Run
 
+Click **Test** below the script. **Accepted as** means that Vault trusts the DAG. Then run the DAG.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity test etl
 ```
@@ -88,6 +104,8 @@ Accepted as:  the role dagu-etl with the policies default, etl
 ```bash
 dagu start etl
 ```
+
+:::
 
 The step finds `VAULT_ADDR` and `VAULT_TOKEN` in its environment.
 
@@ -115,12 +133,7 @@ Dagu masks the value in logs.
 
 ## Add Another DAG
 
-Name the same role in the second DAG, here `report`, and run its setup:
-
-```bash
-dagu identity setup report > setup.sh
-sh setup.sh   # read it first
-```
+Name the same role in the second DAG, here `report`, and [create its trust](#trust) in the same way.
 
 ```text
 Once per server: the auth mount accepts the tokens of this Dagu server.
@@ -133,6 +146,8 @@ Run that test too: another claim that the role checks can still refuse the DAG. 
 
 ## Use Terraform
 
+Choose the **Terraform** tab above the script and copy the configuration. With the CLI:
+
 ```bash
 dagu identity setup etl --format terraform > dagu-etl.tf
 ```
@@ -142,6 +157,8 @@ The file has a part per server, the auth mount, and a part per DAG, the role. Ke
 ## When the Server's Key Changes {#keys}
 
 Vault holds a copy of the server's public keys. It never fetches them, so it does not depend on Dagu Cloud, and it must get the new key from you at each rotation:
+
+Choose the **Keys only** tab above the script, and run what it shows. With the CLI:
 
 ```bash
 dagu identity setup etl --format keys > keys.sh

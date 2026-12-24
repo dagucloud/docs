@@ -10,8 +10,8 @@ This page was tested with the `gcloud` CLI against a stand-in for Google Cloud, 
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
-- In that terminal, sign in `gcloud` as an admin of the project. You need the right to create workload identity pools and to change the policy of the service account.
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- In a terminal, sign in `gcloud` as an admin of the project. On Windows, use WSL. You need the right to create workload identity pools and to change the policy of the service account.
 - Turn on the APIs that the exchange uses:
 
   ```bash
@@ -39,6 +39,14 @@ steps:
 
 ## 2. Create the Trust {#trust}
 
+1. Open the DAG in the web UI, and choose **Workflow** > **Overview**.
+2. Under **Identities**, open **Google Cloud**.
+3. Copy the script, read it, and run it in the terminal that is signed in to Google Cloud.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity setup etl > setup.sh
 sh setup.sh   # read it first
@@ -54,11 +62,19 @@ Updated IAM policy for serviceAccount [dagu-etl@example-plant.iam.gserviceaccoun
 Per DAG: its sub has the access.
 ```
 
+:::
+
 You can run the script again at any time. It keeps the audiences, the attribute mapping, and the condition of a provider that exists, and gives it the server's current keys.
 
 The DAG now has every role of the service account.
 
 ## 3. Test and Run
+
+Click **Test** below the script. **Accepted as** means that Google Cloud trusts the DAG. Then run the DAG.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
 
 ```bash
 dagu identity test etl
@@ -75,30 +91,29 @@ Accepted as:  dagu-etl@example-plant.iam.gserviceaccount.com
 dagu start etl
 ```
 
+:::
+
 `gcloud`, `bq`, and Google's client libraries work in the step without a login.
 
 ## Without a Service Account
 
-Leave out `service_account`, and the DAG gets a role on the project for itself. Name the role when you run the script:
+Leave out `service_account`, and the DAG gets a role on the project for itself. Save the copied script as `setup.sh`, and name the role when you run it:
 
 ```bash
-dagu identity setup etl | DAGU_ROLE=roles/storage.objectViewer sh
+DAGU_ROLE=roles/storage.objectViewer sh setup.sh
 ```
 
 Here the test shows only that Google Cloud accepts the token. It cannot show whether the DAG has the role; a run does.
 
 ## Add Another DAG
 
-Name the same provider and service account in the second DAG, here `report`, and run its setup:
-
-```bash
-dagu identity setup report > setup.sh
-sh setup.sh   # read it first
-```
+Name the same provider and service account in the second DAG, here `report`, and [create its trust](#trust) in the same way.
 
 Both DAGs now have the same access. For other access, name another service account.
 
 ## Use Terraform
+
+Choose the **Terraform** tab above the script and copy the configuration. With the CLI:
 
 ```bash
 dagu identity setup etl --format terraform > dagu-etl.tf
@@ -109,6 +124,8 @@ The file has a part per server, the pool and its provider, and a part per DAG. K
 ## When the Server's Key Changes {#keys}
 
 Google Cloud holds a copy of the server's public keys. It never fetches them, so it does not depend on Dagu Cloud, and it must get the new key from you at each rotation:
+
+Choose the **Keys only** tab above the script, and run what it shows. With the CLI:
 
 ```bash
 dagu identity setup etl --format keys > keys.sh

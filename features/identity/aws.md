@@ -10,8 +10,8 @@ This page was tested with the AWS CLI against a stand-in for AWS, not with an AW
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server) and [your terminal to the server](/features/identity/#cli).
-- In that terminal, sign in the AWS CLI to the account of the role. You need the right to create IAM roles and OIDC providers.
+- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- In a terminal, sign in the AWS CLI to the account of the role. On Windows, use WSL. You need the right to create IAM roles and OIDC providers.
 - If the role exists already, install [jq](https://jqlang.org) where you run the script. The script edits the trust policy with it.
 - Install the AWS CLI where the steps run, if they call it.
 
@@ -29,6 +29,14 @@ steps:
 ```
 
 ## 2. Create the Trust {#trust}
+
+1. Open the DAG in the web UI, and choose **Workflow** > **Overview**.
+2. Under **Identities**, open **AWS**.
+3. Copy the script, read it, and run it in the terminal that is signed in to AWS.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
 
 ```bash
 dagu identity setup etl > setup.sh
@@ -48,6 +56,8 @@ Once per server: IAM accepts the tokens of this Dagu server.
 Per DAG: the new role trusts its sub.
 ```
 
+:::
+
 The script first looks up what exists, so you can run it again at any time:
 
 - **Once per server**, it creates an IAM OIDC provider.
@@ -64,6 +74,12 @@ aws iam attach-role-policy --role-name dagu-etl \
 
 ## 4. Test and Run
 
+Click **Test** below the script. **Accepted as** means that AWS trusts the DAG. Then run the DAG.
+
+::: details With the CLI
+
+[Sign the command in to your server](/features/identity/#cli) once. Then:
+
 ```bash
 dagu identity test etl
 ```
@@ -75,22 +91,19 @@ Audience:     sts.amazonaws.com
 Accepted as:  arn:aws:sts::111122223333:assumed-role/dagu-etl/dagu-identity-test
 ```
 
-The test shows that AWS accepts the token. It does not check the permissions of the role; a run does:
-
 ```bash
 dagu start etl
 ```
+
+:::
+
+The test does not check the permissions of the role. A run does.
 
 The credentials last one hour. The AWS CLI and SDKs renew them by themselves during a long step.
 
 ## Add Another DAG
 
-Name the same role in the second DAG, here `report`, and run its setup:
-
-```bash
-dagu identity setup report > setup.sh
-sh setup.sh   # read it first
-```
+Name the same role in the second DAG, here `report`, and [create its trust](#trust) in the same way.
 
 The role exists now, so the script needs [jq](https://jqlang.org).
 
@@ -104,6 +117,8 @@ Run that test too: another condition or a `Deny` in the policy of an older role 
 To trust every DAG at once, set a wider [scope](/features/identity/reference#scopes).
 
 ## Use Terraform
+
+Choose the **Terraform** tab above the script and copy the configuration. With the CLI:
 
 ```bash
 dagu identity setup etl --format terraform > dagu-etl.tf
