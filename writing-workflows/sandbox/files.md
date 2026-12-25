@@ -1,0 +1,74 @@
+---
+description: The files and variables that a sandboxed step sees, folders that it keeps apart from the host, and which later steps need a sandbox too.
+---
+
+# Files in a Sandbox
+
+A command in a [sandbox](./) works on your real project, not on a copy.
+
+## What It Sees {#files}
+
+| Visible to the command | Access |
+| --- | --- |
+| The step's working directory | Read and write, except [excluded folders](#exclude) |
+| The run's folders, `DAG_RUN_ARTIFACTS_DIR` and `DAG_RUN_WORK_DIR` | Read and write |
+| The step's output file, `DAGU_OUTPUT_FILE`, and its script | Read and write |
+| Files of the step's [workload identities](/features/identity/) | Read-only, except the folder where a tool keeps its login |
+| Every other file of the host | Not visible |
+
+- Each shared path is the same as on the host. Files that the command creates there belong to the user that runs Dagu.
+- What the command writes elsewhere, such as an installed package, stays in the sandbox.
+- A symbolic link in the working directory leads to a path in the sandbox, not on the host.
+- Set `working_dir` to the project. `dagu validate` warns when it is the home folder, the root folder, or holds Dagu's data directory.
+- Everything in the working directory is readable, a `.env` file too.
+
+## Excluded Folders {#exclude}
+
+Packages built for Linux do not run on a Mac, and the other way round. So the sandbox has its own version of some folders of the working directory, and the host keeps its own. The defaults are `node_modules` and `.venv`:
+
+```yaml
+sandbox:
+  name: dev
+  exclude: [node_modules, .venv, web/node_modules]
+```
+
+- An entry is a path relative to the working directory. A name without a slash means the top folder only.
+- The command sees an empty folder at first. What it installs there is kept with the sandbox.
+- If the folder does not exist on the host, Dagu creates an empty one there.
+
+`exclude` keeps builds apart. Do not use it to hide a secret: a command that sets out to reach the host's folder can, until [#5668](https://github.com/dagucloud/dagu/issues/5668) is fixed.
+
+## Keep the Host Safe {#keep-the-host-safe}
+
+A sandbox does not check what a command writes in the working directory. A later step on the host that runs a file from there does what the file says, with the rights of Dagu:
+
+```mermaid
+flowchart LR
+  A[Agent in a sandbox] -->|writes| W[Makefile, script,<br/>.git/hooks, .env]
+  W -->|read by| H[Step on the host]
+  H --> R[Runs with<br/>Dagu's rights]
+  W -->|read by| S[Step in a sandbox]
+  S --> K[Stays inside]
+```
+
+This includes:
+
+- scripts and a `Makefile`
+- the scripts of `package.json`
+- the hooks and the configuration in `.git`, which `git commit` and `git push` run
+- a `.env` file that the DAG loads, which sets variables for the steps of the next run
+
+Give a step that uses such files a sandbox too. [Push What the Agent Changed](./agents#push-what-the-agent-changed) shows a push.
+
+## Variables {#variables}
+
+The command gets, each replacing the one before:
+
+1. the variables of the image
+2. the variables that the DAG gives to the step: `env`, `dotenv`, `secrets`, and params
+3. the [built-in variables](/writing-workflows/runtime-variables)
+4. `IS_SANDBOX=1`
+
+It gets no other variable of the Dagu process, and none of the programs of [`tools`](/writing-workflows/tools). Install tools in the image, or once in a named sandbox.
+
+The command runs as root of the sandbox, which gives it no rights on the host. A `run` step uses the shell that it chooses, or `/bin/sh`. The image must have it.

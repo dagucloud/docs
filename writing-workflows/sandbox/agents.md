@@ -4,7 +4,7 @@ description: Run coding agents such as Claude Code and Codex in a sandbox, with 
 
 # Agents in a Sandbox
 
-A [`harness.run`](/step-types/harness/) step with `sandbox` runs the agent CLI in the sandbox. The agent can run any command without asking, and changes only the working directory on the host. Sandboxes are in [beta](./).
+A [`harness.run`](/step-types/harness/) step with `sandbox` runs the agent CLI in the sandbox. The agent can run any command without asking, and changes only the working directory on the host. [Sandboxes](./) are in beta.
 
 ```yaml
 working_dir: ~/src/shop
@@ -69,7 +69,7 @@ sandbox:
   network: [api.openai.com, registry.npmjs.org]
 ```
 
-The step's log names each destination that was refused, so add what the agent needs from there. See [Network](./access#network).
+The step's log names each destination that was refused, so add what the agent needs from there. See [Network](./network).
 
 ## Push What the Agent Changed
 

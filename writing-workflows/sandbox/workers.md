@@ -1,0 +1,99 @@
+---
+description: Run sandboxed steps on another machine with distributed workers, and pass values and files between hosts.
+---
+
+# Sandboxes on Workers
+
+With [distributed workers](/server-admin/distributed/), a sandbox is on the host of the worker that takes the run. This also gives sandboxes to a server that cannot have any, such as one on Windows or in Kubernetes.
+
+## Set Up a Worker
+
+Install Dagu on a Linux host or a Mac that [can run sandboxes](./compatibility#hosts), and give the worker a label:
+
+```bash
+dagu sandbox check
+dagu worker --worker.labels sandbox=true
+```
+
+See [Worker Setup](/server-admin/distributed/) for how it connects to the coordinator. The worker needs no setting for sandboxes. If its host cannot run one yet, it takes other runs, and checks again each minute.
+
+## Send a DAG There
+
+```yaml
+worker_selector:
+  sandbox: "true"
+working_dir: ~/src/shop
+
+steps:
+  - id: test
+    sandbox: { name: dev, image: node:22 }
+    run: npm ci && npm test
+```
+
+- A run with a sandboxed step goes only to a worker whose host can run a sandbox, also without `worker_selector`. While there is none, the run waits, and its reason says so.
+- `working_dir` is a folder on the worker.
+- A named sandbox belongs to one host. `dev` on two workers is two sandboxes, each with its own tools and sign-ins. Select one worker to always get the same.
+
+## Send Only Some Steps There {#some-steps}
+
+All steps of a run use the sandboxes of one host. To run a part on another worker, make it a child DAG:
+
+```yaml
+worker_selector:
+  host: a
+
+steps:
+  - id: build
+    run: echo "built"
+
+  - id: check
+    depends: build
+    action: dag.run
+    with:
+      dag: in-sandbox
+      params: { TARGET: hello }
+    output: CHECK
+
+  - id: after
+    depends: check
+    run: echo "${CHECK.outputs.RESULT}"
+
+---
+name: in-sandbox
+worker_selector:
+  host: b
+params:
+  - TARGET: none
+
+steps:
+  - id: run
+    sandbox: { name: dev }
+    run: echo "$TARGET from $(uname -s)"
+    output: RESULT
+```
+
+```mermaid
+sequenceDiagram
+  participant A as Worker a
+  participant C as Coordinator
+  participant B as Worker b
+  Note over A: build
+  A->>C: check: run in-sandbox
+  C->>B: run with TARGET=hello
+  Note over B: sandbox dev
+  B-->>C: RESULT
+  C-->>A: CHECK.outputs.RESULT
+  Note over A: after
+```
+
+`after` prints `hello from Linux`.
+
+Workers share no files. Pass values as `params` and `output`, and move files through git, object storage, or [artifacts](/writing-workflows/artifacts).
+
+A child DAG in another file needs a `worker_selector` of its own when it has sandboxed steps and its parent has none.
+
+## Manage Them
+
+The [Sandboxes page](./manage#web-ui) lists the sandboxes of each worker's host, and opens terminals in them. The commands of `dagu sandbox` act on the host that you run them on. Each worker has its own [limits](./manage#limits).
+
+Treat a worker as part of your server: any worker that the coordinator accepts can answer requests for the sandboxes of another. See [Transport Security](/server-admin/distributed/transport-security) for who may connect.

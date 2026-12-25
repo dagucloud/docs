@@ -641,10 +641,32 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/writing-workflows/sandbox/" },
-          { text: "Agents in a Sandbox", link: "/writing-workflows/sandbox/agents" },
-          { text: "Files and Network", link: "/writing-workflows/sandbox/access" },
-          { text: "Manage Sandboxes", link: "/writing-workflows/sandbox/manage" },
-          { text: "Reference", link: "/writing-workflows/sandbox/reference" },
+          { text: "Quickstart", link: "/writing-workflows/sandbox/quickstart" },
+          {
+            text: "Use",
+            items: [
+              { text: "Agents in a Sandbox", link: "/writing-workflows/sandbox/agents" },
+              { text: "Share and Reuse", link: "/writing-workflows/sandbox/reuse" },
+              { text: "Files", link: "/writing-workflows/sandbox/files" },
+              { text: "Network", link: "/writing-workflows/sandbox/network" },
+            ],
+          },
+          {
+            text: "Understand",
+            items: [
+              { text: "Architecture", link: "/writing-workflows/sandbox/architecture" },
+              { text: "Security Model", link: "/writing-workflows/sandbox/security" },
+              { text: "Platforms and Compatibility", link: "/writing-workflows/sandbox/compatibility" },
+            ],
+          },
+          {
+            text: "Operate",
+            items: [
+              { text: "Sandboxes on Workers", link: "/writing-workflows/sandbox/workers" },
+              { text: "Manage Sandboxes", link: "/writing-workflows/sandbox/manage" },
+              { text: "Reference", link: "/writing-workflows/sandbox/reference" },
+            ],
+          },
         ],
       },
       {

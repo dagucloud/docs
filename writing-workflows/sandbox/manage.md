@@ -1,10 +1,10 @@
 ---
-description: List, open, stop, and delete named sandboxes, set the limits of a host, and see which hosts and workers can run sandboxes.
+description: List, open, stop, and delete named sandboxes, and set the limits of a host.
 ---
 
 # Manage Sandboxes
 
-[Named sandboxes](./#named-or-temporary) stay on the host between runs. Manage them on the command line or on the **Sandboxes** page.
+[Named sandboxes](./reuse#named-or-temporary) stay on the host between runs. Manage them on the command line or on the **Sandboxes** page.
 
 ## Commands {#commands}
 
@@ -60,26 +60,12 @@ sandbox:
 | `max_memory` | `8GiB` | Largest `memory` that a DAG can ask for. A step that asks for more fails |
 | `max_disk` | `60GiB` | Space for all images, downloaded CLIs, and sandboxes together |
 | `keep_unused` | `336h` | How long an unused named sandbox, image, or CLI is kept |
-| `deny_network` | none | Destinations that no sandbox reaches, whatever a DAG allows. An entry without a port means every port |
+| `deny_network` | none | Destinations that no sandbox reaches, whatever a DAG allows. It applies to names and to the addresses that they lead to. An entry without a port means every port |
 
 When `max_disk` is reached, Dagu deletes unused images and CLIs first, then stopped named sandboxes, those unused the longest first. It keeps sandboxes in which a person opened a shell. When that is not enough, the step fails and names the sandboxes to delete.
 
-## Hosts {#hosts}
+## Related Pages
 
-| Host | Needs |
-| --- | --- |
-| Linux on x86-64 or ARM64 | Unprivileged user namespaces, and a data directory that is not mounted `noexec`. No hardware virtualization |
-| macOS on Apple silicon | The ARM64 build of Dagu, and hardware virtualization, which a Mac that is itself a VM can lack |
-
-- On Ubuntu 23.10 and later, AppArmor restricts user namespaces. `dagu sandbox check` prints the commands that add the profile.
-- The release archives, the installer script, Homebrew, the `.deb` and `.rpm` packages, and Dagu Desktop on macOS have the programs that sandboxes need. With the npm package, or Dagu Desktop on Linux, install Dagu in one of these ways to use sandboxes.
-- When Dagu runs on another system or in a container, such as the Docker image or a Kubernetes pod, run the sandboxed steps on a [worker](#workers) whose host is in the table, or use a [container](/writing-workflows/container).
-
-## Workers {#workers}
-
-With [distributed workers](/server-admin/distributed/), a sandbox is on the host of the worker that takes the run.
-
-- A run with a sandboxed step goes only to a worker whose host can run a sandbox. Without one, the run waits, and its reason says so.
-- Run `dagu sandbox check` on the worker's host to see what it lacks. A running worker checks again each minute.
-- A named sandbox belongs to one host. Use [`worker_selector`](/server-admin/distributed/worker-labels) to send runs to the worker that has it.
-- A child DAG in another file needs its own `worker_selector` when it has sandboxed steps and its parent has none.
+- [Platforms and Compatibility](./compatibility): hosts and installs that can run sandboxes
+- [Sandboxes on Workers](./workers)
+- [Harden a Host](./security#harden)

@@ -10,6 +10,9 @@
 /step-types/sql/mysql /step-types/sql/ 301
 /step-types/sql/mysql/ /step-types/sql/ 301
 
+/writing-workflows/sandbox/access /writing-workflows/sandbox/files 301
+/writing-workflows/sandbox/access/ /writing-workflows/sandbox/files 301
+
 # Chat and action documentation reorganizations
 /features/chat/basics /step-types/llm/ 301
 /features/chat/basics/ /step-types/llm/ 301
