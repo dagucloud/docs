@@ -57,7 +57,7 @@ $DAGU_HOME/
 シークレットなど Dagu が暗号化する値は、`data/auth/encryption_key` の鍵、または `DAGU_ENCRYPTION_KEY` を設定している場合はその鍵でのみ読み取れます。起動時に鍵がないと Dagu は新しい鍵を生成し、古い値は読み取れなくなります。バックアップは、保護対象のシークレットと同じ水準で保管してください。
 :::
 
-`data/license/` にはサーバーの ID があります。これがないと、リストアしたサーバーは新しいサーバーとして登録され、ライセンス枠をもう 1 つ使います。[サーバーの識別情報の維持](/ja/overview/self-host-license#keep-the-server-s-identity)を参照してください。
+`data/license/` にはサーバーの ID があります。これがないと、リストアしたサーバーは新しいサーバーとして登録され、ライセンス枠をもう 1 つ使います。[サーバーの識別情報の維持](/ja/overview/console-servers#keep-the-server-s-identity)を参照してください。
 
 ## バックアップの手順 {#back-up}
 

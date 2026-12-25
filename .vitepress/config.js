@@ -883,6 +883,8 @@ const jaSidebar = [
       { text: "セキュリティとデータの流れ", link: "/ja/overview/security" },
       { text: "リリースの検証", link: "/ja/server-admin/verify-releases" },
       { text: "プランとライセンス", link: "/ja/overview/self-host-license" },
+      { text: "サーバーの接続", link: "/ja/overview/console-connect" },
+      { text: "サーバーの管理", link: "/ja/overview/console-servers" },
       { text: "ライセンス FAQ", link: "/ja/overview/licensing-faq" },
     ],
   },

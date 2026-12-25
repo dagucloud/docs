@@ -4,7 +4,7 @@ description: セルフホストの Dagu サーバーが Dagu Cloud に送信す�
 
 # セキュリティとデータの流れ {#dagu-cloud-security-and-data-flow}
 
-ワークフローは、お使いのサーバーとそのワーカーでのみ実行されます。Dagu にテレメトリは含まれていません。サーバーが Dagu Cloud と通信するのは、[Dagu Console](https://console.dagu.sh) に接続した後だけです。また、以下の各機能は、サーバーの管理者が有効にするまで無効のままです。ただし、[ワークロード ID](#workload-identity) は、最初に使用した時点で送信を始めます。接続してはならないサーバーでは、[オフラインライセンス](/ja/overview/self-host-license#air-gapped-servers)を使用します。
+ワークフローは、お使いのサーバーとそのワーカーでのみ実行されます。Dagu にテレメトリは含まれていません。サーバーが Dagu Cloud と通信するのは、[Dagu Console](https://console.dagu.sh) に接続した後だけです。また、以下の各機能は、サーバーの管理者が有効にするまで無効のままです。ただし、[ワークロード ID](#workload-identity) は、最初に使用した時点で送信を始めます。接続してはならないサーバーでは、[オフラインライセンス](/ja/overview/console-connect#air-gapped-servers)を使用します。
 
 ```mermaid
 flowchart LR
