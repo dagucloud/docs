@@ -51,7 +51,7 @@ The key also works as `license.key` in the configuration file, or in **License k
 - Every server that starts with the key takes a slot until the workspace's slots are used up.
 - **Replace server key** issues a new key. Servers already connected stay connected; the previous key stops connecting new ones.
 - New servers, and servers that lost their data directory, need the current key.
-- In a container, persist the data directory, or each restart takes another slot. See [Keep the Server's Identity](/overview/console-servers#keep-the-server-s-identity).
+- In a container, persist the data directory, or each restart takes another slot. See [Keep the Server's Identity](/overview/console-servers-manage#keep-the-server-s-identity).
 
 ## Air-Gapped Servers {#air-gapped-servers}
 
@@ -63,26 +63,9 @@ A server that cannot reach Dagu Console uses an offline license, which never che
 
 An offline server holds a slot until its license is revoked. A license made during a trial is valid until the trial ends. For central monitoring and alerts inside an air-gapped network, see [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
 
-## How It Connects
-
-```mermaid
-sequenceDiagram
-    participant D as Dagu server
-    participant C as Dagu Console
-    actor O as Workspace owner
-    D->>C: Request a license, with a code
-    O->>C: Check the code, choose the workspace, approve
-    C-->>D: Signed license
-    loop Every hour
-        D->>C: Check in
-        C-->>D: License, renewed or changed
-    end
-```
-
-The server always opens the connection. Connecting shares only the license check-in unless [monitoring](/overview/console-monitoring), [public webhook URLs](/server-admin/authentication/public-webhook-urls), or [Remote MCP](/overview/cloud-remote-access) is on. See [Security and Data Flow](/overview/security).
-
 ## Related
 
-- [Manage Servers](/overview/console-servers): name, disconnect, and free slots
+- [Servers](/overview/console-servers): how a connected server works
+- [Manage Servers](/overview/console-servers-manage): name, disconnect, and free slots
 - [Plans and Licenses](/overview/self-host-license): what each plan turns on
 - [`dagu license`](/getting-started/cli#license): the command reference

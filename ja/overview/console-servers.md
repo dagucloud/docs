@@ -1,49 +1,44 @@
 ---
-description: Dagu Console に接続したサーバーの名前の設定、コンテナの再起動後の識別情報の維持、チェックイン、切断とスロットの解放を説明します。
+description: セルフホストのサーバーを Dagu Cloud に接続してできること、接続の仕組み、ワークスペースに接続できるサーバーの台数を説明します。
 ---
 
-# サーバーの管理 {#manage-servers}
+# サーバーの概要 {#servers}
 
-[Dagu Console](https://console.dagu.sh) の **サーバー** (**Servers**) ページには、接続したすべてのサーバーが状態、Dagu のバージョン、最後の報告とともに表示されます。
+サーバーとは、お客様が運用する 1 つの Dagu 環境です。[Dagu Console](https://console.dagu.sh) のワークスペースに接続すると、社内ネットワークの外から監視したり、[Team または Pro プラン](/ja/overview/self-host-license)の機能を有効にしたりできます。ワークフローは、接続後もお客様のサーバーとそのワーカーで実行されます。
 
-接続したサーバーは、それぞれワークスペースの 1 スロットを使います。スロットの数は、プランが対象にする台数分です。トライアル中や無料の監視では 3 つです。サーバーを追加するには、[サーバーの接続](/ja/overview/console-connect)を参照してください。
+| 目的 | ページ |
+| --- | --- |
+| UI、シェル、コンテナから接続する。または、インターネットに接続できないサーバーを設定する | [サーバーの接続](/ja/overview/console-connect) |
+| サーバーの名前を変える、コンテナで識別情報を維持する、切断する | [サーバーの管理](/ja/overview/console-servers-manage) |
+| 報告する内容を選び、アラートを受け取る | [Monitoring](/overview/console-monitoring) (英語) |
+| Claude、ChatGPT、コーディングエージェントからサーバーを使う | [Remote MCP](/overview/cloud-remote-access) (英語) |
 
-::: info 画面の表示言語
-Dagu Console は、ブラウザの言語設定に合わせて日本語で表示されます。このページでは、Dagu Console のラベルを日本語表示で、Dagu の UI のラベルを既定の英語表示で記載します。UI を日本語表示にした場合、**Plan & features** は **プランと機能** と表示されます。
-:::
+## 接続の仕組み {#how-it-connects}
 
-## サーバーの名前 {#name-servers}
-
-Dagu Console には、各サーバーが報告する名前が表示されます。報告される名前は `license.server_name`、設定がなければホスト名です。Docker や Kubernetes ではホスト名がランダムなコンテナ ID になることが多いため、名前を設定してください。
-
-```yaml
-license:
-  server_name: prod-eu-1
+```mermaid
+sequenceDiagram
+    participant D as Dagu サーバー
+    participant C as Dagu Console
+    actor O as ワークスペースのオーナー
+    D->>C: コードを添えてライセンスを要求
+    O->>C: コードを確認し、ワークスペースを選んで承認
+    C-->>D: 署名付きライセンス
+    loop 1 時間ごと
+        D->>C: チェックイン
+        C-->>D: 更新または変更されたライセンス
+    end
 ```
 
-または `DAGU_LICENSE_SERVER_NAME=prod-eu-1` を設定します。サーバーはチェックインのたびにこの名前を送るため、変更は 1 時間以内に Dagu Console に反映されます。
+接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[Remote MCP](/overview/cloud-remote-access) を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
 
-手動で名前を変えるには、Dagu Console のサーバーの **設定** (**Settings**) タブにある **サーバー名** (**Server name**)、または Dagu の **Plan & features** で **Server** の横にある **Rename** を使います。どちらも同じ名前を設定し、Dagu Console と Dagu では報告された名前の代わりにその名前が表示されます。名前を消すと、報告された名前の表示に戻ります。
+## サーバースロット {#slots}
 
-## サーバーの識別情報の維持 {#keep-the-server-s-identity}
+接続したサーバーは、それぞれワークスペースの 1 スロットを使います。ワーカーはスロットを使いません。
 
-Dagu は、サーバーの ID とライセンスをデータディレクトリ (`paths.data_dir`) の `license` フォルダに保存します。コンテナでは、このディレクトリを永続化してください。永続化しないと、再起動のたびに新しいサーバーとして登録されて別のスロットを使い、やがてワークスペースのスロットが足りなくなります。
+| ワークスペース | スロット |
+| --- | --- |
+| プランなし、またはトライアル中 | 3 |
+| Team | 3 |
+| Pro | 15 |
 
-## チェックインと切断 {#check-ins-and-disconnecting}
-
-接続したサーバーは、1 時間ごとに Dagu Console にチェックインします。**Plan & features** の **Check now** ですぐにチェックインできます。Dagu Console から **Plan & features** に戻ったときにもチェックインします。
-
-| 切断する場所 | 操作 | 結果 |
-| --- | --- | --- |
-| サーバー | **Plan & features** の **Disconnect**、または `dagu license deactivate` | スロットがすぐに解放されます |
-| Dagu Console | サーバーの **設定** タブの **サーバーの接続を解除** (**Disconnect server**)、または報告が止まったサーバーに対する **サーバー** ページの **接続を解除** (**Disconnect**) | サーバーは次回のチェックイン時にライセンスの使用を停止します |
-
-- ライセンスを `DAGU_LICENSE` または `DAGU_LICENSE_KEY` で指定したサーバーは、自分では切断できません。変数を削除して Dagu を再起動してください。
-- サーバーキーが残っているサーバーは、再起動すると再び接続します。これを防ぐには、キーを再発行します。
-- スロットが自動で解放されることはありません。撤去したサーバーは、切断するまでスロットを使い続けます。
-
-## 関連ページ {#related-pages}
-
-- [サーバーの接続](/ja/overview/console-connect)
-- [Monitoring](/overview/console-monitoring) (英語): 接続したサーバーが報告する内容
-- [プランとライセンス](/ja/overview/self-host-license): プランごとのサーバーの台数
+撤去したサーバーも、[切断](/ja/overview/console-servers-manage#check-ins-and-disconnecting)するまでスロットを使い続けます。Dagu Console の **サーバー** (**Servers**) ページには、接続したすべてのサーバーが状態、Dagu のバージョン、最後の報告とともに表示されます。

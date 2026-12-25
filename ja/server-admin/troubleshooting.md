@@ -83,7 +83,7 @@ curl -s http://localhost:8090/health # dagu scheduler only, not start-all
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | リストアや移行の後に `secret store: decrypt ...` のエラーが出る | `data/auth/encryption_key` が元の鍵ではないか、`DAGU_ENCRYPTION_KEY` が変わりました。 | [バックアップ](/ja/server-admin/backup-restore)から元の鍵をリストアします。 |
-| Dagu Console にすべてのサーバー枠が使用中と表示される | サーバーが `data/license/` を失い、新しいサーバーとして登録されました。 | `data/license/` をリストアします。[サーバーの識別情報の維持](/ja/overview/console-servers#keep-the-server-s-identity)を参照してください。 |
+| Dagu Console にすべてのサーバー枠が使用中と表示される | サーバーが `data/license/` を失い、新しいサーバーとして登録されました。 | `data/license/` をリストアします。[サーバーの識別情報の維持](/ja/overview/console-servers-manage#keep-the-server-s-identity)を参照してください。 |
 
 ## サポートを受ける {#getting-help}
 

@@ -1,45 +1,44 @@
 ---
-description: Name connected servers, keep a server's identity across container restarts, check in, and disconnect servers to free their slots.
+description: What connecting a self-hosted server to Dagu Cloud gives you, how the connection works, and how many servers a workspace can hold.
 ---
 
-# Manage Servers
+# Servers
 
-The **Servers** page in [Dagu Console](https://console.dagu.sh) lists every connected server with its status, Dagu version, and last report.
+A server is one Dagu installation that you run yourself. Connect it to a [Dagu Console](https://console.dagu.sh) workspace to monitor it from outside your network, or to turn on the features of a [Team or Pro plan](/overview/self-host-license). Workflows still run on your server and its workers.
 
-Each connected server takes one slot of the workspace. A workspace has one slot per server that its plan covers, or 3 slots in a trial or on free monitoring. To add one, see [Connect a Server](/overview/console-connect).
+| To | See |
+| --- | --- |
+| Connect a server from the UI, a shell, or a container, or one without Internet access | [Connect a Server](/overview/console-connect) |
+| Name or disconnect a server, or keep its identity in a container | [Manage Servers](/overview/console-servers-manage) |
+| Choose what a server reports, and get alerts | [Monitoring](/overview/console-monitoring) |
+| Use a server from Claude, ChatGPT, or a coding agent | [Remote MCP](/overview/cloud-remote-access) |
 
-## Name Servers
+## How It Connects
 
-Dagu Console shows each server by the name it reports: `license.server_name`, else the hostname. In Docker and Kubernetes the hostname is often a random container ID, so set a name:
-
-```yaml
-license:
-  server_name: prod-eu-1
+```mermaid
+sequenceDiagram
+    participant D as Dagu server
+    participant C as Dagu Console
+    actor O as Workspace owner
+    D->>C: Request a license, with a code
+    O->>C: Check the code, choose the workspace, approve
+    C-->>D: Signed license
+    loop Every hour
+        D->>C: Check in
+        C-->>D: License, renewed or changed
+    end
 ```
 
-or `DAGU_LICENSE_SERVER_NAME=prod-eu-1`. The server sends it at every check-in, so a change shows in Dagu Console within an hour.
+The server always opens the connection. Connecting shares only the license check-in unless [monitoring](/overview/console-monitoring), [public webhook URLs](/server-admin/authentication/public-webhook-urls), or [Remote MCP](/overview/cloud-remote-access) is on. See [Security and Data Flow](/overview/security).
 
-To rename a server by hand, use **Server name** on the server's **Settings** tab in Dagu Console, or **Rename** next to **Server** on **Plan & features** in Dagu. Both set the same name, which Dagu Console and Dagu show in place of the reported one. Clear it to show the reported name again.
+## Server Slots {#slots}
 
-## Keep the Server's Identity {#keep-the-server-s-identity}
+Each connected server takes one slot of its workspace. Workers take none.
 
-Dagu stores the server's ID and license in the `license` folder of the data directory (`paths.data_dir`). Persist that directory in containers. Without it, every restart registers as a new server and takes another slot, until the workspace runs out of slots.
+| Workspace | Slots |
+| --- | --- |
+| No plan, or in a trial | 3 |
+| Team | 3 |
+| Pro | 15 |
 
-## Check-ins and Disconnecting {#check-ins-and-disconnecting}
-
-Connected servers check in with Dagu Console every hour. **Check now** on **Plan & features** checks in at once, and the page also checks in when you return to it from Dagu Console.
-
-| To disconnect | Where | Effect |
-| --- | --- | --- |
-| From the server | **Disconnect** on **Plan & features**, or `dagu license deactivate` | Frees the slot right away |
-| From Dagu Console | **Disconnect server** on the server's **Settings** tab, or **Disconnect** on the **Servers** page for a server that stopped reporting | The server stops using the license at its next check-in |
-
-- A server whose license comes from `DAGU_LICENSE` or `DAGU_LICENSE_KEY` cannot disconnect itself. Remove the variable and restart Dagu.
-- A server that still has the server key connects again when it restarts. Replace the key to prevent that.
-- Slots are never freed automatically. A server that is gone for good keeps its slot until it is disconnected.
-
-## Related
-
-- [Connect a Server](/overview/console-connect)
-- [Monitoring](/overview/console-monitoring): what a connected server reports
-- [Plans and Licenses](/overview/self-host-license): how many servers each plan covers
+A slot stays taken until the server is [disconnected](/overview/console-servers-manage#check-ins-and-disconnecting), also when the server is gone. The **Servers** page in Dagu Console lists every connected server with its status, Dagu version, and last report.

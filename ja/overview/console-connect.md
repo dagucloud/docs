@@ -55,7 +55,7 @@ export DAGU_LICENSE_KEY=DAGU-XXXX-XXXX-XXXX-XXXX
 - キーを指定して起動したサーバーは、ワークスペースのスロットを使い切るまで、それぞれ 1 スロットを使います。
 - **サーバーキーを置き換え** (**Replace server key**) で新しいキーを発行します。接続済みのサーバーは接続されたままで、古いキーでは新しいサーバーを接続できなくなります。
 - 新しいサーバーと、データディレクトリを失ったサーバーには、現在のキーが必要です。
-- コンテナではデータディレクトリを永続化してください。永続化しないと、再起動のたびに別のスロットを使います。[サーバーの識別情報の維持](/ja/overview/console-servers#keep-the-server-s-identity)を参照してください。
+- コンテナではデータディレクトリを永続化してください。永続化しないと、再起動のたびに別のスロットを使います。[サーバーの識別情報の維持](/ja/overview/console-servers-manage#keep-the-server-s-identity)を参照してください。
 
 ## 閉域網のサーバー {#air-gapped-servers}
 
@@ -67,25 +67,8 @@ Dagu Console に到達できないサーバーは、チェックインしない�
 
 オフラインのサーバーは、ライセンスが取り消されるまでスロットを使います。トライアル中に作成したライセンスは、トライアルの終了まで有効です。閉域網の中での集中監視とアラートについては、[社内に置く Control Plane](/ja/server-admin/deployment/closed-network#private-control-plane) を参照してください。
 
-## 接続の仕組み {#how-it-connects}
-
-```mermaid
-sequenceDiagram
-    participant D as Dagu サーバー
-    participant C as Dagu Console
-    actor O as ワークスペースのオーナー
-    D->>C: コードを添えてライセンスを要求
-    O->>C: コードを確認し、ワークスペースを選んで承認
-    C-->>D: 署名付きライセンス
-    loop 1 時間ごと
-        D->>C: チェックイン
-        C-->>D: 更新または変更されたライセンス
-    end
-```
-
-接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[Remote MCP](/overview/cloud-remote-access) を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
-
 ## 関連ページ {#related-pages}
 
-- [サーバーの管理](/ja/overview/console-servers): 名前の設定、切断、スロットの解放
+- [サーバーの概要](/ja/overview/console-servers): 接続の仕組みとスロット
+- [サーバーの管理](/ja/overview/console-servers-manage): 名前の設定、切断、スロットの解放
 - [プランとライセンス](/ja/overview/self-host-license): プランごとの機能

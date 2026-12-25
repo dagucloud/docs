@@ -713,8 +713,16 @@ const fullSidebar = [
     text: "Dagu Cloud",
     items: [
       { text: "Overview", link: "/overview/dagu-cloud" },
-      { text: "Connect a Server", link: "/overview/console-connect" },
-      { text: "Manage Servers", link: "/overview/console-servers" },
+      {
+        text: "Servers",
+        link: "/overview/console-servers",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/overview/console-servers" },
+          { text: "Connect", link: "/overview/console-connect" },
+          { text: "Manage", link: "/overview/console-servers-manage" },
+        ],
+      },
       {
         text: "Monitoring",
         link: "/overview/console-monitoring",
@@ -905,8 +913,16 @@ const jaSidebar = [
       { text: "セキュリティとデータの流れ", link: "/ja/overview/security" },
       { text: "リリースの検証", link: "/ja/server-admin/verify-releases" },
       { text: "プランとライセンス", link: "/ja/overview/self-host-license" },
-      { text: "サーバーの接続", link: "/ja/overview/console-connect" },
-      { text: "サーバーの管理", link: "/ja/overview/console-servers" },
+      {
+        text: "サーバー",
+        link: "/ja/overview/console-servers",
+        collapsed: true,
+        items: [
+          { text: "概要", link: "/ja/overview/console-servers" },
+          { text: "接続", link: "/ja/overview/console-connect" },
+          { text: "管理", link: "/ja/overview/console-servers-manage" },
+        ],
+      },
       { text: "ライセンス FAQ", link: "/ja/overview/licensing-faq" },
     ],
   },

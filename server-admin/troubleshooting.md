@@ -83,7 +83,7 @@ These messages come from `dagu scheduler` and `dagu start-all` when schedulers s
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `secret store: decrypt ...` errors after a restore or a move | `data/auth/encryption_key` is not the original, or `DAGU_ENCRYPTION_KEY` changed. | Restore the original key from the [backup](/server-admin/backup-restore). |
-| Dagu Console reports that all servers are in use | The server lost `data/license/` and registered as a new server. | Restore `data/license/`. See [Keep the server's identity](/overview/console-servers#keep-the-server-s-identity). |
+| Dagu Console reports that all servers are in use | The server lost `data/license/` and registered as a new server. | Restore `data/license/`. See [Keep the server's identity](/overview/console-servers-manage#keep-the-server-s-identity). |
 
 ## Getting Help
 

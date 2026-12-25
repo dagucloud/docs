@@ -75,7 +75,7 @@ Run Monitoring プランは、サーバーを対象にせずにジョブ実行�
 
 ## サーバーの接続 {#connect-a-server}
 
-プランやトライアルは、[ワークスペースに接続](/ja/overview/console-connect)したサーバーに適用されます。閉域網のサーバーでは[オフラインライセンス](/ja/overview/console-connect#air-gapped-servers)を使います。名前の設定や切断については、[サーバーの管理](/ja/overview/console-servers)を参照してください。
+プランやトライアルは、[ワークスペースに接続](/ja/overview/console-connect)したサーバーに適用されます。閉域網のサーバーでは[オフラインライセンス](/ja/overview/console-connect#air-gapped-servers)を使います。名前の設定や切断については、[サーバーの管理](/ja/overview/console-servers-manage)を参照してください。
 
 ## 関連ページ {#related-pages}
 

@@ -89,7 +89,7 @@ Set the level in one of three places. A level in configuration wins over the oth
 2. Choose a level. The dialog lists what each level sends and what is never sent.
 3. Select **Turn on**.
 
-The choice applies at once, without a restart. Dagu keeps it in `cloud/report-settings.json` under `paths.data_dir`, so persist that directory in containers, as for the [license](/overview/console-servers#keep-the-server-s-identity).
+The choice applies at once, without a restart. Dagu keeps it in `cloud/report-settings.json` under `paths.data_dir`, so persist that directory in containers, as for the [license](/overview/console-servers-manage#keep-the-server-s-identity).
 
 The **Monitoring** section then shows:
 
@@ -216,7 +216,7 @@ The **Usage** page, under **Account** in the console's sidebar, shows today's st
 
 - **Stop reporting**: select **Turn off** in the **Monitoring** section of **Plan & features**, or set `cloud.report: off` and restart Dagu. A last report tells Dagu Console, which shows **Monitoring off** and opens no [stopped-reporting alert](/overview/console-monitoring-alerts#stopped-reporting-alerts). Runs that finish while it is off are not sent later.
 - **Delete what was sent**: a workspace owner selects **Delete reports** on the server's **Settings** tab in Console. This deletes its health reports, run history, and alerts. Turn reporting off on the server first, or it reports again.
-- **Disconnect**: disconnecting the server, from **Plan & features** or with **Disconnect server** in Console, also stops reporting. See [Check-ins and Disconnecting](/overview/console-servers#check-ins-and-disconnecting).
+- **Disconnect**: disconnecting the server, from **Plan & features** or with **Disconnect server** in Console, also stops reporting. See [Check-ins and Disconnecting](/overview/console-servers-manage#check-ins-and-disconnecting).
 
 ## Related Pages
 

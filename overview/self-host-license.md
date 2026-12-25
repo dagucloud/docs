@@ -75,7 +75,7 @@ When a trial ends, its servers move to free monitoring the same way, with no 14-
 
 ## Connect a Server {#connect-a-server}
 
-A plan or trial applies to a server once it is [connected to the workspace](/overview/console-connect). An air-gapped server uses an [offline license](/overview/console-connect#air-gapped-servers). To name or disconnect servers, see [Manage Servers](/overview/console-servers).
+A plan or trial applies to a server once it is [connected to the workspace](/overview/console-connect). An air-gapped server uses an [offline license](/overview/console-connect#air-gapped-servers). To name or disconnect servers, see [Manage Servers](/overview/console-servers-manage).
 
 ## Related Pages
 
