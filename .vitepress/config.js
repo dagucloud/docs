@@ -641,6 +641,7 @@ const fullSidebar = [
         collapsed: true,
         items: harnessItems,
       },
+      { text: "Agent Run", link: "/step-types/agent-run" },
       {
         text: "LLM Steps",
         link: "/step-types/llm/",
