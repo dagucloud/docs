@@ -20,7 +20,7 @@ Everyone joins as a member. An owner can make anyone an owner once they have joi
 | --- | --- | --- |
 | See servers, runs, alerts, and insights | ✓ | ✓ |
 | Acknowledge, resolve, and snooze alerts | ✓ | ✓ |
-| Retry, stop, approve, or reject runs, up to their [server role](/overview/cloud-remote-access#act-on-runs-from-dagu-console) | ✓ | ✓ |
+| Retry, stop, approve, or reject runs, up to their [server role](/overview/console-manage-runs) | ✓ | ✓ |
 | Invite and remove people, and change their roles | - | ✓ |
 | Change settings, alert rules, notifications, billing, servers, and keys | - | ✓ |
 | Read the workspace's [audit log](/overview/console-audit-logs) | - | ✓ |

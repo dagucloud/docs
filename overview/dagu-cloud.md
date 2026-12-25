@@ -22,7 +22,7 @@ flowchart TB
 | --- | --- |
 | **See** | Every server's health, runs, failures, and trends on one set of pages, with each machine's CPU, memory, and disk over the last day and its distributed workers. See [Monitoring](/overview/console-monitoring). |
 | **Alert** | One alert per problem: a failed workflow, a missed deadline, a run far past its usual time, a silent server, a full disk, too few workers. By email, and with a plan or trial to chat, PagerDuty, or a webhook. See [Alerts and Email](/overview/console-monitoring-alerts). |
-| **Act** | Read a failed step's log, retry or stop a run, and approve or reject a step waiting for a person, from Dagu Console. See [Act on Runs](/overview/cloud-remote-access#act-on-runs-from-dagu-console). |
+| **Act** | Read a failed step's log, retry or stop a run, and approve or reject a step waiting for a person, from Dagu Console. See [Manage Runs](/overview/console-manage-runs). |
 | **MCP** | One endpoint, `https://console.dagu.sh/mcp`, for every server in a workspace. Clients read runs and logs, start and retry workflows, and edit DAGs, as each member's role and each server allow. See [MCP](/mcp/dagu-cloud). |
 | **Audit** | Each server's audit entries, kept 90 days next to the changes made in Console, so the record outlives the server's disk. See [Audit Logs](/overview/console-audit-logs). |
 | **Team** | Up to 10 people per workspace on Team or Pro, each with their own sign-in and server roles. See [Members](/overview/console-members). |

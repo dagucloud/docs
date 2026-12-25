@@ -117,7 +117,6 @@ const mcpItems = [
     items: [
       { text: "Connect", link: "/mcp/dagu-cloud" },
       { text: "Tools", link: "/mcp/dagu-cloud-tools" },
-      { text: "Remote Access", link: "/overview/cloud-remote-access" },
     ],
   },
   { text: "Skill for Coding Tools", link: "/ai/skills" },
@@ -703,7 +702,8 @@ const fullSidebar = [
         ],
       },
       { text: "MCP", link: "/mcp/dagu-cloud" },
-      { text: "Act on Runs and Remote Access", link: "/overview/cloud-remote-access" },
+      { text: "Manage Runs", link: "/overview/console-manage-runs" },
+      { text: "Remote Access", link: "/overview/cloud-remote-access" },
       {
         text: "Workload Identity (Beta)",
         link: "/features/identity/",
