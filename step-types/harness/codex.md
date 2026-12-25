@@ -10,7 +10,7 @@ description: Run OpenAI Codex as a workflow step with harness.run, choose its mo
 codex exec "<prompt>" [flags]
 ```
 
-Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./#options-as-keys) does. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./reference#options-as-keys) does. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
 
 ## Setup
 
@@ -116,7 +116,7 @@ steps:
 
 ## Common Options
 
-`model` passes as `--model`, such as `gpt-5.5`. Pass other options in [`args`](./#with-to-flag-mapping):
+`model` passes as `--model`, such as `gpt-5.5`. Pass other options in [`args`](./options#with-to-flag-mapping):
 
 | Option | Description |
 |--------|-------------|
@@ -146,7 +146,7 @@ steps:
 
 On a [model connection](#use-a-model-connection), set `effort` instead, since `--config` is not allowed there.
 
-Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, use [`output_schema`](./#structured-json-output).
+Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, use [`output_schema`](./output#structured-json-output).
 
 ## Related
 

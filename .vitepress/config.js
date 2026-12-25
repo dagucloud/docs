@@ -37,6 +37,9 @@ const llmItems = [
 
 const harnessItems = [
   { text: "Overview", link: "/step-types/harness/" },
+  { text: "Prompts and Options", link: "/step-types/harness/options" },
+  { text: "Use the Reply", link: "/step-types/harness/output" },
+  { text: "Fallbacks and Loops", link: "/step-types/harness/retries" },
   { text: "Model Connections", link: "/step-types/harness/connections" },
   { text: "Skills", link: "/step-types/harness/skills" },
   {
@@ -50,7 +53,7 @@ const harnessItems = [
       { text: "OpenCode", link: "/step-types/harness/opencode" },
       { text: "Pi", link: "/step-types/harness/pi" },
       { text: "ACP Agents", link: "/step-types/harness/acp" },
-      { text: "Custom Harness", link: "/step-types/harness/#custom-harness-definitions" },
+      { text: "Custom Harness", link: "/step-types/harness/custom" },
     ],
   },
   {
@@ -70,6 +73,7 @@ const harnessItems = [
       { text: "Custom Provider", link: "/step-types/harness/sandbox/custom-provider" },
     ],
   },
+  { text: "Reference", link: "/step-types/harness/reference" },
 ];
 
 const mcpItems = [
@@ -615,7 +619,12 @@ const fullSidebar = [
     items: [
       { text: "Overview", link: "/ai/" },
       { text: "Quickstart", link: "/getting-started/quickstart-ai" },
-      { text: "Coding Agents", link: "/step-types/harness/" },
+      {
+        text: "Coding Agents",
+        link: "/step-types/harness/",
+        collapsed: true,
+        items: harnessItems,
+      },
       { text: "LLM Steps", link: "/step-types/llm/" },
       {
         text: "Skills",

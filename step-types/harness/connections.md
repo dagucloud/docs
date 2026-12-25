@@ -30,14 +30,14 @@ Create the connections first, on the **Connections** page or with `dagu connecti
 
 Each attempt gets a relay on `127.0.0.1` with a secret of its own. Dagu points the CLI at the relay and gives it only that secret. The relay adds the key on the way to the provider. On a distributed worker, the key stays on the coordinator.
 
-- The CLI starts with a new configuration folder that holds only the settings Dagu writes, so it loads no stored login and no user settings. Dagu removes each variable that would pick the CLI's model, route, key, effort, permissions, or what it loads, such as `CLAUDE_CODE_EFFORT_LEVEL` for Claude Code, `CLAUDE_THINKING_TYPE` for Goose, or `DSH_PERMISSION_MODE` for DeepSeek Harness. Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step, and so do telemetry settings such as `OTEL_*`. The [provider pages](./#supported-providers) list what else changes.
+- The CLI starts with a new configuration folder that holds only the settings Dagu writes, so it loads no stored login and no user settings. Dagu removes each variable that would pick the CLI's model, route, key, effort, permissions, or what it loads, such as `CLAUDE_CODE_EFFORT_LEVEL` for Claude Code, `CLAUDE_THINKING_TYPE` for Goose, or `DSH_PERMISSION_MODE` for DeepSeek Harness. Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step, and so do telemetry settings such as `OTEL_*`. The [provider pages](./reference#supported-providers) list what else changes.
 - OpenCode and Kilo Code run the prompt themselves and never hand it to a background service of the account, which has its own login and configuration. Cline treats the step's working directory as trusted, so it runs there without asking.
 - When the provider refuses a request, the relay tells the CLI not to retry it. The step's `retry_policy` and `fallback` decide what happens next. A few CLIs may still send the request again.
 - A failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key. [The Model Gateway](/features/connections/models#the-model-gateway) lists every reason.
 
 ## Which CLIs Take It
 
-Every CLI with protocols in the [support table](./#cli-support) takes `connection`: 13 of the 16 built-in CLIs. Amp, Cursor, and Kiro CLI have no protocols and fail validation with `adapter_missing`. A [custom harness](./#custom-harness-definitions) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
+Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`: 13 of the 16 built-in CLIs. Amp, Cursor, and Kiro CLI have no protocols and fail validation with `adapter_missing`. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
 
 The connection must serve one of the CLI's protocols. The attempt uses the first protocol in the CLI's order that the connection serves. For example, Codex needs `openai-responses`, and the Gemini CLI needs `gemini-generate-content`, which the `google-gemini` preset serves. A connection that serves none fails the run before its first step with `protocol_mismatch`.
 
@@ -47,7 +47,7 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 |-----|-------------|
 | `connection` | Name of a model connection, written literally. Set it on the step, on a `fallback` entry, or in DAG-level `harness:` |
 | `model` | A model ID of the connection, or an alias that the CLI knows, such as `sonnet` for Claude Code. Required, unless the DAG's `llm.connection` names the same connection and `llm.model` gives one model |
-| `effort` | `low`, `medium`, `high`, `xhigh`, or `max`, within the levels of the CLI in the [support table](./#cli-support) |
+| `effort` | `low`, `medium`, `high`, `xhigh`, or `max`, within the levels of the CLI in the [support table](./reference#cli-support) |
 
 - Dagu gives `model` and `effort` to the CLI in the form it reads, such as `--model` and `--effort` for Claude Code. Without `connection`, the CLI uses its own login, and `model` and `effort` are ordinary flags.
 - A level that the CLI takes on none of its protocols fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that the CLI does not take on the connection's protocol fails the run at start with the same error.

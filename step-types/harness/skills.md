@@ -34,8 +34,8 @@ steps:
 ## Where Skills Work
 
 - Every attempt must run on the host. Containers, [node targets](/writing-workflows/node-targeting), remote ACP agents, and OpenCode with `managed: true` are rejected. An OpenCode step with skills runs the CLI.
-- A skill of the **Skills** page works with every such provider, [custom harnesses](./#custom-harness-definitions) included.
-- A skill from GitHub needs a CLI with Yes under **Skills from GitHub** in the [support table](./#cli-support).
+- A skill of the **Skills** page works with every such provider, [custom harnesses](./custom) included.
+- A skill from GitHub needs a CLI with Yes under **Skills from GitHub** in the [support table](./reference#cli-support).
 - With skills, `cd` (Codex) and `workspace` (Cursor) must name the step's working directory. `args` cannot hold `--cd` or `--workspace` of those CLIs, or any short option of theirs, such as `-C`, since Dagu cannot tell which option a short option stands for. Set `working_dir` to pick another directory.
 - On a [model connection](./connections), OpenCode and Pi load no skills they find on their own. The line that Dagu adds to the prompt still names each skill's `SKILL.md`.
 

@@ -49,7 +49,7 @@ steps:
       interval_sec: 30
 ```
 
-`with.stdin` is text sent with the prompt, not a file path. Each `config` entry becomes `--config key=value`. The agent's final reply is the step's stdout, saved in the run's **Artifacts** tab. See [Extra Input on Stdin](/step-types/harness/#extra-input-on-stdin).
+`with.stdin` is text sent with the prompt, not a file path. Each `config` entry becomes `--config key=value`. The agent's final reply is the step's stdout, saved in the run's **Artifacts** tab. See [Extra Input on Stdin](/step-types/harness/options#extra-input-on-stdin).
 
 ## Return Validated JSON {#validated-json-result}
 
@@ -82,7 +82,7 @@ steps:
       message: "Risk: ${analyze_auth.output.risk}. ${analyze_auth.output.summary}"
 ```
 
-Dagu adds the schema to the prompt, and checks the reply against it after the agent exits. A reply that does not match goes back to the agent once to be rewritten, without the task. The step fails when that reply does not match either. To use a field in a shell command, pass it through `env`. See [Validated JSON](/step-types/harness/#validated-json).
+Dagu adds the schema to the prompt, and checks the reply against it after the agent exits. A reply that does not match goes back to the agent once to be rewritten, without the task. The step fails when that reply does not match either. To use a field in a shell command, pass it through `env`. See [Validated JSON](/step-types/harness/output#structured-json-output).
 
 ## Install the Agent per Workflow {#zero-install-opencode-review}
 
@@ -162,7 +162,7 @@ steps:
           args: ["--sandbox", "workspace-write"]
 ```
 
-Each fallback entry is a full provider config, so provider-specific `args` stay with their provider. Only the successful attempt's reply becomes stdout. A stop or timeout skips the remaining fallbacks. See [Fallbacks](/step-types/harness/#fallbacks).
+Each fallback entry is a full provider config, so provider-specific `args` stay with their provider. Only the successful attempt's reply becomes stdout. A stop or timeout skips the remaining fallbacks. See [Fallbacks](/step-types/harness/retries#fallbacks).
 
 ## Fix the Code Until the Tests Pass {#loop-until-the-tests-pass}
 
@@ -193,7 +193,7 @@ flowchart LR
     C -->|"fails 3 times"| F["step fails"]
 ```
 
-When `make test` fails, Dagu saves the end of its output and appends a **Repeat Context** block to the next prompt, with the attempt number and the path of that output. `on_limit: fail` fails the step when the third attempt still fails the check. See [Repeating Until a Check Passes](/step-types/harness/#repeating-until-a-check-passes) and [Inner Loops](/ai/loops/inner-loop).
+When `make test` fails, Dagu saves the end of its output and appends a **Repeat Context** block to the next prompt, with the attempt number and the path of that output. `on_limit: fail` fails the step when the third attempt still fails the check. See [Repeating Until a Check Passes](/step-types/harness/retries#repeating-until-a-check-passes) and [Inner Loops](/ai/loops/inner-loop).
 
 ## Build the Prompt From Files {#prompt-from-files}
 
@@ -226,7 +226,7 @@ steps:
     output: REVIEW
 ```
 
-When the step starts, Dagu reads both files from the DAG's directory, joins them with a blank line, and resolves `${TARGET}`. A missing or empty file fails the step before the agent starts. See [Prompt Files](/step-types/harness/#prompt-files).
+When the step starts, Dagu reads both files from the DAG's directory, joins them with a blank line, and resolves `${TARGET}`. A missing or empty file fails the step before the agent starts. See [Prompt Files](/step-types/harness/options#prompt-files).
 
 ## Install a Skill for the Step {#install-a-skill}
 

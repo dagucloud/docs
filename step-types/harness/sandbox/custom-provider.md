@@ -44,7 +44,7 @@ review-agent run "Review this repository." --max-turns 5
 ```
 
 - `binary` is resolved inside the image, on its `PATH`, or as an absolute path in the image. The host does not need it.
-- `args` reach the CLI as written, after the flags that Dagu builds. See [Passing Options](../#with-to-flag-mapping).
+- `args` reach the CLI as written, after the flags that Dagu builds. See [Passing Options](../options#with-to-flag-mapping).
 - `REVIEW_AGENT_TOKEN` reaches the container as an environment variable. See [Credentials](./credentials).
 
 ## Prompt Placement
@@ -58,7 +58,7 @@ The definition decides where the prompt goes. With the example's `prefix_args` a
 | `prompt_mode: flag`, `prompt_flag: --prompt` | `review-agent run --prompt "<prompt>" --max-turns 5` |
 | `prompt_mode: stdin` | `review-agent run --max-turns 5`, with the prompt on stdin |
 
-Every definition field is in [Custom Harness Definitions](../#custom-harness-definitions).
+Every definition field is in [Custom Harness Definitions](../custom).
 
 ## Wrap a CLI in a Script
 

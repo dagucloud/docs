@@ -33,7 +33,7 @@ flowchart LR
 | Step | Takes a model connection |
 |---|---|
 | [`chat.completion`](#use-in-chat-completion) | `with.connection`, a `model` list entry's `connection`, or `llm.connection` of the DAG |
-| [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/#cli-support) | `connection` of the step or of a `fallback` entry |
+| [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/reference#cli-support) | `connection` of the step or of a `fallback` entry |
 
 A model connection serves no other consumer. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
 
@@ -200,7 +200,7 @@ A step uses the first protocol, in this order, that its connection serves:
 | Step | Protocols, in order |
 |---|---|
 | `chat.completion` | `anthropic-messages`, `openai-chat` |
-| `harness.run` | The CLI's protocols in the [support table](/step-types/harness/#cli-support), such as `openai-responses` for `codex` and `gemini-generate-content` for `gemini` |
+| `harness.run` | The CLI's protocols in the [support table](/step-types/harness/reference#cli-support), such as `openai-responses` for `codex` and `gemini-generate-content` for `gemini` |
 
 A connection that serves none of the step's protocols fails the run before its first step with `protocol_mismatch`:
 

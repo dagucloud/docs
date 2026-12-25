@@ -106,7 +106,7 @@ steps:
 
 ## Common Options
 
-`model` passes as `--model`: a model name, or `auto` to let Copilot choose. `effort` passes as `--effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Pass other options in [`args`](./#with-to-flag-mapping):
+`model` passes as `--model`: a model name, or `auto` to let Copilot choose. `effort` passes as `--effort`: `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Pass other options in [`args`](./options#with-to-flag-mapping):
 
 | Option | Description |
 |--------|-------------|

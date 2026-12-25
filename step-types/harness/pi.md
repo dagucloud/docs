@@ -111,7 +111,7 @@ pi -p --provider dagu --model gpt-5.4-mini --no-approve --no-context-files --no-
 
 ## Common Options
 
-`model` passes as `--model`: a model ID or pattern, optionally `provider/model` and `:<thinking>`. Pass other options in [`args`](./#with-to-flag-mapping):
+`model` passes as `--model`: a model ID or pattern, optionally `provider/model` and `:<thinking>`. Pass other options in [`args`](./options#with-to-flag-mapping):
 
 | Option | Description |
 |--------|-------------|

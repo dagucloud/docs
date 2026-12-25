@@ -4,7 +4,7 @@ description: Run Hermes Agent as a workflow step through a custom harness defini
 
 # Hermes Agent
 
-[Hermes Agent](https://hermes-agent.nousresearch.com/) by Nous Research is a CLI agent with its own tools, skills, and memory. It is not a built-in provider; a short [custom harness definition](./#custom-harness-definitions) runs it in one-shot mode:
+[Hermes Agent](https://hermes-agent.nousresearch.com/) by Nous Research is a CLI agent with its own tools, skills, and memory. It is not a built-in provider; a short [custom harness definition](./custom) runs it in one-shot mode:
 
 ```text
 hermes -z "<prompt>" [flags]
@@ -58,7 +58,7 @@ In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, mem
 
 ## Common Options
 
-These options apply to one-shot mode. Pass them in [`args`](./#with-to-flag-mapping), and set the model with `model`. `with.skills` is Dagu's own [skills](/step-types/harness/#skills) key, not a Hermes option. It works on a custom harness for skills of the **Skills** page; a skill from GitHub needs a built-in CLI. To preload Hermes's own skills, pass `--skills`.
+These options apply to one-shot mode. Pass them in [`args`](./options#with-to-flag-mapping), and set the model with `model`. `with.skills` is Dagu's own [skills](/step-types/harness/skills) key, not a Hermes option. It works on a custom harness for skills of the **Skills** page; a skill from GitHub needs a built-in CLI. To preload Hermes's own skills, pass `--skills`.
 
 | Option | Description |
 |--------|-------------|
@@ -92,11 +92,11 @@ steps:
           model: sonnet
 ```
 
-If Hermes exits non-zero, Dagu runs Claude Code with the same prompt. See [Fallbacks](./#fallbacks).
+If Hermes exits non-zero, Dagu runs Claude Code with the same prompt. See [Fallbacks](./retries#fallbacks).
 
 ## Related
 
-- [Custom Harness Definitions](./#custom-harness-definitions)
+- [Custom Harness Definitions](./custom)
 - [ACP Agents](./acp): Hermes also runs as an ACP agent with `hermes acp`
 - [Hermes CLI reference](https://hermes-agent.nousresearch.com/docs/reference/cli-commands)
 - [Hermes quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart)

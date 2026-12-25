@@ -130,7 +130,7 @@ An entry names an `mcp` connection, or is an inline entry with `name` and `url`.
 
 - Every tool of an MCP server counts as a write tool, and a `harness.run` step has no person to approve a call. The agent can call only the tools listed under `unattended`; any other call returns `approval_required` to the agent.
 - Dagu starts Claude Code with `--strict-mcp-config`, a temporary `--mcp-config` file, and `--allowedTools` for each tool of the gateway, so the account's own MCP servers do not load. The agent sees a tool as `mcp__dagu_gateway__<entry>__<tool>`.
-- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a value of a [deprecated option key](./#options-as-keys) that starts with `-`, and, with `--input-format` other than `text`, a prompt that starts with `-`. `--permission-mode` still applies.
+- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a value of a [deprecated option key](./reference#options-as-keys) that starts with `-`, and, with `--input-format` other than `text`, a prompt that starts with `-`. `--permission-mode` still applies.
 - Declare `mcp_servers` on the step. Every `fallback` entry must also use `claude`, and the step cannot run in a container.
 - An inline entry's `url` and headers cannot refer to a secret, because Claude Code would hold the value. Use an `mcp` connection for a server that needs a key.
 - When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
@@ -156,7 +156,7 @@ Dagu keeps the session with the run and removes its files from `~/.claude` after
 
 ## Common Options
 
-`model` passes as `--model`: an alias such as `sonnet` or `opus`, or a full model name. Pass other options in [`args`](./#with-to-flag-mapping):
+`model` passes as `--model`: an alias such as `sonnet` or `opus`, or a full model name. Pass other options in [`args`](./options#with-to-flag-mapping):
 
 | Option | Description |
 |--------|-------------|
@@ -171,7 +171,7 @@ Dagu keeps the session with the run and removes its files from `~/.claude` after
 
 Run `claude --help` for the full list.
 
-Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, use [`output_schema`](./#structured-json-output).
+Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, use [`output_schema`](./output#structured-json-output).
 
 ## Related
 

@@ -286,7 +286,7 @@ steps:
 
 - **Tests run before the review.** A command is cheaper and more reliable than a reviewer, so the reviewer sees only work that already passes.
 - **A failed test goes back too.** `test` leaves its output in `test.log` and removes the file on success, so the next round sees only a failure that still stands.
-- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/#supported-providers) work. `--disallowed-tools "Edit Write"` is a Claude Code option that keeps it a reviewer.
+- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/reference#supported-providers) work. `--disallowed-tools "Edit Write"` is a Claude Code option that keeps it a reviewer.
 - **The verdict is validated.** `output_schema` rejects anything but the declared JSON, so `verdict` reads a real boolean.
 - **Only blocking issues count.** A reviewer asked for every possible improvement never approves.
 - **The reviewer sees its last verdict, and what the tests require.** Each round starts a new reviewer with no memory. Without `review.json`, one can order back what the last one asked for. Told only to compare against TASK.md, it can order the removal of a change the tests need, and the two agents undo each other until the limit runs out.
@@ -303,7 +303,7 @@ A reviewer agent is still a model judging work, and it can be wrong. Keep tests 
 | Time per attempt | `timeout_sec` on the step | A timed-out attempt ends the loop and fails the step |
 | Spend per attempt | Provider flags, such as Claude Code's `max_budget_usd` | Worst case for the loop is the limit times the per-attempt cap |
 | Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits |
-| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/#fallbacks) |
+| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/retries#fallbacks) |
 
 Built-in CLI providers do not report token usage to Dagu, so the step records them under `notReported` in [model usage](/step-types/llm/#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
 

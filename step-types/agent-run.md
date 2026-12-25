@@ -78,7 +78,7 @@ The agent controls its outputs. Pass them to a command through `env`, as `report
 
 ## Model Connection {#model-connection}
 
-A CLI with protocols in the [support table](/step-types/harness/#cli-support) never uses its own login in `agent.run`. The step sets `connection` and `model`, or takes them from the DAG:
+A CLI with protocols in the [support table](/step-types/harness/reference#cli-support) never uses its own login in `agent.run`. The step sets `connection` and `model`, or takes them from the DAG:
 
 ```yaml
 llm:
@@ -110,7 +110,7 @@ The connection must serve one of the CLI's protocols, such as `anthropic-message
 | `prompt` | The task. `${...}` references resolve in it, but a secret in it fails validation. |
 | `provider` | A [provider](#providers), written literally |
 | `connection`, `model` | The [model connection](#model-connection) and a model of it |
-| `effort` | A level of the CLI in the [support table](/step-types/harness/#cli-support) |
+| `effort` | A level of the CLI in the [support table](/step-types/harness/reference#cli-support) |
 | `system` | Text that the CLI adds to its instructions |
 | `tools` | `builtin`, a map of the CLI's [own tools](#built-in-tools) to turn on |
 | `dags` | [DAGs that the agent can call](#tools-and-skills) |
@@ -164,7 +164,7 @@ The other providers run as `harness.run` runs them, in the step's working direct
 
 - **`aider`** needs a model connection.
 - **`amp`, `cursor`, `kiro`, and `omp`** run on the CLI's own login and take no `connection`, `model`, or `effort`.
-- **An entry of [`harnesses:`](/step-types/harness/#custom-harness-definitions)** runs on its own login too. With `protocol: acp`, it is an [ACP agent](/step-types/harness/acp).
+- **An entry of [`harnesses:`](/step-types/harness/custom)** runs on its own login too. With `protocol: acp`, it is an [ACP agent](/step-types/harness/acp).
 
 None of them takes `system`, `dags`, `max_tool_calls`, `tools`, `max_tool_iterations`, or `output_schema`. They take `skills`, except a remote ACP agent. Of these, only an ACP agent on this host takes `mcp_servers`.
 

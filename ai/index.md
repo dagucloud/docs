@@ -101,17 +101,17 @@ steps:
     output: REVIEW
 ```
 
-Install the CLI on the host, and log in to it under the account that runs the server. `provider` also takes `codex`, `copilot`, `gemini`, `cursor`, `opencode`, `pi`, and [more](/step-types/harness/#supported-providers). A non-zero exit from the agent fails the step, and the error shows the end of the agent's output.
+Install the CLI on the host, and log in to it under the account that runs the server. `provider` also takes `codex`, `copilot`, `gemini`, `cursor`, `opencode`, `pi`, and [more](/step-types/harness/reference#supported-providers). A non-zero exit from the agent fails the step, and the error shows the end of the agent's output.
 
 | To | Set |
 | --- | --- |
-| Try another agent when one fails | [`fallback`](/step-types/harness/#fallbacks) |
-| Get the reply as JSON in your own shape, validated | [`output_schema`](/step-types/harness/#structured-json-output) |
+| Try another agent when one fails | [`fallback`](/step-types/harness/retries#fallbacks) |
+| Get the reply as JSON in your own shape, validated | [`output_schema`](/step-types/harness/output#structured-json-output) |
 | Rerun until a check, such as `make test`, passes | [`repeat_policy`](#agent-loops) |
 | Use a key the server holds instead of the CLI's login | [`connection`](/step-types/harness/connections) |
 | Run the CLI in a container with only what it needs | [`container`](/step-types/harness/sandbox/) |
 | Reach an agent over the Agent Client Protocol | [ACP Agents](/step-types/harness/acp) |
-| Run an agent that is not built in | [Custom harness](/step-types/harness/#custom-harness-definitions) |
+| Run an agent that is not built in | [Custom harness](/step-types/harness/custom) |
 
 See [Coding Agents](/step-types/harness/) for every option.
 

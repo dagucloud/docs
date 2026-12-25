@@ -29,7 +29,7 @@ The final assistant message is the step's stdout and is saved as `RESULT`. Under
 A `provider: opencode` step runs in one of two modes:
 
 - **Managed session** (default when available): Dagu keeps an OpenCode server running and drives a session through its API. The run gets an **Agent** tab with the live timeline, tool calls, changed files, and token usage, and you answer OpenCode's permission requests and questions in the browser.
-- **CLI**: Dagu runs `opencode run "<prompt>" [flags]` once, like the other [providers](./#supported-providers).
+- **CLI**: Dagu runs `opencode run "<prompt>" [flags]` once, like the other [providers](./reference#supported-providers).
 
 ```mermaid
 flowchart LR
@@ -93,7 +93,7 @@ Sessions that Dagu creates or forks belong to the DAG run, not to one attempt, a
 
 Managed mode accepts these `with` keys: `agent`, `model`, `variant`, `session`, `fork`, `title`, `file`, `command`, and `format: default`. Any other key, such as `share` or `format: json`, switches the step to CLI mode, and so do `args` that are not empty.
 
-These keys stay under `with`: the managed server cannot read them from [`args`](./#with-to-flag-mapping). `dagu validate` does not warn about them while `managed` is not `false`.
+These keys stay under `with`: the managed server cannot read them from [`args`](./options#with-to-flag-mapping). `dagu validate` does not warn about them while `managed` is not `false`.
 
 | `managed` value | Behavior |
 |-----------------|----------|

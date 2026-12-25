@@ -67,7 +67,7 @@ Inside the container, Dagu runs:
 codex exec "Review this repository and list the highest-risk issues." --skip-git-repo-check
 ```
 
-Dagu adds `--skip-git-repo-check` for every `codex` step unless `with` sets `skip_git_repo_check: false`, in the [deprecated form](../#options-as-keys) without `args`. The reply is the step's stdout and is saved as `REVIEW`.
+Dagu adds `--skip-git-repo-check` for every `codex` step unless `with` sets `skip_git_repo_check: false`, in the [deprecated form](../reference#options-as-keys) without `args`. The reply is the step's stdout and is saved as `REVIEW`.
 
 To let Codex edit files, drop `:ro` from the volume and set `args: ["--sandbox", "workspace-write"]`. The files are then written as the container user, so set `container.user` to the owner of the repository, such as `"1000:1000"`, when it differs from `node`.
 

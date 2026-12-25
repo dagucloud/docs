@@ -40,7 +40,7 @@ These places take a connection:
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
 | [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | `oauth2`, or `mcp` that signs in, when an admin allows export. Not `model` or a static `mcp` |
 | [`chat.completion`](/features/connections/models#use-in-chat-completion) | `with.connection`, a `model` entry's `connection`, and `llm.connection` | `model` |
-| [`harness.run`](/step-types/harness/connections) | `with.connection` and a `fallback` entry's `connection` | `model`, on a CLI with protocols in the [support table](/step-types/harness/#cli-support) |
+| [`harness.run`](/step-types/harness/connections) | `with.connection` and a `fallback` entry's `connection` | `model`, on a CLI with protocols in the [support table](/step-types/harness/reference#cli-support) |
 | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) | An entry's name, or its `connection` | `mcp`, signed in or [static](/features/connections/mcp-servers#static-token-or-headers) |
 
 A model connection's key and a static `mcp` connection's values never reach the step. A gateway adds them to each request: the [model gateway](/features/connections/models#the-model-gateway), or the MCP gateway of [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools). No other consumer takes such a connection.

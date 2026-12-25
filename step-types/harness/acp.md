@@ -18,7 +18,7 @@ sequenceDiagram
   A-->>D: stop reason end_turn
 ```
 
-Select ACP with `protocol: acp` in a named [custom harness definition](./#custom-harness-definitions). The agent runs in one of three places:
+Select ACP with `protocol: acp` in a named [custom harness definition](./custom). The agent runs in one of three places:
 
 | `transport` | Agent runs | Endpoint |
 |-------------|------------|----------|
@@ -48,7 +48,7 @@ steps:
 ```
 
 - The adapter process inherits the step's environment, working directory, and resource limits. The session's working directory is the step's.
-- `binary`, `prefix_args`, `flag_style`, and `option_flags` control how the adapter starts. `with.args` passes arguments to the adapter, after the flags of `model` and `effort` that `option_flags` maps, as described in [Passing Options](./#with-to-flag-mapping).
+- `binary`, `prefix_args`, `flag_style`, and `option_flags` control how the adapter starts. `with.args` passes arguments to the adapter, after the flags of `model` and `effort` that `option_flags` maps, as described in [Passing Options](./options#with-to-flag-mapping).
 - The prompt travels over the protocol, so ACP definitions reject `prompt_mode`, `prompt_flag`, and `prompt_position`. `with.stdin` is appended to the prompt after a blank line.
 
 ## Remote Agent
@@ -106,7 +106,7 @@ Bearer tokens stay in the `Authorization` header. Set `bearer_subprotocol: true`
 | `binary` | stdio | Adapter binary name or path; required |
 | `prefix_args` | stdio | Arguments placed before generated flags |
 | `flag_style` | stdio | `gnu_long` or `single_dash` for generated flags |
-| `option_flags` | stdio | Flag of `model` and `effort`, and of each key of the [deprecated form](./#options-as-keys) |
+| `option_flags` | stdio | Flag of `model` and `effort`, and of each key of the [deprecated form](./reference#options-as-keys) |
 | `url` | remote | Endpoint: `ws://`/`wss://` for WebSocket, `http://`/`https://` for HTTP; required |
 | `cwd` | remote | Absolute working directory on the agent host; required |
 | `headers` | remote | Request headers, such as `Authorization` |
@@ -145,7 +145,7 @@ This policy answers the protocol's permission requests only. It is not a sandbox
 
 ## Output
 
-The agent's message text becomes step stdout, so it works with `output:`, `outputs:`, and [`output_schema`](./#structured-json-output). Protocol messages, thoughts, and tool events are left out. The step succeeds only when the agent ends its turn with `end_turn`; any other stop reason, such as a refusal, fails the attempt.
+The agent's message text becomes step stdout, so it works with `output:`, `outputs:`, and [`output_schema`](./output#structured-json-output). Protocol messages, thoughts, and tool events are left out. The step succeeds only when the agent ends its turn with `end_turn`; any other stop reason, such as a refusal, fails the attempt.
 
 ## Sessions
 
@@ -202,7 +202,7 @@ Option IDs and values are the agent's own. The step fails when the agent does no
 
 ## DAG-Level Defaults
 
-[DAG-level `harness:` defaults](./#dag-level-defaults) apply to ACP steps, with two differences:
+[DAG-level `harness:` defaults](./options#dag-level-defaults) apply to ACP steps, with two differences:
 
 - A remote ACP step inherits only `provider` and `acp_permission`, also when a variable such as `${PROVIDER}` selects the provider.
 - `acp_permission` affects only ACP steps. CLI providers never receive it as a flag, so one DAG can set it alongside CLI steps.
@@ -251,7 +251,7 @@ When a local adapter crashes or exits after a failed turn, the step keeps the ad
 
 ## Fallbacks
 
-ACP and CLI providers can share one [fallback](./#fallbacks) list. Text from a failed attempt never reaches the output of a later successful attempt.
+ACP and CLI providers can share one [fallback](./retries#fallbacks) list. Text from a failed attempt never reaches the output of a later successful attempt.
 
 ```yaml
 working_dir: /srv/repos/app
