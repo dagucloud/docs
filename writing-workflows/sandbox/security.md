@@ -54,7 +54,6 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | **The working directory.** An agent can change or delete every file in it, and read its `.env` | Commit or push first. Keep secrets elsewhere |
 | **Host steps that use the results.** They run what the agent wrote, with the rights of Dagu | Run those steps in a [sandbox too](./files#keep-the-host-safe) |
 | **Steps that share a sandbox.** One can read and change what another left there, a sign-in included, and can reach its folders through its processes | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
-| **Folders under `exclude`.** A command that sets out to see the host's version can, in the present release | Do not hide secrets with `exclude`. Follow [#5668](https://github.com/dagucloud/dagu/issues/5668) |
 | **Links that something on the host copied or moved.** Dagu knows the folders that it shared by their place. A copy made with `cp -a` or `git clone` elsewhere is an ordinary folder to it | Do not use such a copy as a working directory without a look at its links |
 | **Flaws in the boundary.** A bug in gVisor, in Apple's virtualization, or in the CPU can break it | Keep Dagu up to date, and see below |
 

@@ -36,7 +36,7 @@ sandbox:
 - The command sees an empty folder at first. What it installs there is kept with the sandbox.
 - If the folder does not exist on the host, Dagu creates an empty one there.
 
-`exclude` keeps builds apart. Do not use it to hide a secret: a command that sets out to reach the host's folder can, until [#5668](https://github.com/dagucloud/dagu/issues/5668) is fixed.
+The command can neither see nor change the host's version. This holds for the steps that exclude the folder: another step in the same sandbox that uses the working directory without `exclude` shares all of it.
 
 ## Keep the Host Safe {#keep-the-host-safe}
 
