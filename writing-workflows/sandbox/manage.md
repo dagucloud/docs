@@ -4,7 +4,47 @@ description: List, open, stop, and delete named sandboxes, and set the limits of
 
 # Manage Sandboxes
 
-[Named sandboxes](./reuse#named-or-temporary) stay on the host between runs. Manage them on the command line or on the **Sandboxes** page.
+[Named sandboxes](./reuse#named-or-temporary) stay on the host between runs. Manage them on the **Sandboxes** page of the UI, or with the `dagu sandbox` commands.
+
+## The Sandboxes Page {#web-ui}
+
+Select **Resources > Sandboxes**. The page lists the named sandboxes of the server's host, and of the hosts of its [workers](./workers), with the steps that use each now.
+
+![The Sandboxes page with the sandbox dev, its state, image, size, and last use](/sandbox/ui-list.png)
+
+When a host cannot run a sandbox, the page says what is missing and gives the commands to copy.
+
+### Create a Sandbox {#create}
+
+A step makes the sandbox that it names, so you rarely need this. Create one yourself to prepare it first, for example to [sign an agent in](./agents#authentication):
+
+1. Select **New sandbox**.
+2. Enter a name. Leave **Image** empty for the default image. With workers, also choose the host.
+3. Select **Create**. Dagu makes the sandbox and opens a terminal in it.
+
+![The New sandbox dialog with the fields Name and Image](/sandbox/ui-new.png)
+
+Then use it from a workflow. The page of the sandbox has the YAML to copy, under **Use it in a DAG**.
+
+### Open, Stop, and Delete {#sandbox-page}
+
+Select a sandbox to open its page.
+
+![The page of the sandbox dev with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
+
+| Action | What it does | Needs |
+| --- | --- | --- |
+| **Open terminal** | Opens a shell as `root` in `/root`. Dagu then never deletes the sandbox by itself, since it can hold a sign-in | The admin role, and [`terminal.enabled`](/server-admin/reference#server) |
+| **Stop** | Ends its processes and keeps its files. The next step that names it starts it again | Permission to run workflows |
+| **Delete** | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew | The admin role |
+
+You cannot stop or delete a sandbox while a step or a terminal uses it. **New sandbox** needs the same as **Open terminal**. While the terminal is off, the UI shows a command to run on the host instead.
+
+### In a Run {#run}
+
+Select a step in a run. Its **Details** name the sandbox and its image, the destinations that were refused, and the memory or disk limit that it reached:
+
+![A step of a run with its details: the sandbox dev, its image, and two refused destinations](/sandbox/ui-run.png)
 
 ## Commands {#commands}
 
@@ -22,23 +62,7 @@ dagu sandbox shell dev -- npm install -g pnpm
 dagu sandbox rm dev
 ```
 
-- Run the commands as the user that runs Dagu, on the host where the sandbox is.
-- `stop` and `rm` fail while a step or a shell uses the sandbox or waits for it.
-- `shell` starts in `/root` and does not see the working directory of any step.
-- After a person opened a shell in a sandbox, Dagu never deletes it by itself, since it can hold a sign-in.
-
-## The Sandboxes Page {#web-ui}
-
-**Sandboxes** in the navigation lists the named sandboxes of the server's host and of the hosts of its workers, with the steps that use each now. Select one to see its image and the `sandbox` field that uses it, and to open a terminal.
-
-| Action | Needs |
-| --- | --- |
-| See the sandboxes | Permission to see workflows |
-| Stop | Permission to run workflows |
-| Delete | The admin role |
-| **New sandbox** and **Open terminal** | The admin role, and [`terminal.enabled`](/server-admin/reference#server) |
-
-The details of a step show its sandbox, the refused destinations, and the limits that it reached.
+Run the commands as the user that runs Dagu, on the host where the sandbox is.
 
 ## Limits {#limits}
 

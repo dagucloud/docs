@@ -30,7 +30,9 @@ sandbox:
 | `host.internal:5432` | This port on the loopback of the host |
 | `[]` | Nothing |
 
-To find what a program needs, run it with a short list. The step's log names each destination that was refused.
+To find what a program needs, run it with a short list. In the UI, the **Details** of the step then list each refused destination, and its log says why:
+
+![A step of a run with its details: the sandbox dev, its image, and two refused destinations](/sandbox/ui-run.png)
 
 ## Reach a Service on the Host {#host}
 

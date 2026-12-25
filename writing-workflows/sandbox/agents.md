@@ -38,20 +38,36 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 | CLI | When the sandbox lacks it |
 | --- | --- |
 | Claude Code, Codex, goose | Dagu downloads the Linux build, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
-| Any other | The step fails. Install the CLI in the image, or in a named sandbox with `dagu sandbox shell` |
+| Any other | The step fails. Install the CLI in the image, or in the [terminal](#sign-in) of a named sandbox |
 
 ## Authentication {#authentication}
 
 The settings and the login of the CLI on the host do not reach the sandbox. Use one of these:
 
 - **An API key.** Give the step the variable that the CLI reads, through [`secrets`](/writing-workflows/secrets), as in the example above.
-- **A sign-in.** Sign the CLI in once in a named sandbox:
+- **A sign-in.** Sign the CLI in once in a named sandbox, and each step that uses it shares the sign-in. See below.
 
-  ```bash
-  dagu sandbox shell dev -- claude
-  ```
+### Sign In From the UI {#sign-in}
 
-  This makes the sandbox when there is none, and downloads the CLI as a step does. To make it from an image of your own, add `--image node:22` before `--`. Steps that use `dev` then share the sign-in, and Dagu never deletes that sandbox by itself.
+1. Select **Resources > Sandboxes**, then **New sandbox**. Name it `dev` and select **Create**. A terminal opens in it.
+2. Install the CLI if the image does not have it, and start it. For Claude Code:
+
+   ```bash
+   npm install -g @anthropic-ai/claude-code
+   claude
+   ```
+
+3. Follow its sign-in, then close the terminal.
+
+Steps with `sandbox: { name: dev }` are now signed in, and Dagu never deletes that sandbox by itself. The terminal must be [turned on](./manage#sandbox-page).
+
+When an agent step fails in a named sandbox, for example because its sign-in ended, its details have the button **Open the sandbox to sign in**.
+
+On the command line, `shell` downloads the CLI as a step does:
+
+```bash
+dagu sandbox shell dev -- claude
+```
 
 ## Permissions
 
@@ -69,7 +85,7 @@ sandbox:
   network: [api.openai.com, registry.npmjs.org]
 ```
 
-The step's log names each destination that was refused, so add what the agent needs from there. See [Network](./network).
+The **Details** of the step in the UI list each refused destination, so add what the agent needs from there. See [Network](./network).
 
 ## Push What the Agent Changed
 

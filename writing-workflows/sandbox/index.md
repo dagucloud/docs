@@ -19,6 +19,10 @@ steps:
 
 There is no daemon to install, no image to build, and no volume to declare. It works the same on a Linux server and on a Mac.
 
+Write the field in the workflow editor, start the run, and open a terminal in the same sandbox, all from the UI:
+
+![The page of the sandbox dev in the Dagu UI with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
+
 ::: warning Beta
 The `sandbox` field, the `dagu sandbox` commands, and the REST API can still change.
 :::
@@ -84,7 +88,7 @@ Use a sandbox for an agent that works without asking, and for code that you did 
 
 | | Page | Read it to |
 | --- | --- | --- |
-| **Start** | [Quickstart](./quickstart) | Run a first step, and try to break out of it |
+| **Start** | [Quickstart](./quickstart) | Run a first workflow from the UI, and let it try to break out |
 | **Use** | [Agents in a Sandbox](./agents) | Run Claude Code or Codex without permission prompts |
 | | [Share and Reuse](./reuse) | Keep installed tools between steps, runs, and DAGs |
 | | [Files](./files) | Know what is shared, and keep the host safe from the results |
@@ -93,5 +97,5 @@ Use a sandbox for an agent that works without asking, and for code that you did 
 | | [Security Model](./security) | Judge the boundary: guarantees, attacks, and limits |
 | | [Platforms and Compatibility](./compatibility) | Check your host, your install, and your programs |
 | **Operate** | [Sandboxes on Workers](./workers) | Send sandboxed steps to another machine |
-| | [Manage Sandboxes](./manage) | List, open, stop, and delete them, and set limits |
+| | [Manage Sandboxes](./manage) | Create, open, stop, and delete them in the UI, and set limits |
 | | [Reference](./reference) | Look up a key, a rule, or an error |
