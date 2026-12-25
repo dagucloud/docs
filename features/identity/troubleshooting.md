@@ -44,7 +44,7 @@ A failed step ends its log with the same facts. In most cases, the cause is one 
 
 | Message | What to do |
 |---|---|
-| `this server cannot sign identity tokens: it is not connected to Dagu Cloud` | [Connect the server](/overview/self-host-license#connect-a-server). A free license is enough. An offline license does not connect it |
+| `this server cannot sign identity tokens: it is not connected to Dagu Cloud` | [Connect the server](/overview/console-connect). A free license is enough. An offline license does not connect it |
 | `this server has no signing key yet, and the setup for this provider must hold it` | Your role may not create the first key. Repeat the setup as a manager or an admin |
 | `this server does not have the keys that Dagu Cloud has for it` | The data directory is older than the last rotation. See [The Data Directory Is Lost](/features/identity/operate#lost) |
 | `the clock of this server is wrong, so Dagu Cloud does not take its new keys` | Set the clock. The server then sends its keys by itself |

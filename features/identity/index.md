@@ -10,7 +10,7 @@ This page sets up one DAG with AWS. For another provider, see [Google Cloud](/fe
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- [Connect the server to Dagu Cloud](/overview/console-connect). A free license is enough.
 - Have a terminal where the AWS CLI is signed in as an admin. On Windows, use WSL. If the role exists already, install [jq](https://jqlang.org) there too.
 - Install the AWS CLI where the DAG's steps run. This example calls it.
 

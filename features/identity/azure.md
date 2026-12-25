@@ -10,7 +10,7 @@ This page was tested with stand-ins for the Azure CLI and for Microsoft Entra ID
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- [Connect the server to Dagu Cloud](/overview/console-connect). A free license is enough.
 - In a terminal, sign in the Azure CLI to the tenant. On Windows, use WSL. You need the right to change the app registration or the managed identity.
 - Have the client ID of an app registration with a service principal, or of a managed identity.
 

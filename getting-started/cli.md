@@ -1068,7 +1068,7 @@ dagu license deactivate
 | `--report` | What the server reports to Dagu Console: `runs`, `errors`, `health`, or `off`. Asked when omitted |
 | `--remote-access` | Highest role MCP clients get through the Dagu Cloud MCP endpoint: `off`, `viewer`, `operator`, or `developer`. Unchanged when omitted |
 
-- `activate` without a key prints a Console URL and a code, and waits up to an hour for a workspace owner to approve. Without a terminal, a key is required. See [Connect a Server](/overview/self-host-license#connect-a-server).
+- `activate` without a key prints a Console URL and a code, and waits up to an hour for a workspace owner to approve. Without a terminal, a key is required. See [Connect a Server](/overview/console-connect).
 - `activate <key>` exchanges a server key or license key from Dagu Console.
 - `check` prints the plan, features, expiry, workspace, server, and last check-in.
 - `deactivate` frees the server's slot and returns to community mode. When Console cannot be reached, it deactivates locally and prints the page to disconnect it.

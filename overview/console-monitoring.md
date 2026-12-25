@@ -22,13 +22,13 @@ Workflows run only on your servers. Dagu Console never runs them, and a server k
 
 - Dagu v2.19.1 or later; v2.19.2 or later for free monitoring.
 - A Dagu Console workspace. Sign up at [console.dagu.sh](https://console.dagu.sh).
-- The server connected to the workspace with a license that checks in. See [Connect a Server](/overview/self-host-license#connect-a-server). Servers with offline licenses do not report.
+- The server connected to the workspace with a license that checks in. See [Connect a Server](/overview/console-connect). Servers with offline licenses do not report.
 - Outbound HTTPS from the server to `https://console.dagu.sh`.
 - For run status, the [event store](/server-admin/reference#event-store), which is on by default. Runs on temporary workers or under a standalone coordinator are reported only when they write to the server's event store; see [Monitoring Across Topologies](/overview/deployment-models#monitoring-across-topologies).
 
 ## Get Your First Alert
 
-![The Connect to Dagu Cloud card on Plan & features: the three reporting levels with Health and run status recommended, the MCP option, the 14-day trial option, and Connect for free](/console-connect-card.png)
+![The Connect to Dagu Cloud card on Plan & features: three reporting levels with Health, run status, and error messages selected, Remote MCP through Dagu Cloud unchecked, Start free trial checked, and the Connect and start trial button](/console-connect-card.png)
 
 1. In Dagu, open **Plan & features** as an administrator. The **Connect to Dagu Cloud** card starts on **Health, run status, and error messages**, with **Start free trial** checked, so the button reads **Connect and start trial**.
    - For free monitoring alone, uncheck **Start free trial**. The button becomes **Connect for free**.
@@ -89,7 +89,7 @@ Set the level in one of three places. A level in configuration wins over the oth
 2. Choose a level. The dialog lists what each level sends and what is never sent.
 3. Select **Turn on**.
 
-The choice applies at once, without a restart. Dagu keeps it in `cloud/report-settings.json` under `paths.data_dir`, so persist that directory in containers, as for the [license](/overview/self-host-license#keep-the-server-s-identity).
+The choice applies at once, without a restart. Dagu keeps it in `cloud/report-settings.json` under `paths.data_dir`, so persist that directory in containers, as for the [license](/overview/console-servers#keep-the-server-s-identity).
 
 The **Monitoring** section then shows:
 
@@ -216,7 +216,7 @@ The **Usage** page, under **Account** in the console's sidebar, shows today's st
 
 - **Stop reporting**: select **Turn off** in the **Monitoring** section of **Plan & features**, or set `cloud.report: off` and restart Dagu. A last report tells Dagu Console, which shows **Monitoring off** and opens no [stopped-reporting alert](/overview/console-monitoring-alerts#stopped-reporting-alerts). Runs that finish while it is off are not sent later.
 - **Delete what was sent**: a workspace owner selects **Delete reports** on the server's **Settings** tab in Console. This deletes its health reports, run history, and alerts. Turn reporting off on the server first, or it reports again.
-- **Disconnect**: disconnecting the server, from **Plan & features** or with **Disconnect server** in Console, also stops reporting. See [Check-ins and Disconnecting](/overview/self-host-license#check-ins-and-disconnecting).
+- **Disconnect**: disconnecting the server, from **Plan & features** or with **Disconnect server** in Console, also stops reporting. See [Check-ins and Disconnecting](/overview/console-servers#check-ins-and-disconnecting).
 
 ## Related Pages
 

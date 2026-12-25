@@ -18,7 +18,7 @@ Nothing changes locally: the server keeps writing its audit files and serving it
 ## Requirements
 
 - Local audit is on (`audit.enabled`, the default), which needs a license with audit logs: Team, Pro, or a trial.
-- The server is connected to Dagu Console with a license that checks in. See [Connect a Server](/overview/self-host-license#connect-a-server).
+- The server is connected to Dagu Console with a license that checks in. See [Connect a Server](/overview/console-connect).
 - The workspace is on Team or Pro, or in a trial. Otherwise Dagu Console refuses the entries; the server keeps them and asks again every hour.
 - The server can reach `https://console.dagu.sh`. No inbound port is needed.
 

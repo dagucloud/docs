@@ -30,7 +30,7 @@ To keep the settings in `config.yaml` instead, see [Set Up in `config.yaml`](#se
 
 ### Sync Through a GitHub Account {#github-account}
 
-With **GitHub** selected instead of **Git URL**, the server signs in through the Dagu Cloud GitHub App and stores no token. It needs the server [connected to Dagu Cloud](/overview/self-host-license#from-the-web-ui).
+With **GitHub** selected instead of **Git URL**, the server signs in through the Dagu Cloud GitHub App and stores no token. It needs the server [connected to Dagu Cloud](/overview/console-connect#from-the-web-ui).
 
 1. Select **GitHub**, then **Link a GitHub account** if none is linked yet. Dagu Console opens, where you link the account and choose the repositories the app may reach.
 2. Back in Dagu, pick the account and the repository, and select **Connect**.

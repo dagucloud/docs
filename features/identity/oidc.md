@@ -29,7 +29,7 @@ A token lasts 15 minutes, and Dagu replaces the file in time. Read the file for 
 
 ## 2. Configure the Service {#checks}
 
-[Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). Then open the DAG in the web UI, choose **Workflow** > **Overview**, and open **OpenID Connect** under **Identities**. It shows the issuer, subject, and audience to accept.
+[Connect the server to Dagu Cloud](/overview/console-connect). Then open the DAG in the web UI, choose **Workflow** > **Overview**, and open **OpenID Connect** under **Identities**. It shows the issuer, subject, and audience to accept.
 
 ::: details With the CLI
 

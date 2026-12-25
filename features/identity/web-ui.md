@@ -4,7 +4,7 @@ description: Set up and test workload identity in the web UI. Create an identity
 
 # Workload Identity in the Web UI
 
-First, [connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+First, [connect the server to Dagu Cloud](/overview/console-connect). A free license is enough.
 
 ## From a DAG {#dag}
 

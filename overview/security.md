@@ -4,7 +4,7 @@ description: What a self-hosted Dagu server sends to Dagu Cloud, what Dagu Cloud
 
 # Security and Data Flow
 
-Workflows run only on your servers and their workers. Dagu contains no telemetry: a server talks to Dagu Cloud only once you connect it to [Dagu Console](https://console.dagu.sh), and each feature below stays off until an administrator of the server turns it on. The exception is [workload identity](#workload-identity), which starts when it is first used. Servers that must never connect use an [offline license](/overview/self-host-license#air-gapped-servers).
+Workflows run only on your servers and their workers. Dagu contains no telemetry: a server talks to Dagu Cloud only once you connect it to [Dagu Console](https://console.dagu.sh), and each feature below stays off until an administrator of the server turns it on. The exception is [workload identity](#workload-identity), which starts when it is first used. Servers that must never connect use an [offline license](/overview/console-connect#air-gapped-servers).
 
 ```mermaid
 flowchart LR

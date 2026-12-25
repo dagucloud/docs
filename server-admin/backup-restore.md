@@ -57,7 +57,7 @@ When `XDG_DATA_HOME` is set, `data/` and `logs/` are in `$XDG_DATA_HOME/dagu` in
 Secrets and other values Dagu encrypts can be read only with the key in `data/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY` when that is set. If the key is missing at startup, Dagu generates a new one and the old values cannot be read. Store the backup as carefully as the secrets it protects.
 :::
 
-`data/license/` holds the server's ID. Without it, the restored server registers as a new server and takes another license slot. See [Keep the server's identity](/overview/self-host-license#keep-the-server-s-identity).
+`data/license/` holds the server's ID. Without it, the restored server registers as a new server and takes another license slot. See [Keep the server's identity](/overview/console-servers#keep-the-server-s-identity).
 
 ## Back Up
 

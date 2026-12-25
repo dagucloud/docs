@@ -32,7 +32,7 @@ Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authenticatio
 
 ## Get Started
 
-1. **Connect the server**: approve it from **Plan & features** in Dagu, run `dagu license activate`, or start it with a server key. See [Connect a Server](/overview/self-host-license#connect-a-server).
+1. **Connect the server**: approve it from **Plan & features** in Dagu, run `dagu license activate`, or start it with a server key. See [Connect a Server](/overview/console-connect).
 2. **Turn on monitoring** so the server reports its health and runs. See [Turn It On](/overview/console-monitoring#turn-it-on).
 3. **Turn on remote access** to act on runs from Dagu Console or through MCP, and choose the highest role the server allows. See [Remote Access](/overview/cloud-remote-access#turn-it-on).
 

@@ -690,6 +690,8 @@ const fullSidebar = [
     text: "Dagu Cloud",
     items: [
       { text: "Overview", link: "/overview/dagu-cloud" },
+      { text: "Connect a Server", link: "/overview/console-connect" },
+      { text: "Manage Servers", link: "/overview/console-servers" },
       {
         text: "Monitoring",
         link: "/overview/console-monitoring",

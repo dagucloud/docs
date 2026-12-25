@@ -18,7 +18,7 @@ The server connects out to Dagu Cloud and receives each call over that connectio
 ## Before You Begin {#requirements}
 
 - **Version:** Dagu v2.22 or later, started with `dagu server` or `dagu start-all`.
-- **Connection:** the server is [connected to Dagu Cloud](/overview/self-host-license#connect-a-server). Offline licenses cannot use remote access.
+- **Connection:** the server is [connected to Dagu Cloud](/overview/console-connect). Offline licenses cannot use remote access.
 - **Plan:** the workspace is on Team or Pro, or in a [trial](/overview/self-host-license#trial).
 - **Network:** outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`.
 - **Role:** `admin` on the server.
@@ -36,7 +36,7 @@ Within a few seconds, **Connection** shows **Connected**. No restart is needed.
 
 Members can now [manage runs](/overview/console-manage-runs) in Dagu Console. To connect an MCP client, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
 
-On a server not yet connected, check **Remote MCP through Dagu Cloud** on the **Connect to Dagu Cloud** card instead, and choose the role there. See [Connect a Server](/overview/self-host-license#from-the-web-ui).
+On a server not yet connected, check **Remote MCP through Dagu Cloud** on the **Connect to Dagu Cloud** card instead, and choose the role there. See [Connect a Server](/overview/console-connect#from-the-web-ui).
 
 ::: warning Developer runs any command
 **Developer** is preselected, and it lets calls create DAGs whose steps run any command on the host as Dagu's OS user. Choose it only for people you would give a shell on that host.

@@ -29,7 +29,7 @@ sequenceDiagram
 
 - Dagu v2.20 or later.
 - [Builtin auth](/server-admin/authentication/builtin), which webhooks require.
-- A self-hosted server connected to [Dagu Console](https://console.dagu.sh) with a license that checks in, as for [monitoring](/overview/console-monitoring#requirements). See [Connect a Server](/overview/self-host-license#connect-a-server).
+- A self-hosted server connected to [Dagu Console](https://console.dagu.sh) with a license that checks in, as for [monitoring](/overview/console-monitoring#requirements). See [Connect a Server](/overview/console-connect).
 - A running scheduler: `dagu start-all`, or `dagu scheduler` beside `dagu server`. The scheduler holds the connection; `dagu server` alone shows the URL as connecting.
 - Outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`.
 
@@ -156,7 +156,7 @@ Changes take effect within about 10 seconds. If the scheduler is stopped, they t
 | Card shows | Meaning |
 |------------|---------|
 | Connecting to Dagu Cloud… | The scheduler has not connected yet. Check that a scheduler is running and can reach `relay.dagu.sh`. |
-| This server is not connected to Dagu Cloud. | The server has no license that checks in. [Connect it](/overview/self-host-license#connect-a-server). |
+| This server is not connected to Dagu Cloud. | The server has no license that checks in. [Connect it](/overview/console-connect). |
 | Your plan allows N public URLs, and this one is not among them. | The server has more public URLs than its plan allows. The oldest are held; turn another off, or change the plan. |
 | Dagu Cloud refused a relay ticket | Dagu Console no longer accepts this server, for example after it was released from the workspace. The scheduler tries again every 10 minutes. |
 | The plan allows no public URLs. | The server's plan allows none. The scheduler tries again every 10 minutes. |

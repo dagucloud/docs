@@ -10,7 +10,7 @@ This page was tested with Vault 2.2.3.
 
 ## Before You Start
 
-- [Connect the server to Dagu Cloud](/overview/self-host-license#connect-a-server). A free license is enough.
+- [Connect the server to Dagu Cloud](/overview/console-connect). A free license is enough.
 - In a terminal, set `VAULT_ADDR` and sign in the Vault CLI. On Windows, use WSL. You need the right to create auth methods, roles, and policies.
 - Install [jq](https://jqlang.org) where you run the script. A new mount and a new role need none, but a second DAG and each new key of the server do.
 - Install the Vault CLI where the steps run, if they call it.
