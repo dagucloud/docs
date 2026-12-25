@@ -60,7 +60,7 @@ Run Monitoring プランは、サーバーを対象にせずにジョブ実行�
 - ワークスペースにメンバーを招待できません。
 - 公開 Webhook URL はサーバーごとに 1 個です。
 
-クレジットカードは不要です。サーバーの接続時に **Also try paid features free for 14 days** を選ぶか、無料の監視を利用しているサーバーの **Plan & features** で **Start free trial** を選ぶか、Dagu Console の **サーバー** (**Servers**) ページで **14 日間の無料トライアルを開始** (**Start 14-Day Free Trial**) を選んで開始します。ワークスペースのオーナーには、終了の 3 日前以内と終了時にメールが届きます。
+クレジットカードは不要です。サーバーの接続時に、最初からチェックされている **Start free trial** をそのままにするか、無料の監視を利用しているサーバーの **Plan & features** で **Start free trial** を選ぶか、Dagu Console の **サーバー** (**Servers**) ページで **14 日間の無料トライアルを開始** (**Start 14-Day Free Trial**) を選んで開始します。ワークスペースのオーナーには、終了の 3 日前以内と終了時にメールが届きます。
 
 ## サーバーの接続 {#connect-a-server}
 
@@ -88,11 +88,11 @@ Dagu Console は、ブラウザの言語設定に合わせて日本語で表示�
 
 ### UI から接続する {#from-the-web-ui}
 
-![Plan & features の Connect to Dagu Cloud カード。報告の 3 つのレベル、MCP クライアントから使うチェックボックス、14 日間の有料機能トライアルのチェックボックス、Connect for free ボタンがある](/license-connect-card.png)
+![Plan & features の Connect to Dagu Cloud カード。報告の 3 つのレベル、Remote MCP through Dagu Cloud と Start free trial のチェックボックス、Connect and start trial ボタンがある](/license-connect-card.png)
 
 1. 管理者として **Plan & features** を開きます。
-2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[リモートアクセス](/overview/cloud-remote-access)も有効にするには **Remote MCP through Dagu Cloud** を、同じ手順でトライアルを開始するには **Also try paid features free for 14 days** をチェックします。
-3. **Connect for free** を選びます。トライアルをチェックした場合は **Connect and start trial** です。
+2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[リモートアクセス](/overview/cloud-remote-access)も有効にするには **Remote MCP through Dagu Cloud** をチェックします。**Start free trial** は最初からチェックされています。トライアルを開始せずに接続する場合は、チェックを外します。
+3. **Connect and start trial** を選びます。トライアルのチェックを外した場合は **Connect for free** です。
 4. 新しいタブで Dagu Console が開きます。サインインまたはサインアップし、Dagu と同じコードが表示されていることを確認して、ワークスペースを選び、サーバーを承認します。Dagu は承認を最大 1 時間待ちます。
 
 Dagu は数秒以内にライセンスを読み込みます。**Overview** カードにプラン、ワークスペース、サーバー名、最後のチェックインが表示され、**Manage in Dagu Console** から Dagu Console のサーバーのページを開けます。
