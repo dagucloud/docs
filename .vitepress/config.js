@@ -116,6 +116,7 @@ const mcpItems = [
     text: "Dagu Cloud",
     items: [
       { text: "Connect", link: "/mcp/dagu-cloud" },
+      { text: "Remote MCP", link: "/overview/cloud-remote-access" },
       { text: "Tools", link: "/mcp/dagu-cloud-tools" },
     ],
   },
@@ -705,7 +706,6 @@ const fullSidebar = [
       },
       { text: "MCP", link: "/mcp/dagu-cloud" },
       { text: "Manage Runs", link: "/overview/console-manage-runs" },
-      { text: "Remote Access", link: "/overview/cloud-remote-access" },
       {
         text: "Workload Identity (Beta)",
         link: "/features/identity/",
@@ -1040,12 +1040,12 @@ export default withMermaid(
       nav: [
         { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
         { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
-        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$))" },
+        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$)|overview/cloud-remote-access)" },
         { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/(?!identity(?:/|$)))" },
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
         { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
         { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },
-        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|cloud-remote-access|self-host-license)|features/identity(?:/|$))" },
+        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|self-host-license)|features/identity(?:/|$))" },
         { text: "llms.txt", link: "https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt" },
       ],
 

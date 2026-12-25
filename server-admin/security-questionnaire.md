@@ -61,7 +61,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Question | Sample answer |
 | --- | --- |
 | Do jobs need an outside connection to run? | No. Dagu runs in a [closed network](/server-admin/deployment/closed-network). |
-| Is any information sent outside? | Only when the server is connected to Dagu Console: license check-ins, monitoring data at the level you choose, and data for features an administrator turns on (audit log shipping, public webhook URLs, remote access). A server that uses [workload identity](/overview/security#workload-identity) also sends its public signing keys, license ID, and server ID. Apart from that, Dagu reads the list of releases from the GitHub API to show update notices, sending nothing about the server; `check_updates: false` turns it off. See [Security and Data Flow](/overview/security). ⟨None here: closed network⟩ |
+| Is any information sent outside? | Only when the server is connected to Dagu Console: license check-ins, monitoring data at the level you choose, and data for features an administrator turns on (audit log shipping, public webhook URLs, Remote MCP). A server that uses [workload identity](/overview/security#workload-identity) also sends its public signing keys, license ID, and server ID. Apart from that, Dagu reads the list of releases from the GitHub API to show update notices, sending nothing about the server; `check_updates: false` turns it off. See [Security and Data Flow](/overview/security). ⟨None here: closed network⟩ |
 | Is there usage telemetry? | No. Traces go only to an OpenTelemetry collector you configure. |
 
 ## Vulnerabilities and Supply Chain

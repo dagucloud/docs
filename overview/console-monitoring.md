@@ -128,7 +128,7 @@ Sent at `health`, `runs`, and `errors`:
 
 - Dagu version, operating system, architecture, and when the process started.
 - The schedulers holding the scheduler lock, the registered coordinators, the scheduler's last tick, and whether it is paused.
-- The [remote access](/overview/cloud-remote-access) level, and whether remote approvals are on.
+- The [Remote MCP](/overview/cloud-remote-access) role, and whether remote approvals are on.
 - With a plan or trial, on Dagu v2.25.4 or later: CPU use and CPU count, the 1, 5, and 15 minute load averages, memory use, and the use of the disk that holds the data directory. Dagu samples them every `monitoring.interval` (5 seconds by default).
 - With a plan or trial, on Dagu v2.25.7 or later: how many [distributed workers](/server-admin/distributed/) are live, meaning their heartbeat reached a registered coordinator in the last 30 seconds.
 

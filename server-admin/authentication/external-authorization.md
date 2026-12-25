@@ -159,8 +159,8 @@ A PDP outage gets `503` rather than `403`, so it is not mistaken for a denial. T
 
 Dagu's own switches still apply after the PDP allows a request: `permissions.write_dags` and `permissions.run_dags` refuse what they turn off. With `cache_ttl`, a changed decision takes effect once the cached one expires; the cache holds at most 10,000 decisions.
 
-::: warning Dagu Cloud remote access
-[Remote access](/overview/cloud-remote-access) calls reach the MCP tools over Dagu's own connection to Dagu Cloud, not through the gateway, and the hook does not check them. `cloud.remote_access` alone limits them. Set it to `off` unless those callers may act on the server.
+::: warning Remote MCP
+[Remote MCP](/overview/cloud-remote-access) calls reach the MCP tools over Dagu's own connection to Dagu Cloud, not through the gateway, and the hook does not check them. `cloud.remote_access` alone limits them. Set it to `off` unless those callers may act on the server.
 :::
 
 ## Related

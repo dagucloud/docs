@@ -27,9 +27,9 @@ A server administrator does this once per server, in Dagu:
 2. On the **Connect to Dagu Cloud** card, check **Remote MCP through Dagu Cloud**, and choose the most a call may do: **Viewer**, **Operator**, or **Developer**.
 3. Select **Connect and start trial**, then approve the server in Dagu Console.
 
-On a server that is already connected, select **Turn on** in the **Remote MCP** section instead. For configuration files and approvals, see [Remote Access](/overview/cloud-remote-access).
+On a server that is already connected, select **Turn on** in the **Remote MCP** section instead. For roles, approvals, and configuration files, see [Remote MCP](/overview/cloud-remote-access).
 
-Logs and actions need remote access and the Team or Pro plan, or a trial. Until both are in place, clients read only what the server [reports](/overview/console-monitoring) to Dagu Console.
+Logs and actions need Remote MCP and the Team or Pro plan, or a trial. Until both are in place, clients read only what the server [reports](/overview/console-monitoring) to Dagu Console.
 
 ### 2. Add the Endpoint to Your Client
 
@@ -151,7 +151,7 @@ Claude, ChatGPT, and other clients that support [MCP Apps](https://modelcontextp
 - Acknowledge or snooze an alert, or select **Explain** to ask the client about it.
 - Compare a DAG change with what is on the server before you apply it.
 
-The view offers only actions that would work. Where a plan, a limit, or remote access stands in the way, it says so and links to the fix. The client's model sees what you do in the view. Clients without MCP Apps get the same answers as text.
+The view offers only actions that would work. Where a plan, a limit, or Remote MCP stands in the way, it says so and links to the fix. The client's model sees what you do in the view. Clients without MCP Apps get the same answers as text.
 
 ## Control What a Client Can Do {#what-a-call-may-do}
 
@@ -159,7 +159,7 @@ Each call gets the lowest of four limits:
 
 <picture>
   <source media="(max-width: 640px)" srcset="/mcp/mcp-access-portrait.svg" width="480" height="586">
-  <img src="/mcp/mcp-access.svg" width="720" height="470" alt="A call gets the lowest of four limits: the connection, the MCP policy, the member's server role, and the server's remote access level. With edit, operate, developer, and viewer, the call may only read." style="width: 100%; height: auto; margin: 16px 0 24px;">
+  <img src="/mcp/mcp-access.svg" width="720" height="470" alt="A call gets the lowest of four limits: the connection, the MCP policy, the member's server role, and the server's Remote MCP role. With edit, operate, developer, and viewer, the call may only read." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
 | Limit | Set by | Where | Default |
@@ -167,7 +167,7 @@ Each call gets the lowest of four limits:
 | Connection | The member | The sign-in page | Chosen at sign-in |
 | MCP policy | Workspace owners | **MCP** in Dagu Console | **Read and operate**, no approvals |
 | Server role | Workspace owners | **Server roles** on **MCP** | `developer` for owners, `viewer` for others |
-| Remote access level | The server's administrator | **Administration** › **Settings** in Dagu | Off |
+| Remote MCP role | The server's administrator | **Administration** › **Settings** in Dagu | Off |
 
 A member who is not an owner reads only, until an owner raises their server role. Deciding a waiting step also needs approvals allowed by the connection, the MCP policy, and the server.
 
@@ -180,7 +180,7 @@ Edit lets a client change DAGs, and DAG steps run commands on the host. Allow ed
 | Property | Detail |
 | --- | --- |
 | **No inbound connections** | Servers connect out to `console.dagu.sh` and `relay.dagu.sh`. Clients never connect to your servers. |
-| **Off by default** | Only the server's administrator can turn remote access on or raise its level. |
+| **Off by default** | Only the server's administrator can turn Remote MCP on or raise its role. |
 | **The server sets the ceiling** | Calls run at or below the server's level, reach only the MCP tools, and never get `manager` or `admin`. |
 | **Signed per call** | Each call is signed for one request and one server, valid for at most one minute, and accepted once. The relay cannot create or alter a call. |
 | **Runs as a person** | Each call runs as the member who signed in. Access tokens expire after one hour. A connection unused for 90 days ends. |
@@ -195,7 +195,7 @@ What a client reads passes through Dagu Cloud without being stored, and goes to 
 
 | Data | Stored in Dagu Cloud | Reaches the model provider |
 | --- | --- | --- |
-| Logs, outputs, parameters, and DAG YAML | No | When a client reads them, with remote access on |
+| Logs, outputs, parameters, and DAG YAML | No | When a client reads them, with Remote MCP on |
 | Run status, and DAG, queue, and step names | At monitoring level `runs` or `errors` | When a client reads them |
 | Error messages of failed steps | At monitoring level `errors` | When a client reads them |
 | Values of declared secrets | No | No. They are masked in logs and error messages. |
@@ -206,7 +206,7 @@ Finished runs are kept for 30 days. See [Retention and Limits](/overview/console
 Load credentials through [`secrets:`](/writing-workflows/secrets). Values loaded through `env:` or `dotenv:` are not masked, and reach the model provider when a client reads a log that prints them.
 :::
 
-To keep a server's logs from the model provider, leave its remote access off and its monitoring level below `errors`. To keep DAG, queue, and step names out too, set the monitoring level to `health`. To stop the provider keeping what it reads, use a client covered by a zero data retention (ZDR) agreement with that provider; ZDR limits storage, not processing.
+To keep a server's logs from the model provider, leave its Remote MCP off and its monitoring level below `errors`. To keep DAG, queue, and step names out too, set the monitoring level to `health`. To stop the provider keeping what it reads, use a client covered by a zero data retention (ZDR) agreement with that provider; ZDR limits storage, not processing.
 
 ### Revoke Access
 
@@ -217,7 +217,7 @@ A change applies to the next request.
 | One connection | Its member, or a workspace owner | **End** on **MCP** in Dagu Console |
 | Every MCP client in a workspace | A workspace owner | Set the MCP policy to **Nothing: MCP is off** |
 | One member | A workspace owner | Remove the member from the workspace |
-| Calls to one server | The server's administrator | Turn remote access off. Calls in flight end at once. |
+| Calls to one server | The server's administrator | Turn Remote MCP off. Calls in flight end at once. |
 
 ## Troubleshooting
 
@@ -231,7 +231,7 @@ When a call is refused, the client shows why:
 | This connection may read only in Production | An owner raises the MCP policy or your server role. Then sign in again and choose more. |
 | This connection may not decide waiting steps | An owner allows approvals in the MCP policy. Sign in again with approvals checked. |
 | batch-1 runs Dagu 2.21.3; calls from Dagu Cloud need Dagu v2.22.0 or later | Upgrade the server. |
-| batch-1 is not connected for calls | Start the server, and check that remote access is on. |
+| batch-1 is not connected for calls | Start the server, and check that Remote MCP is on. |
 | batch-1 refused Dagu Cloud's signature | The server's clock is more than a minute off. Sync it with NTP. |
 | batch-1 did not answer within 100 seconds | The call may still have run. Read the run before you try again. |
 

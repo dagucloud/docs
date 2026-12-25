@@ -22,7 +22,7 @@ Dagu Console は、ブラウザの言語設定に合わせて日本語で表示�
 ![Plan & features の Connect to Dagu Cloud カード。報告の 3 つのレベル、Remote MCP through Dagu Cloud と Start free trial のチェックボックス、Connect and start trial ボタンがある](/license-connect-card.png)
 
 1. 管理者として **Plan & features** を開きます。
-2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[リモートアクセス](/overview/cloud-remote-access)も有効にするには **Remote MCP through Dagu Cloud** をチェックします。**Start free trial** は最初からチェックされています。トライアルを開始せずに接続する場合は、チェックを外します。
+2. **Connect to Dagu Cloud** カードで、サーバーが報告する内容を選びます。[MCP クライアント](/overview/cloud-remote-access)からも使うには **Remote MCP through Dagu Cloud** をチェックします。**Start free trial** は最初からチェックされています。トライアルを開始せずに接続する場合は、チェックを外します。
 3. **Connect and start trial** を選びます。トライアルのチェックを外した場合は **Connect for free** です。
 4. 新しいタブで Dagu Console が開きます。サインインまたはサインアップし、Dagu と同じコードが表示されていることを確認して、ワークスペースを選び、サーバーを承認します。Dagu は承認を最大 1 時間待ちます。
 
@@ -83,7 +83,7 @@ sequenceDiagram
     end
 ```
 
-接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[リモートアクセス](/overview/cloud-remote-access)を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
+接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[Remote MCP](/overview/cloud-remote-access) を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
 
 ## 関連ページ {#related-pages}
 

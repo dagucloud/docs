@@ -61,7 +61,7 @@ Your servers report to it instead of Dagu Cloud. Because it runs separately from
 | --- | --- | --- |
 | [Monitoring in Dagu Console](/overview/console-monitoring), including alerts for failed workflows, missed deadlines, and servers that stop reporting | `console.dagu.sh` | Use a [private control plane](#private-control-plane), or see [below](#alerts-without-dagu-console). |
 | [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | `console.dagu.sh`, `relay.dagu.sh` | Use the local webhook endpoint from inside your network. |
-| [Remote access from Dagu Cloud](/overview/cloud-remote-access) | `console.dagu.sh`, `relay.dagu.sh` | Connect MCP clients to the server directly. |
+| [Remote MCP](/overview/cloud-remote-access) | `console.dagu.sh`, `relay.dagu.sh` | Connect MCP clients to the server directly. |
 | `dagu upgrade` | GitHub | [Replace the binary by hand](/server-admin/upgrades). |
 | [`tools`](/writing-workflows/tools) in a DAG | GitHub, for the aqua registry and downloads | Install the commands on the host or in the image, and remove `tools` from the DAG. |
 | [Dagu Actions](/dagu-actions/) | GitHub | Use built-in step types and your own commands. |

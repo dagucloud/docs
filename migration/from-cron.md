@@ -136,7 +136,7 @@ To route failures to Slack, Microsoft Teams, Telegram, email, or a webhook from 
 
 Connect the server to [Dagu Console](/overview/console-monitoring) to see every server's runs in one place. Console opens an alert when a run fails, a scheduled run does not start, a workflow misses its deadline, or a run takes far longer than usual. It sends alerts by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook. Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts).
 
-With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over MCP read logs and act on runs.
+With [Remote MCP](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over MCP read logs and act on runs.
 
 ## Wrap a Command with `dagu exec`
 

@@ -88,10 +88,10 @@ Every topology can report to [Dagu Console](/overview/console-monitoring), which
 | Temporary workers | Runs whose events reach the server's event store. Put `logs/admin/events` on the shared volume, not only the data directory. | On the host that runs the scheduler. The launcher starts only its own runs. |
 | Distributed workers | Every top-level run. A standalone `dagu coordinator` must use the server's event store directory. | Where the DAG's `worker_selector` routes them |
 
-- **Who connects.** `dagu server` or `dagu start-all` sends monitoring reports and holds the [remote access](/overview/cloud-remote-access) connection. The scheduler that holds the scheduler lock holds the [public webhook URL](/server-admin/authentication/public-webhook-urls) connection, so public URLs need a running scheduler.
+- **Who connects.** `dagu server` or `dagu start-all` sends monitoring reports and holds the [Remote MCP](/overview/cloud-remote-access) connection. The scheduler that holds the scheduler lock holds the [public webhook URL](/server-admin/authentication/public-webhook-urls) connection, so public URLs need a running scheduler.
 - **Workers need nothing extra.** Workers never report or connect to Dagu Cloud. On a paid plan, the server reports its distributed workers from their heartbeats.
 - **Sub-DAG runs** are reported as part of their top-level run, not on their own.
-- **Several replicas.** Each process that serves the UI opens its own remote-access connection, and calls go to the one heard from most recently, so a replica restart does not drop remote access.
+- **Several replicas.** Each process that serves the UI opens its own Remote MCP connection, and calls go to the one heard from most recently, so a replica restart does not drop Remote MCP.
 
 The processes that connect need outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`. [Security and Data Flow](/overview/security) lists what each connection carries.
 

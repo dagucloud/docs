@@ -23,7 +23,7 @@ A client connects to one server's own `/mcp` endpoint, or to Dagu Cloud, which r
 | **Reaches** | That one server | Every server in the workspaces you choose |
 | **Sign-in** | An API key in the `Authorization` header | OAuth in the browser, as yourself |
 | **Network** | The client reaches the server. Claude and ChatGPT need a public HTTPS URL. | The client reaches `console.dagu.sh`. Servers connect out and open no port. |
-| **Setup** | None. Every server serves `/mcp`. | Connect each server to Dagu Console. Logs and actions also need remote access and the Team or Pro plan, or a trial. |
+| **Setup** | None. Every server serves `/mcp`. | Connect each server to Dagu Console. Logs and actions also need Remote MCP and the Team or Pro plan, or a trial. |
 
 - **Use your server's endpoint** for a coding agent that reaches the server, such as Claude Code on the same machine or network. Start with the [Quickstart](/mcp/quickstart).
 - **Use Dagu Cloud** for Claude and ChatGPT, for several servers, or for servers behind a firewall. Clients that support MCP Apps also draw the answers as a view you can act on. See [Dagu Cloud MCP](/mcp/dagu-cloud).
@@ -45,7 +45,7 @@ A client connects to one server's own `/mcp` endpoint, or to Dagu Cloud, which r
 Every call that reaches a server acts as a person or a key, with a role, and is written to the server's [audit log](/mcp/auditability).
 
 - **On your server's `/mcp`**, a call gets the role of its API key. Give each client its own key that accepts only the MCP surface. See [Authentication](/mcp/authentication).
-- **Through Dagu Cloud**, a call gets the lowest of four limits: what the member allowed at sign-in, the workspace's MCP policy, the member's server role, and the server's remote access level. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
+- **Through Dagu Cloud**, a call gets the lowest of four limits: what the member allowed at sign-in, the workspace's MCP policy, the member's server role, and the server's Remote MCP role. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
 
 ::: warning Edit runs commands
 `dagu_change` edits DAGs, and DAG steps run commands on the host. Give the `developer` role, or the edit access in Dagu Cloud, only where you would give shell access.
@@ -54,7 +54,7 @@ Every call that reaches a server acts as a person or a key, with a role, and is 
 ## Security
 
 - **The same checks as the UI.** MCP tools call the same API as the UI, so each call passes the same permission checks, validation, and Git Sync write policy. See [Architecture](/mcp/architecture).
-- **No inbound port for Dagu Cloud.** Servers connect out, remote access is off until the server's administrator turns it on, and Dagu Cloud signs each call for one request and one server and stores no answers. See [Dagu Cloud MCP](/mcp/dagu-cloud#security).
+- **No inbound port for Dagu Cloud.** Servers connect out, Remote MCP is off until the server's administrator turns it on, and Dagu Cloud signs each call for one request and one server and stores no answers. See [Dagu Cloud MCP](/mcp/dagu-cloud#security).
 - **Your model provider sees what the client reads**, logs included, under that provider's terms. Load credentials through [`secrets:`](/writing-workflows/secrets) so they are masked.
 
 ## Next Steps

@@ -201,7 +201,7 @@ Want to explore without installing anything? Open the [live demo](https://dagu-d
 
 ## Watch every server from one place
 
-Running Dagu on more than one server? Connect them to [Dagu Console](https://console.dagu.sh) and see them together: which servers report, what failed today, open alerts, and run and duration trends for each workflow. You get alerts by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook when a workflow fails, misses its deadline, or runs far past its usual time, and when a server stops reporting or its disk is almost full. With [remote access](/overview/cloud-remote-access) on, you read logs, retry or stop runs, and approve or reject waiting steps from Dagu Console.
+Running Dagu on more than one server? Connect them to [Dagu Console](https://console.dagu.sh) and see them together: which servers report, what failed today, open alerts, and run and duration trends for each workflow. You get alerts by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook when a workflow fails, misses its deadline, or runs far past its usual time, and when a server stops reporting or its disk is almost full. With [Remote MCP](/overview/cloud-remote-access) on, you read logs, retry or stop runs, and approve or reject waiting steps from Dagu Console.
 
 ![Dagu Console Overview: two of three servers reporting, failures today, open alerts including a server that stopped reporting, and the 7-day success rate](/monitoring/overview-light.png)
 

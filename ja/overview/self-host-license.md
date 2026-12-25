@@ -48,7 +48,7 @@ Community サーバーも、無料の監視で Dagu Cloud を利用できます�
 | [サーバーの監査ログ (90 日間保持)](/overview/console-audit-logs) | - | ✓ |
 | [ワークスペースのメンバー](/overview/console-members) | オーナーのみ | 最大 10 人 |
 | [公開 Webhook URL](/server-admin/authentication/public-webhook-urls) | サーバーごとに 1 個 | サーバーごとに最大 1,000 個 |
-| [リモートアクセス](/overview/cloud-remote-access): MCP クライアントと Dagu Console からの操作 | - | ✓ |
+| [Remote MCP](/overview/cloud-remote-access): MCP クライアントと Dagu Console からの操作 | - | ✓ |
 | 月間の[ジョブ実行](/overview/console-job-runs) | 1,000 | Team は 10,000、Pro は 20,000 |
 
 Run Monitoring プランは、サーバーを対象にせずにジョブ実行の枠を追加します。月 10,000 実行が月額 $19 または年額 $190、月 100,000 実行が月額 $99 または年額 $990 です。[Job Runs](/overview/console-job-runs) (英語) を参照してください。
@@ -81,6 +81,6 @@ Run Monitoring プランは、サーバーを対象にせずにジョブ実行�
 
 - [Dagu Cloud](/overview/dagu-cloud) (英語)
 - [Monitoring](/overview/console-monitoring) (英語)
-- [Remote Access from Dagu Cloud](/overview/cloud-remote-access) (英語)
+- [Remote MCP](/overview/cloud-remote-access) (英語)
 - [Members](/overview/console-members) (英語)
 - [ライセンスに関する FAQ](/ja/overview/licensing-faq)

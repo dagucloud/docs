@@ -34,7 +34,7 @@ Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authenticatio
 
 1. **Connect the server**: approve it from **Plan & features** in Dagu, run `dagu license activate`, or start it with a server key. See [Connect a Server](/overview/console-connect).
 2. **Turn on monitoring** so the server reports its health and runs. See [Turn It On](/overview/console-monitoring#turn-it-on).
-3. **Turn on remote access** to act on runs from Dagu Console or through MCP, and choose the highest role the server allows. See [Remote Access](/overview/cloud-remote-access#turn-it-on).
+3. **Turn on Remote MCP** to use the server from MCP clients and act on runs from Dagu Console, and choose the highest role the server allows. See [Remote MCP](/overview/cloud-remote-access#turn-it-on).
 
 [Get Your First Alert](/overview/console-monitoring#get-your-first-alert) walks through steps 1 and 2 from the UI in a few minutes.
 
@@ -43,7 +43,7 @@ Dagu Cloud also gives a DAG's webhook a [public URL](/server-admin/authenticatio
 - **Workflows**, their commands, and their secrets run only on your servers. Dagu Cloud never runs them.
 - **Reports** carry metadata, plus the error messages of failed steps only at the level that sends them. Full logs, outputs, parameters, and secrets are [never sent](/overview/console-monitoring#never-sent).
 - **Audit entries** are sent only after an administrator sets `cloud.audit`, with known secrets masked. See [Audit Logs](/overview/console-audit-logs).
-- **Remote access** is off until the server's administrator turns it on, and the server sets the highest role any call gets. Each call is signed for one request and recorded in the server's own audit log. See [Security and Data Flow](/overview/security).
+- **Remote MCP** is off until the server's administrator turns it on, and the server sets the highest role any call gets. Each call is signed for one request and recorded in the server's own audit log. See [Security and Data Flow](/overview/security).
 - **Offline licenses** never connect to Dagu Cloud.
 
 ## Plans
@@ -62,6 +62,6 @@ Organizations that cannot connect to Dagu Cloud, or that want the control plane 
 
 - [Monitoring](/overview/console-monitoring)
 - [Alerts and Email](/overview/console-monitoring-alerts)
-- [Remote Access from Dagu Cloud](/overview/cloud-remote-access)
+- [Remote MCP](/overview/cloud-remote-access)
 - [Plans and Licenses](/overview/self-host-license)
 - [Security and Data Flow](/overview/security)

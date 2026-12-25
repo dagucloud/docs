@@ -43,7 +43,7 @@ Without `server`, `dagu_read` answers from what the servers reported to Dagu Clo
 
 ## Call a Server {#call-a-server}
 
-With `server`, Dagu Cloud forwards the call to that server through [remote access](/overview/cloud-remote-access), with the inputs of the server's own [tools](/mcp/tools). A read of a run or a DAG, and an action on a run, can leave `server` out: Dagu Cloud finds the server that reported it, and names the candidates when several did.
+With `server`, Dagu Cloud forwards the call to that server through [Remote MCP](/overview/cloud-remote-access), with the inputs of the server's own [tools](/mcp/tools). A read of a run or a DAG, and an action on a run, can leave `server` out: Dagu Cloud finds the server that reported it, and names the candidates when several did.
 
 | Tool | Forwards |
 | --- | --- |

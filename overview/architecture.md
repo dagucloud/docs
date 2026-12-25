@@ -119,6 +119,6 @@ A server connects to Dagu Cloud only for the features an administrator turns on.
 | --- | --- | --- |
 | [Monitoring](/overview/console-monitoring) | `server` or `start-all` | HTTPS reports to Dagu Console, every 1 to 5 minutes depending on the plan |
 | [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | The scheduler that holds the lock | WebSocket to the Dagu Cloud relay |
-| [Remote access](/overview/cloud-remote-access) | Each `server` process | WebSocket to the Dagu Cloud relay |
+| [Remote MCP](/overview/cloud-remote-access) | Each `server` process | WebSocket to the Dagu Cloud relay |
 
 Workflows run the same whether or not Dagu Cloud is reachable. [Security and Data Flow](/overview/security) lists what each connection sends and what Dagu Cloud stores.

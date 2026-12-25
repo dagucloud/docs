@@ -48,7 +48,7 @@ A Community server can still use Dagu Cloud on free monitoring: up to 3 servers 
 | [Server audit logs, kept 90 days](/overview/console-audit-logs) | - | ✓ |
 | [People in the workspace](/overview/console-members) | Owner only | Up to 10 |
 | [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | 1 per server | Up to 1,000 per server |
-| [Remote access](/overview/cloud-remote-access): MCP clients and actions from Dagu Console | - | ✓ |
+| [Remote MCP](/overview/cloud-remote-access): MCP clients and actions from Dagu Console | - | ✓ |
 | [Job runs](/overview/console-job-runs) a month | 1,000 | 10,000 on Team, 20,000 on Pro |
 
 Run Monitoring plans add job runs without covering any server: 10,000 runs a month for $19 per month or $190 per year, and 100,000 for $99 per month or $990 per year. See [Job Runs](/overview/console-job-runs).
@@ -81,6 +81,6 @@ A plan or trial applies to a server once it is [connected to the workspace](/ove
 
 - [Dagu Cloud](/overview/dagu-cloud)
 - [Monitoring](/overview/console-monitoring)
-- [Remote Access from Dagu Cloud](/overview/cloud-remote-access)
+- [Remote MCP](/overview/cloud-remote-access)
 - [Members](/overview/console-members)
 - [Licensing FAQ](/overview/licensing-faq)

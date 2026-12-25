@@ -18,7 +18,7 @@ Connect your Dagu server to a [Dagu Console](https://console.dagu.sh) workspace 
 ![The Connect to Dagu Cloud card on Plan & features: three reporting levels with Health, run status, and error messages selected, Remote MCP through Dagu Cloud unchecked, Start free trial checked, and the Connect and start trial button](/license-connect-card.png)
 
 1. Open **Plan & features** as an administrator.
-2. On the **Connect to Dagu Cloud** card, choose what the server reports. Check **Remote MCP through Dagu Cloud** to turn on [remote access](/overview/cloud-remote-access) as well. **Start free trial** is checked by default; uncheck it to connect without starting the trial.
+2. On the **Connect to Dagu Cloud** card, choose what the server reports. Check **Remote MCP through Dagu Cloud** to use the server from [MCP clients](/overview/cloud-remote-access) as well. **Start free trial** is checked by default; uncheck it to connect without starting the trial.
 3. Select **Connect and start trial**, or **Connect for free** when the trial is unchecked.
 4. Dagu Console opens in a new tab. Sign in or sign up, check that it shows the same code as Dagu, choose the workspace, and approve the server. Dagu waits up to an hour for the approval.
 
@@ -79,7 +79,7 @@ sequenceDiagram
     end
 ```
 
-The server always opens the connection. Connecting shares only the license check-in unless [monitoring](/overview/console-monitoring), [public webhook URLs](/server-admin/authentication/public-webhook-urls), or [remote access](/overview/cloud-remote-access) is on. See [Security and Data Flow](/overview/security).
+The server always opens the connection. Connecting shares only the license check-in unless [monitoring](/overview/console-monitoring), [public webhook URLs](/server-admin/authentication/public-webhook-urls), or [Remote MCP](/overview/cloud-remote-access) is on. See [Security and Data Flow](/overview/security).
 
 ## Related
 

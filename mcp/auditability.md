@@ -142,4 +142,4 @@ An entry records what a call touched, not the content it wrote. A DAG change rec
 
 - [Authentication](/mcp/authentication): give each client its own key
 - [Events and Audit Logs](/web-ui/events#audit-logs): the rest of the audit log
-- [Remote Access from Dagu Cloud](/overview/cloud-remote-access#audit-log): calls that arrive through Dagu Cloud
+- [Remote MCP](/overview/cloud-remote-access#audit-log): calls that arrive through Dagu Cloud

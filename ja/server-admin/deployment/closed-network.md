@@ -61,7 +61,7 @@ Dagu Console に接続できないサーバーでは、オフラインライセ�
 | --- | --- | --- |
 | [Dagu Console での監視](/overview/console-monitoring) (ワークフローの失敗、期限超過、報告が途絶えたサーバーのアラートを含む) | `console.dagu.sh` | [社内に置く Control Plane](#private-control-plane) を使うか、[下の節](#alerts-without-dagu-console)を参照してください。 |
 | [公開 Webhook URL](/server-admin/authentication/public-webhook-urls) | `console.dagu.sh`、`relay.dagu.sh` | ネットワーク内からローカルの Webhook エンドポイントを使います。 |
-| [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access) | `console.dagu.sh`、`relay.dagu.sh` | MCP クライアントをサーバーに直接接続します。 |
+| [Remote MCP](/overview/cloud-remote-access) | `console.dagu.sh`、`relay.dagu.sh` | MCP クライアントをサーバーに直接接続します。 |
 | `dagu upgrade` | GitHub | [バイナリを手動で置き換えます](/ja/server-admin/upgrades)。 |
 | DAG の [`tools`](/writing-workflows/tools) | GitHub (aqua レジストリとダウンロード) | コマンドをホストまたはイメージにインストールし、DAG から `tools` を削除します。 |
 | [Dagu Actions](/dagu-actions/) | GitHub | 組み込みのステップタイプと独自のコマンドを使います。 |

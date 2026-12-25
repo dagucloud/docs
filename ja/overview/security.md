@@ -9,7 +9,7 @@ description: セルフホストの Dagu サーバーが Dagu Cloud に送信す�
 ```mermaid
 flowchart LR
     D["dagu server または start-all"] -->|"チェックイン · 報告 · 監査 · 公開鍵"| C["console.dagu.sh"]
-    D -->|"リモートアクセス"| R["relay.dagu.sh"]
+    D -->|"Remote MCP"| R["relay.dagu.sh"]
     S["スケジューラ<br/>(ロック保持)"] -->|"公開 Webhook"| R
     M["MCP クライアント"] --> C
     C -->|"署名付きの呼び出し"| R
@@ -55,9 +55,9 @@ Webhook に公開 URL を設定するまで無効です。スケジューラロ�
 - **送信内容**: サーバーの名前とバージョン、サーバーが提供する URL、各配信の結果。
 - **保持内容**: 各リクエストの本文とヘッダ (認証情報を除く) を、サーバーが受け取るまで、最長 7 日間保持します。各 URL のトークンは SHA-256 としてのみ保持します。
 
-### リモートアクセス {#remote-access}
+### Remote MCP {#remote-access}
 
-管理者が有効にするまで無効です。`dagu server` または `dagu start-all` の各プロセスが、`relay.dagu.sh` への WebSocket を維持します。詳細は [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access)を参照してください。
+管理者が有効にするまで無効です。`dagu server` または `dagu start-all` の各プロセスが、`relay.dagu.sh` への WebSocket を維持します。詳細は [Remote MCP](/overview/cloud-remote-access) を参照してください。
 
 - **送信内容**: MCP クライアントが行う呼び出しへの応答 (サーバーのレベルの範囲内)。Dagu Cloud は、応答を保存せずに転送します。
 - **保持内容**: なし。Dagu Cloud は呼び出しのログを保持しません。各サーバーは、受信した呼び出しを自身の監査ログに記録します。その監査ログが Dagu Cloud に届くのは、サーバーが[監査ログ](#audit-logs)を送信する場合だけです。
@@ -82,7 +82,7 @@ Dagu Console に接続したサーバーで、DAG、セットアップ、テス�
 | --- | --- | --- |
 | ライセンスのチェックイン、監視、監査ログ | `dagu server` または `dagu start-all` | `console.dagu.sh` |
 | 公開 Webhook URL | スケジューラロックを保持するスケジューラ | `console.dagu.sh`、`relay.dagu.sh` |
-| リモートアクセス | UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
+| Remote MCP | UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
 | ワークロード ID | Dagu サーバー、コーディネーター、サーバーのホスト上の実行 | `console.dagu.sh` |
 | 更新の通知 (`check_updates`) | `dagu server` または `dagu start-all` | `api.github.com` |
 
@@ -98,23 +98,23 @@ Dagu Console に接続したサーバーで、DAG、セットアップ、テス�
 - **Dagu Cloud が各呼び出しに署名します**。まず接続に許可された操作 (後述) を確認し、次に Ed25519 鍵で呼び出しに署名します。署名には、ユーザー、そのロール、MCP クライアントが記載されます。署名の有効期間は 1 分で、受け入れられるのは 1 回のみです。署名の対象はリクエストの内容そのものです。
 - **リレーは呼び出しを転送します**。リレーは署名鍵を保持していません。そのため、サーバーが受け入れる呼び出しを作成することはできません。途中で変更された呼び出しは、サーバーの検証で失敗します。
 - **判断するのはお使いのサーバーです**。サーバーは Dagu Cloud の公開鍵で署名を検証します。期限切れの呼び出し、再利用された呼び出し、別のサーバーまたはリクエスト向けの呼び出しは拒否します。呼び出しは、`cloud:` とユーザー ID を実行者として、署名されたロールとサーバー自身のレベルのうち低い方で実行します。`manager` や `admin` として実行することはありません。
-- **呼び出しが到達できるのは MCP ツールのみです**。ターミナル、ユーザー、API キー、ライセンス、リモートアクセスの設定には到達できません。各呼び出しはサーバーの[監査ログ](/overview/cloud-remote-access#audit-log)に記録されます。
+- **呼び出しが到達できるのは MCP ツールのみです**。ターミナル、ユーザー、API キー、ライセンス、Remote MCP の設定には到達できません。各呼び出しはサーバーの[監査ログ](/overview/cloud-remote-access#audit-log)に記録されます。
 
 ## MCP クライアントに許可される操作 {#what-an-mcp-client-may-do}
 
-Dagu Cloud に接続した MCP クライアントは、サーバーが報告した内容を読み取ります。リモートアクセスが有効なサーバーについては、サーバー自体を呼び出します。呼び出しには、次の 4 つの上限のうち最も低いものが適用されます。
+Dagu Cloud に接続した MCP クライアントは、サーバーが報告した内容を読み取ります。Remote MCP が有効なサーバーについては、サーバー自体を呼び出します。呼び出しには、次の 4 つの上限のうち最も低いものが適用されます。
 
 - **接続**: クライアントの接続時に選択したワークスペース、サーバー、アクセス権 (読み取り、操作、編集)。
 - **ワークスペースの MCP ポリシー**: ワークスペースのオーナーが Dagu Console で設定します。
 - **ワークスペースのサーバーに対するメンバーのロール**: ワークスペースのオーナーが設定します。
-- **サーバーのリモートアクセスの[レベル](/overview/cloud-remote-access#levels)**: サーバーの管理者が設定します。サーバー自体への呼び出しに適用されます。
+- **サーバーの Remote MCP の[ロール](/overview/cloud-remote-access#levels)**: サーバーの管理者が設定します。サーバー自体への呼び出しに適用されます。
 
 人の判断を待っているステップを決定するには、さらに、接続、MCP ポリシー、サーバーのそれぞれで承認が許可されている必要があります。オーナーは、ワークスペースへのすべての接続を確認でき、どの接続でも終了できます。メンバーは自分の接続を終了できます。ワークスペースから退出すると、そのメンバーのワークスペースへのアクセスは終了します。詳細は [MCP](/mcp/dagu-cloud#revoke-access)を参照してください。
 
 ## Dagu Cloud に委ねる信頼の範囲 {#what-you-trust-dagu-cloud-with}
 
 - **転送中の応答**。リレーは Cloudflare 上で動作し、TLS を終端します。そのため、リモート呼び出しへの応答は、メモリ上でリレーを通過します。応答には、許可したレベルによってはログが含まれます。これは、Cloudflare Tunnel などのホスト型トンネルに求められるものと同じ信頼です。Dagu Cloud は応答を保存しません。
-- **呼び出しへの署名**。Dagu Cloud を掌握した者は、リモートアクセスが有効なサーバーに対して、各サーバーのレベルの範囲で呼び出しを行うことができます。最終的な判断は各サーバーが行います。リモートアクセスは、サーバーの管理者が有効にするまで無効です。管理者は、最高レベルと承認を許可するかどうかを設定します。リモートアクセスを無効にすると、接続は直ちに閉じられます。すべての呼び出しは、サーバー自身の監査ログに記録されます。
+- **呼び出しへの署名**。Dagu Cloud を掌握した者は、Remote MCP が有効なサーバーに対して、各サーバーのレベルの範囲で呼び出しを行うことができます。最終的な判断は各サーバーが行います。Remote MCP は、サーバーの管理者が有効にするまで無効です。管理者は、最高レベルと承認を許可するかどうかを設定します。Remote MCP を無効にすると、接続は直ちに閉じられます。すべての呼び出しは、サーバー自身の監査ログに記録されます。
 - **監視と Webhook**。Dagu Console がサーバーに接続したり、ワークフローを実行したりすることはありません。公開 Webhook URL が起動するのは、その URL の DAG のみです。[送信元を選択](/server-admin/authentication/public-webhook-urls#choose-the-sender)すると、その送信元の有効な署名を持つリクエストに対してのみ起動します。
 - **ID の公開鍵の公開**。AWS、Azure、OIDC サービスは、Dagu Cloud がサーバーのために公開する鍵を信頼します。Dagu Cloud を掌握した者は、自身の鍵を公開し、これらが信頼する任意の DAG としてサインインできます。Google Cloud と Vault は、お使いの環境から直接渡された鍵だけを使用します。[ワークロード ID](/features/identity/security) (英語) を使用する場合にのみ該当します。
 
@@ -138,6 +138,6 @@ MCP クライアントが Dagu Cloud を通じて実行またはそのログを�
 
 - [監視](/overview/console-monitoring)
 - [公開 Webhook URL](/server-admin/authentication/public-webhook-urls)
-- [Dagu Cloud からのリモートアクセス](/overview/cloud-remote-access)
+- [Remote MCP](/overview/cloud-remote-access)
 - [アーキテクチャ](/overview/architecture)
 - [プランとライセンス](/ja/overview/self-host-license)

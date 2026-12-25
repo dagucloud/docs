@@ -42,7 +42,7 @@ IPA「非機能要求グレード」の 6 つの大項目に沿って、Dagu が
 | --- | --- | --- |
 | 監視 | スケジューラの `/health`、[Prometheus メトリクス](/server-admin/prometheus-metrics)、[OpenTelemetry](/server-admin/opentelemetry) を提供します。[Dagu Console](/overview/console-monitoring) では、すべてのサーバーの稼働状態、実行、失敗、傾向を 1 か所で確認できます。Team、Pro、トライアルでは、マシンの CPU、メモリ、ディスクとワーカーも確認できます。 | 監視基盤、しきい値、通報先 |
 | 実行状況の確認 | UI、CLI、API、Dagu Console で確認できます。 | 運用担当者の権限 |
-| ジョブの再実行・停止 | `dagu retry`、`dagu restart`、`dagu stop`、UI で行います。`dagu retry --step` でステップ単位の再実行もできます。[リモートアクセス](/overview/cloud-remote-access)を有効にすると、Dagu Console からも再実行、停止、承認ができます。 | 再実行の手順と判断基準 |
+| ジョブの再実行・停止 | `dagu retry`、`dagu restart`、`dagu stop`、UI で行います。`dagu retry --step` でステップ単位の再実行もできます。[Remote MCP](/overview/cloud-remote-access) を有効にすると、Dagu Console からも再実行、停止、承認ができます。 | 再実行の手順と判断基準 |
 | 業務カレンダー | [業務カレンダー](/writing-workflows/business-calendars)で休日と営業日を扱います。 | 休日ファイルの管理 |
 | 承認フロー | 人の承認を待つステップを定義できます。 | 承認者と手順 |
 | ログ | 実行ごとのログをファイルに保存します。 | 保持期間、転送先 |

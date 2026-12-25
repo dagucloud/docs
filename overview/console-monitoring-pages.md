@@ -93,7 +93,7 @@ The address where your browser opens this server's Dagu, such as `https://dagu.e
 Select a run to open its page, a permalink with its status, start, duration, failed steps, and attempts.
 
 - **Why it failed**: each failed step's error in full, with **Copy**, when the server [sends errors](/overview/console-monitoring#error-messages). Otherwise the page says how to turn them on.
-- **Act on the run**: with the server's [remote access](/overview/console-manage-runs) on, **View log**, **Retry**, **Stop**, and **Approve** or **Reject** a step waiting for a person, as your server role allows.
+- **Act on the run**: with the server's [Remote MCP](/overview/console-manage-runs) on, **View log**, **Retry**, **Stop**, and **Approve** or **Reject** a step waiting for a person, as your server role allows.
 - A run in progress on a server silent for 5 minutes shows **Unknown**.
 
 ### Steps
@@ -163,4 +163,4 @@ A [service DAG](/writing-workflows/services) has a **Service** section instead o
 - [Alerts and Email](/overview/console-monitoring-alerts)
 - [Job Runs](/overview/console-job-runs)
 - [Manage Runs](/overview/console-manage-runs)
-- [Remote Access](/overview/cloud-remote-access)
+- [Remote MCP](/overview/cloud-remote-access)

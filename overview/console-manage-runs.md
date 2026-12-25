@@ -8,7 +8,7 @@ In [Dagu Console](https://console.dagu.sh), you can read the log of a failed ste
 
 ## Before You Begin
 
-- An admin of the server turns on [Remote Access](/overview/cloud-remote-access#turn-it-on) and chooses the highest role that it allows.
+- An admin of the server turns on [Remote MCP](/overview/cloud-remote-access#turn-it-on) and chooses the highest role that it allows.
 - The server's [monitoring](/overview/console-monitoring) is on. A run appears in Console once the server reports it.
 
 ## Actions {#actions}
