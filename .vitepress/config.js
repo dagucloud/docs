@@ -420,34 +420,6 @@ const fullSidebar = [
     ],
   },
   {
-    text: "AI",
-    items: [
-      { text: "Overview", link: "/ai/" },
-      { text: "AI Quickstart", link: "/getting-started/quickstart-ai" },
-      { text: "LLM Steps", link: "/step-types/llm/" },
-      { text: "Decision Steps", link: "/step-types/decision" },
-      { text: "Agent DAGs", link: "/writing-workflows/agent" },
-      { text: "Coding Agents", link: "/step-types/harness/" },
-      { text: "Agent Run", link: "/step-types/agent-run" },
-      { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
-      {
-        text: "Agent Loops",
-        link: "/ai/loops/",
-        collapsed: false,
-        items: [
-          { text: "Overview", link: "/ai/loops/" },
-          { text: "Open Loops", link: "/ai/loops/open-loop" },
-          { text: "Closed Loops", link: "/ai/loops/closed-loop" },
-          { text: "Inner Loops", link: "/ai/loops/inner-loop" },
-          { text: "Outer Loops", link: "/ai/loops/outer-loop" },
-          { text: "Background Loops", link: "/ai/loops/background-loop" },
-        ],
-      },
-      { text: "Skills", link: "/features/skills" },
-      { text: "Skill for Coding Tools", link: "/ai/skills" },
-    ],
-  },
-  {
     text: "Actions",
     items: [
       {
@@ -636,6 +608,34 @@ const fullSidebar = [
           { text: "Self-Upgrade", link: "/server-admin/self-upgrade" },
         ],
       },
+    ],
+  },
+  {
+    text: "AI",
+    items: [
+      { text: "Overview", link: "/ai/" },
+      { text: "AI Quickstart", link: "/getting-started/quickstart-ai" },
+      { text: "LLM Steps", link: "/step-types/llm/" },
+      { text: "Decision Steps", link: "/step-types/decision" },
+      { text: "Agent DAGs", link: "/writing-workflows/agent" },
+      { text: "Coding Agents", link: "/step-types/harness/" },
+      { text: "Agent Run", link: "/step-types/agent-run" },
+      { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
+      {
+        text: "Agent Loops",
+        link: "/ai/loops/",
+        collapsed: false,
+        items: [
+          { text: "Overview", link: "/ai/loops/" },
+          { text: "Open Loops", link: "/ai/loops/open-loop" },
+          { text: "Closed Loops", link: "/ai/loops/closed-loop" },
+          { text: "Inner Loops", link: "/ai/loops/inner-loop" },
+          { text: "Outer Loops", link: "/ai/loops/outer-loop" },
+          { text: "Background Loops", link: "/ai/loops/background-loop" },
+        ],
+      },
+      { text: "Skills", link: "/features/skills" },
+      { text: "Skill for Coding Tools", link: "/ai/skills" },
     ],
   },
   {
