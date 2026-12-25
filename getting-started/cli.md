@@ -934,7 +934,7 @@ Manage [node inventories](/writing-workflows/node-inventory) and see the workers
 
 | Flag (`add`) | Description |
 | --- | --- |
-| `--host` | Host name or IP address (required) |
+| `--host` | Host name, IP address, or `vsock/<CID>` (required) |
 | `--inventory` | Inventory name or ID; optional when there is one |
 | `--port`, `--user` | SSH port and user (default: the inventory's, port `22`) |
 | `--key` or `--key-secret` | Key path, or the secret ref of the key. The path may name the public key of a key in ssh-agent |

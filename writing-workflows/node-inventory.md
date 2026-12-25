@@ -54,8 +54,8 @@ Dagu gives each inventory an ID when it is created: `inv_` and 10 lowercase lett
 | Field | Default | Meaning |
 | --- | --- | --- |
 | `name` | Required | Node name |
-| `host` | Required | Host name or IP address |
-| `port` | `22` | SSH port, 1 to 65535 |
+| `host` | Required | Host name, IP address, or `vsock/<CID>` |
+| `port` | `22` | SSH port, 1 to 65535, or 1 to 4294967294 for a `vsock/<CID>` host |
 | `user` | | SSH user |
 | `key` | | Key: a path, `{ "file": <path> }`, or `{ "secret": <ref> }`. See [Credentials](#credentials) |
 | `password` | | `{ "secret": <ref> }` only |
@@ -70,10 +70,11 @@ Dagu gives each inventory an ID when it is created: `inv_` and 10 lowercase lett
 | `disabled` | `false` | `true` keeps runs off the node |
 
 - **Names**: a letter or digit, then letters, digits, `-`, `_`, or `.`, at most 200 characters. Unique across all inventories, compared without case.
-- **Host**: a DNS name, an IPv4 address, or an IPv6 address without a zone.
+- **Host**: a DNS name, an IPv4 address, an IPv6 address without a zone, or `vsock/<CID>`.
+- **vsock**: `vsock/<CID>` reaches a virtual machine from a Linux host without a network. The CID is a decimal number from 0 to 4294967294, without a sign or leading zero. See [Connect to a VM over vsock](/step-types/ssh#connect-to-a-vm-over-vsock).
 - **User**: a letter, digit, or `_`, then letters, digits, `.`, `_`, or `-`.
 - **Labels**: follow the [DAG label rules](/writing-workflows/labels#label-format). Keys and values are lowercased.
-- **Bastion**: names a node of the same inventory exactly as written, never the node itself. A bastion connects directly, so a node that uses a bastion cannot be one.
+- **Bastion**: names a node of the same inventory exactly as written, never the node itself. A bastion connects directly, so a node that uses a bastion cannot be one. A vsock node cannot use a bastion, not even the default one, but it can be one.
 
 ### Defaults
 

@@ -455,7 +455,7 @@ steps:
     run: systemctl status myapp
 ```
 
-`status` runs on `app.example.com`. Fields: `host`, `user`, `port` (default `22`), `key`, `password`, `passphrase`, `known_host_file`, `strict_host_key` (default `true`), `timeout` (default `30s`), `shell`, and `bastion`. `key`, `password`, and `passphrase` also accept `{secret: <ref>}`. An `ssh.run` step that sets connection fields in `with` replaces this block. See [SSH](/step-types/ssh).
+`status` runs on `app.example.com`. Fields: `host` (a host name, an IP address, or `vsock/<CID>`), `user`, `port` (default `22`), `key`, `password`, `passphrase`, `known_host_file`, `strict_host_key` (default `true`), `timeout` (default `30s`), `shell`, and `bastion`. `key`, `password`, and `passphrase` also accept `{secret: <ref>}`. An `ssh.run` step that sets connection fields in `with` replaces this block. See [SSH](/step-types/ssh).
 
 #### S3
 

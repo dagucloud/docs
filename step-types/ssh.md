@@ -88,6 +88,30 @@ ssh jump@bastion.example.com \
   ssh-keyscan -H db.internal >> ~/.ssh/known_hosts
 ```
 
+## Connect to a VM over vsock
+
+A virtual machine without a network interface can be reached over vsock, the socket between a Linux host and its guests. Write the host as `vsock/<CID>`, where the CID is the number the hypervisor gives the guest, such as `guest-cid=3` in QEMU:
+
+```yaml
+steps:
+  - id: guest_disk
+    action: ssh.run
+    with:
+      user: deploy
+      host: vsock/3
+      key: { secret: ssh/deploy-key }
+      command: df -h /
+```
+
+- **SSH server**: the guest's SSH server must listen on vsock, at `port` (default `22`).
+- **Linux only**: the Dagu host, or the worker that runs the step, must be a Linux host that can reach the guest over vsock. Docker's default seccomp profile blocks vsock, so Dagu in a container needs a profile that allows it.
+- **No bastion**: a vsock host cannot be reached through a `bastion`, but it can be the bastion for a TCP host.
+- **Host key**: read the public key inside the guest, usually from `/etc/ssh/ssh_host_ed25519_key.pub`, and add it to the known hosts file as `vsock/3`, or `[vsock/3]:2222` for a port other than 22:
+
+  ```text
+  vsock/3 ssh-ed25519 AAAA…
+  ```
+
 ## Run on Several Hosts
 
 `foreach` runs the step once for each host:
@@ -194,6 +218,8 @@ In Docker, keep the file on the data volume and set `known_host_file` to it. Eac
 | `the value is not a private key` | Recreate the secret with **Multi-line or file**. |
 | `the key is encrypted and no passphrase is set` | Set `passphrase`. |
 | `Too many authentication failures` | Point `key` at the right key. The agent offered too many. |
+| `a vsock host connects directly` | Remove the `bastion`, including one inherited from the base config. |
+| `vsock hosts are supported on Linux only` | Run the step on a Linux Dagu host or worker. |
 | `sudo: a password is required` | No terminal is attached. Use `sudo -n` with a passwordless rule. |
 
 ## Reference
@@ -205,7 +231,7 @@ In Docker, keep the file on the data volume and set `known_host_file` to it. Eac
 | Field | Default | Description |
 | --- | --- | --- |
 | `user` | | Remote user. Required. |
-| `host` | | Host name or IP address. Required. `ip` is an alias. |
+| `host` | | Host name, IP address, or [`vsock/<CID>`](#connect-to-a-vm-over-vsock). Required. `ip` is an alias. |
 | `command` | | Command, multi-line script, or list of commands. Required. |
 | `port` | `22` | SSH port. |
 | `key` | `~/.ssh/id_*`, then ssh-agent | See [Authentication](#authentication). |
@@ -215,7 +241,7 @@ In Docker, keep the file on the data volume and set `known_host_file` to it. Eac
 | `known_host_file` | `~/.ssh/known_hosts` | Known hosts file. |
 | `strict_host_key` | `true` | Verify the host key. |
 | `shell` | `/bin/sh` | Remote shell, such as `"/bin/bash -o pipefail"`. Must accept POSIX syntax. Extra arguments go in `shell_args`. |
-| `timeout` | `30s` | Time to open the TCP connection. Set the step's `timeout_sec` to bound the rest. |
+| `timeout` | `30s` | Time to open the connection. Set the step's `timeout_sec` to bound the rest. |
 
 ### Behavior
 
