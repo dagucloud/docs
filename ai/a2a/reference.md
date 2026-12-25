@@ -51,6 +51,24 @@ All paths are under `public_url`. Each needs an API key that accepts A2A.
 
 While `a2a.enabled` is `false`, these paths answer `404`.
 
+## Namespaces {#namespaces}
+
+With namespaces on, each namespace publishes its own agents, which run the workflows of that namespace.
+
+| Namespace | Publishing folder | Agent URL |
+| --- | --- | --- |
+| Default | `paths.a2a_dir` | `/a2a/agents/default/{id}`, and `/a2a/agents/{id}` |
+| `billing` | `a2a` in the namespace's DAG directory | `/a2a/agents/billing/{id}` |
+
+- The Agent Card is at the agent URL plus `/.well-known/agent-card.json`. Its JSON-RPC URL always names the namespace.
+- Two namespaces can use the same agent ID. They are two agents with their own tasks.
+- To read a card or send a message, the caller needs a role that can run workflows in the agent's namespace. `GetTask` and `SubscribeToTask` need any role there.
+- The AI Catalog lists the agents of every namespace where the caller can run workflows.
+- A namespace that does not exist, or that the caller cannot see, answers `404`. One that is still starting answers `503`.
+- A workflow of the library, `paths.alt_dags_dir`, cannot be published.
+
+With namespaces off, a URL that names a namespace answers `404`.
+
 ## Methods
 
 | Method | Supported |
