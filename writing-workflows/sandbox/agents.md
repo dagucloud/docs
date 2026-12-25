@@ -59,7 +59,7 @@ The settings and the login of the CLI on the host do not reach the sandbox. Use 
 
 3. Follow its sign-in, then close the terminal.
 
-Steps with `sandbox: { name: dev }` are now signed in, and Dagu never deletes that sandbox by itself. The terminal must be [turned on](./manage#sandbox-page).
+Steps with `sandbox: { name: dev }` are now signed in, and Dagu never deletes that sandbox by itself.
 
 When an agent step fails in a named sandbox, for example because its sign-in ended, its details have the button **Open the sandbox to sign in**.
 

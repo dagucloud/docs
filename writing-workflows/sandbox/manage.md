@@ -34,11 +34,13 @@ Select a sandbox to open its page.
 
 | Action | What it does | Needs |
 | --- | --- | --- |
-| **Open terminal** | Opens a shell as `root` in `/root`. Dagu then never deletes the sandbox by itself, since it can hold a sign-in | The admin role, and [`terminal.enabled`](/server-admin/reference#server) |
+| **Open terminal** | Opens a shell as `root` in `/root`. Dagu then never deletes the sandbox by itself, since it can hold a sign-in | The admin role, under the [built-in sign-in](/server-admin/authentication/) |
 | **Stop** | Ends its processes and keeps its files. The next step that names it starts it again | Permission to run workflows |
 | **Delete** | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew | The admin role |
 
-You cannot stop or delete a sandbox while a step or a terminal uses it. **New sandbox** needs the same as **Open terminal**. While the terminal is off, the UI shows a command to run on the host instead.
+You cannot stop or delete a sandbox while a step or a terminal uses it. **New sandbox** needs the same as **Open terminal**. With another sign-in, the UI shows a command to run on the host instead.
+
+The setting [`terminal.enabled`](/server-admin/reference#server) is for the shell of the server itself. A sandbox does not need it.
 
 ### In a Run {#run}
 

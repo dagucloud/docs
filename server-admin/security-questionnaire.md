@@ -27,7 +27,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Is there role-based access control? | Yes, with five roles: `admin`, `manager`, `developer`, `operator`, and `viewer`. Roles other than `admin` need a license. |
 | At what level are roles assigned? | For the whole server or per workspace. Workspaces limit who can view, run, and edit which jobs. They do not isolate the jobs from each other: whoever can write a job can reach what other jobs on the same server can, including their [workload identities](/features/identity/security). Teams that must not share access need separate Dagu servers. |
 | Which permissions do job commands run with? | Those of the OS user that runs Dagu. Create a dedicated OS user, and limit who can edit DAGs. |
-| Is there a web terminal? | Yes, and it is off by default. When turned on, only the built-in `admin` role can use it, and its activity is written to the audit log. ⟨Off here⟩ |
+| Is there a web terminal? | A shell on the server's host is off by default. ⟨Off here⟩ After v2.31.1, a shell in a [sandbox](/writing-workflows/sandbox/security), apart from the host, needs no setting. Only the built-in `admin` role can use either, and their activity is written to the audit log. |
 
 ## Audit
 

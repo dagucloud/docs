@@ -73,8 +73,8 @@ How to read the tables:
 | `permissions.run_dags` | bool | `true` | Allow starting, retrying, stopping, and approving runs. |
 | `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [A2A](/ai/a2a/). |
 | `a2a.max_wait`<br>`DAGU_A2A_MAX_WAIT` | duration | `30s` | Longest time an A2A `SendMessage` waits after its run is queued. It returns sooner when the run ends or waits for a person. |
-| `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Web terminal for admins. Requires builtin auth. |
-| `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions. |
+| `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Shell on the server's host for admins, with the rights of Dagu. Requires builtin auth. The terminal of a [sandbox](/writing-workflows/sandbox/manage#sandbox-page) does not need it. |
+| `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions, those in sandboxes included. |
 | `webhooks.max_payload_size`<br>`DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE` | int | `1048576` | Largest webhook request body, in bytes. |
 
 ## Network Access

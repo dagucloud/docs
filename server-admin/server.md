@@ -323,7 +323,7 @@ Before other people or networks can reach the server:
 - **Network checks.** Set `public_url`, list extra names in `allowed_hosts`, and limit `ip_access.allowed_ips` where clients are known.
 - **Metrics.** Keep `metrics: private`.
 - **Write access.** Set `permissions.write_dags: false` on servers where DAGs change only through Git Sync or deployment.
-- **Terminal.** Keep `terminal.enabled: false` unless admins need a shell.
+- **Terminal.** Keep `terminal.enabled: false` unless admins need a shell on the server's host. A terminal in a [sandbox](/writing-workflows/sandbox/manage#sandbox-page) does not need it.
 - **Workers.** Secure coordinator and worker traffic with TLS. See [Transport Security](/server-admin/distributed/transport-security).
 - **Step privileges.** Treat a mounted Docker socket, a root container, or a host bind mount as administrative access to the host.
 

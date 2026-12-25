@@ -78,9 +78,7 @@ Select `dev`, then **Open terminal**:
 
 ![The page of the sandbox dev with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
 
-::: info Turn the terminal on
-The terminal is off by default. Set `terminal.enabled: true` in the [configuration](/server-admin/reference#server) and restart Dagu. It is for admins, and needs the built-in sign-in, which is the default. Until then, the page shows a command to run on the host instead.
-:::
+The terminal is for admins, and needs no setting. It needs the [built-in sign-in](/server-admin/authentication/), which is the default. With another sign-in, the page shows a command to run on the host instead.
 
 When you are done, close the terminal and select **Delete**.
 
