@@ -14,7 +14,7 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 | [`dagu_watch`](#dagu-watch) | Wait until a run or a DAG changes | `viewer` |
 | [`dagu_sync`](#dagu-sync) | Publish, pull, or discard Git Sync changes | `developer` |
 
-**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. Profiling a workbook needs `developer`, and adding a worker or upgrading the server needs `admin`. A call beyond the key's role fails with `unauthorized`.
+**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. Profiling a workbook needs `developer`, and adding a worker, upgrading the server, or deleting a sandbox needs `admin`. A call beyond the key's role fails with `unauthorized`.
 
 ## Write, Run, and Fix a Workflow {#main-path}
 
@@ -322,6 +322,71 @@ Each server that pulls the branch, production included, gets the commit at its n
 
 Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Git Sync** page.
 
+## Manage Sandboxes {#sandboxes}
+
+An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/) that steps run in, as a person does on the [Sandboxes page](/writing-workflows/sandbox/manage#web-ui). Sandboxes are in beta.
+
+1. Read them with `dagu_read` and `{"target": "sandboxes"}`:
+
+   ```json
+   {
+     "hosts": [
+       {
+         "name": "dagu-server",
+         "server": true,
+         "connected": true,
+         "workers": [],
+         "canRun": true,
+         "missing": [],
+         "sandboxes": [
+           {
+             "name": "dev",
+             "namespace": "default",
+             "state": "stopped",
+             "image": "node:22",
+             "digest": "sha256:<digest>",
+             "size": 4833280,
+             "lastUsed": "2026-12-26T00:17:31+09:00",
+             "kept": false,
+             "uses": []
+           }
+         ]
+       }
+     ]
+   }
+   ```
+
+   `canRun` says whether the host can run a sandbox, so an agent can check before it starts a run. When it cannot, `missing` lists what the host lacks, with the commands that add it.
+
+2. Stop or delete one with `dagu_execute`:
+
+   ```json
+   { "action": "delete_sandbox", "name": "dev" }
+   ```
+
+| Action | Effect | Role |
+| --- | --- | --- |
+| `stop_sandbox` | Ends its processes and keeps its files. The next step that names it starts it again. | `operator` |
+| `delete_sandbox` | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew. | `admin`, on the server's own endpoint |
+
+- **Workers:** the same name on two hosts is two sandboxes. For one on the host of a worker, pass the `id` of that host as `host`. Without `host`, the action is on the server's host.
+- **In use:** both actions fail with `conflict` while a step or a terminal uses the sandbox. `uses` names the steps.
+- **No answer:** a worker host that does not answer has an `error`, and the other hosts are still listed. If it has no `sandboxes` field, its sandboxes are unknown, not none.
+- **Create and open:** a step makes the sandbox that it names, and an agent runs commands in it through a step. MCP opens no terminal.
+
+::: details Sandbox host fields
+| Field | Meaning |
+| --- | --- |
+| `name`, `id` | The host's name, and the `host` value for actions on it. The server's host has no `id`. |
+| `server`, `connected` | Whether it is the server's host, and whether it can be reached now |
+| `workers` | The workers that share its sandboxes |
+| `canRun`, `missing` | Whether it can run a sandbox, and what it lacks, each with a `fix` when there is one. Both are absent when the host did not say. |
+| `sandboxes` | Its named sandboxes. `kept` means that a person opened a terminal in it, so Dagu never deletes it by itself. |
+| `error` | Why the host did not answer in full |
+
+`workersError` beside `hosts` says that the hosts of some workers are missing from the list.
+:::
+
 ## Add a Worker {#adding-a-worker}
 
 `add_worker` does what [**Add worker**](/server-admin/distributed/transport-security#add-workers-with-invites) does on the **System Status** page. It needs `admin`, and works only on the server's own endpoint.
@@ -443,6 +508,7 @@ The server gives agents the full contract of each tool, matched to its version. 
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | none |
 | `node` | One node, matched by name without case | `name` |
 | `inventories` | Node inventories, with node counts | none |
+| `sandboxes` | Hosts, whether each can run a sandbox, and their named [sandboxes](#sandboxes) | none |
 | `workbook` | A [profile of an `.xlsx` file](#inspect-a-workbook) on the server. Needs `developer`. | `path` |
 | `upgrade` | Whether the server [can upgrade itself](#upgrading-dagu), and an upgrade's progress. Needs `admin`. | none |
 | `connections`, `connection` | The [connections](/features/connections/) of a workspace, while connections are on | `name` for `connection` |

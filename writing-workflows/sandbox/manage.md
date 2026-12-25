@@ -4,7 +4,7 @@ description: List, open, stop, and delete named sandboxes, and set the limits of
 
 # Manage Sandboxes
 
-[Named sandboxes](./reuse#named-or-temporary) stay on the host between runs. Manage them on the **Sandboxes** page of the UI, or with the `dagu sandbox` commands.
+[Named sandboxes](./reuse#named-or-temporary) stay on the host between runs. Manage them on the **Sandboxes** page of the UI, with the `dagu sandbox` commands, or [from an agent](#mcp).
 
 ## The Sandboxes Page {#web-ui}
 
@@ -63,6 +63,10 @@ dagu sandbox rm dev
 ```
 
 Run the commands as the user that runs Dagu, on the host where the sandbox is.
+
+## From an Agent {#mcp}
+
+An agent connected [over MCP](/mcp/) can list the sandboxes, check whether a host can run one, and stop or delete one. Ask it, for example, "Which sandboxes were not used this month? Delete them." See [Manage Sandboxes](/mcp/tools#sandboxes) in the MCP tools for the calls and the roles.
 
 ## Limits {#limits}
 

@@ -52,9 +52,9 @@ The key's role limits what a client can do through MCP, as a user's role does in
 | Role | What it adds |
 | --- | --- |
 | `viewer` | Read DAGs, runs, logs, and Wiki pages with `dagu_read`, and wait for a change with `dagu_watch` |
-| `operator` | Start, retry, and stop runs, backfill, and approve or reject waiting steps with `dagu_execute` |
+| `operator` | Start, retry, and stop runs, backfill, approve or reject waiting steps, and stop [sandboxes](/mcp/tools#sandboxes) with `dagu_execute` |
 | `developer`, `manager` | Create, edit, and delete DAGs and edit Wiki pages with `dagu_change`, and publish Git Sync changes with `dagu_sync` |
-| `admin` | Add workers and upgrade the server with `dagu_execute` |
+| `admin` | Add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
 
 Workspace access applies as well: the client sees only the DAGs in the key's workspaces. A call outside the key's role or workspaces fails with `Insufficient permissions`, and the client reports it.
 
