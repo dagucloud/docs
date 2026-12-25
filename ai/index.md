@@ -158,7 +158,7 @@ steps:
 - `runbooks` is an MCP server connection. The step calls only the tools under `unattended`, and the server's credentials never reach the model.
 - `openrouter-main` is a [model connection](/features/connections/models), so the API key stays on the server.
 
-The step's **Chat** tab shows every tool call and its result. See [Skills](/features/skills) and [Tool Calling](/features/chat/tool-calling).
+The step's **Chat** tab shows every tool call and its result. See [Skills](/features/skills/) and [Tool Calling](/features/chat/tool-calling).
 
 ## Let a Model Choose the Steps {#let-a-model-choose-the-steps}
 

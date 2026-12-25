@@ -124,7 +124,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 
 ![The Skills page: six skills with their descriptions and file counts, and a warning under one of them](/skills.png)
 
-**Add skill** creates a skill, or imports skills from a folder, a ZIP file, or a GitHub repository. Select a skill to edit its files. See [Skills](/features/skills).
+**Add skill** creates a skill, or imports skills from a folder, a ZIP file, or a GitHub repository. Select a skill to edit its files. See [Skills](/features/skills/manage).
 
 ### System Status
 

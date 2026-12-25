@@ -238,7 +238,7 @@ steps:
 
 - **`dags`** offers DAGs as functions, as [Tool Calling](/features/chat/tool-calling) describes. Each step of such a DAG must be a command that runs on the same host, without a container, SSH, or `approval`. On a worker, put the DAG in the same file as the step.
 - **`mcp_servers`** names `mcp` connections or inline servers. The agent can call only the tools under `unattended`. An inline entry cannot refer to a secret. See [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools).
-- **`skills`** names up to 20 [skills](/features/skills).
+- **`skills`** names up to 20 [skills](/features/skills/).
 
 ## Failures and Retries
 

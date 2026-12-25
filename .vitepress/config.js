@@ -216,7 +216,7 @@ const fullSidebar = [
           { text: "Executions", link: "/web-ui/executions" },
           { text: "Events and Audit Logs", link: "/web-ui/events" },
           { text: "Wiki", link: "/web-ui/wiki" },
-          { text: "Skills", link: "/features/skills" },
+          { text: "Skills", link: "/features/skills/manage" },
           { text: "Workspaces", link: "/web-ui/workspaces" },
           { text: "Profiles", link: "/web-ui/profiles" },
           { text: "DAG Secret Refs", link: "/web-ui/secrets" },
@@ -617,7 +617,18 @@ const fullSidebar = [
       { text: "Quickstart", link: "/getting-started/quickstart-ai" },
       { text: "Coding Agents", link: "/step-types/harness/" },
       { text: "LLM Steps", link: "/step-types/llm/" },
-      { text: "Skills", link: "/features/skills" },
+      {
+        text: "Skills",
+        link: "/features/skills/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/features/skills/" },
+          { text: "Write a Skill", link: "/features/skills/write" },
+          { text: "Add and Manage", link: "/features/skills/manage" },
+          { text: "Use in Steps", link: "/features/skills/use" },
+          { text: "Reference", link: "/features/skills/reference" },
+        ],
+      },
       {
         text: "A2A",
         link: "/ai/a2a/",

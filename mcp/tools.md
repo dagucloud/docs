@@ -435,7 +435,7 @@ The server gives agents the full contract of each tool, matched to its version. 
 | `wiki` | The Wiki page tree, or a flat list | none |
 | `wiki_page` | The Markdown of one Wiki page | `workspace`, `path` |
 | `wiki_search` | Wiki pages that contain the text, with snippets | `search` |
-| `skills` | The [skills](/features/skills), each with its errors and warnings | none |
+| `skills` | The [skills](/features/skills/), each with its errors and warnings | none |
 | `skill` | One skill: its `SKILL.md`, files, errors, warnings, and hash | `name` |
 | `skill_file` | The text of one file of a skill | `name`, `path` |
 | `sync` | Git Sync status, and the items that are not synced | none |

@@ -21,7 +21,7 @@ flowchart LR
 ```
 
 ::: tip
-This page covers your coding tool. For the skills that workflow steps use, see [Skills](/features/skills).
+This page covers your coding tool. For the skills that workflow steps use, see [Skills](/features/skills/).
 :::
 
 ## Install the Skill
