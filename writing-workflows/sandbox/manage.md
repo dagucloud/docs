@@ -24,7 +24,7 @@ A step makes the sandbox that it names, so you rarely need this. Create one your
 
 ![The New sandbox dialog with the fields Name and Image](/sandbox/ui-new.png)
 
-Then use it from a workflow. The page of the sandbox has the YAML to copy, under **Use it in a DAG**.
+Then use it from a workflow: pick its name in the [form of a step](./quickstart#form), or copy the YAML from the page of the sandbox, under **Use it in a DAG**.
 
 ### Open, Stop, and Delete {#sandbox-page}
 

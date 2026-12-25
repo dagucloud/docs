@@ -82,6 +82,25 @@ The terminal is for admins, and needs no setting. It needs the [built-in sign-in
 
 When you are done, close the terminal and select **Delete**.
 
+## 5. Put Your Own Step in a Sandbox {#form}
+
+For a step that you already have, you need no YAML:
+
+1. Open the workflow and select the step in the graph. Select **Open step**, then **Form**, then **Settings**.
+2. Under **Where it runs**, choose **In a sandbox**.
+3. Give it a **Name** to keep the sandbox and share it. Without a name, it lasts for one run.
+4. Select **Start**, then **Save & Run**.
+
+<div style="max-width: 400px">
+
+![The section Where it runs in the form of a step: in a sandbox with the name dev, the default image, and only two network destinations](/sandbox/ui-form.png)
+
+</div>
+
+The form has the image, the [network](./network), and under **More settings** the [excluded folders](./files#exclude) and the limits. It writes the `sandbox` field of the step, so you can switch to **YAML** at any time. For a step that cannot run in a sandbox, it says why.
+
+To put every step of a workflow in one sandbox, write `sandbox` at the top of the YAML, as in the example above.
+
 ## The Same on the Command Line
 
 Save the YAML above as `try-sandbox.yaml`, then:

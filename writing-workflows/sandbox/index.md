@@ -19,7 +19,7 @@ steps:
 
 There is no daemon to install, no image to build, and no volume to declare. It works the same on a Linux server and on a Mac.
 
-Write the field in the workflow editor, start the run, and open a terminal in the same sandbox, all from the UI:
+In the UI, choose **In a sandbox** in the [form of the step](./quickstart#form), start the run, and open a terminal in the same sandbox:
 
 ![The page of the sandbox dev in the Dagu UI with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
 

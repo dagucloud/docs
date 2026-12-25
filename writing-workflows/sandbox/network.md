@@ -10,7 +10,7 @@ A [sandbox](./) has no network of the host. Dagu makes each connection for it, a
 
 Without `network`, a command can open TCP connections to every public address. Private addresses, such as `10.0.0.5`, are refused.
 
-With `network`, it reaches only what the list names:
+With `network`, it reaches only what the list names. In the [form of a step](./quickstart#form), choose **Only these destinations** under **Network**. In YAML:
 
 ```yaml
 sandbox:
