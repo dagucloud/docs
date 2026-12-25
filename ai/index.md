@@ -256,7 +256,7 @@ Each call acts with the key's role and is written to the server's [audit log](/m
 A key with the **Developer** role can write steps that run commands on the host. Give each client the lowest role that covers its job.
 :::
 
-- **Claude, ChatGPT, or several servers:** connect through [Dagu Cloud MCP](/mcp/dagu-cloud), which needs no inbound port.
+- **Claude, ChatGPT, or several servers:** connect through [Remote MCP](/mcp/dagu-cloud), which needs no inbound port.
 - **No running server:** install the `dagu` skill, and your coding tool writes and validates workflow files on its own. A tool without skill support can read `llms.txt` instead. See [Skill for Coding Tools](/ai/skills).
 
   ```bash

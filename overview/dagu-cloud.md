@@ -62,6 +62,6 @@ Organizations that cannot connect to Dagu Cloud, or that want the control plane 
 
 - [Monitoring](/overview/console-monitoring)
 - [Alerts and Email](/overview/console-monitoring-alerts)
-- [Remote MCP](/overview/cloud-remote-access)
+- [Remote MCP](/mcp/dagu-cloud)
 - [Plans and Licenses](/overview/self-host-license)
 - [Security and Data Flow](/overview/security)

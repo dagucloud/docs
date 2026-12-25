@@ -113,10 +113,12 @@ const mcpItems = [
     ],
   },
   {
-    text: "Dagu Cloud",
+    text: "Remote MCP",
     items: [
-      { text: "Connect", link: "/mcp/dagu-cloud" },
-      { text: "Remote MCP", link: "/overview/cloud-remote-access" },
+      { text: "Overview", link: "/mcp/dagu-cloud" },
+      { text: "Turn It On", link: "/overview/cloud-remote-access" },
+      { text: "Connect a Client", link: "/mcp/dagu-cloud-clients" },
+      { text: "Access and Security", link: "/mcp/dagu-cloud-access" },
       { text: "Tools", link: "/mcp/dagu-cloud-tools" },
     ],
   },
@@ -734,7 +736,7 @@ const fullSidebar = [
           { text: "Job Runs", link: "/overview/console-job-runs" },
         ],
       },
-      { text: "MCP", link: "/mcp/dagu-cloud" },
+      { text: "Remote MCP", link: "/mcp/dagu-cloud" },
       { text: "Manage Runs", link: "/overview/console-manage-runs" },
       {
         text: "Workload Identity (Beta)",

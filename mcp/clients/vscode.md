@@ -8,7 +8,7 @@ Connect GitHub Copilot in VS Code to your server so it can read, run, and debug 
 
 Copilot reads MCP servers from `~/.copilot/mcp-config.json`, the file GitHub Copilot CLI also reads, so one entry serves both. Chat with the **Copilot** harness: the deprecated **Local** harness does not read this file.
 
-To connect through Dagu Cloud with OAuth instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
+To connect through Dagu Cloud with OAuth instead, see [Connect a Client](/mcp/dagu-cloud-clients).
 
 ## Add the Server {#add-the-server}
 

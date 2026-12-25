@@ -109,7 +109,7 @@ An MCP client connected to Dagu Cloud reads what servers reported and, where Rem
 - **The member's role on the workspace's servers**, set by its owners.
 - **The server's Remote MCP [role](/overview/cloud-remote-access#levels)**, set by the server's administrator, for calls to the server itself.
 
-Deciding a step that waits for a person also needs approvals allowed by the connection, the MCP policy, and the server. Owners see every connection to their workspace and can end any of them. Members can end their own, and leaving a workspace ends a member's access to it. See [Revoke Access](/mcp/dagu-cloud#revoke-access).
+Deciding a step that waits for a person also needs approvals allowed by the connection, the MCP policy, and the server. Owners see every connection to their workspace and can end any of them. Members can end their own, and leaving a workspace ends a member's access to it. See [Revoke Access](/mcp/dagu-cloud-access#revoke-access).
 
 ## What You Trust Dagu Cloud With
 
@@ -138,6 +138,6 @@ Email `company@descarty.com` with a subject such as `Security report: Dagu`, or 
 
 - [Monitoring](/overview/console-monitoring)
 - [Public Webhook URLs](/server-admin/authentication/public-webhook-urls)
-- [Remote MCP](/overview/cloud-remote-access)
+- [Remote MCP](/mcp/dagu-cloud)
 - [Architecture](/overview/architecture)
 - [Plans and Licenses](/overview/self-host-license)

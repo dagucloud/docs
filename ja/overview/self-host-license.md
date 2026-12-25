@@ -81,6 +81,6 @@ Run Monitoring プランは、サーバーを対象にせずにジョブ実行�
 
 - [Dagu Cloud](/overview/dagu-cloud) (英語)
 - [Monitoring](/overview/console-monitoring) (英語)
-- [Remote MCP](/overview/cloud-remote-access) (英語)
+- [Remote MCP](/mcp/dagu-cloud) (英語)
 - [Members](/overview/console-members) (英語)
 - [ライセンスに関する FAQ](/ja/overview/licensing-faq)

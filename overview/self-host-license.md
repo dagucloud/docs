@@ -81,6 +81,6 @@ A plan or trial applies to a server once it is [connected to the workspace](/ove
 
 - [Dagu Cloud](/overview/dagu-cloud)
 - [Monitoring](/overview/console-monitoring)
-- [Remote MCP](/overview/cloud-remote-access)
+- [Remote MCP](/mcp/dagu-cloud)
 - [Members](/overview/console-members)
 - [Licensing FAQ](/overview/licensing-faq)

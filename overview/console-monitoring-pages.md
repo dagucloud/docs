@@ -163,4 +163,4 @@ A [service DAG](/writing-workflows/services) has a **Service** section instead o
 - [Alerts and Email](/overview/console-monitoring-alerts)
 - [Job Runs](/overview/console-job-runs)
 - [Manage Runs](/overview/console-manage-runs)
-- [Remote MCP](/overview/cloud-remote-access)
+- [Remote MCP](/mcp/dagu-cloud)

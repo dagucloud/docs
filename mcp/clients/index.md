@@ -6,7 +6,7 @@ description: Find the setup for your MCP client, generate it from your server wi
 
 Connect any MCP client that supports Streamable HTTP to your server. Every client needs the server's MCP URL, such as `https://dagu.example.com/mcp`, and an [API key](/mcp/authentication) in the `Authorization` header.
 
-To connect through Dagu Cloud instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
+To connect through Dagu Cloud instead, see [Connect a Client](/mcp/dagu-cloud-clients).
 
 ## Pick Your Client
 

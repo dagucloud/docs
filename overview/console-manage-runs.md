@@ -42,4 +42,4 @@ Console shows the reason next to the disabled button or after the action.
 
 - [Console Pages](/overview/console-monitoring-pages): what each page shows
 - [Members](/overview/console-members): who gets which server role
-- [Dagu Cloud MCP](/mcp/dagu-cloud): do the same from Claude, ChatGPT, and other MCP clients
+- [Remote MCP](/mcp/dagu-cloud): do the same from Claude, ChatGPT, and other MCP clients

@@ -6,7 +6,7 @@ description: Connect Claude Code, Codex, Cursor, or another MCP client to your s
 
 Connect Claude Code, Codex, Cursor, or another MCP client to your server, then ask it to read, run, and debug your workflows. The client calls the server's `/mcp` endpoint with an API key of its own.
 
-To connect Claude or ChatGPT, or to reach several servers through one URL, use [Dagu Cloud MCP](/mcp/dagu-cloud) instead.
+To connect Claude or ChatGPT, or to reach several servers through one URL, use [Remote MCP](/mcp/dagu-cloud) instead.
 
 ## Before You Begin
 

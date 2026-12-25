@@ -6,7 +6,7 @@ description: Connect Codex to your server's /mcp endpoint with an API key, keep 
 
 Connect Codex to your server so it can read, run, and debug your workflows. Codex calls the server's `/mcp` endpoint with an [API key](/mcp/authentication), and the key's role limits what it can do. The Codex CLI and IDE extension share `~/.codex/config.toml`, so one entry serves both.
 
-To connect through Dagu Cloud with OAuth instead, see [Dagu Cloud MCP](/mcp/dagu-cloud#connect).
+To connect through Dagu Cloud with OAuth instead, see [Connect a Client](/mcp/dagu-cloud-clients).
 
 ## Add the Server {#add-the-server}
 

@@ -4,7 +4,7 @@ description: The tools Dagu Cloud's MCP endpoint gives a client, to read what ev
 
 # Dagu Cloud Tools
 
-Dagu Cloud's endpoint, `https://console.dagu.sh/mcp`, gives a client these tools across every server in the workspaces it may reach. The client picks the tool and fills in the fields from your request. To connect a client, see [Dagu Cloud MCP](/mcp/dagu-cloud).
+Dagu Cloud's endpoint, `https://console.dagu.sh/mcp`, gives a client these tools across every server in the workspaces it may reach. The client picks the tool and fills in the fields from your request. To connect a client, see [Connect a Client](/mcp/dagu-cloud-clients).
 
 | Tool | Use it to |
 | --- | --- |
@@ -13,7 +13,7 @@ Dagu Cloud's endpoint, `https://console.dagu.sh/mcp`, gives a client these tools
 | `dagu_execute` | Act on alerts, and start, retry, stop, or decide runs on a server |
 | `dagu_change` | Preview and apply DAG and Wiki changes on a server |
 
-A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit. See [Control What a Client Can Do](/mcp/dagu-cloud#what-a-call-may-do).
+A connection gets `dagu_execute` only where it may operate, and `dagu_change` only where it may edit. See [Control What a Client Can Do](/mcp/dagu-cloud-access#what-a-call-may-do).
 
 ## Read What Servers Reported {#read-what-servers-reported}
 

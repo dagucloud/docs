@@ -62,5 +62,5 @@ Anyone can select **Leave** next to their own name. The only owner cannot leave 
 ## Related Pages
 
 - [Account](/overview/console-account)
-- [Remote MCP](/overview/cloud-remote-access)
+- [Remote MCP](/mcp/dagu-cloud)
 - [Plans and Licenses](/overview/self-host-license)
