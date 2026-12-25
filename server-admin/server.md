@@ -284,7 +284,7 @@ event_store:
   retention_days: 3    # DAGU_EVENT_STORE_RETENTION_DAYS, default 1; 0 keeps all
 ```
 
-Files live in `paths.event_store_dir`. Put it on persistent storage to keep the history across restarts.
+Each namespace keeps its events in `<paths.data_dir>/namespaces/<name>/state/events/`. Put `paths.data_dir` on persistent storage to keep the history across restarts.
 
 ## Webhook Payload Limits
 
