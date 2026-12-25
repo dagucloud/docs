@@ -302,11 +302,11 @@ steps:
 - Steps of different DAG runs of one root are not ordered when the DAG loads. A turn that starts while a turn of another DAG run of the conversation runs fails, naming the conversation.
 - A step of a sub DAG run continues a named conversation only when the sub DAG run is in the root run's [workspace](/web-ui/workspaces).
 - `GET …/messages` and `dagu chat show` of a conversation step show every kept turn of the conversation, each with the step that ran it. The API leaves out a turn of a DAG run in a workspace that the caller cannot see.
-- A conversation step cannot be a `handler_on` step or a step in `foreach.steps`. `conversation` is not valid in DAG-level `harness:` defaults, in a `fallback` entry, or in a `chat.completion` step, whose steps continue messages through [`depends`](/step-types/llm/#sessions).
+- A conversation step cannot be a `handler_on` step or a step in `foreach.steps`. `conversation` is not valid in DAG-level `harness:` defaults, in a `fallback` entry, or in a `chat.completion` step, whose steps continue messages through [`depends`](/step-types/llm/messages#sessions).
 
 ## Where Conversations Are Stored
 
-A `chat.completion` chat step keeps its messages with the run, as any [`chat.completion` step](/step-types/llm/#sessions) does.
+A `chat.completion` chat step keeps its messages with the run, as any [`chat.completion` step](/step-types/llm/messages#sessions) does.
 
 An `agent.run` or `harness.run` conversation lives in the root DAG run's directory, beside its attempts:
 

@@ -89,6 +89,6 @@ Agent decisions have no step-level `retry_policy`. See [Agent DAG Internals](/wr
 
 ## Related
 
-- [LLM Completion](/step-types/llm/)
+- [LLM Steps](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Durable Execution](/writing-workflows/durable-execution)

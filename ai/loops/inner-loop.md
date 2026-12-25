@@ -305,7 +305,7 @@ A reviewer agent is still a model judging work, and it can be wrong. Keep tests 
 | Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits |
 | Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/retries#fallbacks) |
 
-Built-in CLI providers do not report token usage to Dagu, so the step records them under `notReported` in [model usage](/step-types/llm/#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
+The step records the tokens of every attempt when the agent uses a model connection, or when Claude Code or Codex runs on the host with its own login. See [Model Usage](/step-types/llm/reference#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
 
 ## Choosing a Form
 

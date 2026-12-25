@@ -103,7 +103,7 @@ These keys stay under `with`: the managed server cannot read them from [`args`](
 
 Automatic fallback to CLI mode happens only before a managed session exists. Sharing is turned off in managed mode, so `share: true` with `managed: true` is rejected, as are `args` that are not empty.
 
-The session's token usage and cost count toward the step's [model usage](/step-types/llm/#model-usage).
+The session's token usage and cost count toward the step's [model usage](/step-types/llm/reference#model-usage).
 
 ## Service Setup {#service-setup}
 

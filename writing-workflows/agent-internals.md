@@ -225,7 +225,7 @@ Every decision records the provider, the model, and the prompt, completion,
 and total token counts on the assistant message. The **Chat** tab shows them
 per message, so the growth of the conversation is visible turn by turn.
 
-The decisions also add up as [model usage](/step-types/llm/#model-usage) on the
+The decisions also add up as [model usage](/step-types/llm/reference#model-usage) on the
 run's `__agent__` node, and the run details sum the usage of every step, cost
 included when the provider reports it. The working controls are
 `llm.max_tool_iterations`, which

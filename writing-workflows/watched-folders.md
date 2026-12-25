@@ -95,5 +95,5 @@ See [Inserted Values Are Not Escaped](/writing-workflows/quoting-and-escaping#qu
 
 - [Scheduling](/writing-workflows/scheduling) for cron and one-off start times
 - [Runtime Context and Variables](/writing-workflows/runtime-variables) for `WATCH_FILE`, `WATCH_NAME`, and the trigger type
-- [LLM Completion](/step-types/llm/#files) for a model step that reads the arrived file
+- [LLM Completion](/step-types/llm/files) for a model step that reads the arrived file
 - [File](/step-types/file) for moving, copying, and deleting files

@@ -156,7 +156,7 @@ The block applies to every chat step whose `with` holds only `prompt` or `messag
 
 ## Related
 
-- [LLM Completion](/step-types/llm/)
+- [LLM Steps](/step-types/llm/)
 - [Local Models](/step-types/llm/local-models)
 - [Reasoning & Web Search](/step-types/llm/reasoning-web-search)
 - [Secrets](/writing-workflows/secrets)

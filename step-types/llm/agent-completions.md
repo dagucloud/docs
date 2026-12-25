@@ -40,7 +40,7 @@ steps:
     run: echo "The model said ${ANSWER}"
 ```
 
-The workflow decides the order and the retries. The model only writes the answer. [LLM Completion](/step-types/llm/) covers this shape.
+The workflow decides the order and the retries. The model only writes the answer. [LLM Steps](/step-types/llm/) covers this shape.
 
 ## Let the Model Choose the Steps
 
@@ -230,7 +230,7 @@ These fields go in the `llm` block at the root of an Agent DAG. The context fiel
 
 ## Related
 
-- [LLM Completion](/step-types/llm/)
+- [LLM Steps](/step-types/llm/)
 - [Agent DAGs](/writing-workflows/agent)
 - [Agent DAG Examples](/writing-workflows/examples/agent)
 - [Reliability](/step-types/llm/reliability#agent-decisions)

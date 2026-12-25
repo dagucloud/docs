@@ -108,7 +108,7 @@ steps:
     run: ./record-invoice.sh "$NUMBER" "$TOTAL"
 ```
 
-The PDF's text goes to the model with the prompt. The answer is checked against `output_schema`, and each property becomes a step output. Passing them through `env` keeps model text out of the command line. `working_dir: .` resolves the invoice path and the script from the DAG file's folder. See [Structured Output](/step-types/llm/#structured-output) and [Files](/step-types/llm/#files).
+The PDF's text goes to the model with the prompt. The answer is checked against `output_schema`, and each property becomes a step output. Passing them through `env` keeps model text out of the command line. `working_dir: .` resolves the invoice path and the script from the DAG file's folder. See [Structured Output](/step-types/llm/output) and [Files](/step-types/llm/files).
 
 ## Continue a Conversation {#multi-turn-session}
 
@@ -131,7 +131,7 @@ steps:
       prompt: Shorten those notes to one sentence for a chat message.
 ```
 
-A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Sessions](/step-types/llm/#sessions).
+A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Sessions](/step-types/llm/messages#sessions).
 
 ## Reason Before Answering {#extended-thinking}
 

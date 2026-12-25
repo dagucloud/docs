@@ -27,12 +27,15 @@ function socialTitle(pageData) {
 
 const llmItems = [
   { text: "Overview", link: "/step-types/llm/" },
+  { text: "Messages and Sessions", link: "/step-types/llm/messages" },
+  { text: "Structured Output", link: "/step-types/llm/output" },
+  { text: "Files", link: "/step-types/llm/files" },
+  { text: "Tool Calling", link: "/features/chat/tool-calling" },
   { text: "Providers & Endpoints", link: "/step-types/llm/providers" },
   { text: "Local Models", link: "/step-types/llm/local-models" },
-  { text: "Reliability", link: "/step-types/llm/reliability" },
-  { text: "Agent DAGs & Completions", link: "/step-types/llm/agent-completions" },
   { text: "Reasoning & Web Search", link: "/step-types/llm/reasoning-web-search" },
-  { text: "Tool Calling", link: "/features/chat/tool-calling" },
+  { text: "Reliability", link: "/step-types/llm/reliability" },
+  { text: "Reference", link: "/step-types/llm/reference" },
 ];
 
 const harnessItems = [
@@ -625,7 +628,12 @@ const fullSidebar = [
         collapsed: true,
         items: harnessItems,
       },
-      { text: "LLM Steps", link: "/step-types/llm/" },
+      {
+        text: "LLM Steps",
+        link: "/step-types/llm/",
+        collapsed: true,
+        items: llmItems,
+      },
       {
         text: "Skills",
         link: "/features/skills/",

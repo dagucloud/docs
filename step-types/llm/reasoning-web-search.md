@@ -25,7 +25,7 @@ steps:
         for a 2 TB orders database. List the steps in order.
 ```
 
-Reasoning tokens count as output tokens in [model usage](/step-types/llm/#model-usage), so a higher effort costs more.
+Reasoning tokens count as output tokens in [model usage](/step-types/llm/reference#model-usage), so a higher effort costs more.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -61,7 +61,7 @@ A provider without the requested level uses the nearest one it has, so one `effo
 
 - Gemini models that accept only some levels use the nearest one. Gemini 3 Pro, for example, takes only `low` and `high`.
 - Gemini raises `maxOutputTokens` to the thinking budget plus 4096 when it is not already higher, so reasoning leaves room for the answer.
-- Claude models refuse a forced tool call while reasoning. For a step with [`output_schema`](/step-types/llm/#structured-output), Dagu offers the `respond` tool without forcing it, for `anthropic` and for Claude models through `openrouter`.
+- Claude models refuse a forced tool call while reasoning. For a step with [`output_schema`](/step-types/llm/output), Dagu offers the `respond` tool without forcing it, for `anthropic` and for Claude models through `openrouter`.
 
 ## Web Search
 
@@ -105,6 +105,6 @@ Anthropic accepts `allowed_domains` or `blocked_domains`, not both.
 
 ## Related
 
-- [LLM Completion](/step-types/llm/)
+- [LLM Steps](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Reliability](/step-types/llm/reliability)

@@ -341,7 +341,7 @@ steps:
       - INVOICES: ${steps.invoices.outputs.messages}
 ```
 
-To have a model read the saved attachments, pass the same `messages` output to the [`files`](/step-types/llm/#files) of a `chat.completion` step.
+To have a model read the saved attachments, pass the same `messages` output to the [`files`](/step-types/llm/files) of a `chat.completion` step.
 
 ## Organize Email
 

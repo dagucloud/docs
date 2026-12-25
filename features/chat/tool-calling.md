@@ -297,7 +297,7 @@ A [`harness.run`](/step-types/harness/skills) step can name the same skills; Dag
 |---|---|
 | The model answers without a tool call | Succeeded. The answer is the step's stdout |
 | `max_tool_iterations` rounds pass (default 10) | Succeeded, with a warning in the log. Stdout is the last assistant text, or `[Max tool iterations (10) reached. The LLM may not have provided a complete response.]` |
-| The step has `output_schema` and the model calls `respond` | Succeeded with the [structured answer](/step-types/llm/#structured-output) |
+| The step has `output_schema` and the model calls `respond` | Succeeded with the [structured answer](/step-types/llm/output) |
 | The step has `output_schema` and the rounds run out | That model fails. The next [fallback model](/step-types/llm/reliability) starts over, and the step fails when none is left |
 | A model request fails after its retries | Failed |
 

@@ -32,7 +32,7 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 - **Coding agents:** `harness.run` passes [CLI options in `args`](/step-types/harness/options#with-to-flag-mapping). `harness.run` and `agent.run` can continue and configure an [ACP session](/step-types/harness/acp#sessions), and local ACP agents accept `mcp_servers`.
 - **A2A agents:** a run reads a stable key of its authenticated conversation as `${context.a2a.context_key}`, and `stream_progress: true` [streams](/ai/a2a/tasks#stream-a-task) ACP tool progress to clients.
 - **Access:** the server configuration can [declare service accounts](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration) and their API keys. A server without a license can [manage admin users](/server-admin/authentication/user-management).
-- **Workflows:** lifecycle handlers get the names of failed steps in [`DAG_FAILED_STEPS`](/writing-workflows/lifecycle-handlers), and the REST API returns [model usage](/step-types/llm/#model-usage) for runs and steps.
+- **Workflows:** lifecycle handlers get the names of failed steps in [`DAG_FAILED_STEPS`](/writing-workflows/lifecycle-handlers), and the REST API returns [model usage](/step-types/llm/reference#model-usage) for runs and steps.
 - **UI and Dagu Desktop:** runtime profiles have [**Copy profile**](/web-ui/profiles), a dismissed backfill notice is hidden for every user, and Dagu Desktop notifies you when an update is ready.
 
 ## v2.30

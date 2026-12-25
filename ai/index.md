@@ -71,9 +71,9 @@ Built-in providers are `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `op
 
 | To | Set |
 | --- | --- |
-| Get typed values instead of prose | [`output_schema`](/step-types/llm/#structured-output) |
-| Send documents and images with the prompt | [`files`](/step-types/llm/#files) |
-| Continue the conversation of earlier chat steps | [`depends`](/step-types/llm/#sessions) on them |
+| Get typed values instead of prose | [`output_schema`](/step-types/llm/output) |
+| Send documents and images with the prompt | [`files`](/step-types/llm/files) |
+| Continue the conversation of earlier chat steps | [`depends`](/step-types/llm/messages#sessions) on them |
 | Try another model when one fails | [`model` as a list](/step-types/llm/reliability#model-fallback) |
 | Let the model reason, or search the web | [`thinking`, `web_search`](/step-types/llm/reasoning-web-search) |
 | Use a key the server holds, never the step | [`connection`](/features/connections/models) |
@@ -288,7 +288,7 @@ A model can return a different answer on every run. Bound what it can do, and wh
 
 ## Track Tokens and Cost {#usage}
 
-Each step that calls a model records the number of calls, input and output tokens, and the cost the provider reports, as OpenRouter does. The step's **Chat** tab shows the tokens, and the [REST API](/web-ui/api) returns the totals as `modelUsage` on each step and on the run. Coding agent CLIs report no usage, except [OpenCode in managed sessions](/step-types/harness/opencode#managed-sessions). See [Model Usage](/step-types/llm/#model-usage).
+Each step that calls a model records the number of calls, input and output tokens, and the cost the provider reports, as OpenRouter does. The step's **Chat** tab shows the tokens, and the [REST API](/web-ui/api) returns the totals as `modelUsage` on each step and on the run. Coding agents count too when they use a model connection, and so do Claude Code and Codex on the host with their own login. See [Model Usage](/step-types/llm/reference#model-usage).
 
 ## Examples
 

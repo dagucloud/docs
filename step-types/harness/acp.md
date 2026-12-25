@@ -262,6 +262,7 @@ steps:
 ```
 
 - The agent must support MCP over HTTP. Otherwise the step fails with `gateway_unavailable` before the prompt is sent.
+- Dagu accepts the permission requests of `claude-agent-acp` for these tools. With another adapter, [`acp_permission`](#permissions) decides.
 - A turn that never calls the gateway fails the step with `gateway_unavailable`, and no fallback runs.
 - The step runs on the server's host, not on a worker, in a container, or with a remote agent.
 
