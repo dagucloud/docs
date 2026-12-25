@@ -653,6 +653,8 @@ const fullSidebar = [
           { text: "Job Runs", link: "/overview/console-job-runs" },
         ],
       },
+      { text: "MCP", link: "/mcp/dagu-cloud" },
+      { text: "Act on Runs and Remote Access", link: "/overview/cloud-remote-access" },
       {
         text: "Workload Identity (Beta)",
         link: "/features/identity/",
@@ -690,8 +692,6 @@ const fullSidebar = [
           },
         ],
       },
-      { text: "MCP", link: "/mcp/dagu-cloud" },
-      { text: "Act on Runs and Remote Access", link: "/overview/cloud-remote-access" },
       { text: "Members", link: "/overview/console-members" },
       { text: "Audit Logs", link: "/overview/console-audit-logs" },
       { text: "Account", link: "/overview/console-account" },
@@ -992,7 +992,7 @@ export default withMermaid(
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
         { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
         { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },
-        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/overview/(dagu-cloud|console-|cloud-remote-access|self-host-license)" },
+        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|cloud-remote-access|self-host-license)|features/identity(?:/|$))" },
         { text: "llms.txt", link: "https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt" },
       ],
 
