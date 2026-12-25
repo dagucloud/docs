@@ -24,7 +24,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Git Sync](#git-sync), [Tunnel](#tunnel) | Repository sync, Tailscale |
 | [License and Dagu Console](#license-and-dagu-console) | License, Console reports, remote access |
 | [Secret Providers](#secret-providers) | Defaults for Vault, Kubernetes, AWS, GCP, Azure, Alibaba |
-| [Browser](#browser), [Agent Tools](#agent-tools), [OpenCode](#opencode) | Step settings of this host |
+| [Browser](#browser), [Sandbox](#sandbox), [Agent Tools](#agent-tools), [OpenCode](#opencode) | Step settings of this host |
 | [Environment Variables](#environment-variables) | Variables outside `config.yaml`, legacy names |
 
 ## Configuration File {#configuration-file}
@@ -472,6 +472,18 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 - Under TLS 1.3 a certificate request is encrypted, so a site that asks Chrome but did not ask during the check can still reach Chrome's certificate prompt.
 
 The guard also trusts the `client_certificates[].ca_file` CAs for other hosts. Use `trusted_cas` to limit a CA to named hosts.
+
+## Sandbox
+
+Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own. They need a version later than v2.31.1.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sandbox.max_running`<br>`DAGU_SANDBOX_MAX_RUNNING` | int | `4` | Most sandboxes that run at once. |
+| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | `8GiB` | Most memory that one sandbox can have, with `MiB` or `GiB`. |
+| `sandbox.max_disk`<br>`DAGU_SANDBOX_MAX_DISK` | size | `60GiB` | Space for all images, downloaded agent CLIs, and sandboxes together. |
+| `sandbox.keep_unused`<br>`DAGU_SANDBOX_KEEP_UNUSED` | duration | `336h` | How long an unused named sandbox, image, or agent CLI is kept. |
+| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Limits](/writing-workflows/sandbox/manage#limits). |
 
 ## Agent Tools
 

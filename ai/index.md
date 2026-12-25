@@ -109,6 +109,7 @@ Install the CLI on the host, and log in to it under the account that runs the se
 | Get the reply as JSON in your own shape, validated | [`output_schema`](/step-types/harness/output#structured-json-output) |
 | Rerun until a check, such as `make test`, passes | [`repeat_policy`](#agent-loops) |
 | Use a key the server holds instead of the CLI's login | [`connection`](/step-types/harness/connections) |
+| Let the CLI run any command without asking, apart from the host (beta) | [`sandbox`](/writing-workflows/sandbox/agents) |
 | Run the CLI in a container with only what it needs | [`container`](/step-types/harness/sandbox/) |
 | Reach an agent over the Agent Client Protocol | [ACP Agents](/step-types/harness/acp) |
 | Run an agent that is not built in | [Custom harness](/step-types/harness/custom) |
@@ -280,7 +281,7 @@ A model can return a different answer on every run. Bound what it can do, and wh
 | --- | --- |
 | Bad output reaches production | [`approval`](/writing-workflows/approval) pauses the run until a person approves, sends the work back, or rejects it |
 | A decision needs a person, or input from one | [`human.task`](/writing-workflows/human-tasks) waits without holding a process, and `push_back` reruns the work with feedback |
-| An agent touches files or networks it should not | [Sandboxes](/step-types/harness/sandbox/) run the agent CLI in a container with declared mounts and network |
+| An agent touches files or networks it should not | A [sandbox](/writing-workflows/sandbox/agents) (beta) or a [container](/step-types/harness/sandbox/) shows the agent only the files and network that the step allows |
 | A provider key reaches the agent or the logs | [Model connections](/features/connections/models) keep the key on the server; [`secrets`](/writing-workflows/secrets) mask it in logs |
 | A model calls a tool with side effects | MCP tools run only when listed under `unattended`, and a tool DAG never runs the model's text as code |
 | A step hangs or repeats without end | `timeout_sec`, `retry_policy.limit`, and `repeat_policy.limit` |

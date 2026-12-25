@@ -58,6 +58,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | [`profile`](#profile) | Manage runtime profiles | |
 | [`secret`](#secret) | Print a secret's value | |
 | [`nodes`](#nodes) | Manage SSH node inventories and worker nodes | yes |
+| [`sandbox`](#sandbox) | Check for, open, stop, and delete sandboxes (beta) | |
 | [`sync`](#sync) | Pull and publish Git Sync items | |
 | [`rm`](#rm) | Delete run history or a DAG definition | |
 | [`prune-artifacts`](#prune-artifacts) | Delete artifact directories no run uses | |
@@ -951,6 +952,25 @@ dagu nodes test --labels web
 ```
 
 Without `--key`, `--key-secret`, or `--password-secret`, the node signs in with the default key files and ssh-agent of the host that connects. See [Authentication](/step-types/ssh#authentication). With a [remote context](#remote-contexts), `add` and `test` connect from the server, and `add --key` needs a path the server can read. Forgetting a worker node there needs the admin role.
+
+### `sandbox`
+
+Manage the named [sandboxes](/writing-workflows/sandbox/) of this host. In beta, and needs a version later than v2.31.1.
+
+| Subcommand | What it does |
+| --- | --- |
+| `check` | Say whether this host can run a sandbox, and how to add what is missing. Exits with `1` when it cannot |
+| `ls [--json]` | List the named sandboxes with state, image, size, and last use |
+| `shell <name> [--image <image>] [-- <command>...]` | Open a shell, or run the command, in the sandbox. Makes it when there is none |
+| `stop <name>` | Stop the sandbox and keep its files |
+| `rm <name>` | Delete the sandbox with its files and sign-ins |
+
+```bash
+dagu sandbox check
+dagu sandbox shell dev -- claude    # sign an agent CLI in
+```
+
+See [Manage Sandboxes](/writing-workflows/sandbox/manage).
 
 ### `sync`
 

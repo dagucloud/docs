@@ -297,5 +297,6 @@ Set `registry_auths` at the DAG level to pull private images. The same credentia
 ## Related
 
 - [Docker](/step-types/docker): the `docker.run` action and daemon access
-- [Harness Sandboxed Execution](/step-types/harness/sandbox/): run coding-agent CLIs in containers
+- [Run Agents in a Container](/step-types/harness/sandbox/): coding-agent CLIs in containers
+- [Sandbox](/writing-workflows/sandbox/) (beta): run steps apart from the host without a container runtime
 - [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits): CPU and memory caps

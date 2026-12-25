@@ -133,6 +133,7 @@ handler_on:
 | [`retry_policy`](#dag-retry-policy) | Retry the whole run |
 | [`run_config`](#execution-control) | Lock fields in the start dialog |
 | [`s3`](#s3) | Defaults for `s3.*` actions |
+| [`sandbox`](#sandbox) | Run the steps in a Linux sandbox (beta) |
 | [`schedule`](#scheduling) | When the DAG runs |
 | [`secrets`](#data-environment-and-files) | Secrets exposed as environment variables |
 | [`shell`](#data-environment-and-files) | Default shell for `run` |
@@ -182,6 +183,7 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`repeat_policy`](#retry-and-repeat) | Run the step repeatedly |
 | [`retry_policy`](#retry-and-repeat) | Retry a failed step |
 | [`run`](#execution) | Shell command or script |
+| [`sandbox`](#sandbox) | Run the step in a Linux sandbox (beta) |
 | [`secrets`](#execution) | Secrets this step receives |
 | [`signal_on_stop`](#execution) | Signal sent when stopped |
 | [`stderr`](#output) | Write stderr to a file or artifact |
@@ -427,6 +429,18 @@ container:
 | `restart_policy`, `keep_container` | | Docker restart policy, and keep the container after the run. |
 
 Not with a DAG-level `ssh`. See [Container](/writing-workflows/container) for behavior and step-level containers.
+
+#### Sandbox
+
+A DAG-level `sandbox` runs every `run` and `harness.run` step in a Linux sandbox on the host, without a container runtime. In beta, and needs a version later than v2.31.1.
+
+```yaml
+sandbox:
+  name: dev
+  image: node:22
+```
+
+It takes an object, or `true` for the defaults. The keys are `image`, `name`, `exclude`, `network`, `cpus`, `memory`, and `disk`. A step's `sandbox` replaces it whole, and also takes the name of a sandbox described in the file, or `false` to run on the host. Not with `container`, and not in a base config. See [Sandbox Reference](/writing-workflows/sandbox/reference).
 
 #### SSH
 

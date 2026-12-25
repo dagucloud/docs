@@ -6,7 +6,7 @@ description: Run harness agent CLIs in Podman containers through Podman's Docker
 
 Dagu runs containers with Podman through Podman's Docker-compatible API socket. Use it when hosts already run Podman, or when agent containers should run rootless.
 
-The DAG YAML is the same as for Docker. Two variables on the Dagu process select Podman for root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Sandboxed Execution](./).
+The DAG YAML is the same as for Docker. Two variables on the Dagu process select Podman for root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Run Agents in a Container](./).
 
 ## Configure Dagu
 

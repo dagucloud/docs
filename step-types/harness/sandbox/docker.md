@@ -6,7 +6,7 @@ description: Connect Dagu to a local, remote, or socket-mounted Docker daemon to
 
 Docker is the default runtime for harness containers. Dagu talks to the Docker Engine API directly, so the worker needs a reachable daemon but not the `docker` CLI.
 
-The same connection serves root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Sandboxed Execution](./).
+The same connection serves root and step `container:`, `docker.run`, and containerized `harness.run`. For what the agent sees inside the container, see [Run Agents in a Container](./).
 
 ## Requirements
 

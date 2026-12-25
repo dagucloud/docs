@@ -114,7 +114,7 @@ steps:
 | Use an API key that Dagu holds, not the CLI's login | [Model Connections](./connections) |
 | Give the agent instructions for a job | [Skills](./skills) |
 | Give Claude Code or a local ACP agent the tools of MCP servers | [MCP Servers](./claude#mcp-servers) |
-| Keep the agent away from the rest of the host | [Sandboxed Execution](./sandbox/) |
+| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or [Run in a Container](./sandbox/) |
 | Run an agent over the Agent Client Protocol | [ACP Agents](./acp) |
 | Run a CLI that is not built in | [Custom Harness](./custom) |
 | Look up providers, fields, or exit codes | [Reference](./reference) |

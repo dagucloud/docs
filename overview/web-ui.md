@@ -108,6 +108,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
 | **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
 | **Skills** | Keep the instructions that AI steps load. See [Skills](#skills). |
+| **Sandboxes** | Open, stop, and delete the [sandboxes](/writing-workflows/sandbox/manage#web-ui) that steps run in. In beta, after v2.31.1. |
 | **Git Sync** | Pull workflows from a repository, and publish edits back. See [Git Sync](/server-admin/git-sync). |
 | **Events** | Follow every run's status changes, and on **Audit Logs**, who changed or ran what. See [Events and Audit Logs](/web-ui/events). |
 | **Notifications** | Send run events to Slack, Teams, email, or webhooks. See [Notifications](/web-ui/notifications). |

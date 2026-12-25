@@ -59,8 +59,9 @@ const harnessItems = [
       { text: "Custom Harness", link: "/step-types/harness/custom" },
     ],
   },
+  { text: "Run in a Sandbox", link: "/writing-workflows/sandbox/agents" },
   {
-    text: "Sandboxed Execution",
+    text: "Run in a Container",
     link: "/step-types/harness/sandbox/",
     collapsed: true,
     items: [
@@ -374,6 +375,18 @@ const fullSidebar = [
           { text: "Resource Limits", link: "/writing-workflows/resource-limits" },
           { text: "DAG Run Resource Limits", link: "/writing-workflows/dag-run-resource-limits" },
           { text: "Container", link: "/writing-workflows/container" },
+          {
+            text: "Sandbox",
+            link: "/writing-workflows/sandbox/",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/writing-workflows/sandbox/" },
+              { text: "Agents in a Sandbox", link: "/writing-workflows/sandbox/agents" },
+              { text: "Files and Network", link: "/writing-workflows/sandbox/access" },
+              { text: "Manage Sandboxes", link: "/writing-workflows/sandbox/manage" },
+              { text: "Reference", link: "/writing-workflows/sandbox/reference" },
+            ],
+          },
         ],
       },
       {

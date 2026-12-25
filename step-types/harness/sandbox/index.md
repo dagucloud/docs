@@ -2,11 +2,11 @@
 description: Run harness.run agent CLIs inside Docker, Podman, or Docker Sandboxes with only the files, tools, network, and credentials the step declares.
 ---
 
-# Harness Sandboxed Execution
+# Run Agents in a Container
 
 Add `container:` to a `harness.run` step to run the agent CLI inside a container instead of on the worker. The container decides what the agent can reach: the mounted workspace, the installed tools, the environment variables, the network, and the user.
 
-Use it when an agent edits code or runs commands and should see only what the step gives it.
+Use it when an agent edits code or runs commands and should see only what the step gives it. To do this without Docker or an image that has the CLI, see [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta).
 
 ## How a Sandboxed Step Runs
 
