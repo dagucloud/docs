@@ -385,7 +385,7 @@ See [Git Sync](/server-admin/git-sync).
 
 ## Tunnel
 
-Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel).
+Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel). The access settings take effect in releases after v2.31.1; see [Limit Access Through the Tunnel](/server-admin/tunnel#limit-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -395,12 +395,12 @@ Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tun
 | `tunnel.tailscale.funnel`<br>`DAGU_TUNNEL_TAILSCALE_FUNNEL` | bool | `false` | Expose to the internet with Funnel. |
 | `tunnel.tailscale.https`<br>`DAGU_TUNNEL_TAILSCALE_HTTPS` | bool | `false` | HTTPS inside the tailnet. |
 | `tunnel.tailscale.state_dir`<br>`DAGU_TUNNEL_TAILSCALE_STATE_DIR` | path | `{data_dir}/tailscale` | Tailscale state. |
-| `tunnel.allow_terminal`<br>`DAGU_TUNNEL_ALLOW_TERMINAL` | bool | `false` | No effect on access. Changes only the startup banner. |
-| `tunnel.allowed_ips`<br>`DAGU_TUNNEL_ALLOWED_IPS` | list | none | No effect. |
-| `tunnel.rate_limiting.enabled`<br>`DAGU_TUNNEL_RATE_LIMITING_ENABLED` | bool | `false` | No effect. |
-| `tunnel.rate_limiting.login_attempts`<br>`DAGU_TUNNEL_RATE_LIMITING_LOGIN_ATTEMPTS` | int | `5` | No effect. |
-| `tunnel.rate_limiting.window_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_WINDOW_SECONDS` | int | `300` | No effect. |
-| `tunnel.rate_limiting.block_duration_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_BLOCK_DURATION_SECONDS` | int | `900` | No effect. |
+| `tunnel.allow_terminal`<br>`DAGU_TUNNEL_ALLOW_TERMINAL` | bool | `false` | Let an administrator open a shell on the server's host through the tunnel. Needs `terminal.enabled` too. |
+| `tunnel.allowed_ips`<br>`DAGU_TUNNEL_ALLOWED_IPS` | list | none | Addresses and CIDR ranges that may connect through the tunnel. Empty: `ip_access.allowed_ips` applies. |
+| `tunnel.rate_limiting.enabled`<br>`DAGU_TUNNEL_RATE_LIMITING_ENABLED` | bool | `false` | Limit the failed sign-ins of each client of the tunnel. Needs `auth.mode: builtin`. |
+| `tunnel.rate_limiting.login_attempts`<br>`DAGU_TUNNEL_RATE_LIMITING_LOGIN_ATTEMPTS` | int | `5` | Failed sign-ins that block a client. |
+| `tunnel.rate_limiting.window_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_WINDOW_SECONDS` | int | `300` | Seconds over which failures count. |
+| `tunnel.rate_limiting.block_duration_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_BLOCK_DURATION_SECONDS` | int | `900` | Seconds a client stays blocked, at least. |
 
 ## License and Dagu Console
 

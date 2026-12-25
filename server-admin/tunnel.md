@@ -10,7 +10,7 @@ description: Reach the UI and REST API from anywhere through Dagu's embedded Tai
 flowchart LR
     B[Browser on a<br/>tailnet device] -- WireGuard --> N
     subgraph P[dagu server process]
-        N["Tailscale node<br/>:80 or :443"] --> S["UI and API<br/>host:port"]
+        N["Tailscale node<br/>:80 or :443"] --> S["UI and API"]
     end
 ```
 
@@ -39,7 +39,7 @@ The tunnel carries UI and API traffic only. Coordinator and worker traffic uses 
      Provider: tailscale (direct)
      URL:      http://dagu.example-tailnet.ts.net
      Auth:     Builtin (enabled)
-     Terminal: Disabled
+     Terminal: Sandboxes only
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    ```
 
@@ -100,11 +100,37 @@ tunnel:
 | `tunnel.tailscale.auth_key` | `DAGU_TUNNEL_TAILSCALE_AUTH_KEY` |
 | `tunnel.tailscale.state_dir` | `DAGU_TUNNEL_TAILSCALE_STATE_DIR` |
 
-`tunnel.allowed_ips`, `tunnel.allow_terminal`, and `tunnel.rate_limiting` are read but have no effect. To limit clients by address, use the server's [IP access allowlist](/server-admin/server#ip-access-allowlist). Requests through the tunnel reach the server from `127.0.0.1`, so add `127.0.0.1` to `ip_access.trusted_proxies` to match tunnel clients by their tailnet address.
+## Limit Access Through the Tunnel {#limit-access}
+
+```yaml
+# config.yaml
+tunnel:
+  allowed_ips:            # who may connect; empty: ip_access applies
+    - 100.64.0.0/10
+  rate_limiting:          # failed sign-ins of each client
+    enabled: true
+    login_attempts: 5
+    window_seconds: 300
+    block_duration_seconds: 900
+  allow_terminal: false   # shell of the server's host
+```
+
+| Setting | What it does |
+| --- | --- |
+| `allowed_ips` | A client whose address is not in the list gets `403`. For the tunnel, it replaces [`ip_access.allowed_ips`](/server-admin/server#ip-access-allowlist). When it is empty, that list applies. |
+| `rate_limiting` | After `login_attempts` failed sign-ins within `window_seconds`, the client is refused for at least `block_duration_seconds`. Other clients can still sign in. It needs `auth.mode: builtin`. When it is off, each client has the server's own limit: 5 failures in 15 minutes. |
+| `allow_terminal` | Lets an administrator open a shell on the server's host through the tunnel. `terminal.enabled` must be on too. The terminal of a [sandbox](/writing-workflows/sandbox/manage) needs neither. |
+
+The address is the one that Tailscale reports: the tailnet address of the device or, with Funnel, the visitor's public address. Dagu ignores forwarding headers such as `X-Forwarded-For` on these requests. While a list applies, a client whose address Tailscale does not report is refused.
+
+::: warning v2.31.1 and earlier
+Those releases read these settings but do not enforce them. A server with `terminal.enabled` opens the host's shell to administrators through the tunnel, whatever `allow_terminal` says.
+:::
 
 ## How It Behaves
 
-- **Local target.** The node forwards each request to the server's `host` and `port` over HTTP. A `host` of `0.0.0.0` is reached at `127.0.0.1`.
+- **No local hop.** The server answers the tunnel itself, whatever its `host` and `port` are. The access and audit logs show the client's own address.
+- **Terminal line of the banner.** `Disabled` without built-in sign-in, `Sandboxes only`, or `Host shell and sandboxes`.
 - **Links in messages.** When `public_url` is not set, notifications and OAuth callbacks use the tunnel URL.
 - **Failure.** If the node is not connected within 60 seconds, the server logs `Tunnel failed to start (server will continue without tunnel)` and keeps serving on its own port.
 - **Status.** The **System Status** page has a **Tunnel Service** card. `GET /api/v1/services/tunnel` returns the same status, URL, and mode, and needs the developer role or higher.
