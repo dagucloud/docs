@@ -124,7 +124,7 @@ tunnel:
 The address is the one that Tailscale reports: the tailnet address of the device or, with Funnel, the visitor's public address. Dagu ignores forwarding headers such as `X-Forwarded-For` on these requests. While a list applies, a client whose address Tailscale does not report is refused.
 
 ::: warning v2.31.1 and earlier
-Those releases read these settings but do not enforce them. A server with `terminal.enabled` opens the host's shell to administrators through the tunnel, whatever `allow_terminal` says.
+Those releases read these settings but do not enforce them. A server with `terminal.enabled` opens the host's shell to administrators through the tunnel, whatever `allow_terminal` says. To limit clients by address there, set `ip_access.allowed_ips` and add `127.0.0.1` to `ip_access.trusted_proxies`.
 :::
 
 ## How It Behaves
