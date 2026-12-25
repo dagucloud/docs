@@ -639,41 +639,6 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Workload Identity (Beta)",
-    items: [
-      {
-        text: "Get Started",
-        items: [
-          { text: "Overview", link: "/features/identity/" },
-          { text: "Web UI", link: "/features/identity/web-ui" },
-          { text: "AWS", link: "/features/identity/aws" },
-          { text: "Google Cloud", link: "/features/identity/google-cloud" },
-          { text: "Azure", link: "/features/identity/azure" },
-          { text: "HashiCorp Vault", link: "/features/identity/vault" },
-          { text: "Other OIDC Services", link: "/features/identity/oidc" },
-          { text: "Replace Access Keys", link: "/features/identity/access-keys" },
-        ],
-      },
-      {
-        text: "Approve",
-        items: [
-          { text: "Security Model", link: "/features/identity/security" },
-          { text: "Architecture", link: "/features/identity/architecture" },
-          { text: "Trust Policies", link: "/features/identity/trust-policies" },
-          { text: "Verify a Token", link: "/features/identity/verify" },
-        ],
-      },
-      {
-        text: "Operate",
-        items: [
-          { text: "Runbooks", link: "/features/identity/operate" },
-          { text: "Troubleshooting", link: "/features/identity/troubleshooting" },
-          { text: "Reference", link: "/features/identity/reference" },
-        ],
-      },
-    ],
-  },
-  {
     text: "Dagu Cloud",
     items: [
       { text: "Overview", link: "/overview/dagu-cloud" },
@@ -686,6 +651,43 @@ const fullSidebar = [
           { text: "Alerts and Email", link: "/overview/console-monitoring-alerts" },
           { text: "Console Pages", link: "/overview/console-monitoring-pages" },
           { text: "Job Runs", link: "/overview/console-job-runs" },
+        ],
+      },
+      {
+        text: "Workload Identity (Beta)",
+        link: "/features/identity/",
+        collapsed: true,
+        items: [
+          {
+            text: "Get Started",
+            items: [
+              { text: "Overview", link: "/features/identity/" },
+              { text: "Web UI", link: "/features/identity/web-ui" },
+              { text: "AWS", link: "/features/identity/aws" },
+              { text: "Google Cloud", link: "/features/identity/google-cloud" },
+              { text: "Azure", link: "/features/identity/azure" },
+              { text: "HashiCorp Vault", link: "/features/identity/vault" },
+              { text: "Other OIDC Services", link: "/features/identity/oidc" },
+              { text: "Replace Access Keys", link: "/features/identity/access-keys" },
+            ],
+          },
+          {
+            text: "Approve",
+            items: [
+              { text: "Security Model", link: "/features/identity/security" },
+              { text: "Architecture", link: "/features/identity/architecture" },
+              { text: "Trust Policies", link: "/features/identity/trust-policies" },
+              { text: "Verify a Token", link: "/features/identity/verify" },
+            ],
+          },
+          {
+            text: "Operate",
+            items: [
+              { text: "Runbooks", link: "/features/identity/operate" },
+              { text: "Troubleshooting", link: "/features/identity/troubleshooting" },
+              { text: "Reference", link: "/features/identity/reference" },
+            ],
+          },
         ],
       },
       { text: "MCP", link: "/mcp/dagu-cloud" },
