@@ -237,6 +237,34 @@ steps:
 
 `local_review` runs Claude Code with `--model sonnet`. `remote_review` gets `acp_permission: allow` but not `model`.
 
+## MCP Servers {#mcp-servers}
+
+A local agent can use the tools of MCP servers through Dagu's gateway, from v2.31.0. `mcp_servers` takes the same entries as for [Claude Code](./claude#mcp-servers):
+
+```yaml
+working_dir: /srv/repos/app
+
+harnesses:
+  coding-agent:
+    protocol: acp
+    binary: claude-agent-acp
+
+steps:
+  - id: triage
+    action: harness.run
+    with:
+      provider: coding-agent
+      prompt: Find the cause of the newest open bug.
+      mcp_servers:
+        - connection: tracker
+          tools: [search_issues, get_issue]
+          unattended: [search_issues, get_issue]
+```
+
+- The agent must support MCP over HTTP. Otherwise the step fails with `gateway_unavailable` before the prompt is sent.
+- A turn that never calls the gateway fails the step with `gateway_unavailable`, and no fallback runs.
+- The step runs on the server's host, not on a worker, in a container, or with a remote agent.
+
 ## Stopping and Timeouts
 
 | Event | Behavior | Exit code |
@@ -276,7 +304,7 @@ steps:
 - Adapters must be installed and authenticated beforehand; interactive authentication is not available.
 - ACP steps cannot run in a container. A step-level `container:` fails the step; a DAG-level `container:` fails local adapters and is ignored by remote agents.
 - The client does not offer filesystem or terminal callbacks to the agent.
-- Sessions are not resumed, and a dropped connection is not reconnected or replayed.
+- A dropped connection is not reconnected or replayed.
 - ACP agents do not report model usage; the step records the provider under `notReported`.
 
 Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).

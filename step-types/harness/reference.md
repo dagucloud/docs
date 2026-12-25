@@ -74,7 +74,7 @@ for other step types are left out.
 | `with.connection` | no | A [model connection](./connections) |
 | `with.fallback` | no | [Agents to try after a failure](./retries#fallbacks) |
 | `with.skills` | no | [Skills](./skills) |
-| `with.mcp_servers` | no | Claude Code only: [MCP servers](./claude#mcp-servers) |
+| `with.mcp_servers` | no | [MCP servers](./claude#mcp-servers) for Claude Code and [local ACP agents](./acp#mcp-servers) |
 | `with.stdin` | no | [Extra input](./options#extra-input-on-stdin) |
 | `with.managed` | no | OpenCode only: the [managed session](./opencode#managed-sessions) |
 | `with.acp_permission`, `with.session`, `with.session_config` | no | [ACP agents](./acp) only |
@@ -90,6 +90,8 @@ for other step types are left out.
 | `0` | The agent finished successfully |
 | `124` | The step timed out or was cancelled |
 | other non-zero | The agent's own exit code, or `1` when the step failed before the agent started |
+
+A stopped [ACP agent](./acp#stopping-and-timeouts) reports the signal instead, such as `143`.
 
 On failure, the error includes the last 1024 bytes of the agent's stderr and stdout.
 

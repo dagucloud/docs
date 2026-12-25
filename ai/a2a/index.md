@@ -45,7 +45,7 @@ Each published workflow is one agent. A small YAML file, the publishing file, na
 ## In This Section
 
 - [Publish a Workflow](/ai/a2a/publish): turn on A2A, publish a workflow, create a key, and call the agent.
-- [Messages and Tasks](/ai/a2a/tasks): send params, reply with text, retry, wait, and cancel.
+- [Messages and Tasks](/ai/a2a/tasks): send params, reply with text, wait or stream, retry, and cancel.
 - [Call From Another Server](/ai/a2a/call): run a published workflow from a workflow on another Dagu server.
 - [Manage Agents](/ai/a2a/manage): list agents, see their runs, and retire them.
 - [Reference](/ai/a2a/reference): settings, publishing file, endpoints, task states, and errors.

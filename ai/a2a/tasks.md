@@ -1,6 +1,6 @@
 ---
 title: A2A Messages and Tasks
-description: Send params to a published A2A agent, reply with plain text, resend safely, wait for the result, and cancel the task.
+description: Send params to a published A2A agent, reply with plain text, wait for or stream the result, resend safely, and cancel the task.
 ---
 
 # Messages and Tasks
@@ -56,7 +56,35 @@ The `outputs` artifact of a completed task then holds one text part:
 - the run waits for a person, such as an [approval](/writing-workflows/approval)
 - `a2a.max_wait` passes, 30 seconds by default
 
-It then answers with the task as it is. To get the task back at once, send `"configuration": {"returnImmediately": true}` in `params`. For long workflows, answer at once and poll `GetTask`.
+It then answers with the task as it is. To get the task back at once, send `"configuration": {"returnImmediately": true}` in `params`. For long workflows, answer at once and poll `GetTask`, or [stream the task](#stream-a-task).
+
+## Stream a Task
+
+With `SendStreamingMessage`, the caller gets each change as it happens instead of polling. It takes the same `params` as `SendMessage` and answers with server-sent events. Requires Dagu v2.31.0 or later.
+
+```bash
+curl -N -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+  -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
+  -d '{
+    "jsonrpc": "2.0", "id": 1, "method": "SendStreamingMessage",
+    "params": {"message": {
+      "messageId": "ticket-124", "role": "ROLE_USER",
+      "parts": [{"text": "The disk on db-1 is full"}]
+    }}
+  }'
+```
+
+The `result` of each event holds one of these, in this order:
+
+| Key | Sent |
+| --- | --- |
+| `task` | Once, first |
+| `statusUpdate` | On each change of the task's state |
+| `artifactUpdate` | Once, with the `outputs` artifact, when the task completes with outputs |
+| `statusUpdate` | Last, with the final state |
+
+- The stream closes when the task ends or `a2a.max_wait` passes, 30 seconds by default. If the last state is not final, continue with `SubscribeToTask` and `"params": {"id": "<task ID>"}`. It starts from the task as it is now.
+- `stream_progress: true` in the [publishing file](/ai/a2a/reference#publishing-file) also sends the tool calls of [ACP agent](/step-types/harness/acp) steps as `statusUpdate` events. Each has only an ID, the kind of tool, and its status, never its input or result.
 
 ## Retry a Message
 
@@ -114,6 +142,17 @@ curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
 | Running or waiting for a person | Stopped. The answer can still say working, so poll until it says canceled. |
 | Still starting | Not canceled yet. Try again once it runs. |
 | Ended | `TaskNotCancelableError`. |
+
+## Group Messages in a Context
+
+A caller can send the same `contextId` with several messages, such as those of one conversation or ticket. Each message still starts its own run. The workflow reads which context it belongs to:
+
+| Reference | Value |
+| --- | --- |
+| `${context.a2a.context_id}` | The `contextId` the caller sent, or the task ID without one. Also `DAGU_A2A_CONTEXT_ID` in the environment. From v2.30. |
+| `${context.a2a.context_key}` | A key for this caller, agent, and `contextId`. From v2.31.0. |
+
+Two callers can send the same `contextId`, so use `context_key` to name stored state, such as an agent's session. It identifies the context and grants no access. In a script, read the ID as `"$DAGU_A2A_CONTEXT_ID"`, since the caller chose its text.
 
 ## Who Can Read or Cancel a Task
 

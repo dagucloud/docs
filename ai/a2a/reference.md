@@ -32,9 +32,10 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | `tags` | No | List of words that help callers find the agent. |
 | `text_param` | No | A declared param that a plain-text message fills. Without it, callers must send a data part. |
 | `text_output` | No | The workflow's only output, declared as a string. The `outputs` artifact returns it as one text part instead of a data part. See [Reply With Plain Text](/ai/a2a/tasks#reply-with-plain-text). |
+| `stream_progress` | No | `true` sends the tool progress of [ACP agent](/step-types/harness/acp) steps to streaming callers. From v2.31.0. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
 | `retired` | No | `true` stops new messages. Existing tasks stay readable. |
 
-- Unknown fields make the file invalid.
+- Unknown fields make the file invalid. v2.31.1 and earlier do not know `text_output`, so remove it before a downgrade.
 - Each workflow can be published by one file only. Two files for the same workflow are both invalid.
 - An invalid file answers `404` on its agent URLs and is left out of the catalog.
 
@@ -55,9 +56,11 @@ While `a2a.enabled` is `false`, these paths answer `404`.
 | Method | Supported |
 | --- | --- |
 | `SendMessage` | Yes |
+| `SendStreamingMessage` | Yes, from v2.31.0. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
 | `GetTask` | Yes |
+| `SubscribeToTask` | Yes, from v2.31.0 |
 | `CancelTask` | Yes |
-| `ListTasks`, `SendStreamingMessage`, `SubscribeToTask`, `GetExtendedAgentCard`, push notifications | No. They answer `UnsupportedOperationError`. |
+| `ListTasks`, `GetExtendedAgentCard`, push notifications | No. They answer `UnsupportedOperationError`. |
 
 ## Message Rules
 
@@ -66,7 +69,7 @@ While `a2a.enabled` is `false`, these paths answer `404`.
 | `messageId` | Required. Up to 256 characters. Identifies the message for [retries](/ai/a2a/tasks#retry-a-message). |
 | `role` | Required. `ROLE_USER`. |
 | `parts` | Exactly one part: data or text. In a data part, send integers beyond 2^53 as strings, or they are rounded. |
-| `contextId` | Optional. Up to 256 characters. Returned on the task. |
+| `contextId` | Optional. Up to 256 characters. Returned on the task, and [readable in the workflow](/ai/a2a/tasks#group-messages-in-a-context). |
 | `taskId` | Not accepted. A message cannot continue an existing task. |
 
 ## Task States
@@ -102,9 +105,10 @@ The `outputs` artifact:
 | Catalog request while the server shuts down | HTTP `503` |
 | Invalid message or params, or a `messageId` reused with other params | `InvalidParamsError` |
 | `taskId` in a message, a new message to a retired agent, or an unsupported A2A method | `UnsupportedOperationError` |
-| A new message while the workflow is a service that already runs, queues are off, or the server is shutting down | `UnsupportedOperationError` |
+| A new message while the workflow sets `disabled: true` or is a service that already runs, queues are off, or the server is shutting down | `UnsupportedOperationError` |
+| `SubscribeToTask` on a task that has ended | `UnsupportedOperationError` |
 | A method name that A2A does not define | JSON-RPC `-32601` (method not found) |
-| `GetTask` or `CancelTask` on an unknown task, a task of another caller, or a task the caller may not read or cancel | `TaskNotFoundError` |
+| `GetTask`, `SubscribeToTask`, or `CancelTask` on an unknown task, a task of another caller, or a task the caller may not read or cancel | `TaskNotFoundError` |
 | Cancel of a task that has ended, or of a run that is still starting | `TaskNotCancelableError` |
 | Internal failure | `InternalError` |
 
