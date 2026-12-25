@@ -268,7 +268,7 @@ See the [MCP Quickstart](/mcp/quickstart) for roles, keys you create yourself, a
 
 | You want to | Use |
 | --- | --- |
-| Let other agents find a workflow, run it, and read its result | [Publish as A2A Agents](/ai/a2a-agents) |
+| Let other agents find a workflow, run it, and read its result | [A2A](/ai/a2a/) |
 | Hand work to a remote A2A agent, and use its answer | [`a2a.send`](/step-types/a2a) |
 | Call one MCP tool whose arguments you already know, with no model | [`mcp.call`](/step-types/mcp) |
 

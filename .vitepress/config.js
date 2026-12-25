@@ -614,17 +614,13 @@ const fullSidebar = [
     text: "AI",
     items: [
       { text: "Overview", link: "/ai/" },
-      { text: "AI Quickstart", link: "/getting-started/quickstart-ai" },
-      { text: "LLM Steps", link: "/step-types/llm/" },
-      { text: "Decision Steps", link: "/step-types/decision" },
-      { text: "Agent DAGs", link: "/writing-workflows/agent" },
+      { text: "Quickstart", link: "/getting-started/quickstart-ai" },
       { text: "Coding Agents", link: "/step-types/harness/" },
-      { text: "Agent Run", link: "/step-types/agent-run" },
-      { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
+      { text: "LLM Steps", link: "/step-types/llm/" },
       {
         text: "Agent Loops",
         link: "/ai/loops/",
-        collapsed: false,
+        collapsed: true,
         items: [
           { text: "Overview", link: "/ai/loops/" },
           { text: "Open Loops", link: "/ai/loops/open-loop" },
@@ -635,7 +631,19 @@ const fullSidebar = [
         ],
       },
       { text: "Skills", link: "/features/skills" },
-      { text: "Skill for Coding Tools", link: "/ai/skills" },
+      {
+        text: "A2A",
+        link: "/ai/a2a/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/ai/a2a/" },
+          { text: "Publish a Workflow", link: "/ai/a2a/publish" },
+          { text: "Messages and Tasks", link: "/ai/a2a/tasks" },
+          { text: "Call From Another Server", link: "/ai/a2a/call" },
+          { text: "Manage Agents", link: "/ai/a2a/manage" },
+          { text: "Reference", link: "/ai/a2a/reference" },
+        ],
+      },
     ],
   },
   {

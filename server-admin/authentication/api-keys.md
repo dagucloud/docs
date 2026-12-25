@@ -8,7 +8,7 @@ An API key lets a program call this server without a password. Typical callers a
 
 - scripts and CI (continuous integration) jobs
 - [MCP](/mcp/) clients, the AI tools that operate Dagu
-- [A2A](/ai/a2a-agents) callers, other AI agents that run published workflows
+- [A2A](/ai/a2a/) callers, other AI agents that run published workflows
 - other Dagu servers
 
 Service accounts, key expiry, and Rotate require Dagu v2.29.0 or later.
@@ -85,7 +85,7 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 | --- | --- | --- |
 | **REST API** | `rest_api` | The REST API, CLI remote contexts, and remote nodes |
 | **MCP** | `mcp` | The [MCP server](/mcp/) |
-| **A2A** | `a2a` | [DAGs published as A2A agents](/ai/a2a-agents) |
+| **A2A** | `a2a` | [DAGs published as A2A agents](/ai/a2a/) |
 
 - On REST and MCP, a key used on a surface it does not accept gets `403 Forbidden`.
 - On A2A, it gets `401 Unauthorized`.

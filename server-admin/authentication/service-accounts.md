@@ -242,4 +242,4 @@ curl -X POST "http://localhost:8080/api/v1/service-accounts/$ACCOUNT_ID/keys" \
 
 - [API Keys](./api-keys)
 - [User Management](./user-management)
-- [Publish DAGs as A2A Agents](/ai/a2a-agents)
+- [A2A](/ai/a2a/)

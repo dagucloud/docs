@@ -71,7 +71,7 @@ How to read the tables:
 | `cache`<br>`DAGU_CACHE` | string | `normal` | In-memory cache size: `low`, `normal`, or `high`. See [Cache](/server-admin/server#cache). |
 | `permissions.write_dags` | bool | `true` | Allow creating, editing, and deleting DAGs. |
 | `permissions.run_dags` | bool | `true` | Allow starting, retrying, stopping, and approving runs. |
-| `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [Publish DAGs as A2A Agents](/ai/a2a-agents). |
+| `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [A2A](/ai/a2a/). |
 | `a2a.max_wait`<br>`DAGU_A2A_MAX_WAIT` | duration | `30s` | Longest time an A2A `SendMessage` waits after its run is queued. It returns sooner when the run ends or waits for a person. |
 | `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Web terminal for admins. Requires builtin auth. |
 | `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions. |

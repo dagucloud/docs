@@ -235,6 +235,8 @@
 /tutorial/ /getting-started/quickstart 301
 /step-types/github-actions /dagu-actions/ 301
 /step-types/github-actions/ /dagu-actions/ 301
+/ai/a2a-agents /ai/a2a/ 301
+/ai/a2a-agents/ /ai/a2a/ 301
 
 # Dynamic catch-all redirects must follow every exact rule.
 /features/executors/* /step-types/:splat 301

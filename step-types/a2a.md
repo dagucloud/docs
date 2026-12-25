@@ -8,7 +8,7 @@ description: Delegate work to a remote A2A agent from a workflow step with a2a.s
 
 Use these actions when a separately deployed agent does the work and the workflow only submits, waits, and uses the result. To call a tool on an MCP server, use [MCP Call](/step-types/mcp). To run a coding agent CLI as a step, use [Harness Steps](/step-types/harness/).
 
-To serve your own DAGs as agents that others call, see [Publish DAGs as A2A Agents](/ai/a2a-agents).
+To serve your own DAGs as agents that others call, see [Publish a Workflow](/ai/a2a/publish).
 
 Requires Dagu v2.28.0 or later, and an agent that serves an A2A 1.0 Agent Card with a JSON-RPC interface over HTTPS.
 
