@@ -13,7 +13,7 @@ A2A (Agent2Agent) is an open protocol for AI agents to call each other. Dagu wor
 
 A support agent can start your diagnostics workflow, or another Dagu server can hand work to yours. A published workflow keeps its step retries, approvals, logs, and history, and the caller gets its outputs back.
 
-Publishing requires Dagu v2.29.0 or later. Dagu serves [A2A 1.0](https://a2a-protocol.org/v1.0.0/specification/) over JSON-RPC, a simple request and response format sent over HTTP.
+Dagu serves [A2A 1.0](https://a2a-protocol.org/v1.0.0/specification/) over JSON-RPC, a simple request and response format sent over HTTP.
 
 ## How It Works
 

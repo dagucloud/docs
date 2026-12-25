@@ -10,14 +10,14 @@ Dagu publishes three images to `ghcr.io/dagucloud/dagu`. Each one runs `dagu sta
 
 | Tags | Base | Tools beside Dagu | Use for |
 | --- | --- | --- | --- |
-| `latest`, `<version>` | Ubuntu 26.04 (24.04 before v2.29.1) | curl, git, jq, OpenSSH client, sudo, Tini, tzdata, unzip, CA certificates | Most deployments |
+| `latest`, `<version>` | Ubuntu 26.04 | curl, git, jq, OpenSSH client, sudo, Tini, tzdata, unzip, CA certificates | Most deployments |
 | `alpine`, `<version>-alpine` | Alpine 3.24 | bash, jq, sudo, Tini, tzdata | The smallest image |
 | `dev`, `<version>-dev` | Ubuntu 24.04 | build-essential, Python 3 and pip, OpenJDK 17, Node.js and npm, git, curl, wget, zip, unzip, jq, tzdata, Chromium | Compilers, language runtimes, and [browser steps](/step-types/browser) |
 
 - `<version>` is the release without the `v`, such as `ghcr.io/dagucloud/dagu:2.28.1`. Pin it in production so a restart never changes the version.
 - `latest`, `alpine`, and `dev` follow the newest stable release. A prerelease gets only its version tag.
 - Every tag is built for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`.
-- From v2.29.1, the standard image is based on Ubuntu 26.04 LTS; custom images built on it get that release's packages. Every version tag also carries a build provenance attestation. See [Verify Releases](/server-admin/verify-releases#container-images).
+- The standard image is based on Ubuntu 26.04 LTS; custom images built on it get that release's packages. Every version tag also carries a build provenance attestation. See [Verify Releases](/server-admin/verify-releases#container-images).
 
 ```bash
 docker run -d -p 127.0.0.1:8080:8080 \

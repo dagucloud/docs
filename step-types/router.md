@@ -221,10 +221,6 @@ With `VERDICT=approve`, the same rules run `merge`, `deploy`, and `announce`, an
 
 **Other skips.** A picked target that its own `preconditions` skip, or a router that is itself skipped, skips the steps after it like any skipped step. See [Conditions](/writing-workflows/control-flow#conditions).
 
-::: warning Earlier releases
-In v2.30.1 and earlier, every step after a target that was not picked still ran. If a workflow relied on that, add the router to the step's `depends`, or set `continue_on: skipped` on the target.
-:::
-
 ## Configuration
 
 | Field | Required | Default | Description |

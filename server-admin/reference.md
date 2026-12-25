@@ -475,7 +475,7 @@ The guard also trusts the `client_certificates[].ca_file` CAs for other hosts. U
 
 ## Sandbox
 
-Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own. They need a version later than v2.31.1.
+Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |

@@ -259,7 +259,7 @@ The run record lists each MCP tool of the step with the source `mcp:<server>`. I
 
 A step on a worker applies its lists and limits on the worker. The coordinator holds each connection's credential, lists the tools, and calls the server, and the worker never receives a credential. An inline entry needs no coordinator: the worker calls its server.
 
-- A coordinator before v2.29.0 cannot serve the gateway. A step whose `mcp_servers` names a connection then fails when it starts with `gateway_unavailable`.
+- When the coordinator is too old to serve the gateway, a step whose `mcp_servers` names a connection fails when it starts with `gateway_unavailable`. Upgrade the coordinator.
 - A child DAG that runs in its parent's process on a worker fails such a step with `connection_forbidden`. Dispatch the child DAG to a worker of its own, such as with `worker_selector`.
 - The coordinator refuses a server that resolves only to a loopback address.
 

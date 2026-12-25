@@ -19,14 +19,6 @@ Model requests go through Dagu's [LLM providers](/step-types/llm/providers), so 
 - macOS or Windows. On other systems the step fails with `desktop automation is supported on macOS and Windows only`.
 - Dagu running in a logged-in user session with the screen unlocked. On Windows it must not run as a service. On macOS, grant Screen Recording and Accessibility to the application that starts Dagu, or to the `dagu` binary. See [Setting Up a Desktop Host](#setting-up-a-desktop-host).
 - A model in a DAG-level `llm` block or `with.llm`, unless no operation of the step can call one. See [How Much AI Decides](#how-much-ai-decides).
-- Dagu v2.18.0 or later. Some features need a later release:
-
-::: details Feature versions
-- v2.22.3: [window maximizing](#window-size), [checks on values](#checks-on-values), [handlers](#screens-that-come-up-sometimes), `check` and `uncheck`, and on macOS [exact checks](#exact-checks), [element replay](#replaying-by-element), and [pins](#pinned-steps).
-- v2.24.0: `with.visible`.
-- v2.25.0: [outlines](#outlines), [`with.refuse`](#buttons-a-step-never-presses), and `choose`.
-- v2.29.0: [`with.screen`](#asking-before-taking-the-screen).
-:::
 
 Run `dagu computer check` on the host to confirm it can be automated.
 

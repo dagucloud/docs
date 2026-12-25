@@ -955,7 +955,7 @@ Without `--key`, `--key-secret`, or `--password-secret`, the node signs in with 
 
 ### `sandbox`
 
-Manage the named [sandboxes](/writing-workflows/sandbox/) of this host. In beta, and needs a version later than v2.31.1.
+Manage the named [sandboxes](/writing-workflows/sandbox/) of this host. In beta.
 
 | Subcommand | What it does |
 | --- | --- |

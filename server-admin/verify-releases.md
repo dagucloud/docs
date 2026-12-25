@@ -105,7 +105,7 @@ The AppImage and the `.deb` carry no signature of their own; install the `.deb` 
 
 ## Container Images
 
-Images are published to `ghcr.io/dagucloud/dagu`. From v2.29.1, each version tag, such as `2.29.1`, `2.29.1-alpine`, and `2.29.1-dev`, has a build provenance attestation in the registry. A tag can move, so resolve its digest once, then verify and pin that digest:
+Images are published to `ghcr.io/dagucloud/dagu`. Each version tag, such as `2.29.1`, `2.29.1-alpine`, and `2.29.1-dev`, has a build provenance attestation in the registry. A tag can move, so resolve its digest once, then verify and pin that digest:
 
 ```bash
 DIGEST=$(docker buildx imagetools inspect ghcr.io/dagucloud/dagu:2.29.1 \
@@ -133,7 +133,7 @@ npm audit signatures
 
 ## Software Bill of Materials
 
-From v2.29.1, each release archive has an SPDX SBOM on the release page, named `<archive>.spdx.json`, such as `dagu_2.29.1_linux_amd64.tar.gz.spdx.json`. For container images, see the SBOM attestation in [Container Images](#container-images).
+Each release archive has an SPDX SBOM on the release page, named `<archive>.spdx.json`, such as `dagu_2.29.1_linux_amd64.tar.gz.spdx.json`. For container images, see the SBOM attestation in [Container Images](#container-images).
 
 ## Third-Party Notices
 

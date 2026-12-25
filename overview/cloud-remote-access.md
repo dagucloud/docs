@@ -16,7 +16,7 @@ The same setting turns on **Retry**, **Stop**, and the other buttons in Dagu Con
 
 ## Before You Begin {#requirements}
 
-- **Version:** Dagu v2.22 or later, started with `dagu server` or `dagu start-all`.
+- **Server:** started with `dagu server` or `dagu start-all`.
 - **Connection:** the server is [connected to Dagu Cloud](/overview/console-connect). Offline licenses cannot use Remote MCP.
 - **Plan:** the workspace is on Team or Pro, or in a [trial](/overview/self-host-license#trial).
 - **Network:** outbound HTTPS to `console.dagu.sh` and `relay.dagu.sh`.

@@ -27,7 +27,6 @@ sequenceDiagram
 
 ## Requirements
 
-- Dagu v2.20 or later.
 - [Builtin auth](/server-admin/authentication/builtin), which webhooks require.
 - A self-hosted server connected to [Dagu Console](https://console.dagu.sh) with a license that checks in, as for [monitoring](/overview/console-monitoring#requirements). See [Connect a Server](/overview/console-connect).
 - A running scheduler: `dagu start-all`, or `dagu scheduler` beside `dagu server`. The scheduler holds the connection; `dagu server` alone shows the URL as connecting.

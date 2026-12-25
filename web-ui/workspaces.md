@@ -103,8 +103,6 @@ When the server starts, it logs one warning, `Workspaces become namespaces in v3
 
 Admins see the same list behind a warning icon in the navigation, with a link to the feedback issue. **Dismiss** hides the icon in that browser until another setting comes into use. Neither appears when no workspace settings are in use.
 
-Releases up to 2.31.1, from before the rename to namespaces, say `Workspaces become projects in v3.0` in the warning and the notice.
-
 ## REST API
 
 | Action | Endpoint |

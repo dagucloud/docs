@@ -69,9 +69,9 @@ With a plan or trial, **Machine** shows CPU use and count, load averages, memory
 
 ### Workers
 
-With a plan or trial, on Dagu v2.25.7 or later, **Workers** lists each live [distributed worker](/server-admin/distributed/) while the server runs a coordinator: ID and host, **Labels**, **Running**, **Last heartbeat**, **Connection**, and machine use. A figure at or over its [alert](/overview/console-monitoring-alerts#alerts-of-workers-machines) percent is highlighted.
+With a plan or trial, **Workers** lists each live [distributed worker](/server-admin/distributed/) while the server runs a coordinator: ID and host, **Labels**, **Running**, **Last heartbeat**, **Connection**, and machine use. A figure at or over its [alert](/overview/console-monitoring-alerts#alerts-of-workers-machines) percent is highlighted.
 
-- **Connection** shows **Certificate**, TLS, or **Plaintext** on Dagu v2.28.0 or later. A plaintext worker shows why and the change that moves it to TLS, as [System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status) does.
+- **Connection** shows **Certificate**, TLS, or **Plaintext**. A plaintext worker shows why and the change that moves it to TLS, as [System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status) does.
 - At `health`, the server sends only the count, and the page says so.
 - A report lists up to 256 workers; a note says when more are live.
 
@@ -98,7 +98,7 @@ Select a run to open its page, a permalink with its status, start, duration, fai
 
 ### Steps
 
-On Dagu v2.28 or later, the run page lists up to 200 steps as a timeline:
+The run page lists up to 200 steps as a timeline:
 
 | Column | Shows |
 | --- | --- |
@@ -147,7 +147,7 @@ A workflow's name in **Insights**, **Runs**, **Alerts**, or a server's **Workflo
 - **Details**: key, server, last run, open alert, and whether it is muted.
 - **Runs**, **Failed**, **Success**, and **p95** over the chosen range, with **Runs per day**, **Success rate**, and **Duration** (p50 and p95) charts.
 - **Recent runs**: the last 10 finished runs. **View all** opens the rest on **Runs**.
-- **Time by step**: up to 20 steps, most total time first, each with its finished runs, the p50 and p95 of its successful runs, retries, and total time. Needs Dagu v2.28 or later.
+- **Time by step**: up to 20 steps, most total time first, each with its finished runs, the p50 and p95 of its successful runs, retries, and total time.
 - **Failures by step**: failed, aborted, and rejected runs over the run history, by the step they failed at.
 - For owners: **Mute** or **Unmute**, and the workflow's [alert rules](/overview/console-monitoring-alerts#alert-rules) and deadline.
 

@@ -20,7 +20,6 @@ Workflows run only on your servers. Dagu Console never runs them, and a server k
 
 ## Requirements
 
-- Dagu v2.19.1 or later; v2.19.2 or later for free monitoring.
 - A Dagu Console workspace. Sign up at [console.dagu.sh](https://console.dagu.sh).
 - The server connected to the workspace with a license that checks in. See [Connect a Server](/overview/console-connect). Servers with offline licenses do not report.
 - Outbound HTTPS from the server to `https://console.dagu.sh`.
@@ -52,7 +51,6 @@ A workspace without a plan or trial monitors up to 3 servers for free. Free moni
 | | Free | Trial, Team, or Pro |
 | --- | --- | --- |
 | Servers | 3 | 3 in a trial or on Team, 15 on Pro |
-| Dagu version | v2.19.2 or later | v2.19.1 or later |
 | Reports | Every 5 minutes; early reports at most every 30 seconds | Every 60 seconds; early reports within about 5 seconds |
 | Stopped-reporting alert | After 25 minutes without a report | After 10 minutes without a report |
 | Finished runs stored | 100 per day | 2,000 per day |
@@ -79,7 +77,7 @@ Monitoring is off until an administrator of the server chooses a level. Until th
 | `off` | Off | Nothing beyond the license check-in |
 | `health` | **Health only** | [Health](#health) |
 | `runs` | **Health and run status** | [Health](#health) and [run status](#run-status) |
-| `errors` | **Health, run status, and error messages** | Health, run status, and [error messages](#error-messages). Dagu v2.22 or later. |
+| `errors` | **Health, run status, and error messages** | Health, run status, and [error messages](#error-messages). |
 
 Set the level in one of three places. A level in configuration wins over the other two.
 
@@ -129,20 +127,20 @@ Sent at `health`, `runs`, and `errors`:
 - Dagu version, operating system, architecture, and when the process started.
 - The schedulers holding the scheduler lock, the registered coordinators, the scheduler's last tick, and whether it is paused.
 - The [Remote MCP](/overview/cloud-remote-access) role, and whether remote approvals are on.
-- With a plan or trial, on Dagu v2.25.4 or later: CPU use and CPU count, the 1, 5, and 15 minute load averages, memory use, and the use of the disk that holds the data directory. Dagu samples them every `monitoring.interval` (5 seconds by default).
-- With a plan or trial, on Dagu v2.25.7 or later: how many [distributed workers](/server-admin/distributed/) are live, meaning their heartbeat reached a registered coordinator in the last 30 seconds.
+- With a plan or trial: CPU use and CPU count, the 1, 5, and 15 minute load averages, memory use, and the use of the disk that holds the data directory. Dagu samples them every `monitoring.interval` (5 seconds by default).
+- With a plan or trial: how many [distributed workers](/server-admin/distributed/) are live, meaning their heartbeat reached a registered coordinator in the last 30 seconds.
 
 ### Run Status
 
 Sent at `runs` and `errors`:
 
 - **Each top-level run that finishes**, once: DAG name, run ID, attempt ID, status, trigger (scheduler, manual, webhook, retry, or catchup), the queued, start, and finish times, and up to 50 failed step names.
-- **Each run's steps**, on Dagu v2.28 or later: name, status, start and finish, retries, and the steps it waits for, up to 200 per run. A run in progress sends them at most once a minute.
+- **Each run's steps**: name, status, start and finish, retries, and the steps it waits for, up to 200 per run. A run in progress sends them at most once a minute.
 - **Runs in progress**: queued, running, or waiting runs with the same fields, up to 200, newest first, with the total count.
-- **Queues that hold runs**, on Dagu v2.25.3 or later: name, queued and running counts, how many may run at once, when the next run was queued, and why it cannot start when no worker can take it. Up to 256 queues.
-- **Distributed workers**, with a plan or trial, on Dagu v2.25.7 or later: ID, host, labels, running and maximum runs, last heartbeat, and machine use. Up to 256 workers.
+- **Queues that hold runs**: name, queued and running counts, how many may run at once, when the next run was queued, and why it cannot start when no worker can take it. Up to 256 queues.
+- **Distributed workers**, with a plan or trial: ID, host, labels, running and maximum runs, last heartbeat, and machine use. Up to 256 workers.
 - **Scheduled DAGs**: each one's next run and the outcome of its latest schedule slot, up to 500.
-- **[Service DAGs](/writing-workflows/services)**, on Dagu v2.28 or later: each one's state, open outage, failed and recovered events, and runs per hour, instead of its individual runs.
+- **[Service DAGs](/writing-workflows/services)**: each one's state, open outage, failed and recovered events, and runs per hour, instead of its individual runs.
 
 DAG, queue, step, and worker names are sent only at `runs` and `errors`. Choose `health` if you consider them sensitive.
 
@@ -162,7 +160,7 @@ DAG, queue, step, and worker names are sent only at `runs` and `errors`. Choose 
 
 ### Error Messages
 
-Sent at `errors` only, on Dagu v2.22 or later. With them, the run page in Console shows why a run failed, and alert emails and chat posts quote the end of the error.
+Sent at `errors` only. With them, the run page in Console shows why a run failed, and alert emails and chat posts quote the end of the error.
 
 - For each run that failed, was aborted, or was rejected: the error messages of up to 5 failed steps and handlers, in run order, or the run's own error when no step has one.
 - Each is cut to its last 2048 bytes, without terminal escapes. A command step's error ends with the last lines of its stderr.

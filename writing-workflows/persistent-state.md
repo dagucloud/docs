@@ -196,7 +196,7 @@ steps:
 
 Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `store` must not contain `/` or `\`.
 
-`namespace` is the deprecated name of `store` and addresses the same store. A step that sets it still runs, and `dagu validate` warns about it; setting both is an error. Each result also repeats `store` as `namespace`. Releases up to 2.31.1 take only `namespace`.
+`namespace` is the deprecated name of `store` and addresses the same store. A step that sets it still runs, and `dagu validate` warns about it; setting both is an error. Each result also repeats `store` as `namespace`.
 
 ## Concurrent Updates
 

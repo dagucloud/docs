@@ -22,7 +22,7 @@ sequenceDiagram
 - **One run per process**: `dagu start`, `dagu exec`, `dagu retry`, and `dagu restart` report their top-level run. A sub-DAG reports as a step of its parent. A run on a [distributed worker](/server-admin/distributed/) is reported by its server, not with the key.
 - **Never in the way**: reporting never changes the run's status, exit code, or start time, and adds at most about 10 seconds to the process's exit.
 
-Job runs need Dagu v2.28 or later. Console counts them as **monitored runs**.
+Console counts job runs as **monitored runs**.
 
 ## Set It Up
 

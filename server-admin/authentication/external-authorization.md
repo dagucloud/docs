@@ -21,7 +21,7 @@ sequenceDiagram
   D-->>C: Result, or 401, 403, or 503
 ```
 
-The hook is off by default and fails closed: a request that has no valid token, that the PDP denies, or that gets no decision is refused. It needs Dagu v2.29.0 or later.
+The hook is off by default and fails closed: a request that has no valid token, that the PDP denies, or that gets no decision is refused.
 
 ## Requirements
 

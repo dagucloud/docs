@@ -10,7 +10,7 @@ Use these actions when a separately deployed agent does the work and the workflo
 
 To serve your own DAGs as agents that others call, see [Publish a Workflow](/ai/a2a/publish).
 
-Requires Dagu v2.28.0 or later, and an agent that serves an A2A 1.0 Agent Card with a JSON-RPC interface over HTTPS.
+Requires an agent that serves an A2A 1.0 Agent Card with a JSON-RPC interface over HTTPS.
 
 ## How It Works
 

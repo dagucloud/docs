@@ -14,7 +14,7 @@ service account "ci-bot"      role: operator
 
 Every key of an account acts as the same account. Runs show the account's name, whichever key was used. So you can replace a key without changing what the automation may do.
 
-A service account never signs in to the UI. Service accounts need [builtin authentication](./builtin) and Dagu v2.29.0 or later.
+A service account never signs in to the UI. Service accounts need [builtin authentication](./builtin).
 
 ![Service Accounts page listing two accounts with their access, key count, last use, and status](/auth-service-accounts.png)
 
@@ -132,7 +132,7 @@ The key is `dagu_` followed by 32 to 67 letters, digits, `-`, or `_`. To make on
 echo "dagu_$(openssl rand -hex 32)" > dagu_ci_bot_key
 ```
 
-The list has no environment variable form, and the key cannot be written in the configuration itself. Dagu v2.30.1 and earlier ignore `service_accounts`.
+The list has no environment variable form, and the key cannot be written in the configuration itself.
 
 ### What Each Start Does
 

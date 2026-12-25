@@ -239,7 +239,7 @@ steps:
 
 ## MCP Servers {#mcp-servers}
 
-A local agent can use the tools of MCP servers through Dagu's gateway, from v2.31.0. `mcp_servers` takes the same entries as for [Claude Code](./claude#mcp-servers):
+A local agent can use the tools of MCP servers through Dagu's gateway. `mcp_servers` takes the same entries as for [Claude Code](./claude#mcp-servers):
 
 ```yaml
 working_dir: /srv/repos/app

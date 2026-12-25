@@ -28,7 +28,7 @@ steps:
 
 - A name, such as `refund-policy`, is a skill of the `skills` folder at the top of the DAGs directory, which the **Skills** page manages. See [Skills](/features/skills/) for the format and the page. Each attempt copies the skill as it is then, scripts with their execute bit, so an edit applies to the next attempt. `dagu validate` rejects a skill that does not exist or breaks the format.
 - `source` is a GitHub `owner/repo`, optionally followed by `@<tag>` or `@<full commit SHA>`. Without a revision, Dagu uses the default branch. Pin a full commit SHA for repeatable runs; an abbreviated SHA is rejected. `name` is the skill's lowercase name, at most 64 characters.
-- `skills` can also be one reference, such as `skills: ${params.skills}`, so a caller of the DAG chooses the skills. Its value is a JSON array of `{source, name}` objects, such as `[{"source": "obra/superpowers", "name": "test-driven-development"}]`, or `[]` for none. Dagu checks it when the step runs. Pass only trusted values, since they decide which instructions the agent loads. v2.31.1 and earlier take only a list.
+- `skills` can also be one reference, such as `skills: ${params.skills}`, so a caller of the DAG chooses the skills. Its value is a JSON array of `{source, name}` objects, such as `[{"source": "obra/superpowers", "name": "test-driven-development"}]`, or `[]` for none. Dagu checks it when the step runs. Pass only trusted values, since they decide which instructions the agent loads.
 - A name appears once per step, and has one source across the DAG.
 - Declare skills on the step. `dagu validate` rejects them in `fallback` entries and in DAG-level `harness:`.
 

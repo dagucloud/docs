@@ -157,7 +157,7 @@ steps:
 
 Headers and body are sent as given. Use an `https://` URL when they carry credentials.
 
-A server with a self-signed or private-CA certificate fails the certificate check on every poll. `skip_tls_verify: true` (Dagu 2.28.0 or later) accepts any server certificate, including one from an attacker on the network path, so use it only on a network you trust.
+A server with a self-signed or private-CA certificate fails the certificate check on every poll. `skip_tls_verify: true` accepts any server certificate, including one from an attacker on the network path, so use it only on a network you trust.
 
 ## Limit the Wait
 

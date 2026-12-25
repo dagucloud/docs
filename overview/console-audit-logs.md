@@ -13,7 +13,7 @@ flowchart LR
     F -->|HTTPS| C["Dagu Console · 90 days"]
 ```
 
-Nothing changes locally: the server keeps writing its audit files and serving its own **Audit Logs** page. Sending needs Dagu v2.28 or later.
+Nothing changes locally: the server keeps writing its audit files and serving its own **Audit Logs** page.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ cloud:
 
 - **A successful read** is a successful call to a read-only MCP tool, such as `dagu_read`, or a successful MCP resource read. Any other tool or action is sent.
 - **An MCP call** is sent as one entry, its result. The local log also keeps the call's `received` and `started` entries.
-- **History**: when first turned on, the server sends the entries it still holds, at Dagu Console's pace. Entries written before v2.28 are never sent.
+- **History**: when first turned on, the server sends the entries it still holds, at Dagu Console's pace.
 
 The **Audit logs** card on **Plan & features** shows the level, what each entry carries, and where Dagu Console stores it. It is read-only: change `cloud.audit` in the configuration.
 

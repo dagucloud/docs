@@ -11,8 +11,6 @@ An API key lets a program call this server without a password. Typical callers a
 - [A2A](/ai/a2a/) callers, other AI agents that run published workflows
 - other Dagu servers
 
-Service accounts, key expiry, and Rotate require Dagu v2.29.0 or later.
-
 ## Who a Key Acts As
 
 Every key has an owner. A request with the key acts as that owner.
@@ -127,8 +125,6 @@ Over the API, `expiresAt` sets the expiry:
 ## Key Limit
 
 A server holds any number of keys, with or without a license. A service account holds at most 10 keys.
-
-Dagu v2.7.4 through v2.29.4 refuse to create a key once a server without a Team or Pro license holds 2 keys. See [Plans and Licenses](/overview/self-host-license).
 
 ## Change or Revoke a Key
 

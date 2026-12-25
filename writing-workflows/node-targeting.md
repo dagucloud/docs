@@ -6,10 +6,6 @@ description: Run a step on every node a label selector matches, run a whole work
 
 A step with `nodes` runs once on every node its label selector matches. A DAG with `node: required` runs bound to one node, so a whole workflow can run node by node. Nodes come from the [node inventory](/writing-workflows/node-inventory): SSH hosts, and workers that set an ID.
 
-::: info
-Node targeting requires Dagu 2.28.0 or later.
-:::
-
 ```mermaid
 flowchart LR
     S["Step<br/>nodes: web"] --> M{Match labels}

@@ -34,7 +34,7 @@ The **Features** list on a server's **Plan & features** page shows which of thes
 
 ### In Dagu Cloud
 
-A Community server can still use Dagu Cloud on free monitoring: up to 3 servers per workspace, on Dagu v2.19.2 or later. [Free and Paid](/overview/console-monitoring#free-and-paid) lists every monitoring limit.
+A Community server can still use Dagu Cloud on free monitoring: up to 3 servers per workspace. [Free and Paid](/overview/console-monitoring#free-and-paid) lists every monitoring limit.
 
 | Capability | Free monitoring | Team or Pro |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ It needs no credit card. Start it with **Start free trial** on **Plan & features
 
 When a plan ends, its license is suspended. At each server's next check-in, within an hour:
 
-- Up to 3 servers on Dagu v2.19.2 or later move to free monitoring, in the order they check in, while a free slot is open.
+- Up to 3 servers move to free monitoring, in the order they check in, while a free slot is open.
 - Every other server stops using the license and runs as Community.
 
 Single sign-on, audit logs, and incident routing turn off. With RBAC off, users keep their roles, but any role you assign is `admin`. A server that cannot reach Dagu Console keeps its paid features until 14 days after the license's end date.

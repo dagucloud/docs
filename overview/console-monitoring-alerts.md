@@ -90,7 +90,7 @@ All plans. A [job run](/overview/console-job-runs) whose machine stops reporting
 
 ### Service DAGs
 
-A [service DAG](/writing-workflows/services), on Dagu v2.28 or later, alerts on outages rather than on each run.
+A [service DAG](/writing-workflows/services) alerts on outages rather than on each run.
 
 - An outage opens a failed-run alert once its failures reach the workflow's **Failed runs** count.
 - It resolves when the service is healthy on every server that runs it, with no failure in the last 10 minutes.
@@ -119,31 +119,31 @@ Paid, at any level but `off`. A server whose scheduler is down for 5 minutes ope
 
 ### Disk Almost Full Alerts
 
-Paid, on Dagu v2.25.4 or later. A server whose disk is 90% full or more, or the percent the alert rules set (50 to 99), opens an alert.
+Paid. A server whose disk is 90% full or more, or the percent the alert rules set (50 to 99), opens an alert.
 
-- The disk is the one that holds the data directory. Dagu v2.25.7 or later also sends the disk that holds the log directory when it differs, and inode use. The fullest counts, since a disk out of inodes can create no file.
+- The rule covers the disk that holds the data directory, the disk that holds the log directory when it differs, and inode use. The fullest counts, since a disk out of inodes can create no file.
 - The message says which disk, and how full by bytes or by inodes.
 - It resolves 5 points under the percent, 85% by default, so a disk near the line alerts once.
-- A report without disk figures, as from an earlier Dagu or after the workspace stops paying, closes it without an email.
+- A report without disk figures, as after the workspace stops paying, closes it without an email.
 
 ### Memory High Alerts
 
-Paid, on Dagu v2.25.4 or later. A server whose memory use stays at or over 90% for 10 minutes, or the percent and minutes the alert rules set, opens an alert, dated from when use crossed the line.
+Paid. A server whose memory use stays at or over 90% for 10 minutes, or the percent and minutes the alert rules set, opens an alert, dated from when use crossed the line.
 
 - A single report over the line opens nothing. Use that drops under it starts the wait over.
 - It resolves 5 points under the percent.
-- In a container with a memory limit, Dagu v2.25.7 or later measures against that limit.
+- In a container with a memory limit, use is measured against that limit.
 
 ### CPU High Alerts
 
 Paid. Off by default. Once an owner turns it on, a server whose CPU use stays at or over 90% for 15 minutes, or the percent and minutes the rules set, opens an alert, as for [memory](#memory-high-alerts).
 
-- CPU use is the average since the last report on Dagu v2.25.7 or later, and the latest sample on earlier releases. In a container with a CPU limit, it is measured against that limit.
+- CPU use is the average since the last report. In a container with a CPU limit, it is measured against that limit.
 - It resolves 5 points under the percent.
 
 ### Queue Stalled Alerts
 
-Paid, on Dagu v2.25.3 or later at `runs`. A server's [queue](/server-admin/queues) opens an alert once its next run has waited 10 minutes, or the minutes the rules set, while the queue has room to run it or no worker takes it.
+Paid, at `runs`. A server's [queue](/server-admin/queues) opens an alert once its next run has waited 10 minutes, or the minutes the rules set, while the queue has room to run it or no worker takes it.
 
 - A queue full of running runs is not stalled: its next run waits its turn.
 - A run waiting for a [worker](/server-admin/distributed/) says why: no worker matches its selector, every matching worker is busy or unhealthy, or runs cannot be sent to workers.
@@ -152,7 +152,7 @@ Paid, on Dagu v2.25.3 or later at `runs`. A server's [queue](/server-admin/queue
 
 ### Too Few Workers Alerts
 
-Paid, on Dagu v2.25.7 or later. A server opens an alert once fewer [distributed workers](/server-admin/distributed/) are live than its rules want, for as long as they set: by default, none live for 5 minutes.
+Paid. A server opens an alert once fewer [distributed workers](/server-admin/distributed/) are live than its rules want, for as long as they set: by default, none live for 5 minutes.
 
 - A worker is live while its heartbeat reaches the server's coordinator, at most 30 seconds old.
 - Only a server that has reported a live worker is watched, so `dagu start-all`, which runs a coordinator with no workers by default, opens none.
@@ -160,7 +160,7 @@ Paid, on Dagu v2.25.7 or later. A server opens an alert once fewer [distributed 
 
 ### Alerts of Workers' Machines
 
-With Dagu v2.25.7 or later at `runs`, the [disk](#disk-almost-full-alerts), [memory](#memory-high-alerts), and [CPU](#cpu-high-alerts) alerts also watch each machine the server's distributed workers run on, with the server's rules.
+At `runs`, the [disk](#disk-almost-full-alerts), [memory](#memory-high-alerts), and [CPU](#cpu-high-alerts) alerts also watch each machine the server's distributed workers run on, with the server's rules.
 
 - The alert names the machine after its server, such as `etl-prod-1 (gpu-1)`. Workers on one machine share its alerts.
 - A worker's CPU use is its average over the last minute.

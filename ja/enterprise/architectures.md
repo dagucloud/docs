@@ -71,7 +71,7 @@ flowchart LR
 
 | 項目 | 内容 |
 | --- | --- |
-| 必要なもの | サーバー 1 台以上とワーカー。ワーカーは招待 (invite) で参加し、自身の証明書で TLS 接続します (Dagu 2.28.0 以降)。独自の証明書も使えます。 |
+| 必要なもの | サーバー 1 台以上とワーカー。ワーカーは招待 (invite) で参加し、自身の証明書で TLS 接続します。独自の証明書も使えます。 |
 | ライセンス | Dagu サーバーの台数分。ワーカーは数えません。 |
 | ワーカー障害時の影響 | そのワーカーで実行中のジョブが影響を受けます。[Dagu Console](/overview/console-monitoring-alerts#too-few-workers-alerts) は、稼働中のワーカーが不足するとアラートを出します。 |
 | 手順 | [Distributed Execution](/server-admin/distributed/) (英語)。Kubernetes では [Helm チャートの分散モード](/server-admin/deployment/kubernetes#distributed-mode) (英語) |

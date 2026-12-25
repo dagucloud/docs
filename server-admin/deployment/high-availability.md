@@ -6,9 +6,7 @@ description: Run a standby Dagu scheduler on a second host that takes over sched
 
 Run a standby scheduler on a second host. When the active scheduler fails, the standby takes over schedules and queues with no operator action.
 
-::: tip Version
-This page describes 2.27.0 and later. Before you upgrade a pair from 2.26.0 or earlier, read [Upgrading From 2.26.0 or Earlier](/server-admin/upgrades#upgrading-from-2-26-0-or-earlier).
-:::
+Before you upgrade a pair, read [Upgrades](/server-admin/upgrades).
 
 ## How It Works
 

@@ -16,7 +16,6 @@ Browser steps run on the [Stagehand](https://github.com/browserbase/stagehand) G
 
 ## Requirements
 
-- Dagu v2.18.0 or later, and v2.23.0 or later for the [write gate](#write-gate).
 - Google Chrome or Chromium on the host that runs the step. Dagu uses `browser.executable`, then `CHROME_PATH`, then a standard install location. Of the container images, only [`dev`](/server-admin/deployment/docker-images) includes Chromium, on amd64 and arm64.
 - A model in a DAG-level `llm` block or `with.llm`, unless every operation replays without one; see [How Much AI Decides](#how-much-ai-decides). Use a model that follows tool-call schemas reliably.
 

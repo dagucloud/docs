@@ -432,7 +432,7 @@ Not with a DAG-level `ssh`. See [Container](/writing-workflows/container) for be
 
 #### Sandbox
 
-A DAG-level `sandbox` runs every `run` and `harness.run` step in a Linux sandbox on the host, without a container runtime. In beta, and needs a version later than v2.31.1.
+A DAG-level `sandbox` runs every `run` and `harness.run` step in a Linux sandbox on the host, without a container runtime. In beta.
 
 ```yaml
 sandbox:

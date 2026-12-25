@@ -87,8 +87,6 @@ A server that may need no key gets the request without one instead:
 - In a [`model` fallback list](/step-types/llm/reliability#model-fallback), the next entry is tried.
 - `decision.evaluate` always needs a key, whatever its `base_url`.
 
-In v2.31.1 and earlier, `chat.completion` sent the request anyway, and the provider answered `401`.
-
 ## OpenAI-Compatible Endpoints
 
 Use a native provider when one exists. It knows the provider's reasoning, web search, and usage fields, which a generic endpoint may not return.

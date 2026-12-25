@@ -4,7 +4,7 @@ description: Every key of the sandbox field, the steps that it applies to, and t
 
 # Sandbox Reference
 
-The `sandbox` field is in [beta](./) and needs a version later than v2.31.1.
+The `sandbox` field is in [beta](./).
 
 ## Keys {#keys}
 

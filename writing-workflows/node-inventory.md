@@ -8,10 +8,6 @@ A node inventory is a named list of SSH hosts with labels. Workflows select host
 
 This page covers defining and managing nodes. To run steps on them, see [Node Targeting](/writing-workflows/node-targeting).
 
-::: info
-Node inventories require Dagu 2.28.0 or later.
-:::
-
 ![The Nodes page lists each node with its inventory, kind, host, and labels](/nodes-page.png)
 
 The **Nodes** page, under **Configure** in the UI, lists every node with the labels it ends up with. A step with `nodes: web,env=prod` would run on `tokyo-web01` and `tokyo-web02` here.

@@ -8,10 +8,6 @@ Workers, the scheduler, and the UI call the coordinator over gRPC for tasks, sta
 
 This page covers that gRPC traffic, set by the `peer` and `coordinator` settings. For the UI and API, see [TLS/HTTPS](/server-admin/authentication/tls). `dagu server --tunnel` and the HTTP health ports are not covered here either.
 
-::: info Version
-Built-in TLS, invites, `peer.token`, `coordinator.require_tls`, and `coordinator.require_token` need Dagu 2.28.0 or later on the coordinator and its clients.
-:::
-
 ## Secure Setup
 
 ```mermaid
@@ -515,7 +511,7 @@ In the Helm chart's distributed mode, the coordinator, scheduler, and UI pods sh
 
 ### Worker Pods on TLS
 
-Give worker pods a reusable invite (chart 2.0.12 or later). Each pod receives its own worker certificate. Create the invite in the UI pod, which shares the coordinator's volume; these commands assume the release name `dagu`:
+Give worker pods a reusable invite. Each pod receives its own worker certificate. Create the invite in the UI pod, which shares the coordinator's volume; these commands assume the release name `dagu`:
 
 ```bash
 kubectl --namespace dagu exec deploy/dagu-ui -- \

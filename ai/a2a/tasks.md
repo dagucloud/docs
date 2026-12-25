@@ -60,7 +60,7 @@ It then answers with the task as it is. To get the task back at once, send `"con
 
 ## Stream a Task
 
-With `SendStreamingMessage`, the caller gets each change as it happens instead of polling. It takes the same `params` as `SendMessage` and answers with server-sent events. Requires Dagu v2.31.0 or later.
+With `SendStreamingMessage`, the caller gets each change as it happens instead of polling. It takes the same `params` as `SendMessage` and answers with server-sent events.
 
 ```bash
 curl -N -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
@@ -149,8 +149,8 @@ A caller can send the same `contextId` with several messages, such as those of o
 
 | Reference | Value |
 | --- | --- |
-| `${context.a2a.context_id}` | The `contextId` the caller sent, or the task ID without one. Also `DAGU_A2A_CONTEXT_ID` in the environment. From v2.30. |
-| `${context.a2a.context_key}` | A key for this caller, agent, and `contextId`. From v2.31.0. |
+| `${context.a2a.context_id}` | The `contextId` the caller sent, or the task ID without one. Also `DAGU_A2A_CONTEXT_ID` in the environment. |
+| `${context.a2a.context_key}` | A key for this caller, agent, and `contextId`. |
 
 Two callers can send the same `contextId`, so use `context_key` to name stored state, such as an agent's session. It identifies the context and grants no access. In a script, read the ID as `"$DAGU_A2A_CONTEXT_ID"`, since the caller chose its text.
 

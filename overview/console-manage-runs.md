@@ -34,7 +34,7 @@ Console shows the reason next to the disabled button or after the action.
 | The server is not connected for calls. | Start the server, and check that **Connection** shows **Connected** in its **Remote MCP** section. |
 | Remote access on this server allows only reading. | Change the server's role to **Operator** or **Developer**. |
 | Remote approvals are off on this server. | Turn on **Human tasks** on the server. |
-| This server's Dagu is too old for calls from Dagu Cloud. | Upgrade the server to v2.22 or later. |
+| This server's Dagu is too old for calls from Dagu Cloud. | Upgrade the server. |
 | The server refused Dagu Cloud's signature. | Sync the server's clock with NTP. A signature is valid for one minute. |
 | The server did not answer in time. | The action may have run anyway. Check the run before you try again. |
 

@@ -20,7 +20,7 @@ steps:
 There is no daemon to install, no image to build, and no volume to declare. It works the same on a Linux server and on a Mac.
 
 ::: warning Beta
-`sandbox` needs a version later than v2.31.1. The field, the `dagu sandbox` commands, and the REST API can still change.
+The `sandbox` field, the `dagu sandbox` commands, and the REST API can still change.
 :::
 
 ## What the Command Can Reach

@@ -1132,7 +1132,7 @@ See [Distributed Execution](/server-admin/distributed/).
 
 ### Workspaces and Namespaces
 
-Namespaces are a preview of v3.0. The `/namespaces` endpoints answer `404` while namespaces are off. Releases up to 2.31.1 call them projects, at `/projects`. See [Workspaces](/web-ui/workspaces).
+Namespaces are a preview of v3.0. The `/namespaces` endpoints answer `404` while namespaces are off. See [Workspaces](/web-ui/workspaces).
 
 | Method | Path | Purpose |
 | --- | --- | --- |

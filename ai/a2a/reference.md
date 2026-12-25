@@ -32,10 +32,10 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | `tags` | No | List of words that help callers find the agent. |
 | `text_param` | No | A declared param that a plain-text message fills. Without it, callers must send a data part. |
 | `text_output` | No | The workflow's only output, declared as a string. The `outputs` artifact returns it as one text part instead of a data part. See [Reply With Plain Text](/ai/a2a/tasks#reply-with-plain-text). |
-| `stream_progress` | No | `true` sends the tool progress of [ACP agent](/step-types/harness/acp) steps to streaming callers. From v2.31.0. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
+| `stream_progress` | No | `true` sends the tool progress of [ACP agent](/step-types/harness/acp) steps to streaming callers. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
 | `retired` | No | `true` stops new messages. Existing tasks stay readable. |
 
-- Unknown fields make the file invalid. v2.31.1 and earlier do not know `text_output`, so remove it before a downgrade.
+- Unknown fields make the file invalid. Before a downgrade, remove fields that the older release does not know.
 - Each workflow can be published by one file only. Two files for the same workflow are both invalid.
 - An invalid file answers `404` on its agent URLs and is left out of the catalog.
 
@@ -74,9 +74,9 @@ With namespaces off, a URL that names a namespace answers `404`.
 | Method | Supported |
 | --- | --- |
 | `SendMessage` | Yes |
-| `SendStreamingMessage` | Yes, from v2.31.0. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
+| `SendStreamingMessage` | Yes. See [Stream a Task](/ai/a2a/tasks#stream-a-task). |
 | `GetTask` | Yes |
-| `SubscribeToTask` | Yes, from v2.31.0 |
+| `SubscribeToTask` | Yes |
 | `CancelTask` | Yes |
 | `ListTasks`, `GetExtendedAgentCard`, push notifications | No. They answer `UnsupportedOperationError`. |
 
