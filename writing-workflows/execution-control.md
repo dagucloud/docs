@@ -8,7 +8,7 @@ These fields decide when a run's steps start, how many run at once, and how long
 
 | Control | Field | Default |
 | --- | --- | --- |
-| Wait before the first step | `delay_sec` | `0` |
+| Wait between the starts of steps | `delay_sec` | `0` |
 | Steps running at once | `max_active_steps` | Unlimited |
 | Time for one step | step `timeout_sec` | None |
 | Time for the whole run | DAG `timeout_sec` | None |
@@ -90,17 +90,19 @@ steps:
 
 `max_clean_up_time_sec` does not limit lifecycle handlers; give each handler its own `timeout_sec`. A deadline or cancellation from the caller, such as a parent run, still applies to handlers.
 
-## Initial Delay
+## Delay Between Steps
 
-`delay_sec` waits that many seconds before the first step starts, for example to stagger runs that start at the same minute.
+`delay_sec` waits that many seconds after the start of each step before the next one starts, for example to spread the load on a service that every step calls. The first step starts at once.
 
 ```yaml
 working_dir: .
 delay_sec: 60
 
 steps:
-  - id: report
-    run: ./report.sh
+  - id: import_eu
+    run: ./import.sh eu
+  - id: import_us
+    run: ./import.sh us
 ```
 
 ## Related Controls {#parallel-execution}

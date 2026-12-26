@@ -100,7 +100,7 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 | `server` | `dagu` |
 | `remote_node` | The remote node's name |
 
-v3.0 renames the resource type and property `project` to `namespace`, and the actions `projects.read` and `projects.write` to `namespaces.read` and `namespaces.write`, so update policies that match the old names before you upgrade.
+With [namespaces](/web-ui/workspaces#namespaces-in-v3-0) on, a preview of v3.0, the resource type and the property `project` are named `namespace`, and the actions `projects.read` and `projects.write` are `namespaces.read` and `namespaces.write`. The names above stay while namespaces are off, which is the default. Let your policies match both names before you turn namespaces on.
 
 ### Actions
 
@@ -108,8 +108,8 @@ v3.0 renames the resource type and property `project` to `namespace`, and the ac
 | --- | --- | --- |
 | `workflows.list` | project | The workflow list, labels, tags, list activity, service workflows, and the webhook list |
 | `workflows.search` | project | Full-text search of definitions |
-| `workflows.read` | workflow | Definition, settings, webhook, notifications, incident policy, schedule slots, and validation |
-| `workflows.write` | workflow | Create, edit, rename, delete, and pin; changes to settings, webhook, notifications, and incident policy |
+| `workflows.read` | workflow | Definition, settings, webhook, notifications, incident policy, and schedule slots |
+| `workflows.write` | workflow | Create, edit, validate, rename, delete, and pin; changes to settings, webhook, notifications, and incident policy; setting the workflow as the target of an identity connection |
 | `runs.list` | project | Run lists, run activity, artifacts, and backfills |
 | `runs.read` | workflow and run | History, details, specs, outputs, artifacts, step events, and sub-runs |
 | `runs.start` | workflow | Start, enqueue, preview, backfill, suspend or resume the schedule, and dismiss missed slots. On the project: resume a backfill |
@@ -125,6 +125,7 @@ v3.0 renames the resource type and property `project` to `namespace`, and the ac
 | `remote_nodes.use` | remote_node | Every request forwarded with `?remoteNode=`, as a whole |
 | `<area>.read`, `<area>.write` | project | `secrets`, `profiles`, `connections`, `notifications`, `incidents`, `base_config`, `sync`, `wiki`, `views`, `skills`, `inventories`, `calendars`. Calling a connection's tools is `connections.use`. |
 | `<area>.read`, `<area>.write` | server | `users`, `api_keys`, `remote_nodes`, `workspaces`, `license`, `workers` |
+| `workers.watch` | server | The live screens of workers |
 | `audit.read`, `events.read`, `server.read`, `server.upgrade`, `metrics.read`, `scheduler.write` | server | Audit log, event log, OpenAPI document and service status, self-upgrade, metrics, and pausing the scheduler |
 
 - A start, enqueue, or reschedule that records its run under another workflow's name, given by `dagName`, is also asked `runs.start` or `runs.retry` on that workflow. An edit and retry whose spec names another workflow is asked `runs.retry` and `workflows.write` on it too.

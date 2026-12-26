@@ -34,7 +34,7 @@ Select a sandbox to open its page.
 
 | Action | What it does | Needs |
 | --- | --- | --- |
-| **Open terminal** | Opens a shell as `root` in `/root`. Dagu then never deletes the sandbox by itself, since it can hold a sign-in | The admin role, under the [built-in sign-in](/server-admin/authentication/) |
+| **Open terminal** | Opens a shell as `root` in `/root`. Dagu then never deletes the sandbox by itself, since it can hold a sign-in | The admin role, under the [built-in sign-in](/server-admin/authentication/), with both [permissions](/server-admin/server#permissions) of the server on |
 | **Stop** | Ends its processes and keeps its files. The next step that names it starts it again | Permission to run workflows |
 | **Delete** | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew | The admin role |
 

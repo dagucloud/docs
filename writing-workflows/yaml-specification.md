@@ -95,7 +95,7 @@ handler_on:
 | [`container`](#container) | Shared container for the run |
 | [`dates`](#scheduling) | Dates derived from the schedule slot |
 | [`defaults`](#defaults) | Default step settings |
-| [`delay_sec`](#execution-control) | Wait before the first step |
+| [`delay_sec`](#execution-control) | Wait between the starts of steps |
 | [`description`](#metadata) | What the DAG does |
 | [`dotenv`](#data-environment-and-files) | `.env` files to load |
 | [`env`](#data-environment-and-files) | Environment for every step |
@@ -259,7 +259,7 @@ schedule:
 | `queue` | string | DAG name | Queue from the server configuration; see [Queues](/server-admin/queues). Can read `${params.*}` and `${env.*}`; see [Queue Names from Params](/writing-workflows/queues#queue-names-from-params). |
 | `max_active_steps` | integer | `0` | Steps running at once in one run. `0` or less is unlimited; `-1` clears a base-config value. |
 | `timeout_sec` | integer | `0` | Time limit for the whole run. `0` is none. |
-| `delay_sec` | integer | `0` | Seconds to wait before the first step. |
+| `delay_sec` | integer | `0` | Seconds to wait after the start of each step before the next one starts. |
 | `max_clean_up_time_sec` | integer | `5` | Seconds to stop steps and finish logs before processes are killed. |
 | `preconditions` | string or list | | Checks before any step. See [Conditions and Continuation](#conditions-and-continuation). |
 | `retry_policy` | map | | Retries the whole run. See [DAG Retry Policy](#dag-retry-policy). |
