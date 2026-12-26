@@ -149,7 +149,74 @@ The chart creates `dagu-scheduler`, `dagu-coordinator` with a `ClusterIP` Servic
 
 ### Worker TLS
 
-The UI, scheduler, and coordinator share the data volume, so they use built-in TLS with no setting. Worker pods connect over plaintext gRPC until they get an invite through `worker.inviteSecret` or the peer CA through `peer.existingCASecret`. Follow [Worker Pods on TLS](/server-admin/distributed/transport-security#worker-pods-on-tls).
+The UI, scheduler, and coordinator share the data volume, so they use built-in TLS with no setting. Worker pods connect over plaintext gRPC until you give the chart an invite:
+
+1. Create a reusable invite in the UI pod, which shares the coordinator's volume. For the release name `dagu`:
+
+   ```bash
+   kubectl --namespace dagu exec deploy/dagu-ui -- \
+     dagu worker invite --config /etc/dagu/dagu.yaml --reusable \
+     --address dagu-coordinator:50055
+   ```
+
+2. Store the invite, the line after `Invite (reusable, ...)`, in a Secret under the key `invite`:
+
+   ```bash
+   kubectl --namespace dagu create secret generic dagu-worker-invite \
+     --from-literal=invite='<the invite>'
+   ```
+
+3. Name the Secret in the values, and upgrade the release:
+
+   ```yaml
+   worker:
+     inviteSecret: dagu-worker-invite
+   ```
+
+Every worker pool uses this invite, and each pod gets a certificate of its own at each start. **System Status** then shows the connection `Certificate` for each pod. To keep further pods from joining, [delete the invite](/server-admin/distributed/workers/add-and-remove#invites).
+
+A sidecar proxy between the pods must pass TLS through. The chart refuses `worker.inviteSecret` when `extraEnv` sets certificate files of your own or `DAGU_WORKER_INVITE`, or sets `DAGU_PEER_INSECURE` or `DAGU_PEER_SKIP_TLS_VERIFY` to true.
+
+::: details Use a CA that you provide
+Put the CA in a Secret with the keys `ca.crt` and `ca.key`:
+
+```bash
+dagu peer init --out ./peer
+kubectl --namespace dagu create secret generic dagu-peer-ca \
+  --from-file=ca.crt=./peer/ca.crt \
+  --from-file=ca.key=./peer/ca.key
+```
+
+```yaml
+peer:
+  existingCASecret: dagu-peer-ca
+```
+
+The coordinator pods use it as their CA, and the other pods use its certificate as `peer.ca_cert_file`. Until the coordinator restarts with it, pods that already have it fail their calls to the coordinator.
+:::
+
+::: details Use certificates from your own PKI
+Clear `peer.existingCASecret` first: the chart refuses certificate settings in `extraEnv` while it is set. Mount the files from Secrets, and set the `peer` settings or `DAGU_PEER_*` variables of each component as [Your Own Certificates](/server-admin/distributed/certificates#your-own-certificates) says:
+
+- Coordinator pods: the coordinator certificate, its key, and the client CA
+- Worker pods: a client certificate, its key, and the server CA
+- Scheduler and UI pods: the settings of a client, since they call the coordinator
+:::
+
+The [chart README](https://github.com/dagucloud/dagu/blob/main/charts/dagu/README.md#peer-tls) lists every setting.
+
+### Workers Outside the Cluster {#workers-outside-the-cluster}
+
+1. Require a token before you expose the coordinator: set `DAGU_COORDINATOR_REQUIRE_TOKEN` to `"true"` through `extraEnv`, and give the pods of the chart the same `DAGU_PEER_TOKEN` from a Secret.
+2. Expose the coordinator Service with TCP passthrough:
+
+   ```yaml
+   coordinator:
+     service:
+       type: LoadBalancer
+   ```
+
+3. [Add each worker](/server-admin/distributed/workers/add-and-remove): choose **Outside the cluster** in the **Kubernetes** tab, and enter the address of the load balancer, or that of a node with the assigned node port.
 
 ### Worker Pools
 

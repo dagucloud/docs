@@ -2,11 +2,11 @@
 description: How Dagu workers poll for runs, report health, and appear on System Status, with the settings that control their ID, capacity, and labels.
 ---
 
-# Workers
+# Worker Health and Settings
 
 A worker is a `dagu worker` process that runs DAGs the coordinator hands it. It connects out to the coordinator, keeps polling for runs that match its [labels](../worker-labels), and runs them with the same engine as the server.
 
-To add one, see the [Quick Start](../#set-up). To run workers in Docker or Kubernetes, see [Worker Deployment](./shared-nothing).
+To add one, see [Add and Remove Workers](./add-and-remove). To run workers in Docker or Kubernetes, see [Worker Deployment](./shared-nothing).
 
 ## How a Worker Runs
 
@@ -77,11 +77,11 @@ A badge beside the ID marks what needs a look:
 | `Not responding` | Unhealthy: no heartbeat for 15 seconds |
 | `Older version`, `Newer version` | The worker runs another Dagu version than the server |
 | `Default namespace only` | The worker gets only runs of the default namespace |
-| `Plaintext` | The worker connects without TLS. See [Plaintext Connections on System Status](../transport-security#plaintext-connections-on-system-status). |
+| `Plaintext` | The worker connects without TLS. See [Plaintext Connections](../troubleshooting#plaintext-connections-on-system-status). |
 
 Click a worker to see its running runs, version, connection, and last heartbeat.
 
-Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add Workers With Invites](../transport-security#add-workers-with-invites) and [Remove a Worker](../transport-security#remove-a-worker).
+Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add and Remove Workers](./add-and-remove).
 
 The same list is available from the API, for any role from developer up:
 

@@ -14,7 +14,7 @@ flowchart LR
     end
 ```
 
-The tunnel carries UI and API traffic only. Coordinator and worker traffic uses its own gRPC port; see [Distributed Networking](/server-admin/distributed/networking).
+The tunnel carries UI and API traffic only. Coordinator and worker traffic uses its own gRPC port; see [Network Setup](/server-admin/distributed/networking).
 
 ## Start the Tunnel
 
@@ -140,4 +140,4 @@ Those releases read these settings but do not enforce them. A server with `termi
 
 - [Server Configuration](/server-admin/server): `host`, `port`, and `public_url`
 - [Authentication](/server-admin/authentication/)
-- [Distributed Networking](/server-admin/distributed/networking)
+- [Network Setup](/server-admin/distributed/networking)

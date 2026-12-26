@@ -389,7 +389,7 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 
 ## Add a Worker {#adding-a-worker}
 
-`add_worker` does what [**Add worker**](/server-admin/distributed/transport-security#add-workers-with-invites) does on the **System Status** page. It needs `admin`, and works only on the server's own endpoint.
+`add_worker` does what [**Add worker**](/server-admin/distributed/workers/add-and-remove) does on the **System Status** page. It needs `admin`, and works only on the server's own endpoint.
 
 1. Send `{"action": "add_worker"}`. While `ready` is `false`, a coordinator does not yet accept workers from other hosts, and its entry under `coordinators` lists the `changes` to make. Make them, restart that coordinator, and call again. No invite is created until every coordinator is ready.
 2. Choose the address workers dial. `addressOptions` offers candidates.
@@ -406,7 +406,7 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 
 The result holds the `invite`, and `commands` that join a worker: `linux`, `docker`, and for a reusable invite, `kubernetes`. No later call returns the invite again. A single-use invite expires after 24 hours; set `expiresIn`, such as `2h`, to change that.
 
-An address that breaks [the address rule](/server-admin/distributed/transport-security#the-address-rule), or a label a worker would refuse, fails with `invalid_tool_input` before any coordinator is asked.
+An address that breaks [the address rule](/server-admin/distributed/workers/add-and-remove#the-address-rule), or a label a worker would refuse, fails with `invalid_tool_input` before any coordinator is asked.
 
 ## Upgrade the Server {#upgrading-dagu}
 

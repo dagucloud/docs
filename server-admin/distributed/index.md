@@ -27,7 +27,7 @@ This sends a workflow to a GPU machine. You add the machine and follow the run i
      advertise: dagu.internal
    ```
 
-   Replace `dagu.internal` with the host name or IP address of the server. Then restart Dagu, and open port `50055` to the workers. See [Distributed Networking](./networking) for Docker, Kubernetes, and private networks.
+   Replace `dagu.internal` with the host name or IP address of the server. Then restart Dagu, and open port `50055` to the workers. [Network Setup](./networking) has the way for VPNs, Kubernetes, and hosts that you reach only over SSH.
 
 2. **Create an invite.** Open **System Status**, under **Monitor**, and click **Add worker** in the **Workers** section. Step 1 of the dialog says **Ready**, or shows the setting to change. Enter the address of the server and a label such as `gpu=true`, then click **Create invite**.
 
@@ -35,7 +35,7 @@ This sends a workflow to a GPU machine. You add the machine and follow the run i
 
    ![The Add worker dialog: step 1 is Ready, step 2 has the address dagu.internal:50055, and step 3 has the label gpu=true, the command to run on the worker machine, and the worker gpu-1 that joined with the invite](/distributed-add-worker.png)
 
-   The **Docker** and **Kubernetes** tabs give a `docker run` command and a manifest instead.
+   The **Docker** and **Kubernetes** tabs give a `docker run` command and a manifest instead. To do this on the command line, see [Add and Remove Workers](./workers/add-and-remove#from-the-cli).
 
 4. **Send a workflow to it.** Open the workflow, select the **YAML** tab, and name the label under `worker_selector`. **Save** it, click **Start**, and confirm with **Enqueue**. The log streams from the worker while the run is active:
 
@@ -52,32 +52,11 @@ This sends a workflow to a GPU machine. You add the machine and follow the run i
 | Page | What it shows |
 | --- | --- |
 | **System Status**, **Workers** | Each worker with its labels, platform, and runs, and a badge on one that is late, does not respond, or runs another version. See [Workers on System Status](./workers/#web-ui-workers-page). |
-| **System Status**, **Invites** | The invites that are active, used, or expired, with **Delete**. See [Invites](./transport-security#invites). |
+| **System Status**, **Invites** | The invites that are active, used, or expired, with **Delete**. See [Invites](./workers/add-and-remove#invites). |
 | [**Executions**](/web-ui/executions) | The **Worker** column: the worker that ran each run, or `local` |
 | [Workflow page](/overview/web-ui#workflow-page) | The status, log, and artifacts of a run, the same for a run on a worker as for one on the server |
 
-To take a worker out, choose **Remove** in its `...` menu on **System Status**. It can let the worker finish its runs first. See [Remove a Worker](./transport-security#remove-a-worker).
-
-## Add a Worker From the Command Line
-
-On the server host, as the user that runs the server and with its `DAGU_HOME`:
-
-```bash
-dagu worker invite --address dagu.internal:50055
-```
-
-For the [systemd service](/server-admin/deployment/systemd), that is `sudo -u dagu env DAGU_HOME=/var/lib/dagu dagu worker invite ...`.
-
-Run the printed command on the worker machine, with labels that describe it:
-
-```bash
-dagu worker \
-  --worker.coordinators=dagu.internal:50055 \
-  --worker.invite=<invite> \
-  --worker.labels=gpu=true,region=eu
-```
-
-The worker enrolls, receives its own certificate, and connects over TLS. A restart reuses the certificate while the worker keeps its data directory, so the invite is needed once. See [Add Workers With Invites](./transport-security#add-workers-with-invites) for reusable invites and certificate renewal, and [Workers](./workers/) for health and settings.
+To take a worker out, choose **Remove** in its `...` menu on **System Status**. It can let the worker finish its runs first. See [Remove a Worker](./workers/add-and-remove#remove-a-worker).
 
 ## Architecture
 

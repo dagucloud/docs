@@ -566,6 +566,24 @@ curl -N -X POST "$DAGU_URL/node-connection-tests" -H "$AUTH" \
 
 The node runs of a run are read with `GET /dag-runs/{name}/{dagRunId}/node-runs`: one row per node, with failed, aborted, and rejected rows first. `failedOnly=true` keeps only those. Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
 
+### Workers {#worker-endpoints}
+
+These endpoints [add and remove workers](/server-admin/distributed/workers/add-and-remove). Listing workers needs developer, manager, or admin. The others need admin, API keys included.
+
+| Call | Does |
+| --- | --- |
+| `GET /workers` | Lists workers with `connection`, and `certificateId` and `inviteId` for those that joined with an invite. Removed workers are left out. |
+| `GET /workers/join-readiness` | Whether each coordinator is ready for workers, and the last address used for an invite |
+| `POST /workers/invites` | Creates an invite. The optional body is `{"reusable": false, "expiresIn": "24h", "address": "192.168.1.20:50055"}`. Returns `201` with `id`, `invite`, and `expiresAt`. No other response contains the invite. |
+| `GET /workers/invites` | Lists invites |
+| `DELETE /workers/invites/{inviteId}` | Deletes an invite: `204`, or `404` when none has the ID |
+| `POST /workers/removals` | Removes a worker. The body is `{"workerId": "<worker ID>", "certificateId": "<certificate ID>", "runs": "finish"}`, with `finish` or `stop`. Returns `{"state": "removing"}` or `{"state": "removed"}`. |
+
+- `address` follows [the address format](/server-admin/distributed/workers/add-and-remove#the-address-rule), and also takes a loopback address for a worker that connects through a tunnel. The call does not check whether the coordinator listens on localhost only.
+- `409` reports a conflict or an older coordinator, and `503` an unavailable coordinator or a refused credential. Both carry `details.reason`, such as `own_certificates`, `peer_token_mismatch`, `require_tls`, or `no_coordinator`.
+- The server does not forward these calls to a remote node.
+- The audit log has `worker_invite_create`, `worker_invite_delete`, and `worker_remove`. No entry holds an invite.
+
 ### Public URLs {#public-url-endpoints}
 
 A webhook can get a [public URL](/server-admin/authentication/public-webhook-urls) through Dagu Cloud, so services on the internet can reach a server without a public address. A public URL needs the server connected to Dagu Cloud. Reading needs developer, manager, or admin; changes need admin.

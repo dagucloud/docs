@@ -209,7 +209,7 @@ A worker holds no key. For a run on a [worker](/server-admin/distributed/), the 
 
 - **Upgrade every worker before any DAG names an identity.** A run whose DAG has the key `identity` goes only to workers that know it. When only older workers match, a direct start waits for [`coordinator.worker_wait_timeout`](/server-admin/distributed/#how-a-run-reaches-a-worker), two minutes by default, and then fails. A run from a queue, such as one of `dagu enqueue`, does not fail. It stays `queued`, and starts once an upgraded worker is up.
 - **Let the coordinator read the DAG files.** It checks that the run's definition is the one in the file. The user that runs the coordinator needs read access to the DAGs directory.
-- **Add workers with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites).** On Kubernetes, put a reusable invite in a Secret and name it in [`worker.inviteSecret`](/server-admin/distributed/transport-security#worker-pods-on-tls). A step on such a worker that calls a child DAG with an identity must name the DAG literally.
+- **Add workers with an [invite](/server-admin/distributed/transport-security#add-workers-with-invites).** On Kubernetes, put a reusable invite in a Secret and name it in [`worker.inviteSecret`](/server-admin/deployment/kubernetes#worker-tls). A step on such a worker that calls a child DAG with an identity must name the DAG literally.
 
 ## Related
 

@@ -7,7 +7,7 @@ description: Serve the Dagu UI and REST API over HTTPS with your own certificate
 Give the server a certificate and key, and it serves the UI and REST API over HTTPS on its usual port. When a reverse proxy or load balancer in front of the server terminates TLS, configure the certificate there instead.
 
 ::: tip
-This page covers the UI and API. For coordinator and worker gRPC certificates, see [Distributed Transport Security](/server-admin/distributed/transport-security).
+This page covers the UI and API. For coordinator and worker gRPC certificates, see [Transport Security](/server-admin/distributed/transport-security).
 :::
 
 ## Configure
@@ -80,5 +80,5 @@ tls:
 
 - [Basic Authentication](./basic)
 - [Builtin Auth (RBAC)](./builtin)
-- [Distributed Transport Security](/server-admin/distributed/transport-security)
+- [Transport Security](/server-admin/distributed/transport-security)
 - [Server Configuration](/server-admin/server)

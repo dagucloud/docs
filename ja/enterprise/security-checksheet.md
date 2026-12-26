@@ -43,7 +43,7 @@ description: セキュリティチェックシートでよく問われる項目�
 | 質問 | 回答例 |
 | --- | --- |
 | UI・API の通信は暗号化できるか | HTTPS に対応しています (`tls.cert_file`、`tls.key_file`)。最低バージョンは TLS 1.2 です。リバースプロキシで終端することもできます。 |
-| サーバーとワーカー間の通信は | gRPC を TLS で暗号化します。招待で参加したワーカーは自身の証明書を使い、TLS 1.3 で接続します。独自の証明書 (mTLS) を使う場合の最低バージョンは TLS 1.2 です。詳細は [Distributed Transport Security](/server-admin/distributed/transport-security) (英語) を参照してください。 |
+| サーバーとワーカー間の通信は | gRPC を TLS で暗号化します。招待で参加したワーカーは自身の証明書を使い、TLS 1.3 で接続します。独自の証明書 (mTLS) を使う場合の最低バージョンは TLS 1.2 です。詳細は [Transport Security](/server-admin/distributed/transport-security) (英語) を参照してください。 |
 | 接続元を制限できるか | `ip_access.allowed_ips` で IP アドレスと CIDR を指定できます。 |
 | 既定の待ち受けアドレスは | UI・API、コーディネーターとも `127.0.0.1` です。外部に公開するには `host` (`DAGU_HOST`) などを明示的に設定します。 |
 

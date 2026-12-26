@@ -13,7 +13,7 @@ Workers used to mount the server's data directory. Current workers share no stor
 | How a worker finds the coordinator | Service registry on the shared volume | `worker.coordinators`, required |
 | Server data and DAG directory on the worker | Mounted | Not mounted |
 | Files beside a DAG | Read from the shared DAG directory | Declared as [`dependencies`](/writing-workflows/file-dependencies) and sent with the task |
-| TLS | From the CA on the shared volume | From an [invite](../transport-security#add-workers-with-invites) and the worker's own certificate |
+| TLS | From the CA on the shared volume | From an [invite](./add-and-remove) and the worker's own certificate |
 
 The server's own processes, the UI, scheduler, and coordinator, may still share a volume when they run separately.
 
@@ -42,7 +42,7 @@ The server's own processes, the UI, scheduler, and coordinator, may still share 
 6. Remove the server data and DAG directory mounts from worker hosts, containers, and pods. Give workers local or ephemeral storage for run files and caches.
 7. Keep the coordinator's data, including `paths.dag_state_dir`, on persistent storage wherever the coordinator can be replaced.
 
-To use your own certificates instead of invites, see [Your Own Certificates](../transport-security#your-own-certificates).
+To use your own certificates instead of invites, see [Your Own Certificates](../certificates#your-own-certificates).
 
 ## Docker Compose
 

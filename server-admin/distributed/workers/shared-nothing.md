@@ -69,7 +69,7 @@ dagu worker \
   --worker.labels=region=us-east-1
 ```
 
-The worker enrolls at its first start and then connects over TLS with its own certificate. See [Workers](./#settings) for every worker setting and [Distributed Networking](../networking) for addresses.
+The worker enrolls at its first start and then connects over TLS with its own certificate. See [Workers](./#settings) for every worker setting and [Network Setup](../networking) for addresses.
 
 ## Docker Compose
 

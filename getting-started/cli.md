@@ -760,7 +760,7 @@ dagu coordinator --coordinator.host 0.0.0.0 --coordinator.advertise dagu-server
 dagu coordinator --peer.cert-file server.pem --peer.key-file server-key.pem --peer.client-ca-file ca.pem
 ```
 
-Workers poll the coordinator for runs that match their labels, send heartbeats, and report status, logs, and artifacts over gRPC. Coordinators that workers fail over between must share server state. `--peer.insecure` does not change what the coordinator serves; set `coordinator.require_tls: true` to refuse h2c. See [Distributed Transport Security](/server-admin/distributed/transport-security). `start-all` has no separate coordinator health port.
+Workers poll the coordinator for runs that match their labels, send heartbeats, and report status, logs, and artifacts over gRPC. Coordinators that workers fail over between must share server state. `--peer.insecure` does not change what the coordinator serves; set `coordinator.require_tls: true` to refuse h2c. See [Transport Security](/server-admin/distributed/transport-security). `start-all` has no separate coordinator health port.
 
 ### `worker`
 
@@ -787,7 +787,7 @@ dagu worker --worker.coordinators 192.168.1.20:50055 --worker.invite 'dagu1.<pin
 dagu worker --worker.coordinators coordinator-1:50055 --worker.labels gpu=true,region=us-east-1
 ```
 
-`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Check Worker Connections](/server-admin/distributed/transport-security#check-worker-connections).
+`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Troubleshoot Worker Connections](/server-admin/distributed/troubleshooting#check-worker-connections).
 
 ### `worker invite`
 
@@ -799,7 +799,7 @@ dagu worker invite --address <host:port> [--reusable] [--expires <duration>]
 
 | Flag | Description |
 | --- | --- |
-| `--address` | The `host:port` workers dial (required). See [The Address Rule](/server-admin/distributed/transport-security#the-address-rule) |
+| `--address` | The `host:port` workers dial (required). See [Address Format](/server-admin/distributed/workers/add-and-remove#the-address-rule) |
 | `--reusable` | Let any number of workers join with the invite (default: single use) |
 | `--expires` | Lifetime such as `72h` (default: `24h` for single use, none for reusable) |
 
@@ -811,7 +811,7 @@ Run on the worker host:
   dagu worker --worker.coordinators=192.168.1.20:50055 --worker.invite=dagu1.<pin>.<secret>
 ```
 
-The invite is printed only once. The command calls the coordinators with the peer token, so run it on a host that has the coordinator's `peer.token`. When a coordinator cannot yet accept workers from other hosts, it prints the change to make and exits `1`. See [Add Workers With Invites](/server-admin/distributed/transport-security#add-workers-with-invites).
+The invite is printed only once. The command calls the coordinators with the peer token, so run it on a host that has the coordinator's `peer.token`. When a coordinator cannot yet accept workers from other hosts, it prints the change to make and exits `1`. See [Add and Remove Workers](/server-admin/distributed/workers/add-and-remove).
 
 ### `peer init`
 
@@ -821,7 +821,7 @@ Create a peer CA and a peer token for coordinators that share one CA, such as re
 dagu peer init --out <dir>
 ```
 
-It writes `ca.crt`, `ca.key`, and `token`, and prints their paths. Set `peer.ca_cert_file`, `peer.ca_key_file`, and `peer.token` on the coordinators, and `peer.ca_cert_file` and `peer.token` on other peer processes. It needs no configuration or running server, and writes nothing when one of the files exists. See [Processes on Another Host](/server-admin/distributed/transport-security#processes-on-another-host).
+It writes `ca.crt`, `ca.key`, and `token`, and prints their paths. Set `peer.ca_cert_file`, `peer.ca_key_file`, and `peer.token` on the coordinators, and `peer.ca_cert_file` and `peer.token` on other peer processes. It needs no configuration or running server, and writes nothing when one of the files exists. See [Certificates](/server-admin/distributed/certificates#shared-ca).
 
 ## Manage an Installation
 

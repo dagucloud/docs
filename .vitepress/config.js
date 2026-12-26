@@ -576,18 +576,26 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/server-admin/distributed/" },
-          { text: "Networking", link: "/server-admin/distributed/networking" },
-          { text: "Transport Security", link: "/server-admin/distributed/transport-security" },
           {
             text: "Workers",
-            link: "/server-admin/distributed/workers/",
             collapsed: true,
             items: [
-              { text: "Overview", link: "/server-admin/distributed/workers/" },
+              { text: "Network Setup", link: "/server-admin/distributed/networking" },
+              { text: "Add and Remove", link: "/server-admin/distributed/workers/add-and-remove" },
+              { text: "Labels", link: "/server-admin/distributed/worker-labels" },
+              { text: "Health and Settings", link: "/server-admin/distributed/workers/" },
               { text: "Deployment", link: "/server-admin/distributed/workers/shared-nothing" },
             ],
           },
-          { text: "Worker Labels", link: "/server-admin/distributed/worker-labels" },
+          {
+            text: "Security",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/server-admin/distributed/transport-security" },
+              { text: "Certificates", link: "/server-admin/distributed/certificates" },
+            ],
+          },
+          { text: "Troubleshooting", link: "/server-admin/distributed/troubleshooting" },
         ],
       },
       {

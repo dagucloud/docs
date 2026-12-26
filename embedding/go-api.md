@@ -226,7 +226,7 @@ A coordinator connection needs TLS settings. Provide `ClientCAFile`, and `CertFi
 TLS: dagu.TLSOptions{Insecure: true} // local development only
 ```
 
-The embedded client sends no [peer token](/server-admin/distributed/transport-security#peer-token). Leave `coordinator.require_token` at its default, `false`, on the coordinators it calls. Coordinator TLS setup is covered in [Distributed Transport Security](/server-admin/distributed/transport-security).
+The embedded client sends no [peer token](/server-admin/distributed/transport-security#peer-token). Leave `coordinator.require_token` at its default, `false`, on the coordinators it calls. Coordinator TLS setup is covered in [Transport Security](/server-admin/distributed/transport-security).
 
 ### Run an Embedded Worker
 

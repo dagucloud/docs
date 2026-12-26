@@ -71,7 +71,7 @@ With a plan or trial, **Machine** shows CPU use and count, load averages, memory
 
 With a plan or trial, **Workers** lists each live [distributed worker](/server-admin/distributed/) while the server runs a coordinator: ID and host, **Labels**, **Running**, **Last heartbeat**, **Connection**, and machine use. A figure at or over its [alert](/overview/console-monitoring-alerts#alerts-of-workers-machines) percent is highlighted.
 
-- **Connection** shows **Certificate**, TLS, or **Plaintext**. A plaintext worker shows why and the change that moves it to TLS, as [System Status](/server-admin/distributed/transport-security#plaintext-connections-on-system-status) does.
+- **Connection** shows **Certificate**, TLS, or **Plaintext**. A plaintext worker shows why and the change that moves it to TLS, as [System Status](/server-admin/distributed/troubleshooting#plaintext-connections-on-system-status) does.
 - At `health`, the server sends only the count, and the page says so.
 - A report lists up to 256 workers; a note says when more are live.
 
