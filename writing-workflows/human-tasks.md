@@ -300,7 +300,7 @@ dagu human-task push-back \
 
 A push-back resets `rewind_to` and every step that depends on it to `Not Started`, discarding their results. A run that still runs other steps goes on with them at once, and a waiting run is queued. Here `implement` reruns with the feedback added to its prompt, `test` runs again, and `review` opens with the new results and the iteration shown. Every rerun step gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable.
 
-- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. The UI sends it automatically.
+- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. `complete` takes it too, so a completion never applies to results that you have not seen. The UI sends it automatically.
 - **Other open tasks**: when another manual step still waits, a waiting run is queued only if the rewind target can run now. Otherwise the push-back is stored until no manual step is waiting.
 - **Running steps**: a push-back is refused while a step that it would reset still runs.
 - **Build DAGs**: in a `type: build` DAG, a step that consumes a declared output path of a reset step is reset too.

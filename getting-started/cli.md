@@ -421,6 +421,7 @@ dagu human-task complete --run-id <run-id> --step <step-id> [flags] <DAG name>
 | `--step` | Step `id` of the task (required) |
 | `--input` | Input as `key=value`, coerced by the form schema; repeatable |
 | `--inputs-json` | Inputs as one JSON object with typed values |
+| `--expected-iteration` | Fail unless the task is at this push-back iteration (`0` before the first) |
 
 ```bash
 dagu human-task complete --run-id release-42 --step release_review \

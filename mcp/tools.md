@@ -237,7 +237,7 @@ Clients that support resource subscriptions can [subscribe to the run](/mcp/reso
 
 ## Decide a Waiting Step {#deciding-waiting-steps}
 
-In a `run` result, a step that waits for a person has `statusLabel: "waiting"` and an `approval` or `humanTask` object with its prompt. Decide it with `approve`, `reject`, or `push_back`. Pass the run's `attemptId` from the same read, so a decision based on an outdated read is refused:
+In a `run` result, a step that waits for a person has `statusLabel: "waiting"` and an `approval` or `humanTask` object with its prompt. Decide it with `approve`, `reject`, or `push_back`. Pass the run's `attemptId` and, as `expectedIteration`, the `iteration` of that object from the same read, so a decision based on an outdated read is refused:
 
 ```json
 {
@@ -246,6 +246,7 @@ In a `run` result, a step that waits for a person has `statusLabel: "waiting"` a
   "dagRunId": "035IRklJHNp1ic9MTr2z89",
   "stepName": "deploy_staging",
   "attemptId": "ddf54d",
+  "expectedIteration": 0,
   "wait": true
 }
 ```
@@ -261,7 +262,7 @@ In a `run` result, a step that waits for a person has `statusLabel: "waiting"` a
 
 | Error | Cause and fix |
 | --- | --- |
-| `conflict` | The step is not waiting, or the run moved to another attempt. `details.attemptId` holds the current one. Read the run again. |
+| `conflict` | The step is not waiting, a push-back ran it again, or the run moved to another attempt, which `details.attemptId` holds. Read the run again. |
 | `invalid_tool_input` | `reject` on a human task, a missing or non-string approval input, or form values the task refuses |
 | `resource_not_found` | The run has no such step |
 

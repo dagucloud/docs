@@ -396,6 +396,8 @@ curl -s -X POST "$STEP/reject" -H "$AUTH" -H "Content-Type: application/json" \
 | `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step, or its `approval.rewind_to` step and everything after it, runs again and then waits again. Returns `approvalIteration`. Refused while one of these steps still runs. |
 | `/dag-runs/{name}/{dagRunId}/resume` | None | Retry the resume of an approval that was saved. |
 
+To decide only the result that the person reviewed, add the query parameter `expectedIteration` with the step's `approvalIteration` from the run details (`0` when it is absent). If a push-back has run the step again since, the answer is `409` and nothing changes. The UI always sends it.
+
 Approving without a value listed in `approval.required`, or deciding a step that is not waiting, returns `400`. The step records who decided in `approvedBy` and `approvedById`, `rejectedBy` and `rejectedById`, or each `pushBackHistory` entry's `by` and `byId`. They can be absent when authentication is off.
 
 In a waiting run, an approval is saved before the run resumes. If the resume fails, approve returns `503` with `approvalStored: true` and `resumePending: true` in `details`, or `409` if the run changed first. Do not approve again: call `resume`, which is safe to repeat.
@@ -463,7 +465,7 @@ These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks
 | `POST …/human-tasks/{stepId}/push-back` | The feedback values as one object | Reset the task's `with.push_back` target and everything after it, with the feedback |
 | `POST …/human-tasks/resume` | None | Queue the resume again after a `503` |
 
-The body is the values themselves, not wrapped in `inputs`, and is limited to 16 MiB. Push-back feedback is limited to 16 KiB. Push-back takes an optional `expectedIteration` query parameter, the iteration the caller reviewed (`0` before the first push-back), and returns `409` when the task has moved on.
+The body is the values themselves, not wrapped in `inputs`, and is limited to 16 MiB. Push-back feedback is limited to 16 KiB. Complete and push-back take an optional `expectedIteration` query parameter, the iteration the caller reviewed (`0` before the first push-back), and return `409` when the task has moved on.
 
 A run that still runs other steps takes the decision itself and goes on, with `queued: false` and `resumeRequested: true`. In a waiting run, the decision is stored first, then the run is queued, never started directly. A completion queues the run when it lets a step run or when no manual step is left waiting; otherwise it returns `queued: false` and the run keeps waiting. Repeating an identical request is safe. Different values for a task already decided return `409`.
 
