@@ -78,7 +78,7 @@ The YAML is the same on both. These things differ:
 | Memory | Used as programs need it | Grows as needed. macOS gets it back when the sandbox stops |
 | Smaller `disk` than before | Works when the files fit | The step fails. Delete the sandbox, or set the former size |
 | Unix sockets that a command makes in the working directory | Work between programs of the sandbox | Do not rely on them |
-| `node_modules` | Kept apart from the host's | Kept apart, and faster than in the shared folder |
+| [Excluded folders](./files#exclude) by default | None: `node_modules` is shared with the host | `node_modules` and `.venv`, kept apart from the host's, and faster than a shared folder |
 
 ## Performance {#performance}
 

@@ -71,7 +71,7 @@ Commands run as root of the sandbox, with the capabilities that a container runt
  /                     image, read-only  +  what the sandbox wrote
  |- /root, /usr, ...   kept with the sandbox
  '- /home/me/src/shop            <-- the host's folder, live
-     '- node_modules             <-- the sandbox's own folder
+     '- node_modules             <-- if excluded, the sandbox's own folder
 ```
 
 - **Image.** Dagu pulls it itself, without a container runtime, checks each layer against its digest, and unpacks it into one read-only file (EROFS). Sandboxes of one image share that file. No program of the image runs on the host.

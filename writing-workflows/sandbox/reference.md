@@ -13,7 +13,7 @@ The `sandbox` field is in [beta](./).
 | `image` | string | `node:26` | [OCI image](./images) of the sandbox's files. The default has Node.js, Python, git, and a C compiler |
 | `name` | string | none | Name under which steps, runs, and DAGs share the sandbox. 1 to 63 lowercase letters, digits, and `-`, starting with a letter or a digit |
 | `setup` | string | none | Script that [installs tools](./tools) as root, once in each sandbox |
-| `exclude` | list | `[node_modules, .venv]` | Folders that the sandbox [keeps apart](./files#exclude), by name at any depth, or by path |
+| `exclude` | list | `[node_modules, .venv]` on macOS, none on Linux | Folders that the sandbox [keeps apart](./files#exclude), by name at any depth, or by path |
 | `network` | list | every public address | The only destinations that it [reaches](./network) |
 | `cpus` | int | `2` | [CPUs](./resources#size) that it can use |
 | `memory` | size | `4GiB` | [Memory](./resources#size) that it can use, at least `64MiB` |

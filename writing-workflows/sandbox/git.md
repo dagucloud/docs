@@ -87,7 +87,7 @@ params:
     required: true
 
 working_dir: ~/src/shop
-sandbox: { name: dev, exclude: [] }
+sandbox: { name: dev }
 
 steps:
   - id: worktree
@@ -121,7 +121,6 @@ steps:
 
 All runs work in the one sandbox `dev` at the same time, each on its own files. After a run, the worktree is gone, and your repository has the branch `dagu/<run ID>` with the commits.
 
-- **Keep `exclude: []`.** By default the sandbox keeps a `node_modules` and a `.venv` [of its own](./files#exclude) for every folder. Git then cannot remove the worktree and says `Device or resource busy`, and the packages of each run stay in the sandbox. With `exclude: []` they are in the worktree and go with it.
 - **Nothing is lost by accident.** When the agent left changes that it did not commit, git refuses to remove the worktree, and the run fails. Look at the changes, then remove the worktree yourself. `git worktree remove --force` deletes them.
 - **A failed run keeps its worktree,** so that a retry goes on in it. To remove it after every run, use `exit` in place of `success`, with `--force`. A retry of the failed step then has no worktree.
 - **To limit how many agents run at once,** use a [queue](./resources#runs). They share the size of the sandbox and the usage limit of your subscription.
