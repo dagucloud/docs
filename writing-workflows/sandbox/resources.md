@@ -44,6 +44,34 @@ Each value is an upper limit. Dagu reserves nothing: a sandbox that does little 
 - **On a Mac, `disk` can grow but not shrink.** To make it smaller, delete the sandbox. To grow it, Dagu needs its data directory on an APFS volume, which is the default of macOS.
 - **Numbers that do not work change nothing.** The step fails, and the sandbox keeps its files and its former size.
 
+## Many Runs in One Sandbox {#runs}
+
+Any number of runs, also of different DAGs, can use one named sandbox at the same time. `max_running` does not limit them: it counts sandboxes, and `dev` is one, however many runs use it.
+
+What limits them is the size, which they all share:
+
+- When memory runs out, the process that is killed can belong to another run than the one that caused it.
+- When the sandbox ends at its memory limit, the steps of every run in it fail.
+
+To limit the runs, put the DAGs that use the sandbox in one [queue](/writing-workflows/queues):
+
+```yaml
+# config.yaml of the server
+queues:
+  config:
+    - name: dev-sandbox
+      max_concurrency: 3
+```
+
+```yaml
+# each DAG that uses the sandbox dev
+queue: dev-sandbox
+```
+
+Three runs then use `dev` at once, and the others wait in the queue. This holds for scheduled and enqueued runs. A run that you start directly, with **Start** or `dagu start`, [does not wait](/writing-workflows/queues#which-runs-wait). The queue counts runs, not the parallel steps in them.
+
+To keep runs from affecting each other, leave out `name`. Each run then has a sandbox of its own, and `max_running` limits how many run at once.
+
 ## Find the Right Size {#find}
 
 Open a terminal in a named sandbox while the step runs: **Resources > Sandboxes**, the sandbox, then **Open terminal**. Then look at what is in use:

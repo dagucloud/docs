@@ -96,7 +96,7 @@ sandbox:
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `max_running` | `4` | Sandboxes that run at once. Another step stops the one that is idle the longest, or waits |
+| `max_running` | `4` | Sandboxes that run at once, not the [runs that share one](./resources#runs). Another step stops the one that is idle the longest, or waits |
 | `max_memory` | `8GiB` | Largest `memory` that a DAG can ask for. A step that asks for more fails |
 | `max_disk` | `60GiB` | Space for all images, downloaded CLIs, and sandboxes together |
 | `keep_unused` | `336h` | How long an unused named sandbox, image, or CLI is kept |

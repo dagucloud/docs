@@ -36,7 +36,7 @@ steps:
     run: npm ci && npx eslint .
 ```
 
-Both can run at the same time. Each command sees its own working directory, and both see the tools that either installed.
+Both can run at the same time. Each command sees its own working directory, and both see the tools that either installed. There is no limit on how many runs share a sandbox, but they [share its CPUs, memory, and disk](./resources#runs).
 
 Within one file, describe the sandbox once and use its name after that: `sandbox: dev`.
 
