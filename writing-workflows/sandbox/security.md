@@ -55,6 +55,7 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | **The working directory.** An agent can change or delete every file in it, and read its `.env` | Commit or push first. Keep secrets elsewhere |
 | **Host steps that use the results.** They run what the agent wrote, with the rights of Dagu | Run those steps in a [sandbox too](./files#keep-the-host-safe) |
 | **Steps that share a sandbox.** One can read and change what another left there, a sign-in included. While both run, it can reach the folders, the model connection, and the MCP servers of the other | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
+| **The sign-in of an agent.** Claude Code and Codex read the credential of [their sign-in](./agents#sign-in), so every agent that uses it can copy it | Use a [model connection](./agents#connection), whose key never enters the sandbox |
 | **Links that something on the host copied or moved.** Dagu knows the folders that it shared by their place. A copy made with `cp -a` or `git clone` elsewhere is an ordinary folder to it | Do not use such a copy as a working directory without a look at its links |
 | **Flaws in the boundary.** A bug in gVisor, in Apple's virtualization, or in the CPU can break it | Keep Dagu up to date, and see below |
 

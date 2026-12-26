@@ -94,7 +94,7 @@ The settings and the login of the CLI on the host do not reach the sandbox. Use 
 | --- | --- | --- |
 | [Model connection](#connection) | No key | You have an API key. The key stays on the Dagu server |
 | [API key](/writing-workflows/secrets) in a variable, as in the example above | The key | The CLI takes no connection |
-| [Sign-in](#sign-in) | Its sign-in, in the sandbox | You pay for the CLI with a subscription |
+| [Sign-in](#sign-in) | The credential of the sign-in | You pay for the CLI with a subscription |
 
 ### Use a Model Connection {#connection}
 
@@ -115,33 +115,51 @@ The settings and the login of the CLI on the host do not reach the sandbox. Use 
 
 The agent gets an address in the sandbox and a secret for this attempt. Dagu adds the key on the host, on the way to the provider. It works the same as [on the host](/step-types/harness/connections).
 
-### Sign In From the UI {#sign-in}
+### Sign In to Claude Code or Codex {#sign-in}
+
+You sign in once on each host. Every agent step that runs there uses it, in any sandbox, also in a new one.
+
+1. Select **Resources > Sandboxes**. Under **Agent sign-ins**, select **Sign in** next to the CLI. A terminal opens and shows a link.
+2. Open the link in any browser, and sign in to your account.
+3. Claude Code: paste the code that the page shows into the terminal. Codex: enter the code from the terminal on the page.
+
+The dialog then says that the CLI is signed in.
+
+![Agent sign-ins on the Sandboxes page: claude is signed in, codex is not](/sandbox/ui-sign-ins.png)
+
+When a step fails because its CLI has no sign-in, its **Details** have the button **Sign in claude** or **Sign in codex**. Sign in, then select **Retry step**.
+
+On the command line, run this on the host as the user that runs Dagu:
+
+```bash
+dagu sandbox sign-in claude
+dagu sandbox sign-in codex
+dagu sandbox sign-in            # lists which CLIs are signed in
+dagu sandbox sign-out codex
+```
+
+What to know:
+
+- **Only the credential is shared.** Settings and session history stay in each sandbox.
+- **Every agent that uses the sign-in can read it.** Without [`network`](#what-the-agent-can-send-out), it can also send it anywhere.
+- **It is for one person on one host.** For a team, or for steps that run on several [workers](./workers), use a [model connection](#connection).
+- **A key wins.** A step that sets `ANTHROPIC_API_KEY`, `CODEX_API_KEY`, or another credential of the CLI does not get the sign-in.
+- **Each namespace has its own sign-ins.** On the command line, name it with `--namespace`.
+- **Claude Code in your own image must be 2.1.144 or later.** An older one does not find the sign-in.
+
+### Sign In to Another CLI {#sign-in-other}
+
+Any other CLI keeps its sign-in in a [named sandbox](./reuse#named-or-temporary). Steps that use this sandbox are then signed in.
 
 1. Select **Resources > Sandboxes**, then **New sandbox**. Name it `dev` and select **Create**. A terminal opens in it.
-2. Install the CLI if the image does not have it, and start it. For Claude Code:
+2. Install the CLI if the image does not have it, start it, and follow its sign-in.
+3. Close the terminal.
 
-   ```bash
-   npm install -g @anthropic-ai/claude-code
-   claude
-   ```
-
-3. Follow its sign-in, then close the terminal.
-
-Steps with `sandbox: { name: dev }` are now signed in, and Dagu never deletes that sandbox by itself.
-
-When an agent step fails in a named sandbox, for example because its sign-in ended, its details have the button **Open the sandbox to sign in**.
+Dagu never deletes that sandbox by itself. When an agent step fails in it, for example because the sign-in ended, the details of the step have the button **Open the sandbox to sign in**.
 
 On the command line, `shell` downloads the CLI as a step does:
 
 ::: code-group
-
-```bash [Claude Code]
-dagu sandbox shell dev -- claude
-```
-
-```bash [Codex]
-dagu sandbox shell dev -- codex login --device-auth
-```
 
 ```bash [Copilot]
 dagu sandbox shell dev -- copilot login --device-code
@@ -207,7 +225,7 @@ They need no entry in `network`, and work with `network: []`.
 
 ## What the Agent Can Send Out {#what-the-agent-can-send-out}
 
-Without `network`, the agent can send what it reads to any public address: the working directory, and the variables and secrets of its step. List the destinations to limit this:
+Without `network`, the agent can send what it reads to any public address: the working directory, the variables and secrets of its step, and its sign-in. List the destinations to limit this:
 
 ```yaml
 sandbox:

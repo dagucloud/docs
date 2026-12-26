@@ -12,7 +12,7 @@ The `name` of a [sandbox](./) decides who shares it and what it keeps. You choos
 | --- | --- | --- |
 | Shared by | Every step, run, and DAG of the namespace that uses the name on this host | Steps of one run with the same settings |
 | Kept | Yes, with installed tools and sign-ins | Deleted when the run ends |
-| Use it for | Projects that you run often, and agents that sign in | Clean builds, and steps that hold a secret |
+| Use it for | Projects that you run often | Clean builds, and steps that hold a secret |
 
 ## Share One Between DAGs
 

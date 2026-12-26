@@ -19,11 +19,13 @@ See [Worker Setup](/server-admin/distributed/) for how it connects to the coordi
 
 ## Prepare a Sandbox from the UI {#prepare}
 
-Install tools or sign in to a CLI once, and every later run on that worker finds them:
+Install tools once, and every later run on that worker finds them:
 
 1. Select **Resources > Sandboxes**, then **New sandbox**.
 2. Name it `dev`, choose the worker's host, and select **Create**. A terminal opens in the sandbox, on the worker.
 3. Install what your steps need, then close the terminal.
+
+To run Claude Code or Codex there with a subscription, [sign in](./agents#sign-in) for the worker's host, under **Agent sign-ins** on the same page.
 
 To return to it, select `dev` in the list, then **Open terminal**. The connection goes through the coordinator, so the worker needs no SSH and no open port for it. See [who can open a terminal](./manage#sandbox-page).
 
@@ -45,7 +47,7 @@ steps:
 - `worker_selector` sends the run to a worker. Without it, the run stays on the server, unless the [default execution mode](/server-admin/distributed/#default-execution-mode) is `distributed`. A sandboxed step fails on a server that cannot run a sandbox.
 - Of the matching workers, only one whose host can run a sandbox takes the run. While there is none, the run waits, and its reason says so.
 - `working_dir` is a folder on the worker.
-- A named sandbox belongs to one host. `dev` on two workers is two sandboxes, each with its own tools and sign-ins. Select one worker to always get the same.
+- A named sandbox belongs to one host. `dev` on two workers is two sandboxes, each with its own tools, and each host has its own sign-ins. Select one worker to always get the same.
 
 ## Send Only Some Steps There {#some-steps}
 

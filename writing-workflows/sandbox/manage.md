@@ -16,7 +16,7 @@ When a host cannot run a sandbox, the page says what is missing and gives the co
 
 ### Create a Sandbox {#create}
 
-A step makes the sandbox that it names, so you rarely need this. Create one yourself to prepare it first, for example to [sign an agent in](./agents#authentication):
+A step makes the sandbox that it names, so you rarely need this. Create one yourself to prepare it first, for example to [sign in to Copilot](./agents#sign-in-other):
 
 1. Select **New sandbox**.
 2. Enter a name. Leave **Image** empty for the default image. With workers, also choose the host.
@@ -42,6 +42,10 @@ You cannot stop or delete a sandbox while a step or a terminal uses it. **New sa
 
 The setting [`terminal.enabled`](/server-admin/reference#server) is for the shell of the server itself. A sandbox does not need it.
 
+### Agent Sign-ins {#sign-ins}
+
+Below the sandboxes, the page lists the [sign-ins of Claude Code and Codex](./agents#sign-in) on each host. **Sign in** needs the same as **Open terminal**, and **Sign out** the admin role.
+
 ### In a Run {#run}
 
 Select a step in a run. Its **Details** name the sandbox and its image, the destinations that were refused, and the memory or disk limit that it reached:
@@ -57,6 +61,8 @@ Select a step in a run. Its **Details** name the sandbox and its image, the dest
 | `dagu sandbox shell NAME [--image IMAGE] [-- COMMAND]` | Opens a shell, or runs the command, in the sandbox. Makes the sandbox when there is none |
 | `dagu sandbox stop NAME` | Stops the sandbox and keeps its files |
 | `dagu sandbox rm NAME` | Deletes the sandbox with its files, installed tools, and sign-ins |
+| `dagu sandbox sign-in [CLI]` | [Signs in](./agents#sign-in) to `claude` or `codex` for the agent steps on this host. Without a CLI, lists which are signed in |
+| `dagu sandbox sign-out CLI` | Deletes that sign-in |
 
 ```bash
 dagu sandbox shell dev                       # a shell in dev

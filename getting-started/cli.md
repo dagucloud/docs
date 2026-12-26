@@ -983,10 +983,13 @@ Manage the named [sandboxes](/writing-workflows/sandbox/) of this host. In beta.
 | `shell <name> [--image <image>] [-- <command>...]` | Open a shell, or run the command, in the sandbox. Makes it when there is none |
 | `stop <name>` | Stop the sandbox and keep its files |
 | `rm <name>` | Delete the sandbox with its files and sign-ins |
+| `sign-in [<cli>]` | [Sign in](/writing-workflows/sandbox/agents#sign-in) to `claude` or `codex` for the agent steps on this host. Without a CLI, list which are signed in |
+| `sign-out <cli>` | Delete that sign-in |
 
 ```bash
 dagu sandbox check
-dagu sandbox shell dev -- claude    # sign an agent CLI in
+dagu sandbox shell dev
+dagu sandbox sign-in claude
 ```
 
 See [Manage Sandboxes](/writing-workflows/sandbox/manage).
