@@ -73,7 +73,7 @@ gVisor is a stronger boundary than a container and a weaker one than a virtual m
 5. Require a person's [approval](/writing-workflows/approval) between what an agent wrote and what reaches production.
 6. Set `max_memory`, `max_disk`, and `max_running` to what the host can spare.
 
-A refused connection is in the log of its step, and the details of the step list each. Stops, deletions, and terminals from the UI are in the audit log.
+A refused connection is in the log of its step, and the details of the step list each. Stops, deletions, and the start and end of terminals from the UI are in the audit log. What a person types in a terminal is not.
 
 ::: info The AppArmor profile on Ubuntu
 On Ubuntu 23.10 and later, `dagu sandbox check` prints a profile that lets `dagu` make user namespaces. Programs that `dagu` starts keep that right, steps on the host included. This gives back what Ubuntu restricted, for those programs alone.

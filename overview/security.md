@@ -20,7 +20,7 @@ Every arrow from `dagu server` or the scheduler is a connection your server open
 
 - **Nothing connects in.** Every connection is opened by your server, over outbound HTTPS. No inbound port, public address, or tunnel is needed.
 - **Your server sets the limit.** Dagu Cloud cannot turn a feature on or raise what it allows.
-- **Full logs stay home.** Dagu Cloud never stores full logs, outputs, or secret values. Monitoring stores failed steps' error messages only at the `errors` level. Run parameters and terminal commands reach it only in audit entries, and only when an administrator turns on sending them.
+- **Full logs stay home.** Dagu Cloud never stores full logs, outputs, or secret values. Monitoring stores failed steps' error messages only at the `errors` level. Run parameters reach it only in audit entries, and only when an administrator turns on sending them.
 
 ## Connections
 
@@ -45,7 +45,7 @@ Off until you choose a level. The process that holds the license reports to `con
 
 Off until you set `cloud.audit`. `dagu server` or `dagu start-all` sends to `console.dagu.sh`. See [Audit Logs](/overview/console-audit-logs).
 
-- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the UI, the API, or MCP, with details such as a run's parameters or a terminal command. The values of secrets in Dagu's store and common token formats are masked before they leave.
+- **Sent**: the server's audit entries: who did what, when, from which IP address, and through the UI, the API, or MCP, with details such as a run's parameters. For a terminal session, that is its start and end, not what was typed; Dagu 2.31.1 and earlier also recorded typed lines. The values of secrets in Dagu's store and common token formats are masked before they leave.
 - **Kept**: for 90 days after they arrive, or longer on a custom plan, in the United States. Only the workspace's owners can read them.
 
 ### Public Webhook URLs

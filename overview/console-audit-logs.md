@@ -34,7 +34,7 @@ cloud:
 | Level | Sends |
 | --- | --- |
 | `off` (default) | Nothing |
-| `changes` | Every entry except successful reads: every change, sign-in, and terminal command, and failed or denied reads |
+| `changes` | Every entry except successful reads: every change, sign-in, and terminal session, and failed or denied reads |
 | `all` | Every entry |
 
 - **A successful read** is a successful call to a read-only MCP tool, such as `dagu_read`, or a successful MCP resource read. Any other tool or action is sent.
@@ -51,7 +51,9 @@ Each entry carries:
 - the user ID, name, and IP address;
 - the resource, workspace, credential, and MCP tool involved;
 - where it came from (UI, API, MCP, or CLI), and a correlation ID that ties an MCP call to the changes it made;
-- its details, which can include a run's parameters or a terminal command.
+- its details, which can include a run's parameters.
+
+A terminal session has an entry for its start and one for its end, and nothing that was typed in it. Entries that Dagu 2.31.1 or earlier wrote can hold typed lines.
 
 A field over its limit is cut, and the entry lists it under `truncated`. See [Limits](#limits).
 

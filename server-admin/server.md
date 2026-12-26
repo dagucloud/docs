@@ -260,7 +260,7 @@ Behind nginx, forward the WebSocket upgrade headers, as in the [base path exampl
 
 ## Audit Logging
 
-The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. See [Events and Audit Logs](/web-ui/events#audit-logs). It requires a [self-host license](/overview/self-host-license) that includes audit logs.
+The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, workspaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and the start and end of terminal sessions, without what was typed. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. See [Events and Audit Logs](/web-ui/events#audit-logs). It requires a [self-host license](/overview/self-host-license) that includes audit logs.
 
 ```yaml
 audit:
