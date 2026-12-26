@@ -1,10 +1,10 @@
 ---
-description: A map of how data moves through a workflow, through parameters, environment values, step outputs, files, standard input, artifacts, and persistent state.
+description: A map of how data moves through a workflow, through parameters, environment values, step outputs, files, standard input, root outputs, artifacts, and persistent state.
 ---
 
 # Data Flow
 
-Data enters a run as parameters and environment values, moves between steps as outputs and files, and leaves as artifacts or persistent state. This page shows each path with one short example. To pick a value source, see [Data and Variables](/writing-workflows/data-variables).
+Data enters a run as parameters and environment values, moves between steps as outputs and files, and leaves as root outputs, artifacts, or persistent state. This page shows each path with one short example. To pick a value source, see [Data and Variables](/writing-workflows/data-variables).
 
 ```mermaid
 flowchart LR
@@ -12,6 +12,7 @@ flowchart LR
     E["env"] --> A
     S[("persistent state")] <-->|"state.get / state.set"| A
     A -->|"step outputs<br/>files, stdin"| B["step: load"]
+    B -->|"root outputs"| C["parent DAG, UI, API"]
     B -->|"artifacts"| R[("run artifacts")]
 ```
 
@@ -107,6 +108,23 @@ A step without `stdin` receives empty standard input.
 - Each command of an array-form `run` reads the file from its start.
 - Only `run` steps accept `stdin`, and `dagu validate` reports it on any other step type, including `ssh` and steps that inherit a root-level `container:`. [Coding agents](/step-types/harness/) steps take inline text through `with.stdin`.
 - The step fails, rather than running with empty input, when the file cannot be opened, or the path is empty or still contains an unresolved reference.
+
+## Root Outputs
+
+Small values the run returns to a parent DAG, the UI, and API clients:
+
+```yaml
+outputs:
+  rows: ${steps.count.outputs.rows}
+
+steps:
+  - id: count
+    run: printf 'rows=%s\n' 120 >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: rows
+```
+
+See [Return Values From the DAG](/writing-workflows/outputs#return-values).
 
 ## Artifacts
 

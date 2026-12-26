@@ -57,6 +57,8 @@ steps:
 
 `outputs.write` does not check values against the package manifest. After the action workflow finishes, Dagu validates the collected outputs against the `outputs` schema in `dagu-action.yaml`.
 
+A parent DAG reads the values of a child the same way. When a step already declares the value in its `outputs:`, name it in the workflow's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs) instead of adding an `outputs.write` step.
+
 ## Publish Fields From Stdout {#stdout-outputs}
 
 `stdout.outputs` on any step that writes stdout publishes named outputs from that stdout, with no extra step:

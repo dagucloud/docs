@@ -211,7 +211,7 @@ Every report is sent again on later turns, so small reports keep a run cheap. [A
 
 ### Reporting from a Sub-Workflow {#reporting-from-a-sub-workflow}
 
-A `dag.run` action is reported from the child run, not from the step's stdout. By default the report lists every output variable the child's steps set, including ones the child uses only internally. End the child with `outputs.write` to choose what crosses the boundary:
+A `dag.run` action is reported from the child run, not from the step's stdout. By default the report lists every output variable the child's steps set, including ones the child uses only internally. To choose what crosses the boundary, end the child with `outputs.write`, or name declared step outputs in the child's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs):
 
 ```yaml
 # check.yaml

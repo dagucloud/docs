@@ -101,7 +101,39 @@ See [Parameters](/writing-workflows/parameters) for declaring the child's inputs
 
 ## Read Child Results {#reading-child-results}
 
-A `dag.run` step prints the child's result as JSON. Capture it with `output:` and read fields with `${NAME.field}`:
+Name the child's results in its root `outputs`. The parent reads each one as `${steps.<id>.outputs.<name>}`, where `<id>` is the step that runs the child:
+
+```yaml
+steps:
+  - id: run_child
+    action: dag.run
+    with:
+      dag: data-processor
+
+  - id: use_result
+    run: echo "built ${steps.run_child.outputs.image}"
+
+---
+name: data-processor
+outputs:
+  image: ${steps.build.outputs.image}
+
+steps:
+  - id: build
+    run: printf 'image=%s\n' "registry.example.com/app:1.4.2" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: image
+```
+
+`use_result` waits for `run_child` because of the reference. A child step's own `outputs:` stay inside the child unless root `outputs` names them. See [DAG Outputs](/writing-workflows/yaml-specification#dag-outputs) for when a result is left out.
+
+A child step can also publish a value for the parent directly, with [`outputs.write`](/step-types/outputs) or [`stdout.outputs`](/step-types/outputs#stdout-outputs). The parent reads it the same way. When root `outputs` declares the same name, the parent gets the declared result.
+
+Keep returned values small. Use [Artifacts](/writing-workflows/artifacts) for files and reports. In an [Agent DAG](/writing-workflows/agent#reporting-from-a-sub-workflow), these values are what the model is told about the child run.
+
+### Read the Run ID and Status {#read-the-run-id-and-status}
+
+A `dag.run` step prints a JSON object that describes the child run. Capture it with `output:` and read fields with `${NAME.field}`:
 
 ```yaml
 steps:
@@ -124,28 +156,9 @@ steps:
 | `name` | Child DAG name. |
 | `dagRunId` | Child run ID. |
 | `params` | Parameters the child ran with. |
-| `outputs` | Variables set by `output: NAME` on child steps. |
-| `outputValues` | Values the child published with `outputs.write` or `stdout.outputs`. |
+| `outputs` | Variables set by `output: NAME` on child steps, such as `${CHILD.outputs.COMMIT}`. |
+| `outputValues` | The results of the child's root `outputs`, and values its steps published with `outputs.write` or `stdout.outputs`. |
 | `status` | Final status of the child run. |
-
-A child step's declared `outputs:` stay inside the child. To return a value to the parent, publish it with `output: NAME`, `outputs.write`, or `stdout.outputs`:
-
-```yaml
-# data-processor.yaml
-steps:
-  - id: build
-    run: echo "registry.example.com/app:1.4.2"
-    output: IMAGE              # parent reads ${CHILD.outputs.IMAGE}
-
-  - id: publish
-    depends: build
-    action: outputs.write
-    with:
-      values:
-        image: ${IMAGE}        # parent reads ${CHILD.outputValues.image}
-```
-
-Keep returned values small. Use [Artifacts](/writing-workflows/artifacts) for files and reports. In an [Agent DAG](/writing-workflows/agent#reporting-from-a-sub-workflow), what a child publishes with `outputs.write` is what the model is told about the child run.
 
 ## Run Children in Parallel {#running-children-in-parallel}
 
@@ -234,7 +247,7 @@ steps:
       echo "first: ${fanout.outputs[0].PROCESSED}"
 ```
 
-- Each entry merges a child's `output:` variables with the values it published through `outputs.write` or `stdout.outputs`.
+- Each entry merges a child's `output:` variables with the results of its root `outputs` and the values it published through `outputs.write` or `stdout.outputs`.
 - Failed children have no entry. A successful child that published nothing contributes `{}`.
 - The array is readable only in the DAG that declares the step.
 - When no child succeeds, or the array exceeds [`max_output_size`](/writing-workflows/data-variables#output-limits), nothing is published and the reference stays as literal text, which most shells reject. Capture the aggregate instead when children are expected to fail.
@@ -405,7 +418,7 @@ See [Distributed Execution](/server-admin/distributed/).
 ## Limits
 
 - A child DAG cannot contain a `human.task` step. Human tasks are allowed only in root DAGs.
-- Declared step `outputs:` do not cross a run boundary.
+- Declared step `outputs:` cross a run boundary only through root [`outputs`](#reading-child-results).
 - A document after `---` cannot be started, scheduled, or queried on its own.
 
 ## Related

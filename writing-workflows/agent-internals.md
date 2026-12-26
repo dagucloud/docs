@@ -77,8 +77,8 @@ Zero values disable the limits independently:
 
 The safeguards reduce risk, but input size still matters:
 
-- Publish selectively from children with `outputs.write`, so internal
-  variables never enter the transcript.
+- Publish selectively from children with `outputs.write` or root `outputs`, so
+  internal variables never enter the transcript.
 - Keep `llm.system` and task descriptions tight; they are resent every turn.
 - Lower `llm.max_tool_iterations` for runs that should be short (the turn cap
   also caps how large the conversation can grow).

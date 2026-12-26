@@ -298,7 +298,7 @@ done
 echo "$status"
 ```
 
-A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs).
+A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
 
 To find runs, `GET /dag-runs` lists runs of every DAG, newest first, filtered by `name`, `status`, `labels`, `fromDate` and `toDate` (Unix seconds), and `dagRunId`, with up to `limit` (default 100, at most 500) per page.
 

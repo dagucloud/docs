@@ -196,13 +196,30 @@ steps:
 
 Use it only for commands that print nothing but the value: every line of stdout ends up in the variable. It creates no inferred dependency, so `depends` is required. Unlike named outputs, the variable is set even when the step fails.
 
+## Return Values From the DAG {#return-values}
+
+Values that a step declares under `outputs:` are read by later steps of the same run. To return some of them from the DAG, name them in `outputs` at the root:
+
+```yaml
+outputs:
+  image: ${steps.build.outputs.image}
+
+steps:
+  - id: build
+    run: printf 'image=%s\n' "registry.example.com/app:1.4.2" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: image
+```
+
+A [parent DAG](/writing-workflows/sub-dags#reading-child-results), the UI, the REST API, MCP clients, and A2A clients then get `image`. See [DAG Outputs](/writing-workflows/yaml-specification#dag-outputs) for where each one reads it and when a value is left out.
+
 ## View Outputs in the UI {#view-outputs-in-the-web-ui}
 
 In the Activity panel of a workflow, select a step and open its **Output** tab to see the values it published:
 
 ![A step's Output tab listing row_count and source](/outputs-step-tab.png)
 
-Select **Run summary** and open **Outputs** to see the run's outputs: values from object-form `output:`, `stdout.outputs`, `outputs.write`, and string-form `output:` variables. Values that contain a secret are masked. The REST API serves both lists at `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` and `GET /api/v1/dag-runs/{name}/{dagRunId}/steps/{stepName}/outputs`.
+Select **Run summary** and open **Outputs** to see the run's outputs: the results that [root `outputs`](#return-values) names, and values from object-form `output:`, `stdout.outputs`, `outputs.write`, and string-form `output:` variables. Values that contain a secret are masked, and a root output that contains one is left out. The REST API serves both lists at `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` and `GET /api/v1/dag-runs/{name}/{dagRunId}/steps/{stepName}/outputs`.
 
 ### Show a URL as a Link
 

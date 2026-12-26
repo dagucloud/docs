@@ -101,7 +101,7 @@ The package below backs the `acme/file-checksum` call above.
 | No `working_dir` | The workflow runs in a copy of the package, so relative paths point into it. |
 | Tools | Declare CLIs in the workflow's [`tools`](/writing-workflows/tools). The caller's `tools` are not passed in. |
 | Size | Up to 64 MiB compressed, 256 MiB uncompressed, and 8192 files. No symlinks. `.git` is left out. |
-| Outputs | Publish with `stdout.outputs`, `outputs.write`, or object-form `output:`. The result must match `outputs`. |
+| Outputs | Publish with `stdout.outputs`, `outputs.write`, object-form `output:`, or root `outputs` in the workflow. The result must match `outputs` in the manifest. |
 
 [Action Package Execution](/dagu-actions/execution-model) explains each rule, how inputs arrive, and how failures surface.
 

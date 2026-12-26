@@ -320,7 +320,7 @@ Root `retry_policy` makes the scheduler start the whole run again after a failur
 
 #### DAG Outputs
 
-Root `outputs` names the results of a DAG. Each value is exactly one declared output of a top-level step. Results are read from a run that succeeded or partially succeeded, for example by an [A2A](/step-types/a2a) caller.
+Root `outputs` names the results that a run of the DAG returns. Each value is exactly one declared output of a top-level step.
 
 ```yaml
 outputs:
@@ -333,7 +333,18 @@ steps:
       - name: summary
 ```
 
-Root `outputs` is not resolved at run time and does not change when steps run. A result is left out when its step published nothing or the value was masked as a secret.
+| Reader | Where the results are |
+| --- | --- |
+| Parent DAG | `${steps.<id>.outputs.summary}` on the step that runs this DAG. See [Read Child Results](/writing-workflows/sub-dags#reading-child-results). |
+| Web UI | The run's **Outputs** tab. See [View Outputs in the UI](/writing-workflows/outputs#view-outputs-in-the-web-ui). |
+| REST API | `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` |
+| MCP client | `outputs` of a finished run. See [MCP Tools](/mcp/tools). |
+| A2A client | The `outputs` artifact of the task. See [Publish a Workflow](/ai/a2a/publish). |
+
+- Only a run that succeeded or partially succeeded has results.
+- A result is left out when its step published nothing or the value was masked as a secret.
+- A result replaces a value that a step publishes under the same name, for example with `outputs.write`.
+- Root `outputs` does not change when steps run.
 
 ### Parameters
 

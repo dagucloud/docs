@@ -104,7 +104,7 @@ A local run executes under the context passed to `RunFile` or `RunYAML`. Canceli
 | --- | --- |
 | `run.Wait(ctx)` | Blocks until the run is terminal. Returns `nil` error for `succeeded` and `partially_succeeded`; any other final status returns the status and an error. If `ctx` ends first, returns the latest status and `ctx.Err()` without stopping the run. |
 | `run.Status(ctx)` | Current status snapshot. For a distributed run it is read from the coordinator. |
-| `run.Outputs(ctx)` | Collected step outputs as `map[string]string`, read from the local run store. |
+| `run.Outputs(ctx)` | The [outputs of the run](/writing-workflows/outputs#return-values) as `map[string]string`, read from the local run store. |
 | `run.Stop(ctx)` | Requests cancellation. |
 | `run.Ref()`, `run.ID()`, `run.Name()` | The run reference, run ID, and DAG name. |
 

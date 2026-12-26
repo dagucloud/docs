@@ -148,7 +148,7 @@ Wiki pages and skills take the same two steps with another `type`, such as `upse
 
 - **Without `wait`**, the call returns once the run starts, with its `dagRunId` and `runUri`.
 - **With `wait`**, it returns when the run finishes, stops at a step that waits for a person, or `waitTimeoutSeconds` passes: 1 to 300 seconds, default 60. `completed: false` means the run is still going or waiting. A run that outlasts the wait keeps running; [follow it](#dagu-watch).
-- **A finished run** comes back under `run`, with each step's status and `error`, and the run's `outputs`: up to 50 values, each up to 4 KiB, 32 KiB in all. A value that does not fit is left out and counted in `outputsOmitted`.
+- **A finished run** comes back under `run`, with each step's status and `error`, and the run's [`outputs`](/writing-workflows/outputs#return-values): up to 50 values, each up to 4 KiB, 32 KiB in all. A value that does not fit is left out and counted in `outputsOmitted`.
 
 `enqueue` puts the run on a queue instead. `spec` runs inline YAML without saving a DAG. [Run Options](#run-options) lists every field.
 

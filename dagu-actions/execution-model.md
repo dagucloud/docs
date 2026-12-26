@@ -177,7 +177,7 @@ Dagu prepares these tools on the host that runs the child run. See [Tools](/writ
 
 ## Outputs
 
-The output object is built from every step in the child run that publishes outputs: [`stdout.outputs`](/step-types/outputs#stdout-outputs), [`outputs.write`](/step-types/outputs), or object-form `output:`.
+The output object is built from the results of the workflow's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs) and from every step in the child run that publishes outputs: [`stdout.outputs`](/step-types/outputs#stdout-outputs), [`outputs.write`](/step-types/outputs), or object-form `output:`.
 
 ```yaml
 params:
@@ -201,7 +201,7 @@ steps:
         status: sent
 ```
 
-This child run returns `{"messageId": "...", "status": "sent"}`. When no step publishes outputs, captured `output: NAME` variables are returned instead.
+This child run returns `{"messageId": "...", "status": "sent"}`. When the object would be empty, captured `output: NAME` variables are returned instead. A result of root `outputs` replaces a value that a step publishes under the same name.
 
 Dagu checks the object against the manifest `outputs` schema. A mismatch fails the caller's step. The caller reads each top-level field as `${steps.<id>.outputs.<field>}`. A field that holds an object or array is inserted as JSON text; nested paths such as `${steps.notify.outputs.result.tag}` are not supported.
 

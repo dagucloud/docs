@@ -28,6 +28,7 @@ Constants, parameters, environment values, and secrets are fixed before the firs
 | A password, token, or key | `secrets` | `$NAME` in the script | [Secrets](/writing-workflows/secrets) |
 | Settings that differ for `dev` and `prod`, picked at launch | Runtime profile | `${env.NAME}` | [Runtime Profiles](/writing-workflows/runtime-profiles) |
 | A value one step computes for another | `outputs` | `${steps.ID.outputs.NAME}` | [Step Outputs](#step-references) |
+| A value a child DAG returns | Root `outputs` in the child | `${steps.ID.outputs.NAME}` | [Read Child Results](/writing-workflows/sub-dags#reading-child-results) |
 | The run ID, log path, or trigger | Built in | `${context.run.id}` | [Runtime Variables](/writing-workflows/runtime-variables) |
 | Megabytes of data | A file or artifact | A path | [Data Flow](/writing-workflows/data-flow), [Artifacts](/writing-workflows/artifacts) |
 
