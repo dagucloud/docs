@@ -47,6 +47,7 @@ The retry is refused, with the reason, when:
 
 - a later step already used the failed result, for example under `continue_on: failed`
 - the failure was already retried
+- a precondition of the step is not met now
 - the run is being stopped, or all of its steps have ended
 
 `--downstream` and a retry without `--step` need a run that has ended.

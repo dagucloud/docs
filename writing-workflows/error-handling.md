@@ -32,6 +32,7 @@ flowchart TD
 | Let dependents run after a failure or an expected exit code | `continue_on` | [Continue On](/writing-workflows/continue-on) |
 | Clean up or alert when the run ends | `handler_on` | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
 | Email the team when the run fails | `mail_on`, `error_mail`, `mail_on_error` | [Email Notifications](/writing-workflows/email-notifications) |
+| Fix a failed step by hand while the run goes on | **Retry step** or **Change status** | [Change a Running Run](/writing-workflows/change-a-running-run) |
 | Stop a step or run that takes too long | `timeout_sec` | [Timeout Control](/writing-workflows/execution-control#timeout-control) |
 
 To route failures to Slack, Teams, webhooks, or incident tools without editing YAML, use [Notifications](/web-ui/notifications) in the UI.
@@ -99,6 +100,7 @@ A step `timeout_sec` ends the step with exit code 124, and its `retry_policy` do
 ## Related Pages
 
 - [Durable Execution](/writing-workflows/durable-execution)
+- [Change a Running Run](/writing-workflows/change-a-running-run)
 - [Continue On](/writing-workflows/continue-on)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Email Notifications](/writing-workflows/email-notifications)

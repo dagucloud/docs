@@ -16,7 +16,7 @@ To see runs, failures, and alerts across several servers, connect them to [Dagu 
 | --- | --- |
 | **Queued** | Queued, not started |
 | **Running** | Running |
-| **Review** | Waiting for a person: an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks). Open the run to decide it. |
+| **Review** | Waiting for a person: an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), or a step [on hold](/writing-workflows/change-a-running-run#hold). Open the run to decide it. |
 | **Done** | Succeeded, partially succeeded |
 | **Failed** | Failed, aborted, rejected |
 

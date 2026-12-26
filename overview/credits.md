@@ -105,7 +105,7 @@ People with a shipped feature, five or more merged pull requests, or a credit in
 - [@x4204](https://github.com/x4204): An option to skip the Docker image pull ([#609](https://github.com/dagucloud/dagu/pull/609)).
 - [@yarikoptic](https://github.com/yarikoptic): Codespell checks ([#531](https://github.com/dagucloud/dagu/pull/531)).
 - [@yoyooyooo](https://github.com/yoyooyooo): Distributed-run fixes in the coordinator ([#2879](https://github.com/dagucloud/dagu/pull/2879), [#2895](https://github.com/dagucloud/dagu/pull/2895), [#2943](https://github.com/dagucloud/dagu/pull/2943)).
-- [@zen-xu](https://github.com/zen-xu): The DAG list on the workflow canvas ([#4922](https://github.com/dagucloud/dagu/pull/4922)), and fixes to the project picker, the first OIDC login, and the Activity panel ([#4766](https://github.com/dagucloud/dagu/pull/4766), [#5076](https://github.com/dagucloud/dagu/pull/5076)).
+- [@zen-xu](https://github.com/zen-xu): The DAG list on the workflow canvas ([#4922](https://github.com/dagucloud/dagu/pull/4922)), the retry of a failed step while its run goes on ([#5446](https://github.com/dagucloud/dagu/pull/5446)), and fixes to the project picker, the first OIDC login, and the Activity panel ([#4766](https://github.com/dagucloud/dagu/pull/4766), [#5076](https://github.com/dagucloud/dagu/pull/5076)).
 - [@zph](https://github.com/zph): Homebrew formula publishing ([#597](https://github.com/dagucloud/dagu/pull/597), [#599](https://github.com/dagucloud/dagu/pull/599)), params and logs in the UI ([#596](https://github.com/dagucloud/dagu/pull/596), [#600](https://github.com/dagucloud/dagu/pull/600)), and long socket paths ([#593](https://github.com/dagucloud/dagu/pull/593)).
 
 ## Feedback and Reports

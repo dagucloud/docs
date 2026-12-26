@@ -105,14 +105,14 @@ stateDiagram-v2
 | `not_started` | The DAG has no run yet. |
 | `queued` | The run waits in a queue for a free slot. |
 | `running` | Steps are executing. |
-| `waiting` | A step waits for a person to approve it or complete a [human task](/writing-workflows/human-tasks). |
+| `waiting` | Nothing else can run until a person acts: a step needs an approval, a [human task](/writing-workflows/human-tasks), or a message, or is [on hold](/writing-workflows/change-a-running-run#hold). |
 | `succeeded` | Every step finished successfully. |
 | `partially_succeeded` | A step failed, `continue_on` let the run go on, and the rest finished. |
 | `failed` | A step failed and stopped the run. |
 | `aborted` | Someone stopped the run, for example with `dagu stop` or the **Stop** button. |
 | `rejected` | A person rejected a waiting step. |
 
-`succeeded`, `partially_succeeded`, `failed`, `aborted`, and `rejected` are final. `dagu retry` reruns a finished run under the same run ID as a new attempt, and `dagu restart` starts a running DAG again with a new run ID. See the [CLI Reference](/getting-started/cli#retry).
+`succeeded`, `partially_succeeded`, `failed`, `aborted`, and `rejected` are final. `dagu retry` reruns a finished run under the same run ID as a new attempt, and `dagu restart` starts a running DAG again with a new run ID. See the [CLI Reference](/getting-started/cli#retry). You can also hold, retry, and decide single steps while the run goes on. See [Change a Running Run](/writing-workflows/change-a-running-run).
 
 ## Step Lifecycle
 
@@ -130,6 +130,8 @@ stateDiagram-v2
   running --> waiting: approval
   waiting --> succeeded
   waiting --> rejected
+  not_started --> on_hold: held
+  on_hold --> not_started: released
   running --> succeeded
   running --> partially_succeeded
   running --> failed
@@ -141,6 +143,7 @@ stateDiagram-v2
 | `running` | The command or action is executing. |
 | `retrying` | The step failed and waits for its next `retry_policy` attempt. |
 | `waiting` | The step waits for a person's approval or input. |
+| `on_hold` | The run reached a step that a person [holds](/writing-workflows/change-a-running-run#hold). It starts once released. |
 | `succeeded` | The step finished with exit code 0, or the action succeeded. |
 | `partially_succeeded` | Some of the step's own work failed, such as some items of a loop or some runs of a sub-DAG. |
 | `failed` | The command exited non-zero or the action failed. |

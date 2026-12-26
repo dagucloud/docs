@@ -99,7 +99,7 @@ Acting on a waiting step requires permission to run DAGs in its workspace. The r
 |---|---|
 | [Cockpit](/web-ui/cockpit) | The **Review** column lists root runs waiting for a person. No setup. |
 | [Notification rules](/web-ui/notifications) | Include the **Waiting** event in a rule. |
-| [Wait handler](/writing-workflows/lifecycle-handlers) | `handler_on.wait` runs a step. `DAG_WAITING_STEPS` holds the comma-separated names of the waiting steps. |
+| [Wait handler](/writing-workflows/lifecycle-handlers) | `handler_on.wait` runs a step. `DAG_WAITING_STEPS` holds the comma-separated names of the waiting steps and those [on hold](/writing-workflows/change-a-running-run#hold). |
 | [Wait email](/writing-workflows/email-notifications) | Set `mail_on.wait: true` and configure `wait_mail`. |
 
 ```yaml

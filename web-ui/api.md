@@ -87,6 +87,7 @@ Some errors add a `details` object, such as the [resume errors](#retry-human-tas
 | `429` | `rate_limited` | Too many sign-in attempts |
 | `502` | `bad_gateway` | A remote node or Dagu Console could not be reached |
 | `503` | `internal_error`, `human_task_resume_failed` | A decision was saved, but the run could not resume |
+| `504` | `timeout` | A running run has not answered a [change to one of its steps](/writing-workflows/change-a-running-run) within seven seconds. It can still apply it, so read the run before you try again |
 
 ### Pagination
 
@@ -124,6 +125,7 @@ Runs and steps report a numeric `status` and a `statusLabel`:
 | `7` | `waiting` | `waiting` |
 | `8` | `rejected` | `rejected` |
 | `9` | | `retrying` |
+| `10` | | `on_hold` |
 
 The `status` filter of `/dag-runs` takes the number; repeat it to match several, as in `status=1&status=5`. Run and step times are RFC 3339 timestamps in UTC with milliseconds, such as `2026-12-04T06:16:54.093Z`.
 
@@ -352,14 +354,14 @@ curl -s -X POST "$DAGU_URL/dag-runs/etl-daily/$RUN/retry" -H "$AUTH" \
 Stop and retry return `200` with an empty body.
 
 - **Stop** also ends a root run that waits for an approval or a human task, as `aborted` and without running its remaining steps, and cancels a failed run that waits for a DAG-level automatic retry. A run that is not running returns `400` with code `not_running`; remove a queued run with `dequeue` instead. A waiting sub DAG run cannot be stopped alone: stop its root run.
-- **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. While the run is going, `stepName` retries that failed step and the steps that its failure blocked. Pass the step's `failureId` so that a repeated request runs it once. `409` tells why a step is not retried, and `502` that the run has not answered yet and may still retry it. A waiting run returns `409`.
+- **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. While the run is going, `stepName` retries that failed step and the steps that its failure blocked. Pass the step's `failureId` so that a repeated request runs it once. `409` tells why a step is not retried, and `504` that the run has not answered yet and may still retry it. A waiting run returns `409`.
 - **Reschedule** returns `{"dagRunId": "...", "queued": true}`. It takes an optional `dagRunId`, `dagName`, `scheduleTime`, `useCurrentDagFile: true` to use the DAG file as it is now instead of the YAML the run stored, and `dryRun: true` to check the request without creating the run.
 
 To fix a definition and run again, `POST /dag-runs/{name}/{dagRunId}/edit-retry` starts a new run from edited YAML in `spec`, with `skipSteps` keeping the earlier outputs of the steps it skips. `…/edit-retry/preview` reports which steps would be skipped and run.
 
 ### Approve or Reject a Waiting Step {#approval-endpoints}
 
-A step with [`approval`](/writing-workflows/approval) puts the run in `waiting` after it succeeds. Find the waiting step in the run details (its `statusLabel` is `waiting`), then decide it by step name:
+A step with [`approval`](/writing-workflows/approval) waits after it succeeds, and the run is `waiting` once nothing else can run. Find the waiting step in the run details (its `statusLabel` is `waiting`), then decide it by step name:
 
 ```bash
 STEP=$DAGU_URL/dag-runs/deploy-approval/$RUN/steps/approve
@@ -374,16 +376,16 @@ curl -s -X POST "$STEP/reject" -H "$AUTH" -H "Content-Type: application/json" \
 
 | Call | Body | Result |
 | --- | --- | --- |
-| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds and the run resumes. `resumed: true` means the resume was accepted, not that it started. |
-| `…/steps/{stepName}/reject` | Optional `reason` | The step and the run end `rejected`. The steps after it do not run. |
-| `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step, or its `approval.rewind_to` step and everything after it, runs again and then waits again. Returns `approvalIteration`. |
+| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds and the run goes on. `resumed: true` means that the run was running, or that its resume was accepted, not that it started. |
+| `…/steps/{stepName}/reject` | Optional `reason` | The step ends `rejected`, and the steps after it do not run. The run ends `rejected`, a running one after its other steps have finished. |
+| `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step, or its `approval.rewind_to` step and everything after it, runs again and then waits again. Returns `approvalIteration`. Refused while one of these steps still runs. |
 | `/dag-runs/{name}/{dagRunId}/resume` | None | Retry the resume of an approval that was saved. |
 
 Approving without a value listed in `approval.required`, or deciding a step that is not waiting, returns `400`. The step records who decided in `approvedBy` and `approvedById`, `rejectedBy` and `rejectedById`, or each `pushBackHistory` entry's `by` and `byId`. They can be absent when authentication is off.
 
-An approval is saved before the run resumes. If the resume fails, approve returns `503` with `approvalStored: true` and `resumePending: true` in `details`, or `409` if the run changed first. Do not approve again: call `resume`, which is safe to repeat.
+In a waiting run, an approval is saved before the run resumes. If the resume fails, approve returns `503` with `approvalStored: true` and `resumePending: true` in `details`, or `409` if the run changed first. Do not approve again: call `resume`, which is safe to repeat.
 
-For a step inside a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`. The sub DAG run resumes once none of its steps wait, and its approve returns `resumed: false` instead of `503` when the resume fails. Steps with `action: human.task` use the [human task endpoints](#human-task-endpoints) instead.
+For a step inside a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`. The sub DAG run goes on when a step can start, also while its root run runs other steps, and its approve returns `resumed: false` instead of `503` when the resume fails. Steps with `action: human.task` use the [human task endpoints](#human-task-endpoints) instead.
 
 ### Trigger a Webhook
 
@@ -448,13 +450,13 @@ These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks
 
 The body is the values themselves, not wrapped in `inputs`, and is limited to 16 MiB. Push-back feedback is limited to 16 KiB. Push-back takes an optional `expectedIteration` query parameter, the iteration the caller reviewed (`0` before the first push-back), and returns `409` when the task has moved on.
 
-A decision is stored first, then the run is queued, never started directly. A completion queues the run when it lets a step run or when no manual step is left waiting; otherwise it returns `queued: false` and the run keeps waiting. Repeating an identical request is safe. Different values for a task already decided return `409`.
+A run that still runs other steps takes the decision itself and goes on, with `queued: false` and `resumeRequested: true`. In a waiting run, the decision is stored first, then the run is queued, never started directly. A completion queues the run when it lets a step run or when no manual step is left waiting; otherwise it returns `queued: false` and the run keeps waiting. Repeating an identical request is safe. Different values for a task already decided return `409`.
 
 | Response field | Meaning |
 | --- | --- |
 | `dagName`, `dagRunId`, `stepId` | The run and the task |
 | `queued` | This request added the run to the queue |
-| `resumeRequested` | The run was ready to resume, whether this request or a concurrent one queued it |
+| `resumeRequested` | The run goes on: it was running, or it was ready to resume, whether this request or a concurrent one queued it |
 | `alreadyCompleted`, `alreadyPushedBack` | Identical values had already decided the task |
 | `remainingWaitingSteps` | Complete only: manual steps still waiting |
 | `rewindTo`, `iteration` | Push-back only: the step that runs first, and the push-back iteration |
@@ -487,7 +489,7 @@ These endpoints talk with a waiting [chat step](/writing-workflows/chat-steps) o
 
 | Call | Body | Does |
 | --- | --- | --- |
-| `POST …/messages` | `{"message": "<text>"}` | Store the message and resume the run, which runs the turn that answers it |
+| `POST …/messages` | `{"message": "<text>"}` | Give the run the message, whose turn answers it. A waiting run resumes |
 | `POST …/end-chat` | None | End the chat. The step succeeds, or waits for its approval gate |
 | `GET …/messages` | None | Read the step's messages |
 
@@ -499,9 +501,9 @@ curl -s -X POST "$STEP/messages" -H "$AUTH" -H "Content-Type: application/json" 
 # {"dagRunId":"0358h8yQH2XNcagQeahnpW","resumed":true,"stepName":"plan"}
 ```
 
-- A `POST` answers `200` with `dagRunId`, `stepName`, and `resumed`, whether the run resumed.
+- A `POST` answers `200` with `dagRunId`, `stepName`, and `resumed`, whether the run goes on: it was running, or it resumed.
 - A `POST` needs permission to run the DAG; for a step of a sub DAG run, also to run the root run. It writes the audit entry `dag_step_chat_message`, with the message's size in bytes but not its text, or `dag_step_chat_end`, prefixed with `sub_` for a sub DAG run.
-- `409`: the step does not wait for a message. The run is not `waiting`, a turn is pending or runs, or the chat has ended.
+- `409`: the step does not wait for a message. A turn is pending or runs, or the chat or the run has ended.
 - `503`: the run would wait for a worker or in a queue, but no scheduler runs. Nothing is stored.
 - While no matching worker is up, the answer is `200` with `workerWait`, the run's `WorkerReady` condition with the labels it waits for in `workerSelector`. Do not send the message again. After an approval or a push-back, read the condition in the run's `conditions`. See [When No Worker Is Up](/writing-workflows/chat-steps#no-worker).
 - `400`: the step is not a chat step, or the message is empty or longer than 65,536 bytes. `404`: the run or the step does not exist.

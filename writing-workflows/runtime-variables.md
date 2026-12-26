@@ -94,7 +94,7 @@ These variables have no `${context.*}` reference, because they hold JSON or belo
 | --- | --- | --- |
 | `DAG_PARAMS_JSON` | Every step, when the run has parameters | All resolved parameters as JSON. See [Parameter Payload](#parameter-payload-dag-params-json). |
 | `PWD` | Every step | Working directory of the step |
-| `DAG_WAITING_STEPS` | `wait` handler | Comma-separated names of steps waiting for a person |
+| `DAG_WAITING_STEPS` | `wait` handler | Comma-separated names of steps waiting for a person or [on hold](/writing-workflows/change-a-running-run#hold) |
 | `DAG_FAILED_STEPS` | `success`, `failure`, `abort`, and `exit` handlers | Comma-separated names of steps that ended `failed`, empty when none did |
 | `DAG_PUSHBACK` | Steps rerun after a push-back | Push-back history as JSON. See [Push-Back Context](#push-back-context-dag-pushback). |
 | `WEBHOOK_PAYLOAD`, `WEBHOOK_PAYLOAD_FILE`, `WEBHOOK_HEADERS` | Webhook-triggered runs | Request body and allowlisted headers. See [Webhook Payload](#webhook-payload). |

@@ -71,8 +71,8 @@ stateDiagram-v2
 
 - **Turn.** One run of the agent on one prompt: the step's prompt first, then each message. In `chat.completion`, a turn is one answer of the model, tool calls included. In `agent.run` and `harness.run`, it is one run of the CLI. The turn's reply is the step's stdout, and its outputs are the step's outputs.
 - **Waiting.** After each turn, the step waits for a person. Steps that depend on it do not start. When nothing else in the run can run, the run shows `Waiting` and its process exits, as for an [approval gate](/writing-workflows/human-in-the-loop#lifecycle). No process runs and no worker slot is held while a chat step waits.
-- **Message.** The message is stored with the run, and the run resumes. The step shows `Not Started` until the resumed run starts the turn that answers it.
-- **End of the chat.** The step succeeds with the outputs of its last turn, and the run resumes. A step with `approval:` waits for its approval instead; see [The Approval Gate](#the-approval-gate).
+- **Message.** A run that still runs other steps takes the message itself and starts the turn that answers it. Otherwise the message is stored with the run, and the run resumes. The step shows `Not Started` until the turn starts.
+- **End of the chat.** The step succeeds with the outputs of its last turn, and the run goes on. A step with `approval:` waits for its approval instead; see [The Approval Gate](#the-approval-gate).
 - **Stop the run.** To abandon a chat, [stop the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run). A waiting chat step waits until a person acts or the run is stopped; it has no timeout.
 
 Rules:
@@ -139,11 +139,12 @@ curl -s -X POST "$STEP/end-chat" -H "$AUTH"
 
 | Response | When |
 | --- | --- |
-| `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is stored. `resumed` tells whether the run resumed. `workerWait` is set while the run [waits for a worker](#no-worker). |
+| `200` with `dagRunId`, `stepName`, and `resumed` | The message or the end is accepted. `resumed` tells whether the run goes on: it was running, or it resumed. `workerWait` is set while the run [waits for a worker](#no-worker). |
 | `400` | The step is not a chat step, or the message is empty or longer than 65,536 bytes. |
 | `404` | The run or the step does not exist. |
-| `409` | The step does not wait for a message: the run is not `waiting`, a turn is pending or runs, or the chat has ended. Also when the run needs a worker, none is up, and the run cannot wait for one, such as that of a library DAG. |
+| `409` | The step does not wait for a message: a turn is pending or runs, or the chat or the run has ended. Also when the run needs a worker, none is up, and the run cannot wait for one, such as that of a library DAG. |
 | `503` | The run would wait for a worker or in a queue, but no scheduler runs. Nothing is stored. |
+| `504` | A running run has not answered within seven seconds. It can still take the action, so check the step first. |
 
 A step of a sub DAG run has the same endpoints under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}`. See [Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference.
 

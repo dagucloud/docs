@@ -409,7 +409,7 @@ dagu backfill start etl --slot 2026-10-05T02:00 --slot 2026-10-09T02:00 --yes
 
 ### `human-task complete`
 
-Complete a waiting [`human.task`](/writing-workflows/human-tasks) step. The run is queued to resume when the completion unblocks a step or no other manual steps wait.
+Complete a waiting [`human.task`](/writing-workflows/human-tasks) step. A run that still runs other steps goes on by itself. A waiting run is queued when the completion unblocks a step or no other manual steps wait.
 
 ```bash
 dagu human-task complete --run-id <run-id> --step <step-id> [flags] <DAG name>
