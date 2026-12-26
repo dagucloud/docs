@@ -150,6 +150,8 @@ flowchart LR
 
 Each push-back increments the iteration. Previous results of the reset steps are discarded, including completed human-task input and approval decisions.
 
+When a reset step calls a [child run](/writing-workflows/sub-dags), a new child run starts and all of its steps run again. The earlier child run stays listed with its logs. It takes no decision, message, hold, or retry anymore, and is aborted if it waits. A run that `dag.enqueue` started is independent: it goes on, and a new one is enqueued.
+
 ### Push-back Context
 
 Every step that runs again because of a push-back receives:

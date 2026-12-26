@@ -274,7 +274,7 @@ steps:
 | Waiting for an approval | `waiting` |
 | DAG-level `preconditions` not met | `skipped`, so its dependents are skipped unless they set `continue_on: skipped` |
 
-`retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry of the parent step continues the child from its failed steps when the parameters are the same, and starts a new child run when they changed. To retry inside the child, set `retry_policy` on the child's own steps.
+`retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry of the parent step continues the child from its failed steps when the parameters are the same, and starts a new child run when they changed. A [push-back](/writing-workflows/human-in-the-loop#push-back) that resets the parent step always starts a new child run. To retry inside the child, set `retry_policy` on the child's own steps.
 
 ```yaml
 steps:

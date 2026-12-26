@@ -150,7 +150,7 @@ You do not have to retry by hand. When a scheduler runs, it also resumes a run w
 
 ### Gating a Sub-DAG
 
-Attach `approval` to a `dag.run` step to review a whole child workflow at one point. The child runs to completion, then the step waits:
+Attach `approval` to a `dag.run` step to review a whole child workflow at one point. The child runs to completion, then the step waits. A push-back runs the whole child again:
 
 ```yaml
 steps:

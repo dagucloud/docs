@@ -772,7 +772,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `…/outputs` | Outputs of one step |
-| `PATCH` | `…/status` | Set a step's status by hand |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set the Status of a Failed Step](/writing-workflows/change-a-running-run#set-status) |
 | `POST` | `…/approve` | Approve a waiting step. See [Approve or Reject](#approval-endpoints) |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
@@ -831,7 +831,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
 | `POST` | `…/messages` | Send a message to a waiting chat step |
 | `POST` | `…/end-chat` | End the chat of a waiting chat step |
-| `PATCH` | `…/status` | Set a step's status by hand |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set the Status of a Failed Step](/writing-workflows/change-a-running-run#set-status) |
 | `POST` | `…/approve` | Approve a waiting step |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
