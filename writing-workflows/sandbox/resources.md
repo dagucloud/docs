@@ -44,6 +44,10 @@ On a host with 8 GiB, the limit is 4 GiB, so sandboxes of the default size run o
 
 Select **Resources > Sandboxes**. The page shows the settings of each host: its limits, when it deletes unused sandboxes, and the defaults for new ones. One dialog changes them all.
 
+![The settings of a host on the Sandboxes page](/sandbox/host-settings.png)
+
+![The dialog that changes the settings of a host](/sandbox/host-settings-dialog.png)
+
 - The page stores the values on that host. So `dagu start`, the server, and a worker on that host all use them. Each host has its own: a laptop needs other values than a large server.
 - A value that you set on the page applies without a restart. A new limit counts for what starts next, also for a step that waits already. A lower limit stops nothing that runs.
 
