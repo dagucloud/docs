@@ -52,11 +52,17 @@ Once the run has ended, click the **Retry** icon next to the run at the top:
 When you did the work of a failed step yourself, do not run it again:
 
 1. Click the failed step on the canvas.
-2. Click **Change status**, then **Success**.
+2. Click **Change status**.
+3. Fill in the values that later steps read from this step. They are the outputs that the step would have published.
+4. Click **Success**.
+
+![The dialog Update status for the step upload. Under Outputs, the field url holds https://example.com/pkg-1.4.2.tgz and says Read by notify. The empty field checksum says Read by notify. No value yet. Below is the button Success](/set-step-outputs.png){width=440}
+
+Each field names the steps that read the value. You can leave a field empty: the later step then finds no value. Values are stored as plain text, so do not enter secrets. The dialog has no fields when the step has no output to set.
 
 While the run is going, the steps that the failure blocked start at once. Once the run has ended, click **Retry** at the top to run them.
 
-A later step that reads an output of this step finds none. To pass the value along, set the status [over the REST API](/web-ui/api#set-step-status) with `outputs`.
+To do the same from a script, use the [REST API](/web-ui/api#set-step-status).
 
 ::: details Steps that cannot be set
 A human task cannot be set by hand. While the run is going, neither can a step that has not failed, a build step, a router that failed to choose its next steps, or a step of an agent DAG.

@@ -371,6 +371,7 @@ curl -X PATCH "$DAGU_URL/dag-runs/etl/$RUN/steps/upload/status" -H "$AUTH" \
 
 - While the run is going, `failureId` from the run details is required, and only a failed step can be set: to succeeded (`4`), skipped (`5`), or partially succeeded (`6`). The steps that its failure blocked then run.
 - `outputs` needs succeeded. The values are stored as given, so do not put secrets in them.
+- `GET …/steps/{stepName}/settable-outputs` lists the names that `outputs` accepts, with the stored value of each and the steps that read it (`readBy`).
 - `409` means that a later step already used the failed result, that `failureId` is not the latest failure of the step, or that the step [cannot be set](/web-ui/fix-a-failed-run#set-status) while the run is going.
 - Once the run has ended, any step but a human task can be set, and `failureId` is optional. Retry the run to run the steps after it.
 
@@ -792,6 +793,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | --- | --- | --- |
 | `GET` | `…/outputs` | Outputs of one step |
 | `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
+| `GET` | `…/settable-outputs` | Outputs that a status update can set |
 | `POST` | `…/approve` | Approve a waiting step. See [Approve or Reject](#approval-endpoints) |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
@@ -851,6 +853,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `POST` | `…/messages` | Send a message to a waiting chat step |
 | `POST` | `…/end-chat` | End the chat of a waiting chat step |
 | `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
+| `GET` | `…/settable-outputs` | Outputs that a status update can set |
 | `POST` | `…/approve` | Approve a waiting step |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
