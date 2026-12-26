@@ -7,7 +7,7 @@
     "dev": "vitepress dev",
     "build": "vitepress build && node scripts/validate-social-metadata.mjs",
     "preview": "vitepress preview",
-    "test:worker": "node --test tests/worker.test.mjs",
+    "test:worker": "node --test tests/worker.test.mjs tests/byte-range.test.mjs",
     "validate:examples": "node scripts/validate-examples.mjs",
     "validate:social": "node scripts/validate-social-metadata.mjs"
   },
