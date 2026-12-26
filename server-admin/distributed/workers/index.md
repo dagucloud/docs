@@ -69,7 +69,8 @@ The 5 minutes are fixed. A worker does not move a run to another coordinator rep
 
 Open **System Status** in the UI. Its **Workers** section lists each worker with:
 
-- A health dot, the worker ID, and its Dagu version, marked when it is older or newer than the server
+- The worker ID, with `Late heartbeat` on a worker in Warning and `Not responding` on an Unhealthy one
+- Its Dagu version, marked when it is older or newer than the server
 - Its connection: `Certificate`, `TLS`, or `Plaintext` with the reason and the change that moves it to TLS. See [Plaintext Connections on System Status](../transport-security#plaintext-connections-on-system-status).
 - Its labels, busy pollers, and running runs, which expand to show each run with its root and parent DAG
 
