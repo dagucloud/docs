@@ -1,5 +1,5 @@
 ---
-description: List, open, stop, and delete named sandboxes, and set the limits of a host.
+description: List, open, stop, and delete named sandboxes, and change the settings of a host.
 ---
 
 # Manage Sandboxes
@@ -8,7 +8,7 @@ description: List, open, stop, and delete named sandboxes, and set the limits of
 
 ## The Sandboxes Page {#web-ui}
 
-Select **Resources > Sandboxes**. The page lists the named sandboxes of the server's host, and of the hosts of its [workers](./workers), with the steps that use each now.
+Select **Resources > Sandboxes**. The page lists the named sandboxes of the server's host, and of the hosts of its [workers](./workers), with the steps that use each now. It also shows the [settings of each host](#settings).
 
 ![The Sandboxes page with the sandbox dev, its state, image, size, and last use](/sandbox/ui-list.png)
 
@@ -19,8 +19,8 @@ When a host cannot run a sandbox, the page says what is missing and gives the co
 A step makes the sandbox that it names, so you rarely need this. Create one yourself to prepare it first, for example to [sign in to Copilot](./agents#sign-in-other):
 
 1. Select **New sandbox**.
-2. Enter a name. Leave **Image** empty for the default image. With workers, also choose the host.
-3. Select **Create**. Dagu makes the sandbox and opens a terminal in it.
+2. Enter a name. Leave **Image** empty for the [default image of the host](./resources#defaults). With workers, also choose the host.
+3. Select **Create**. Dagu makes the sandbox with the default CPUs, memory, and disk of the host, and opens a terminal in it.
 
 ![The New sandbox dialog with the fields Name and Image](/sandbox/ui-new.png)
 
@@ -62,7 +62,7 @@ Select a step in a run. Its **Details** name the sandbox and its image, the dest
 | --- | --- |
 | `dagu sandbox check` | Says whether this host can run a sandbox. If not, it prints how to add what is missing and exits with `1` |
 | `dagu sandbox ls [--json]` | Lists the named sandboxes with state, image, size, and last use |
-| `dagu sandbox shell NAME [--image IMAGE] [-- COMMAND]` | Opens a shell, or runs the command, in the sandbox. Makes the sandbox when there is none |
+| `dagu sandbox shell NAME [--image IMAGE] [-- COMMAND]` | Opens a shell, or runs the command, in the sandbox. Makes the sandbox with the [defaults of the host](./resources#defaults) when there is none |
 | `dagu sandbox stop NAME` | Stops the sandbox and keeps its files. Waits until they are saved |
 | `dagu sandbox rm NAME` | Deletes the sandbox with its files, installed tools, and sign-ins |
 | `dagu sandbox sign-in [CLI]` | [Signs in](./agents#sign-in) to `claude` or `codex` for the agent steps on this host. Without a CLI, lists which are signed in |
@@ -80,11 +80,13 @@ Run the commands as the user that runs Dagu, on the host where the sandbox is.
 
 An agent connected [over MCP](/mcp/) can list the sandboxes, check whether a host can run one, and stop or delete one. Ask it, for example, "Which sandboxes were not used this month? Delete them." See [Manage Sandboxes](/mcp/tools#sandboxes) in the MCP tools for the calls and the roles.
 
-## Limits of a Host {#limits}
+## Settings of a Host {#settings}
 
-Each host limits the memory, CPUs, and disk of all its sandboxes together, and deletes unused ones only if you ask for it. Set this on the **Sandboxes** page, or in the configuration of the host. [CPU, Memory, and Disk](./resources#host) explains each, and what happens when a host is full.
+Each host has settings for its sandboxes: how much memory, CPU, and disk they may take together, when Dagu deletes unused ones, and the image and size of a new sandbox. Change them on the **Sandboxes** page, or in the configuration of the host. [CPU, Memory, and Disk](./resources#host) explains them, and the [reference](./reference#host) lists every key with its variable.
 
-One setting of a host is only in its configuration:
+### Destinations That No Sandbox Reaches {#deny-network}
+
+This setting is only in the configuration of a host:
 
 ```yaml
 # ~/.config/dagu/config.yaml
@@ -93,8 +95,6 @@ sandbox:
 ```
 
 `deny_network` lists destinations that no sandbox reaches, whatever a DAG allows. It applies to names and to the addresses that they lead to. An entry without a port means every port.
-
-The [configuration reference](/server-admin/reference#sandbox) lists every key with its variable.
 
 ## Related Pages
 

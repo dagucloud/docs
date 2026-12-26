@@ -475,15 +475,19 @@ The guard also trusts the `client_certificates[].ca_file` CAs for other hosts. U
 
 ## Sandbox
 
-Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own. The **Sandboxes** page sets the first four for each host too. A variable or this file wins over the page. See [CPU, Memory, and Disk](/writing-workflows/sandbox/resources#host).
+Settings of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each host has its own, also the host of each worker. The **Sandboxes** page sets all but `deny_network` for each host, without a restart. A variable or this file wins over the page. A size is a whole number with `MiB` or `GiB`. See [CPU, Memory, and Disk](/writing-workflows/sandbox/resources#host).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | half of the host's memory, rounded to a whole GiB, at least `512MiB` | Memory of all sandboxes that run at once, as the sum of their `memory`, with `MiB` or `GiB`. |
+| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | half of the host's memory, rounded to the nearest GiB, at least `512MiB` | Memory of all sandboxes that run at once, as the sum of their `memory`. |
 | `sandbox.max_cpus`<br>`DAGU_SANDBOX_MAX_CPUS` | int | no limit | CPUs of all sandboxes that run at once, as the sum of their `cpus`. `0` means no limit. |
 | `sandbox.max_disk`<br>`DAGU_SANDBOX_MAX_DISK` | size | `60GiB` | Space for all images, downloaded agent CLIs, and sandboxes together. |
 | `sandbox.keep_unused`<br>`DAGU_SANDBOX_KEEP_UNUSED` | duration | never | Delete a named sandbox that no step and no shell used for this long. `0` means never. |
-| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Limits of a Host](/writing-workflows/sandbox/manage#limits). |
+| `sandbox.default_image`<br>`DAGU_SANDBOX_DEFAULT_IMAGE` | string | `node:26` | Image of a new sandbox whose workflow sets no `image`. |
+| `sandbox.default_cpus`<br>`DAGU_SANDBOX_DEFAULT_CPUS` | int | `2` | CPUs of a new sandbox whose workflow sets no `cpus`, never more than `max_cpus`. |
+| `sandbox.default_memory`<br>`DAGU_SANDBOX_DEFAULT_MEMORY` | size | `4GiB` | Memory of a new sandbox whose workflow sets no `memory`, never more than `max_memory`. |
+| `sandbox.default_disk`<br>`DAGU_SANDBOX_DEFAULT_DISK` | size | `20GiB` | Disk of a new sandbox whose workflow sets no `disk`. |
+| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Destinations That No Sandbox Reaches](/writing-workflows/sandbox/manage#deny-network). |
 
 ## Agent Tools
 

@@ -4,7 +4,7 @@ description: Choose the image of a sandbox, sign in to a private registry, use a
 
 # Images
 
-The image gives a sandbox its files: the system, the languages, and the tools. Without `image`, it is `node:26`, which has Node.js, Python, git, and a C compiler. Any other OCI image works, such as one for Docker:
+The image gives a sandbox its files: the system, the languages, and the tools. Without `image`, a new sandbox gets the [default image of its host](./resources#defaults). That is `node:26`, which has Node.js, Python, git, and a C compiler, unless it was changed. Any other OCI image works, such as one for Docker:
 
 ```yaml
 sandbox:

@@ -59,7 +59,7 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 | Claude Code, Codex, Copilot, goose, OpenCode | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
 | Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
 
-In a new sandbox with the default image, Dagu downloads the CLI and the image at the same time. With another `image`, it first looks for the CLI in the sandbox.
+In a new sandbox of `node:26`, which has none of these CLIs, Dagu downloads the CLI and the image at the same time. With another image, it first looks for the CLI in the sandbox.
 
 For example, DeepSeek Harness (`dsh`) needs a `setup`:
 
@@ -212,7 +212,7 @@ Any other CLI keeps its sign-in in a [named sandbox](./reuse#named-or-temporary)
 2. Install the CLI if the image does not have it, start it, and follow its sign-in.
 3. Close the terminal.
 
-The sign-in stays in the sandbox. When an agent step fails in it, for example because the sign-in ended, the details of the step have the button **Open the sandbox to sign in**.
+The sign-in stays in the sandbox until the sandbox is deleted, by a person or by the host when it [deletes unused sandboxes](./resources#keep-unused). When an agent step fails in it, for example because the sign-in ended, the details of the step have the button **Open the sandbox to sign in**.
 
 On the command line, `shell` downloads the CLI as a step does:
 

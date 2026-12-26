@@ -1,15 +1,16 @@
 ---
-description: How much memory, CPU, and disk the sandboxes of a host may take, how to change it, what happens when the host is full, and how to size one sandbox.
+description: How much memory, CPU, and disk the sandboxes of a host may take, what a new sandbox gets, how to change both, what happens when the host is full, and how to size one sandbox.
 ---
 
 # CPU, Memory, and Disk
 
-The [sandboxes](./) of a host share its memory, CPUs, and disk:
+The [sandboxes](./) of a host share its memory, CPUs, and disk. Each host has settings for them:
 
-- **How much they may take.** By default, half of the memory of the host and 60 GiB of its disk, all sandboxes together. CPUs have no limit. See [Limits of the Host](#host).
-- **How to change it.** On the **Sandboxes** page, for each host. See [Change the Limits](#change).
+- **How much they may take.** By default, half of the memory of the host and 60 GiB of its disk, for all sandboxes together. CPUs have no limit. See [Limits of the Host](#host).
+- **How to change it.** On the **Sandboxes** page, for each host. See [Change the Settings](#change).
 - **When the host is full.** Dagu stops idle sandboxes, or the step waits for room. See [When the Host Is Full](#full).
 - **What Dagu deletes.** No named sandbox, unless you ask for it. See [Delete Unused Sandboxes](#keep-unused).
+- **What a new sandbox gets.** The image `node:26`, 2 CPUs, 4 GiB of memory, and 20 GiB of disk, unless its workflow sets them. Change these defaults on the same page. See [Defaults for New Sandboxes](#defaults).
 
 Each sandbox also has a [size](#size) of its own, which its workflow can set.
 
@@ -28,7 +29,7 @@ Each sandbox also has a [size](#size) of its own, which its workflow can set.
 
 ### Example: A Host With 32 GiB {#example}
 
-A host with 32 GiB of memory lets its sandboxes use 16 GiB together. The other 16 GiB stay for the system and its other programs. A sandbox has 4 GiB unless its workflow sets `memory`.
+The sandboxes of a host with 32 GiB of memory can have 16 GiB together. The other 16 GiB stay for the system and its other programs. A new sandbox has 4 GiB unless its workflow sets `memory`.
 
 | Sandboxes that run | Memory together | Result |
 | --- | --- | --- |
@@ -37,25 +38,31 @@ A host with 32 GiB of memory lets its sandboxes use 16 GiB together. The other 1
 | Four with 4 GiB, and a step needs a fifth | 20 GiB | Dagu stops one of the four that is idle. If none is idle, the step waits |
 | One with `memory: 20GiB` | 20 GiB | Never fits. Its step fails before its command starts |
 
-### Change the Limits {#change}
+On a host with 8 GiB, the limit is 4 GiB, so sandboxes of the default size run one at a time. Give them less `memory`, or raise the limit.
 
-Select **Resources > Sandboxes**. The page shows the limits of each host, and changes them.
+### Change the Settings {#change}
 
-- The page stores the values on that host. So `dagu start`, the server, and a worker on that host all use them. Each host has its own: a laptop needs other limits than a large server.
-- A new value applies without a restart. It counts for what starts next, also for a step that waits already. A lower limit stops nothing that runs.
+Select **Resources > Sandboxes**. The page shows the settings of each host: its limits, when it deletes unused sandboxes, and the defaults for new ones. One dialog changes them all.
+
+- The page stores the values on that host. So `dagu start`, the server, and a worker on that host all use them. Each host has its own: a laptop needs other values than a large server.
+- A value that you set on the page applies without a restart. A new limit counts for what starts next, also for a step that waits already. A lower limit stops nothing that runs.
 
 In the configuration file of a host, or in its environment:
 
 ```yaml
 # ~/.config/dagu/config.yaml
 sandbox:
-  max_memory: 24GiB    # DAGU_SANDBOX_MAX_MEMORY
-  max_cpus: 8          # DAGU_SANDBOX_MAX_CPUS, 0 means no limit
-  max_disk: 100GiB     # DAGU_SANDBOX_MAX_DISK
-  keep_unused: 720h    # DAGU_SANDBOX_KEEP_UNUSED, 0 means never
+  max_memory: 24GiB       # DAGU_SANDBOX_MAX_MEMORY
+  max_cpus: 8             # DAGU_SANDBOX_MAX_CPUS, 0 means no limit
+  max_disk: 100GiB        # DAGU_SANDBOX_MAX_DISK
+  keep_unused: 720h       # DAGU_SANDBOX_KEEP_UNUSED, 0 means never
+  default_image: node:24  # DAGU_SANDBOX_DEFAULT_IMAGE
+  default_cpus: 4         # DAGU_SANDBOX_DEFAULT_CPUS
+  default_memory: 8GiB    # DAGU_SANDBOX_DEFAULT_MEMORY
+  default_disk: 40GiB     # DAGU_SANDBOX_DEFAULT_DISK
 ```
 
-A value comes from the first of these that sets it: the environment, the configuration file, the **Sandboxes** page, the default. So a value in the configuration file or in a variable wins over the page. See [Sandbox](/server-admin/reference#sandbox) in the configuration reference.
+A value comes from the first of these that sets it: the environment, the configuration file, the **Sandboxes** page, the built-in default. So a value in a variable or in the configuration file wins over the page. The [reference](./reference#host) lists every setting.
 
 ### When the Host Is Full {#full}
 
@@ -77,17 +84,40 @@ A running sandbox can still grow to its own `disk`, and a download can pass the 
 
 ### Delete Unused Sandboxes {#keep-unused}
 
-A named sandbox stays on the host, with its installed tools and sign-ins, until a person deletes it. To have Dagu delete the named sandboxes that no step and no shell used for some time, set `keep_unused` to that time, such as `720h` for 30 days.
+A named sandbox stays on the host, with its installed tools and sign-ins, until a person deletes it. To have Dagu delete the named sandboxes that no step and no shell used for some time, set that time on the **Sandboxes** page, or as `keep_unused`, such as `720h` for 30 days. Their installed tools and sign-ins go with them.
 
 A sandbox without a name is different: Dagu deletes it when its run ends.
 
+### Defaults for New Sandboxes {#defaults}
+
+Dagu makes a sandbox for a step without `name`, and for a name that has no sandbox yet: in a step, with `dagu sandbox shell`, or with **New sandbox** on the page. Each of these keys that is not set takes the default of the host:
+
+| Key | Default | Setting |
+| --- | --- | --- |
+| `image` | `node:26`, which has Node.js, Python, git, and a C compiler | `default_image` |
+| `cpus` | `2` | `default_cpus` |
+| `memory` | `4GiB` | `default_memory` |
+| `disk` | `20GiB` | `default_disk` |
+
+Change them as the limits: on the page, or in the configuration. See [Change the Settings](#change).
+
+- A named sandbox that exists keeps its image and size. A step that leaves them out takes the sandbox as it is, also after a default changed.
+- A new sandbox never gets more CPUs or memory by default than the limits allow. With `max_memory: 2GiB`, it gets 2 GiB, not 4 GiB.
+- A default must be a value that the key takes in a workflow, such as at least `64MiB` of memory.
+- `network`, `exclude`, and `setup` have no default of the host. A workflow that reached other places on another host would be hard to understand.
+- The sign-in of [Claude Code or Codex](./agents#sign-in) always runs in a sandbox of `node:26` with the built-in size, within the limits, so that the CLI runs whatever the defaults are.
+
+::: tip Write what a workflow needs
+The defaults can differ from host to host. A workflow that needs a certain image or size writes it, so that it runs the same on every host.
+:::
+
 ### Several Hosts {#workers}
 
-Each [worker](./workers) has limits of its own. Dagu does not choose a worker by its free memory or by its limits: send a large sandbox to a large host with `worker_selector`.
+The host of each [worker](./workers) has settings of its own, and the page changes them there. Dagu does not choose a worker by its free memory or by its limits: send a large sandbox to a large host with `worker_selector`.
 
 ## Size of a Sandbox {#size}
 
-A new sandbox has 2 CPUs, 4 GiB of memory, and 20 GiB of disk, but never more CPUs or memory than the [limits of the host](#host) allow. To change that in the UI, open the [form of the step](./quickstart#form). The three fields are under **Where it runs > More settings**:
+A new sandbox gets the [defaults of its host](#defaults): 2 CPUs, 4 GiB of memory, and 20 GiB of disk, unless they were changed. To set the size of a sandbox in the UI, open the [form of the step](./quickstart#form). The three fields are under **Where it runs > More settings**:
 
 ![The fields CPUs, Memory, and Disk under More settings, with the values 4, 8GiB, and 40GiB](/sandbox/ui-resources.png)
 
@@ -183,6 +213,7 @@ The **Details** of the step and its log name the limit:
 
 ## Related Pages
 
-- [Manage Sandboxes](./manage): the page, the commands, and every host setting
+- [Manage Sandboxes](./manage): the page and the commands
+- [Settings of a Host](./reference#host): every key with its variable
 - [Share and Reuse](./reuse): who shares a sandbox, and how long it lives
 - [Linux and macOS Compared](./compatibility#differences)

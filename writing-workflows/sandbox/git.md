@@ -4,7 +4,7 @@ description: Commit under your own name in a sandbox, let several agents work on
 
 # Git in a Sandbox
 
-Git in a [sandbox](./) works on your real repository, so a commit that an agent makes is there on the host at once. The image must have git. The default image has it.
+Git in a [sandbox](./) works on your real repository, so a commit that an agent makes is there on the host at once. The image must have git. `node:26`, the built-in default, has it.
 
 ## Commit Under Your Name {#identity}
 

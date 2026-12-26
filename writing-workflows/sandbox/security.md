@@ -68,7 +68,7 @@ gVisor is a stronger boundary than a container and a weaker one than a virtual m
 ## Harden a Host {#harden}
 
 1. Run Dagu as a dedicated user, on a host that holds only what its DAGs need.
-2. Set [`sandbox.deny_network`](./manage#limits) for what no DAG may reach, such as `host.internal` and your internal domains.
+2. Set [`sandbox.deny_network`](./manage#deny-network) for what no DAG may reach, such as `host.internal` and your internal domains.
 3. Put API keys of agents in [model connections](./agents#connection), and give each other secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
 4. Put a step that holds a write token in a [sandbox of its own](./git#push), with a `network` list, and make the token as narrow as the service allows.
 5. Require a person's [approval](/writing-workflows/approval) between what an agent wrote and what reaches production.

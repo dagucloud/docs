@@ -96,10 +96,10 @@ Use a sandbox for an agent that works without asking, and for code that you did 
 | | [Share and Reuse](./reuse) | Keep installed tools between steps, runs, and DAGs |
 | | [Files](./files) | Know what is shared, and keep the host safe from the results |
 | | [Network](./network) | Limit where a command can connect |
-| | [CPU, Memory, and Disk](./resources) | Set how much of a host sandboxes may take, size one, and act when a step reaches a limit |
+| | [CPU, Memory, and Disk](./resources) | Set how much of a host sandboxes may take and what a new one gets, size one, and act when a step reaches a limit |
 | **Understand** | [Architecture](./architecture) | See the parts, and follow a step through them |
 | | [Security Model](./security) | Judge the boundary: guarantees, attacks, and limits |
 | | [Platforms and Compatibility](./compatibility) | Check your host, your install, and your programs |
 | **Operate** | [Sandboxes on Workers](./workers) | Send sandboxed steps to another machine |
-| | [Manage Sandboxes](./manage) | Create, open, stop, and delete them in the UI, and set limits |
+| | [Manage Sandboxes](./manage) | Create, open, stop, and delete them in the UI, and change the settings of a host |
 | | [Reference](./reference) | Look up a key, a rule, or an error |
