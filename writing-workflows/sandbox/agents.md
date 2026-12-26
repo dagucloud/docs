@@ -61,6 +61,32 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 
 In a new sandbox with the default image, Dagu downloads the CLI and the image at the same time. With another `image`, it first looks for the CLI in the sandbox.
 
+For example, DeepSeek Harness (`dsh`) needs a `setup`:
+
+```yaml
+working_dir: ~/src/shop
+
+secrets:
+  - name: DEEPSEEK_API_KEY
+    provider: env
+    key: DEEPSEEK_API_KEY
+
+steps:
+  - id: fix
+    sandbox:
+      name: dev
+      setup: |
+        npm install -g pnpm
+        PNPM_HOME=/usr/local pnpm add -g --config.node-linker=hoisted @deepseek-ai/dsh
+    secrets: [DEEPSEEK_API_KEY]
+    action: harness.run
+    with:
+      provider: deepseek
+      prompt: Fix the failing tests.
+```
+
+The setup runs once in the sandbox. Later steps and runs find `dsh` there.
+
 ### Custom CLIs {#custom-clis}
 
 A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
@@ -219,6 +245,7 @@ Nobody can answer an agent that asks before it edits a file or runs a command, s
 | `droid` | `--skip-permissions-unsafe` |
 | `kiro` | `--trust-all-tools` |
 | `aider` | `--yes-always` |
+| `deepseek` | `--permission-mode danger-full-access` |
 | Any other built-in CLI | Nothing |
 | A [custom CLI](#custom-clis) | Nothing, also when its `binary` is one of the CLIs above |
 
