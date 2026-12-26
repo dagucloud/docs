@@ -183,7 +183,7 @@ A chat step decides which session the CLI resumes and what it reads, so `dagu va
 - `with.session` and `with.fallback`, and `chat` in DAG-level `harness:` defaults or a `fallback` entry.
 - In `harness.run`: an option that selects, forks, moves, or turns off a session, such as `--resume`, `--continue`, `--session-id`, `--fork-session`, `--no-session-persistence`, or `--worktree`; a short option in `args`, since Dagu cannot tell which option it is; an option value that starts with `-`; and `--input-format` other than `text`, with which the CLI would ignore each message.
 - A variable in `env` that makes the CLI pick a session, such as `CLAUDE_CODE_RESUME_FROM_SESSION`. This check is best-effort: a settings file of the CLI can still set such a variable.
-- A `harness.run` chat step in a container.
+- A `harness.run` chat step in a container. It can run in a [sandbox](/writing-workflows/sandbox/agents).
 - `codex` in `harness.run`. Use `agent.run` for a `codex` chat step.
 
 `agent.run` and `harness.run` treat `chat` as a key of Dagu. It never passes to the CLI as a flag.

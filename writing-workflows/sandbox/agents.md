@@ -97,10 +97,12 @@ The sandbox protects the host, so Dagu adds the options with which a CLI works w
 
 For `amp`, `deepseek`, `goose`, and `omp`, Dagu adds none. Set the option in [`args`](/step-types/harness/options).
 
-## MCP Servers and Token Usage {#services}
+## Skills, Chats, MCP Servers, and Token Usage {#services}
 
-What Dagu serves an agent works in a sandbox as on the host:
+What Dagu gives an agent works in a sandbox as on the host:
 
+- **[Skills](/step-types/harness/skills).** The agent reads them in the sandbox, and the working directory gets no copy.
+- **[Chats, questions, and conversations](/writing-workflows/chat-steps).** A conversation is not tied to a sandbox. Its next turn can run in another one, or on the host.
 - **MCP servers.** Claude Code calls the tools of the servers in [`mcp_servers`](/step-types/harness/claude#mcp-servers). Their credentials stay on the host.
 - **Token usage.** The details of the run show it, for Claude Code and Codex on their own key or sign-in, and for every CLI on a connection.
 
@@ -158,7 +160,6 @@ A `harness.run` step cannot have a sandbox when it, or an entry of its `fallback
 
 - an [ACP agent](/step-types/harness/acp). A step whose agents are all remote runs on their hosts, and the `sandbox` of the DAG skips it
 - `managed: true`, the managed OpenCode service
-- `skills`, `chat`, `ask_user`, or `conversation`
 
 Any other such step fails validation, also under a DAG with `sandbox`. Set `sandbox: false` on it to run it on the host. Other `fallback` entries run in the same sandbox.
 

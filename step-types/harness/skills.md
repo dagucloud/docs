@@ -34,7 +34,7 @@ steps:
 
 ## Where Skills Work
 
-- Every attempt must run on the host. Containers, [node targets](/writing-workflows/node-targeting), remote ACP agents, and OpenCode with `managed: true` are rejected. An OpenCode step with skills runs the CLI.
+- Every attempt must run on the host or in a [sandbox](/writing-workflows/sandbox/agents). Containers, [node targets](/writing-workflows/node-targeting), remote ACP agents, and OpenCode with `managed: true` are rejected. An OpenCode step with skills runs the CLI.
 - A skill of the **Skills** page works with every such provider, [custom harnesses](./custom) included.
 - A skill from GitHub needs a CLI with Yes under **Skills from GitHub** in the [support table](./reference#cli-support).
 - With skills, `cd` (Codex), `workspace` (Cursor), and `cwd` (Oh My Pi) must name the step's working directory. `args` cannot hold `--cd`, `--workspace`, or `--cwd` of those CLIs, or any short option of theirs, such as `-C`, since Dagu cannot tell which option a short option stands for. Set `working_dir` to pick another directory.
@@ -44,6 +44,7 @@ steps:
 
 Each skill lands where the provider looks for it, such as `.claude/skills/<name>` for Claude Code, or `.agents/skills/<name>` for a provider without a folder of its own. Add these directories to `.gitignore` if the agent should not commit them.
 
+- In a [sandbox](/writing-workflows/sandbox/agents), the skills are at `/run/dagu/skills` while the agent runs, and the working directory gets none. A skill from GitHub is installed again for each attempt.
 - Dagu adds a line to the end of the prompt that asks the agent to load the skills and gives the path of each `SKILL.md`, so an agent without skill discovery can read it too.
 - An identical copy is reused. A copy that Dagu made and nobody edited is replaced when the skill changes. Any other existing copy fails the step.
 - A copy that Dagu installed from a full commit SHA, unedited since, is reused without the network. Other GitHub sources are fetched on each attempt.
