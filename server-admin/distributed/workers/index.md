@@ -6,7 +6,7 @@ description: How Dagu workers poll for runs, report health, and appear on System
 
 A worker is a `dagu worker` process that runs DAGs the coordinator hands it. It connects out to the coordinator, keeps polling for runs that match its [labels](../worker-labels), and runs them with the same engine as the server.
 
-To add one, see [Set Up](../#set-up). To run workers in Docker or Kubernetes, see [Worker Deployment](./shared-nothing).
+To add one, see the [Quick Start](../#set-up). To run workers in Docker or Kubernetes, see [Worker Deployment](./shared-nothing).
 
 ## How a Worker Runs
 
