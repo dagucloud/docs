@@ -24,7 +24,7 @@ A person who can edit DAGs can also run steps on the host. A sandbox does not pr
 | **A command makes no system call to the host's kernel** | gVisor's kernel on Linux, and the virtual machine on macOS |
 | **It sees no file of the host but the working directory and the files of its run** | Nothing else is mounted, so there is no list of hidden files to get wrong |
 | **It gets no variable of the Dagu process** | The environment is built from the image and the DAG, and never copied from the host |
-| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it |
+| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it. An agent step also gets the [ports that Dagu opens for it](./agents#services), and no other |
 | **It has no rights beyond the Dagu user** | The sandbox runs as that user. Root in the sandbox is not root on the host |
 | **It never runs outside a sandbox** | Without a sandbox, the step fails before its command starts |
 
@@ -41,6 +41,7 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | Connect to a Docker socket in the working directory | A socket of the host in a shared folder connects to nothing |
 | Leave a link in the working directory to a folder of the host | In the sandbox it leads nowhere. A later step whose shared path passes through it fails |
 | Fill the disk or the memory | Stops at `disk` and `memory` of the sandbox. The working directory is on the host's disk and does not count |
+| Read the API key of a [model connection](./agents#connection) | It is not in the sandbox. The agent holds a secret that ends with its attempt |
 | Leave a process behind | It ends with the sandbox, at most a minute after the last step, unless other steps keep the sandbox in use |
 | Send data out in DNS lookups | With `network`, a refused name is never looked up |
 | Send data out over HTTPS | **Works**, to every address that `network` allows. Without `network`, that is the whole Internet |
@@ -53,7 +54,7 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | **The Internet.** An agent can send the working directory, and the variables and secrets of its step, to any address it can reach | List destinations in [`network`](./network). Give the step only the secrets that it needs |
 | **The working directory.** An agent can change or delete every file in it, and read its `.env` | Commit or push first. Keep secrets elsewhere |
 | **Host steps that use the results.** They run what the agent wrote, with the rights of Dagu | Run those steps in a [sandbox too](./files#keep-the-host-safe) |
-| **Steps that share a sandbox.** One can read and change what another left there, a sign-in included, and can reach its folders through its processes | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
+| **Steps that share a sandbox.** One can read and change what another left there, a sign-in included. While both run, it can reach the folders, the model connection, and the MCP servers of the other | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
 | **Links that something on the host copied or moved.** Dagu knows the folders that it shared by their place. A copy made with `cp -a` or `git clone` elsewhere is an ordinary folder to it | Do not use such a copy as a working directory without a look at its links |
 | **Flaws in the boundary.** A bug in gVisor, in Apple's virtualization, or in the CPU can break it | Keep Dagu up to date, and see below |
 
@@ -67,7 +68,7 @@ gVisor is a stronger boundary than a container and a weaker one than a virtual m
 
 1. Run Dagu as a dedicated user, on a host that holds only what its DAGs need.
 2. Set [`sandbox.deny_network`](./manage#limits) for what no DAG may reach, such as `host.internal` and your internal domains.
-3. Give each secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
+3. Put API keys of agents in [model connections](./agents#connection), and give each other secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
 4. Put a step that holds a write token in a [sandbox of its own](./agents#push-what-the-agent-changed), with a `network` list, and make the token as narrow as the service allows.
 5. Require a person's [approval](/writing-workflows/approval) between what an agent wrote and what reaches production.
 6. Set `max_memory`, `max_disk`, and `max_running` to what the host can spare.

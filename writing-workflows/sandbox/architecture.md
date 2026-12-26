@@ -94,6 +94,8 @@ The sandbox has one virtual interface, and init is at its other end:
 2. The program connects to that address. Init sends the name and the port to the owner.
 3. The owner checks them against the [rules](./network#rules), looks the name up, checks each address, and dials the one that passed.
 
+An [agent](./agents#services) also reaches what Dagu serves its step: its model connection, its MCP servers, and the receiver of its token usage. Init listens at their ports of `127.0.0.1` while the CLI runs, and carries each connection over the same channel. The owner dials only the ports that a running step named.
+
 The rules are applied on the host, by a process that the sandbox cannot reach other than through this channel. Programs cannot go around them with another resolver or a fixed address, because no other way out exists.
 
 ## Saving and Limits {#saving}

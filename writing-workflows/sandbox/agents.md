@@ -1,5 +1,5 @@
 ---
-description: Run coding agents such as Claude Code and Codex in a sandbox, with an API key or a sign-in, and without permission prompts.
+description: Run coding agents such as Claude Code and Codex in a sandbox, with a model connection, an API key, or a sign-in, and without permission prompts.
 ---
 
 # Agents in a Sandbox
@@ -44,8 +44,30 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 
 The settings and the login of the CLI on the host do not reach the sandbox. Use one of these:
 
-- **An API key.** Give the step the variable that the CLI reads, through [`secrets`](/writing-workflows/secrets), as in the example above.
-- **A sign-in.** Sign the CLI in once in a named sandbox, and each step that uses it shares the sign-in. See below.
+| Way | The agent holds | Pick it when |
+| --- | --- | --- |
+| [Model connection](#connection) | No key | You have an API key. The key stays on the Dagu server |
+| [API key](/writing-workflows/secrets) in a variable, as in the example above | The key | The CLI takes no connection |
+| [Sign-in](#sign-in) | Its sign-in, in the sandbox | You pay for the CLI with a subscription |
+
+### Use a Model Connection {#connection}
+
+1. Select **Connections**, and add a [model connection](/features/connections/models#add-a-model-connection) with your API key.
+2. Name it in the step:
+
+   ```yaml
+   steps:
+     - id: fix
+       sandbox: { name: dev, image: node:22 }
+       action: harness.run
+       with:
+         provider: claude
+         connection: anthropic-main
+         model: claude-sonnet-4-6
+         prompt: Fix the failing tests.
+   ```
+
+The agent gets an address in the sandbox and a secret for this attempt. Dagu adds the key on the host, on the way to the provider. It works the same as [on the host](/step-types/harness/connections).
 
 ### Sign In From the UI {#sign-in}
 
@@ -74,6 +96,15 @@ dagu sandbox shell dev -- claude
 The sandbox protects the host, so Dagu adds the options with which a CLI works without asking. It adds none when the step sets such an option itself, or a settings file that can hold one.
 
 For `amp`, `deepseek`, `goose`, and `omp`, Dagu adds none. Set the option in [`args`](/step-types/harness/options).
+
+## MCP Servers and Token Usage {#services}
+
+What Dagu serves an agent works in a sandbox as on the host:
+
+- **MCP servers.** Claude Code calls the tools of the servers in [`mcp_servers`](/step-types/harness/claude#mcp-servers). Their credentials stay on the host.
+- **Token usage.** The details of the run show it, for Claude Code and Codex on their own key or sign-in, and for every CLI on a connection.
+
+They need no entry in `network`, and work with `network: []`.
 
 ## What the Agent Can Send Out
 
@@ -127,9 +158,8 @@ A `harness.run` step cannot have a sandbox when it, or an entry of its `fallback
 
 - an [ACP agent](/step-types/harness/acp). A step whose agents are all remote runs on their hosts, and the `sandbox` of the DAG skips it
 - `managed: true`, the managed OpenCode service
-- `skills`, `chat`, `ask_user`, `conversation`, or `mcp_servers`
-- a [model connection](/step-types/harness/connections)
+- `skills`, `chat`, `ask_user`, or `conversation`
 
 Any other such step fails validation, also under a DAG with `sandbox`. Set `sandbox: false` on it to run it on the host. Other `fallback` entries run in the same sandbox.
 
-Dagu does not report the token usage of an agent in a sandbox. To run one of these agents apart from the host, see [Run Agents in a Container](/step-types/harness/sandbox/).
+To run one of these agents apart from the host, see [Run Agents in a Container](/step-types/harness/sandbox/).

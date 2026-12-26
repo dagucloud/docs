@@ -56,7 +56,7 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 
 ## Limits
 
-- A step on a connection cannot run in a container. It fails validation with `option_conflict`.
+- A step on a connection cannot run in a container. It fails validation with `option_conflict`. It can run in a [sandbox](/writing-workflows/sandbox/agents#connection).
 - An option that changes the CLI's provider, endpoint, or credential fails validation with `option_conflict`, such as `--cloud` for Codex, or `--server` and `managed: true` for OpenCode. The provider pages list these options. Dagu reads each long option in `args` by its name, and refuses a short option in `args` of a CLI with such options, such as `-c` for Codex, since it cannot tell which option a short option stands for.
 - An OpenCode step on a connection runs the CLI, never the managed session.
 - A run on a worker cannot use a connection whose base URL is a loopback address, such as the default of the `ollama` preset.
@@ -64,7 +64,7 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 
 ## Host Configuration {#host-configuration}
 
-Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere, add tools, or run commands. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt on the CLI's own login makes no such check.
+Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere, add tools, or run commands. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt on the CLI's own login makes no such check, and neither does one in a sandbox, where the CLI does not read these files.
 
 | CLI | Linux | macOS | Windows |
 |-----|-------|-------|---------|
