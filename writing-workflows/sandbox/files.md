@@ -67,7 +67,7 @@ sandbox:
 - If one of these folders does not exist on the host, Dagu creates an empty one there.
 - A `node_modules` that is checked in to git looks empty too. Leave the name out of `exclude` to see it.
 - In a project with a great many folders, paths such as `[./node_modules, ./.venv]` start each command sooner, since Dagu does not have to look for names.
-- When the folder that held an excluded one is gone from the host, such as a worktree that was removed, Dagu deletes what the sandbox kept for it. It does so at the latest when the sandbox starts next.
+- When the folder that held an excluded one is gone from the host, such as a worktree that was removed, Dagu deletes what the sandbox kept for it. It does so at the latest when the sandbox starts next. A folder on a volume that is not mounted at the moment does not count as gone.
 - `exclude` belongs to the step. Another step in the same sandbox that does not exclude the folder shares it.
 
 ### Remove an Excluded Folder {#remove}
