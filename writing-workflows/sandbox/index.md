@@ -13,7 +13,7 @@ working_dir: ~/src/shop
 
 steps:
   - id: test
-    sandbox: { name: dev, image: node:22 }   # the only line that changes
+    sandbox: { name: dev }   # the only line that changes
     run: npm ci && npm test
 ```
 

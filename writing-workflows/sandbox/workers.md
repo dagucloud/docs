@@ -38,7 +38,7 @@ working_dir: ~/src/shop
 
 steps:
   - id: test
-    sandbox: { name: dev, image: node:22 }
+    sandbox: { name: dev }
     run: npm ci && npm test
 ```
 

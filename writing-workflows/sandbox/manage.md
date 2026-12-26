@@ -59,7 +59,7 @@ Select a step in a run. Its **Details** name the sandbox and its image, the dest
 | `dagu sandbox rm NAME` | Deletes the sandbox with its files, installed tools, and sign-ins |
 
 ```bash
-dagu sandbox shell dev --image node:22      # a shell in dev
+dagu sandbox shell dev                       # a shell in dev
 dagu sandbox shell dev -- npm install -g pnpm
 dagu sandbox rm dev
 ```

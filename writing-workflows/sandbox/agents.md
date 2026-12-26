@@ -16,7 +16,7 @@ secrets:
 
 steps:
   - id: fix
-    sandbox: { name: dev, image: node:22 }
+    sandbox: { name: dev }
     secrets: [CODEX_API_KEY]
     action: harness.run
     with:
@@ -104,7 +104,7 @@ The settings and the login of the CLI on the host do not reach the sandbox. Use 
    ```yaml
    steps:
      - id: fix
-       sandbox: { name: dev, image: node:22 }
+       sandbox: { name: dev }
        action: harness.run
        with:
          provider: claude

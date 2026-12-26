@@ -23,7 +23,7 @@ Each DAG describes the sandbox that it uses, so that it runs from its own file. 
 working_dir: ~/src/shop
 steps:
   - id: test
-    sandbox: { name: dev, image: node:22 }
+    sandbox: { name: dev }
     run: npm ci && npm test
 ```
 
@@ -32,7 +32,7 @@ steps:
 working_dir: ~/src/blog
 steps:
   - id: lint
-    sandbox: { name: dev, image: node:22 }
+    sandbox: { name: dev }
     run: npm ci && npx eslint .
 ```
 
