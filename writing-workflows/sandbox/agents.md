@@ -31,13 +31,15 @@ steps:
 
 `test` runs in the same sandbox, so code that the agent wrote never runs on the host.
 
+While the agent works, **Log** shows [what it says and does](/step-types/harness/#live).
+
 ## The Agent CLI
 
 Dagu looks for the CLI in the sandbox and never uses the one of the host.
 
 | CLI | When the sandbox lacks it |
 | --- | --- |
-| Claude Code, Codex, goose | Dagu downloads the Linux build, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
+| Claude Code, Codex, goose | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
 | Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
 
 ## Authentication {#authentication}
@@ -120,39 +122,9 @@ sandbox:
 
 The **Details** of the step in the UI list each refused destination, so add what the agent needs from there. See [Network](./network).
 
-## Push What the Agent Changed
+## Commits, Branches, and Pushes {#push-what-the-agent-changed}
 
-Do not run `git push` on the host after an agent worked in the repository. The agent could have changed the hooks and the configuration in `.git`, and git would run them with the rights of Dagu. Push from another sandbox:
-
-```yaml
-working_dir: ~/src/shop
-
-secrets:
-  - name: CODEX_API_KEY
-    provider: env
-    key: CODEX_API_KEY
-  - name: SHOP_TOKEN
-    provider: env
-    key: SHOP_TOKEN
-
-steps:
-  - id: fix
-    sandbox: { name: dev, image: node:22 }
-    secrets: [CODEX_API_KEY]
-    action: harness.run
-    with:
-      provider: codex
-      prompt: Fix the failing tests and commit the fix.
-
-  - id: push
-    depends: fix
-    sandbox: { network: [github.com] }
-    secrets: [SHOP_TOKEN]
-    run: git push "https://x-access-token:$SHOP_TOKEN@github.com/acme/shop.git" HEAD
-```
-
-- Only `push` gets the token, and no other step uses its sandbox.
-- Hooks that the agent wrote still run in `push` and can read `SHOP_TOKEN`. Use a token that gives access to this repository alone.
+An agent commits under your name, and several agents can work on one repository at once, each on a branch of its own. Push from another sandbox, since git on the host would run hooks that the agent wrote. [Git in a Sandbox](./git) has the workflows.
 
 ## Steps That Cannot Have a Sandbox {#limits}
 

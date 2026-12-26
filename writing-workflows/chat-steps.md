@@ -104,7 +104,7 @@ Open the run and select **Reply**, or select the waiting step in the graph. On a
 - **To accept the last reply,** select the button above the message field. It ends the chat and names what follows: **Continue to record** when one step waits for this one, **Continue** when several do, and **Finish chat** when none does or the step has an approval gate. When the step has an `output`, the line beside the button says which variable the last reply becomes.
 - **To go back after Finish chat,** select **Back to chat** under the conversation and send a message. This works while the step waits for its approval. Without an approval gate, the next steps already have the last reply, so the chat cannot open again.
 - **For an [ask_user](#let-the-agent-ask) step,** the question is highlighted. Answer it, or select **Finish without answering**.
-- **While a turn runs,** a `chat.completion` reply appears as the model writes it. An `agent.run` or `harness.run` turn shows the time it has taken, with its log under **Show log**, and its reply when the turn ends. You can write the next message, and send it after the reply.
+- **While a turn runs,** a `chat.completion` reply appears as the model writes it. An `agent.run` or `harness.run` turn shows the time it has taken, with its log under **Show log**, and its reply when the turn ends. For Claude Code and Codex in `harness.run`, the log shows [what the agent does](/step-types/harness/#live) as it happens. You can write the next message, and send it after the reply.
 - **An image in a reply** shows as a link, so a reply cannot make your browser contact another site.
 - **A chat that its run stopped,** by a failure or a stop, shows its conversation without a message field.
 

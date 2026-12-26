@@ -83,4 +83,4 @@ Steps that share a sandbox share its files, processes, and memory. Use another n
 - an agent reads text from strangers, such as issues or web pages, and another works on something private
 - a build must not depend on what an earlier run installed
 
-[Push What the Agent Changed](./agents#push-what-the-agent-changed) shows a step with a sandbox of its own.
+[Push What the Agent Changed](./git#push) shows a step with a sandbox of its own.

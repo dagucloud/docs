@@ -22,7 +22,7 @@ A person who can edit DAGs can also run steps on the host. A sandbox does not pr
 | Guarantee | Enforced by |
 | --- | --- |
 | **A command makes no system call to the host's kernel** | gVisor's kernel on Linux, and the virtual machine on macOS |
-| **It sees no file of the host but the working directory and the files of its run** | Nothing else is mounted, so there is no list of hidden files to get wrong |
+| **It sees no file of the host but the working directory, the repository of a [git worktree](./git#worktrees), and the files of its run** | Nothing else is mounted, so there is no list of hidden files to get wrong |
 | **It gets no variable of the Dagu process** | The environment is built from the image and the DAG, and never copied from the host |
 | **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it. An agent step also gets the [ports that Dagu opens for it](./agents#services), and no other |
 | **It has no rights beyond the Dagu user** | The sandbox runs as that user. Root in the sandbox is not root on the host |
@@ -69,7 +69,7 @@ gVisor is a stronger boundary than a container and a weaker one than a virtual m
 1. Run Dagu as a dedicated user, on a host that holds only what its DAGs need.
 2. Set [`sandbox.deny_network`](./manage#limits) for what no DAG may reach, such as `host.internal` and your internal domains.
 3. Put API keys of agents in [model connections](./agents#connection), and give each other secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
-4. Put a step that holds a write token in a [sandbox of its own](./agents#push-what-the-agent-changed), with a `network` list, and make the token as narrow as the service allows.
+4. Put a step that holds a write token in a [sandbox of its own](./git#push), with a `network` list, and make the token as narrow as the service allows.
 5. Require a person's [approval](/writing-workflows/approval) between what an agent wrote and what reaches production.
 6. Set `max_memory`, `max_disk`, and `max_running` to what the host can spare.
 

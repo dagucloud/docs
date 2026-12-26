@@ -46,7 +46,7 @@ steps:
 
 3. Select **Start**, the blue button at the top right. Then select **Save & Run**, and **Enqueue**.
 
-The first run downloads the default image, `node:26`, which is about 400 MB. Later runs do not download it again.
+The first run downloads the default image, `node:26`, which is about 400 MB. The log of the step, under **stderr**, shows how far it is. Later runs do not download it again.
 
 ## 3. Read What Happened
 
@@ -115,7 +115,7 @@ dagu sandbox rm dev
 
 ## Next Steps
 
-- [Run a coding agent](./agents) in a sandbox.
+- [Run a coding agent](./agents) in a sandbox, and [commit what it changes](./git).
 - [Install the tools](./tools) that your steps need.
 - [Limit the network](./network) to the hosts that a step needs.
 - [Read the security model](./security) before you give an agent a secret.

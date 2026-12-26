@@ -136,6 +136,32 @@ An entry names an `mcp` connection, or is an inline entry with `name` and `url`.
 - When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
 - On a distributed worker, the coordinator holds the credentials of each connection and calls its server.
 
+## Follow Claude Code {#live}
+
+While Claude Code runs, the step's stderr shows what it says and does. In the UI, open the step and select **Log**:
+
+```text
+I look at the tests first.
+[Bash] npm test
+[Bash] failed: Exit code 1 3 tests failed
+[Edit] src/parser.ts
+[github/create_issue] {"title":"Flaky parser test"}
+Model request failed (429 rate_limit): retry 1 of 10 in 2.4s
+```
+
+| Line | Means |
+| --- | --- |
+| Text | A message of the agent. Its last one is the reply, which goes to stdout instead |
+| `[Tool] …` | A call of a tool, with its command, its file, or its input. A tool of an MCP server is `server/tool` |
+| `[Tool] failed: …` | The call failed, with the reason. The agent sees it too, and mostly tries something else |
+| An indented line | A subagent said or did it |
+| `Model request failed …` | Claude Code sends the request to the model again |
+
+- Secrets of the run are hidden, as in every log.
+- To turn the progress off, add `"--output-format", "text"` to `args`. Any other `--output-format`, and a one-letter option such as `-d`, turns it off too.
+- `fail_on` with an `output` pattern matches these lines as well as the reply, since they are output of the step.
+- A step in a [container](./sandbox/) shows no progress.
+
 ## Chat Steps
 
 `chat: true` makes the step a [chat step](/writing-workflows/chat-steps): Claude Code replies, and the step waits for a person. Each message runs Claude Code again with `--resume`, so it recalls the earlier turns. `ask_user: true` lets it ask only when it needs an answer, and `conversation` lets a later step continue the same session.

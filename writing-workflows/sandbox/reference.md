@@ -13,7 +13,7 @@ The `sandbox` field is in [beta](./).
 | `image` | string | `node:26` | OCI image of the sandbox's files. The default has Node.js, Python, git, and a C compiler |
 | `name` | string | none | Name under which steps, runs, and DAGs share the sandbox. 1 to 63 lowercase letters, digits, and `-`, starting with a letter or a digit |
 | `setup` | string | none | Script that [installs tools](./tools) as root, once in each sandbox |
-| `exclude` | list | `[node_modules, .venv]` | Folders of the working directory that the sandbox [keeps apart](./files#exclude) |
+| `exclude` | list | `[node_modules, .venv]` | Folders that the sandbox [keeps apart](./files#exclude), by name at any depth, or by path |
 | `network` | list | every public address | The only destinations that it [reaches](./network) |
 | `cpus` | int | `2` | CPUs that it can use |
 | `memory` | size | `4GiB` | Memory that it can use, at least `64MiB` |
@@ -52,7 +52,7 @@ These always run on the host: preconditions, `repeat_policy` conditions, command
 | A process went over `memory` | Raise `memory`. The step's log names the limit |
 | A write went over `disk` | Raise `disk`, or delete files in the sandbox |
 | `disk` is smaller than before on macOS | Set the former size, or delete the sandbox |
-| An excluded path is a file or a symbolic link | Remove it from `exclude` |
+| An excluded folder is a file or a symbolic link on the host | Remove the file or the link, or [name other folders](./files#exclude) in `exclude` |
 | The working directory passes through a link that a sandbox could have made | Remove the link that the error names |
 
 If a sandbox ends while steps run in it, those steps fail and `retry_policy` applies. The next step starts it again. If Dagu or the host stopped without a clean shutdown, a named sandbox can come back without its latest changes, and the step's log says so. The working directory is not affected.

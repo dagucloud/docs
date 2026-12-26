@@ -27,7 +27,7 @@ Install the agent CLI on the host, and log in to it under the account that runs 
 
 2. The new step starts with `provider: claude` and `prompt: TODO`. Double-click it, and replace `TODO` with the task in its **YAML** or **Form** tab. To use another agent, change `provider`, such as to `codex`.
 3. Save with `Ctrl`/`Cmd`+`S`, and select **Start**.
-4. When the run ends, double-click the step again. **Log** shows the agent's reply, and **Output** shows the value that `output:` saved:
+4. Double-click the step again. While the agent works, **Log** shows [what it does](#live). When it ends, **Log** shows its reply, and **Output** shows the value that `output:` saved:
 
    ![The review step opened after its run: its YAML with provider claude, the prompt, and output REVIEW, marked Succeeded, and below it the Output tab with the REVIEW variable holding the agent's three findings about the last commit.](/harness-step-output.png)
 
@@ -103,6 +103,16 @@ steps:
 - **The CLI** must be on `PATH`. To install it per workflow instead, declare it under [`tools`](/writing-workflows/tools).
 
 [Providers](./reference#supported-providers) lists every agent CLI that Dagu runs.
+
+## Watch the Agent Work {#live}
+
+Open the step while it runs, and select **Log**. Claude Code and Codex tell there what they say and do, as it happens:
+
+![The Log tab of a running step: the agent says that it runs the tests, npm test fails, it reads and edits src/total.js, runs npm test again, and says that the tests pass](/harness-live-log.png)
+
+The progress is the step's **stderr**. Its **stdout**, `output:`, and the next steps get the final reply alone. Other agents print what their CLI prints, which for most is only the reply at the end.
+
+The lines above are those of Claude Code. [Follow Claude Code](./claude#live) explains them.
 
 ## What You Can Add
 

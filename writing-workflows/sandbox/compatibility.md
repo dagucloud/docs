@@ -55,6 +55,7 @@ After an upgrade, restart Dagu. A process that still runs the old version opens 
 | In a sandbox | Works | Notes |
 | --- | --- | --- |
 | Compilers, package managers, test runners, agent CLIs | Yes | |
+| Git, with worktrees | Yes | Commits have the name of git on the host. See [Git](./git) |
 | `apt`, `apk`, and other installs as root | Yes | Kept in a named sandbox. See [Install Tools](./tools) |
 | Databases and servers for a test | Yes | On `localhost` of the sandbox. Nothing outside can connect to them |
 | TCP to public addresses | Yes | At most 1024 connections at once |
@@ -82,7 +83,7 @@ The YAML is the same on both. These things differ:
 ## Performance {#performance}
 
 - **A DAG without `sandbox`** costs nothing more.
-- **Start.** About a second or less for a stopped sandbox, and no wait for a running one. The first use of an image downloads it.
+- **Start.** About a second or less for a stopped sandbox, and no wait for a running one. The first use of an image downloads it, and the step's log shows how far it is.
 - **Work.** Starting many processes and touching many small files is slower than on the host, several times in the worst case. Measure your own build before you move a large one.
 - **Idle.** A sandbox stops after a minute and then uses only disk. The total stays within [`max_disk`](./manage#limits), however many runs there are.
 

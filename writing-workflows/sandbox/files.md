@@ -13,6 +13,7 @@ A command in a [sandbox](./) works on your real project, not on a copy.
 | The step's working directory | Read and write, except [excluded folders](#exclude) |
 | The run's folders, `DAG_RUN_ARTIFACTS_DIR` and `DAG_RUN_WORK_DIR` | Read and write |
 | The step's output file, `DAGU_OUTPUT_FILE`, and its script | Read and write |
+| The repository of a [git worktree](./git#worktrees) that is the working directory | Read and write |
 | Files of the step's [workload identities](/features/identity/) | Read-only, except the folder where a tool keeps its login |
 | Every other file of the host | Not visible |
 
@@ -24,17 +25,27 @@ A command in a [sandbox](./) works on your real project, not on a copy.
 
 ## Excluded Folders {#exclude}
 
-Packages built for Linux do not run on a Mac, and the other way round. So the sandbox has its own version of some folders of the working directory, and the host keeps its own. The defaults are `node_modules` and `.venv`:
+Packages built for Linux do not run on a Mac, and the other way round. So the sandbox has its own version of some folders of the working directory, and the host keeps its own. The defaults are `node_modules` and `.venv`, in every folder of the project. A monorepo needs no entry for each package.
+
+Set `exclude` to choose other folders. It replaces the defaults:
 
 ```yaml
 sandbox:
   name: dev
-  exclude: [node_modules, .venv, web/node_modules]
+  exclude: [node_modules, .venv, target, web/build]
 ```
 
-- An entry is a path relative to the working directory. A name without a slash means the top folder only.
-- The command sees an empty folder at first. What it installs there is kept with the sandbox.
-- If the folder does not exist on the host, Dagu creates an empty one there.
+| Entry | Means |
+| --- | --- |
+| A name, such as `target` | Each folder of that name, at any depth, and the one at the top |
+| `node_modules` | The same, and the one beside each `package.json` that has dependencies or workspaces, and beside each `pnpm-workspace.yaml`, before anything is installed there |
+| A path with a slash, such as `web/build` or `./target` | That folder alone. `./` is the working directory |
+
+- The command sees an empty folder at first, so install the packages once in the sandbox, such as with `npm ci`. They are kept with it.
+- A command can empty the folder, but not remove it. `rm -rf node_modules` deletes the content, then fails with `Device or resource busy`. `npm ci` works.
+- If one of these folders does not exist on the host, Dagu creates an empty one there.
+- A `node_modules` that is checked in to git looks empty too. Leave the name out of `exclude` to see it.
+- In a project with a great many folders, paths such as `[./node_modules, ./.venv]` start each command sooner, since Dagu does not have to look for names.
 
 The command can neither see nor change the host's version. This holds for the steps that exclude the folder: another step in the same sandbox that uses the working directory without `exclude` shares all of it.
 
@@ -55,10 +66,10 @@ This includes:
 
 - scripts and a `Makefile`
 - the scripts of `package.json`
-- the hooks and the configuration in `.git`, which `git commit` and `git push` run
+- the hooks and the configuration in `.git`, which `git commit` and `git push` run. For a [worktree](./git#worktrees), they are those of the main checkout
 - a `.env` file that the DAG loads, which sets variables for the steps of the next run
 
-Give a step that uses such files a sandbox too. [Push What the Agent Changed](./agents#push-what-the-agent-changed) shows a push.
+Give a step that uses such files a sandbox too. [Push What the Agent Changed](./git#push) shows a push.
 
 ## Variables {#variables}
 
