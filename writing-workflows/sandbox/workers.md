@@ -17,6 +17,18 @@ dagu worker --worker.labels sandbox=true
 
 See [Worker Setup](/server-admin/distributed/) for how it connects to the coordinator. The worker needs no setting for sandboxes. If its host cannot run one yet, it takes other runs, and checks again each minute.
 
+## Prepare a Sandbox from the UI {#prepare}
+
+Install tools or sign in to a CLI once, and every later run on that worker finds them:
+
+1. Select **Resources > Sandboxes**, then **New sandbox**.
+2. Name it `dev`, choose the worker's host, and select **Create**. A terminal opens in the sandbox, on the worker.
+3. Install what your steps need, then close the terminal.
+
+To return to it, select `dev` in the list, then **Open terminal**. The connection goes through the coordinator, so the worker needs no SSH and no open port for it. See [who can open a terminal](./manage#sandbox-page).
+
+A step uses the sandbox by its name, as `dev` in the next section.
+
 ## Send a DAG There
 
 ```yaml
