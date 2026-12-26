@@ -30,7 +30,7 @@ test file
 | `dag` | No | Path of the tested DAG file. A relative path resolves from the directory that holds the test file. Defaults to the DAG beside the test file. |
 | `params` | No | Run parameters for every case, by name. |
 | `env` | No | DAG-level `env` entries for every case, by name. |
-| `secrets` | No | Values for DAG `secrets` entries, by `name`, and for SSH credential refs, by ref. Needed only in a case with a real step. |
+| `secrets` | No | Values for DAG `secrets` entries, by `name`, and for the `{ secret: <ref> }` of SSH and `registry_auths`, by ref. Needed only in a case with a real step. |
 | `mocks` | No | Mocks for every case, by step key. |
 | `default_mock` | No | A mock for every step and handler that needs one and that `mocks` and `real` do not name. |
 | `real` | No | Step keys of the steps that run their real action in every case. |
@@ -207,7 +207,7 @@ A case is invalid, and none of its steps runs, while the DAG has a source in thi
 |--------|------------|------------|
 | A `params[].eval` with command substitution | `Param "<name>" is computed by a command.` | A value under `params` |
 | A DAG `secrets` entry, in a case with a real step | `Secret "<name>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
-| An SSH credential ref, in a case with a real step | `SSH credential "<ref>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
+| A `{ secret: <ref> }`, in a case with a real step | `Credential "<ref>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
 | A DAG-level precondition with a command check or a substituting `eval` | `The DAG has a precondition that runs a command.` | The case's `precondition` |
 | A step action with side effects | `Step "<step>" runs <action> but has no mock.` | A mock, `{}` and the default mock included, or the step under `real` |
 | A step precondition with a command check or a substituting `eval` | `Step "<step>" has a precondition that runs a command.` | `precondition` in the step's mock or in `default_mock`, or the step under `real` |
@@ -235,7 +235,7 @@ An invalid case ends with `Add this to the case:` and the case fields that handl
 | A step precondition | `precondition: met` in the step's mock |
 | A command-check repeat condition | A `condition` that stops the step, `not_met` for `while` and `met` for `until`, in each result |
 | A wait that needs values | `review` with `decision: approve` and a value for each required name |
-| A secret or SSH credential ref | Its name under `secrets` with `""` |
+| A secret or credential ref | Its name under `secrets` with `""` |
 | A DAG-level precondition | The case's `precondition: met` |
 | A substituting `params[].eval` | The param's `default`, else its first `enum` value, else `""` |
 
@@ -248,7 +248,7 @@ A case is also invalid when:
 - a mock sets `outputs` that [Mocked outputs](#mocked-outputs) rejects, or the default mock sets `outputs`;
 - a mock sets `precondition`, `condition`, or `review` on a step that has no such source;
 - `real` lists a `foreach` step;
-- a `secrets` key names neither a DAG `secrets` entry nor an SSH credential ref of the DAG;
+- a `secrets` key names neither a DAG `secrets` entry nor a credential ref of the DAG;
 - `trigger`, `scheduled_at`, `precondition`, `condition`, or `decision` has a value this page does not list;
 - `expect` breaks a rule of [Assertions](#assertions) or [Called With](#called-with), or a `notifications` item has an unknown `kind` or sets `step` without `mail_on_error`.
 

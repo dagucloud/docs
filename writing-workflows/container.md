@@ -259,7 +259,23 @@ CLI-based [`harness.run`](/step-types/harness/sandbox/) steps also use the DAG-l
 
 ## Private Registries
 
-Set `registry_auths` at the DAG level to pull private images. The same credentials apply to `container` and `docker.run`; see [Registry Authentication](/step-types/docker#registry-authentication).
+Set `registry_auths` at the DAG level to pull private images. Save the token under **Profiles & Secrets**, then name it:
+
+```yaml
+registry_auths:
+  ghcr.io:
+    username: my-user
+    password: { secret: ci/ghcr-token }
+
+container:
+  image: ghcr.io/acme/tools:1.4
+
+steps:
+  - id: test
+    run: make test
+```
+
+The same login applies to `docker.run` and to [sandboxes](/writing-workflows/sandbox/images#private). See [Registry Authentication](/step-types/docker#registry-authentication).
 
 ## Configuration Reference
 

@@ -184,10 +184,10 @@ Pull policies:
 ```yaml
 registry_auths:
   ghcr.io:
-    username: ${env.GITHUB_USER}
-    password: ${env.GITHUB_TOKEN}
-  gcr.io:
-    auth: ${env.GCR_AUTH_BASE64} # base64 of username:password
+    username: my-user
+    password: { secret: ci/ghcr-token }     # saved under Profiles & Secrets
+  registry.example.com:
+    auth: { secret: ci/example-login }      # base64 of username:password
 
 steps:
   - id: analyze
@@ -198,9 +198,10 @@ steps:
       auto_remove: true
 ```
 
+- `{ secret: <ref> }` reads a [secret that Dagu manages](/web-ui/secrets) when the run starts. Logs mask its value, and no step gets it as a variable. A missing or disabled secret fails the run before its first step.
+- `username`, `password`, and `auth` also take references such as `${env.NAME}`. Declare the variable in DAG `env` or `secrets` first. Every step then gets it too, unless you [limit the secret](/writing-workflows/secrets#step-secrets).
 - `registry_auths` also accepts a whole Docker config JSON string, as in `~/.docker/config.json`: `registry_auths: ${env.DOCKER_AUTH_CONFIG}`.
 - When `registry_auths` is set but has no entry for an image's registry, Dagu reads `DOCKER_AUTH_CONFIG` from the Dagu process environment.
-- Values resolve DAG references such as `${env.NAME}`. Declare host variables in DAG `env` or `secrets` first.
 
 The same credentials apply to the [`container` field](/writing-workflows/container).
 

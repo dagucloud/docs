@@ -34,26 +34,42 @@ If only a few tools are missing, [install them with `setup`](./tools) instead of
 2. Name it in the workflow:
 
 ```yaml
-secrets:
-  - name: REGISTRY_TOKEN
-    ref: ci/registry-token
-
 registry_auths:
-  ghcr.io:                            # the registry, as in the image name
+  ghcr.io:                                  # the registry, as in the image name
     username: my-user
-    password: ${env.REGISTRY_TOKEN}
+    password: { secret: ci/registry-token }
 
 sandbox:
   image: ghcr.io/acme/tools:1.4
 
 steps:
   - id: test
-    secrets: []                       # the command does not see the token
     run: make test
 ```
 
-::: warning Keep the token out of the sandbox
-Every step gets every secret of the workflow as a variable, unless a step has `secrets`. Dagu pulls the image on the host, so the command never needs the token. Write `secrets: []`, or [list only those that the step needs](/writing-workflows/secrets#step-secrets).
+Dagu pulls the image on the host. The token stays there: no step gets it as a variable, and logs show it as `*******`.
+
+::: details A token from Vault, AWS, or another provider
+`{ secret: <ref> }` reads a secret that Dagu manages. For one of a [provider](/writing-workflows/secrets#direct-provider-refs), declare it under `secrets` and refer to it:
+
+```yaml
+secrets:
+  - name: REGISTRY_TOKEN
+    provider: vault
+    key: kv/data/ci/registry/token
+
+registry_auths:
+  ghcr.io:
+    username: my-user
+    password: ${env.REGISTRY_TOKEN}
+
+steps:
+  - id: test
+    secrets: []          # this step does not get REGISTRY_TOKEN
+    run: make test
+```
+
+Every step gets the secrets of the workflow as variables, also in a sandbox, until a step has [`secrets`](/writing-workflows/secrets#step-secrets).
 :::
 
 ### For All Workflows and the UI {#host-login}
@@ -67,12 +83,13 @@ export DOCKER_AUTH_CONFIG="{\"auths\":{\"ghcr.io\":{\"auth\":\"$AUTH\"}}}"
 
 | Login | Applies to | Do commands see it? |
 | --- | --- | --- |
-| `registry_auths` in a workflow | The steps of that workflow | Only the secret that it names, unless you limit it as above |
+| `registry_auths` in a workflow | The steps of that workflow | No, with `{ secret: <ref> }` |
 | `registry_auths` in [Base Config](/server-admin/base-config) | The steps of all workflows | The same |
 | `DOCKER_AUTH_CONFIG` | All workflows, shells, and **New sandbox**, on that host | No |
 
 `registry_auths` comes first. `DOCKER_AUTH_CONFIG` applies to a registry that it does not name.
 
+- With a secret in Base Config, every run reads it when it starts, so a missing or disabled secret stops them all.
 - A [worker](./workers) pulls the image on its own host, so set `DOCKER_AUTH_CONFIG` there.
 - `dagu sandbox shell` reads the variable from the terminal where you run it.
 - Dagu does not read the login that `docker login` saved.

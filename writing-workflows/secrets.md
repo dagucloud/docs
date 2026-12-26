@@ -69,9 +69,23 @@ secrets:
 - A DAG never reads another named workspace. Do not put the workspace in `ref`.
 - A disabled secret fails the run. When the workspace's secret is disabled, Dagu does not fall back to a **Global** secret with the same ref.
 
-### SSH Credentials
+### Secrets That No Step Gets {#dagu-only}
 
-An SSH or SFTP `key`, `password`, or `passphrase` can read a registry ref with `{ secret: <ref> }`. The value resolves at run start with `secrets:` and is masked the same way, but it is not an environment variable. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
+Some credentials are for Dagu alone. These fields read a registry ref with `{ secret: <ref> }`, without an entry in `secrets:`:
+
+| Field | Credential |
+|---|---|
+| `key`, `password`, `passphrase` of [SSH and SFTP](/step-types/ssh#credentials-from-secrets) | The login to the host |
+| `password`, `auth` in [`registry_auths`](/step-types/docker#registry-authentication) | The login to a container registry |
+
+```yaml
+registry_auths:
+  ghcr.io:
+    username: my-user
+    password: { secret: ci/ghcr-token }
+```
+
+The value resolves at run start and is masked like any secret, but it is never an environment variable.
 
 ## Direct Provider Refs {#direct-provider-refs}
 

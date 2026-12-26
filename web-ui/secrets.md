@@ -14,7 +14,7 @@ secrets:
     ref: prod/db-password
 ```
 
-SSH and SFTP read a key, password, or passphrase from a ref with `{ secret: <ref> }`, without exporting it as a variable. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
+The logins of SSH, SFTP, and [container registries](/step-types/docker#registry-authentication) read a ref with `{ secret: <ref> }`, without exporting it as a variable. See [Secrets That No Step Gets](/writing-workflows/secrets#dagu-only).
 
 For values that follow the environment an operator picks at start, use [Profiles](/web-ui/profiles) instead.
 

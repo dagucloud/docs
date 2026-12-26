@@ -514,7 +514,7 @@ Paste the lines under `Add this to the case:` into the case, then edit the neutr
 Under test, no secret provider is read: no vault, registry, file, or environment variable.
 
 - Without a real step, each DAG secret resolves to the placeholder `<secret:NAME>`, masked in logs like a real secret.
-- With a real step, the test file's `secrets` needs a value for every DAG secret and SSH credential ref, since Dagu cannot tell which one the real step reads.
+- With a real step, the test file's `secrets` needs a value for every DAG secret and every `{ secret: <ref> }` of SSH and `registry_auths`, since Dagu cannot tell which one the real step reads.
 
 ```yaml
 # workflows/publish.test.yaml

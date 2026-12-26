@@ -389,7 +389,7 @@ A step's `action` can name a built-in, a custom action from this file or the bas
 | Field | Type | Description |
 | --- | --- | --- |
 | `container` | string or map | Shared container for the run. See [Container](#container). |
-| `registry_auths` | string or map | Credentials for private registries, as a `DOCKER_AUTH_CONFIG` JSON string or a map by registry host. See [Private Registries](/writing-workflows/container#private-registries). |
+| `registry_auths` | string or map | Credentials for private registries, as a `DOCKER_AUTH_CONFIG` JSON string or a map by registry host. `password` and `auth` take `{ secret: <ref> }`. See [Private Registries](/writing-workflows/container#private-registries). |
 | `ssh` | map | Runs every `run` step on a remote host, and is the default connection of `ssh.run` and `sftp.*`. See [SSH](#ssh). |
 | `s3` | map | Defaults for `s3.*` actions. See [S3](#s3). |
 | `llm` | map | Defaults for `chat.completion`, or the model of an agent DAG. See [LLM](#llm). |
