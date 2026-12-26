@@ -14,6 +14,8 @@ Use this when the DAG file has the target, such as `aws: arn:aws:iam::…`.
 2. Under **Identities**, open the identity.
 3. [Set up trust](#trust), then [test it](#test).
 
+While the server is not connected to Dagu Cloud, **Identities** says so above the identities, and runs of the DAG fail.
+
 ![The identity of the DAG etl: its role, the script to copy, the Test button, and the answer that AWS accepted the token as the role dagu-etl](/identity-dag.png)
 
 ## From a Connection {#connection}
@@ -50,6 +52,13 @@ Dagu changes nothing in your cloud. Copy one form, and apply it yourself:
 | **Keys only** | Google Cloud and Vault: run it after a [key rotation](/features/identity/operate) |
 
 OpenID Connect has no script. Set the service to accept the issuer, subject, and audience on the page.
+
+## Rename a DAG {#rename}
+
+With the scope **One DAG**, the cloud trusts the DAG by its file name. The rename dialog reminds you of that. After the rename:
+
+1. [Set up trust](#trust) again, or the cloud refuses the next run.
+2. [Remove the old trust](/features/identity/trust-policies#remove). Otherwise, a new DAG with the old name gets the same access.
 
 ## Test {#test}
 

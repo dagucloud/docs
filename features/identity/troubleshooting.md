@@ -17,10 +17,11 @@ Audience:  vault
 Failed:    vault login to role "dagu-etl" at auth/jwt/login: 400: error validating claims: claim "sub" does not match any associated bound claim values
 ```
 
-A failed step ends its log with the same facts. In most cases, the cause is one of three:
+A failed step ends its log with the same facts. In most cases, the cause is one of four:
 
 - **The DAG has no trust yet,** or its file was renamed. Run the script that `dagu identity setup <dag>` prints.
 - **The server's key is new.** AWS and Azure can take up to an hour to accept it. The test says so when the key is younger than that.
+- **Dagu Cloud does not have the server's keys,** such as after its license was revoked. AWS, Azure, and OIDC services read the keys there. The test sends the keys again and, if that fails, tells an admin why.
 - **Google Cloud or Vault holds the old key** after a rotation. Run the script that `dagu identity setup <dag> --format keys` prints.
 
 | Message | Cause | What to do |
@@ -28,7 +29,7 @@ A failed step ends its log with the same facts. In most cases, the cause is one 
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The role does not trust the `sub`, or does not exist | Run the setup of the DAG. If it says that the trust policy lists the `sub` already, another condition or a `Deny` in that policy refuses it |
 | `No OpenIDConnect provider found in your account` | The account does not know this server | Run the setup of the DAG |
 | `Incorrect token audience` | The OIDC provider in IAM does not list the audience | Run the setup of the DAG |
-| `Couldn't retrieve verification key from your identity provider` | AWS cannot read the keys at the issuer | Check that `dagu identity show` says `has the keys` |
+| `Couldn't retrieve verification key from your identity provider` | AWS cannot read the keys at the issuer | Run `dagu identity test <dag>` as an admin. It says why Dagu Cloud does not have the keys |
 | `iam.serviceAccounts.getAccessToken` | The service account does not let the DAG in | Run the setup of the DAG |
 | `AADSTS70021` | No federated credential matches, or it is some minutes old | Repeat the test. If it goes on, run the setup |
 | `claim "sub" does not match any associated bound claim values` | The Vault role does not trust the DAG | Run the setup of the DAG |
