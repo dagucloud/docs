@@ -396,6 +396,9 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
              "image": "node:22",
              "digest": "sha256:<digest>",
              "size": 4833280,
+             "cpus": 2,
+             "memory": 4294967296,
+             "disk": 21474836480,
              "lastUsed": "2026-12-26T00:17:31+09:00",
              "uses": []
            }
@@ -431,7 +434,8 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 | `server`, `connected` | Whether it is the server's host, and whether it can be reached now |
 | `workers` | The workers that share its sandboxes |
 | `canRun`, `missing` | Whether it can run a sandbox, and what it lacks, each with a `fix` when there is one. Both are absent when the host did not say. |
-| `sandboxes` | Its named sandboxes |
+| `settings` | The [limits](/writing-workflows/sandbox/resources#host) of its sandboxes together, with what they use now, the defaults for new ones, and what sets each value |
+| `sandboxes` | Its named sandboxes. `size` is what the files of one take in bytes, and `cpus`, `memory`, and `disk` are the sizes with which it last started, in CPUs and bytes |
 | `error` | Why the host did not answer in full |
 
 `workersError` beside `hosts` says that the hosts of some workers are missing from the list.

@@ -36,7 +36,7 @@ Each host has these settings for all its sandboxes. Set them on the [Sandboxes p
 | `max_memory` | `DAGU_SANDBOX_MAX_MEMORY` | Half of the memory of the host | [Memory](./resources#host) of all sandboxes that run, together |
 | `max_cpus` | `DAGU_SANDBOX_MAX_CPUS` | No limit | [CPUs](./resources#host) of all sandboxes that run, together. `0` means no limit |
 | `max_disk` | `DAGU_SANDBOX_MAX_DISK` | `60GiB` | [Space](./resources#full) for all images, agent CLIs, and sandboxes |
-| `keep_unused` | `DAGU_SANDBOX_KEEP_UNUSED` | Never | [Delete](./resources#keep-unused) a named sandbox that no step and no shell used for this long, such as `720h`. `0` means never |
+| `keep_unused` | `DAGU_SANDBOX_KEEP_UNUSED` | Never | [Delete](./resources#keep-unused) a named sandbox that no step and no shell used for this long, such as `30d`. `0` means never |
 | `default_image` | `DAGU_SANDBOX_DEFAULT_IMAGE` | `node:26` | `image` of a [new sandbox](./resources#defaults) |
 | `default_cpus` | `DAGU_SANDBOX_DEFAULT_CPUS` | `2` | `cpus` of a new sandbox |
 | `default_memory` | `DAGU_SANDBOX_DEFAULT_MEMORY` | `4GiB` | `memory` of a new sandbox |

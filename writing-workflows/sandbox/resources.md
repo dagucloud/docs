@@ -42,12 +42,15 @@ On a host with 8 GiB, the limit is 4 GiB, so sandboxes of the default size run o
 
 ### Change the Settings {#change}
 
-Select **Resources > Sandboxes**. The page shows the settings of each host: its limits, when it deletes unused sandboxes, and the defaults for new ones. One dialog changes them all.
+Select **Resources > Sandboxes**. Above the sandboxes of each host, one line shows how much memory, CPU, and disk they take of its limits, and when Dagu deletes unused ones:
 
-![The settings of a host on the Sandboxes page](/sandbox/host-settings.png)
+![The line of a host on the Sandboxes page: Memory 4 of 24 GiB, CPUs 2 of 8, Disk 0 of 60 GiB, Unused sandboxes deleted after 14 days, and the button Settings](/sandbox/host-settings.png)
 
-![The dialog that changes the settings of a host](/sandbox/host-settings-dialog.png)
+As an administrator, select **Settings** at its end. The dialog changes the limits, the defaults for new sandboxes, and the deletion of unused ones:
 
+![The dialog Sandbox settings, with the groups All sandboxes together, New sandboxes, and Deletion. The field CPUs is read-only and says Set by DAGU_SANDBOX_MAX_CPUS](/sandbox/host-settings-dialog.png)
+
+- An empty field takes its default, which the dialog shows below it.
 - The page stores the values on that host. So `dagu start`, the server, and a worker on that host all use them. Each host has its own: a laptop needs other values than a large server.
 - A value that you set on the page applies without a restart. A new limit counts for what starts next, also for a step that waits already. A lower limit stops nothing that runs.
 
@@ -59,14 +62,14 @@ sandbox:
   max_memory: 24GiB       # DAGU_SANDBOX_MAX_MEMORY
   max_cpus: 8             # DAGU_SANDBOX_MAX_CPUS, 0 means no limit
   max_disk: 100GiB        # DAGU_SANDBOX_MAX_DISK
-  keep_unused: 720h       # DAGU_SANDBOX_KEEP_UNUSED, 0 means never
+  keep_unused: 30d        # DAGU_SANDBOX_KEEP_UNUSED, 0 means never
   default_image: node:24  # DAGU_SANDBOX_DEFAULT_IMAGE
   default_cpus: 4         # DAGU_SANDBOX_DEFAULT_CPUS
   default_memory: 8GiB    # DAGU_SANDBOX_DEFAULT_MEMORY
   default_disk: 40GiB     # DAGU_SANDBOX_DEFAULT_DISK
 ```
 
-A value comes from the first of these that sets it: the environment, the configuration file, the **Sandboxes** page, the built-in default. So a value in a variable or in the configuration file wins over the page. The [reference](./reference#host) lists every setting.
+A value comes from the first of these that sets it: the environment, the configuration file, the **Sandboxes** page, the built-in default. So a value in a variable or in the configuration file wins over the page, where its field is then read-only and says what sets it. The [reference](./reference#host) lists every setting.
 
 ### When the Host Is Full {#full}
 
@@ -88,7 +91,7 @@ A running sandbox can still grow to its own `disk`, and a download can pass the 
 
 ### Delete Unused Sandboxes {#keep-unused}
 
-A named sandbox stays on the host, with its installed tools and sign-ins, until a person deletes it. To have Dagu delete the named sandboxes that no step and no shell used for some time, set that time on the **Sandboxes** page, or as `keep_unused`, such as `720h` for 30 days. Their installed tools and sign-ins go with them.
+A named sandbox stays on the host, with its installed tools and sign-ins, until a person deletes it. To have Dagu delete the named sandboxes that no step and no shell used for some time, set the days in the [settings of the host](#change), under **Delete an unused sandbox after**, or `keep_unused` in its configuration, such as `30d`. Their installed tools and sign-ins go with them.
 
 A sandbox without a name is different: Dagu deletes it when its run ends.
 
