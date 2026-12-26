@@ -131,7 +131,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 
 **System Status** shows the scheduler and coordinator, the connected workers, and the host's CPU, memory, and disk:
 
-![Workers section of System Status: four workers that joined with an invite, with labels, load, and a Remove action, the Add worker button, and one pending invite](/workers.png)
+![Workers section of System Status: four workers that joined with an invite, with their labels, platforms, and running counts, the Add worker button, and one pending invite](/workers.png)
 
 Admins invite and remove [workers](/server-admin/distributed/workers/#web-ui-workers-page) here, and [pause the scheduler](/writing-workflows/scheduling#pausing-the-scheduler). **Paths** lists where the server keeps its files.
 

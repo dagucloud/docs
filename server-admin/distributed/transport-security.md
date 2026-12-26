@@ -172,7 +172,7 @@ A process with these settings exits with code 1 at start:
 
 ### Remove a Worker
 
-**Remove** in the workers list revokes a worker's certificate. It is available to admins for workers whose connection is `Certificate`, on the local server only. The coordinator keeps the worker out across restarts, and other coordinators apply the removal within 30 seconds.
+**Remove** in the `...` menu of a worker revokes a worker's certificate. It is available to admins for workers whose connection is `Certificate`, on the local server only. The coordinator keeps the worker out across restarts, and other coordinators apply the removal within 30 seconds.
 
 - A worker with no fresh heartbeats is revoked at once. A connected worker gets no new tasks.
 - For a worker with running runs, choose **Remove after its runs finish**, the default, or **Stop its runs and remove**. Revocation waits at least 30 seconds; with **Stop its runs and remove**, it happens at the latest after two minutes.
@@ -295,7 +295,7 @@ The scheduler, the UI, workers without a certificate, and CLI commands send a pe
 
 **System Status** shows which processes call the coordinator over h2c, and why:
 
-- **Workers:** the `Connection` column shows `Certificate` for a worker with a certificate from the peer CA, `TLS` for other TLS connections, or `Plaintext · <reason>` with the change to make. `Connection not reported` means a coordinator from before 2.28.0 wrote the worker's heartbeat.
+- **Workers:** a worker on h2c has a `Plaintext` badge. Click a worker to see its connection: `Certificate` for a worker with a certificate from the peer CA, `TLS` for other TLS connections, or `Plaintext · <reason>` with the change to make. `Connection not reported` means a coordinator from before 2.28.0 wrote the worker's heartbeat.
 - **Coordinator Service:** **Plaintext calls in the last 10 minutes** lists other hosts that called over h2c, such as a scheduler, a UI, a CLI command, or `dagu worker --check`.
 
 | Shown | Cause | Change |

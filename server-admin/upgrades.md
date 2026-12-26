@@ -111,7 +111,7 @@ helm show chart dagu/dagu | grep -E '^(version|appVersion):'
 
 ## Workers
 
-Upgrade the binary or image on each worker host as well. The **Workers** section of **System Status** ([Workers](/server-admin/distributed/workers/#web-ui-workers-page)) shows each worker's version and marks one that is older or newer than the server.
+Upgrade the binary or image on each worker host as well. The **Workers** section of **System Status** ([Workers](/server-admin/distributed/workers/#web-ui-workers-page)) marks each worker that is older or newer than the server.
 
 ## Verify
 

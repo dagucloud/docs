@@ -67,14 +67,21 @@ The 5 minutes are fixed. A worker does not move a run to another coordinator rep
 
 ## Workers on System Status {#web-ui-workers-page}
 
-Open **System Status** in the UI. Its **Workers** section lists each worker with:
+Open **System Status** in the UI. Its **Workers** section lists each worker with its labels, its platform, and how many of its pollers run something, such as `1 of 4`.
 
-- The worker ID, with `Late heartbeat` on a worker in Warning and `Not responding` on an Unhealthy one
-- Its Dagu version, marked when it is older or newer than the server
-- Its connection: `Certificate`, `TLS`, or `Plaintext` with the reason and the change that moves it to TLS. See [Plaintext Connections on System Status](../transport-security#plaintext-connections-on-system-status).
-- Its labels, busy pollers, and running runs, which expand to show each run with its root and parent DAG
+A badge beside the ID marks what needs a look:
 
-Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** for workers that joined with an invite. See [Add Workers With Invites](../transport-security#add-workers-with-invites) and [Remove a Worker](../transport-security#remove-a-worker).
+| Badge | Meaning |
+| --- | --- |
+| `Late heartbeat` | Warning: the last heartbeat is 5 to 15 seconds old |
+| `Not responding` | Unhealthy: no heartbeat for 15 seconds |
+| `Older version`, `Newer version` | The worker runs another Dagu version than the server |
+| `Default namespace only` | The worker gets only runs of the default namespace |
+| `Plaintext` | The worker connects without TLS. See [Plaintext Connections on System Status](../transport-security#plaintext-connections-on-system-status). |
+
+Click a worker to see its running runs, version, connection, and last heartbeat.
+
+Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add Workers With Invites](../transport-security#add-workers-with-invites) and [Remove a Worker](../transport-security#remove-a-worker).
 
 The same list is available from the API, for any role from developer up:
 
