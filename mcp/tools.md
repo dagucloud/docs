@@ -373,6 +373,7 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 
 - **Workers:** the same name on two hosts is two sandboxes. For one on the host of a worker, pass the `id` of that host as `host`. Without `host`, the action is on the server's host.
 - **In use:** both actions fail with `conflict` while a step or a terminal uses the sandbox. `uses` names the steps.
+- **Still ending:** a sandbox saves its files before it stops. When the output has `"ended": false`, that goes on after the call, and the sandbox has the `state` `stopping` meanwhile. A stopped sandbox with `unsaved` may lack changes of steps, and the field says why.
 - **No answer:** a worker host that does not answer has an `error`, and the other hosts are still listed. If it has no `sandboxes` field, its sandboxes are unknown, not none.
 - **Create and open:** a step makes the sandbox that it names, and an agent runs commands in it through a step. MCP opens no terminal.
 

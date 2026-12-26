@@ -41,7 +41,8 @@ Each value is an upper limit. Dagu reserves nothing: a sandbox that does little 
 - **Steps in one sandbox share its size.** When two steps run in `dev` at once, one can be killed for memory that the other uses. Give a heavy step a sandbox with another name.
 - **The working directory has no limit.** Its files are on the host, and count for neither `disk` nor `max_disk`.
 - **Use the same numbers in every DAG that shares a sandbox.** With other numbers, a step [waits until the sandbox is idle](./reuse#when-settings-differ), and Dagu restarts it.
-- **On a Mac, `disk` can grow but not shrink.** To make it smaller, delete the sandbox.
+- **On a Mac, `disk` can grow but not shrink.** To make it smaller, delete the sandbox. To grow it, Dagu needs its data directory on an APFS volume, which is the default of macOS.
+- **Numbers that do not work change nothing.** The step fails, and the sandbox keeps its files and its former size.
 
 ## Find the Right Size {#find}
 

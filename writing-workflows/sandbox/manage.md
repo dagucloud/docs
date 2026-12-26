@@ -38,6 +38,10 @@ Select a sandbox to open its page.
 | **Stop** | Ends its processes and keeps its files. The next step that names it starts it again | Permission to run workflows |
 | **Delete** | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew | The admin role |
 
+A sandbox saves its files before it stops, which can take minutes when it wrote many gigabytes. Meanwhile it shows as **Stopping**. You can leave the page, and a step that needs the sandbox waits and then starts it again.
+
+A stopped sandbox with the mark **May lack changes** ended before its files were saved, for example because the disk of the host was full or Dagu was killed. It can come back with older files. Its page says why, and so does `dagu sandbox ls`.
+
 You cannot stop or delete a sandbox while a step or a terminal uses it. **New sandbox** needs the same as **Open terminal**. With another sign-in, the UI shows a command to run on the host instead.
 
 The setting [`terminal.enabled`](/server-admin/reference#server) is for the shell of the server itself. A sandbox does not need it.
@@ -59,7 +63,7 @@ Select a step in a run. Its **Details** name the sandbox and its image, the dest
 | `dagu sandbox check` | Says whether this host can run a sandbox. If not, it prints how to add what is missing and exits with `1` |
 | `dagu sandbox ls [--json]` | Lists the named sandboxes with state, image, size, and last use |
 | `dagu sandbox shell NAME [--image IMAGE] [-- COMMAND]` | Opens a shell, or runs the command, in the sandbox. Makes the sandbox when there is none |
-| `dagu sandbox stop NAME` | Stops the sandbox and keeps its files |
+| `dagu sandbox stop NAME` | Stops the sandbox and keeps its files. Waits until they are saved |
 | `dagu sandbox rm NAME` | Deletes the sandbox with its files, installed tools, and sign-ins |
 | `dagu sandbox sign-in [CLI]` | [Signs in](./agents#sign-in) to `claude` or `codex` for the agent steps on this host. Without a CLI, lists which are signed in |
 | `dagu sandbox sign-out CLI` | Deletes that sign-in |
