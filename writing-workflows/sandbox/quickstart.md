@@ -97,7 +97,7 @@ For a step that you already have, you need no YAML:
 
 </div>
 
-The form has the image, a [setup script](./tools), the [network](./network), and under **More settings** the [excluded folders](./files#exclude) and the limits. It writes the `sandbox` field of the step, so you can switch to **YAML** at any time. For a step that cannot run in a sandbox, it says why.
+The form has the image, a [setup script](./tools), the [network](./network), and under **More settings** the [excluded folders](./files#exclude) and the [CPUs, memory, and disk](./resources). It writes the `sandbox` field of the step, so you can switch to **YAML** at any time. For a step that cannot run in a sandbox, it says why.
 
 To put every step of a workflow in one sandbox, write `sandbox` at the top of the YAML, as in the example above.
 

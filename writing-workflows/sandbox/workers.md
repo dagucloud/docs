@@ -109,6 +109,6 @@ A child DAG in another file needs a `worker_selector` of its own when it has san
 
 ## Manage Them
 
-The [Sandboxes page](./manage#web-ui) lists the sandboxes of each worker's host, and opens terminals in them. The commands of `dagu sandbox` act on the host that you run them on. Each worker has its own [limits](./manage#limits).
+The [Sandboxes page](./manage#web-ui) lists the sandboxes of each worker's host, and opens terminals in them. The commands of `dagu sandbox` act on the host that you run them on. Each worker has its own [limits](./resources#workers).
 
 Treat a worker as part of your server: any worker that the coordinator accepts can answer requests for the sandboxes of another. See [Transport Security](/server-admin/distributed/transport-security) for who may connect.

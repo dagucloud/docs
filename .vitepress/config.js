@@ -669,6 +669,7 @@ const fullSidebar = [
               { text: "Share and Reuse", link: "/writing-workflows/sandbox/reuse" },
               { text: "Files", link: "/writing-workflows/sandbox/files" },
               { text: "Network", link: "/writing-workflows/sandbox/network" },
+              { text: "CPU, Memory, and Disk", link: "/writing-workflows/sandbox/resources" },
             ],
           },
           {

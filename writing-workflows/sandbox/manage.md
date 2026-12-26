@@ -98,7 +98,7 @@ sandbox:
 | `keep_unused` | `336h` | How long an unused named sandbox, image, or CLI is kept |
 | `deny_network` | none | Destinations that no sandbox reaches, whatever a DAG allows. It applies to names and to the addresses that they lead to. An entry without a port means every port |
 
-When `max_disk` is reached, Dagu deletes unused images and CLIs first, then stopped named sandboxes, those unused the longest first. It keeps sandboxes in which a person opened a shell. When that is not enough, the step fails and names the sandboxes to delete. A download can pass the limit for a short time: Dagu checks again when the image is there.
+[Size the Host](./resources#host) says how to choose the first three, and what Dagu deletes when `max_disk` is reached.
 
 ## Related Pages
 
