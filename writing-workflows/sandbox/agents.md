@@ -171,6 +171,7 @@ What to know:
 - **Only the credential is shared.** Settings and session history stay in each sandbox.
 - **Every agent that uses the sign-in can read it.** Without [`network`](#what-the-agent-can-send-out), it can also send it anywhere.
 - **It is for one person on one host.** For a team, or for steps that run on several [workers](./workers), use a [model connection](#connection).
+- **Several workflows can use it at once.** [Give each run its own worktree](./git#worktree-per-run) when they change the same repository.
 - **A key wins.** A step that sets `ANTHROPIC_API_KEY`, `CODEX_API_KEY`, or another credential of the CLI does not get the sign-in.
 - **Each namespace has its own sign-ins.** On the command line, name it with `--namespace`.
 - **Claude Code in your own image must be 2.1.144 or later.** An older one does not find the sign-in.

@@ -75,6 +75,57 @@ Each agent sees its own worktree and the history of all branches, but not the fi
 
 `git worktree prune` in a sandbox takes the worktrees that it does not see for deleted ones, and removes them from the repository's list. Run it on the host, or protect a worktree with `git worktree lock`.
 
+## Give Each Run Its Own Worktree {#worktree-per-run}
+
+When several workflows, or several runs of one, let an agent work on the same repository, make a worktree for each run and remove it at the end:
+
+```yaml
+# claude-task.yaml
+params:
+  - name: prompt
+    type: string
+    required: true
+
+working_dir: ~/src/shop
+sandbox: { name: dev, exclude: [] }
+
+steps:
+  - id: worktree
+    run: git worktree add -b "dagu/$DAG_RUN_ID" ".worktrees/$DAG_RUN_ID" main
+
+  - id: claude
+    depends: worktree
+    working_dir: .worktrees/${context.run.id}
+    action: harness.run
+    with:
+      provider: claude
+      prompt: "${params.prompt} Commit your work."
+
+handler_on:
+  success:
+    run: git worktree remove ".worktrees/$DAG_RUN_ID"
+```
+
+Put `.worktrees/` in `.gitignore`. This example uses your [sign-in](./agents#sign-in) to Claude Code. To use an API key instead, add a [`connection`](./agents#connection).
+
+Other workflows call it with their own prompt:
+
+```yaml
+steps:
+  - id: fix
+    action: dag.run
+    with:
+      dag: claude-task
+      params: { prompt: "Fix the failing tests." }
+```
+
+All runs work in the one sandbox `dev` at the same time, each on its own files. After a run, the worktree is gone, and your repository has the branch `dagu/<run ID>` with the commits.
+
+- **Keep `exclude: []`.** By default the sandbox keeps a `node_modules` and a `.venv` [of its own](./files#exclude) for every folder. Git then cannot remove the worktree and says `Device or resource busy`, and the packages of each run stay in the sandbox. With `exclude: []` they are in the worktree and go with it.
+- **Nothing is lost by accident.** When the agent left changes that it did not commit, git refuses to remove the worktree, and the run fails. Look at the changes, then remove the worktree yourself. `git worktree remove --force` deletes them.
+- **A failed run keeps its worktree,** so that a retry goes on in it. To remove it after every run, use `exit` in place of `success`, with `--force`. A retry of the failed step then has no worktree.
+- **To limit how many agents run at once,** use a [queue](./resources#runs). They share the size of the sandbox and the usage limit of your subscription.
+
 ## Review the Changes in the UI {#review}
 
 Save the changes as a diff, and let a person look at it before the workflow goes on:
