@@ -137,6 +137,15 @@ How the workspace's workflows did over the last **7**, **30**, or **90** days, t
 - **Runs**, **Failed**, and **Success**, each with its change against the previous period. A change shows only when both periods have at least 10 runs.
 - **Runs per day** and **Success rate** charts. **Show as table** lists the same numbers.
 - **Workflows**: up to 50, each with a bar per day, runs, failures, success, p95 duration, and p95 change. **Failing** and **Muted** mark workflows as on the server page.
+- **AI models**: what each workflow used of each model. See [AI Models](#ai-models).
+
+### AI Models
+
+When steps call AI models, **Insights**, the workflow page, and the run page show an **AI models** table: the model, its provider, calls, input, cached, and output tokens, and **Est. cost**. The run page lists them per step.
+
+- Costs are estimates at the current list prices from [models.dev](https://models.dev). Input includes cached tokens.
+- A model without a list price, such as a local one, shows no cost.
+- **Usage unknown** marks a step that ran a tool whose usage Dagu could not read.
 
 ## Workflow Pages
 

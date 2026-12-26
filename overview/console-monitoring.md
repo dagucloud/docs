@@ -136,6 +136,7 @@ Sent at `runs` and `errors`:
 
 - **Each top-level run that finishes**, once: DAG name, run ID, attempt ID, status, trigger (scheduler, manual, webhook, retry, or catchup), the queued, start, and finish times, and up to 50 failed step names.
 - **Each run's steps**: name, status, start and finish, retries, and the steps it waits for, up to 200 per run. A run in progress sends them at most once a minute.
+- **AI model usage** of each finished run and its steps: provider, model name, calls, and token counts. It carries no prompts or replies.
 - **Runs in progress**: queued, running, or waiting runs with the same fields, up to 200, newest first, with the total count.
 - **Queues that hold runs**: name, queued and running counts, how many may run at once, when the next run was queued, and why it cannot start when no worker can take it. Up to 256 queues.
 - **Distributed workers**, with a plan or trial: ID, host, labels, running and maximum runs, last heartbeat, and machine use. Up to 256 workers.
