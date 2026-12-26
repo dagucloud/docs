@@ -42,7 +42,8 @@ steps:
     run: npm ci && npm test
 ```
 
-- A run with a sandboxed step goes only to a worker whose host can run a sandbox, also without `worker_selector`. While there is none, the run waits, and its reason says so.
+- `worker_selector` sends the run to a worker. Without it, the run stays on the server, unless the [default execution mode](/server-admin/distributed/#default-execution-mode) is `distributed`. A sandboxed step fails on a server that cannot run a sandbox.
+- Of the matching workers, only one whose host can run a sandbox takes the run. While there is none, the run waits, and its reason says so.
 - `working_dir` is a folder on the worker.
 - A named sandbox belongs to one host. `dev` on two workers is two sandboxes, each with its own tools and sign-ins. Select one worker to always get the same.
 

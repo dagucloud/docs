@@ -37,6 +37,8 @@ You need the admin role, on the server that you are signed in to.
 
 The dialog shows the invite only once. You can close it: the invite stays valid.
 
+A worker in a container cannot run steps in a [sandbox](/writing-workflows/sandbox/workers). For those, install Dagu on the machine itself.
+
 ::: details What each tab gives you
 | Tab | Invite | You run |
 | --- | --- | --- |

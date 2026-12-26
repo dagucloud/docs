@@ -37,6 +37,8 @@ This sends a workflow to a GPU machine. You add the machine and follow the run i
 
    The **Docker** and **Kubernetes** tabs give a `docker run` command and a manifest instead. To do this on the command line, see [Add and Remove Workers](./workers/add-and-remove#from-the-cli).
 
+   A worker in a container cannot run steps in a [sandbox](/writing-workflows/sandbox/workers). For those, install Dagu on the machine itself.
+
 4. **Send a workflow to it.** Open the workflow, select the **YAML** tab, and name the label under `worker_selector`. **Save** it, click **Start**, and confirm with **Enqueue**. The log streams from the worker while the run is active:
 
    ![The train-model workflow page: worker_selector with gpu true in the YAML tab, the train step running, and its log, which starts with "training on gpu-1"](/distributed-run.png)
