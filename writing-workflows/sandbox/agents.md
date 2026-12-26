@@ -44,6 +44,28 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 
 In a new sandbox with the default image, Dagu downloads the CLI and the image at the same time. With another `image`, it first looks for the CLI in the sandbox.
 
+### Custom CLIs {#custom-clis}
+
+A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
+
+```yaml
+harnesses:
+  review-bot:
+    binary: review-bot
+
+steps:
+  - id: review
+    sandbox:
+      name: dev
+      setup: npm install -g @acme/review-bot
+    action: harness.run
+    with:
+      provider: review-bot
+      prompt: Review the last commit.
+```
+
+When `binary` is `claude`, `codex`, `copilot`, `goose`, or `opencode`, Dagu adds the CLI as in the table above. A path, such as `/usr/local/bin/claude`, names a file of the sandbox, so Dagu adds nothing.
+
 ## Authentication {#authentication}
 
 The settings and the login of the CLI on the host do not reach the sandbox. Use one of these:
@@ -119,7 +141,7 @@ Without a sign-in or a key, OpenCode does not fail. It sends the prompt to a fre
 
 The sandbox protects the host, so Dagu adds the options with which a CLI works without asking. It adds none when the step sets such an option itself, or a settings file that can hold one.
 
-For `amp`, `deepseek`, `goose`, and `omp`, Dagu adds none. Set the option in [`args`](/step-types/harness/options).
+For `amp`, `deepseek`, `goose`, `omp`, and a [custom CLI](#custom-clis), Dagu adds none. Set the option in [`args`](/step-types/harness/options).
 
 ## Skills, Chats, MCP Servers, and Token Usage {#services}
 
