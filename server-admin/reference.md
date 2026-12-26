@@ -413,7 +413,7 @@ Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tun
 | `cloud.audit`<br>`DAGU_CLOUD_AUDIT` | string | `off` | Audit entries sent to Dagu Console: `off`, `changes`, or `all`. See [Audit Logs in Dagu Console](/overview/console-audit-logs). |
 | `cloud.audit_drain_timeout`<br>`DAGU_CLOUD_AUDIT_DRAIN_TIMEOUT` | duration | `25s` | Time a stopping server spends sending remaining audit entries. `0` stops at once; other values are at least `5s`. |
 | `cloud.remote_access`<br>`DAGU_CLOUD_REMOTE_ACCESS` | string | unset | Highest role of Dagu Cloud users on this server: `off`, `viewer`, `operator`, or `developer`. Unset leaves the choice to the UI. See [Remote MCP](/overview/cloud-remote-access). |
-| `cloud.remote_approvals`<br>`DAGU_CLOUD_REMOTE_APPROVALS` | bool | unset | Whether those users may approve, reject, or push back waiting steps. |
+| `cloud.remote_approvals`<br>`DAGU_CLOUD_REMOTE_APPROVALS` | bool | unset | Whether those users may approve, reject, or push back waiting steps, release held steps, and set the status of a step. |
 | `cloud.run_key`<br>`DAGU_CLOUD_RUN_KEY` | string | none | Run key (`drk_...`) that makes top-level CLI runs report as job runs. See [Job Runs](/overview/console-job-runs). |
 
 ## Secret Providers

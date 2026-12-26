@@ -62,7 +62,7 @@ Each field names the steps that read the value. You can leave a field empty: the
 
 While the run is going, the steps that the failure blocked start at once. Once the run has ended, click **Retry** at the top to run them.
 
-To do the same from a script, use the [REST API](/web-ui/api#set-step-status).
+To do the same from a script, use the [REST API](/web-ui/api#set-step-status). An agent connected over MCP can do it with [`set_status`](/mcp/tools#step-control).
 
 ::: details Steps that cannot be set
 A human task cannot be set by hand. While the run is going, neither can a step that has not failed, a build step, a router that failed to choose its next steps, or a step of an agent DAG.

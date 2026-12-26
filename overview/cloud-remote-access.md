@@ -65,6 +65,8 @@ Turn on **Human tasks** in the **Remote MCP** section. It is off by default and 
 
 With it on, MCP clients can approve, reject, or push back a step that waits for a person. The workspace's **MCP policy** and the client's connection must allow approvals too. **Approve** and **Reject** in Dagu Console also need this setting.
 
+The setting also covers [releasing a held step and setting a step's status](/mcp/tools#step-control). The tools of Dagu Cloud do not offer these yet.
+
 With it off, a client's decision is refused, and the run keeps waiting.
 
 ## Set It in Configuration {#in-configuration}

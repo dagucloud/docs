@@ -38,7 +38,7 @@ dagu hold    --run-id=<run-id> --step=deploy release-app
 dagu release --run-id=<run-id> --step=deploy release-app
 ```
 
-Over REST, send `{"hold": true}` or `{"hold": false}` to `PUT /dag-runs/{name}/{dagRunId}/steps/{stepName}/hold`. See [`dagu hold` and `dagu release`](/getting-started/cli#hold).
+Over REST, send `{"hold": true}` or `{"hold": false}` to `PUT /dag-runs/{name}/{dagRunId}/steps/{stepName}/hold`. See [`dagu hold` and `dagu release`](/getting-started/cli#hold). An agent connected over MCP can [hold and release steps](/mcp/tools#step-control) too.
 
 ## Related
 

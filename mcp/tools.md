@@ -10,7 +10,7 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 | --- | --- | --- |
 | [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, and Git Sync status | `viewer` |
 | [`dagu_change`](#dagu-change) | Preview, then apply, changes to DAGs, Wiki pages, and skills | `developer` |
-| [`dagu_execute`](#dagu-execute) | Start, retry, and stop runs, and decide steps that wait for a person | `operator` |
+| [`dagu_execute`](#dagu-execute) | Start, retry, and stop runs, decide steps that wait for a person, and hold steps or set their status | `operator` |
 | [`dagu_watch`](#dagu-watch) | Wait until a run or a DAG changes | `viewer` |
 | [`dagu_sync`](#dagu-sync) | Publish, pull, or discard Git Sync changes | `developer` |
 
@@ -282,6 +282,54 @@ Answer a waiting [chat or ask_user step](/writing-workflows/chat-steps) with `se
 ```
 
 When [no matching worker is up](/writing-workflows/chat-steps#no-worker), the reply is stored and the result has `workerWait`, with the labels of the worker the run waits for. Do not send the reply again.
+
+## Hold a Step or Set Its Status {#step-control}
+
+An agent does these only when you ask for it.
+
+| You ask | Action |
+| --- | --- |
+| "Stop before `deploy`, I want to check the tests." | `hold` keeps the step from starting. The rest of the run goes on. |
+| "The tests are fine, go on." | `release` lets the step start |
+| "I uploaded the package by hand, go on with the rest." | `set_status` gives the failed step a status |
+
+`hold` and `release` need only the run and the step:
+
+```json
+{
+  "action": "hold",
+  "name": "release-app",
+  "dagRunId": "035IRklJHNp1ic9MTr2z89",
+  "stepName": "deploy"
+}
+```
+
+`set_status` also takes the `status`, the outputs that the step would have published, and the step's `failureId` from `dagu_read`:
+
+```json
+{
+  "action": "set_status",
+  "name": "release-app",
+  "dagRunId": "035IRklJHNp1ic9MTr2z89",
+  "stepName": "upload",
+  "failureId": "ddf54d.1",
+  "status": "succeeded",
+  "outputs": { "url": "https://example.com/pkg-1.4.2.tgz" }
+}
+```
+
+- **Status:** `succeeded`, `partially_succeeded`, `skipped`, or, once the run has ended, `failed`.
+- **While the run goes on,** the steps that the failure blocked start at once. Once it has ended, `retry` the run to run them.
+- **Outputs** are strings and are stored as plain text, so do not send secrets.
+- **While the run waits,** `set_status` is refused. Release the held step or decide the waiting one first.
+- For a step inside a sub-DAG run, add that run's ID as `subDAGRunId`.
+
+| Error | Cause and fix |
+| --- | --- |
+| `invalid_tool_input` with `field: "outputs"` | Later steps read an output that has no value. `details.outputs` names each one and the steps that read it. Send its value. If it is not needed, send an empty string, or `"null"` when its `json` is true. |
+| `conflict` | The step to hold has started, `failureId` is not the step's latest failure, or a later step already used the result. `message` says which. |
+
+See [Hold a Step](/web-ui/hold-a-step) and [Mark a Step as Done](/web-ui/fix-a-failed-run#set-status) for the rules and the same actions in the UI.
 
 ## Publish Changes to Git {#dagu-sync}
 
