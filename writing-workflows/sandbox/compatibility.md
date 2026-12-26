@@ -84,6 +84,7 @@ The YAML is the same on both. These things differ:
 
 - **A DAG without `sandbox`** costs nothing more.
 - **Start.** About a second or less for a stopped sandbox, and no wait for a running one. The first use of an image downloads it, and the step's log shows how far it is.
+- **Downloads.** One image at a time on each host. A step that waits for its turn says so in its log; a step whose image is already there does not wait. A slow download goes on, but a registry that sends nothing for a minute fails the step, and the error names it.
 - **Work.** Starting many processes and touching many small files is slower than on the host, several times in the worst case. Measure your own build before you move a large one.
 - **Idle.** A sandbox stops after a minute and then uses only disk. The total stays within [`max_disk`](./manage#limits), however many runs there are.
 
