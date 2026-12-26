@@ -122,7 +122,7 @@ A [named sandbox](./reuse) keeps the image that it was made from. Delete it once
 An image on the host needs no login, so every workflow on that host can use it once one of them has pulled it. Do not put secrets in an image.
 :::
 
-Dagu deletes an image that no sandbox used for [`keep_unused`](./manage#limits), 14 days by default.
+Dagu deletes an image that no sandbox used for 14 days. When the [disk of the host is full](./resources#full), it deletes unused images sooner.
 
 ## When the Pull Fails {#errors}
 

@@ -212,7 +212,7 @@ Any other CLI keeps its sign-in in a [named sandbox](./reuse#named-or-temporary)
 2. Install the CLI if the image does not have it, start it, and follow its sign-in.
 3. Close the terminal.
 
-Dagu never deletes that sandbox by itself. When an agent step fails in it, for example because the sign-in ended, the details of the step have the button **Open the sandbox to sign in**.
+The sign-in stays in the sandbox. When an agent step fails in it, for example because the sign-in ended, the details of the step have the button **Open the sandbox to sign in**.
 
 On the command line, `shell` downloads the CLI as a step does:
 

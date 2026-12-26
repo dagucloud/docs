@@ -47,7 +47,7 @@ stateDiagram-v2
   [*] --> Running: a step needs it
   Running --> Stopped: idle for one minute
   Stopped --> Running: the next step
-  Stopped --> [*]: dagu sandbox rm,<br/>unused for 14 days,<br/>or space is needed
+  Stopped --> [*]: a person deletes it,<br/>or keep_unused
 ```
 
 | State | Uses | Keeps |
@@ -57,8 +57,7 @@ stateDiagram-v2
 | Deleted | Nothing | Nothing. The next step makes it again from its image |
 
 - When a step ends, Dagu ends the processes that it started. One that detached itself, such as a daemon, runs until the sandbox stops.
-- Dagu never deletes a sandbox in which a person opened a shell, since it can hold a sign-in.
-- An [operator](./manage#limits) sets the 14 days and the space.
+- A person deletes it with **Delete** on the [Sandboxes page](./manage#sandbox-page) or with `dagu sandbox rm`. Dagu never deletes it by itself, unless the host has [`keep_unused`](./resources#keep-unused).
 
 ::: tip Results belong in the working directory
 Treat what a sandbox holds as a cache: anything a step can install again. If Dagu is killed or the host loses power, a sandbox can come back without its latest changes, and the step's log says so. Files in the working directory are on the host and are not affected.

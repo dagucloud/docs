@@ -397,7 +397,6 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
              "digest": "sha256:<digest>",
              "size": 4833280,
              "lastUsed": "2026-12-26T00:17:31+09:00",
-             "kept": false,
              "uses": []
            }
          ]
@@ -432,7 +431,7 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 | `server`, `connected` | Whether it is the server's host, and whether it can be reached now |
 | `workers` | The workers that share its sandboxes |
 | `canRun`, `missing` | Whether it can run a sandbox, and what it lacks, each with a `fix` when there is one. Both are absent when the host did not say. |
-| `sandboxes` | Its named sandboxes. `kept` means that a person opened a terminal in it, so Dagu never deletes it by itself. |
+| `sandboxes` | Its named sandboxes |
 | `error` | Why the host did not answer in full |
 
 `workersError` beside `hosts` says that the hosts of some workers are missing from the list.
