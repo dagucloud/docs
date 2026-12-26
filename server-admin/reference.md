@@ -475,15 +475,15 @@ The guard also trusts the `client_certificates[].ca_file` CAs for other hosts. U
 
 ## Sandbox
 
-Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own.
+Limits of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each worker uses its own. The **Sandboxes** page sets the first four for each host too. A variable or this file wins over the page. See [CPU, Memory, and Disk](/writing-workflows/sandbox/resources#host).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sandbox.max_running`<br>`DAGU_SANDBOX_MAX_RUNNING` | int | `4` | Most sandboxes that run at once. |
-| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | `8GiB` | Most memory that one sandbox can have, with `MiB` or `GiB`. |
+| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | half of the host's memory, rounded to a whole GiB, at least `512MiB` | Memory of all sandboxes that run at once, as the sum of their `memory`, with `MiB` or `GiB`. |
+| `sandbox.max_cpus`<br>`DAGU_SANDBOX_MAX_CPUS` | int | no limit | CPUs of all sandboxes that run at once, as the sum of their `cpus`. `0` means no limit. |
 | `sandbox.max_disk`<br>`DAGU_SANDBOX_MAX_DISK` | size | `60GiB` | Space for all images, downloaded agent CLIs, and sandboxes together. |
-| `sandbox.keep_unused`<br>`DAGU_SANDBOX_KEEP_UNUSED` | duration | `336h` | How long an unused named sandbox, image, or agent CLI is kept. |
-| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Limits](/writing-workflows/sandbox/manage#limits). |
+| `sandbox.keep_unused`<br>`DAGU_SANDBOX_KEEP_UNUSED` | duration | never | Delete a named sandbox that no step and no shell used for this long. `0` means never. |
+| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Limits of a Host](/writing-workflows/sandbox/manage#limits). |
 
 ## Agent Tools
 

@@ -15,14 +15,15 @@ The `sandbox` field is in [beta](./).
 | `setup` | string | none | Script that [installs tools](./tools) as root, once in each sandbox |
 | `exclude` | list | `[node_modules, .venv]` on macOS, none on Linux | Folders that the sandbox [keeps apart](./files#exclude), by name at any depth, or by path |
 | `network` | list | every public address | The only destinations that it [reaches](./network) |
-| `cpus` | int | `2` | [CPUs](./resources#size) that it can use |
-| `memory` | size | `4GiB` | [Memory](./resources#size) that it can use, at least `64MiB` |
-| `disk` | size | `20GiB` | [Space](./resources#size) for what it writes outside the working directory |
+| `cpus` | int | That of the sandbox, `2` for a new one | [CPUs](./resources#size) that it can use |
+| `memory` | size | That of the sandbox, `4GiB` for a new one | [Memory](./resources#size) that it can use, at least `64MiB` |
+| `disk` | size | That of the sandbox, `20GiB` for a new one | [Space](./resources#size) for what it writes outside the working directory |
 
 - A size is a whole number with `MiB` or `GiB`.
 - `image` and `name` take `${...}` references. The other keys are literal.
-- Two objects with the same `name` in one file must have the same settings.
-- A named sandbox has the settings of the step that last started it. A step with another `network`, `cpus`, `memory`, or `disk` waits until the sandbox is idle. Dagu then restarts it and keeps its files.
+- A new sandbox never gets more CPUs or memory by default than the [limits of the host](./resources#host) allow.
+- Two objects with the same `name` in one file must have the same settings. A size that one of them leaves out agrees with any.
+- A step that leaves out `cpus`, `memory`, or `disk` takes the named sandbox with the value that it has. A step that writes another one, or another `network`, waits until the sandbox is idle. Dagu then restarts it and keeps its files. Without `network`, a step asks for every public address.
 - `image` can come from a [private registry](./images#private).
 - [Base Configuration](/server-admin/base-config) cannot set `sandbox`.
 
@@ -48,7 +49,7 @@ These always run on the host: preconditions, `repeat_policy` conditions, command
 | The image cannot be pulled, or has no build for this CPU | See [When the Pull Fails](./images#errors) |
 | The sandbox lacks the shell or the CLI | Use an image that has it, or install it with [`setup`](./tools) |
 | `setup` failed | Read the end of its output in the error. The script runs again in the next run |
-| `memory` is over `sandbox.max_memory` | Lower `memory`, or raise the [limit](./resources#host) |
+| The sandbox is larger than a limit of the host by itself | Lower its size, or raise the [limit](./resources#change) |
 | It reached `memory` or `disk` | See [When a Step Reaches a Limit](./resources#reached) |
 | `disk` is smaller than before on macOS | Set the former size, or delete the sandbox |
 | An excluded folder is a file or a symbolic link on the host | Remove the file or the link, or [name other folders](./files#exclude) in `exclude` |

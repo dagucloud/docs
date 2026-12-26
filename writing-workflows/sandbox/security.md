@@ -72,7 +72,7 @@ gVisor is a stronger boundary than a container and a weaker one than a virtual m
 3. Put API keys of agents in [model connections](./agents#connection), and give each other secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
 4. Put a step that holds a write token in a [sandbox of its own](./git#push), with a `network` list, and make the token as narrow as the service allows.
 5. Require a person's [approval](/writing-workflows/approval) between what an agent wrote and what reaches production.
-6. Set `max_memory`, `max_disk`, and `max_running` to what the host can spare.
+6. Set the [limits of the host](./resources#host) to what it can spare.
 
 A refused connection is in the log of its step, and the details of the step list each. Stops, deletions, and the start and end of terminals from the UI are in the audit log. What a person types in a terminal is not.
 

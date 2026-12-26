@@ -28,7 +28,7 @@ Then use it from a workflow: pick its name in the [form of a step](./quickstart#
 
 ### Open, Stop, and Delete {#sandbox-page}
 
-Select a sandbox to open its page.
+Select a sandbox to open its page. It shows the CPUs, memory, and disk that the sandbox has, its image, and the YAML that uses it.
 
 ![The page of the sandbox dev with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
 
@@ -80,29 +80,21 @@ Run the commands as the user that runs Dagu, on the host where the sandbox is.
 
 An agent connected [over MCP](/mcp/) can list the sandboxes, check whether a host can run one, and stop or delete one. Ask it, for example, "Which sandboxes were not used this month? Delete them." See [Manage Sandboxes](/mcp/tools#sandboxes) in the MCP tools for the calls and the roles.
 
-## Limits {#limits}
+## Limits of a Host {#limits}
 
-Set the limits of a host in its configuration file. Each worker uses its own:
+Each host limits the memory, CPUs, and disk of all its sandboxes together, and deletes unused ones only if you ask for it. Set this on the **Sandboxes** page, or in the configuration of the host. [CPU, Memory, and Disk](./resources#host) explains each, and what happens when a host is full.
+
+One setting of a host is only in its configuration:
 
 ```yaml
 # ~/.config/dagu/config.yaml
 sandbox:
-  max_running: 4
-  max_memory: 8GiB
-  max_disk: 60GiB
-  keep_unused: 336h
   deny_network: ["*.internal", "host.internal"]
 ```
 
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `max_running` | `4` | Sandboxes that run at once, not the [runs that share one](./resources#runs). Another step stops the one that is idle the longest, or waits |
-| `max_memory` | `8GiB` | Largest `memory` that a DAG can ask for. A step that asks for more fails |
-| `max_disk` | `60GiB` | Space for all images, downloaded CLIs, and sandboxes together |
-| `keep_unused` | `336h` | How long an unused named sandbox, image, or CLI is kept |
-| `deny_network` | none | Destinations that no sandbox reaches, whatever a DAG allows. It applies to names and to the addresses that they lead to. An entry without a port means every port |
+`deny_network` lists destinations that no sandbox reaches, whatever a DAG allows. It applies to names and to the addresses that they lead to. An entry without a port means every port.
 
-[Size the Host](./resources#host) says how to choose the first three, and what Dagu deletes when `max_disk` is reached.
+The [configuration reference](/server-admin/reference#sandbox) lists every key with its variable.
 
 ## Related Pages
 

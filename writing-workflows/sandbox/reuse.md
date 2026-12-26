@@ -69,7 +69,8 @@ Treat what a sandbox holds as a cache: anything a step can install again. If Dag
 | Two steps use one name, but another | Result |
 | --- | --- |
 | `image` | The step fails and names both images. Dagu does not delete tools and sign-ins because a DAG asks for another image. Use another name, or run `dagu sandbox rm NAME` |
-| `network`, `cpus`, `memory`, or `disk` | The step waits until the sandbox is idle. Dagu then restarts it with the new settings and keeps its files |
+| `cpus`, `memory`, or `disk` | A step that leaves the size out takes the sandbox as it is. A step that writes another size waits until the sandbox is idle. Dagu then restarts it with that size and keeps its files |
+| `network` | The step waits until the sandbox is idle. Dagu then restarts it with the new list and keeps its files. A step without `network` asks for every public address |
 | `exclude` | Both run. The setting belongs to the step |
 | `setup` | Each [script](./tools#again) runs once, and both steps find all the tools |
 
