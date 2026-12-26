@@ -87,6 +87,8 @@ steps:
 
 The setup runs once in the sandbox. Later steps and runs find `dsh` there.
 
+`dsh` needs an API key or a [model connection](#connection). Its account sign-in is for its own web UI, and the headless mode that Dagu runs ignores it.
+
 ### Custom CLIs {#custom-clis}
 
 A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
