@@ -218,12 +218,20 @@ const fullSidebar = [
     items: [
       { text: "Overview", link: "/overview/web-ui" },
       {
-        text: "Core Tools",
+        text: "Runs",
+        collapsed: false,
+        items: [
+          { text: "Executions", link: "/web-ui/executions" },
+          { text: "Cockpit", link: "/web-ui/cockpit" },
+          { text: "Fix a Failed Run", link: "/web-ui/fix-a-failed-run" },
+          { text: "Hold a Step", link: "/web-ui/hold-a-step" },
+          { text: "Backfill", link: "/writing-workflows/backfill" },
+        ],
+      },
+      {
+        text: "Shared Resources",
         collapsed: true,
         items: [
-          { text: "Cockpit", link: "/web-ui/cockpit" },
-          { text: "Executions", link: "/web-ui/executions" },
-          { text: "Events and Audit Logs", link: "/web-ui/events" },
           { text: "Wiki", link: "/web-ui/wiki" },
           { text: "Skills", link: "/features/skills/manage" },
           { text: "Workspaces", link: "/web-ui/workspaces" },
@@ -232,11 +240,12 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Automation",
+        text: "Alerts and Audit",
         collapsed: true,
         items: [
           { text: "Notifications", link: "/web-ui/notifications" },
           { text: "Incident Routing", link: "/web-ui/incidents" },
+          { text: "Events and Audit Logs", link: "/web-ui/events" },
         ],
       },
       { text: "REST API", link: "/web-ui/api" },
@@ -330,7 +339,6 @@ const fullSidebar = [
           { text: "Control Flow", link: "/writing-workflows/control-flow" },
           { text: "Scheduling", link: "/writing-workflows/scheduling" },
           { text: "Schedule Dates", link: "/writing-workflows/schedule-dates" },
-          { text: "Backfill", link: "/writing-workflows/backfill" },
           { text: "Services", link: "/writing-workflows/services" },
           { text: "Business Calendars", link: "/writing-workflows/business-calendars" },
           { text: "Watched Folders", link: "/writing-workflows/watched-folders" },
@@ -364,7 +372,6 @@ const fullSidebar = [
           { text: "Error Handling", link: "/writing-workflows/error-handling" },
           { text: "Continue On", link: "/writing-workflows/continue-on" },
           { text: "Durable Execution", link: "/writing-workflows/durable-execution" },
-          { text: "Change a Running Run", link: "/writing-workflows/change-a-running-run" },
           { text: "Lifecycle Handlers", link: "/writing-workflows/lifecycle-handlers" },
           { text: "Email Notifications", link: "/writing-workflows/email-notifications" },
         ],
@@ -1090,9 +1097,9 @@ export default withMermaid(
 
       nav: [
         { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
-        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
+        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/|writing-workflows/backfill$)" },
         { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$)|overview/cloud-remote-access)" },
-        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/(?!identity(?:/|$)))" },
+        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$)|backfill$)|features/(?!identity(?:/|$)))" },
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
         { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
         { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },

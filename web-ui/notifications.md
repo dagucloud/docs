@@ -46,7 +46,7 @@ Adding a channel sends nothing until a rule uses it.
 | **Failed** | Fails. With DAG-level auto retry left, only the last failed attempt notifies. |
 | **Aborted** | Is stopped |
 | **Rejected** | Has a step whose [approval](/writing-workflows/approval) was rejected |
-| **Waiting** | Waits for a person: an approval, a [human task](/writing-workflows/human-tasks), or a step [on hold](/writing-workflows/change-a-running-run#hold) |
+| **Waiting** | Waits for a person: an approval, a [human task](/writing-workflows/human-tasks), or a step [on hold](/web-ui/hold-a-step) |
 | **Partially succeeded** | Finishes with some steps failed but allowed to fail |
 | **Succeeded** | Succeeds |
 

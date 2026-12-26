@@ -53,7 +53,7 @@ Each handler is a single step: `run`, `action` with `with`, `env`, `timeout_sec`
 | `success` | The run ended `succeeded` or `partially_succeeded` | `succeeded`, `partially_succeeded` |
 | `failure` | The run ended `failed` or `rejected`, including a DAG `timeout_sec` | `failed`, `rejected` |
 | `abort` | The run was stopped, its DAG preconditions were not met, or `init` failed | `aborted` |
-| `wait` | The run paused for a [human task](/writing-workflows/human-tasks), an [approval](/writing-workflows/approval), or a [step on hold](/writing-workflows/change-a-running-run#hold) | `waiting` |
+| `wait` | The run paused for a [human task](/writing-workflows/human-tasks), an [approval](/writing-workflows/approval), or a [step on hold](/web-ui/hold-a-step) | `waiting` |
 | `exit` | Last, after the status handler, whatever the outcome except a pause | The final status |
 
 With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), a failed attempt skips `failure` while DAG retries remain; it runs on the last allowed attempt. `exit` runs on every attempt.

@@ -207,7 +207,7 @@ steps:
    dagu retry --run-id <run-id> greet
    ```
 
-The retry runs `print` again and keeps the result of `prepare`. It uses the YAML that the run started with, so after you edit `greet.yaml`, start a new run instead. With Docker, put both files in `~/.dagu/dags`.
+The retry runs `print` again and keeps the result of `prepare`. It uses the YAML that the run started with, so after you edit `greet.yaml`, start a new run instead. For other ways, see [Fix a Failed Run](/web-ui/fix-a-failed-run). With Docker, put both files in `~/.dagu/dags`.
 
 ## 6. Grow the Workflow {#_5-grow-the-workflow}
 

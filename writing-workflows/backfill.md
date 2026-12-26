@@ -1,14 +1,12 @@
 ---
-description: Run a scheduled DAG once for each past slot that needs a run, oldest first, from the CLI, the UI, or the API, without delaying live runs.
+description: Run a scheduled DAG once for each past slot that needs a run, oldest first, from the UI, the CLI, or the API, without delaying live runs.
 ---
 
 # Backfill
 
 A backfill runs a scheduled DAG once for each past slot of its schedule that needs a run, oldest first. Use it to load the history of a new DAG, to redo the days a bug spoiled, or to fill the slots that an outage, a pause, or a suspension let pass.
 
-```bash
-dagu backfill start etl --from 2026-10-02 --to 2026-11-01
-```
+Open the workflow's **Backfills** tab, pick the missing or failed slots, and select **Backfill N slots**. See [In the UI](#in-the-web-ui).
 
 Each run gets its slot's scheduled time, [window](/writing-workflows/runtime-variables#schedule-window), and [dates](/writing-workflows/schedule-dates), as the scheduled run of that slot did, so the DAG needs no date parameters:
 
@@ -21,6 +19,18 @@ steps:
   - id: load
     run: ./load.sh --date ${dates.target_day}
 ```
+
+## In the UI {#in-the-web-ui}
+
+![Backfills tab of a workflow: slots of the last 24 hours as missing, failed, or succeeded, the pick buttons, and the list of backfills](/backfill-slots-tab.png)
+
+- **Backfills tab.** A scheduled workflow's **Backfills** tab shows its slots over the last 24 hours, 7, 30, or 90 days as missing, failed, active, or succeeded, and lists its backfills. A user who may run the workflow picks slots one at a time, with Shift for a run of them, or with **Pick missing** and **Pick missing and failed**, then selects **Backfill N slots**. With none picked, **Backfill this range** runs the range shown.
+- **Start dialog.** Choose what to run (**Fill gaps**, **Fill gaps and redo failed**, **Redo everything**), the runs at once, and the failure behavior; params and the profile are under **Options**. The dialog shows the plan, and **Start N runs** starts it. If the slots changed meanwhile, it shows the new plan instead.
+- **Run menu.** **Backfill** in the Run button's menu opens the same panel with a range to pick: the last 7 or 30 days, since the last slot that succeeded, or typed fire times.
+- **Backfill page** (`/backfills/<id>`). One sentence says where the backfill stands, a bar shows slots by state, failures are grouped with a link to each group's run, and the slot grid opens each slot's run. **Cancel**, **Resume**, and **View runs** act on it.
+- **Notices.** The workflow page and the workflow list show an open backfill's progress, such as `Backfill 12/28, 1 failed`, and a failed one until its failed slots succeed.
+- **Missed slots.** When slots came due while the workflow was suspended, the scheduler was paused, or no scheduler ran, the workflow page says so, such as `12 slots passed from 2026-11-01 09:00 to 2026-11-01 20:00 while this DAG was suspended`, with a **Backfill** button. Only a workflow that reads its slot shows it: one that declares `dates`, refers to `context.run` slot values or `${dates.*}`, or calls a sub-DAG.
+- **Filters.** The run list and a queue's page show every run, all but backfill runs, or backfill runs only (`backfill=exclude` or `only` in the URL and the API).
 
 ## How a Backfill Runs
 
@@ -36,6 +46,12 @@ The scheduler runs backfills, so `dagu scheduler` or `dagu start-all` must be ru
 ![Backfill page: failed status with 14 of 16 slots succeeded, the failures grouped by step, and a slot grid](/backfill-page.png)
 
 ## Choosing Slots
+
+On the command line, a range selects the slots:
+
+```bash
+dagu backfill start etl --from 2026-10-02 --to 2026-11-01
+```
 
 The range selects fire times. A job that fires at 02:00 and loads the previous day covers October with the fires of October 2 through November 1.
 
@@ -168,18 +184,6 @@ https://dagu.example.com/backfills/gmvtbx8y
 ```
 
 A cancelled backfill sends no summary, and neither do command channels or the DAG's `mail_on`. For the summary by email, notify the DAG through an [email channel](/web-ui/notifications#email-delivery).
-
-## In the UI {#in-the-web-ui}
-
-![Backfills tab of a workflow: slots of the last 24 hours as missing, failed, or succeeded, the pick buttons, and the list of backfills](/backfill-slots-tab.png)
-
-- **Backfills tab.** A scheduled workflow's **Backfills** tab shows its slots over the last 24 hours, 7, 30, or 90 days as missing, failed, active, or succeeded, and lists its backfills. A user who may run the workflow picks slots one at a time, with Shift for a run of them, or with **Pick missing** and **Pick missing and failed**, then selects **Backfill N slots**. With none picked, **Backfill this range** runs the range shown.
-- **Start dialog.** Choose what to run (**Fill gaps**, **Fill gaps and redo failed**, **Redo everything**), the runs at once, and the failure behavior; params and the profile are under **Options**. The dialog shows the plan, and **Start N runs** starts it. If the slots changed meanwhile, it shows the new plan instead.
-- **Run menu.** **Backfill** in the Run button's menu opens the same panel with a range to pick: the last 7 or 30 days, since the last slot that succeeded, or typed fire times.
-- **Backfill page** (`/backfills/<id>`). One sentence says where the backfill stands, a bar shows slots by state, failures are grouped with a link to each group's run, and the slot grid opens each slot's run. **Cancel**, **Resume**, and **View runs** act on it.
-- **Notices.** The workflow page and the workflow list show an open backfill's progress, such as `Backfill 12/28, 1 failed`, and a failed one until its failed slots succeed.
-- **Missed slots.** When slots came due while the workflow was suspended, the scheduler was paused, or no scheduler ran, the workflow page says so, such as `12 slots passed from 2026-11-01 09:00 to 2026-11-01 20:00 while this DAG was suspended`, with a **Backfill** button. Only a workflow that reads its slot shows it: one that declares `dates`, refers to `context.run` slot values or `${dates.*}`, or calls a sub-DAG.
-- **Filters.** The run list and a queue's page show every run, all but backfill runs, or backfill runs only (`backfill=exclude` or `only` in the URL and the API).
 
 ## API
 

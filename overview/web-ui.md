@@ -56,7 +56,7 @@ Users with write access edit on the canvas or in the **YAML** tab:
 
 ### Follow a Run {#activity-panel}
 
-Click a step to see its status, error, and log. **Retry step** runs a failed step again, also while the run goes on, and **Hold** keeps a step from starting until you **Release** it. See [Change a Running Run](/writing-workflows/change-a-running-run). **Activity** at the bottom has the tabs of the selected run:
+Click a step on the canvas to see its status, error, and log. The same panel retries a failed step, also while the run goes on, and holds a step that has not started. See [Fix a Failed Run](/web-ui/fix-a-failed-run) and [Hold a Step](/web-ui/hold-a-step). **Activity** at the bottom has the tabs of the selected run:
 
 | Tab | Shows |
 | --- | --- |

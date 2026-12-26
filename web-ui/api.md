@@ -87,7 +87,7 @@ Some errors add a `details` object, such as the [resume errors](#retry-human-tas
 | `429` | `rate_limited` | Too many sign-in attempts |
 | `502` | `bad_gateway` | A remote node or Dagu Console could not be reached |
 | `503` | `internal_error`, `human_task_resume_failed` | A decision was saved, but the run could not resume |
-| `504` | `timeout` | A running run has not answered a [change to one of its steps](/writing-workflows/change-a-running-run) within seven seconds. It can still apply it, so read the run before you try again |
+| `504` | `timeout` | A running run has not answered a [change to one of its steps](/web-ui/fix-a-failed-run#workers) within seven seconds. It can still apply it, so read the run before you try again |
 
 ### Pagination
 
@@ -358,6 +358,21 @@ Stop and retry return `200` with an empty body.
 - **Reschedule** returns `{"dagRunId": "...", "queued": true}`. It takes an optional `dagRunId`, `dagName`, `scheduleTime`, `useCurrentDagFile: true` to use the DAG file as it is now instead of the YAML the run stored, and `dryRun: true` to check the request without creating the run.
 
 To fix a definition and run again, `POST /dag-runs/{name}/{dagRunId}/edit-retry` starts a new run from edited YAML in `spec`, with `skipSteps` keeping the earlier outputs of the steps it skips. `…/edit-retry/preview` reports which steps would be skipped and run.
+
+### Set a Step's Status {#set-step-status}
+
+Set a failed step that you completed yourself to succeeded, so that the steps after it can run. `outputs` gives them the values that they read:
+
+```bash
+curl -X PATCH "$DAGU_URL/dag-runs/etl/$RUN/steps/upload/status" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{"status": 4, "failureId": "<failureId>", "outputs": {"FILE_URL": "s3://bucket/day.csv"}}'
+```
+
+- While the run is going, `failureId` from the run details is required, and only a failed step can be set: to succeeded (`4`), skipped (`5`), or partially succeeded (`6`). The steps that its failure blocked then run.
+- `outputs` needs succeeded. The values are stored as given, so do not put secrets in them.
+- `409` means that a later step already used the failed result, that `failureId` is not the latest failure of the step, or that the step [cannot be set](/web-ui/fix-a-failed-run#set-status) while the run is going.
+- Once the run has ended, any step but a human task can be set, and `failureId` is optional. Retry the run to run the steps after it.
 
 ### Approve or Reject a Waiting Step {#approval-endpoints}
 
@@ -739,7 +754,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `POST` | `…/stop` | Stop a run. See [Stop, Retry, and Reschedule](#stop-or-cancel-dag-run) |
 | `POST` | `/dags/{fileName}/stop-all` | Stop every running run of a DAG |
 | `POST` | `…/retry` | Retry a run, or one step, under the same run ID |
-| `PUT` | `…/steps/{stepName}/hold` | [Hold or release](/writing-workflows/change-a-running-run#hold) a step with `{"hold": true}` or `false` |
+| `PUT` | `…/steps/{stepName}/hold` | [Hold or release](/web-ui/hold-a-step) a step with `{"hold": true}` or `false` |
 | `POST` | `…/reschedule` | Create a new run with the parameters of an earlier one |
 | `POST` | `…/edit-retry/preview` | Check an edited definition against an earlier run |
 | `POST` | `…/edit-retry` | Start a new run from an edited definition, skipping chosen steps |
@@ -774,7 +789,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `…/outputs` | Outputs of one step |
-| `PATCH` | `…/status` | Set a step's status by hand. See [Set the Status of a Failed Step](/writing-workflows/change-a-running-run#set-status) |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
 | `POST` | `…/approve` | Approve a waiting step. See [Approve or Reject](#approval-endpoints) |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
@@ -833,7 +848,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
 | `POST` | `…/messages` | Send a message to a waiting chat step |
 | `POST` | `…/end-chat` | End the chat of a waiting chat step |
-| `PATCH` | `…/status` | Set a step's status by hand. See [Set the Status of a Failed Step](/writing-workflows/change-a-running-run#set-status) |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
 | `POST` | `…/approve` | Approve a waiting step |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |

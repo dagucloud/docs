@@ -99,7 +99,7 @@ Acting on a waiting step requires permission to run DAGs in its workspace. The r
 |---|---|
 | [Cockpit](/web-ui/cockpit) | The **Review** column lists root runs waiting for a person. No setup. |
 | [Notification rules](/web-ui/notifications) | Include the **Waiting** event in a rule. |
-| [Wait handler](/writing-workflows/lifecycle-handlers) | `handler_on.wait` runs a step. `DAG_WAITING_STEPS` holds the comma-separated names of the waiting steps and those [on hold](/writing-workflows/change-a-running-run#hold). |
+| [Wait handler](/writing-workflows/lifecycle-handlers) | `handler_on.wait` runs a step. `DAG_WAITING_STEPS` holds the comma-separated names of the waiting steps and those [on hold](/web-ui/hold-a-step). |
 | [Wait email](/writing-workflows/email-notifications) | Set `mail_on.wait: true` and configure `wait_mail`. |
 
 ```yaml
@@ -181,7 +181,7 @@ A run that shows `Waiting` has no process. The decision is stored with the run, 
 
 A decision resumes the run as soon as one step can run, even while other steps keep waiting. The resumed attempt runs that branch and returns to `Waiting` for the rest. When the step that became ready declares build `inputs`, the run instead stays `Waiting` until no manual step remains.
 
-A decision never runs a failed, aborted, or rejected step again. Only a [retry](/writing-workflows/change-a-running-run#retry) does.
+A decision never runs a failed, aborted, or rejected step again. Only a [retry](/web-ui/fix-a-failed-run#retry-step) does.
 
 Human tasks always resume through the queue. Approval gates start directly unless the DAG belongs to an enabled [global queue](/server-admin/queues). Queued resumes need a running scheduler.
 
@@ -196,6 +196,6 @@ A waiting sub-DAG run cannot be stopped on its own; stop its root run. Retrying 
 - [Approval Gates](/writing-workflows/approval): review a step's output, approve, push back, or reject
 - [Human Tasks](/writing-workflows/human-tasks): typed forms, generated outputs, and the CLI
 - [Chat Steps](/writing-workflows/chat-steps): talk with an agent in a step, turn by turn
-- [Change a Running Run](/writing-workflows/change-a-running-run): hold and retry steps while a run is going
+- [Hold a Step](/web-ui/hold-a-step): stop one run before a step, without YAML
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): `handler_on.wait`
 - [Cockpit](/web-ui/cockpit): the review queue across runs

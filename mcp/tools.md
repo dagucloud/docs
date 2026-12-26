@@ -170,7 +170,7 @@ The `retryPlan` lists the steps that would run again under `rerunSteps`, and the
 
 - Add `includeDownstream: true` to also run every step that depends on `stepName`.
 - Leave out `stepName` to retry the whole run.
-- While the run goes on, `stepName` retries a [failed step](/writing-workflows/change-a-running-run#retry) and the steps that its failure blocked. Pass its `failureId` from `dagu_read`, so that a repeated call runs the step once.
+- While the run goes on, `stepName` retries a [failed step](/web-ui/fix-a-failed-run#retry-step) and the steps that its failure blocked. Pass its `failureId` from `dagu_read`, so that a repeated call runs the step once.
 - To stop a run, send `"action": "stop"` with its `name` and `dagRunId`.
 
 ### Backfill Missed Schedule Slots {#backfilling}

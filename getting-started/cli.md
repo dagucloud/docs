@@ -293,7 +293,7 @@ A DAG with `restart_policy: always` or `unless-stopped` is refused, because the 
 
 ### `retry`
 
-Run a finished run again under the same run ID. Steps that failed, were aborted, or were rejected run again with every step after them; succeeded steps keep their results. With `--step`, a failed step can also be retried [while the run is going](/writing-workflows/change-a-running-run#retry); the steps that its failure blocked then follow.
+Run a finished run again under the same run ID. Steps that failed, were aborted, or were rejected run again with every step after them; succeeded steps keep their results. With `--step`, a failed step can also be retried [while the run is going](/web-ui/fix-a-failed-run#retry-step); the steps that its failure blocked then follow.
 
 ```bash
 dagu retry --run-id <run-id> [flags] <DAG>
@@ -329,7 +329,7 @@ dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
 
 ### `hold` and `release` {#hold}
 
-Keep a step that has not started from starting, and let it start again. See [Hold a Step](/writing-workflows/change-a-running-run#hold).
+Keep a step that has not started from starting, and let it start again. See [Hold a Step](/web-ui/hold-a-step).
 
 ```bash
 dagu hold    --run-id <run-id> --step <step> <DAG>

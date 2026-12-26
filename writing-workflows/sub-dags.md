@@ -334,7 +334,13 @@ A child of a scheduled parent takes the parent's slot: `${context.run.scheduled_
 
 ## Observe and Retry Child Runs {#observing-and-retrying-child-runs}
 
-In the UI, a run's detail page lists its child runs. Select one to open it.
+Click the step that called the child on the canvas, then **Open sub-run**. The child run opens over its parent, with its own steps, logs, and actions.
+
+To retry a step that failed inside it, click the step there, then **Retry step**. This works while the parent is still running. See [A Step in a Child Run](/web-ui/fix-a-failed-run#child-runs).
+
+**Retry** on the root run continues each failed child from its failed steps.
+
+### From the CLI and the REST API {#retry-child-runs-cli}
 
 ```bash
 # Status of a child run
@@ -348,8 +354,7 @@ dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=load etl-da
 ```
 
 - `--sub-run-id` requires `--step`. A child run cannot be retried as a top-level run.
-- A failed step inside a child run can be retried while the root run is still going. See [Change a Running Run](/writing-workflows/change-a-running-run#child-runs).
-- `--downstream` also retries the steps after `--step` inside the child. Without it, a child with aborted later steps ends `aborted`, and so does the step that called it.
+- `--downstream` also retries the steps after `--step` inside the child, once the root run has ended. Without it, a child with aborted later steps ends `aborted`, and so does the step that called it.
 - `--bypass-preconditions` skips the step preconditions of the retried steps for this retry. See the [CLI reference](/getting-started/cli#retry).
 - The REST API serves child runs under the root run: `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...`.
 
