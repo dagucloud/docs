@@ -70,7 +70,13 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/dags
 
 The login response also holds `expiresAt` and the signed-in `user`. For long-running automation, use an [API key](./api-keys) instead of a password.
 
-After 5 failed logins from one client address within 15 minutes, `POST /api/v1/auth/login` answers `429 Too Many Requests` with a `Retry-After` header. Requests from loopback are not counted, so a reverse proxy on the same host must forward the client address in `X-Forwarded-For` or `X-Real-IP`.
+After 5 failed logins from one client address within 15 minutes, `POST /api/v1/auth/login` answers `429 Too Many Requests` with a `Retry-After` header. Requests from loopback are not counted.
+
+Behind a reverse proxy, Dagu needs the address of the client from it:
+
+- The proxy must append the client address to `X-Forwarded-For`, or set the header to it, as Caddy and Traefik do by default. For nginx, use `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- A proxy on another host must be in [`ip_access.trusted_proxies`](/server-admin/server#ip-access-allowlist). Without that, all its clients count as one. A proxy on the same host need not be.
+- A proxy on the same host that forwards no client address leaves sign-ins unlimited.
 
 ## Sessions
 

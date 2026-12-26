@@ -110,6 +110,8 @@ ip_access:
 - An empty `allowed_ips` turns the check off. When set, it covers every route: UI, API, health, metrics, webhooks, SSE, terminal, and MCP.
 - The list also covers the [Tailscale tunnel](/server-admin/tunnel#limit-access), by the address of each client, unless `tunnel.allowed_ips` is set.
 - Behind a proxy, list the proxy in `trusted_proxies`. Dagu reads `X-Forwarded-For` and `X-Real-IP` only from a trusted peer, and walks `X-Forwarded-For` from the right past every trusted address. List every proxy that appends to the header.
+- With an empty `trusted_proxies`, the list checks the address that connects to Dagu, whatever a header says. So `allowed_ips: [127.0.0.1]` admits only a proxy on the same host.
+- The [limit on failed sign-ins](/server-admin/authentication/builtin) and the audit log find the client in the same way, and also trust a proxy on the same host that is not in `trusted_proxies`.
 - A malformed forwarding header from a trusted proxy is rejected. Configure the proxy to drop client-supplied forwarding headers.
 - [Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses) also reads `trusted_proxies`. With an empty list, it accepts identity headers from loopback only.
 
