@@ -12,6 +12,7 @@ A command in a [sandbox](./) works on your real project, not on a copy.
 | --- | --- |
 | The step's working directory | Read and write, except [excluded folders](#exclude) |
 | The run's folders, `DAG_RUN_ARTIFACTS_DIR` and `DAG_RUN_WORK_DIR` | Read and write |
+| Files that the DAG lists in [`dependencies`](#dependencies) | Read and write, as copies |
 | The step's output file, `DAGU_OUTPUT_FILE`, and its script | Read and write |
 | The repository of a [git worktree](./git#worktrees) that is the working directory | Read and write |
 | Files of the step's [workload identities](/features/identity/) | Read-only, except the folder where a tool keeps its login |
@@ -22,6 +23,22 @@ A command in a [sandbox](./) works on your real project, not on a copy.
 - A symbolic link in the working directory leads to a path in the sandbox, not on the host.
 - Set `working_dir` to the project. `dagu validate` warns when it is the home folder, the root folder, or holds Dagu's data directory.
 - Everything in the working directory is readable, a `.env` file too.
+
+## Files From `dependencies` {#dependencies}
+
+Scripts and folders that a DAG lists in [`dependencies`](/writing-workflows/file-dependencies) are in the sandbox without further settings, at the same relative paths as on the host:
+
+```yaml
+steps:
+  - id: report
+    sandbox: { name: dev }
+    dependencies: [scripts/generate.py, config]
+    run: python3 scripts/generate.py --config config/report.yaml
+```
+
+They are copies in the run's work directory, which is then the working directory. An agent that edits them does not change the originals. To let an agent work on a project, set `working_dir` to it and list no `dependencies`.
+
+A step with its own `working_dir` finds them in `$DAG_RUN_WORK_DIR`.
 
 ## Excluded Folders {#exclude}
 
