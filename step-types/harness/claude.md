@@ -66,7 +66,7 @@ steps:
 ```
 
 ::: warning
-`--dangerously-skip-permissions` lets the agent run any command as the Dagu account. Use it only inside a [sandbox](./sandbox/) with no access to secrets you do not want exposed.
+`--dangerously-skip-permissions` lets the agent run any command as the Dagu account. Do not use it on the host. Give the step a [`sandbox`](/writing-workflows/sandbox/agents) instead: Dagu then [adds the option](/writing-workflows/sandbox/agents#permissions), and of the host the agent reaches only the [folders of the step](/writing-workflows/sandbox/files#files).
 :::
 
 ## Control What It Loads

@@ -68,7 +68,7 @@ codex exec "Make `make test` pass without editing the tests." --skip-git-repo-ch
 ```
 
 ::: warning
-`--dangerously-bypass-approvals-and-sandbox` turns off approvals and the sandbox. Use it only when the step itself runs in an isolated [sandbox](./sandbox/).
+`--dangerously-bypass-approvals-and-sandbox` turns off approvals and the sandbox. Do not use it on the host. Give the step a [`sandbox`](/writing-workflows/sandbox/agents) instead: Dagu then [adds the option](/writing-workflows/sandbox/agents#permissions) itself.
 :::
 
 ## Isolate Its Configuration

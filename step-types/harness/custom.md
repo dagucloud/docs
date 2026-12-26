@@ -48,4 +48,4 @@ steps:
 
 A definition with the name of a built-in provider replaces it for that DAG.
 
-A step with `sandbox` runs the `binary` of the sandbox, not that of the host. See [Custom CLIs in a sandbox](/writing-workflows/sandbox/agents#custom-clis).
+A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](/writing-workflows/sandbox/agents#custom-clis).

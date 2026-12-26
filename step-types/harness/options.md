@@ -25,6 +25,8 @@ claude -p --model sonnet --permission-mode acceptEdits --max-turns 5
 
 Claude Code reads the prompt on stdin.
 
+In a [sandbox](/writing-workflows/sandbox/agents#permissions), Dagu lets most CLIs work without asking, so you need no permission option.
+
 Each provider's page, such as [Claude Code](./claude) or [Codex](./codex), lists the options that matter. Dagu passes them as written and does not check them.
 
 ::: details More about args

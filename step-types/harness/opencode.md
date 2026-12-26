@@ -177,7 +177,7 @@ CLI mode is also used automatically in containers, by a standalone `dagu schedul
 |--------|-------------|
 | `--agent` | OpenCode agent to use |
 | `--variant` | Reasoning effort, such as `high`. v1 CLI only |
-| `--auto` | Approve permissions that are not explicitly denied |
+| `--auto` | Approve permissions that are not explicitly denied. In a [sandbox](/writing-workflows/sandbox/agents#permissions), Dagu adds it |
 | `--pure` | Run without external plugins |
 | `--format` | `default`, or `json` for raw JSON events |
 | `--share` | Share the session; may publish it at a public URL |

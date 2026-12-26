@@ -64,6 +64,26 @@ steps:
       prompt: Review the last commit.
 ```
 
+Dagu runs it with the arguments of its definition and of the step, and adds [no permission option](#permissions). To wrap a CLI that asks, give the option in the step:
+
+```yaml
+harnesses:
+  my-claude:
+    binary: claude
+    prefix_args: ["-p"]
+
+steps:
+  - id: fix
+    sandbox: { name: dev }
+    action: harness.run
+    with:
+      provider: my-claude
+      args: ["--dangerously-skip-permissions"]
+      prompt: Fix the failing tests.
+```
+
+In `prefix_args`, the option would hold for steps on the host too.
+
 When `binary` is `claude`, `codex`, `copilot`, `goose`, or `opencode`, Dagu adds the CLI as in the table above. A path, such as `/usr/local/bin/claude`, names a file of the sandbox, so Dagu adds nothing.
 
 ## Authentication {#authentication}
@@ -137,11 +157,42 @@ dagu sandbox shell dev -- opencode auth login
 Without a sign-in or a key, OpenCode does not fail. It sends the prompt to a free model of its own service. Sign it in first, or use a [model connection](#connection).
 :::
 
-## Permissions
+## Permissions {#permissions}
 
-The sandbox protects the host, so Dagu adds the options with which a CLI works without asking. It adds none when the step sets such an option itself, or a settings file that can hold one.
+Nobody can answer an agent that asks before it edits a file or runs a command, since a step has no terminal. On the host, you [allow what the task needs](/step-types/harness/options#with-to-flag-mapping) in `args`. In a sandbox, the sandbox protects the host instead, so Dagu starts the CLI with its option to work without asking:
 
-For `amp`, `deepseek`, `goose`, `omp`, and a [custom CLI](#custom-clis), Dagu adds none. Set the option in [`args`](/step-types/harness/options).
+| `provider` | Dagu adds |
+| --- | --- |
+| `claude` | `--dangerously-skip-permissions` |
+| `codex` | `--dangerously-bypass-approvals-and-sandbox` |
+| `opencode` | `--auto` |
+| `copilot` | `--allow-all` |
+| `gemini`, `qwen` | `--yolo` |
+| `cursor` | `--force` |
+| `droid` | `--skip-permissions-unsafe` |
+| `kiro` | `--trust-all-tools` |
+| `aider` | `--yes-always` |
+| Any other built-in CLI | Nothing |
+| A [custom CLI](#custom-clis) | Nothing, also when its `binary` is one of the CLIs above |
+
+Where Dagu adds nothing and the CLI asks, set its option in `args`.
+
+**To allow less,** set a permission option of the CLI yourself. Dagu then adds none:
+
+```yaml
+steps:
+  - id: fix
+    sandbox: { name: dev }
+    action: harness.run
+    with:
+      provider: claude
+      args: ["--permission-mode", "acceptEdits"]
+      prompt: Fix the failing tests.
+```
+
+An option that can hold permissions, such as `--settings` of Claude Code, counts too.
+
+The agent can still change or delete everything in the [working directory](./files#files), and [send what it reads](#what-the-agent-can-send-out) to any destination that `network` allows.
 
 ## Skills, Chats, MCP Servers, and Token Usage {#services}
 
@@ -154,7 +205,7 @@ What Dagu gives an agent works in a sandbox as on the host:
 
 They need no entry in `network`, and work with `network: []`.
 
-## What the Agent Can Send Out
+## What the Agent Can Send Out {#what-the-agent-can-send-out}
 
 Without `network`, the agent can send what it reads to any public address: the working directory, and the variables and secrets of its step. List the destinations to limit this:
 
