@@ -30,9 +30,18 @@ sandbox:
 | `host.internal:5432` | This port on the loopback of the host |
 | `[]` | Nothing |
 
-To find what a program needs, run it with a short list. In the UI, the **Details** of the step then list each refused destination, and its log says why:
+### Allow What Was Refused {#allow}
 
-![A step of a run with its details: the sandbox dev, its image, and two refused destinations](/sandbox/ui-run.png)
+To find what a program needs, run it with a short list. In the UI, the **Details** of the step then list each refused destination:
+
+![The details of a step with three refused destinations: github.com says "Allowed after you save", host.internal has the button Allow, and the metadata address has none](/sandbox/ui-allow.png)
+
+1. Select **Allow** next to a destination. The editor adds its entry to `network`, where the YAML describes the sandbox.
+2. Save the workflow. The next run can connect.
+
+- **A destination without the button** is one that no entry allows, such as the metadata address of a cloud or an address in [`sandbox.deny_network`](./manage#limits). A destination that contains a secret has none either.
+- **A line in place of the buttons** says why the editor cannot add the entry, for example when a custom action describes the sandbox. Add it in YAML.
+- **The log** of the step says why each connection was refused.
 
 ## Reach a Service on the Host {#host}
 

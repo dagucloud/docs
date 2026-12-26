@@ -164,11 +164,11 @@ sandbox:
   network: [api.openai.com, registry.npmjs.org]
 ```
 
-The **Details** of the step in the UI list each refused destination, so add what the agent needs from there. See [Network](./network).
+The **Details** of the step in the UI list each refused destination, and [**Allow**](./network#allow) adds one that the agent needs. See [Network](./network).
 
 ## Commits, Branches, and Pushes {#push-what-the-agent-changed}
 
-An agent commits under your name, and several agents can work on one repository at once, each on a branch of its own. Push from another sandbox, since git on the host would run hooks that the agent wrote. [Git in a Sandbox](./git) has the workflows.
+An agent commits under your name, and several agents can work on one repository at once, each on a branch of its own. Push from another sandbox, since git on the host would run hooks that the agent wrote. A person can [review the changes](./git#review) in the UI before that. [Git in a Sandbox](./git) has the workflows.
 
 ## Steps That Cannot Have a Sandbox {#limits}
 
