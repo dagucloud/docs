@@ -91,6 +91,7 @@ Use a sandbox for an agent that works without asking, and for code that you did 
 | **Start** | [Quickstart](./quickstart) | Run a first workflow from the UI, and let it try to break out |
 | **Use** | [Agents in a Sandbox](./agents) | Run Claude Code or Codex without permission prompts |
 | | [Git](./git) | Commit under your name, run several agents at once, and push safely |
+| | [Images](./images) | Choose the image, also from a private registry |
 | | [Install Tools](./tools) | Add what the image lacks, once |
 | | [Share and Reuse](./reuse) | Keep installed tools between steps, runs, and DAGs |
 | | [Files](./files) | Know what is shared, and keep the host safe from the results |

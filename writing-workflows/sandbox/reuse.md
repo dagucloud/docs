@@ -73,7 +73,7 @@ Treat what a sandbox holds as a cache: anything a step can install again. If Dag
 | `exclude` | Both run. The setting belongs to the step |
 | `setup` | Each [script](./tools#again) runs once, and both steps find all the tools |
 
-A step without `image` takes the sandbox as it is. An image tag that moved in the registry changes nothing until you delete the sandbox.
+A step without `image` takes the sandbox as it is. If the image tag moves in the registry, nothing changes: [give each version its own tag](./images#update).
 
 ## When to Keep Steps Apart
 

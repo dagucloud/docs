@@ -31,7 +31,7 @@ The log of the step, under **stderr**, shows the script while it runs, and how l
 
 | Put it in | When | It runs |
 | --- | --- | --- |
-| [`image`](./reference#keys) | An image with your tools exists, or many hosts need the same large set | Never. Dagu downloads it once |
+| [`image`](./images) | An image with your tools exists, or many hosts need the same large set | Never. Dagu downloads it once |
 | `setup` | You need a few tools on top of an image | Once in each sandbox |
 | A step, such as `npm ci` | The packages belong to the project and change with its lockfile | In each run |
 

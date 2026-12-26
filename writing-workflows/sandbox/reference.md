@@ -10,7 +10,7 @@ The `sandbox` field is in [beta](./).
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `image` | string | `node:26` | OCI image of the sandbox's files. The default has Node.js, Python, git, and a C compiler |
+| `image` | string | `node:26` | [OCI image](./images) of the sandbox's files. The default has Node.js, Python, git, and a C compiler |
 | `name` | string | none | Name under which steps, runs, and DAGs share the sandbox. 1 to 63 lowercase letters, digits, and `-`, starting with a letter or a digit |
 | `setup` | string | none | Script that [installs tools](./tools) as root, once in each sandbox |
 | `exclude` | list | `[node_modules, .venv]` | Folders that the sandbox [keeps apart](./files#exclude), by name at any depth, or by path |
@@ -23,7 +23,7 @@ The `sandbox` field is in [beta](./).
 - `image` and `name` take `${...}` references. The other keys are literal.
 - Two objects with the same `name` in one file must have the same settings.
 - A named sandbox has the settings of the step that last started it. A step with another `network`, `cpus`, `memory`, or `disk` waits until the sandbox is idle. Dagu then restarts it and keeps its files.
-- [`registry_auths`](/writing-workflows/container#private-registries) of the DAG applies to `image`.
+- `image` can come from a [private registry](./images#private).
 - [Base Configuration](/server-admin/base-config) cannot set `sandbox`.
 
 ## Which Steps Run in a Sandbox {#steps}
@@ -45,7 +45,7 @@ These always run on the host: preconditions, `repeat_policy` conditions, command
 | --- | --- |
 | The host cannot start a sandbox | Run `dagu sandbox check` on the host. See [Hosts](./compatibility#hosts) |
 | The named sandbox was made from another image | Remove `image` from the step, or run `dagu sandbox rm NAME` |
-| The image cannot be pulled, or has no build for this CPU | Check the reference and `registry_auths` |
+| The image cannot be pulled, or has no build for this CPU | See [When the Pull Fails](./images#errors) |
 | The sandbox lacks the shell or the CLI | Use an image that has it, or install it with [`setup`](./tools) |
 | `setup` failed | Read the end of its output in the error. The script runs again in the next run |
 | `memory` is over `sandbox.max_memory` | Lower `memory`, or raise the [limit](./resources#host) |
