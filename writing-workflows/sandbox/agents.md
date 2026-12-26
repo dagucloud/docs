@@ -6,6 +6,23 @@ description: Run coding agents such as Claude Code and Codex in a sandbox, with 
 
 A [`harness.run`](/step-types/harness/) step with `sandbox` runs the agent CLI in the sandbox. The agent can run any command without asking, and changes only the working directory on the host. [Sandboxes](./) are in beta.
 
+## Add an Agent Step {#add}
+
+1. Open the workflow, and select **+** below the last step.
+2. Search for `harness`, and select **Harness run**. The preview shows the step with a `sandbox` named after the workflow.
+3. Select the new step, then **Open step** and **Form**. Write the **Prompt**, and pick the **Agent CLI**.
+4. Give the CLI access to a model: a connection, a key, or a sign-in. See [Authentication](#authentication).
+
+<div style="max-width: 600px">
+
+![The list of steps with Harness run selected: its preview has a sandbox with the name nightly-fix](/sandbox/ui-add-agent.png)
+
+</div>
+
+The editor adds the `sandbox` when a host where the workflow runs can run one, and the workflow has no `sandbox` of its own. To run the agent on the host instead, choose that under **Where it runs** in the form.
+
+The same in YAML, with a test of what the agent wrote:
+
 ```yaml
 working_dir: ~/src/shop
 
@@ -127,7 +144,18 @@ The dialog then says that the CLI is signed in.
 
 ![Agent sign-ins on the Sandboxes page: claude is signed in, codex is not](/sandbox/ui-sign-ins.png)
 
-When a step fails because its CLI has no sign-in, its **Details** have the button **Sign in claude** or **Sign in codex**. Sign in, then select **Retry step**.
+You can also sign in where you need it:
+
+- **Before a run**, the page of the workflow names each of the two CLIs that has no connection, no key, and no sign-in. **Sign in** opens the same dialog, and **Use a connection** opens the form of the step.
+- **After a step failed** for it, its **Details** have the button **Sign in and retry**.
+
+<div style="max-width: 600px">
+
+![A workflow with the line: claude has no model connection, API key, or sign-in on build-1. Its buttons are Sign in and Use a connection](/sandbox/ui-no-sign-in.png)
+
+</div>
+
+The line does not stop a run. It shows only when Dagu can tell, so there is none for a run on a [worker](./workers) or in a sandbox of another image. Only admins can sign a CLI in.
 
 On the command line, run this on the host as the user that runs Dagu:
 
