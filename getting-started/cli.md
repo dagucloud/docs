@@ -19,6 +19,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | [`stop`](#stop) | Stop a running or waiting run | yes |
 | [`restart`](#restart) | Stop a run and start it again with a new run ID | yes |
 | [`retry`](#retry) | Run a finished run again under the same run ID | yes |
+| [`hold`, `release`](#hold) | Keep a step from starting, and let it start again | yes |
 | [`dequeue`](#dequeue) | Remove a queued run | yes |
 | [`backfill`](#backfill) | Run a scheduled DAG for past schedule slots | |
 | [`human-task complete`](#human-task-complete) | Complete a step that waits for a person | |
@@ -292,7 +293,7 @@ A DAG with `restart_policy: always` or `unless-stopped` is refused, because the 
 
 ### `retry`
 
-Run a finished run again under the same run ID. Steps that failed, were aborted, or were rejected run again with every step after them; succeeded steps keep their results.
+Run a finished run again under the same run ID. Steps that failed, were aborted, or were rejected run again with every step after them; succeeded steps keep their results. With `--step`, a failed step can also be retried [while the run is going](/writing-workflows/change-a-running-run#retry); the steps that its failure blocked then follow.
 
 ```bash
 dagu retry --run-id <run-id> [flags] <DAG>
@@ -325,6 +326,23 @@ dagu retry --run-id 0358hGcngBQM7KuBv8W6h3 --step upload --downstream etl
 - `--bypass-preconditions` applies to this retry only. DAG-level preconditions, handlers, and the steps inside child DAGs keep their checks. Use it when a step's precondition, such as a time window, no longer holds.
 - A retried step with `nodes` runs again only on the nodes that did not succeed. See [Retry Failed Nodes](/writing-workflows/node-targeting#retry-failed-nodes).
 - For a [service DAG](/writing-workflows/services#one-run-at-a-time), it fails while another run is active.
+
+### `hold` and `release` {#hold}
+
+Keep a step that has not started from starting, and let it start again. See [Hold a Step](/writing-workflows/change-a-running-run#hold).
+
+```bash
+dagu hold    --run-id <run-id> --step <step> <DAG>
+dagu release --run-id <run-id> --step <step> <DAG>
+```
+
+| Flag | Description |
+| --- | --- |
+| `-r, --run-id` | Run that holds the step (required) |
+| `--step` | Step to hold or release (required) |
+| `-s, --sub-run-id` | The child run that has the step, under the run of `--run-id` |
+
+The run must be running or waiting. `release` continues a waiting run in the foreground, or leaves it to the scheduler when the DAG uses a configured queue or the run goes to a worker.
 
 ### `dequeue`
 

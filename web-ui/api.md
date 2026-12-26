@@ -352,7 +352,7 @@ curl -s -X POST "$DAGU_URL/dag-runs/etl-daily/$RUN/retry" -H "$AUTH" \
 Stop and retry return `200` with an empty body.
 
 - **Stop** also ends a root run that waits for an approval or a human task, as `aborted` and without running its remaining steps, and cancels a failed run that waits for a DAG-level automatic retry. A run that is not running returns `400` with code `not_running`; remove a queued run with `dequeue` instead. A waiting sub DAG run cannot be stopped alone: stop its root run.
-- **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. A run that is still active or waiting returns `409`.
+- **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. While the run is going, `stepName` retries that failed step and the steps that its failure blocked. Pass the step's `failureId` so that a repeated request runs it once. `409` tells why a step is not retried, and `502` that the run has not answered yet and may still retry it. A waiting run returns `409`.
 - **Reschedule** returns `{"dagRunId": "...", "queued": true}`. It takes an optional `dagRunId`, `dagName`, `scheduleTime`, `useCurrentDagFile: true` to use the DAG file as it is now instead of the YAML the run stored, and `dryRun: true` to check the request without creating the run.
 
 To fix a definition and run again, `POST /dag-runs/{name}/{dagRunId}/edit-retry` starts a new run from edited YAML in `spec`, with `skipSteps` keeping the earlier outputs of the steps it skips. `…/edit-retry/preview` reports which steps would be skipped and run.
@@ -737,6 +737,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `POST` | `…/stop` | Stop a run. See [Stop, Retry, and Reschedule](#stop-or-cancel-dag-run) |
 | `POST` | `/dags/{fileName}/stop-all` | Stop every running run of a DAG |
 | `POST` | `…/retry` | Retry a run, or one step, under the same run ID |
+| `PUT` | `…/steps/{stepName}/hold` | [Hold or release](/writing-workflows/change-a-running-run#hold) a step with `{"hold": true}` or `false` |
 | `POST` | `…/reschedule` | Create a new run with the parameters of an earlier one |
 | `POST` | `…/edit-retry/preview` | Check an edited definition against an earlier run |
 | `POST` | `…/edit-retry` | Start a new run from an edited definition, skipping chosen steps |

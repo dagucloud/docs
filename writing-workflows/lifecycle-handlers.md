@@ -53,7 +53,7 @@ Each handler is a single step: `run`, `action` with `with`, `env`, `timeout_sec`
 | `success` | The run ended `succeeded` or `partially_succeeded` | `succeeded`, `partially_succeeded` |
 | `failure` | The run ended `failed` or `rejected`, including a DAG `timeout_sec` | `failed`, `rejected` |
 | `abort` | The run was stopped, its DAG preconditions were not met, or `init` failed | `aborted` |
-| `wait` | The run paused for a [human task](/writing-workflows/human-tasks) or [approval](/writing-workflows/approval) | `waiting` |
+| `wait` | The run paused for a [human task](/writing-workflows/human-tasks), an [approval](/writing-workflows/approval), or a [step on hold](/writing-workflows/change-a-running-run#hold) | `waiting` |
 | `exit` | Last, after the status handler, whatever the outcome except a pause | The final status |
 
 With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), a failed attempt skips `failure` while DAG retries remain; it runs on the last allowed attempt. `exit` runs on every attempt.
@@ -65,6 +65,7 @@ With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-pol
 - A handler that fails turns a `succeeded` run into `failed`.
 - When the DAG `timeout_sec` ends a run, the handlers still run, each limited only by its own `timeout_sec`.
 - `defaults.retry_policy` applies to handlers that have no `retry_policy` of their own.
+- When a gate is rejected while the run is `Waiting`, the run ends at once and no handler runs. A rejection while other steps run is followed by `failure` and `exit` once they finish.
 - Handler logs appear with the step logs of the run.
 
 ## Read Run Information
@@ -72,7 +73,7 @@ With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-pol
 | Value | In YAML fields | In the script environment |
 | --- | --- | --- |
 | Final status | `${context.run.status}` | `$DAG_RUN_STATUS` |
-| Steps waiting for a person (`wait` only) | | `$DAG_WAITING_STEPS`, comma-separated step names |
+| Steps waiting for a person or on hold (`wait` only) | | `$DAG_WAITING_STEPS`, comma-separated step names |
 | Steps that failed (`success`, `failure`, `abort`, `exit`) | | `$DAG_FAILED_STEPS`, comma-separated step names, empty when none failed |
 | Run ID, DAG name, log file | `${context.run.id}`, `${context.dag.name}`, `${context.paths.log_file}` | `$DAG_RUN_ID`, `$DAG_NAME`, `$DAG_RUN_LOG_FILE` |
 

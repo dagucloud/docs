@@ -364,6 +364,7 @@ const fullSidebar = [
           { text: "Error Handling", link: "/writing-workflows/error-handling" },
           { text: "Continue On", link: "/writing-workflows/continue-on" },
           { text: "Durable Execution", link: "/writing-workflows/durable-execution" },
+          { text: "Change a Running Run", link: "/writing-workflows/change-a-running-run" },
           { text: "Lifecycle Handlers", link: "/writing-workflows/lifecycle-handlers" },
           { text: "Email Notifications", link: "/writing-workflows/email-notifications" },
         ],

@@ -240,9 +240,9 @@ Repeating a completion with the same input succeeds and changes nothing. Complet
 
 ## Resuming the Run
 
-A completion queues the run when it lets another step run, or when no manual step is left waiting. Otherwise the input is stored and the run stays `Waiting`. The scheduler starts the queued run, so keep it running. Shared resume rules are in [Resuming](/writing-workflows/human-in-the-loop#resuming).
+A run that still runs other steps takes the completion itself and goes on. For a run that shows `Waiting`, a completion queues the run when it lets another step run, or when no manual step is left waiting. Otherwise the input is stored and the run stays `Waiting`. The scheduler starts the queued run, so keep it running. Shared resume rules are in [Resuming](/writing-workflows/human-in-the-loop#resuming).
 
-While a resumed attempt is queued or running, other open tasks cannot be completed: the CLI and REST API return a conflict. They become actionable when the run returns to `Waiting`. If the attempt fails or is aborted first, retry the DAG run to open them again; completed input is kept.
+While the run is queued, other open tasks cannot be completed: the CLI and REST API return a conflict. They can be completed again once the run has started. If the run fails or is aborted first, retry it to open them again; completed input is kept.
 
 **Failed queueing.** Input is stored before the run is queued. If queueing fails, the REST API returns `503` and the run stays `Waiting` with its resume pending. Select **Retry queue** in the UI, call the [resume endpoint](/web-ui/api#retry-human-task-resume-queue), or repeat the identical CLI command. None of them asks for the values again.
 

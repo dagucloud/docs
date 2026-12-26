@@ -77,7 +77,7 @@ stateDiagram-v2
 - **Waiting**: the step and the run show `Waiting`. Steps that depend on the waiting step stay `Not Started`. Independent branches keep running, and when nothing else can run, the run stops and releases its process or worker slot. If the run needs a worker and none is up when a person acts, it [waits for one](/writing-workflows/chat-steps#no-worker).
 - **Succeeded**: an approval or a completion lets dependent steps run. See [Resuming](#resuming).
 - **Push back**: the restart point and every step after it return to `Not Started`, run again with the reviewer's feedback, and the step waits again. See [Push-back](#push-back).
-- **Rejected**: approval gates only. The run ends `Rejected` and dependents never run.
+- **Rejected**: approval gates only. Dependents never run, and the run ends `Rejected`. In a run that still runs other steps, those that do not depend on the gate finish first.
 - **Aborted**: [stopping the run](#stopping-a-waiting-run) ends every waiting step.
 
 A gate step that fails never waits. It fails like any other step.
@@ -169,16 +169,17 @@ AI steps get the feedback without wiring. A [`chat.completion`](/step-types/llm/
 
 ## Resuming
 
-A decision is stored with the run before the run continues. The run then resumes as a new attempt of the same DAG run:
+While other steps run, the run takes the decision itself and goes on in the same attempt. Nothing resumes, and the steps that the decision allows start at once.
+
+A run that shows `Waiting` has no process. The decision is stored with the run, which then resumes as a new attempt of the same DAG run:
 
 - Completed steps keep their results and do not run again.
 - The attempt uses the DAG definition stored with the run. Edits to the YAML file after the run started do not apply.
 - DAG-level preconditions are checked again and `handler_on.init` runs again.
 
-A decision resumes the run as soon as one step can run, even while other steps keep waiting. The resumed attempt runs that branch and returns to `Waiting` for the rest. The run instead stays `Waiting` until no manual step remains when:
+A decision resumes the run as soon as one step can run, even while other steps keep waiting. The resumed attempt runs that branch and returns to `Waiting` for the rest. When the step that became ready declares build `inputs`, the run instead stays `Waiting` until no manual step remains.
 
-- a step in the run has failed, been aborted, been rejected, or is waiting for a retry, so those steps run again only once, or
-- the step that became ready declares build `inputs`.
+A decision never runs a failed, aborted, or rejected step again. Only a [retry](/writing-workflows/change-a-running-run#retry) does.
 
 Human tasks always resume through the queue. Approval gates start directly unless the DAG belongs to an enabled [global queue](/server-admin/queues). Queued resumes need a running scheduler.
 
@@ -193,5 +194,6 @@ A waiting sub-DAG run cannot be stopped on its own; stop its root run. Retrying 
 - [Approval Gates](/writing-workflows/approval): review a step's output, approve, push back, or reject
 - [Human Tasks](/writing-workflows/human-tasks): typed forms, generated outputs, and the CLI
 - [Chat Steps](/writing-workflows/chat-steps): talk with an agent in a step, turn by turn
+- [Change a Running Run](/writing-workflows/change-a-running-run): hold and retry steps while a run is going
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): `handler_on.wait`
 - [Cockpit](/web-ui/cockpit): the review queue across runs

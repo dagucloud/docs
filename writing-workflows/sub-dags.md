@@ -274,7 +274,7 @@ steps:
 | Waiting for an approval | `waiting` |
 | DAG-level `preconditions` not met | `skipped`, so its dependents are skipped unless they set `continue_on: skipped` |
 
-`retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry runs the whole child again. To retry inside the child, set `retry_policy` on the child's own steps.
+`retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry of the parent step continues the child from its failed steps when the parameters are the same, and starts a new child run when they changed. To retry inside the child, set `retry_policy` on the child's own steps.
 
 ```yaml
 steps:
@@ -340,7 +340,7 @@ In the UI, a run's detail page lists its child runs. Select one to open it.
 # Status of a child run
 dagu status --run-id=<root-run-id> --sub-run-id=<child-run-id> etl-daily
 
-# Retry the whole root run; children run again as part of it
+# Retry the whole root run; failed children continue from their failed steps
 dagu retry --run-id=<root-run-id> etl-daily
 
 # Retry one step inside a child run
@@ -348,6 +348,7 @@ dagu retry --run-id=<root-run-id> --sub-run-id=<child-run-id> --step=load etl-da
 ```
 
 - `--sub-run-id` requires `--step`. A child run cannot be retried as a top-level run.
+- A failed step inside a child run can be retried while the root run is still going. See [Change a Running Run](/writing-workflows/change-a-running-run#child-runs).
 - `--downstream` also retries the steps after `--step` inside the child. Without it, a child with aborted later steps ends `aborted`, and so does the step that called it.
 - `--bypass-preconditions` skips the step preconditions of the retried steps for this retry. See the [CLI reference](/getting-started/cli#retry).
 - The REST API serves child runs under the root run: `/api/v1/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/...`.

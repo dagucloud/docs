@@ -100,15 +100,15 @@ The rerun steps receive the [push-back context](/writing-workflows/human-in-the-
 
 ### Reject
 
-**Reject** asks for an optional reason. The step becomes `Rejected`, the run ends `Rejected`, and steps that depend on it never run. The step records `rejectedAt`, `rejectedBy`, `rejectedById`, and `rejectionReason`; the user fields are set when authentication is on.
+**Reject** asks for an optional reason. The step becomes `Rejected`, steps that depend on it never run, and the run ends `Rejected`. In a run that still runs other steps, those that do not depend on the gate finish first. The step records `rejectedAt`, `rejectedBy`, `rejectedById`, and `rejectionReason`; the user fields are set when authentication is on.
 
 ## Resuming After Approval
 
-The run resumes once an approval lets a step run. It starts directly, or through the queue when the DAG belongs to an enabled [global queue](/server-admin/queues). A [sub-DAG](/writing-workflows/sub-dags) run resumes only after every waiting step inside it is resolved.
+A run that still runs other steps takes the approval itself and goes on. A run that shows `Waiting` resumes once an approval lets a step run. It starts directly, or through the queue when the DAG belongs to an enabled [global queue](/server-admin/queues).
 
 ### Parallel Approvals
 
-In a root run, approving one step resumes the run while other approvals keep waiting. The resumed attempt runs the ready branch and returns to `Waiting` for the rest.
+Approving one step resumes the run while other approvals keep waiting. The resumed attempt runs the ready branch and returns to `Waiting` for the rest.
 
 ```yaml
 type: graph
@@ -132,7 +132,7 @@ steps:
     run: ./deploy-api.sh
 ```
 
-Approving `build_web` runs `deploy_web` while `build_api` keeps waiting. [Resuming](/writing-workflows/human-in-the-loop#resuming) lists the cases in which the run waits until every approval is resolved.
+Approving `build_web` runs `deploy_web` while `build_api` keeps waiting. Failed steps do not run again when the run resumes; see [Resuming](/writing-workflows/human-in-the-loop#resuming).
 
 ### Recovering a Failed Resume
 
