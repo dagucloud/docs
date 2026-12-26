@@ -101,17 +101,31 @@ With `enabled: true` and no trigger, a step can still find the directory through
 
 ## View and Download
 
-**Artifacts tab.** The Activity panel of a [workflow page](/overview/web-ui#activity-panel) shows the tab when the DAG has artifact storage on or the run has artifacts. The file tree is on the left and the preview on the right, with **Preview** and **Raw** for Markdown and HTML, **Copy**, and **Download**.
+**Artifacts tab.** The Activity panel of a [workflow page](/overview/web-ui#activity-panel) shows the tab when the DAG has artifact storage on or the run has artifacts. The file tree is on the left and the preview on the right, with **Preview** and **Raw** for Markdown, HTML, and diffs, **Copy**, and **Download**.
 
 | File kind | Inline preview |
 | --- | --- |
-| Markdown, HTML, text (including JSON, YAML, XML) | Up to 2 MiB |
+| Markdown, HTML, text (including JSON, YAML, XML), and [diffs](#diffs) | Up to 2 MiB |
 | Image | Up to 5 MiB |
 | Binary, including Office files | Download only |
 
 A file over its preview limit shows its type and size only. HTML renders in a sandboxed frame. The tree skips symbolic links.
 
-**Artifacts page.** **Artifacts**, under **Resources** in the navigation, lists the files of every run, grouped by run. Select a file to preview it, with the same actions as the tab.
+### Diffs {#diffs}
+
+A text file whose name ends in `.diff` or `.patch` shows as a diff: a list of the changed files, then the changed lines of each with their numbers. `git diff`, `git show`, `git format-patch`, and `diff -u` write such files:
+
+```yaml
+steps:
+  - id: changes
+    run: git diff HEAD > "$DAG_RUN_ARTIFACTS_DIR/changes.diff"
+```
+
+List the file in the `artifacts` of a [human task](/writing-workflows/human-tasks#artifacts) to have a person review it. [Review the Changes in the UI](/writing-workflows/sandbox/git#review) has the workflow for the changes of an agent.
+
+### Artifacts Page
+
+**Artifacts**, under **Resources** in the navigation, lists the files of every run, grouped by run. Select a file to preview it, with the same actions as the tab.
 
 ![The Artifacts page: runs of nightly-etl and invoice-sync with their files, and a Markdown revenue report in the preview](/artifacts.png)
 

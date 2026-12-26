@@ -1,5 +1,5 @@
 ---
-description: Commit under your own name in a sandbox, let several agents work on one repository at once with git worktrees, and push without running what an agent wrote on the host.
+description: Commit under your own name in a sandbox, let several agents work on one repository at once with git worktrees, review their changes in the UI, and push without running what an agent wrote on the host.
 ---
 
 # Git in a Sandbox
@@ -74,6 +74,51 @@ The sandbox also sees /home/me/src/shop/.git, the repository of this git worktre
 Each agent sees its own worktree and the history of all branches, but not the files of the other worktree. It can change that history, as you can.
 
 `git worktree prune` in a sandbox takes the worktrees that it does not see for deleted ones, and removes them from the repository's list. Run it on the host, or protect a worktree with `git worktree lock`.
+
+## Review the Changes in the UI {#review}
+
+Save the changes as a diff, and let a person look at it before the workflow goes on:
+
+```yaml
+working_dir: ~/src/shop
+sandbox: { name: dev }
+
+steps:
+  - id: base
+    run: git rev-parse HEAD
+    output: BASE
+
+  - id: fix
+    depends: base
+    action: harness.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Fix the failing tests.
+
+  - id: diff
+    depends: fix
+    run: git add -N . && git diff "$BASE" > "$DAG_RUN_ARTIFACTS_DIR/changes.diff"
+
+  - id: review
+    depends: diff
+    action: human.task
+    with:
+      prompt: Review the changes.
+      artifacts: [changes.diff]
+```
+
+The run waits at `review`. Select **Open actions** to see the changes, and **Complete task** to go on:
+
+![The step review waits for a person. Its Actions tab shows changes.diff with two changed files, and the changed lines of src/total.js](/sandbox/ui-review.png)
+
+- **The diff starts at `$BASE`,** the commit before the agent, so it also has what the agent committed. A plain `git diff` would leave out commits and everything that is staged, such as the deleted files here.
+- **`git add -N .` puts new files in the diff.** It marks them in the index of your repository, without their content.
+- **Run git in the sandbox, not on the host,** for the reason [below](#push).
+- **To send the work back to the agent,** add [`push_back`](/writing-workflows/human-tasks#requesting-changes) to the task.
+
+The diff shows what git reports in a sandbox that the agent used before. An agent that wants to hide a change can do so, for example with an ignore rule.
 
 ## Push What the Agent Changed {#push}
 
