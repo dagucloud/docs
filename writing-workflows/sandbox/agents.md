@@ -39,8 +39,10 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 
 | CLI | When the sandbox lacks it |
 | --- | --- |
-| Claude Code, Codex, goose | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
+| Claude Code, Codex, Copilot, goose, OpenCode | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
 | Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
+
+In a new sandbox with the default image, Dagu downloads the CLI and the image at the same time. With another `image`, it first looks for the CLI in the sandbox.
 
 ## Authentication {#authentication}
 
@@ -89,9 +91,29 @@ When an agent step fails in a named sandbox, for example because its sign-in end
 
 On the command line, `shell` downloads the CLI as a step does:
 
-```bash
+::: code-group
+
+```bash [Claude Code]
 dagu sandbox shell dev -- claude
 ```
+
+```bash [Codex]
+dagu sandbox shell dev -- codex login --device-auth
+```
+
+```bash [Copilot]
+dagu sandbox shell dev -- copilot login --device-code
+```
+
+```bash [OpenCode]
+dagu sandbox shell dev -- opencode auth login
+```
+
+:::
+
+::: warning OpenCode runs without a sign-in
+Without a sign-in or a key, OpenCode does not fail. It sends the prompt to a free model of its own service. Sign it in first, or use a [model connection](#connection).
+:::
 
 ## Permissions
 

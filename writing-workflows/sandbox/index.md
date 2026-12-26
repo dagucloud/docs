@@ -79,7 +79,7 @@ The [full list](./security#limits) has the rest, with what to do about each.
 | Project files | All of the host | You declare `volumes` | The working directory, at the same path |
 | Tools that a step installs | On the host | Lost with the container, unless you manage one | Kept, with a `name` |
 | Limits on the network | None | The runtime's networks | A list of destinations |
-| Agent CLIs | You install them | In an image that you build | Claude Code, Codex, and goose are added for you |
+| Agent CLIs | You install them | In an image that you build | Claude Code, Codex, Copilot, goose, and OpenCode are added for you |
 | When Dagu itself runs in a container | Works | Works, with access to a daemon | [Not supported](./compatibility#hosts) |
 
 Use a sandbox for an agent that works without asking, and for code that you did not write: dependencies, build scripts, pull requests. Use a container when a step needs a service image, a GPU, or your existing images and volumes.
