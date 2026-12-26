@@ -71,6 +71,7 @@ Treat what a sandbox holds as a cache: anything a step can install again. If Dag
 | `image` | The step fails and names both images. Dagu does not delete tools and sign-ins because a DAG asks for another image. Use another name, or run `dagu sandbox rm NAME` |
 | `network`, `cpus`, `memory`, or `disk` | The step waits until the sandbox is idle. Dagu then restarts it with the new settings and keeps its files |
 | `exclude` | Both run. The setting belongs to the step |
+| `setup` | Each [script](./tools#again) runs once, and both steps find all the tools |
 
 A step without `image` takes the sandbox as it is. An image tag that moved in the registry changes nothing until you delete the sandbox.
 

@@ -648,6 +648,7 @@ const fullSidebar = [
             text: "Use",
             items: [
               { text: "Agents in a Sandbox", link: "/writing-workflows/sandbox/agents" },
+              { text: "Install Tools", link: "/writing-workflows/sandbox/tools" },
               { text: "Share and Reuse", link: "/writing-workflows/sandbox/reuse" },
               { text: "Files", link: "/writing-workflows/sandbox/files" },
               { text: "Network", link: "/writing-workflows/sandbox/network" },

@@ -12,6 +12,7 @@ The `sandbox` field is in [beta](./).
 | --- | --- | --- | --- |
 | `image` | string | `node:26` | OCI image of the sandbox's files. The default has Node.js, Python, git, and a C compiler |
 | `name` | string | none | Name under which steps, runs, and DAGs share the sandbox. 1 to 63 lowercase letters, digits, and `-`, starting with a letter or a digit |
+| `setup` | string | none | Script that [installs tools](./tools) as root, once in each sandbox |
 | `exclude` | list | `[node_modules, .venv]` | Folders of the working directory that the sandbox [keeps apart](./files#exclude) |
 | `network` | list | every public address | The only destinations that it [reaches](./network) |
 | `cpus` | int | `2` | CPUs that it can use |
@@ -45,7 +46,8 @@ These always run on the host: preconditions, `repeat_policy` conditions, command
 | The host cannot start a sandbox | Run `dagu sandbox check` on the host. See [Hosts](./compatibility#hosts) |
 | The named sandbox was made from another image | Remove `image` from the step, or run `dagu sandbox rm NAME` |
 | The image cannot be pulled, or has no build for this CPU | Check the reference and `registry_auths` |
-| The sandbox lacks the shell or the CLI | Use an image that has it, or install it in a named sandbox |
+| The sandbox lacks the shell or the CLI | Use an image that has it, or install it with [`setup`](./tools) |
+| `setup` failed | Read the end of its output in the error. The script runs again in the next run |
 | `memory` is over `sandbox.max_memory` | Lower `memory`, or raise the [limit](./manage#limits) |
 | A process went over `memory` | Raise `memory`. The step's log names the limit |
 | A write went over `disk` | Raise `disk`, or delete files in the sandbox |

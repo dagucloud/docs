@@ -38,7 +38,7 @@ Dagu looks for the CLI in the sandbox and never uses the one of the host.
 | CLI | When the sandbox lacks it |
 | --- | --- |
 | Claude Code, Codex, goose | Dagu downloads the Linux build, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
-| Any other | The step fails. Install the CLI in the image, or in the [terminal](#sign-in) of a named sandbox |
+| Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
 
 ## Authentication {#authentication}
 

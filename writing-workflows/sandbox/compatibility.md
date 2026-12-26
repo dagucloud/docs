@@ -55,7 +55,7 @@ After an upgrade, restart Dagu. A process that still runs the old version opens 
 | In a sandbox | Works | Notes |
 | --- | --- | --- |
 | Compilers, package managers, test runners, agent CLIs | Yes | |
-| `apt`, `apk`, and other installs as root | Yes | Kept in a named sandbox |
+| `apt`, `apk`, and other installs as root | Yes | Kept in a named sandbox. See [Install Tools](./tools) |
 | Databases and servers for a test | Yes | On `localhost` of the sandbox. Nothing outside can connect to them |
 | TCP to public addresses | Yes | At most 1024 connections at once |
 | UDP, such as HTTP/3 | No | Name lookup works |

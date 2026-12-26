@@ -69,6 +69,6 @@ The command gets, each replacing the one before:
 3. the [built-in variables](/writing-workflows/runtime-variables)
 4. `IS_SANDBOX=1`
 
-It gets no other variable of the Dagu process, and none of the programs of [`tools`](/writing-workflows/tools). Install tools in the image, or once in a named sandbox.
+It gets no other variable of the Dagu process, and none of the programs of [`tools`](/writing-workflows/tools). [Install tools](./tools) with `setup`, or use an image that has them.
 
 The command runs as root of the sandbox, which gives it no rights on the host. A `run` step uses the shell that it chooses, or `/bin/sh`. The image must have it.
