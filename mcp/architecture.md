@@ -51,11 +51,10 @@ With a Team or Pro license, or in a trial, the [audit log](/mcp/auditability) re
 
 ## Run Behind a Reverse Proxy {#reverse-proxy}
 
-Proxy `/mcp` like the rest of the server, with three settings that MCP needs:
+Proxy `/mcp` like the rest of the server, with two settings that MCP needs:
 
 - **A read timeout above 300 seconds.** A call that waits, `dagu_watch` or `dagu_execute` with `wait`, holds its request open with no traffic for up to 60 seconds by default, and 300 at most.
 - **No response buffering.** Run notifications arrive on an event stream, which a buffering proxy holds back. The server writes to the stream every 10 seconds, so the stream stays open under any idle timeout above that.
-- **`localhost` as the `Host` header, when the proxy runs on the same machine.** A request that reaches Dagu at `127.0.0.1` with another host name fails with `403 Forbidden: invalid Host header`. This stops a web page from reaching your server through a domain that points to your machine.
 
 To set up nginx:
 
@@ -65,7 +64,7 @@ To set up nginx:
    location /mcp {
        proxy_pass http://127.0.0.1:8080;
        proxy_http_version 1.1;
-       proxy_set_header Host localhost;
+       proxy_set_header Host $host;
        proxy_set_header X-Forwarded-For $remote_addr;
        proxy_buffering off;
        proxy_read_timeout 330s;
@@ -74,7 +73,7 @@ To set up nginx:
 
    Under a base path, use `location /dagu/mcp`.
 
-   With `auth.mode: none`, Dagu can then not check the host name of `/mcp` requests against `allowed_hosts`. Let nginx refuse requests for other host names than yours.
+   With `auth.mode: none`, set `public_url` or `allowed_hosts` to the public name. Dagu refuses names that it does not know.
 
 2. Reload nginx:
 
@@ -123,7 +122,6 @@ Then point the `/mcp` location at it with `proxy_pass http://dagu;`.
 
 | Problem | Fix |
 | --- | --- |
-| Every request fails with `403 Forbidden: invalid Host header` | The proxy forwards the public host name to a server on the same machine. Send `Host: localhost` for `/mcp`, as [above](#reverse-proxy). `allowed_hosts` does not change this check. |
 | Calls that wait fail with `504 Gateway Timeout` | The proxy's read timeout is shorter than the wait. Set it above 300 seconds. |
 | Run notifications arrive late, or several at once | The proxy buffers the event stream. Turn buffering off, as `proxy_buffering off` does in nginx. |
 | The client fails to connect with `400 Bad Request: GET requires an Mcp-Session-Id header` | The client uses the older SSE transport. Set it to Streamable HTTP. |

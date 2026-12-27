@@ -118,6 +118,8 @@ steps:
 
 `local` is the only string that `worker_selector` accepts, in any mix of upper and lower case. Any other string fails validation.
 
+If `base.yaml` sets `local`, a DAG can still set labels of its own, and then runs on a matching worker.
+
 ## Example: Desktop Workers
 
 [Computer steps](/step-types/computer) operate the desktop of the worker that runs them. Run a worker in the signed-in session of each desktop host, check the host, and label the worker:

@@ -40,10 +40,6 @@ steps:
 
 The DAG-level `redis` block gives every Redis step its connection. A step's `with` overrides it field by field.
 
-::: warning
-With a DAG-level `redis` block, a step with no `action`, such as a `run:` step, is also treated as a Redis step, and it fails. In a DAG that mixes shell and Redis steps, set the connection in each Redis step's `with` instead.
-:::
-
 ## Connect
 
 ::: code-group
