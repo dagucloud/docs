@@ -59,14 +59,14 @@ docker exec dagu dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
-その他の CLI コマンドは、作成されるファイルの所有者が正しくなるよう、イメージの `dagu` ユーザーで実行します (例: `docker exec -u dagu dagu dagu start hello`)。手元のマシンからサーバーを操作するには、[リモートコンテキスト](/getting-started/cli#remote-contexts) (英語) として登録します。
+ほかの CLI コマンドは、イメージの `dagu` ユーザーで実行します (例: `docker exec -u dagu dagu dagu start hello`)。こうすると、作成されるファイルの所有者が正しくなります。手元のマシンからこのサーバーを操作するには、[リモートコンテキスト](/getting-started/cli#remote-contexts) (英語) として登録します。
 
-## Dagu を Docker で実行するときにコンテナステップを実行する {#run-container-steps-when-dagu-runs-in-docker}
+## Docker で動く Dagu からコンテナステップを実行する {#run-container-steps-when-dagu-runs-in-docker}
 
-`container:`、`action: docker.run`、コンテナ化された `harness.run` を使うステップには、Docker デーモンが必要です。ホストのソケットをマウントすると、Dagu はホストのエンジンを通じて兄弟コンテナを作成します。
+`container:`、`action: docker.run`、コンテナで動かす `harness.run` を使うステップには、Docker デーモンが必要です。ホストの Docker ソケットをマウントすると、Dagu はホストの Docker に、自分のコンテナと並ぶ別のコンテナを作成させます。
 
 ::: code-group
 
@@ -102,23 +102,23 @@ volumes:
 
 :::
 
-どちらの例もイメージの `/entrypoint.sh` を経由せず、Dagu を root で実行します。そのため、ソケットの所有グループにかかわらずソケットを使えます。`tini` は PID 1 のまま、シグナルの転送とプロセスの回収を行います。名前付きボリュームを使うと、ホストのディレクトリに root 所有のファイルが作られません。既存のインストールをこの構成に変える場合は、既存のデータのマウントをそのまま使ってください。
+どちらの例も、イメージの `/entrypoint.sh` を通さずに、Dagu を root で実行します。そのため、どのグループがソケットを所有していても使えます。`tini` は、シグナルを Dagu に転送し、終了したプロセスを片付けるために使います。名前付きボリュームを使っているのは、ホストのディレクトリに root 所有のファイルを作らないためです。すでに動いている環境をこの構成に変える場合は、今のデータのマウントをそのまま使ってください。
 
 リモートのデーモンを使う場合は、ソケットをマウントせず、コンテナに `DOCKER_HOST` (と必要な Docker の TLS 変数) を設定します。分散構成では、コンテナステップを実行する各ワーカーにデーモンへのアクセスを用意します。詳細は [Docker と Podman](/writing-workflows/container-runtime) (英語) を参照してください。
 
 ::: warning セキュリティ
-`/var/run/docker.sock` をマウントすると、ワークフローはホストの Docker デーモンを操作できます。ホストのファイルのマウントや特権コンテナの起動も含みます。認証を有効にしたサーバーで、信頼できるワークフローにだけ使ってください。
+`/var/run/docker.sock` をマウントすると、ワークフローはホストの Docker デーモンを操作できます。ホストのファイルをマウントすることも、特権コンテナを起動することもできます。認証を有効にしたサーバーで、信頼できるワークフローにだけ使ってください。
 :::
 
 ## イメージタグ {#image-tags}
 
 | タグ | 内容 |
 | --- | --- |
-| `latest`、`<version>` | Ubuntu ベースのイメージ。最新版、または `2.28.1` などの特定のリリース |
+| `latest`、`<version>` | Ubuntu ベースのイメージ。最新版、または `2.32.0` などの特定のリリース |
 | `alpine`、`<version>-alpine` | Alpine ベースのイメージ |
 | `dev`、`<version>-dev` | コンパイラ、SDK、一般的な CLI ツール、[ブラウザステップ](/step-types/browser)用の Chromium を追加したイメージ |
 
-すべてのタグと実行オプションは [Docker イメージ](/server-admin/deployment/docker-images) (英語) を参照してください。
+すべてのタグと実行オプションは [Docker Images](/server-admin/deployment/docker-images) (英語) を参照してください。
 
 ## 次のステップ {#next-step}
 

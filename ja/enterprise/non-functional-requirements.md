@@ -12,14 +12,14 @@ IPA「非機能要求グレード」の 6 つの大項目に沿って、Dagu が
 | 項目 | Dagu の対応 | 利用者が用意・決定すること |
 | --- | --- | --- |
 | スケジューラの継続性 | アクティブ/スタンバイ構成に対応します。アクティブが停止すると、既定の設定で 40 秒 + 起動時間以内にスタンバイが引き継ぎます。 | スタンバイ用のホスト、スーパーバイザー (systemd の `Restart=always` など) |
-| スケジュールの重複 | 定期スケジュールの各スロットの実行は、フェイルオーバーの前後を含めて最大 1 回です。 | [要件](/ja/server-admin/deployment/high-availability#requirements)を満たす環境 |
-| 引き継ぎ中のスケジュール | 引き継ぎの間に過ぎたスロットを、既定で 2 分前までリプレイします (キューが有効な場合)。 | `scheduler.failover_recovery_window` の値、各 DAG の `overlap_policy` |
-| 実行中のジョブ | 稼働中のホストの実行は継続します。障害が起きたホストの実行は失敗としてマークされ、DAG 単位の `retry_policy` で自動的に再実行できます。リトライでは、中断されたステップを最初から実行します。 | DAG 単位の `retry_policy`、ジョブの冪等性、手動再実行の判断基準 |
+| スケジュールの重複 | 定期スケジュールの 1 つの予定時刻に対する実行は、引き継ぎの前後を含めて最大 1 回です。 | [要件](/ja/server-admin/deployment/high-availability#requirements)を満たす環境 |
+| 引き継ぎ中のスケジュール | 引き継ぎの間に過ぎた予定時刻の分を、既定で 2 分前までさかのぼって実行します (キューが有効な場合)。 | `scheduler.failover_recovery_window` の値、各 DAG の `overlap_policy` |
+| 実行中のジョブ | 稼働中のホストの実行は続きます。障害が起きたホストの実行は失敗としてマークされます。DAG 単位の `retry_policy` を設定すると、自動でリトライします。リトライでは、中断されたステップを最初から実行します。 | DAG 単位の `retry_policy`、ジョブを繰り返しても問題ない設計 (冪等性)、手動で再実行するときの判断基準 |
 | 共有ストレージ | NFSv3、NFSv4.x、または Kubernetes の `ReadWriteMany` ボリュームで動作します。 | NFS または `ReadWriteMany` ボリュームの冗長化 |
 | UI・API | `dagu server` は複数のホストで同時に動かせます。 | ロードバランサー |
 | ワーカー | 複数のワーカーを起動し、ラベルで実行先を選べます。 | ワーカーの台数と配置 |
-| 災害対策 | フェイルオーバーの対象は、1 つのストレージシステムを共有するホストです。拠点ごとにサーバーを実行し、[Dagu Console](/overview/console-monitoring) でまとめて監視できます。状態はファイルのため、別拠点に転送したバックアップから復旧できます。 | 別拠点へのバックアップ転送、復旧手順、許容する RPO・RTO |
-| バックアップ・復旧 | 状態はすべてファイルのため、ファイルのコピーやボリュームのスナップショットでバックアップできます。手順は[バックアップとリストア](/ja/server-admin/backup-restore)にあります。 | 取得頻度、保管先、暗号鍵の管理 |
+| 災害対策 | フェイルオーバーの対象は、1 つのストレージシステムを共有するホストです。拠点ごとにサーバーを実行し、[Dagu Console](/overview/console-monitoring) でまとめて監視できます。状態はすべてファイルに保存するため、別拠点に転送したバックアップから復旧できます。 | 別拠点へのバックアップ転送、復旧手順、許容する RPO・RTO |
+| バックアップ・復旧 | Dagu を停止してファイルをコピーするか、ボリュームのスナップショットを取得してバックアップします。手順は[バックアップとリストア](/ja/server-admin/backup-restore)にあります。 | 取得頻度、保管先、暗号鍵の管理 |
 
 ## 性能・拡張性
 
@@ -39,12 +39,12 @@ IPA「非機能要求グレード」の 6 つの大項目に沿って、Dagu が
 | 監視 | スケジューラの `/health`、[Prometheus メトリクス](/server-admin/prometheus-metrics)、[OpenTelemetry](/server-admin/opentelemetry) を提供します。[Dagu Console](/overview/console-monitoring) では、すべてのサーバーの稼働状態、実行、失敗、傾向を 1 か所で確認できます。Team、Pro、トライアルでは、マシンの CPU、メモリ、ディスクとワーカーも確認できます。 | 監視基盤、しきい値、通報先 |
 | 実行状況の確認 | UI、CLI、API、Dagu Console で確認できます。 | 運用担当者の権限 |
 | ジョブの再実行・停止 | `dagu retry`、`dagu restart`、`dagu stop`、UI で行います。`dagu retry --step` でステップ単位の再実行もできます。[Remote MCP](/overview/cloud-remote-access) を有効にすると、Dagu Console からも再実行、停止、承認ができます。 | 再実行の手順と判断基準 |
-| 業務カレンダー | [業務カレンダー](/writing-workflows/business-calendars)で休日と営業日を扱います。 | 休日ファイルの管理 |
+| 業務カレンダー | [ビジネスカレンダー](/writing-workflows/business-calendars)で休日と営業日を扱います。 | 休日ファイルの管理 |
 | 承認フロー | 人の承認を待つステップを定義できます。 | 承認者と手順 |
 | ログ | 実行ごとのログをファイルに保存します。 | 保持期間、転送先 |
 | 障害通知 | `handler_on.failure`、メールなどで通知します。[Dagu Console](/overview/console-monitoring-alerts) は、ワークフローの失敗、期限超過、スケジュールの遅れ、通常より大幅に長い実行、サーバーからの報告の途絶、スケジューラの停止、ディスクやメモリの逼迫、ワーカーの不足などを、メール、Slack、Microsoft Teams、Google Chat、Discord、PagerDuty、Webhook に通知します。プランごとの範囲は[プランとライセンス](/ja/overview/self-host-license#in-dagu-cloud)を参照してください。閉域網では、Enterprise 契約でご依頼に応じて [Control Plane を社内に構築](/ja/server-admin/deployment/closed-network#private-control-plane)します。 | 通知先 |
 | アップグレード | [手順](/ja/server-admin/upgrades)を公開しています。アクティブ/スタンバイ構成では、スタンバイから順に更新できます。 | 実施時期、検証環境 |
-| 保守期間 | 修正は最新の安定版リリース系列で提供します。LTS が必要な場合は[リクエストしてください](https://github.com/dagucloud/dagu/issues)。 | 定期的なバージョンアップの計画 |
+| 保守期間 | 修正は最新の安定版リリース系列で提供します。LTS が必要な場合は[リクエストしてください](https://github.com/dagucloud/dagu/issues)。 | 定期的なアップグレードの計画 |
 | サポート体制 | Community、Team、Pro では、GitHub Issues と Discord でメンテナーとコミュニティが回答します。Enterprise 契約では、平日 9:00〜18:00 (日本時間、日本の祝日を除く) を営業時間とする初回応答目標があり、深刻度 1 と 2 は 1 営業日以内、深刻度 3 は 2 営業日以内です。詳細は [SLA](https://dagu.sh/sla) を参照してください。 | 一次受けの体制 |
 
 ## 移行性
@@ -69,14 +69,14 @@ IPA「非機能要求グレード」の 6 つの大項目に沿って、Dagu が
 | コマンドの実行権限 | ジョブのコマンドは Dagu の OS ユーザーの権限で動きます。 | 専用 OS ユーザーの作成、DAG 編集権限の制限 |
 | 外部通信 | スケジュールとジョブの実行に外部通信は不要です。機能ごとの接続先は[一覧](/ja/overview/security#firewall)にあります。 | 通信の許可範囲 |
 | 脆弱性対応 | 報告窓口と手順を[セキュリティポリシー](https://github.com/dagucloud/dagu/blob/main/SECURITY.md)に定めています。修正は最新の安定版リリース系列で提供します。 | 適用の計画 |
-| 供給網の検証 | [チェックサム、ビルド来歴、署名の検証手順](/ja/server-admin/verify-releases)を公開しています。コンテナイメージはダイジェストで固定して検証します。SBOM は Syft や Trivy で生成できます。 | 検証の実施、必要な場合の SBOM 生成 |
+| 供給網の検証 | [チェックサム、ビルド来歴、署名の検証手順](/ja/server-admin/verify-releases)を公開しています。コンテナイメージのビルド来歴も検証できます。リリースアーカイブとコンテナイメージ (`linux/amd64`) の SBOM を SPDX 形式で提供します。 | 検証の実施 |
 | マルウェア対策 | ホストに導入した EDR などの対策のもとで動作します。 | EDR などの導入 |
 
 ## システム環境・エコロジー
 
 | 項目 | Dagu の対応 | 利用者が用意・決定すること |
 | --- | --- | --- |
-| OS | Linux、Windows、macOS 向けのバイナリを提供します。main ブランチへの変更ごとの全テストは Linux と Windows の amd64 で実行します。 | 採用する OS |
+| OS | Linux、Windows、macOS 向けのバイナリを提供します。main ブランチに変更がマージされるたびに、Linux と Windows の amd64 ですべてのテストを実行しています。 | 採用する OS |
 | 前提ソフトウェア | データベース、メッセージブローカー、言語ランタイムは不要です。 | ジョブが必要とするソフトウェア |
 | コンテナ | `linux/amd64`、`linux/arm64`、`linux/arm/v7` のイメージと、Kubernetes 1.19 以降向けの Helm チャートを提供します。 | コンテナ基盤 |
 | 時刻同期 | 二重化の場合、ホスト間で 1 秒以内の同期が必要です。 | NTP または chrony |

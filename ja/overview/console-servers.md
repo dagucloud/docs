@@ -4,7 +4,7 @@ description: セルフホストのサーバーを Dagu Cloud に接続してで�
 
 # サーバーの概要 {#servers}
 
-サーバーとは、お客様が運用する 1 つの Dagu 環境です。[Dagu Console](https://console.dagu.sh) のワークスペースに接続すると、社内ネットワークの外から監視したり、[Team または Pro プラン](/ja/overview/self-host-license)の機能を有効にしたりできます。ワークフローは、接続後もお客様のサーバーとそのワーカーで実行されます。
+ここでいうサーバーとは、自分で運用する 1 つの Dagu 環境です。[Dagu Console](https://console.dagu.sh) のワークスペースに接続すると、社内ネットワークの外から監視したり、[Team または Pro プラン](/ja/overview/self-host-license)の機能を有効にしたりできます。接続した後も、ワークフローは自分のサーバーとそのワーカーで実行されます。
 
 | 目的 | ページ |
 | --- | --- |
@@ -29,16 +29,16 @@ sequenceDiagram
     end
 ```
 
-接続は常にサーバーから開始します。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[Remote MCP](/overview/cloud-remote-access) を有効にしない限り、接続で共有されるのはライセンスのチェックインだけです。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
+接続は常にサーバーから開始します。接続しただけでは、サーバーが送るのはライセンスのチェックインだけです。[監視](/overview/console-monitoring)、[公開 Webhook URL](/server-admin/authentication/public-webhook-urls)、[Remote MCP](/overview/cloud-remote-access) を有効にすると、それぞれのデータも送ります。[セキュリティとデータの流れ](/ja/overview/security)を参照してください。
 
-## サーバースロット {#slots}
+## サーバー枠 {#slots}
 
-接続したサーバーは、それぞれワークスペースの 1 スロットを使います。ワーカーはスロットを使いません。
+接続したサーバーは、それぞれワークスペースのサーバー枠を 1 つ使います。ワーカーは枠を使いません。
 
-| ワークスペース | スロット |
+| ワークスペース | サーバー枠の数 |
 | --- | --- |
 | プランなし、またはトライアル中 | 3 |
 | Team | 3 |
 | Pro | 15 |
 
-撤去したサーバーも、[切断](/ja/overview/console-servers-manage#check-ins-and-disconnecting)するまでスロットを使い続けます。Dagu Console の **サーバー** (**Servers**) ページには、接続したすべてのサーバーが状態、Dagu のバージョン、最後の報告とともに表示されます。
+撤去したサーバーも、[切断](/ja/overview/console-servers-manage#check-ins-and-disconnecting)するまで枠を使い続けます。Dagu Console の **サーバー** (**Servers**) ページには、接続したすべてのサーバーが状態、Dagu のバージョン、最後の報告とともに表示されます。
