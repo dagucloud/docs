@@ -82,7 +82,7 @@ An agent connected [over MCP](/mcp/) can list the sandboxes, check whether a hos
 
 ## Settings of a Host {#settings}
 
-Each host has settings for its sandboxes: how much memory, CPU, and disk they may take together, when Dagu deletes unused ones, and the image and size of a new sandbox. Change them on the **Sandboxes** page, or in the configuration of the host. [CPU, Memory, and Disk](./resources#host) explains them, and the [reference](./reference#host) lists every key with its variable.
+Each host has limits for all its sandboxes together, and defaults for new ones. You can [change them](./resources#change) on the **Sandboxes** page or in the configuration of the host. [CPU, Memory, and Disk](./resources#host) explains them, and the [reference](./reference#host) lists every key.
 
 ### Destinations That No Sandbox Reaches {#deny-network}
 

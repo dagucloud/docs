@@ -12,11 +12,8 @@ Check here whether your host, your install, and your programs work in a [sandbox
 | --- | --- | --- |
 | Linux on x86-64 or ARM64 | gVisor | Unprivileged user namespaces, and a data directory that is not mounted `noexec`. No root, and no hardware virtualization, so cloud VMs work |
 | macOS on Apple silicon | Linux virtual machine | The ARM64 build of Dagu, not the x86-64 one under Rosetta. Hardware virtualization, which a Mac that is itself a VM can lack |
-| macOS on Intel | Not supported | |
-| Windows | Not supported | |
-| Dagu in a container, such as the Docker image or a Kubernetes pod | Not supported, whatever the container allows | |
 
-Where it is not supported, send the steps to a [worker](./workers) on a host that is, or use a [container](/writing-workflows/container), also [for agents](/step-types/harness/container/). The Dagu server itself can run anywhere.
+Sandboxes do not work on Windows, on Macs with an Intel processor, or where Dagu itself runs in a container, such as the Docker image or a Kubernetes pod. There, send the steps to a [worker](./workers) on a host of the table, or use a [container](/writing-workflows/container), also [for agents](/step-types/harness/container/).
 
 ### Settings on Linux {#linux}
 
@@ -54,7 +51,7 @@ After an upgrade, restart Dagu. A process that still runs the old version opens 
 
 | In a sandbox | Works | Notes |
 | --- | --- | --- |
-| Compilers, package managers, test runners, agent CLIs | Yes | |
+| Compilers, package managers, test runners, agent CLIs | Yes | [Some agents](./agents#limits) cannot run in a sandbox |
 | Git, with worktrees | Yes | Commits have the name of git on the host. See [Git](./git) |
 | `apt`, `apk`, and other installs as root | Yes | Kept in a named sandbox. See [Install Tools](./tools) |
 | Databases and servers for a test | Yes | On `localhost` of the sandbox. Nothing outside can connect to them |
@@ -76,20 +73,13 @@ The YAML is the same on both. These things differ:
 | | Linux | macOS |
 | --- | --- | --- |
 | Memory | Used as programs need it | Grows as needed. macOS gets it back when the sandbox stops |
-| Smaller `disk` than before | Works when the files fit | The step fails. Delete the sandbox, or set the former size |
+| Smaller `disk` than before | Works when the files fit | [Does not work](./resources#change-size) |
 | Unix sockets that a command makes in the working directory | Work between programs of the sandbox | Do not rely on them |
 | [Excluded folders](./files#exclude) by default | None: `node_modules` is shared with the host | `node_modules` and `.venv`, kept apart from the host's, and faster than a shared folder |
 
 ## Performance {#performance}
 
-- **A DAG without `sandbox`** costs nothing more.
-- **Start.** About a second or less for a stopped sandbox, and no wait for a running one. The first use of an image downloads it, and the step's log shows how far it is.
-- **Downloads.** One image at a time on each host. A step that waits for its turn says so in its log; a step whose image is already there does not wait. A slow download goes on, but a registry that sends nothing for a minute fails the step, and the error names it.
-- **Work.** Starting many processes and touching many small files is slower than on the host, several times in the worst case. Measure your own build before you move a large one.
-- **Idle.** A sandbox stops after a minute and then uses only disk. The total stays within the [disk limit of the host](./resources#host), however many runs there are.
-
-## Maturity {#maturity}
-
-Sandboxes are in beta. For each change to them, CI runs real sandboxes on Ubuntu 24.04 (x86-64). Hosted Mac runners cannot start virtual machines, so macOS is tested by hand on Apple silicon.
-
-Not supported yet: [some agents and options](./agents#limits), and sandboxes where Dagu runs in a container.
+- **Start:** A running sandbox takes the next command at once. A stopped one starts in about a second or less. The first use of an image takes longer, because Dagu [downloads it](./images#errors).
+- **Speed:** Commands that start many processes or use many small files are slower than on the host, in the worst case several times. Measure a large build before you move it.
+- **Idle sandboxes:** A sandbox stops after one minute without a step or a terminal, and then uses only disk.
+- **Other workflows:** A workflow without `sandbox` costs nothing more.

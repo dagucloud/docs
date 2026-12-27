@@ -70,7 +70,7 @@ flowchart LR
 - **The check is on the address, not only on the name.** Dagu dials exactly the address that it checked. A name that leads to a public address now and to `169.254.169.254` later is refused then.
 - **A refused name is not looked up.** With `network`, a command cannot send data out in the names of its lookups, except below a wildcard that you listed.
 - **Only `host.internal` leads to the host.** Loopback and link-local addresses, the addresses of the host, and the metadata addresses of clouds are refused also when another entry names them.
-- **An operator has the last word.** [`sandbox.deny_network`](./manage#deny-network) wins over every DAG.
+- **The setting of the host comes first.** Dagu refuses a destination in [`sandbox.deny_network`](./manage#deny-network), whatever the DAG lists.
 
 A list limits the destinations, not what is sent to them. An agent that may reach `github.com` can push to any repository there for which it has a token.
 

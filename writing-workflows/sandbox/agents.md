@@ -52,7 +52,7 @@ While the agent works, **Log** shows [what it says and does](/step-types/harness
 
 ## The Agent CLI
 
-Dagu looks for the CLI in the sandbox and never uses the one of the host.
+Dagu looks for the CLI in the sandbox and never uses the one of the host. The entries of `fallback` run in the same sandbox.
 
 | CLI | When the sandbox lacks it |
 | --- | --- |
@@ -109,7 +109,7 @@ steps:
       prompt: Review the last commit.
 ```
 
-Dagu runs it with the arguments of its definition and of the step, and adds [no permission option](#permissions). To wrap a CLI that asks, give the option in the step:
+Dagu adds [no permission option](#permissions) to a custom CLI. If the CLI asks before it acts, turn that off in the `args` of the step:
 
 ```yaml
 harnesses:
@@ -127,7 +127,7 @@ steps:
       prompt: Fix the failing tests.
 ```
 
-In `prefix_args`, the option would hold for steps on the host too.
+Do not put this option in `prefix_args`. Every step that uses the CLI gets those arguments, also a step on the host, where no sandbox limits the agent.
 
 When `binary` is `claude`, `codex`, `copilot`, `goose`, or `opencode`, Dagu adds the CLI as in the table above. A path, such as `/usr/local/bin/claude`, names a file of the sandbox, so Dagu adds nothing.
 
@@ -162,7 +162,7 @@ The agent gets an address in the sandbox and a secret for this attempt. Dagu add
 
 ### Sign In to Claude Code or Codex {#sign-in}
 
-You sign in once on each host. Every agent step that runs there uses it, in any sandbox, also in a new one.
+You sign in once on each host. Every `harness.run` step that runs Claude Code or Codex in a sandbox on that host then uses the sign-in, also in a new sandbox. [Custom CLIs](#custom-clis) do not use it.
 
 1. Select **Resources > Sandboxes**. Under **Agent sign-ins**, select **Sign in** next to the CLI. A terminal opens and shows a link.
 2. Open the link in any browser, and sign in to your account.
@@ -174,7 +174,7 @@ The dialog then says that the CLI is signed in.
 
 You can also sign in where you need it:
 
-- **Before a run**, the page of the workflow names each of the two CLIs that has no connection, no key, and no sign-in. **Sign in** opens the same dialog, and **Use a connection** opens the form of the step.
+- **Before a run**, the page of the workflow shows a notice when one of the two CLIs has no connection, no key, and no sign-in. **Sign in** opens the same dialog, and **Use a connection** opens the form of the step.
 - **After a step failed** for it, its **Details** have the button **Sign in and retry**.
 
 <div style="max-width: 600px">
@@ -183,7 +183,7 @@ You can also sign in where you need it:
 
 </div>
 
-The line does not stop a run. It shows only when Dagu can tell, so there is none for a run on a [worker](./workers) or in a sandbox of another image. Only admins can sign a CLI in.
+The notice does not stop the run. Dagu cannot check a run on a [worker](./workers) or a sandbox of another image than `node:26`, so it shows no notice for them. Only admins can sign a CLI in.
 
 On the command line, run this on the host as the user that runs Dagu:
 
@@ -194,15 +194,12 @@ dagu sandbox sign-in            # lists which CLIs are signed in
 dagu sandbox sign-out codex
 ```
 
-What to know:
+The sign-in is for one person on one host. Every agent that uses it can read its credential, and can send it to any address that [`network`](#what-the-agent-can-send-out) allows. For a team, or for steps that run on several [workers](./workers), use a [model connection](#connection).
 
-- **Only the credential is shared.** Settings and session history stay in each sandbox.
-- **Every agent that uses the sign-in can read it.** Without [`network`](#what-the-agent-can-send-out), it can also send it anywhere.
-- **It is for one person on one host.** For a team, or for steps that run on several [workers](./workers), use a [model connection](#connection).
-- **Several workflows can use it at once.** [Give each run its own worktree](./git#worktree-per-run) when they change the same repository.
-- **A key wins.** A step that sets `ANTHROPIC_API_KEY`, `CODEX_API_KEY`, or another credential of the CLI does not get the sign-in.
-- **Each namespace has its own sign-ins.** On the command line, name it with `--namespace`.
-- **Claude Code in your own image must be 2.1.144 or later.** An older one does not find the sign-in.
+- Several steps and workflows can use the sign-in at the same time. Settings and session history stay in each sandbox.
+- A step that sets a credential of its own, such as `ANTHROPIC_API_KEY` or `CODEX_API_KEY`, uses that one and not the sign-in.
+- Each namespace has its own sign-ins. On the command line, name it with `--namespace`.
+- If your image has its own Claude Code, it must be version 2.1.144 or later. An older one does not find the sign-in.
 
 ### Sign In to Another CLI {#sign-in-other}
 
@@ -299,11 +296,13 @@ An agent commits under your name, and several agents can work on one repository 
 
 ## Steps That Cannot Have a Sandbox {#limits}
 
-A `harness.run` step cannot have a sandbox when it, or an entry of its `fallback`, uses:
+Two kinds of agents cannot run in a sandbox:
 
-- an [ACP agent](/step-types/harness/acp). A step whose agents are all remote runs on their hosts, and the `sandbox` of the DAG skips it
-- `managed: true`, the managed OpenCode service
+- an [ACP agent](/step-types/harness/acp)
+- the managed OpenCode service, with `managed: true`
 
-Any other such step fails validation, also under a DAG with `sandbox`. Set `sandbox: false` on it to run it on the host. Other `fallback` entries run in the same sandbox.
+This also applies when only an entry of `fallback` uses one of them. If the workflow has a `sandbox`, set `sandbox: false` on the step. It then runs without the sandbox. Without `sandbox: false`, validation fails.
 
-A remote ACP agent runs on its own host. To keep a local one away from yours, run its CLI without ACP, as a [`provider`](/step-types/harness/reference#supported-providers) in a sandbox.
+A step that uses only remote ACP agents does not need `sandbox: false`, because these agents run on their own hosts.
+
+To isolate a local ACP agent from the host, run its CLI as a [`provider`](/step-types/harness/reference#supported-providers) in a sandbox, without ACP.

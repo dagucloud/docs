@@ -22,7 +22,7 @@ The `sandbox` field is in [beta](./).
 - A size is a whole number with `MiB` or `GiB`.
 - `image` and `name` take `${...}` references. The other keys are literal.
 - The defaults of `image`, `cpus`, `memory`, and `disk` count only when Dagu makes a sandbox. A host can [change them](./resources#defaults), and a new sandbox never gets more CPUs or memory by default than the [limits of the host](./resources#host) allow.
-- A step that leaves out `image`, `cpus`, `memory`, or `disk` takes the named sandbox with the value that it has. A step that writes another size, or another `network`, waits until the sandbox is idle. Dagu then restarts it and keeps its files. Without `network`, a step asks for every public address.
+- A step that leaves out `image`, `cpus`, `memory`, or `disk` uses a named sandbox as it is. See [When Settings Differ](./reuse#when-settings-differ) for a step that sets another value.
 - Two objects with the same `name` in one file must have the same settings. A size that one of them leaves out agrees with any.
 - `image` can come from a [private registry](./images#private).
 - [Base Configuration](/server-admin/base-config) cannot set `sandbox`.
@@ -44,6 +44,7 @@ Each host has these settings for all its sandboxes. Set them on the [Sandboxes p
 | `deny_network` | `DAGU_SANDBOX_DENY_NETWORK` | None | [Destinations](./manage#deny-network) that no sandbox reaches. Not on the page |
 
 - A value comes from the first of these that sets it: the variable, the configuration file, the page, the default.
+- `max_memory` and `default_memory` are at least `64MiB`.
 - A value set on the page applies without a restart. It is stored on the host, so `dagu start`, the server, and a worker there all use it.
 
 ## Which Steps Run in a Sandbox {#steps}
@@ -51,10 +52,10 @@ Each host has these settings for all its sandboxes. Set them on the [Sandboxes p
 | Step | With `sandbox` on the DAG | With `sandbox` on the step |
 | --- | --- | --- |
 | `run`, also in `foreach` and `handler_on` | Runs in it | Runs in it |
-| `harness.run` | Runs in it | Runs in it |
-| `harness.run` with an option that [cannot have a sandbox](./agents#limits), and `agent.run` | Error, unless `sandbox: false` | Error |
+| An agent step, such as `harness.run` | Runs in it | Runs in it |
+| An agent step that [cannot have a sandbox](./agents#limits) | Error, unless `sandbox: false` | Error |
 | A step with `container` | Error, unless `sandbox: false` | Error |
-| A step with `nodes`, a `run` step of a DAG with `ssh` or `node: required`, or a `harness.run` step whose agents are all remote | Runs on the other host, without a sandbox | Error |
+| A step with `nodes`, a `run` step of a DAG with `ssh` or `node: required`, or an agent step whose agents are all remote | Runs on the other host, without a sandbox | Error |
 | Any other action | Runs as without it | Error |
 
 These always run on the host: preconditions, `repeat_policy` conditions, command substitution, and `params[].eval`. A child DAG does not take the sandbox of its parent.
@@ -65,7 +66,7 @@ These always run on the host: preconditions, `repeat_policy` conditions, command
 | --- | --- |
 | The host cannot start a sandbox | Run `dagu sandbox check` on the host. See [Hosts](./compatibility#hosts) |
 | The named sandbox was made from another image | Remove `image` from the step, or run `dagu sandbox rm NAME` |
-| The image cannot be pulled, or has no build for this CPU | See [When the Pull Fails](./images#errors) |
+| The image cannot be pulled, or has no build for this CPU | See [Download Progress and Errors](./images#errors) |
 | The sandbox lacks the shell or the CLI | Use an image that has it, or install it with [`setup`](./tools) |
 | `setup` failed | Read the end of its output in the error. The script runs again in the next run |
 | The sandbox is larger than a limit of the host by itself | Lower its size, or raise the [limit](./resources#change) |

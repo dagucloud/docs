@@ -36,20 +36,24 @@ steps:
     run: python3 scripts/generate.py --config config/report.yaml
 ```
 
-They are copies in the run's work directory, which is then the working directory. An agent that edits them does not change the originals. To let an agent work on a project, set `working_dir` to it and list no `dependencies`.
+Dagu copies them to the work directory of the run, and the step starts in that directory. An agent that edits them changes only the copies. To let an agent work on a project, set `working_dir` to the project and list no `dependencies`.
 
-A step with its own `working_dir` finds them in `$DAG_RUN_WORK_DIR`.
+A step with its own `working_dir` finds the copies in `$DAG_RUN_WORK_DIR`.
 
 ## Excluded Folders {#exclude}
 
-An excluded folder of the working directory is the sandbox's own. The host keeps its own folder at the same path, and the command can neither see nor change it. Which folders are excluded by default depends on the host that runs the step:
+An excluded folder is a folder in the working directory that the sandbox does not share with the host. It exists twice: the host has one, and the sandbox has another one at the same path. The command cannot see or change the one of the host.
+
+This keeps packages for macOS apart from packages for Linux. The default depends on the host that runs the step:
 
 | Host | Excluded by default | Why |
 | --- | --- | --- |
-| macOS | `node_modules` and `.venv`, in every folder of the project | Packages that the Mac installed are built for macOS, and do not run in the sandbox, which is Linux. The sandbox installs its own |
-| Linux | Nothing | The packages are for Linux on both sides, so these folders are shared like any other |
+| macOS | `node_modules` and `.venv`, in every folder of the project | The sandbox is Linux, and packages that the Mac installed do not run in it |
+| Linux | Nothing | The same packages run on the host and in the sandbox |
 
-Set `exclude` to choose the folders on both. It replaces the default, and `exclude: []` excludes nothing:
+The folder in the sandbox is empty at first. Install the packages once in the sandbox, for example with `npm ci`. The sandbox keeps them.
+
+To exclude other folders, set `exclude`. It replaces the default on both systems, and `exclude: []` excludes nothing:
 
 ```yaml
 sandbox:
@@ -57,29 +61,28 @@ sandbox:
   exclude: [node_modules, .venv, target, web/build]
 ```
 
-| Entry | Means |
+| Entry | What it excludes |
 | --- | --- |
-| A name, such as `target` | Each folder of that name, at any depth, and the one at the top |
-| `node_modules` | The same, and the one beside each `package.json` that has dependencies or workspaces, and beside each `pnpm-workspace.yaml`, before anything is installed there |
-| A path with a slash, such as `web/build` or `./target` | That folder alone. `./` is the working directory |
+| A name, such as `target` | Every folder with this name in the working directory, at any depth. At the top, also when the host has no such folder |
+| A path with a slash, such as `web/build` or `./target` | Only this folder. `./` is the working directory |
 
-- The command sees an empty folder at first, so install the packages once in the sandbox, such as with `npm ci`. They are kept with it.
-- If one of these folders does not exist on the host, Dagu creates an empty one there.
-- A `node_modules` that is checked in to git looks empty too. Leave the name out of `exclude` to see it.
-- In a project with a great many folders, paths such as `[./node_modules, ./.venv]` start each command sooner, since Dagu does not have to look for names.
-- When the folder that held an excluded one is gone from the host, such as a worktree that was removed, Dagu deletes what the sandbox kept for it. It does so at the latest when the sandbox starts next. A folder on a volume that is not mounted at the moment does not count as gone.
-- `exclude` belongs to the step. Another step in the same sandbox that does not exclude the folder shares it.
+`exclude` applies only to the step that has it. A step in the same sandbox that does not exclude the folder shares it with the host.
 
-### Remove an Excluded Folder {#remove}
+### Workspaces and Large Projects {#workspaces}
 
-On a Mac, `rm -rf node_modules` and `git worktree remove` work as on the host:
+The name `node_modules` also covers the place beside each `package.json` that has dependencies or workspaces, and beside each `pnpm-workspace.yaml`, before anything is installed there. So `npm ci` in a workspace installs every package in the sandbox.
 
-- `rm -rf` deletes what the sandbox has in the folder. An empty folder stays at its place, and it is still the sandbox's.
-- A folder that holds nothing but excluded folders, empty in the sandbox and on the host, can be removed. They go with it, on the host too.
-- The host's own packages are never removed. A folder that holds them stays, and the command gets an error.
-- Moving an excluded folder fails.
+Dagu searches the project for the names each time a command starts. In a project with very many folders, commands start sooner with paths, such as `[./node_modules, ./.venv]`.
 
-On Linux, a command cannot remove a folder that `exclude` names, or a folder that holds one: `rm -rf` deletes what is in it, then fails with `Device or resource busy`.
+### Missing, Checked-In, and Removed Folders {#remove}
+
+- **Missing:** If the host does not have the folder, Dagu creates an empty one there.
+- **Checked in to Git:** A checked-in `node_modules` looks empty in the sandbox too. To use it, leave the name out of `exclude`.
+- **Removed on a Mac:** `rm -rf node_modules` empties the folder of the sandbox, and an empty folder stays. A command can remove a parent folder, for example with `git worktree remove`, when its excluded folders are empty on the host. They are then removed on the host too. If one of them has packages on the host, the command fails, and those packages stay.
+- **Removed on Linux:** `rm -rf` deletes the content of an excluded folder, and then fails with `Device or resource busy`. It fails in the same way for a folder that holds an excluded one.
+- **Renamed or moved:** This fails on both systems.
+
+When a folder with an excluded folder in it is gone from the host, such as a removed worktree, Dagu deletes what the sandbox kept there when the sandbox starts next. It keeps the content while the volume of the folder is not mounted.
 
 ## Keep the Host Safe {#keep-the-host-safe}
 
@@ -105,7 +108,7 @@ Give a step that uses such files a sandbox too. [Push What the Agent Changed](./
 
 ## Variables {#variables}
 
-The command gets, each replacing the one before:
+The command gets these variables. When two groups have a variable of the same name, the later group wins:
 
 1. the variables of the image
 2. the variables that the DAG gives to the step: `env`, `dotenv`, `secrets`, and params
@@ -113,5 +116,3 @@ The command gets, each replacing the one before:
 4. `IS_SANDBOX=1`
 
 It gets no other variable of the Dagu process, and none of the programs of [`tools`](/writing-workflows/tools). [Install tools](./tools) with `setup`, or use an image that has them.
-
-The command runs as root of the sandbox, which gives it no rights on the host. A `run` step uses the shell that it chooses, or `/bin/sh`. The image must have it.

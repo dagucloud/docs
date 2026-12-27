@@ -122,9 +122,13 @@ A [named sandbox](./reuse) keeps the image that it was made from. Delete it once
 An image on the host needs no login, so every workflow on that host can use it once one of them has pulled it. Do not put secrets in an image.
 :::
 
-Dagu deletes an image that no sandbox used for 14 days. When the [disk of the host is full](./resources#full), it deletes unused images sooner.
+Dagu deletes an image that no sandbox used for 14 days, and sooner when the [disk limit of the host](./resources#full) is reached.
 
-## When the Pull Fails {#errors}
+## Download Progress and Errors {#errors}
+
+The log of the step shows how far the download is. A host downloads one image at a time, so a step can wait for its turn, and its log says so. The wait and the download count toward the timeout of the step.
+
+A slow download continues. If the registry sends nothing for one minute, the step fails, and the error names the registry.
 
 | The error says | What to do |
 | --- | --- |

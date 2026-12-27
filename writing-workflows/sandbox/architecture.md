@@ -50,20 +50,19 @@ sequenceDiagram
 
 A step that finds the sandbox running skips the first part. Starting a stopped sandbox takes about a second or less. Making one for the first time takes as long as the image needs to download and unpack.
 
-## The Boundary {#boundary}
+## The Kernel on Linux and macOS {#boundary}
 
-The same init and the same owner work on both systems. What differs is the kernel under the command, and what holds it.
+The same owner and the same init work on both systems. The kernel that answers the system calls of the command differs, and so does what isolates that kernel from the host:
 
 | | Linux | macOS |
 | --- | --- | --- |
-| Sandbox | [gVisor](https://gvisor.dev/docs/) (`runsc`), rootless | A virtual machine of Apple's Virtualization framework |
-| Kernel under the command | gVisor's, written in Go, in an ordinary process | Linux, built by Dagu from upstream sources with a minimal configuration |
-| Around it | A user namespace of the Dagu user, and gVisor's system call filter on its own process | The hypervisor |
-| Devices | None of the host | Two disks, one channel to the owner, the folder shares, and a source of random numbers. No network card, and no console device |
-| Channel between init and owner | One Unix socket that the owner passes in | vsock |
+| Kernel in the sandbox | [gVisor](https://gvisor.dev/docs/), an ordinary process without root | Linux, in a virtual machine of Apple's Virtualization framework. Dagu builds it from upstream sources |
+| Isolation from the host | gVisor runs in a user namespace of the Dagu user, and a filter limits its own system calls | The hypervisor |
+| Devices in the sandbox | No device of the host | Two disks, the shared folders, a channel to the owner, and a source of random numbers. No network card |
 | Shared folders | Bind mounts | virtio-fs |
+| Channel between owner and init | One Unix socket | vsock |
 
-Commands run as root of the sandbox, with the capabilities that a container runtime gives by default and `CAP_NET_ADMIN`. They do not have `CAP_SYS_ADMIN` or `CAP_SYS_PTRACE`, so they cannot undo the mounts that keep the folders of steps apart, nor trace init to take its channel to the owner.
+A command runs as root of the sandbox. It has the rights that root has in a container by default, and can also change the network settings of the sandbox. It cannot remove the mounts that keep the folders of different steps apart, and it cannot trace init or read its memory.
 
 ## Files {#files}
 
@@ -78,7 +77,7 @@ Commands run as root of the sandbox, with the capabilities that a container runt
 - **What the sandbox writes** goes to a layer of its own: on Linux an overlay that gVisor keeps, on macOS an ext4 disk.
 - **The working directory** is the host's folder itself. A change on one side is there on the other at once.
 - **Each command has its own view.** Two steps with different working directories can use one sandbox at the same time, and each finds only its own at its path.
-- **Links cannot widen a share.** A program could replace a folder with a link to `~/.ssh` and hope that the next step shares it. Dagu records the folders that it shared, and refuses a path through a link that lies in one of them.
+- **Symbolic links.** A step fails when the path of a folder to share passes through a link that lies in a folder that Dagu shared with a sandbox before. A command could have made such a link to reach another folder of the host.
 
 ## Network {#network}
 
@@ -98,15 +97,21 @@ An [agent](./agents#services) also reaches what Dagu serves its step: its model 
 
 The rules are applied on the host, by a process that the sandbox cannot reach other than through this channel. Programs cannot go around them with another resolver or a fixed address, because no other way out exists.
 
-## Saving and Limits {#saving}
+## Saved Files {#saving}
 
-| | Linux | macOS |
+Dagu saves the files of a sandbox before it stops, and when the sandbox ends at its memory limit. It also saves a named sandbox after 30 seconds without a step or a terminal.
+
+- **On Linux,** gVisor writes the files that changed to the data directory of Dagu. After a crash, the sandbox has the files of the last save.
+- **On macOS,** the files are on a virtual disk, and a save makes the guest write to that disk what it still holds in memory. After a crash, the disk is in the state that a power loss leaves.
+
+## Enforcement of Limits {#limits}
+
+| Limit | Linux | macOS |
 | --- | --- | --- |
-| Save | gVisor writes the files that the sandbox changed | The guest writes to its disk what it still holds in memory |
-| When | Before a stop, when it ends at its memory limit, and for a named sandbox after 30 idle seconds | The same |
-| After a crash | The state of the last save | The state of the disk, as after a power loss |
-| `memory` | Dagu watches it and kills the largest process | The memory of the virtual machine, enforced by its kernel |
-| `disk` | A limit on the writable layer | The size of the disk |
+| `memory` | Dagu measures the use, and ends the largest process at the limit | The virtual machine has this much memory, and its kernel ends a process at the limit |
+| `disk` | The layer for written files has this size | The virtual disk has this size |
+
+[CPU, Memory, and Disk](./resources#reached) says what a step sees at a limit.
 
 ## What Dagu Ships {#programs}
 
@@ -117,9 +122,9 @@ The rules are applied on the host, by a process that the sandbox cannot reach ot
 
 Dagu runs only the versions of its own release. It checks their digests before it uses them, and never takes a `runsc` from your `PATH`.
 
-## The Page in the UI {#ui}
+## How the UI Reaches Workers {#ui}
 
-The [Sandboxes page](./manage#web-ui) also shows sandboxes on workers, although a worker accepts no connection. The request waits at the coordinator, and the worker picks it up:
+The [Sandboxes page](./manage#web-ui) also shows sandboxes on [workers](./workers). The server cannot connect to a worker, so its request waits at the coordinator until the worker picks it up:
 
 ```mermaid
 sequenceDiagram

@@ -1,10 +1,10 @@
 ---
-description: Run a first sandboxed workflow from the UI, watch it fail to break out, look inside the sandbox, and clean up.
+description: Run a first sandboxed workflow from the UI, see which files and addresses it can reach, open a terminal in the sandbox, and clean up.
 ---
 
 # Sandbox Quickstart
 
-Run a workflow in a [sandbox](./) from the UI, and let it try to get out.
+Run a first workflow in a [sandbox](./) from the UI, and see which files and addresses it can reach.
 
 ## 1. Check the Host
 

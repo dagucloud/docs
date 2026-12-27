@@ -1,10 +1,10 @@
 ---
-description: The threat model of sandboxed steps, what each guarantee rests on, what happens to common attacks, what is not protected, and how to harden a host.
+description: What a sandbox protects and from whom, what enforces each guarantee, what happens to common attacks, what is not protected, and how to harden a host.
 ---
 
 # Sandbox Security Model
 
-This page is for the person who decides whether an agent may run unattended. It states what a [sandbox](./) guarantees, what enforces it, and where it stops. [Architecture](./architecture) describes the parts that it names.
+This page is for the person who decides whether an agent may run unattended. It states what a [sandbox](./) guarantees, what enforces each guarantee, and what is not protected. [Architecture](./architecture) describes the parts.
 
 ## Threat Model
 
@@ -24,9 +24,9 @@ A person who can edit DAGs can also run steps on the host. A sandbox does not pr
 | **A command makes no system call to the host's kernel** | gVisor's kernel on Linux, and the virtual machine on macOS |
 | **It sees no file of the host but the working directory, the repository of a [git worktree](./git#worktrees), and the files of its run** | Nothing else is mounted, so there is no list of hidden files to get wrong |
 | **It gets no variable of the Dagu process** | The environment is built from the image and the DAG, and never copied from the host |
-| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it. An agent step also gets the [ports that Dagu opens for it](./agents#services), and no other |
+| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it. Two exceptions are ports of the host that [`network` lists as `host.internal`](./network#host), and the [ports that Dagu opens for an agent](./agents#services) |
 | **It has no rights beyond the Dagu user** | The sandbox runs as that user. Root in the sandbox is not root on the host |
-| **It never runs outside a sandbox** | Without a sandbox, the step fails before its command starts |
+| **It never runs on the host instead** | Dagu has no fallback. If the sandbox cannot start, the step fails before its command starts |
 
 The [quickstart](./quickstart) tests most of these on your own host in a few minutes.
 
@@ -54,20 +54,20 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | **The Internet.** An agent can send the working directory, and the variables and secrets of its step, to any address it can reach | List destinations in [`network`](./network). Give the step only the secrets that it needs |
 | **The working directory.** An agent can change or delete every file in it, and read its `.env` | Commit or push first. Keep secrets elsewhere |
 | **Host steps that use the results.** They run what the agent wrote, with the rights of Dagu | Run those steps in a [sandbox too](./files#keep-the-host-safe) |
-| **Steps that share a sandbox.** One can read and change what another left there, a sign-in included. While both run, it can reach the folders, the model connection, and the MCP servers of the other | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
+| **Steps that share a sandbox.** A step can read and change the files and processes of the other steps, and what an earlier step left, such as a sign-in. While two steps run at once, each can also use the working directory, the model connection, and the MCP servers of the other. If a step leaves a process running, later steps can reach the folders shared with that step | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
 | **The sign-in of an agent.** Claude Code and Codex read the credential of [their sign-in](./agents#sign-in), so every agent that uses it can copy it | Use a [model connection](./agents#connection), whose key never enters the sandbox |
-| **Links that something on the host copied or moved.** Dagu knows the folders that it shared by their place. A copy made with `cp -a` or `git clone` elsewhere is an ordinary folder to it | Do not use such a copy as a working directory without a look at its links |
-| **Flaws in the boundary.** A bug in gVisor, in Apple's virtualization, or in the CPU can break it | Keep Dagu up to date, and see below |
+| **Moved or copied working directories.** A command can leave a symbolic link to another folder of the host in its working directory. Dagu does not follow a link in a folder that it has shared with a sandbox. After somebody moves that folder, or copies it with `cp -a` or `git clone`, Dagu no longer knows that a sandbox could have made the link. A step whose working directory leads through the link then gets the other folder | Check the links in a moved or copied folder before a step uses it |
+| **Flaws in the isolation itself.** Through a bug in gVisor, in Apple's virtualization, or in the CPU, a command could act on the host | Keep Dagu up to date, and [limit what its user can reach](#harden) |
 
-### If the Boundary Breaks
+### If a Flaw Breaks the Isolation
 
-An attacker who breaks out has the rights of the user that runs Dagu, not root. So run Dagu as a user of its own, without `sudo` and without your personal keys.
+An attacker who uses such a flaw acts as the user that runs Dagu, not as root. The first step of [Harden a Host](#harden) limits what this user can reach.
 
-gVisor is a stronger boundary than a container and a weaker one than a virtual machine. For code from strangers who may attack you on purpose, such as a public service that runs what anyone uploads, use a machine for each customer. A sandbox on a shared host is not made for that.
+gVisor isolates a command more strongly than a container does, but less strongly than a virtual machine. Do not rely on sandboxes to separate customers on one host, for example in a public service that runs uploaded code. Use a machine for each customer.
 
 ## Harden a Host {#harden}
 
-1. Run Dagu as a dedicated user, on a host that holds only what its DAGs need.
+1. Run Dagu as a user of its own, without `sudo` and without your personal keys, on a host that holds only what its DAGs need.
 2. Set [`sandbox.deny_network`](./manage#deny-network) for what no DAG may reach, such as `host.internal` and your internal domains.
 3. Put API keys of agents in [model connections](./agents#connection), and give each other secret to the one step that needs it, with [`secrets`](/writing-workflows/secrets) on the step.
 4. Put a step that holds a write token in a [sandbox of its own](./git#push), with a `network` list, and make the token as narrow as the service allows.
@@ -82,10 +82,10 @@ On Ubuntu 23.10 and later, `dagu sandbox check` prints a profile that lets `dagu
 
 ## Supply Chain {#supply-chain}
 
-- **gVisor, the guest kernel, and init** ship with each release of Dagu. Their digests are built into `dagu`, which refuses programs with others.
+- **gVisor, the guest kernel, and init** ship with each release of Dagu. `dagu` checks their digests and refuses any other version.
 - **Agent CLIs** that Dagu downloads come from their vendors, at a version that Dagu pins, and are checked against a digest before use. Sandboxes see them read-only.
 - **Images** come from the registry that the DAG names. Dagu checks their content against the digests of the registry, which proves that it is complete, not that it is harmless. Pin an image with `@sha256:` to always get the same one.
-- **Known flaws.** CI scans the gVisor programs that Dagu ships. Known flaws that Dagu accepts for now are listed, each with the reason and an expiry date, in [`.trivyignore.yaml`](https://github.com/dagucloud/dagu/blob/main/.trivyignore.yaml).
+- **Known flaws:** CI scans the gVisor programs that Dagu ships. [`.trivyignore.yaml`](https://github.com/dagucloud/dagu/blob/main/.trivyignore.yaml) lists each known flaw that Dagu accepts, with the reason and an expiry date.
 
 ## Report a Vulnerability
 

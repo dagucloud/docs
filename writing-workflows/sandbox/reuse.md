@@ -4,7 +4,7 @@ description: How steps, runs, and DAGs share a sandbox by name, how long it live
 
 # Share and Reuse a Sandbox
 
-The `name` of a [sandbox](./) decides who shares it and what it keeps. You choose it. Dagu does not guess.
+The `name` of a [sandbox](./) decides which steps share it and how long it keeps its files.
 
 ## Named or Temporary {#named-or-temporary}
 
@@ -65,15 +65,21 @@ Treat what a sandbox holds as a cache: anything a step can install again. If Dag
 
 ## When Settings Differ
 
-| Two steps use one name, but another | Result |
-| --- | --- |
-| `image` | The step fails and names both images. Dagu does not delete tools and sign-ins because a DAG asks for another image. Use another name, or run `dagu sandbox rm NAME` |
-| `cpus`, `memory`, or `disk` | The step waits until the sandbox is idle. Dagu then restarts it with that size and keeps its files. A step that leaves a size out takes the sandbox as it is |
-| `network` | The step waits until the sandbox is idle. Dagu then restarts it with the new list and keeps its files. A step without `network` asks for every public address |
-| `exclude` | Both run. The setting belongs to the step |
-| `setup` | Each [script](./tools#again) runs once, and both steps find all the tools |
+Two workflows can use the same name with different settings. The result depends on the setting:
 
-A step without `image` takes the sandbox as it is. If the image tag moves in the registry, nothing changes: [give each version its own tag](./images#update).
+| Setting that differs | What happens |
+| --- | --- |
+| `image` | The step fails, and the error names both images. Use another name, or delete the sandbox with `dagu sandbox rm NAME`, which also deletes its tools and sign-ins |
+| `cpus`, `memory`, or `disk` | Dagu restarts the sandbox with the [new size](./resources#change-size) |
+| `network` | Dagu restarts the sandbox with the new list |
+| `exclude` | No restart. Each step uses its own list |
+| `setup` | Dagu runs [each script](./tools#again) once, so the sandbox has the tools of both |
+
+Before a restart, the step waits until no other step and no terminal uses the sandbox. The sandbox keeps its files.
+
+A step that leaves out `image`, `cpus`, `memory`, or `disk` uses the sandbox as it is. A step that leaves out `network` asks for every public address, so a sandbox that has a list restarts for it.
+
+To move a sandbox to a new version of its image, see [Move to a New Version](./images#update).
 
 ## When to Keep Steps Apart
 
