@@ -63,7 +63,7 @@ The script installer asks whether to run Dagu as a background service and, if so
 | User service | `~/.local/bin/dagu` | `~/.dagu` | `~/.config/systemd/user/dagu.service` |
 | No service | `~/.local/bin/dagu` | default paths | none |
 
-Both services run `dagu start-all` and restart it if it exits. Stopping or restarting the service leaves runs in progress running. A user service stops when you log out. To keep it running, accept the interactive installer's offer to turn on lingering for your account. The installer uses `sudo` for this. Without `sudo`, run `loginctl enable-linger` yourself.
+Both services run `dagu start-all` and restart it if it exits. Stopping or restarting the service leaves runs in progress running. A user service stops when you log out. To keep it running, accept the interactive installer's offer to turn on lingering for your account. If your account may not do this, the installer uses `sudo`. If that fails too, it shows the command to run as root.
 
 To install without questions, pass the answers as flags:
 

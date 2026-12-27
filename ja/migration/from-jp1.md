@@ -100,7 +100,7 @@ handler_on:
 ## 移行後の運用 {#operations-after-the-move}
 
 - **リモートからの操作。** [Remote MCP](/overview/cloud-remote-access) を有効にすると、メンバーは Dagu Console から実行の再実行と停止ができます。[MCP](/mcp/dagu-cloud) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
-- **可用性。** アクティブなスケジューラが止まると、[共有ストレージを使うスタンバイのスケジューラ](/ja/server-admin/deployment/high-availability)が引き継ぎます。
+- **可用性。** アクティブなスケジューラーが止まると、[共有ストレージを使うスタンバイのスケジューラー](/ja/server-admin/deployment/high-availability)が引き継ぎます。
 - **運用担当者のアクセス。** `operator` ロールは、ジョブの実行と停止はできますが、定義の編集はできません。`viewer` は参照だけができます。SSO を使うと、自社の ID プロバイダでサインインできます。変更は監査ログに記録されます。これらには[ライセンス](/ja/overview/self-host-license)が必要です。
 - **サポート。** Enterprise 契約には、初回応答の目標を定めたサポートが含まれます。詳細は[サポート方針](/ja/server-admin/support-policy)を参照するか、[お問い合わせ](https://dagu.sh/ja/contact)ください。
 

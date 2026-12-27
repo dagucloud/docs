@@ -4,7 +4,7 @@ description: Docker または Docker Compose で Dagu を実行し、ワーク�
 
 # Docker でのインストール {#install-with-docker}
 
-`ghcr.io/dagucloud/dagu` イメージは `dagu start-all` を実行し、UI、スケジューラ、コーディネーターを 1 つのコンテナで動かします。ワークフロー、履歴、ログを再起動後も残すには、`/var/lib/dagu` にボリュームをマウントします。
+`ghcr.io/dagucloud/dagu` イメージは `dagu start-all` を実行し、UI、スケジューラー、コーディネーターを 1 つのコンテナで動かします。ワークフロー、履歴、ログを再起動後も残すには、`/var/lib/dagu` にボリュームをマウントします。
 
 ## 要件 {#requirements}
 

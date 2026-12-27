@@ -40,8 +40,8 @@ systemctl status dagu-scheduler dagu-server
 
 | 確認項目 | 方法 | 正常な状態 |
 | --- | --- | --- |
-| アクティブのスケジューラ | `curl -s http://〈host〉:8090/health` を全ホストで実行 | `role` が `active` のホストが 1 台だけ |
-| スタンバイのスケジューラ | 同上 | `role` が `standby` のホストがある |
+| アクティブのスケジューラー | `curl -s http://〈host〉:8090/health` を全ホストで実行 | `role` が `active` のホストが 1 台だけ |
+| スタンバイのスケジューラー | 同上 | `role` が `standby` のホストがある |
 | 直近の失敗 | `dagu history --status failed --last 24h` | 想定外の失敗がない |
 | ディスク | `df -h 〈/srv/dagu〉`、`df -i 〈/srv/dagu〉` | 使用率が 〈80〉% 未満 |
 | 監査ログ | UI の **Events** ページの **Audit Logs** タブ | 想定外の操作がない |
@@ -72,7 +72,7 @@ dagu stop --run-id=〈実行 ID〉 〈DAG 名〉
 dagu start 〈DAG ファイル〉
 ```
 
-スケジュールを一時停止するには、UI の **Workflows** 一覧で対象の DAG のスケジュールのスイッチをオフにし、**Disable** で確定します。すべての DAG のスケジュールを止めるには、**System Status** の **Pause** でスケジューラを一時停止します。どちらの場合も、手動での実行は一時停止中もできます。定期スケジュールのうち、一時停止中に予定時刻が過ぎた分は、再開しても実行されません。
+スケジュールを一時停止するには、UI の **Workflows** 一覧で対象の DAG のスケジュールのスイッチをオフにし、**Disable** で確定します。すべての DAG のスケジュールを止めるには、**System Status** の **Pause** でスケジューラーを一時停止します。どちらの場合も、手動での実行は一時停止中もできます。定期スケジュールのうち、一時停止中に予定時刻が過ぎた分は、再開しても実行されません。
 
 再実行の判断基準:
 
@@ -88,7 +88,7 @@ dagu start 〈DAG ファイル〉
 2. 原因を取り除きます。
 3. 第 4 章の判断基準に従い、再実行します。
 
-### 5.2 スタンバイがスケジューラを引き継いだ (フェイルオーバー)
+### 5.2 スタンバイがスケジューラーを引き継いだ (フェイルオーバー)
 
 検知: 監視の通報、またはログの `Took over the scheduler lock from a failed instance`
 
@@ -108,7 +108,7 @@ dagu start 〈DAG ファイル〉
 症状: ログの `Failed to renew scheduler lock, will retry`、`Scheduler lock lost, self-fencing`
 
 1. ストレージ担当へ連絡します。
-2. 復旧を待ちます。復旧すると、systemd (`Restart=always`) がスケジューラを自動で起動します。
+2. 復旧を待ちます。復旧すると、systemd (`Restart=always`) がスケジューラーを自動で起動します。
 3. アクティブが 1 台であることを `/health` で確認します。
 4. 停止中に予定されていたジョブを確認し、必要なものを手動で実行します。
 

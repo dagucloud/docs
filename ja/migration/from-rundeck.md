@@ -251,7 +251,7 @@ steps:
 
 - **グループへのジョブの委任。** 対象のジョブを専用の[ワークスペース](/web-ui/workspaces)に置き、そのワークスペースでグループに `operator` ロールを付与します。`operator` は、ジョブの実行と停止はできますが、定義の編集はできません。ID プロバイダのグループは、[OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access) (英語) でワークスペースのロールに対応付けます。`nodes` または `node: required` を使う DAG に `workspace` ラベルを付けると、検証でエラーになります。これらの DAG は、ワークスペースの外に置いてください。
 - **プラグイン。** 組み込みの[ステップタイプ](/step-types/shell)、公式アクションや[カスタムアクション](/dagu-actions/custom)を使うか、コマンドから同じツールを呼び出します。
-- **高可用性。** アクティブなスケジューラが止まると、[共有ストレージを使うスタンバイのスケジューラ](/ja/server-admin/deployment/high-availability)が引き継ぎます。
+- **高可用性。** アクティブなスケジューラーが止まると、[共有ストレージを使うスタンバイのスケジューラー](/ja/server-admin/deployment/high-availability)が引き継ぎます。
 
 SSO、ロールによるアクセス制御、監査ログには[ライセンス](/ja/overview/self-host-license)が必要です。
 

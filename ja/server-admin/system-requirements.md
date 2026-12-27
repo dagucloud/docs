@@ -37,14 +37,14 @@ flowchart LR
 | ポート | 用途 | 必要な場合 |
 | --- | --- | --- |
 | 8080 | UI と REST API | `dagu server` と `dagu start-all` では常に必要 |
-| 8090 | スケジューラのヘルスエンドポイント | 単独の `dagu scheduler` を監視する場合 |
+| 8090 | スケジューラーのヘルスエンドポイント | 単独の `dagu scheduler` を監視する場合 |
 | 50055 | コーディネーター | [分散ワーカー](/server-admin/distributed/)を使う場合 |
 
 ワークフローのスケジュールと実行に、外部への接続は必要ありません。外部に接続する機能もあります。機能ごとの接続先は[ファイアウォールの表](/ja/overview/security#firewall)を参照してください。
 
 ## ストレージ {#storage}
 
-ローカルのファイルシステムを使ってください。[スタンバイのスケジューラ](/ja/server-admin/deployment/high-availability#requirements)には、NFS などの共有ファイルシステムが必要です。
+ローカルのファイルシステムを使ってください。[スタンバイのスケジューラー](/ja/server-admin/deployment/high-availability#requirements)には、NFS などの共有ファイルシステムが必要です。
 
 Dagu は小さなファイルを多数保存します。実行ごとに複数のステータスファイルとログファイルを書き込むため、容量だけでなく inode の使用量も見積もってください。ネットワークストレージではすべてのファイル操作が遅くなるため、`hist_retention_days` で実行履歴の保持期間を短くします。
 

@@ -91,4 +91,4 @@ sudo systemctl disable --now dagu
 sudo -u dagu env DAGU_HOME=/var/lib/dagu dagu worker invite --address <server-address>:50055
 ```
 
-アップグレードするには、`/usr/local/bin/dagu` を置き換えてユニットを再起動します。[アップグレード](/ja/server-admin/upgrades)を参照してください。2 台目のホストでスタンバイのスケジューラを動かす場合は、[高可用性](/ja/server-admin/deployment/high-availability#set-up-with-systemd)を参照してください。
+アップグレードするには、`/usr/local/bin/dagu` を置き換えてユニットを再起動します。[アップグレード](/ja/server-admin/upgrades)を参照してください。2 台目のホストでスタンバイのスケジューラーを動かす場合は、[高可用性](/ja/server-admin/deployment/high-availability#set-up-with-systemd)を参照してください。

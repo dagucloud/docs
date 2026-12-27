@@ -12,7 +12,7 @@ description: セルフホストの Dagu サーバーが Dagu Cloud に送信す�
 flowchart LR
     D["dagu server または start-all"] -->|"チェックイン · 報告 · 監査 · 公開鍵"| C["console.dagu.sh"]
     D -->|"Remote MCP"| R["relay.dagu.sh"]
-    S["アクティブな<br/>スケジューラ"] -->|"公開 Webhook"| R
+    S["アクティブな<br/>スケジューラー"] -->|"公開 Webhook"| R
     M["MCP クライアント"] --> C
     C -->|"署名付きの呼び出し"| R
     H["Webhook の送信元"] --> K["hooks.dagu.sh"] --> R
@@ -55,7 +55,7 @@ Dagu Console に接続したサーバーが対象です。`dagu server` また�
 
 ### 公開 Webhook URL {#public-webhook-urls}
 
-Webhook に公開 URL を設定するまで無効です。スケジューラが、`relay.dagu.sh` への WebSocket を維持します。[スタンバイのスケジューラ](/ja/server-admin/deployment/high-availability)がある場合、接続するのはアクティブなスケジューラだけです。詳細は [Public Webhook URLs](/server-admin/authentication/public-webhook-urls) (英語) を参照してください。
+Webhook に公開 URL を設定するまで無効です。スケジューラーが、`relay.dagu.sh` への WebSocket を維持します。[スタンバイのスケジューラー](/ja/server-admin/deployment/high-availability)がある場合、接続するのはアクティブなスケジューラーだけです。詳細は [Public Webhook URLs](/server-admin/authentication/public-webhook-urls) (英語) を参照してください。
 
 - **送信内容**: サーバーの名前とバージョン、サーバーが提供する URL、各配信の結果。
 - **保持内容**: 各リクエストの本文とヘッダ (認証情報を除く) を、サーバーが受け取るまで、最長 7 日間保持します。各 URL のトークンは SHA-256 としてのみ保持します。
@@ -86,7 +86,7 @@ Webhook に公開 URL を設定するまで無効です。スケジューラが�
 | 機能 | 接続元 | ホスト |
 | --- | --- | --- |
 | ライセンスのチェックイン、監視、監査ログ | `dagu server` または `dagu start-all` | `console.dagu.sh` |
-| 公開 Webhook URL | アクティブなスケジューラ | `console.dagu.sh`、`relay.dagu.sh` |
+| 公開 Webhook URL | アクティブなスケジューラー | `console.dagu.sh`、`relay.dagu.sh` |
 | Remote MCP | UI を提供する各プロセス | `console.dagu.sh`、`relay.dagu.sh` |
 | ワークロード ID | Dagu サーバー、コーディネーター、サーバーのホスト上の実行 | `console.dagu.sh` |
 | 更新の通知 (`check_updates`) | `dagu server` または `dagu start-all` | `api.github.com` |

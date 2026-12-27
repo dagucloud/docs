@@ -72,5 +72,5 @@ Dagu Console に接続できないサーバーでは、オフラインライセ�
 期限超過、開始遅延、サーバー停止のアラートは、Dagu Console の機能です。[社内に置く Control Plane](#private-control-plane) を使わない場合は、サーバー側の機能を組み合わせて、必要なアラートを用意します。
 
 - **ワークフローの失敗:** [`handler_on.failure`](/writing-workflows/lifecycle-handlers) ステップ、または社内メールサーバー経由の[メール](/writing-workflows/email-notifications)。
-- **スケジューラの状態:** `dagu_scheduler_instances` などの [Prometheus メトリクス](/server-admin/prometheus-metrics)と、スケジューラの `GET /health`。
+- **スケジューラーの状態:** `dagu_scheduler_instances` などの [Prometheus メトリクス](/server-admin/prometheus-metrics)と、スケジューラーの `GET /health`。
 - **開始されなかったジョブ:** `dagu history` または [API](/web-ui/api) で DAG の最後の実行と予定時刻を比べる処理を、別に用意します。

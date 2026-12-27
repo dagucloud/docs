@@ -87,13 +87,13 @@ sudo systemctl start dagu
    sudo chown -R dagu:dagu /var/lib/dagu
    ```
 
-3. さかのぼって実行してよい DAG を決めます。`catchup_window` を設定した DAG は、スケジューラの起動時に、バックアップの後に過ぎた予定時刻の分を、`catchup_window` の範囲でさかのぼって実行します。これを防ぐには、先に `dagu server` だけを起動し、対象の DAG を[一時停止 (suspend)](/web-ui/api#suspend-resume-dag-scheduling) します。どの DAG もさかのぼって実行しない場合は、[スケジューラを一時停止](/writing-workflows/scheduling#pausing-the-scheduler)します。
-4. スケジューラ、またはサービス全体を起動します。
+3. さかのぼって実行してよい DAG を決めます。`catchup_window` を設定した DAG は、スケジューラーの起動時に、バックアップの後に過ぎた予定時刻の分を、`catchup_window` の範囲でさかのぼって実行します。これを防ぐには、先に `dagu server` だけを起動し、対象の DAG を[一時停止 (suspend)](/web-ui/api#suspend-resume-dag-scheduling) します。どの DAG もさかのぼって実行しない場合は、[スケジューラーを一時停止](/writing-workflows/scheduling#pausing-the-scheduler)します。
+4. スケジューラー、またはサービス全体を起動します。
 5. 結果を確認します。
 
    ```bash
    dagu history --limit 5
-   # スケジューラの状態。`dagu scheduler` だけが提供する (start-all は提供しない)
+   # スケジューラーの状態。`dagu scheduler` だけが提供する (start-all は提供しない)
    curl -s http://localhost:8090/health
    ```
 
@@ -108,5 +108,5 @@ sudo systemctl start dagu
 ## 関連ページ {#related}
 
 - [アップグレード](/ja/server-admin/upgrades): 事前にバックアップを取得します。ロールバックするときは、そのバックアップをリストアします
-- [スケジューラの高可用性](/ja/server-admin/deployment/high-availability)
+- [スケジューラーの高可用性](/ja/server-admin/deployment/high-availability)
 - [トラブルシューティング](/ja/server-admin/troubleshooting#sign-in-and-secrets)

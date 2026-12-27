@@ -21,7 +21,7 @@ description: Dagu の代表的な構成である単一ノード、アクティ�
 ```mermaid
 flowchart LR
   subgraph H["ホスト"]
-    S["dagu start-all<br/>UI + スケジューラ"] --> D[("ローカルディスク")]
+    S["dagu start-all<br/>UI + スケジューラー"] --> D[("ローカルディスク")]
   end
 ```
 
@@ -57,7 +57,7 @@ flowchart LR
 | ライセンス | データディレクトリを共有する 2 台で 1 サーバー分 |
 | ホスト障害時の影響 | 既定の設定で 40 秒 + 起動時間以内にスタンバイが引き継ぎます。障害が起きたホストで実行中だったジョブは、失敗としてマークされます。DAG 単位の `retry_policy` を設定すると、自動でリトライします。 |
 | 共有ストレージと拠点の障害への備え | 共有ストレージを冗長化します。拠点の障害には、拠点ごとのサーバーと別拠点へのバックアップで備え、[Dagu Console](/overview/console-monitoring) でまとめて監視します。 |
-| 手順 | [スケジューラの高可用性](/ja/server-admin/deployment/high-availability) |
+| 手順 | [スケジューラーの高可用性](/ja/server-admin/deployment/high-availability) |
 
 ## 分散ワーカー {#distributed-workers}
 
