@@ -124,7 +124,7 @@ The lines above are those of Claude Code. [Follow Claude Code](./claude#live) ex
 | Use an API key that Dagu holds, not the CLI's login | [Model Connections](./connections) |
 | Give the agent instructions for a job | [Skills](./skills) |
 | Give Claude Code or a local ACP agent the tools of MCP servers | [MCP Servers](./claude#mcp-servers) |
-| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or [Run in a Container](./sandbox/) |
+| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or a [container](./container/) with your own image |
 | Run an agent over the Agent Client Protocol | [ACP Agents](./acp) |
 | Run a CLI that is not built in | [Custom Harness](./custom) |
 | Look up providers, fields, or exit codes | [Reference](./reference) |

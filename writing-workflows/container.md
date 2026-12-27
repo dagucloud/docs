@@ -22,7 +22,7 @@ steps:
 Both steps run in the same container, so `process` sees the packages `install` added. Dagu removes the container when the run ends.
 
 ::: warning Docker daemon required
-Dagu must reach a Docker-compatible daemon. When Dagu itself runs in Docker, [mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). Remote daemons and Podman are covered in [Docker Daemon Access](/step-types/docker#docker-daemon-access).
+Dagu must reach a Docker-compatible daemon. When Dagu itself runs in Docker, [mount the host Docker socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). For remote daemons and Podman, see [Docker and Podman](./container-runtime).
 :::
 
 ## How a DAG-Level Container Runs
@@ -255,7 +255,7 @@ steps:
       - npm test
 ```
 
-CLI-based [`harness.run`](/step-types/harness/sandbox/) steps also use the DAG-level container unless they set their own.
+A [`harness.run`](/step-types/harness/container/) step also runs its agent CLI in the DAG-level container, unless it sets its own.
 
 ## Private Registries
 
@@ -313,6 +313,7 @@ The same login applies to `docker.run` and to [sandboxes](/writing-workflows/san
 ## Related
 
 - [Docker](/step-types/docker): the `docker.run` action and daemon access
-- [Run Agents in a Container](/step-types/harness/sandbox/): coding-agent CLIs in containers
+- [Docker and Podman](./container-runtime): connect Dagu to a daemon
+- [Run Agents in a Container](/step-types/harness/container/): coding agents with your own image
 - [Sandbox](/writing-workflows/sandbox/) (beta): run steps apart from the host without a container runtime
 - [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits): CPU and memory caps

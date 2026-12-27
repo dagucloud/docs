@@ -59,23 +59,18 @@ const harnessItems = [
       { text: "Custom Harness", link: "/step-types/harness/custom" },
     ],
   },
+  { text: "Run in a Sandbox", link: "/writing-workflows/sandbox/agents" },
   {
     text: "Run in a Container",
-    link: "/step-types/harness/sandbox/",
+    link: "/step-types/harness/container/",
     collapsed: true,
     items: [
-      { text: "Overview", link: "/step-types/harness/sandbox/" },
-      { text: "Docker", link: "/step-types/harness/sandbox/docker" },
-      { text: "Podman", link: "/step-types/harness/sandbox/podman" },
-      { text: "Docker Sandboxes (sbx)", link: "/step-types/harness/sandbox/sbx" },
-      { text: "Runner Images", link: "/step-types/harness/sandbox/images" },
-      { text: "Credentials", link: "/step-types/harness/sandbox/credentials" },
-      { text: "Codex", link: "/step-types/harness/sandbox/codex" },
-      { text: "Claude Code", link: "/step-types/harness/sandbox/claude-code" },
-      { text: "OpenCode", link: "/step-types/harness/sandbox/opencode" },
-      { text: "Custom Provider", link: "/step-types/harness/sandbox/custom-provider" },
+      { text: "Overview", link: "/step-types/harness/container/" },
+      { text: "Images", link: "/step-types/harness/container/images" },
+      { text: "Credentials", link: "/step-types/harness/container/credentials" },
     ],
   },
+  { text: "Docker Sandboxes (sbx)", link: "/step-types/harness/docker-sandboxes" },
   { text: "Reference", link: "/step-types/harness/reference" },
 ];
 
@@ -384,6 +379,7 @@ const fullSidebar = [
           { text: "Resource Limits", link: "/writing-workflows/resource-limits" },
           { text: "DAG Run Resource Limits", link: "/writing-workflows/dag-run-resource-limits" },
           { text: "Container", link: "/writing-workflows/container" },
+          { text: "Docker and Podman", link: "/writing-workflows/container-runtime" },
         ],
       },
       {

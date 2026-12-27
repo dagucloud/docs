@@ -53,7 +53,7 @@ hermes -z "Analyze the codebase for security issues and list them by severity." 
 `with.provider` selects the harness, so Hermes's own `--provider` goes in `args`. A custom harness gets `model` beside `args` only through `option_flags`, so the definition maps it to `--model`.
 
 ::: warning
-In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, memory, and rules from the working directory. Run it in a [sandbox](./sandbox/) or under an account that can only reach what the task needs.
+In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, memory, and rules from the working directory. Run it in a [sandbox](/writing-workflows/sandbox/agents#custom-clis) (beta), in a [container](./container/), or under an account that can only reach what the task needs.
 :::
 
 ## Common Options

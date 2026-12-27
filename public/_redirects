@@ -243,6 +243,29 @@
 /ai/a2a-agents /ai/a2a/ 301
 /ai/a2a-agents/ /ai/a2a/ 301
 
+# Agents in a container
+/step-types/harness/sandbox /step-types/harness/container/ 301
+/step-types/harness/sandbox/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/images /step-types/harness/container/images 301
+/step-types/harness/sandbox/images/ /step-types/harness/container/images 301
+/step-types/harness/sandbox/credentials /step-types/harness/container/credentials 301
+/step-types/harness/sandbox/credentials/ /step-types/harness/container/credentials 301
+/step-types/harness/sandbox/docker /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/docker/ /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/podman /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/podman/ /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/sbx /step-types/harness/docker-sandboxes 301
+/step-types/harness/sandbox/sbx/ /step-types/harness/docker-sandboxes 301
+/step-types/harness/sandbox/claude-code /step-types/harness/container/ 301
+/step-types/harness/sandbox/claude-code/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/codex /step-types/harness/container/ 301
+/step-types/harness/sandbox/codex/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/opencode /step-types/harness/container/ 301
+/step-types/harness/sandbox/opencode/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/custom-provider /step-types/harness/container/images 301
+/step-types/harness/sandbox/custom-provider/ /step-types/harness/container/images 301
+/step-types/harness/container /step-types/harness/container/ 301
+
 # Dynamic catch-all redirects must follow every exact rule.
 /features/executors/* /step-types/:splat 301
 /features/etl/* /step-types/sql/:splat 301

@@ -104,7 +104,7 @@ volumes:
 
 Both skip the image's `/entrypoint.sh` and run Dagu as root, so the socket works whatever group owns it. `tini` stays PID 1 to forward signals and reap processes. The named volume avoids root-owned files in a host directory; keep your existing data mount when you convert an installation.
 
-For a remote daemon, leave out the socket mount and set `DOCKER_HOST` (and any Docker TLS variables) on the container. In a distributed setup, give every worker that runs container steps its own daemon access. See [Docker](/step-types/docker#docker-daemon-access).
+For a remote daemon, leave out the socket mount and set `DOCKER_HOST` (and any Docker TLS variables) on the container. In a distributed setup, give every worker that runs container steps its own daemon access. See [Docker and Podman](/writing-workflows/container-runtime).
 
 ::: warning Security
 Mounting `/var/run/docker.sock` gives workflows control of the host Docker daemon, including mounting host files and starting privileged containers. Use it only for trusted workflows on a server with authentication turned on.

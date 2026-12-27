@@ -207,22 +207,9 @@ The same credentials apply to the [`container` field](/writing-workflows/contain
 
 ## Docker Daemon Access
 
-Dagu talks to the Docker Engine API. Containers start on whichever daemon Dagu connects to.
+On a host with Docker, Dagu uses the local socket, and you set nothing. In a distributed setup, every worker that runs container steps needs a daemon.
 
-| Where Dagu runs | Setup |
-| --- | --- |
-| On a Docker host | Nothing. Dagu uses the local Docker socket. |
-| Inside Docker | [Mount the host socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). Containers start as siblings on the host. |
-| Remote daemon | Set `DOCKER_HOST` and, for TLS, `DOCKER_TLS_VERIFY` and `DOCKER_CERT_PATH` on the Dagu process. |
-| Podman | Set `DAGU_CONTAINER_RUNTIME=podman`. Set `DAGU_PODMAN_HOST` when the socket is not `unix:///run/podman/podman.sock`. |
-
-```bash
-DAGU_CONTAINER_RUNTIME=podman \
-DAGU_PODMAN_HOST=unix:///run/user/1000/podman/podman.sock \
-dagu start-all
-```
-
-These are process settings, not DAG fields. In a distributed setup, every worker that runs container steps needs daemon access. See [Podman sandbox setup](/step-types/harness/sandbox/podman) for socket details.
+[Docker and Podman](/writing-workflows/container-runtime) covers Podman, rootless sockets, remote daemons, and Dagu itself in a container.
 
 ## Errors and Limits
 

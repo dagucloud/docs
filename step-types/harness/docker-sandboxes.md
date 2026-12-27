@@ -1,12 +1,12 @@
 ---
-description: Run harness agent CLIs inside Docker Sandboxes (sbx) microVMs with a custom provider that calls sbx exec, keeping API keys on the host.
+description: Run a coding agent of a harness.run step in Docker Sandboxes (sbx), the virtual machines of Docker, which also work on Windows.
 ---
 
-# Run Harness Agents in Docker Sandboxes (sbx)
+# Docker Sandboxes (`sbx`)
 
-[Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) (`sbx`) runs an agent CLI inside a microVM. A custom harness provider whose binary is `sbx` makes Dagu start `sbx exec` on the worker, and the agent runs inside the sandbox.
+[Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) is a product of Docker that runs an agent CLI in a small virtual machine. A [custom CLI](./custom) with the binary `sbx` lets a [`harness.run`](./) step use it.
 
-Choose it over a harness `container:` when the agent should have its own kernel and never see a real API key.
+On Linux and on a Mac with Apple silicon, Dagu has a [sandbox of its own](/writing-workflows/sandbox/agents) (beta), which needs no other product and no Docker account. Use `sbx` on Windows, or when your team already works with it.
 
 ```mermaid
 flowchart LR
@@ -15,13 +15,14 @@ flowchart LR
   P -->|"real key"| M["Model API"]
 ```
 
-| | Harness `container:` | Docker Sandboxes |
+| | [`sandbox`](/writing-workflows/sandbox/agents) of Dagu (beta) | Docker Sandboxes |
 |---|---|---|
-| Isolation | Container on the host kernel | MicroVM with its own kernel |
-| API keys | In the container environment or mounted files | Stored on the host. A host proxy adds them to outgoing HTTPS requests |
-| Network | Container network mode | Allowlist managed with `sbx policy` |
-| Lifecycle | Dagu creates and removes the container | The DAG or an operator creates and removes the sandbox |
-| Hosts | Any host with Docker or Podman | macOS on Apple silicon, Windows 11, Ubuntu 24.04 or later with KVM |
+| Hosts | Linux, macOS on Apple silicon | Windows 11, macOS on Apple silicon, Ubuntu 24.04 or later with KVM |
+| Needs | Nothing | `sbx`, and a Docker account |
+| Setup in the workflow | `sandbox: { name: dev }` | A custom CLI, and steps that create and stop the sandbox |
+| API keys that the agent never sees | With a [model connection](./connections) | With `sbx secret set` |
+| Allowed destinations | `network` of the step | `sbx policy` of the host |
+| When the step is stopped | Dagu ends the agent | The agent runs on until `sbx stop` |
 
 The examples on this page were checked with `sbx` 0.49.
 
@@ -190,7 +191,7 @@ Add each agent's flag for running without approval prompts. Run `sbx create --he
 ## Limits
 
 - Stopping or timing out a step does not stop the agent inside the sandbox. Use `sbx stop` or `sbx rm --force` in an `exit` handler.
-- Do not combine these providers with a harness `container:`. Dagu would run `sbx` inside the container, where it is not installed.
+- Do not combine these providers with [`container`](./container/). Dagu would run `sbx` inside the container, where it is not installed.
 - `sbx` flags have changed between releases. Check `sbx version` on every worker after an upgrade.
 
 ## Troubleshooting
@@ -206,6 +207,6 @@ Add each agent's flag for running without approval prompts. Run `sbx create --he
 
 ## Related
 
-- [Custom Provider](./custom-provider)
+- [Custom Harness](./custom)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Docker Sandboxes documentation](https://docs.docker.com/ai/sandboxes/)

@@ -306,4 +306,4 @@ A `harness.run` step cannot have a sandbox when it, or an entry of its `fallback
 
 Any other such step fails validation, also under a DAG with `sandbox`. Set `sandbox: false` on it to run it on the host. Other `fallback` entries run in the same sandbox.
 
-To run one of these agents apart from the host, see [Run Agents in a Container](/step-types/harness/sandbox/).
+A remote ACP agent runs on its own host. To keep a local one away from yours, run its CLI without ACP, as a [`provider`](/step-types/harness/reference#supported-providers) in a sandbox.

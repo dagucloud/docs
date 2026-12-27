@@ -16,7 +16,7 @@ Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git
 
 1. Install Codex on the host that runs the step. See the [Codex CLI docs](https://developers.openai.com/codex/cli).
 2. Authenticate the account that runs Dagu with `codex login`, give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
-3. To run it in a container instead, see [Run Codex in a Container](./sandbox/codex).
+3. To keep it away from the host, run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where Dagu adds the CLI itself, or in a [container](./container/) of your own image.
 
 ## Basic Usage
 
@@ -151,6 +151,6 @@ Keep the default text output when a later step reads the reply. `--json` prints 
 ## Related
 
 - [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
-- [Run Codex in a Container](./sandbox/codex)
+- [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
 - [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)

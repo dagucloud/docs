@@ -16,7 +16,7 @@ Check here whether your host, your install, and your programs work in a [sandbox
 | Windows | Not supported | |
 | Dagu in a container, such as the Docker image or a Kubernetes pod | Not supported, whatever the container allows | |
 
-Where it is not supported, send the steps to a [worker](./workers) on a host that is, or use a [container](/writing-workflows/container). The Dagu server itself can run anywhere.
+Where it is not supported, send the steps to a [worker](./workers) on a host that is, or use a [container](/writing-workflows/container), also [for agents](/step-types/harness/container/). The Dagu server itself can run anywhere.
 
 ### Settings on Linux {#linux}
 

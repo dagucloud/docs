@@ -268,7 +268,7 @@ The batch review here is a gate: the person completes it or stops the run. A pus
 
 | Risk | Field |
 |---|---|
-| The agent damages the host or reads secrets | Run it in a [container sandbox](/step-types/harness/sandbox/) with explicit mounts and network rules, and pass only the [credentials](/step-types/harness/sandbox/credentials) it needs. |
+| The agent damages the host or reads secrets | Run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where it sees only the working directory. Limit where it connects with [`network`](/writing-workflows/sandbox/network), and keep the key on the server with a [model connection](/step-types/harness/connections). |
 | An attempt hangs | `timeout_sec` on the step. |
 | A night's work runs away | `repeat_policy.limit`, the workflow's `timeout_sec`, and the provider's own spend cap, such as Claude Code's `max_budget_usd`. |
 | A provider hits its rate limit or goes down | `repeat_policy.interval_sec` with `backoff`, and `with.fallback` to another provider. |

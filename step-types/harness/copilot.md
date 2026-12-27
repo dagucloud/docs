@@ -77,7 +77,7 @@ copilot -p "Make `make test` pass without editing the tests." --silent --allow-t
 Deny rules win over allow rules, including `--allow-all-tools`.
 
 ::: warning
-`--yolo` (or `--allow-all`) allows all tools, paths, and URLs. Use it only inside a [sandbox](./sandbox/).
+`--yolo` (or `--allow-all`) allows all tools, paths, and URLs. Use it only in a [container](./container/), or run the step in a [sandbox](/writing-workflows/sandbox/agents) (beta), where Dagu sets it.
 :::
 
 ## Use a Model Connection

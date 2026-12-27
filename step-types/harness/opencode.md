@@ -131,7 +131,7 @@ DAG-level `secrets` and `tools` reach CLI-mode steps only. The managed server do
 ::: warning
 One managed server serves all workflows of a Dagu process, as the Dagu service account. They share its OpenCode login, sessions, and files.
 
-- **To limit what an agent can reach**, run it in CLI mode inside a [container](./sandbox/opencode).
+- **To limit what an agent can reach**, run it in a [sandbox](/writing-workflows/sandbox/agents) (beta) or a [container](./container/). Both use CLI mode.
 - **To keep workflow authors apart**, give each group [its own Dagu server](/features/connections/security#local-mode). Separate workers do not keep them apart: a workflow chooses its own worker, and can always run on the server.
 :::
 
@@ -242,6 +242,6 @@ opencode run "Implement the change described in ISSUE.md and run the relevant te
 ## Related
 
 - [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
-- [Run OpenCode in a Container](./sandbox/opencode)
+- [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [OpenCode CLI docs](https://opencode.ai/docs/cli/)
 - [OpenCode providers](https://opencode.ai/docs/providers/)

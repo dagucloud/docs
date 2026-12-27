@@ -20,7 +20,7 @@ The shared step contract, fallbacks, and output handling are on the [Coding agen
 
 1. Install Claude Code on the host that runs the step. See the [setup guide](https://code.claude.com/docs/en/setup).
 2. Authenticate the account that runs Dagu: log in once with `claude`, give the step `ANTHROPIC_API_KEY` through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
-3. To run it in a container instead, see [Run Claude Code in a Container](./sandbox/claude-code).
+3. To keep it away from the host, run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where Dagu adds the CLI itself, or in a [container](./container/) of your own image.
 
 ## Basic Usage
 
@@ -160,7 +160,7 @@ Model request failed (429 rate_limit): retry 1 of 10 in 2.4s
 - Secrets of the run are hidden, as in every log.
 - To turn the progress off, add `"--output-format", "text"` to `args`. Any other `--output-format`, and a one-letter option such as `-d`, turns it off too.
 - `fail_on` with an `output` pattern matches these lines as well as the reply, since they are output of the step.
-- A step in a [container](./sandbox/) shows no progress.
+- A step in a [container](./container/) shows no progress.
 
 ## Chat Steps
 
@@ -202,6 +202,6 @@ Keep the default text output when a later step reads the reply. `--output-format
 ## Related
 
 - [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
-- [Run Claude Code in a Container](./sandbox/claude-code)
+- [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
 - [Permission modes](https://code.claude.com/docs/en/permission-modes)

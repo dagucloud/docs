@@ -141,7 +141,7 @@ steps:
 
 `git diff --exit-code` fails when anything under `tests/` differs from where the run started, committed or not. Stronger options, in order of effort:
 
-- Run the agent in a [container sandbox](/step-types/harness/sandbox/) that mounts the test directory read-only.
+- Run the agent in a [container](/step-types/harness/container/), and mount the test directory read-only.
 - Keep acceptance tests outside the repository the agent works in, and run them only in the step after the loop.
 
 ## A Loop Body with Several Steps
