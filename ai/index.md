@@ -194,7 +194,7 @@ Use it when the order depends on what earlier steps reveal. When you can draw th
 
 ## Automate Browsers and Apps {#automate-browsers-and-desktops}
 
-`browser.run` drives Chrome on the host, and `computer.run` drives desktop apps on macOS and Windows, such as an ERP client. Write each action in plain words, such as `Click the Sign in button`. A model works out each action on the first run. Later runs replay what it did, and ask the model again only when the page or screen has changed. `browser.extract` and `computer.extract` read values off the screen. See [Browser](/step-types/browser) and [Computer](/step-types/computer).
+`browser.run` drives Chrome on the host, and `computer.run` drives desktop apps on macOS, Windows, and Linux, such as an ERP client. Write each action in plain words, such as `Click the Sign in button`. A model works out each action on the first run. Later runs replay what it did, and ask the model again only when the page or screen has changed. `browser.extract` and `computer.extract` read values off the screen. See [Browser](/step-types/browser) and [Computer](/step-types/computer).
 
 ## Loop Until the Work Is Right {#agent-loops}
 

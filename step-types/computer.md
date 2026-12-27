@@ -1,5 +1,5 @@
 ---
-description: Automate desktop applications on macOS and Windows with computer.run and computer.extract, driven by a model that reads screenshots and clicks and types, and replayed without one.
+description: Automate desktop applications on macOS, Windows, and Linux with computer.run and computer.extract, driven by a model that reads screenshots and clicks and types, and replayed without one.
 ---
 
 # Computer
@@ -8,7 +8,7 @@ description: Automate desktop applications on macOS and Windows with computer.ru
 
 | You want | Use |
 |----------|-----|
-| A desktop application on macOS or Windows | `computer.run` or `computer.extract` (this page) |
+| A desktop application on macOS, Windows, or Linux | `computer.run` or `computer.extract` (this page) |
 | A website | [`browser.run`](/step-types/browser), which reads the page instead of screenshots |
 | A command-line program | A [`run:`](/step-types/shell) step |
 
@@ -16,7 +16,7 @@ Model requests go through Dagu's [LLM providers](/step-types/llm/providers), so 
 
 ## Requirements
 
-- macOS or Windows. On other systems the step fails with `desktop automation is supported on macOS and Windows only`.
+- macOS, Windows, or Linux with an X11 session or a virtual display.
 - Dagu running in a logged-in user session with the screen unlocked. On Windows it must not run as a service. On macOS, grant Screen Recording and Accessibility to the application that starts Dagu, or to the `dagu` binary. See [Setting Up a Desktop Host](#setting-up-a-desktop-host).
 - A model in a DAG-level `llm` block or `with.llm`, unless no operation of the step can call one. See [How Much AI Decides](#how-much-ai-decides).
 
@@ -186,7 +186,7 @@ Each statement check is a model request, and results can vary between runs.
 
 ### Exact Checks
 
-An exact check reads the elements of the window in front, such as its buttons, fields, and labels, through Accessibility on macOS and UI Automation on Windows. It takes no screenshot and calls no model, so it gives the same answer on every run and works under `ai: never`.
+An exact check reads the elements of the window in front, such as its buttons, fields, and labels, through Accessibility on macOS, UI Automation on Windows, and AT-SPI on Linux. It takes no screenshot and calls no model, so it gives the same answer on every run and works under `ai: never`.
 
 | Check | Holds when |
 |-------|------------|
@@ -208,7 +208,7 @@ An exact `expect` keeps looking until it holds, `within` passes, or, without `wi
 
 `dagu computer elements` lists the elements of the window in front, and `dagu computer elements --at-pointer` the one under the pointer, to find the role and name to write. See the [CLI reference](/getting-started/cli#computer-elements).
 
-Exact checks need macOS or 64-bit Windows. On other hosts the step fails at the first one with `exact checks need macOS or 64-bit Windows`.
+On Windows, exact checks need a 64-bit system. On Linux, they need the [accessibility service](#setting-up-a-desktop-host).
 
 ### Checks on Values
 
@@ -342,7 +342,7 @@ window "Invoice entry" app="ERP"
 - Declared secrets in the text are masked.
 - An outline takes no screenshot of its own; the step's [`screenshots`](#screenshots) setting still applies.
 - Once the step [works in](#the-application-a-step-works-in) an application, an outline reads only that application's windows. After a person brings another one forward, it waits until they stop and brings the step's application back, and it fails rather than read another application's window.
-- The name starts with a letter and holds letters, digits, and `_`. Outlines need macOS or 64-bit Windows.
+- The name starts with a letter and holds letters, digits, and `_`. Outlines need the same systems as [exact checks](#exact-checks).
 
 ## Screenshots
 
@@ -427,7 +427,7 @@ A turn the model ran on the screen, rather than on an element, is recorded on th
 
 ## Pinned Steps
 
-A recording lives on the host that learned it. To run a task on every host of a system with no first-time learning, write it into the step: an `act` takes `recorded` and an `extract` takes `fields`, keyed by system (`windows` or `macos`). A host of the matching system runs them ahead of its own recording; a block for another system is ignored.
+A recording lives on the host that learned it. To run a task on every host of a system with no first-time learning, write it into the step: an `act` takes `recorded` and an `extract` takes `fields`, keyed by system (`windows`, `macos`, or `linux`). A host of the matching system runs them ahead of its own recording; a block for another system is ignored.
 
 ```yaml
 - act:
@@ -664,9 +664,16 @@ It exits nonzero and prints a `Problem:` line for each missing condition. With `
 - Over Remote Desktop, a minimized or disconnected session stops rendering. Use the console session, or keep the remote window open.
 - Input cannot reach windows that run as administrator, such as UAC prompts, unless Dagu runs elevated too.
 
-A step that starts on a locked screen, while nobody is logged in, or while another user's session has the display, such as a scheduled run that starts before anyone unlocks the screen, waits for the desktop to become usable instead of failing. The wait is recorded on its timeline as a `waiting` event named `screen` and is bounded by the step's timeout, or 24 hours without one. A screen that locks while a step runs still fails the step.
+**Linux**
 
-One computer step at a time uses a user's desktop, across every Dagu process that user runs on the host, even ones with different data directories. A step that finds the desktop in use waits for it and logs `Waiting for another computer step to finish using the desktop`, recorded on its timeline as a `waiting` event named `desktop`.
+- Run Dagu in an X11 session with a window manager. A Wayland session does not work.
+- On a machine without a screen, use a virtual display. The image `ghcr.io/dagucloud/dagu:desktop` runs a worker on one. Build an image from it that adds your application, and start one container for each desktop. This [Compose file](https://github.com/dagucloud/dagu/blob/main/deploy/docker/desktop/compose.yaml) starts a server with such workers, and the **Screens** page in the UI shows their displays live.
+- Turn off the screen lock. Dagu does not notice a locked screen on Linux.
+- [Exact checks](#exact-checks) and [element replay](#replaying-by-element) need the package `at-spi2-core`, and Dagu and the applications in one D-Bus session. The image has both.
+
+On macOS and Windows, a step that starts on a locked screen, while nobody is logged in, or while another user's session has the display, such as a scheduled run that starts before anyone unlocks the screen, waits for the desktop to become usable instead of failing. The wait is recorded on its timeline as a `waiting` event named `screen` and is bounded by the step's timeout, or 24 hours without one. A screen that locks while a step runs still fails the step.
+
+One computer step at a time uses a user's desktop, across every Dagu process that user runs on the host, even ones with different data directories. On Linux, each X display is a desktop of its own. A step that finds the desktop in use waits for it and logs `Waiting for another computer step to finish using the desktop`, recorded on its timeline as a `waiting` event named `desktop`.
 
 A step never operates or maximizes the windows of its own process, nor those of applications named in the `DAGU_DESKTOP_PROTECTED_APPS` environment variable of the Dagu process, a comma-separated list of executable names such as `Kitewell`. Name the application a person starts automation from, so a step never clicks into it. `DAGU_DESKTOP_PROTECTED_TITLES`, a comma-separated list of window titles matched as a [`window` check](#exact-checks) matches them, protects windows by title instead, such as that application's pages in a browser a person also uses.
 
@@ -726,7 +733,10 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `desktop automation is supported on macOS and Windows only` | The step ran on another system. | Route the DAG to a macOS or Windows worker with `worker_selector`. |
+| `desktop automation is supported on macOS, Windows, and Linux only` | The step ran on another system. | Route the DAG to a worker on one of these systems with `worker_selector`. |
+| `DISPLAY is not set; ...` | Dagu on Linux does not run in an X11 session. | Start Dagu in the session, or on a virtual display. See [Setting Up a Desktop Host](#setting-up-a-desktop-host). |
+| `the display belongs to a Wayland session, ...` | The Linux desktop uses Wayland. | Sign in to an X11 session, or use a virtual display. |
+| `no window manager runs on the display, ...` | The Linux display has no window manager. | Start one, such as `openbox`. |
 | `the process runs in session 0, which has no desktop` | Dagu runs as a Windows service. | Run the worker in a logged-in user session. See [Setting Up a Desktop Host](#setting-up-a-desktop-host). |
 | `the input desktop is not accessible; the screen may be locked` | The Windows screen is locked or a secure prompt is shown. | Unlock the screen and turn off the screen lock. |
 | `the screen is locked; unlock it and keep it unlocked while computer steps run` | The Mac screen locked before or during the step. | Unlock it and turn off the automatic screen lock. |
@@ -759,7 +769,7 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 | `... does not say whether it is checked` | A `check` or `uncheck` names an element that reports no checked state. | Use `click`, and follow it with an exact `expect`. |
 | `... it is not checked after the click` or `... unchecked after the click` | The click did not change the checkbox within `find_within`, or the application changed it back. | Look at the failure screenshot; check that the selector names the box itself, not its label. |
 | `the window in front exposes no elements` | The application draws its own controls, or runs as administrator on Windows. | Check it with a statement instead. |
-| `exact checks need macOS or 64-bit Windows` | An exact check ran on another system. | Route the DAG to a macOS or 64-bit Windows worker, or check with a statement. |
+| `exact checks need macOS, 64-bit Windows, or Linux: ...` | An exact check ran on another system. | Route the DAG to a worker on one of these systems, or check with a statement. |
 | `... belongs to the application that runs this step, which it never operates` or `... is a page of the application that runs this step, which it never operates` | The element or window is in the Dagu process's own application, one named in `DAGU_DESKTOP_PROTECTED_APPS`, or a window whose title `DAGU_DESKTOP_PROTECTED_TITLES` names. | Bring the target application to the front first, with `launch` or an act. |
 | `that is a window of ..., which was open before this step and is not an app it works in` | The action would reach another application's window that was open before the step. See [The Application a Step Works In](#the-application-a-step-works-in). | `launch` the target application by name, or fix the instruction. |
 | `... is not pressed in this step, which refuses ...` or `Return is not pressed: it may press the default button ...` | The element, or a button in the window in front, is named with a word in `with.refuse`. | Expected in a run that must not save. Reword the act so the task does not need that button, or remove the word. |
@@ -767,7 +777,7 @@ The step's **Agent** tab shows each operation with its status, token use, durati
 
 ## Not Supported Yet
 
-- Linux desktops.
+- Wayland sessions on Linux.
 - Displays other than the primary one. A window on another display moves to the main display when it is [maximized](#window-size).
 - Operating a desktop from a Dagu process that runs as a service, or from another machine.
 

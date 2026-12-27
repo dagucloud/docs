@@ -1336,7 +1336,7 @@ Display: 3024x1964 pixels
 Ready:   computer steps can operate this desktop
 ```
 
-When the desktop cannot be driven, it prints a `Problem:` line for each cause and exits non-zero. On macOS it also opens the Screen Recording and Accessibility prompts that are missing; grant both to the app that starts Dagu, such as Terminal. On Windows, the worker must run in a logged-in session, not as a service, with the screen unlocked.
+When the desktop cannot be driven, it prints a `Problem:` line for each cause and exits non-zero. On macOS it also opens the Screen Recording and Accessibility prompts that are missing; grant both to the app that starts Dagu, such as Terminal. On Windows, the worker must run in a logged-in session, not as a service, with the screen unlocked. On Linux, it must run in an X11 session or on a virtual display, with a window manager.
 
 ::: details JSON output and problem codes
 ```json
@@ -1346,7 +1346,7 @@ When the desktop cannot be driven, it prints a `Problem:` line for each cause an
 
 | Code | Meaning |
 | --- | --- |
-| `unsupported` | The system is not macOS or Windows |
+| `unsupported` | The system is not macOS, Windows, or Linux, or the Linux session uses Wayland |
 | `load_failed` | The macOS system frameworks could not be loaded |
 | `no_session` | No graphical login session (macOS) |
 | `other_session` | Another user's session has the display (macOS) |
@@ -1354,7 +1354,8 @@ When the desktop cannot be driven, it prints a `Problem:` line for each cause an
 | `screen_locked` | The screen is locked, or a Windows secure prompt is shown |
 | `screen_recording` | Screen Recording permission is missing (macOS) |
 | `accessibility` | Accessibility permission is missing (macOS) |
-| `no_display` | The display size is unavailable |
+| `no_display` | There is no display, or its size is unavailable |
+| `no_window_manager` | The X display has no window manager (Linux) |
 | `session_disconnected` | The Remote Desktop client disconnected, so the display does not draw (Windows) |
 
 `width` and `height` are `0` when the size is unknown.
@@ -1362,7 +1363,7 @@ When the desktop cannot be driven, it prints a `Problem:` line for each cause an
 
 ### `computer elements`
 
-List the accessible elements of the front window, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer#pinned-steps) selects. Works on macOS, with the Accessibility permission, and on 64-bit Windows.
+List the accessible elements of the front window, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer#pinned-steps) selects. Works on macOS with the Accessibility permission, on 64-bit Windows, and on Linux with `at-spi2-core`.
 
 ```bash
 dagu computer elements [flags]
