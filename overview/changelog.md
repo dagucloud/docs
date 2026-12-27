@@ -10,6 +10,7 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 
 | Version | Released | Main changes |
 | --- | --- | --- |
+| [v2.32](#v2-32) | 2026-12-26 | Sandboxed steps, workload identity, chat with coding agents, acting on a running run |
 | [v2.31](#v2-31) | 2026-12-20 | `fail_on`, chat steps, MCP diagnosis and upgrades, ACP sessions |
 | [v2.30](#v2-30) | 2026-12-16 | ssh-agent sign-in, child DAG mocks in tests, Oh My Pi |
 | [v2.29](#v2-29) | 2026-12-14 | Dagu Desktop, model connections, MCP servers in steps, service accounts |
@@ -21,6 +22,28 @@ Dates are the UTC dates of each release tag's commit. Patch releases are grouped
 | [v2.23](#v2-23) | 2026-10-26 | Model usage per step, browser write gate |
 | [v2.22](#v2-22) | 2026-10-22 | ACP agents, command notifications, `allowed_hosts` check |
 | [v2.21](#v2-21) | 2026-10-18 | ClickHouse step, per-run worker selection |
+
+## v2.32
+
+**v2.32.0** 2026-12-26
+
+- **[Sandboxed steps](/writing-workflows/sandbox/) (beta):** with `sandbox`, a command or a coding agent runs apart from the host, with gVisor on Linux and a virtual machine on a Mac with Apple silicon. [`network`](/writing-workflows/sandbox/network) limits where it connects, [`cpus`, `memory`, and `disk`](/writing-workflows/sandbox/resources) limit what it takes, and the [**Sandboxes** page](/writing-workflows/sandbox/manage) lists sandboxes and opens a terminal in one.
+- **[Workload identity](/features/identity/) (beta):** with `identity`, a DAG signs in to AWS, Google Cloud, Azure, Vault, or another service that accepts OIDC tokens, without a stored key. The server must be connected to Dagu Cloud.
+- **[Chat with coding agents](/writing-workflows/chat-steps#let-the-agent-ask):** `chat: true` on a `harness.run` step lets a person talk with Claude Code in the run. With `ask_user`, the agent asks only when it needs an answer, and with [`conversation`](/writing-workflows/chat-steps#continue-a-conversation-across-steps), a later step continues where an earlier one stopped.
+- **Running runs:** while other branches still run, you can [retry a failed step](/web-ui/fix-a-failed-run#retry-step), decide a waiting one, or [hold](/web-ui/hold-a-step) one that has not started. A step that you finished by hand can be [marked as done](/web-ui/fix-a-failed-run#set-status) with its outputs.
+- **Coding agents:** the log of a Claude Code or Codex step [shows its messages and tool calls](/step-types/harness/#live) as they happen.
+- **[Computer steps](/step-types/computer):** `computer.run` and `computer.extract` work on Linux X11 desktops.
+- **[Backfill](/writing-workflows/backfill#in-the-web-ui):** the workflow list marks DAGs that missed scheduled runs, and backfills several at once.
+- **[MCP tools](/mcp/tools):** `dagu_sync` [publishes, pulls, and discards](/mcp/tools#dagu-sync) Git Sync changes. Clients can also [chat with agents](/mcp/tools#chat-steps), [hold steps](/mcp/tools#step-control), and [manage sandboxes](/mcp/tools#sandboxes).
+- **Connections:** [SSH steps](/step-types/ssh#connect-to-a-vm-over-vsock) reach virtual machines over vsock, and an [A2A agent](/ai/a2a/tasks#reply-with-plain-text) can reply in plain text.
+
+Before you upgrade:
+
+- A DAG whose `depends` entries form a cycle is refused when it loads.
+- A model step whose API key variable is not set fails before it calls the provider.
+- Over the [tunnel](/server-admin/tunnel#limit-access), the terminal of the host needs `tunnel.allow_terminal: true`, and `tunnel.rate_limiting` needs the built-in sign-in.
+- A proxy on another host in [`trusted_proxies`](/server-admin/server#ip-access-allowlist) must set or append `X-Forwarded-For`, so that the limit on failed sign-ins counts each client.
+- In state steps, `with.namespace` is now `with.store`. The old name still works, with a warning.
 
 ## v2.31
 

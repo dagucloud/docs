@@ -385,7 +385,7 @@ See [Git Sync](/server-admin/git-sync).
 
 ## Tunnel
 
-Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel). The access settings take effect in releases after v2.31.1; see [Limit Access Through the Tunnel](/server-admin/tunnel#limit-access).
+Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel). For the access settings, see [Limit Access Through the Tunnel](/server-admin/tunnel#limit-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
