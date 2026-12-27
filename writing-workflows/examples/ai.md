@@ -186,7 +186,9 @@ steps:
     output: PRODUCT
 ```
 
-The DAG's `description` and `params` become the tool's description and argument schema. Each call is a child run, and its `PRODUCT` output goes back to the model. The tool reads its inputs as quoted shell variables; Dagu refuses a tool DAG that writes them as `${params.a}` in a command. Setting `dags` replaces the DAG-level `llm` block, so the step names its own `provider` and `model`. See [Tool Calling](/features/chat/tool-calling).
+The DAG's `description` and `params` become the tool's description and argument schema. Each call is a child run, and its `PRODUCT` output goes back to the model. Setting `dags` replaces the DAG-level `llm` block, so the step names its own `provider` and `model`. See [Tool Calling](/features/chat/tool-calling).
+
+In a command that a POSIX shell runs on the host or in a sandbox, [read each input as a quoted shell variable](/features/chat/tool-calling#keep-model-text-out-of-commands), as `"$a"` here. Dagu does not stop a shell from running the model's text as code. For SSH, containers, and other interpreters, see [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands).
 
 ## Fall Back to Another Model {#model-fallback}
 

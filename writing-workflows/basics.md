@@ -259,7 +259,7 @@ steps:
 
 A step-level `with.shell` turns off the automatic `-e`, so add it to `with.shell_args` when you want it. See [Shell](/step-types/shell#configure-the-shell) for platform details.
 
-`run` is shell text. Dagu replaces `${params.X}`, `${env.X}`, and `${steps.X.outputs.Y}` before the command starts and leaves `$VAR`, `$(...)`, and backticks for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping).
+`run` is shell text. Dagu replaces `${params.X}`, `${env.X}`, and `${steps.X.outputs.Y}` before the command starts and leaves `$(...)` and backticks for the shell. It also leaves `$VAR` to a POSIX shell on the host or in a sandbox. In a container, over SSH, or with another shell, Dagu fills in the variables that the workflow sets. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
 
 ## Working Directory {#working-directory}
 

@@ -172,6 +172,24 @@ steps:
 
 `negate` never turns an evaluation error into a pass.
 
+### Fail Instead of Skip {#failing-on-unmet-conditions}
+
+To fail the run when a condition does not hold, check it in a step whose command exits with an error, and make the later steps depend on that step:
+
+```yaml
+working_dir: .
+params:
+  - mode: production
+steps:
+  - id: guard
+    run: test "${params.mode}" = production
+  - id: deploy
+    depends: guard
+    run: ./deploy.sh
+```
+
+With any other `mode`, `guard` fails and `deploy` does not start.
+
 ### Gate the Whole DAG {#dag-level-conditions}
 
 Top-level `preconditions` are checked once per run attempt, before `handler_on.init` and before any step:

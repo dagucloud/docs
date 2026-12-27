@@ -135,7 +135,7 @@ A command without a path separator is looked up in `PATH`. Use `exec` when an ar
 
 ## Pass Values Into Commands
 
-Dagu resolves its own references, such as `${params.name}`, `${env.NAME}`, and `${steps.build.outputs.version}`, before the shell starts. Plain `$NAME`, `${NAME}`, `$(...)`, and backticks are left for the shell.
+Dagu resolves its own references, such as `${params.name}`, `${env.NAME}`, and `${steps.build.outputs.version}`, before the shell starts. `$(...)` and backticks are left for the shell. Plain `$NAME` and `${NAME}` are left for a POSIX or Nix shell on the host or in a sandbox. With any other `shell`, such as `pwsh` or `python3`, in a container, or over SSH, Dagu fills in the variables that the workflow sets, secrets included. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu), and [Secrets in `run`](/writing-workflows/quoting-and-escaping#secrets-in-run) to keep a secret out of the script.
 
 ```yaml
 working_dir: .

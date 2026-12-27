@@ -37,7 +37,7 @@ flowchart LR
 
 1. Dagu loads `dotenv` files into the DAG environment.
 2. It resolves every entry in `secrets:`, once per run.
-3. Each value becomes an environment variable of the steps.
+3. Each value becomes an environment variable of the steps. Containers and SSH hosts do not get it. [Secrets in `run`](/writing-workflows/quoting-and-escaping#secrets-in-run) shows how to use a secret there, and how to keep its value out of a script.
 4. Steps start only when every secret resolved. A secret that fails stops the run before the first step, with an error naming the secret and the provider.
 
 | Command | Contacts the secret store |
@@ -243,25 +243,39 @@ A secret overrides a DAG `env:` or dotenv variable with the same name. A step's 
 | Registry ref | The coordinator, which sends the value over gRPC | Nothing else |
 | Direct provider ref | The worker | The provider's credentials, files, and network access |
 
-The coordinator answers only the refs the DAG declares or uses for SSH credentials, and resolves each child DAG's refs against that child's workspace. When steps list their secrets, the worker checks each registry secret at run start and fetches its value when a step that lists it starts. Outside an isolated network, protect coordinator traffic with [TLS or mTLS](/server-admin/distributed/transport-security).
+- The coordinator sends only the secrets that the DAG declares or uses for SSH credentials. It looks up the refs of a child DAG in the workspace of that child.
+- When steps [list their secrets](#step-secrets), the worker gets the value of a registry secret only when a step that lists it starts. At run start, it only checks that the secret can be read, and the run fails when it cannot.
+- Outside an isolated network, protect the traffic of the coordinator with [TLS or mTLS](/server-admin/distributed/transport-security).
 
 ## Masking {#masking}
 
 Dagu replaces each non-empty secret value with `*******` in:
 
 - Step stdout and stderr logs, and their redirect files
-- The run log, such as a failed attempt's error before a retry
+- The run log, such as the error of a failed attempt before a retry
 - `outputs.json`, and stored run status: errors, output variables, published outputs (including `DAGU_OUTPUT_FILE`), and step configuration
 - Chat step messages, before they reach the model provider
 
-A sub-DAG run masks the secrets it inherits from its parent as well as its own, and a child's secret does not reach the parent's status through the error the child returns. Values are also masked inside JSON text, in their escaped form, such as a provider's error body. SSH credentials read from the registry are masked too. Variables from `env:` or `dotenv:` are masked only when a `secrets:` entry reads them.
+It also masks a value in its escaped form inside JSON text, such as the error body of a provider. SSH credentials from the registry are masked too.
 
-::: warning Masking is not isolation
-The step process receives the real value. It can write it to a file, a database, an API, or an output variable that later steps read.
-:::
+A child run masks its own secrets and those that it inherits from its parent. When a child run fails, the error that it returns to the parent shows no secret of the child.
 
-::: warning One field of a JSON secret is not masked
-Dagu masks the whole value of a secret, not its parts. When `DB` holds `{"user": "app", "password": "..."}`, a step that prints `${DB.password}` shows the password in its log, and an output that holds it is stored in plain text. Give each sensitive field its own entry:
+### What Masking Does Not Cover
+
+Masking changes what Dagu shows and stores. The process of a step gets the real value, and can write it to a file, a database, or an API.
+
+Dagu looks for the whole value. It does not find a part of a secret, or a value that a program has changed, for example to Base64.
+
+Dagu shows or stores these values in plain text:
+
+| Not masked | Use instead |
+| --- | --- |
+| A variable from `env:` or `dotenv:` that no `secrets:` entry reads | An entry in `secrets:` |
+| An `env` entry built from a variable of Dagu's environment, such as `URL: postgres://app:${DB_PW}@db`. It is not masked even when a secret named `DB_PASSWORD` reads `DB_PW`. | The secret in the command of the step, such as `psql "postgres://app:${DB_PASSWORD}@db"` |
+| A param of a [sub-DAG](/writing-workflows/sub-dags) that holds a secret. The child run stores its params as they are. | A `secrets:` entry in the child DAG |
+| One field of a JSON secret, such as `${DB.password}` when `DB` holds `{"user": "app", "password": "..."}`. | An entry for each sensitive field, as in the example below |
+
+The AWS, Google Cloud, Azure, and Alibaba providers read one field of a JSON secret with `options.field`:
 
 ```yaml
 secrets:
@@ -272,33 +286,19 @@ secrets:
       field: password
 ```
 
-The AWS, Google Cloud, Azure, and Alibaba providers have `options.field`. The Vault and Kubernetes providers read one field anyway. For the others, store the field as a secret of its own.
-:::
+The Vault and Kubernetes providers always read one field. For the other providers, store the field as a secret of its own.
 
-::: warning Params are not secrets
-A secret that you pass to a [sub-DAG](/writing-workflows/sub-dags) as a param is stored in plain text with the child run. Declare the secret in the child DAG instead.
-:::
+### Secrets in Step Outputs
 
-::: warning Do not copy a secret's variable into `env`
-With `DB_PW` in Dagu's environment, an entry such as `URL: postgres://app:${DB_PW}@db` is stored in plain text with the run, also when a `secrets:` entry reads `DB_PW`. Use the secret in the step that needs it:
+A later step of the same run reads an output that holds a secret with its real value. Only the stored copy is masked.
 
-```yaml
-secrets:
-  - name: DB_PASSWORD
-    provider: env
-    key: DB_PW
-steps:
-  - run: psql "postgres://app:${DB_PASSWORD}@db"
-```
-:::
-
-A later step of the same run reads an output that holds a secret intact. A run that reuses a stored result instead, such as a retry, or resume after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), sees the masked value. A step that reads such an output fails:
+A run works with the stored copy when it does not run the earlier step again, for example after a retry, or when it resumes after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks). A step that refers to such an output then fails with this error:
 
 ```text
 reads output "TOKEN" of step "login", which was stored masked because it holds a secret; step "login" has to run again, together with the steps after it, to produce it
 ```
 
-A step after an approval or a human task should read the secret itself, not through an earlier step's output.
+In a step after an approval or a human task, read the secret itself, not the output of an earlier step.
 
 ## Related
 

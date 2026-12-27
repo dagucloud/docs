@@ -24,7 +24,7 @@ flowchart TB
 - **Load**: `consts` resolve while the DAG file is read. They can only reference earlier `consts`.
 - **Run start**: parameters, `eval` defaults, [dates](/writing-workflows/schedule-dates), the [runtime profile](/writing-workflows/runtime-profiles), secrets, root `env`, and dotenv files resolve before any step runs.
 - **Step start**: step fields resolve right before the step runs, so they can read outputs of steps that already finished.
-- **Inside the process**: in `run`, unqualified `$NAME`, `${NAME}`, `$(...)`, and backticks are left for the shell.
+- **Inside the process**: in `run`, `$(...)` and backticks are left for the shell. Unqualified `$NAME` and `${NAME}` are too, except in the cases under [Unqualified Variables](#unqualified-variables).
 
 Only `params[].eval` and precondition `eval` run `$(...)` or backtick commands inside Dagu. Everywhere else that text passes through unchanged.
 
@@ -89,7 +89,7 @@ steps:
 
 | Field | Who expands `$NAME` and `${NAME}` |
 | --- | --- |
-| `run` | The shell or script interpreter, at run time. Dagu leaves the text as written. |
+| `run` | With a POSIX or Nix shell on the host or in a sandbox: the shell, while the command runs. In a container, over SSH, or with any other `shell`: Dagu, before the command starts, for the variables that the workflow sets. Quotes and secrets have more rules, see [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu). |
 | Root `env` values, `dotenv` paths, `eval` | Dagu, from the run scope, falling back to the host process environment. |
 | Step `env`, `with` inputs, `working_dir`, `stdin`, `stdout`, container fields, sub-DAG params | Dagu, from the run or step scope only. A name not in scope stays as written. |
 | `template.render` `with.template` | No one in Dagu. Pass values through `with.data`. |

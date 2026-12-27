@@ -107,7 +107,7 @@ steps:
   - run: echo "building $GIT_COMMIT"
 ```
 
-Inside `run`, Dagu resolves `${env.NAME}` before the command starts and leaves `$NAME` for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping) for how YAML, Dagu, and the shell each handle `$`.
+Inside `run`, Dagu resolves `${env.NAME}` before the command starts. It leaves `$NAME` to a POSIX shell on the host or in a sandbox. In a container, over SSH, or with another shell, Dagu fills in `$NAME` when the workflow sets `NAME`. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
 
 ### Read Host Variables {#referencing-system-variables}
 

@@ -459,7 +459,7 @@ FAIL   workflows/release.test.yaml: a wrong tag reaches the deploy  0.20s
 
 | Field | Holds |
 | --- | --- |
-| `run` | The resolved command or script. `${...}` references take their values, and `$NAME` stays for the shell. A string must match exactly; a map takes `contains` or `matches`. |
+| `run` | The resolved command or script. References such as `${params.X}` and `${env.X}` take their values, and `$NAME` stays for a POSIX shell on the host or in a sandbox. A string must match exactly; a map takes `contains` or `matches`. |
 | `with` | The resolved inputs of an `action` step, such as `http.request` headers. Only listed inputs and keys are checked. |
 | `env` | The variables the step receives, by name. A secret shows as `<secret:NAME>` when no step runs for real. |
 

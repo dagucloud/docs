@@ -60,7 +60,7 @@ When Dagu itself runs in Docker, the daemon resolves bind sources on the host, n
 
 ## Use a Shell in the Container
 
-`command` is not run through a shell. Dagu splits the string into arguments, so `|`, `&&`, `>`, and `$VAR` reach the program as plain text. Set `shell` to run the command with a shell inside the container:
+`command` is not run through a shell. Dagu splits the string into arguments, so `|`, `&&`, and `>` reach the program as plain text. Dagu fills in `$VAR` when the workflow sets the variable; any other `$VAR` also stays plain text. Set `shell` to run the command with a shell inside the container:
 
 ```yaml
 steps:
