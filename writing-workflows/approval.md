@@ -100,15 +100,17 @@ The rerun steps receive the [push-back context](/writing-workflows/human-in-the-
 
 ### Reject
 
-**Reject** asks for an optional reason. The step becomes `Rejected`, steps that depend on it never run, and the run ends `Rejected`. In a run that still runs other steps, those that do not depend on the gate finish first. The step records `rejectedAt`, `rejectedBy`, `rejectedById`, and `rejectionReason`; the user fields are set when authentication is on.
+**Reject** asks for an optional reason. The step becomes `Rejected`, and the steps that depend on it never run. If other steps are still running, they and the steps after them finish first. Then the run ends `Rejected`.
 
 ## Resuming After Approval
 
-A run that still runs other steps takes the approval itself and goes on. A run that shows `Waiting` resumes once an approval lets a step run. It starts directly, or through the queue when the DAG belongs to an enabled [global queue](/server-admin/queues).
+After an approval, the run goes on with the steps that depend on the gate. Steps that have finished do not run again. [Resuming](/writing-workflows/human-in-the-loop#resuming) has the details, and says when a scheduler must be running.
+
+If the UI shows **Approval saved; resume failed.**, do not approve again. Select **Retry resume**. See [If a Run Does Not Resume](/writing-workflows/human-in-the-loop#interrupted-resume).
 
 ### Parallel Approvals
 
-Approving one step resumes the run while other approvals keep waiting. The resumed attempt runs the ready branch and returns to `Waiting` for the rest.
+Each gate is decided on its own. An approval continues its branch while the other gates keep waiting:
 
 ```yaml
 type: graph
@@ -132,19 +134,7 @@ steps:
     run: ./deploy-api.sh
 ```
 
-Approving `build_web` runs `deploy_web` while `build_api` keeps waiting. Failed steps do not run again when the run resumes; see [Resuming](/writing-workflows/human-in-the-loop#resuming).
-
-### Recovering a Failed Resume
-
-The approval is stored before the run resumes. If the resume fails, the run shows **Approval saved; resume failed.** with a **Retry resume** button, and the REST API returns `503` with `approvalStored: true` and `resumePending: true` in `details`. Do not approve again. Select **Retry resume**, or call:
-
-```bash
-curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/resume"
-```
-
-A retry while the run is already queued or running does not start another execution.
-
-You do not have to retry by hand. When a scheduler runs, it also resumes a run whose approval or push-back was stored but whose resume failed or never started, for example because the server stopped. See [If Dagu Stops Before the Run Resumes](/writing-workflows/chat-steps#interrupted-resume).
+Approving `build_web` runs `deploy_web`. `build_api` keeps waiting, and the run then shows `Waiting` again.
 
 ## Examples
 
@@ -232,11 +222,11 @@ curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/steps/{ste
   -d '{"reason": "Blocked by a pending security review"}'
 ```
 
-Run responses record who acted in `approvedBy`/`approvedById`, `rejectedBy`/`rejectedById`, and each `pushBackHistory` entry's `by`/`byId`. See [Approval Endpoints](/web-ui/api#approval-endpoints). MCP clients use [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, or `reject`.
+The run details name who decided a step, and a rejected step also has `rejectedAt` and `rejectionReason`. See [Approval Endpoints](/web-ui/api#approval-endpoints) for the response fields and errors. MCP clients use [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, or `reject`.
 
 ## On a Chat Step
 
-A [chat step](/writing-workflows/chat-steps) can have `approval:`. The gate opens when the chat ends, not after each turn. While the chat waits for a message, approve, reject, and push back answer `400`. A push-back runs a turn on the step's prompt and the feedback in the same conversation, and the chat waits for a message again. See [The Approval Gate](/writing-workflows/chat-steps#the-approval-gate).
+A [chat step](/writing-workflows/chat-steps) can have `approval:`. The step then waits for approval when the chat ends, not after each reply. See [The Approval Gate](/writing-workflows/chat-steps#the-approval-gate).
 
 ## Limitations
 

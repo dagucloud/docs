@@ -205,7 +205,7 @@ steps:
 
 Input is validated against the form stored with the run. A valid completion marks the step `Succeeded` and publishes its outputs in one change. It requires permission to run DAGs in the task's workspace.
 
-**UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**. While the run is queued, open tasks are read-only.
+**UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**.
 
 ::: code-group
 
@@ -240,11 +240,11 @@ Repeating a completion with the same input succeeds and changes nothing. Complet
 
 ## Resuming the Run
 
-A run that still runs other steps takes the completion itself and goes on. For a run that shows `Waiting`, a completion queues the run when it lets another step run, or when no manual step is left waiting. Otherwise the input is stored and the run stays `Waiting`. The scheduler starts the queued run, so keep it running. Shared resume rules are in [Resuming](/writing-workflows/human-in-the-loop#resuming).
+After a completion, the run goes on with the steps that depend on the task. If no step can run yet, because another task still waits, the run stays `Waiting`.
 
-While the run is queued, other open tasks cannot be completed: the CLI and REST API return a conflict. They can be completed again once the run has started. If the run fails or is aborted first, retry it to open them again; completed input is kept.
+A human task resumes a waiting run through the queue, so keep a scheduler running. If the UI shows **Tasks saved; resume failed.**, select **Retry queue** on the **Actions** tab. [Resuming](/writing-workflows/human-in-the-loop#resuming) explains what runs again, and what to do when a run does not go on.
 
-**Failed queueing.** Input is stored before the run is queued. If queueing fails, the REST API returns `503` and the run stays `Waiting` with its resume pending. Select **Retry queue** in the UI, call the [resume endpoint](/web-ui/api#retry-human-task-resume-queue), or repeat the identical CLI command. None of them asks for the values again.
+While the run is queued, its other open tasks are read-only in the UI, and the CLI and the REST API return a conflict. Try again when the run has started. If the run fails or is stopped before that, [retry it](/web-ui/fix-a-failed-run) to open the tasks again. Tasks that were completed keep their input.
 
 ## Requesting Changes
 
@@ -298,13 +298,17 @@ dagu human-task push-back \
   release-workflow
 ```
 
-A push-back resets `rewind_to` and every step that depends on it to `Not Started`, discarding their results. A run that still runs other steps goes on with them at once, and a waiting run is queued. Here `implement` reruns with the feedback added to its prompt, `test` runs again, and `review` opens with the new results and the iteration shown. Every rerun step gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable.
+A push-back discards the results of the `rewind_to` step and of every step that depends on it, and runs them again. In this example, `implement` runs again with the feedback added to its prompt, then `test` runs, and `review` opens again. The task shows the new results and its iteration, a number that goes up with each push-back.
 
-- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. `complete` takes it too, so a completion never applies to results that you have not seen. The UI sends it automatically.
-- **Other open tasks**: when another manual step still waits, a waiting run is queued only if the rewind target can run now. Otherwise the push-back is stored until no manual step is waiting.
-- **Running steps**: a push-back is refused while a step that it would reset still runs.
-- **Build DAGs**: in a `type: build` DAG, a step that consumes a declared output path of a reset step is reset too.
-- **Failed queueing**: recover as for a completion. Until the task reopens, an identical repeat only retries the queue, and different feedback fails with a conflict.
+If another task still waits, a waiting run goes on only when the `rewind_to` step can run now. Otherwise Dagu keeps the push-back until no step waits for a person.
+
+Every step that runs again gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable. In a `type: build` DAG, a step that uses an output file of a reset step runs again too.
+
+### When a Push-back Is Refused
+
+- **The task was sent back after you reviewed it.** With `--expected-iteration`, you name the iteration that you reviewed, `0` for the first one. When the task has a newer iteration, the command fails with a conflict and changes nothing. Without the flag, Dagu does not check this. `complete` takes the flag too, and the UI always sends it.
+- **A step that would run again is still running.** Send the work back when that step has finished.
+- **The task has not opened again since the last push-back.** Different feedback fails with a conflict. The same feedback is accepted: it queues the run if Dagu could not queue it before, and otherwise changes nothing.
 
 ## Examples
 
@@ -324,7 +328,7 @@ steps:
 
 ### Sequential Decisions
 
-Each task is its own checkpoint. Completing `select_target` resumes the run until `confirm_release` opens.
+When a person completes `select_target`, the run goes on until `confirm_release` opens.
 
 ```yaml
 steps:
@@ -385,7 +389,7 @@ When a step depends on only one of several open tasks, completing that task resu
 
 ## Distributed Execution
 
-A root DAG with human tasks runs locally or on a distributed worker under the normal DAG-level routing (`worker_selector`, `worker_selector: local`, or `default_execution_mode: distributed`). At the task, the worker stores the `Waiting` status and releases its slot. The resumed attempt is dispatched under the same rules, so a different matching worker can run it.
+A root DAG with human tasks runs locally or on a [worker](/server-admin/distributed/workers/), as its `worker_selector` and the `default_execution_mode` decide. A waiting run holds no worker slot. After a completion, another matching worker can continue the run.
 
 ## Restrictions
 

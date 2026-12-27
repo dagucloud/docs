@@ -8,7 +8,7 @@ A run can stop at a step until a person acts on it. Use an [approval gate](/writ
 
 ![A run waiting for approval: the approve step shows Waiting and the canvas offers Open actions](/hitl-waiting-run.png)
 
-While a step waits, the run shows **Waiting** and the canvas offers **Open actions**. Once nothing else can run, the run releases its process or worker slot. A waiting step has no timeout.
+While a step waits, the other branches of the run go on. When nothing else can run, the run shows **Waiting** and its process ends, so it uses no worker slot. The canvas then offers **Open actions**. A waiting step has no timeout.
 
 ## Choosing a Step Form
 
@@ -74,13 +74,13 @@ stateDiagram-v2
     Waiting --> Aborted: stop the run
 ```
 
-- **Waiting**: the step and the run show `Waiting`. Steps that depend on the waiting step stay `Not Started`. Independent branches keep running, and when nothing else can run, the run stops and releases its process or worker slot. If the run needs a worker and none is up when a person acts, it [waits for one](/writing-workflows/chat-steps#no-worker).
-- **Succeeded**: an approval or a completion lets dependent steps run. See [Resuming](#resuming).
-- **Push back**: the restart point and every step after it return to `Not Started`, run again with the reviewer's feedback, and the step waits again. See [Push-back](#push-back).
-- **Rejected**: approval gates only. Dependents never run, and the run ends `Rejected`. In a run that still runs other steps, those that do not depend on the gate finish first.
-- **Aborted**: [stopping the run](#stopping-a-waiting-run) ends every waiting step.
+- **Waiting**: steps that depend on the waiting step stay `Not Started`. Other branches go on.
+- **Approve or complete**: the step succeeds, and the steps that depend on it can run. See [Resuming](#resuming).
+- **Push back**: an earlier step, or the step itself, runs again with the feedback of the reviewer. Then the step waits again. See [Push-back](#push-back).
+- **Reject**: only an approval gate has this action. Steps that depend on the gate never run, and the run ends `Rejected`. If other steps are still running, they and the steps after them finish first.
+- **Stop the run**: every waiting step ends `Aborted`. See [Stopping a Waiting Run](#stopping-a-waiting-run).
 
-A gate step that fails never waits. It fails like any other step.
+A step whose command fails does not wait for approval. It fails like any other step.
 
 ## Acting on a Waiting Step
 
@@ -150,7 +150,7 @@ flowchart LR
 
 Each push-back increments the iteration. Previous results of the reset steps are discarded, including completed human-task input and approval decisions.
 
-When a reset step calls a [child run](/writing-workflows/sub-dags), a new child run starts and all of its steps run again. The earlier child run stays listed with its logs. It takes no decision, message, hold, or retry anymore, and is aborted if it waits. A run that `dag.enqueue` started is independent: it goes on, and a new one is enqueued.
+When a step that calls a [sub-DAG](/writing-workflows/sub-dags) runs again, it starts a new child run, and every step of the child runs again. The earlier child run stays in the list with its logs, but you can no longer act on it. If it was waiting, it ends `Aborted`. A run that `dag.enqueue` started is independent and goes on. The step enqueues another one.
 
 ### Push-back Context
 
@@ -165,25 +165,57 @@ Every step that runs again because of a push-back receives:
 
 The feedback of one push-back, as a JSON object, must fit in 16 KiB because it travels as environment variables. A larger push-back is rejected before the run changes.
 
-AI steps get the feedback without wiring. A [`chat.completion`](/step-types/llm/) step continues its previous conversation with the feedback as the next user message. A [`harness.run`](/step-types/harness/) step gets a push-back block appended to its prompt, with the previous stdout passed as a file path. A step running for the first time after a push-back has nothing to revise, so its prompt stays as written; reference the feedback in the prompt, such as `${FEEDBACK}`, if the model needs it.
+AI steps get the feedback without wiring. A [`chat.completion`](/step-types/llm/) step continues its previous conversation with the feedback as the next user message. A [`harness.run`](/step-types/harness/) step gets a push-back block appended to its prompt, with the previous stdout passed as a file path. A [chat step](/writing-workflows/chat-steps) with a coding agent gets no such path, because the agent remembers the earlier turns. A step running for the first time after a push-back has nothing to revise, so its prompt stays as written; reference the feedback in the prompt, such as `${FEEDBACK}`, if the model needs it.
 
 [Outer Loops](/ai/loops/outer-loop) builds coding-agent review on push-back.
 
 ## Resuming
 
-While other steps run, the run takes the decision itself and goes on in the same attempt. Nothing resumes, and the steps that the decision allows start at once.
+A run goes on when a person answers a waiting step. An **answer** is an approval, a rejection, a push-back, a completed human task, a chat message, the end of a chat, or the reply to a question of a coding agent. The run keeps its run ID, and these rules apply:
 
-A run that shows `Waiting` has no process. The decision is stored with the run, which then resumes as a new attempt of the same DAG run:
+- **Steps that have finished do not run again** and keep their results. Only a push-back resets finished steps. A failed, aborted, or rejected step runs again only when you [retry it](/web-ui/fix-a-failed-run#retry-step).
+- **The DAG definition stays the same.** The run uses the one that it started with, not later changes to the YAML file.
+- **Other waiting steps keep waiting.** The run executes the steps that can run now, then shows `Waiting` again.
 
-- Completed steps keep their results and do not run again.
-- The attempt uses the DAG definition stored with the run. Edits to the YAML file after the run started do not apply.
-- DAG-level preconditions are checked again and `handler_on.init` runs again.
+If the run is still running other steps, the new steps start beside them.
 
-A decision resumes the run as soon as one step can run, even while other steps keep waiting. The resumed attempt runs that branch and returns to `Waiting` for the rest. When the step that became ready declares build `inputs`, the run instead stays `Waiting` until no manual step remains.
+If the run shows `Waiting`, Dagu starts it again when a step can run, or when no step waits for a person any more. Otherwise Dagu stores the answer, and the run keeps waiting. When the run starts again, it checks the preconditions of the DAG and runs `handler_on.init` once more.
 
-A decision never runs a failed, aborted, or rejected step again. Only a [retry](/web-ui/fix-a-failed-run#retry-step) does.
+An answer to a human task always resumes the run through the queue. Every other answer starts the run at once, unless the DAG belongs to an enabled [global queue](/server-admin/queues). A run that goes through a queue needs a running scheduler.
 
-Human tasks always resume through the queue. Approval gates start directly unless the DAG belongs to an enabled [global queue](/server-admin/queues). Queued resumes need a running scheduler.
+In a [build workflow](/writing-workflows/incremental-workflows), a step that declares `inputs` does not resume the run while another step still waits.
+
+### When No Worker Is Up {#no-worker}
+
+A run may need a [worker](/server-admin/distributed/workers/) to go on. If no matching worker is up when a person answers, Dagu stores the answer, and the run waits for a worker without a time limit. It resumes within seconds after one starts. To end the wait, [stop the run](#stopping-a-waiting-run).
+
+- **Status:** The run shows `Queued` but takes no queue slot. If the step is in a sub-DAG run, that run and the runs that called it keep showing `Waiting` instead.
+- **Notifications:** The wait for a worker does not run `handler_on.wait` again, and sends no email or notification.
+- **Scheduler:** The scheduler resumes the run, so it must be running. Without it, Dagu keeps an approval, a rejection, and an answer to a human task for later. It refuses every other answer.
+- **Library DAGs:** A DAG in the library directory (`paths.alt_dags_dir`) cannot wait for a worker. Dagu refuses a chat message, the end of a chat, and a push-back of an approval gate.
+- **OpenCode sessions:** A [managed OpenCode session](/step-types/harness/opencode#managed-sessions) continues only on the worker that started it. While this worker is down, Dagu refuses the reply, and the question stays open.
+
+A worker can also stop just as the run resumes. A root run then stays queued for the next worker and keeps its queue slot. A sub-DAG run on a worker of its own waits up to `coordinator.worker_wait_timeout`, 2 minutes by default. Then it shows `Waiting` again until a worker is up, and `handler_on.wait`, its email, and the notifications run once more.
+
+### If a Run Does Not Resume {#interrupted-resume}
+
+Dagu stores an answer first and resumes the run second. If the resume fails with an error, the kind of answer decides whether Dagu keeps it:
+
+| Answer | Kept? | What to do |
+|---|---|---|
+| Approval or rejection | Yes | Do not decide again. A running scheduler tries again by itself. For an approval in a root run, you can also select **Retry resume** on the **Actions** tab. |
+| Completion or push-back of a human task | Yes | Select **Retry queue** on the **Actions** tab, or repeat the same CLI command. Nobody has to enter the values again. |
+| Push-back of an approval gate | No | The step waits as before. Push it back again. |
+| Chat message or end of a chat | No | The step waits as before. Send the message or end the chat again. |
+| Reply to a managed OpenCode session | No | The question stays open. Reply again. |
+
+While a kept answer waits for its resume, the UI shows **Approval saved; resume failed.** or **Tasks saved; resume failed.** The REST API can also resume the run after an [approval](/web-ui/api#approval-endpoints) or a [human task](/web-ui/api#retry-human-task-resume-queue). You can repeat each of these actions safely: it never starts the run twice.
+
+**If the server or `dagu chat` stops** after it has stored an answer, the answer is kept, whatever its kind. The scheduler resumes the run, usually within two minutes. For a human task, use **Retry queue** instead. Before you send a message again, check that the step waits for one.
+
+**If the scheduler cannot resume the run,** it tries six times and then logs `Gave up resuming a DAG run after its manual action`. The answer stays stored. Fix the error that the log names, then continue the run with `dagu retry --run-id <run-id> <dag>`. Use this command too when no scheduler runs, or when the DAG is in the library directory.
+
+**For a sub-DAG run,** also name the step to run: `dagu retry --run-id <root-run-id> --sub-run-id <id> --step <step> <root-dag>`. A sub-DAG run resumes only while its root run waits. Once the root run has ended, only a reply to a managed OpenCode session still resumes it.
 
 ### Stopping a Waiting Run
 

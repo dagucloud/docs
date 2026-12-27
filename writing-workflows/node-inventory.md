@@ -10,83 +10,81 @@ This page covers defining and managing nodes. To run steps on them, see [Node Ta
 
 ![The Nodes page lists each node with its inventory, kind, host, and labels](/nodes-page.png)
 
-The **Nodes** page, under **Configure** in the UI, lists every node with the labels it ends up with. A step with `nodes: web,env=prod` would run on `tokyo-web01` and `tokyo-web02` here.
+The **Nodes** page, under **Configure** in the UI, lists every node with its labels. A step with `nodes: web,env=prod` would run on `tokyo-web01` and `tokyo-web02` here.
 
 ## Create an Inventory
 
-Create inventories in any of these ways. All of them store the same JSON record:
+In the UI, open the **Inventories** tab of the **Nodes** page and select **New inventory**, or **Import** to load a JSON file.
 
-- **UI**: on the **Inventories** tab of the **Nodes** page, select **New inventory**, or **Import** a JSON file.
-- **CLI**: `dagu nodes import inventories.json`, or `dagu nodes add` for a single node.
-- **Git Sync**: keep the file in a repository; see [Keep Inventories in Git](#keep-inventories-in-git).
+In the CLI, write the inventory to a JSON file and import it:
 
-```json
-{
-  "name": "Tokyo production",
-  "description": "Racks A and B",
-  "defaults": {
-    "user": "deploy",
-    "key": { "secret": "ssh/tokyo" },
-    "labels": ["site=tokyo", "env=prod"]
-  },
-  "nodes": [
-    { "name": "tokyo-web01", "host": "10.0.1.11", "labels": ["web"] },
-    { "name": "tokyo-web02", "host": "10.0.1.12", "labels": ["web", "canary"] },
-    { "name": "tokyo-db01", "host": "db01.internal", "port": 2222, "bastion": "tokyo-jump", "labels": ["db"] },
-    { "name": "tokyo-jump", "host": "jump.tokyo.example.com" }
-  ]
-}
+```bash
+dagu nodes import inventories.json
 ```
 
-Every node connects as `deploy` with the key stored in the secret `ssh/tokyo`, and carries `site=tokyo` and `env=prod`. `tokyo-db01` connects through `tokyo-jump`.
+The file holds a list of inventories:
 
-| Field | Meaning |
-| --- | --- |
-| `name` | Display name, 1 to 200 characters, not blank. Unique among inventories, compared without case |
-| `description` | Text |
-| `defaults` | Node fields from `port` through `timeout`, and `labels`, applied to the inventory's nodes |
-| `nodes` | The inventory's nodes |
+```json
+[
+  {
+    "name": "Tokyo production",
+    "description": "Racks A and B",
+    "defaults": {
+      "user": "deploy",
+      "key": { "secret": "ssh/tokyo" },
+      "labels": ["site=tokyo", "env=prod"]
+    },
+    "nodes": [
+      { "name": "tokyo-web01", "host": "10.0.1.11", "labels": ["web"] },
+      { "name": "tokyo-web02", "host": "10.0.1.12", "labels": ["web", "canary"] },
+      { "name": "tokyo-db01", "host": "db01.internal", "port": 2222, "bastion": "tokyo-jump", "labels": ["db"] },
+      { "name": "tokyo-jump", "host": "jump.tokyo.example.com" }
+    ]
+  }
+]
+```
 
-Dagu gives each inventory an ID when it is created: `inv_` and 10 lowercase letters or digits. The ID never changes. A record with an unknown field is an error, and a change that breaks any rule, checked against all inventories, stores nothing.
+Every node connects as `deploy` with the key stored in the secret `ssh/tokyo`, and has the labels `site=tokyo` and `env=prod`. `tokyo-db01` connects through `tokyo-jump`.
 
-### Node Fields
+[Node Fields](#node-fields) lists all settings of a node. To add single nodes later, see [Add and Remove](#add-and-remove). To keep the file in a repository, see [Keep Inventories in Git](#keep-inventories-in-git).
 
-| Field | Default | Meaning |
-| --- | --- | --- |
-| `name` | Required | Node name |
-| `host` | Required | Host name, IP address, or `vsock/<CID>` |
-| `port` | `22` | SSH port, 1 to 65535, or 1 to 4294967294 for a `vsock/<CID>` host |
-| `user` | | SSH user |
-| `key` | | Key: a path, `{ "file": <path> }`, or `{ "secret": <ref> }`. See [Credentials](#credentials) |
-| `password` | | `{ "secret": <ref> }` only |
-| `passphrase` | | Passphrase of an encrypted key: `{ "secret": <ref> }` only |
-| `bastion` | | Name of another node of the same inventory to connect through |
-| `host_key` | | Pinned public key, in `authorized_keys` form such as `ssh-ed25519 AAAA…` |
-| `strict_host_key` | `true` | Check the host key. See [Host Keys](#host-keys) |
-| `shell` | | Remote shell |
-| `timeout` | `30s` | Connect timeout, a positive duration such as `10s` or `1m30s` |
-| `labels` | | Labels, as `key` or `key=value` |
-| `description` | | Text |
-| `disabled` | `false` | `true` keeps runs off the node |
+## Test Connections
 
-- **Names**: a letter or digit, then letters, digits, `-`, `_`, or `.`, at most 200 characters. Unique across all inventories, compared without case.
-- **Host**: a DNS name, an IPv4 address, an IPv6 address without a zone, or `vsock/<CID>`.
-- **vsock**: `vsock/<CID>` reaches a virtual machine from a Linux host without a network. The CID is a decimal number from 0 to 4294967294, without a sign or leading zero. See [Connect to a VM over vsock](/step-types/ssh#connect-to-a-vm-over-vsock).
-- **User**: a letter, digit, or `_`, then letters, digits, `.`, `_`, or `-`.
-- **Labels**: follow the [DAG label rules](/writing-workflows/labels#label-format). Keys and values are lowercased.
-- **Bastion**: names a node of the same inventory exactly as written, never the node itself. A bastion connects directly, so a node that uses a bastion cannot be one. A vsock node cannot use a bastion, not even the default one, but it can be one.
+After you add nodes, test whether Dagu can connect to them. The first test also lets you trust their host keys. A step fails on a node whose host key is unknown.
 
-### Defaults
+In the UI, check nodes on the **Nodes** page and test them. The result of each node offers **Trust key** when its key is unknown, and **Replace key** when it has changed.
 
-A default fills a field that a node leaves unset.
+In the CLI, name the nodes, select them by label, or leave both out to test all SSH nodes:
 
-- `defaults.labels` are added to each node's labels. A node's label replaces a default label with the same key.
-- A node that sets `key` takes no `passphrase` from `defaults`, since a passphrase belongs to its key.
-- A default `bastion` does not apply to the node it names.
+```bash
+dagu nodes test tokyo-web01 tokyo-db01
+dagu nodes test --labels web
+dagu nodes test
+```
 
-### Disabled Nodes
+A test connects to the node, through its bastion if it has one. It checks the host keys, signs in with the credentials of the node, and runs the command `true`:
 
-`"disabled": true` keeps runs off a node. A disabled node is still listed, matched by selectors, and tested. A step skips it, and a run bound to it fails before any step.
+```text
+tokyo-web01  passed  SHA256:Jx3v...  142ms
+tokyo-db01   failed  <error>
+1 passed, 1 failed
+```
+
+When a host key is unknown or has changed, the command shows its fingerprint and asks whether to trust it. After `y` or `yes`, it trusts the key and tests the node again. Any other answer trusts nothing. For a node behind a bastion, it can ask twice: for the bastion, then for the node.
+
+The exit code is not 0 when a node failed its last test. The test shows only whether the host that runs it can connect. This is the host of the CLI, or the server for a test in the UI or through a [remote context](/getting-started/cli#remote-contexts). It does not show whether a worker can connect.
+
+## Host Keys
+
+A host key shows that Dagu talks to the right host. Dagu checks the key of the node, and of its bastion, before it sends any credential. When the key is unknown or has changed, the connection ends.
+
+A node accepts the key in its `host_key` field, and the key that a person has trusted for it. With `strict_host_key: false`, it accepts any key. `known_hosts` files do not count.
+
+- **To trust a key,** use [`dagu nodes test`](#test-connections), [`dagu nodes add`](#add-and-remove), the **Nodes** page, or the API. A workflow run never trusts a key.
+- **To keep a key with the inventory,** set `host_key`. An export does not contain the keys that people have trusted.
+- **When a trusted key has changed,** the host may have been reinstalled, or someone may be intercepting the connection. Find out which before you replace the key. When the key differs from `host_key` and no key is trusted for the node, correct `host_key` in the inventory.
+
+Dagu trusts at most one key for each node, and keeps it under the name of the node. A node that gets another host therefore fails with a changed key until you replace the key. When you remove or rename a node, Dagu forgets its key. An import and Git Sync follow the same rules.
 
 ## Credentials
 
@@ -104,32 +102,6 @@ A node signs in as an SSH step does: with its `key`, else its `password`, else t
 The CLI, the API, the Nodes page, and exports show credentials as key paths and secret refs, never as values.
 
 A run resolves its node's credentials once, before its first step, when any step connects to the node. The values join the run's [masking](/writing-workflows/secrets#masking). A ref that does not resolve fails the run before any step, naming the field and the ref.
-
-## Host Keys
-
-With `strict_host_key` on, the default, a node accepts only the key in its `host_key` or the key trusted for it. `known_hosts` files do not apply to inventory nodes. With `strict_host_key: false`, a node accepts any key.
-
-- **One key per node name**: Dagu trusts at most one key per node, kept by name. A node that keeps its name keeps its key, even when its host changes. Removing or renaming a node forgets its key; imports, [Git Sync](/server-admin/git-sync#node-inventories), and edits follow the same rule.
-- **Not exported**: trusted keys are not part of an inventory. To keep a key with its inventory, pin it with `host_key`.
-- **Trusted on purpose**: a run never trusts a key. Trust keys with [`dagu nodes test`](#test-connections), [`dagu nodes add`](#add-and-remove), the Nodes page, or the API.
-- **Fail closed**: an unknown or changed key stops the connection before any credential reaches the host.
-
-### Test Connections
-
-A test checks the host key of each hop, authenticates with the node's credentials, and runs `true`. The test itself never trusts a key.
-
-```bash
-dagu nodes test --labels web
-```
-
-The command prints one line per node: `<name>  passed  <fingerprint>  <time>` or `<name>  failed  <error>`. When tests stop at keys it can trust, it lists them and asks once per group:
-
-- `Unknown host keys:`, then `Trust these host keys?`
-- `Changed host keys:`, each with the trusted and presented fingerprints, then `Replace the trusted host keys?`
-
-Any answer but yes trusts nothing. On yes, the command trusts the keys and tests the stopped nodes again. A node behind a bastion with an unknown key is asked about twice: for the bastion, then for the node. The command ends with `<n> passed, <m> failed`, and exits non-zero when any node failed its last test.
-
-A changed key is offered only when a key is trusted for the node. A key that differs only from the node's `host_key` is fixed in the inventory, not trusted.
 
 ## Manage Nodes
 
@@ -171,7 +143,7 @@ NAME         INVENTORY         KIND  HOST       LABELS                   STATUS
 tokyo-web01  Tokyo production  ssh   10.0.1.11  env=prod,site=tokyo,web  enabled
 ```
 
-`--labels` takes a [selector](/writing-workflows/node-targeting#selectors). `--inventory` limits the list to one inventory, and `--format json` prints each node with its defaults applied.
+`--labels` takes a [selector](/writing-workflows/node-targeting#selectors). `--inventory` limits the list to one inventory and leaves out worker nodes, and `--format json` prints each node with its defaults applied.
 
 ### Add and Remove
 
@@ -197,7 +169,7 @@ Every `dagu nodes` command runs against a [remote context](/getting-started/cli#
 
 ## Workers as Nodes
 
-A worker that sets `worker.id` to a valid node name is a node of kind `worker`. Its name is the worker ID, its host is the host it reports, and its labels are its [`worker.labels`](/server-admin/distributed/worker-labels) plus the `os` and `arch` labels every worker has.
+A worker is a node when its `worker.id` is a valid [node name](#node-fields). The node has the labels in [`worker.labels`](/server-admin/distributed/worker-labels), and the labels `os` and `arch` that every worker has.
 
 ```bash
 dagu worker --worker.coordinators=coordinator.internal:50055 \
@@ -209,13 +181,18 @@ NAME      INVENTORY  KIND    HOST          LABELS                               
 tokyo-gw  -          worker  gw.tokyo.lan  arch=amd64,gateway,os=linux,site=tokyo  online
 ```
 
-Worker nodes are listed among inventory nodes in name order, and selectors match their labels the same way. `--inventory` lists no worker nodes.
+Selectors match the labels of worker nodes in the same way as those of SSH nodes. To keep a worker out of a selector, change its labels. A worker cannot be disabled.
 
-- **Not a node**: a worker without `worker.id` reports `hostname@pid`, a new ID at every start, and is not a node. A worker whose `worker.id` is not a valid node name logs a warning at start, and `worker.id: local` is never a node, since `local` names the Dagu host.
-- **Name clash**: a worker whose ID names an inventory node, compared without case, is not a node. `dagu nodes list` warns on stderr: `worker "<id>" is not a node: inventory "<inventory>" has a node of that name`.
-- **Disabling**: `disabled` does not apply to workers. To keep a worker out of a selector, change its labels.
-- **Offline**: a worker goes offline when it has sent no heartbeat for 30 seconds, as the coordinator finds at its next zombie detection pass, every [`scheduler.zombie_detection_interval`](/server-admin/reference#scheduler) (`45s` by default). It stays listed as `offline` with its last heartbeat time, and is online again at its next heartbeat.
-- **Forget**: `dagu nodes forget <name>` forgets an offline worker node; forgetting an online worker is refused. The worker is listed again when it connects.
+These workers still take runs, but are not nodes:
+
+| Worker | Reason |
+| --- | --- |
+| Has no `worker.id` | Its ID is `hostname@pid`, which changes at every start. |
+| Its `worker.id` is not a valid node name | No node can have this name. The worker logs a warning when it starts. |
+| Its `worker.id` is `local` | `local` stands for the Dagu host. |
+| Its `worker.id` is the name of an SSH node | The SSH node keeps the name. `dagu nodes list` prints a warning. |
+
+A worker that Dagu has not heard from for 30 seconds goes `offline`. The list can show this up to 45 seconds late, the default of [`scheduler.zombie_detection_interval`](/server-admin/reference#scheduler). The worker stays in the list, selectors still match it, and it is `online` again when it reconnects. To take an offline worker out of the list, run `dagu nodes forget <name>`. It comes back when the worker connects again. An online worker cannot be forgotten.
 
 On Kubernetes, a worker pool becomes a worker node only with a stable `workerId`. See [Kubernetes (Helm)](/server-admin/deployment/kubernetes).
 
@@ -235,6 +212,58 @@ The **Nodes** page filters nodes by inventory, labels, and name. Select a node t
 | Forget an offline worker node | The node drawer | Admin |
 
 A test takes at most 1,000 nodes. Changes, tests, trusted keys, and forgotten workers are written to the [audit log](/server-admin/server#audit-logging). Each change names the inventory version it was based on; when someone else changed the inventory since, the change is refused and the page offers to load the current version.
+
+## Inventory Reference
+
+### Inventory Fields
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Required. 1 to 200 characters, not blank. Unique among all inventories. Upper and lower case make no difference. |
+| `description` | Any text |
+| `defaults` | Settings for all nodes of the inventory: `labels`, and the fields from `port` through `timeout` in the table below. See [Defaults](#defaults). |
+| `nodes` | The nodes of the inventory |
+
+An unknown field is an error. Dagu checks each change against all inventories. A change that breaks a rule stores nothing. Each inventory also gets an ID, such as `inv_7f3k2awqxm`, which stays the same when the name changes.
+
+### Node Fields
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `name` | Required | Letters, digits, `-`, `_`, and `.`, starting with a letter or a digit. At most 200 characters. Unique across all inventories. Upper and lower case make no difference. |
+| `host` | Required | A DNS name, an IPv4 address, an IPv6 address without a zone, or `vsock/<CID>` for a [virtual machine](/step-types/ssh#connect-to-a-vm-over-vsock) on a Linux host. The CID is a number from 0 to 4294967294, without a sign or leading zeros. |
+| `port` | `22` | SSH port, 1 to 65535. Up to 4294967294 for a `vsock/<CID>` host. |
+| `user` | | SSH user. Letters, digits, `.`, `_`, and `-`, starting with a letter, a digit, or `_`. |
+| `key` | | Path of a key file, `{ "file": <path> }`, or `{ "secret": <ref> }`. See [Credentials](#credentials). |
+| `password` | | `{ "secret": <ref> }` only |
+| `passphrase` | | Passphrase of an encrypted key, `{ "secret": <ref> }` only |
+| `bastion` | | Name of the node through which Dagu connects. See [Bastions](#bastions). |
+| `host_key` | | Public key that the node must show, such as `ssh-ed25519 AAAA…`. See [Host Keys](#host-keys). |
+| `strict_host_key` | `true` | Whether Dagu checks the host key |
+| `shell` | | Shell that runs the commands on the host |
+| `timeout` | `30s` | Time limit to connect, such as `10s` or `1m30s` |
+| `labels` | | Labels, as `key` or `key=value`. The [rules for DAG labels](/writing-workflows/labels#label-format) apply. Dagu turns them into lower case. |
+| `description` | | Any text |
+| `disabled` | `false` | `true` keeps runs off the node. See [Disabled Nodes](#disabled-nodes). |
+
+### Defaults
+
+A default fills a field that a node leaves unset.
+
+- `defaults.labels` are added to each node's labels. A node's label replaces a default label with the same key.
+- A node that sets `key` takes no `passphrase` from `defaults`, since a passphrase belongs to its key.
+- A default `bastion` does not apply to the node it names.
+
+### Bastions
+
+A bastion is another node of the same inventory. Write its name exactly as that node has it.
+
+- Dagu connects to a bastion directly. A node that has a bastion can therefore not be the bastion of another node.
+- A node with a `vsock/<CID>` host can be a bastion, but cannot have one. This also applies to a `bastion` in the defaults.
+
+### Disabled Nodes
+
+`"disabled": true` keeps runs off a node. A disabled node is still listed, matched by selectors, and tested. A step skips it, and a run bound to it fails before any step.
 
 ## Storage
 

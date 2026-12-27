@@ -1,246 +1,106 @@
 ---
-description: How an Agent DAG runs - what the model is sent each turn, context limits and aging, retries and model fallback, durability, cost, and secrets.
+description: What an Agent DAG costs, when it stops, how long conversations are shortened, and what it keeps when it waits for a person or is retried.
 ---
 
 # Agent DAG Internals
 
-[Agent DAGs](/writing-workflows/agent) explains how to write an Agent DAG. This page covers how one runs: what the model is sent each turn, where every limit sits, which failures end a run, what survives a suspension, and what a retry resets. The conversation is the run: its size sets the cost, and its persistence sets the recovery.
+This page explains what a run of an [Agent DAG](/writing-workflows/agent) costs, which limits stop it, and what it keeps when it waits for a person or is retried. To write an Agent DAG, start with [Agent DAGs](/writing-workflows/agent).
 
-## The Conversation {#the-conversation}
+## What Each Turn Sends {#the-conversation}
 
-Each turn, the agent makes one completion request built from two parts:
+In each turn, the agent sends one request to the model and gets back the actions to run. The request contains:
 
-- **A system prompt, rebuilt every turn.** Your `llm.system` text, the
-  agent's own framing, every task with its current status and reason, every
-  answer a person has given so far, and the rules of the loop. Task
-  descriptions and collected answers are therefore paid for on every turn, not
-  once.
-- **The conversation history.** One assistant message per decision (containing
-  every tool call the model made), one tool result per action observation, plus
-  any reminders the loop injected. New observations enter at bounded size.
-  When observation aging is active, older tool results are replaced with
-  deterministic one-line summaries while their tool-call structure stays
-  intact.
+- **Instructions:** your `llm.system` text, the rules of the loop, every task with its status, and every answer that a person has given.
+- **The conversation:** every earlier action of the agent, and the report of its result.
+- **The actions** that the model can choose from.
 
-Until aging starts, requests grow with every turn: an observation added on turn
-10 of a 40-turn run may be resent 30 times. That is why
-[keeping reports small](/writing-workflows/agent#what-the-agent-sees)
-is the main cost lever: a line saved in an observation is saved once per
-remaining turn. Aging reduces the older part of the transcript, but the latest
-observations stay complete so the model can reason about recent work.
+The conversation grows with every turn, and all of it is sent again. In a run of 40 turns, the report of turn 10 is sent up to 30 more times. To keep a run cheap:
 
-## Context Window {#context-window}
+- Keep reports small. A sub-workflow can [publish only what the agent needs](/writing-workflows/agent#reporting-from-a-sub-workflow).
+- Keep `llm.system` and the task descriptions short.
+- Lower `llm.max_tool_iterations` for a run that should need few turns.
 
-Agent context management has three settings on the root `llm` block:
+`llm.max_tokens` limits one reply of the model, not the whole run. `llm.stream` and `llm.thinking` have no effect in an Agent DAG.
+
+## See What a Run Costs {#cost-observability}
+
+The **Chat** tab shows the model and the token counts of each reply, so you can see the conversation grow. The run details add up the [model usage](/step-types/llm/reference#model-usage) of all steps, with the cost when the provider reports it. The agent's own requests count toward the step `__agent__`.
+
+Dagu cannot stop a run at a cost limit. Limit the turns and the size of the conversation instead. If you need a cost limit, [request it](https://github.com/dagucloud/dagu/issues).
+
+## Long Conversations {#context-window}
+
+A model accepts only a limited number of tokens per request, its context window. Dagu shortens old reports before a conversation gets too long:
 
 ```yaml
 llm:
-  max_context_tokens: 200000
-  observation_max_bytes: 524288
-  observation_keep_recent: 20
+  max_context_tokens: 200000      # start to shorten at this size
+  observation_keep_recent: 20     # keep this many reports complete
+  observation_max_bytes: 524288   # cut each new report at this size
 ```
 
-`max_context_tokens` is a proactive threshold, not a declaration of the
-model's hard context window. After every successful decision, Dagu records the
-prompt-token count reported by the provider. When that count reaches the
-threshold, observation aging starts before the next decision and stays active
-for the rest of the run. Dagu does not maintain a per-model context registry,
-so lower the value when the provider needs more headroom for the next response.
-
-While aging is active, the newest `observation_keep_recent` tool results remain
-complete. Older results become deterministic summaries derived from the
-decision timeline:
+These are the defaults. When a request reaches `max_context_tokens`, Dagu replaces every report except the newest 20 with one line, and continues to do so for the rest of the run:
 
 ```text
 turn 3: run_tests → failed (exit 1)
 ```
 
-The assistant tool call, result role, and tool-call ID remain in place, so the
-conversation still satisfies provider tool-calling protocols. The summaries
-are saved in the run transcript and do not expand again after suspension.
+Dagu does not know the context window of your model. Set `max_context_tokens` below it, with enough room for the next reply.
 
-Provider overflow errors have one recovery path before model failover. Dagu
-immediately ages every tool result whose summary would be smaller, including
-recent results normally kept complete, then retries that decision once with
-the current model. The rejected request does not consume an agent turn. If
-compaction cannot reduce the request, or the rebuilt request still fails, Dagu
-advances to the next configured model. The run fails if no model remains.
+If the provider still rejects a request as too long, Dagu also shortens the newest reports and sends the request once more. If that fails too, the [next model](#decision-calls) gets it.
 
-Zero values disable the limits independently:
+To turn a setting off, set it to `0`:
 
-- `observation_max_bytes: 0` keeps each new observation complete.
-- `max_context_tokens: 0` disables proactive aging, but still allows recovery
-  after a provider reports context overflow.
-- `observation_keep_recent: 0` disables observation aging entirely, including
-  overflow recovery.
-
-The safeguards reduce risk, but input size still matters:
-
-- Publish selectively from children with `outputs.write` or root `outputs`, so
-  internal variables never enter the transcript.
-- Keep `llm.system` and task descriptions tight; they are resent every turn.
-- Lower `llm.max_tool_iterations` for runs that should be short (the turn cap
-  also caps how large the conversation can grow).
-- Set `max_context_tokens` below the provider's hard window so the next decision
-  and response have room to spare.
+- `max_context_tokens: 0` shortens reports only after the provider has rejected a request as too long.
+- `observation_keep_recent: 0` never shortens a report.
+- `observation_max_bytes: 0` never cuts a new report.
 
 ## Limits
 
-| Limit | Default | Configurable | When hit |
+| Limit | Default | Setting | When it is reached |
 |---|---|---|---|
-| Turns per run | 50 | `llm.max_tool_iterations` | Run fails, naming the tasks still open. |
-| Concurrent actions per turn | Unlimited | `max_active_steps` | Extra valid actions wait for a slot; `1` runs the batch serially. |
-| Runs per action | 5 | No | The call is refused with an error the model reads; the run continues. |
-| Questions per run | 5 | No | `ask_user` is refused; the model is told to decide with what it has. |
-| Silent turns | 1 reminder | No | A second consecutive turn without a tool call fails the run. |
-| Log observation | Last 40 lines each of stdout and stderr | No | Older lines never reach the model. |
-| Child outputs (default listing) | 2,000 characters per value | No | Longer values are cut at the limit. |
-| Stored step output | `max_output_size` (1 MiB) | Yes, per DAG | Captured output beyond the limit is not stored. |
-| Agent-facing observation | 512 KiB | `llm.observation_max_bytes` | The transcript copy is truncated as valid UTF-8; stored step data stays complete. |
-| Proactive aging threshold | 200,000 prompt tokens | `llm.max_context_tokens` | Older observations are compacted before the next decision. |
-| Complete observations after aging | 20 most recent | `llm.observation_keep_recent` | Older observations become one-line summaries. |
+| Turns in a run | 50 | `llm.max_tool_iterations` | The run fails and names the open tasks. |
+| Actions at the same time | Unlimited | `max_active_steps` | The other actions of the turn wait. |
+| Runs of one action | 5 | Fixed | The action does not run. The agent gets an error and goes on. |
+| Questions to a person in a run | 5 | Fixed | The question is not asked. The agent is told to decide without an answer. |
+| Replies in a row without an action | 1 | Fixed | The first one gets a reminder. The second one fails the run. |
+| Size of a report | 512 KiB | `llm.observation_max_bytes` | The report is cut. |
+| Log lines in a report | The last 40 of stdout and of stderr | Fixed | The agent does not see older lines. |
+| Each output value of a child run, when the child does not choose its outputs | 2,000 bytes | Fixed | The value is cut. |
+| Output that a step captures | 1 MiB | [`max_output_size`](/writing-workflows/yaml-specification#history-and-output-limits) | The step fails. |
 
-Details:
+- The limits on reports affect only what the model reads. The logs and outputs of the steps stay complete.
+- `llm.observation_max_bytes` also cuts the copy of a person's answer that each turn sends. The human task keeps the full answer.
+- An action that does not exist, or a call with invalid arguments, uses a turn too.
 
-- **A rejected call still costs a turn.** Calling a tool that does not exist,
-  or with arguments that do not decode, produces an error observation and
-  advances the turn counter like any other decision.
-- **The turn counter survives suspension, but not a retry.** A run that spent
-  30 turns before waiting on a person resumes with 20 left. Retrying a failed
-  run starts with the full budget again.
-- **Storage and observation limits are separate.**
-  [`max_output_size`](/writing-workflows/yaml-specification#history-and-output-limits)
-  controls what the step stores. `llm.observation_max_bytes` controls only the
-  copy added to the agent transcript. Setting either one to zero does not
-  disable the other.
-- **Human answers use the observation limit too.** Answers remain complete in
-  their human-task records, but the copy repeated in the agent's system
-  prompt is bounded by `llm.observation_max_bytes`.
+## When a Model Request Fails {#decision-calls}
 
-## Decision Calls {#decision-calls}
+Dagu retries a request after a rate limit, a server error, or a network failure. [Retries and Availability](/step-types/llm/reliability#retries-and-availability) lists the errors and the waits. It does not retry an error that would stay the same, such as an invalid key. When a model cannot answer, the next entry of the [`llm.model` list](/writing-workflows/agent#model-fallback) gets the same conversation.
 
-Every turn is a single non-streaming completion. The request carries the
-model, the conversation, `temperature`, `max_tokens`, `top_p`, and the action
-catalog as tools. `llm.stream` and `llm.thinking` are not applied to decision
-calls. `llm.max_tokens` caps one reply, not the run.
+The agent then stays with the model that answered, and does not return to an earlier entry. Only after a wait for a person does it start with the first entry again.
 
-A successful reply may contain one action call or several distinct action
-calls. Dagu validates a multi-call reply as one unit before starting anything.
-Every call must name a valid workflow action, no action may repeat, and the
-per-action run limit must still have room. Control calls (`set_task_status` and
-`ask_user`) are valid only as the sole call. If validation fails, every call
-gets the same rejection and the batch has no side effects.
+When no model is left, the run fails, and its error names each model with its reason. A failed request does not use a turn.
 
-For a valid batch, every member's runtime context is resolved from the state at
-the start of the turn, so sibling outputs are unavailable. Execution is bounded
-by `max_active_steps`; failures do not cancel siblings. Events and tool results
-are recorded in model call order after all members settle. If a member waits,
-the complete ordered batch is persisted and no result is appended until every
-waiting member finishes.
+Each entry of the list can set its own `temperature`, `max_tokens`, `top_p`, `base_url`, `api_key_name`, and `provider_order`. The agent itself has no `retry_policy`.
 
-The array form of `llm.model` is an ordered fallback chain:
+## Waiting and Retrying {#durability-and-recovery}
 
-```yaml
-llm:
-  model:
-    - provider: openrouter
-      name: deepseek/deepseek-v4-flash
-    - provider: anthropic
-      name: claude-sonnet-4-5
-```
+When an action waits for a person, the run shows `Waiting` and its process ends. When every waiting action has its answer, the agent goes on where it stopped. `dagu retry` on a failed run starts the agent from the beginning:
 
-The first entry is primary. A failed request is retried according to the rules
-below, then the agent advances through the remaining entries. A fallback
-that succeeds remains selected for later turns in the same process. If it
-later fails, the agent continues forward through the chain; it does not
-return to an earlier model.
+| | After an answer | After `dagu retry` |
+|---|---|---|
+| Conversation | Goes on | Starts empty |
+| Tasks | Keep their status | Are all open |
+| Limits | Earlier turns, actions, and questions count | Start at zero |
+| Model | The first entry of `llm.model` | The first entry of `llm.model` |
+| DAG definition | The one that the run started with | The one that the run started with |
 
-Failed model requests neither advance the turn counter nor append an assistant
-message. Each candidate sees the same provider-agnostic transcript, and the
-assistant message produced by a successful candidate records its actual
-provider and model. Entry-level `temperature`, `max_tokens`, `top_p`,
-`base_url`, `api_key_name`, and `provider_order` override the shared values for
-that candidate.
+After a retry, the agent can run actions again that have already succeeded. Make actions with side effects safe to repeat.
 
-Transient failures are retried in two layers before a decision fails:
+When several actions of a turn wait for a person, the agent gets the reports of the whole turn after the last answer.
 
-1. **Transport retries.** The HTTP client retries rate limits (`429`), server
-   errors (`500` to `504`), and network failures up to 3 times, backing off
-   exponentially from 1 second up to 30 seconds, with a 5-minute timeout per
-   request.
-2. **Logical retries.** Above that, the whole request is re-attempted, up to 3
-   attempts in total, backing off from 1 second to 2 seconds. This catches
-   interrupted responses (such as a decode failure or a connection dropped mid-body)
-   and transient failures that outlived the transport retries.
+## Secrets {#secrets-in-the-transcript}
 
-Authentication failures, invalid requests, and unknown models are not retried
-on the same model; they advance directly to the next candidate. Context
-overflow is handled separately: when observation aging is enabled, Dagu
-compacts the transcript and retries the current model once before advancing.
-After every entry in a fallback chain fails, the run error identifies each
-exhausted model and preserves the underlying errors. There is no step-level
-`retry_policy` for decisions; the agent is not a step you configure.
-`dagu retry` starts the agent over rather than resuming the saved conversation.
+Dagu masks the values of declared [`secrets`](/writing-workflows/secrets#masking) in the requests to the model and in the conversation that it stores. The **Chat** tab shows the masked text.
 
-## Durability and Recovery {#durability-and-recovery}
-
-After every decision, the agent persists its state on the run: task
-statuses and reasons, the decision timeline, per-action run counts, the turn
-count, collected answers, whether observation aging is active, and the action
-currently in flight. The conversation, including any compacted observations,
-is stored as the run's chat transcript, which is the same data the **Chat** tab renders.
-
-The selected fallback is process-local rather than persisted. A process
-created by suspension recovery starts from the configured primary, then uses
-the saved transcript to continue the conversation.
-
-```mermaid
-flowchart LR
-    d[Decision] --> p[State saved<br/>on the run]
-    p --> a[Actions run]
-    a --> d
-    a -->|human task opened| w[Run waits,<br/>process exits]
-    w -->|task completed| r[New process<br/>restores state]
-    r --> d
-```
-
-Three rules apply when a run goes on:
-
-- **Suspension.** When an action opens a human task, the run reports `waiting`
-  and the process exits. Completing the task starts a new process that
-  restores the state, reports what became of the pending action as the next
-  observation, and asks for the next decision.
-- **Retry.** `dagu retry` on a failed run does not restore the state or the
-  transcript. The agent starts over with an empty conversation, every task
-  open, and full turn and action limits. It can run actions again that already
-  succeeded, so make actions with side effects safe to repeat.
-- **A pinned definition.** Retry and resume replay the DAG recorded with the
-  run, not the current source file. Editing the YAML between attempts changes
-  future runs, never a run already underway. The model configuration, prompt,
-  and catalog a run started with are the ones it finishes with.
-
-## Cost Observability {#cost-observability}
-
-Every decision records the provider, the model, and the prompt, completion,
-and total token counts on the assistant message. The **Chat** tab shows them
-per message, so the growth of the conversation is visible turn by turn.
-
-The decisions also add up as [model usage](/step-types/llm/reference#model-usage) on the
-run's `__agent__` node, and the run details sum the usage of every step, cost
-included when the provider reports it. The working controls are
-`llm.max_tool_iterations`, which
-bounds how many completions a run can make; `llm.observation_max_bytes`, which
-bounds each new observation; and `llm.max_context_tokens`, which starts aging
-the older part of the transcript. Need a run to stop at a spend threshold?
-[Request it](https://github.com/dagucloud/dagu/issues).
-
-## Secrets in the Transcript {#secrets-in-the-transcript}
-
-Values resolved from the run scope can include secrets, and they appear in
-prompts and observations. The copy sent to the provider is masked: the values
-of declared `secrets` are replaced before the request leaves. The transcript
-the run stores is not: it keeps the resolved values readable, so the **Chat**
-tab and the run's data on disk contain them. Two consequences: treat access to
-agent run data as access to the secrets the run resolved, and declare
-sensitive values as `secrets` rather than plain `env` entries, because masking covers
-only what is declared.
+Other sensitive values are not masked, such as a password in `env` or in a file that a step prints. The model provider gets them, and everyone who can open the run can read them. Declare such values as `secrets`.

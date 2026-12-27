@@ -79,13 +79,14 @@ steps:
 
 ## Agent Decisions
 
-[Agent DAG](/writing-workflows/agent) decisions use the same `model` list, with three differences:
+An [Agent DAG](/writing-workflows/agent) sends one request to its model in every turn. The [retries](#retries-and-availability) of this page apply to it, and then the next entry of the `llm.model` list gets the request. These points differ from a `chat.completion` step:
 
-- The agent stays on the model that last answered. Later decisions in the same process start there instead of trying the first entry again. A resumed or retried run starts from the first entry and keeps the saved transcript.
-- A failed decision does not use up a turn. The next model gets the same transcript.
-- On a context-overflow error, the agent first compacts old observations and retries the same model once. With `observation_keep_recent: 0`, it moves straight to the next model.
+- **Model:** The agent stays with the model that answered last. The next turn does not try the first entry again.
+- **Request too long:** Dagu shortens the reports in the conversation and sends the request once more. Only then does the next model get it.
+- **Empty answer:** Dagu does not retry it. It counts as a turn without an action.
+- **All models failed:** The run fails, because the agent has no `retry_policy`. `dagu retry` starts the agent from the beginning, with an empty conversation and all tasks open.
 
-Agent decisions have no step-level `retry_policy`. See [Agent DAG Internals](/writing-workflows/agent-internals#decision-calls) for the request layers.
+Agent DAG Internals has the details: [When a Model Request Fails](/writing-workflows/agent-internals#decision-calls) and [Waiting and Retrying](/writing-workflows/agent-internals#durability-and-recovery).
 
 ## Related
 
