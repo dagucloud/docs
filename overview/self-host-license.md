@@ -30,7 +30,7 @@ Dagu is open source and free to run on any number of servers. This is the Commun
 | [Audit logs](/server-admin/server#audit-logging) | - | ✓ |
 | [Incident routing](/web-ui/incidents) | - | ✓ |
 
-The **Features** list on a server's **Plan & features** page shows which of these its license includes.
+The **Features** list under **Administration** › **Plan & features** in Dagu shows which of these the server's license includes.
 
 ### In Dagu Cloud
 
@@ -60,7 +60,12 @@ A 14-day trial gives up to 3 servers everything Team and Pro include, with two e
 - The workspace cannot invite people.
 - Each server has one public webhook URL.
 
-It needs no credit card. Start it with **Start free trial** on **Plan & features**, checked by default when you connect a server and offered again for a server on free monitoring, or with **Start 14-Day Free Trial** on the **Servers** page in Dagu Console. Workspace owners get an email when the trial is about to end and another when it has ended.
+It needs no credit card. Start it in one of these places:
+
+- **In Dagu**, with **Start free trial** under **Administration** › **Plan & features**. It is checked by default when you connect a server, and offered again for a server on free monitoring.
+- **In Dagu Console**, with **Start 14-Day Free Trial** on the **Servers** page.
+
+Workspace owners get an email when the trial is about to end and another when it has ended.
 
 ## When a Plan or Trial Ends
 

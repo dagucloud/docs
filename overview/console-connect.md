@@ -17,7 +17,7 @@ Connect your Dagu server to a [Dagu Console](https://console.dagu.sh) workspace 
 
 ![The Connect to Dagu Cloud card on Plan & features: three reporting levels with Health, run status, and error messages selected, Remote MCP through Dagu Cloud unchecked, Start free trial checked, and the Connect and start trial button](/license-connect-card.png)
 
-1. Open **Plan & features** as an administrator.
+1. As an administrator, open **Administration** › **Plan & features**. The page that opens is titled **Settings**.
 2. On the **Connect to Dagu Cloud** card, choose what the server reports. Check **Remote MCP through Dagu Cloud** to use the server from [MCP clients](/overview/cloud-remote-access) as well. **Start free trial** is checked by default; uncheck it to connect without starting the trial.
 3. Select **Connect and start trial**, or **Connect for free** when the trial is unchecked.
 4. Dagu Console opens in a new tab. Sign in or sign up, check that it shows the same code as Dagu, choose the workspace, and approve the server. Dagu waits up to an hour for the approval.

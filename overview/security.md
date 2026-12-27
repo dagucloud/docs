@@ -12,7 +12,7 @@ A connected server checks its license with Dagu Cloud. Every other feature stays
 flowchart LR
     D["dagu server or start-all"] -->|"check-in · reports · audit · public keys"| C["console.dagu.sh"]
     D -->|"Remote MCP"| R["relay.dagu.sh"]
-    S["scheduler holding the lock"] -->|"public webhooks"| R
+    S["active scheduler"] -->|"public webhooks"| R
     M["MCP clients"] --> C
     C -->|"signed calls"| R
     H["Webhook senders"] --> K["hooks.dagu.sh"] --> R
@@ -55,7 +55,7 @@ Off until you set `cloud.audit`. `dagu server` or `dagu start-all` sends to `con
 
 ### Public Webhook URLs
 
-Off until you give a webhook a public URL. The scheduler holding the scheduler lock keeps a WebSocket to `relay.dagu.sh`. See [Public Webhook URLs](/server-admin/authentication/public-webhook-urls).
+Off until you give a webhook a public URL. The scheduler keeps a WebSocket to `relay.dagu.sh`. With [standby schedulers](/server-admin/deployment/high-availability), only the active one does. See [Public Webhook URLs](/server-admin/authentication/public-webhook-urls).
 
 - **Sent**: the server's name and version, the URLs it serves, and each delivery's outcome.
 - **Kept**: each request's body and headers, without credentials, until the server takes it, at most 7 days. Each URL's token is kept only as its SHA-256.
@@ -86,7 +86,7 @@ Allow outbound HTTPS (port 443) for the features you use. Workers need nothing f
 | Feature | Opened by | Host |
 | --- | --- | --- |
 | License check-in, monitoring, audit logs | `dagu server` or `dagu start-all` | `console.dagu.sh` |
-| Public webhook URLs | The scheduler holding the scheduler lock | `console.dagu.sh`, `relay.dagu.sh` |
+| Public webhook URLs | The active scheduler | `console.dagu.sh`, `relay.dagu.sh` |
 | Remote MCP | Each process that serves the UI | `console.dagu.sh`, `relay.dagu.sh` |
 | Workload identity | The Dagu server, the coordinator, and runs on the server's host | `console.dagu.sh` |
 | Update notice (`check_updates`) | `dagu server` or `dagu start-all` | `api.github.com` |

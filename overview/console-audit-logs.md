@@ -43,7 +43,7 @@ For each MCP call, the server sends one entry, with the result. The local log al
 
 When you turn this on for the first time, the server also sends the older entries that it still has.
 
-In the UI, the **Audit logs** card on **Plan & features** shows the level, what each entry carries, and where Dagu Console stores it. You cannot change the level there.
+In the UI, the **Audit logs** card under **Administration** › **Plan & features** shows the level, what each entry carries, and where Dagu Console stores it. You cannot change the level there.
 
 ## What Is Sent
 

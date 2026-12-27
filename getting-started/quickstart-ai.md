@@ -108,7 +108,7 @@ The first run downloads the pinned OpenCode release. `managed: false` makes the 
 This step uses the same `OPENROUTER_API_KEY`.
 :::
 
-In an Agent DAG, the steps are a catalog with no `depends`. A task states the goal, and the model chooses which step runs next. Save this as `triage.yaml`:
+With `type: agent` at the top, a workflow becomes an [agent DAG](/writing-workflows/agent). You list the steps the model may use, without `depends`, and state the goal as a task. The model chooses which step runs next until it closes the task. Save this as `triage.yaml`:
 
 ```yaml
 type: agent
@@ -167,7 +167,7 @@ On a healthy machine, the model checks disk and load, skips the process list, ru
 
 ## 4. Connect an MCP Client
 
-MCP works the other way around: an AI client connects to a running server and operates it through the same permissions as the REST API. Start a server and point the client at its `/mcp` endpoint:
+The Model Context Protocol (MCP) is how AI clients use other programs. Here an AI client connects to a running Dagu server and operates it, with the same permissions as over the REST API. Start a server:
 
 ```bash
 dagu start-all

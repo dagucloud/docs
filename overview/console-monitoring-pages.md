@@ -136,7 +136,7 @@ How the workspace's workflows did over the last **7**, **30**, or **90** days, t
 
 - **Runs**, **Failed**, and **Success**, each with its change against the previous period. A change shows only when both periods have at least 10 runs.
 - **Runs per day** and **Success rate** charts. **Show as table** lists the same numbers.
-- **Workflows**: up to 50, each with a bar per day, runs, failures, success, p95 duration, and p95 change. **Failing** and **Muted** mark workflows as on the server page.
+- **Workflows**: up to 50, each with a bar per day, runs, failures, success, p95 duration, and p95 change. The p95 duration is the time in which 95% of the runs finished, and p50 is the same for half of them. **Failing** and **Muted** mark workflows as on the server page.
 - **AI models**: what each workflow used of each model. See [AI Models](#ai-models).
 
 ### AI Models

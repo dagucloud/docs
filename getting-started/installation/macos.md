@@ -76,7 +76,7 @@ dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
 If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The UI is at <http://localhost:8080>.

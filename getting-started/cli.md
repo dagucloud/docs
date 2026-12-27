@@ -8,6 +8,8 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 
 ## Command Index
 
+**Remote** marks commands that can also act on another server, through a [remote context](#remote-contexts). Every other command works on this host's installation and refuses a remote context.
+
 **Run workflows**
 
 | Command | What it does | Remote |
@@ -81,8 +83,6 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | [`xlsx inspect`](#xlsx-inspect), [`xlsx read`](#xlsx-read) | Look at a workbook before writing xlsx steps | |
 | [`xlsx cache clear`](#xlsx-cache-clear) | Forget cached xlsx extractions | |
 
-**Remote** marks commands that can target another server through a [remote context](#remote-contexts). Every other command works on this host's installation and refuses a remote context.
-
 ## Global Flags
 
 | Flag | Description |
@@ -96,7 +96,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 
 `version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet`.
 
-A DAG argument is a DAG name, resolved in the DAGs directory, or a path to a YAML file. `restart` and `human-task` take the DAG name only.
+A DAG argument is the name of a DAG in the DAGs directory, or a path to a YAML file. `restart` and `human-task` take the DAG name only.
 
 ## Remote Contexts
 
@@ -136,13 +136,13 @@ dagu start [flags] <DAG> [-- PARAMS...]
 | `-N, --name` | Override the DAG name |
 | `--profile` | [Runtime profile](/writing-workflows/runtime-profiles) for the run |
 | `--labels` | Extra labels, comma-separated `key=value` or `key` (`--tags` is a deprecated alias) |
-| `--scheduled-at` | Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. See [Running a Past Slot](/writing-workflows/scheduling#running-a-past-slot) |
+| `--scheduled-at` | Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. See [Run a Past Slot Again](/writing-workflows/scheduling#running-a-past-slot) |
 | `--from-run-id` | Run again with the definition and parameters of a past run, for its slot unless `--scheduled-at` names another |
 | `--only` | Run only this step, by name or ID; repeatable. Other steps are recorded as skipped |
 | `--outputs-from` | With `--only`: a finished run whose work directory and upstream outputs feed the selected steps |
 | `--output-from` | With `--only`: take one skipped step's outputs from a run, as `<step>=<run-id>`; repeatable |
 | `--allow-changed` | Reuse outputs of skipped steps even when they changed since that run |
-| `--reuse-from` | A finished run whose unchanged steps are reused; only changed steps and those after them run. See [Rerunning Changed Steps](/writing-workflows/outputs#rerunning-changed-steps) |
+| `--reuse-from` | A finished run whose unchanged steps are reused; only changed steps and those after them run. See [Run Only the Steps That Changed](/writing-workflows/outputs#rerunning-changed-steps) |
 | `--no-reuse` | Recompute [build steps](/writing-workflows/incremental-workflows) instead of reusing earlier results |
 | `--node` | Narrow the run to this node; repeatable. See [Narrow a Run to Listed Nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
 | `--worker-label` | Worker label (`key=value`) the run requires, replacing `worker_selector`; repeatable |
@@ -172,7 +172,7 @@ A DAG with `restart_policy: always` or `unless-stopped` has one run at a time, s
 - Only skipped steps that a selected step depends on, directly or through others, carry outputs. Without `--outputs-from` or `--output-from`, a `${steps.<id>.outputs.<name>}` reference to a skipped step stays unresolved.
 - `--outputs-from` copies that run's work directory and the outputs of steps that succeeded in it. `--output-from` names the run of one step, which must have succeeded there; it wins over `--outputs-from` for that step, and the step cannot also be in `--only`.
 - A skipped step that changed since its source run (the step, a step it depends on, the parameters, the profile, the base config, or top-level settings) is refused with what changed. `--allow-changed` reuses it anyway and records the change.
-- `--only` does not combine with `--from-run-id` and is not supported for agent DAGs. Retrying a failed `--only` run follows normal retry rules; use `dagu retry --step` to rerun one step. See [Running One Step](/writing-workflows/outputs#running-one-step).
+- `--only` does not combine with `--from-run-id` and is not supported for agent DAGs. Retrying a failed `--only` run follows normal retry rules; use `dagu retry --step` to rerun one step. See [Run One Step with Earlier Outputs](/writing-workflows/outputs#running-one-step).
 - `--reuse-from` reuses a step when its definition, the rest of the DAG, the base config, the parameters, the profile, and its upstream steps match that run, and it succeeded there or carried outputs into it. Every other step runs, with the steps after it and the steps that [share its browser](/step-types/browser#shared-browsers). It does not combine with `--only`, `--outputs-from`, `--output-from`, `--output`, or `--from-run-id`.
 - `--node` does not combine with `--only` or `--from-run-id`. A `node: required` DAG takes exactly one `--node`.
 :::
@@ -570,7 +570,7 @@ Run IDs are never truncated. JSON output has `name`, `dagRunId`, `status`, `star
 
 ### `ps`
 
-List runs on this host whose process has a fresh heartbeat.
+List the runs in progress on this host, which are those whose process still reports that it is alive.
 
 ```bash
 dagu ps [flags]
@@ -609,7 +609,7 @@ dagu ls [flags] [pattern]
 dagu ls -n -l nightly
 ```
 
-`NEXT_RUN` shows the scheduler's projection. It is `-` for a suspended DAG, a schedule inactive for the DAG's default profile, and every DAG while the [scheduler is paused](/writing-workflows/scheduling#pausing-the-scheduler).
+`NEXT_RUN` is when the scheduler plans to start the DAG next. It is `-` for a suspended DAG, a schedule inactive for the DAG's default profile, and every DAG while the [scheduler is paused](/writing-workflows/scheduling#pausing-the-scheduler).
 
 ### `validate`
 
@@ -744,7 +744,7 @@ dagu server --host 0.0.0.0 --port 9000
 
 ### `scheduler`
 
-Run the scheduler in the foreground. It starts runs on their schedules and drains the queues.
+Run the scheduler in the foreground. It starts runs on their schedules, and starts the runs that wait in queues.
 
 ```bash
 dagu scheduler [-d <dags-dir>]
@@ -771,7 +771,7 @@ dagu coordinator [flags]
 | `--peer.cert-file`, `--peer.key-file` | TLS certificate and key |
 | `--peer.client-ca-file` | CA that verifies worker certificates (mutual TLS) |
 | `--peer.ca-cert-file`, `--peer.ca-key-file` | Peer CA for built-in TLS, from [`peer init`](#peer-init) |
-| `--peer.insecure` | How this process calls a coordinator: `true` h2c only, `false` TLS only. Unset tries built-in TLS when its CA is known, else h2c |
+| `--peer.insecure` | How this process connects to a coordinator: `true` never uses TLS, `false` always does. Unset tries built-in TLS when its CA is known, else connects without TLS (h2c) |
 | `--peer.skip-tls-verify` | Skip certificate verification |
 
 ```bash
@@ -779,7 +779,7 @@ dagu coordinator --coordinator.host 0.0.0.0 --coordinator.advertise dagu-server
 dagu coordinator --peer.cert-file server.pem --peer.key-file server-key.pem --peer.client-ca-file ca.pem
 ```
 
-Workers poll the coordinator for runs that match their labels, send heartbeats, and report status, logs, and artifacts over gRPC. Coordinators that workers fail over between must share server state. `--peer.insecure` does not change what the coordinator serves; set `coordinator.require_tls: true` to refuse h2c. See [Transport Security](/server-admin/distributed/transport-security). `start-all` has no separate coordinator health port.
+Workers poll the coordinator for runs that match their labels, send heartbeats, and report status, logs, and artifacts over gRPC. Coordinators that workers fail over between must share server state. `--peer.insecure` does not change what the coordinator accepts; to refuse connections without TLS, set `coordinator.require_tls: true`. See [Transport Security](/server-admin/distributed/transport-security). `start-all` has no separate coordinator health port.
 
 ### `worker`
 
@@ -874,7 +874,7 @@ dagu context test prod
 
 ### `config`
 
-Print the paths Dagu resolves, or every setting with its value and source.
+Print the paths that Dagu uses, or every setting with its value and source.
 
 ```bash
 dagu config [--values [--format table|json]]
@@ -1001,7 +1001,7 @@ Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sy
 | Subcommand | What it does |
 | --- | --- |
 | `status` | Repository, branch, last sync, counts per state, and the items not in sync |
-| `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts. Names renamed DAGs that are not suspended, and webhooks left with an old name |
+| `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts. After a rename, the output names each suspended DAG that is not suspended under its new name, and each webhook that kept the old name |
 | `publish <item> \| --all` | Commit and push an item, or every modified and untracked item. `-m` sets the message; `-f, --force` publishes over a conflict |
 | `discard <item>` | Throw away local changes to an item |
 | `forget <item>...` | Drop state entries of missing, untracked, or conflicting items. Files are not touched |
@@ -1095,7 +1095,7 @@ dagu license deactivate
 - `check` prints the plan, features, expiry, workspace, server, and last check-in.
 - `deactivate` frees the server's slot and returns to community mode. When Console cannot be reached, it deactivates locally and prints the page to disconnect it.
 
-`activate` and `deactivate` write to the data directory. Restart a running server to load the change, or use **Plan & features** in the UI, which applies it at once.
+`activate` and `deactivate` write to the data directory. Restart a running server to load the change, or use **Administration** › **Plan & features** in the UI, which applies it at once.
 
 ### `upgrade`
 
@@ -1108,7 +1108,7 @@ dagu upgrade [flags]
 | Flag | Description |
 | --- | --- |
 | `--check` | Only report whether an update is available |
-| `-v, --version` | Version to install, such as `v2.28.1` |
+| `-v, --version` | Version to install, such as `v2.32.0` |
 | `--dry-run` | Show what would happen |
 | `--backup` | Keep a copy of the current binary |
 | `--pre-release` | Include pre-releases |
@@ -1128,7 +1128,7 @@ Print the version.
 
 ```text
 $ dagu version
-2.28.1
+2.32.0
 ```
 
 ### `schema`
@@ -1408,7 +1408,7 @@ dagu computer cache show invoices --step post --op 2
 
 - Newest recordings come first; a task recorded with other parameters has one per variant.
 - An action with no pinned form, such as a drag or a click near an element's edge, is listed with its reason instead.
-- An act that never used a variable its task names says so in a comment, because pinned it leaves that field as each run finds it.
+- When an act did not use a variable that its instruction names, a comment says so. Steps pinned from it leave that field as it is.
 - JSON output is `{"operations": [...]}`, each with `step`, `op`, `kind`, `system`, `saved_at`, `assumes`, `assumes_unknown`, and `recorded`, `fields`, or `unpinnable`.
 
 ### `xlsx inspect`

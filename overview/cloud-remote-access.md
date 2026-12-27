@@ -24,7 +24,7 @@ The same setting turns on **Retry**, **Stop**, and the other buttons in Dagu Con
 
 ## Turn It On {#turn-it-on}
 
-1. In Dagu, open **Administration** › **Settings**.
+1. In Dagu, open **Administration** › **Plan & features**.
 2. In the **Remote MCP** section, select **Turn on**.
 3. Choose the highest role a call may get. See [Choose a Role](#levels).
 4. Select **Turn on**.
@@ -65,7 +65,7 @@ Turn on **Human tasks** in the **Remote MCP** section. It is off by default and 
 
 With it on, MCP clients can approve, reject, or push back a step that waits for a person. The workspace's **MCP policy** and the client's connection must allow approvals too. **Approve** and **Reject** in Dagu Console also need this setting.
 
-The setting also covers [releasing a held step and setting a step's status](/mcp/tools#step-control). The tools of Dagu Cloud do not offer these yet.
+The setting also covers [releasing a held step and setting a step's status](/mcp/tools#step-control). The tools of Dagu Cloud do not include these two.
 
 With it off, a client's decision is refused, and the run keeps waiting.
 

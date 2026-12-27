@@ -70,7 +70,19 @@ The tray icon needs AppIndicator support. On GNOME without an indicator extensio
 
 ## First Start
 
-Dagu Desktop uses the Dagu profile of your login shell: the same `config.yaml`, workflows, and run history that `dagu` in your terminal uses, including a `DAGU_HOME` that your shell sets. Before it starts Dagu, it may ask one of these:
+On a computer without Dagu, the app sets everything up by itself:
+
+1. It registers the background service and starts Dagu.
+2. It creates an administrator named after your OS account, with a password for browsers. The password is kept in the system keychain.
+3. It opens the window, signed in as that administrator.
+
+The **Welcome** panel opens on the first start. It sets the display language, turns on notifications, shows the data folder and web address, and offers [Install CLI](#command-line-tool). When your shell exports `DAGU_*` credentials, it lists them and **Keep in Keychain** stores the ones you choose for background runs.
+
+### If You Already Use Dagu {#existing-dagu}
+
+The app calls the configuration, workflows, and run history that Dagu works with a **profile**. It is not a [runtime profile](/web-ui/profiles), which holds variables for runs.
+
+Dagu Desktop uses the profile of your login shell: the same `config.yaml`, workflows, and run history that `dagu` in your terminal uses, including a `DAGU_HOME` that your shell sets. Before it starts Dagu, it may ask one of these:
 
 | Question | Choices |
 | --- | --- |
@@ -78,18 +90,23 @@ Dagu Desktop uses the Dagu profile of your login shell: the same `config.yaml`, 
 | Another Dagu may use this profile, such as the script installer's service, a Homebrew service, or the Windows service | Stop the other Dagu first, then choose **Use This Profile**. Or choose **Use a Separate Profile**. |
 | The profile cannot run in Dagu Desktop | **Use a Separate Profile**. The profile stays with its existing service. |
 
-**Cancel** quits the app and records nothing, so the next start asks again. Dagu Desktop never starts, stops, or updates a Dagu that another method installed. When another Dagu already serves the profile, the tray shows its address instead.
+**Cancel** quits the app and records nothing, so the next start asks again. To change the choice later, use **Settings > Profile**.
 
-Profiles that Dagu Desktop cannot run include those that set `headless: true`, `default_execution_mode: distributed`, `public_url`, OIDC, `ip_access.trusted_proxies`, or `auth.mode: none`, and those without an administrator who signs in with a password. The message names the reason. A profile with `auth.mode: basic` runs, but opens in the browser instead of the window.
+- **Users:** when the profile already has users, the app asks once for the username and password of an administrator, and opens Dagu as that user. It never changes that account's password. On Linux the prompt needs `zenity` or `kdialog`. When the profile has no users, the app creates the administrator as above.
+- **Another Dagu:** Dagu Desktop never starts, stops, or updates a Dagu that another method installed. When another Dagu already serves the profile, the tray shows its address instead.
 
-Dagu Desktop then registers the background service, starts Dagu, and opens the window signed in:
+::: details Profiles that Dagu Desktop cannot run
+The message names the reason. Such profiles include:
 
-- **Profile without users:** it creates an administrator named after your OS account and makes a browser password, which it keeps in the system keychain.
-- **Profile with users:** it asks once for the username and password of an administrator, and opens Dagu as that user. It never changes that account's password. On Linux the prompt needs `zenity` or `kdialog`.
+- Those that set `headless: true`, `default_execution_mode: distributed`, `public_url`, OIDC, `ip_access.trusted_proxies`, or `auth.mode: none`
+- Those without an administrator who signs in with a password
 
-The window has no **Sign out**. To use a browser, open the web address from **Settings > Local service**. When Dagu Desktop created the user, **Show password…** there shows the browser password, and **Set new password…** replaces it.
+A profile with `auth.mode: basic` runs, but opens in the browser instead of the window.
+:::
 
-The **Welcome** panel opens on the first start. It sets the display language, turns on notifications, shows the data folder and web address, and offers [Install CLI](#command-line-tool). When your shell exports `DAGU_*` credentials, it lists them and **Keep in Keychain** stores the ones you choose for background runs.
+### Use a Browser Instead of the Window
+
+Open the web address from **Settings > Local service**, and sign in. When Dagu Desktop created the user, **Show password…** there shows the browser password, and **Set new password…** replaces it. The window itself has no **Sign out**.
 
 ## Everyday Use
 
@@ -106,7 +123,9 @@ The menu starts with a status line. Its dot is green while Dagu runs, yellow whi
 
 Closing the window leaves the app in the tray. On macOS, the app also shows in the Dock and app switcher while a window is open, and Cmd+Q closes the windows but keeps the menu bar icon.
 
-**Quit Dagu Desktop** in the tray stops Dagu and quits. Dagu admits no new runs, runs in progress keep running, and Dagu stays stopped until the app opens again. Logging out or shutting down does not count as a quit.
+**Quit Dagu Desktop** in the tray stops Dagu and quits. Dagu stays stopped and starts no runs until the app opens again. Runs in progress keep running, with two exceptions: a step in a [managed OpenCode session](/step-types/harness/opencode#managed-sessions) ends, and so does a run on a worker that cannot reach Dagu for too long.
+
+Logging out or shutting down does not count as a quit: Dagu starts again by itself afterwards. Shutting down, and on macOS and Windows also logging out, ends the runs in progress. On a Linux desktop without a tray, quitting the app does not stop Dagu.
 
 ### Background Service
 
@@ -114,7 +133,7 @@ Closing the window leaves the app in the tray. On macOS, the app also shows in t
 | --- | --- | --- |
 | macOS | A login item of the app | From login to logout |
 | Windows | A Task Scheduler task | From logon to logout |
-| Linux | The systemd user unit `dagu-desktop.service` (package) or `dagu-desktop-appimage.service` (AppImage) | From boot and across logout. The app turns on lingering for your user. |
+| Linux | The systemd user unit `dagu-desktop.service` (package) or `dagu-desktop-appimage.service` (AppImage) | From boot, also after logout. For this, the app turns on the systemd setting called lingering for your user. If the system refuses, Dagu and its runs end at logout. |
 
 Without a systemd user manager, Dagu runs only while Dagu Desktop is open. On macOS and Linux, workflow steps get the `PATH` of your login shell.
 
@@ -150,7 +169,7 @@ On Windows, the installer puts `dagu.exe` in `%LOCALAPPDATA%\Dagu Desktop\bin` a
 
 This `dagu` uses the Dagu Desktop profile. It ignores `DAGU_HOME` and the other path variables, with a warning; pass `--dagu-home` or `--config` to use another profile. Dagu Desktop updates it, so `dagu upgrade` refuses and prints `Update from Dagu Desktop`.
 
-### MCP Clients
+### Connect an AI Client over MCP {#mcp-clients}
 
 On macOS and Linux, **Settings > Developer tools > MCP client** connects an AI client to Dagu:
 
@@ -177,13 +196,13 @@ The notification's **Restart to Update** button restarts with the update at once
 
 A stable release of the app follows the stable channel. A prerelease build follows the preview channel, which also receives stable releases. The app installs only an update whose signature verifies.
 
-After the restart, the new app hands the background service to the new `dagu`. Schedules pause for a few seconds, and runs in progress keep running. When the new version must migrate data while runs are active, the menu shows **Update waiting for N runs** until they finish.
+After the restart, the background service runs the new version. Schedules pause for a few seconds, and runs in progress keep running. When the new version must migrate data while runs are active, the menu shows **Update waiting for N runs** until they finish.
 
-When the new Dagu is not ready a minute after the handoff, the menu says **The updated Dagu is not ready**. Unless the new version may have migrated the data, it also offers **Get Dagu &lt;version&gt;…**, which opens the release page of the previous version.
+When the new version is not ready a minute after it takes over, the menu says **The updated Dagu is not ready**. Unless the new version may have migrated the data, it also offers **Get Dagu &lt;version&gt;…**, which opens the release page of the previous version.
 
 ## Where Data Lives
 
-Workflows, run history, and logs stay in the Dagu profile: the one of your login shell, or with **Use a Separate Profile**, the `profile` folder inside the Desktop folder. **Troubleshoot > Open Data Folder** opens the profile's data folder.
+Workflows, run history, and logs stay in the [profile](#existing-dagu) that the app uses: the one of your login shell, or with **Use a Separate Profile**, the `profile` folder inside the Desktop folder. **Troubleshoot > Open Data Folder** opens the profile's data folder.
 
 The app keeps its own files in the Desktop folder:
 

@@ -59,7 +59,7 @@ docker exec dagu dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
 Run other CLI commands as the image's `dagu` user, so files they write keep the right owner: `docker exec -u dagu dagu dagu start hello`. To control the server from your own machine instead, add it as a [remote context](/getting-started/cli#remote-contexts).
@@ -114,7 +114,7 @@ Mounting `/var/run/docker.sock` gives workflows control of the host Docker daemo
 
 | Tag | Contents |
 | --- | --- |
-| `latest`, `<version>` | Ubuntu-based image, latest or a specific release such as `2.28.1` |
+| `latest`, `<version>` | Ubuntu-based image, latest or a specific release such as `2.32.0` |
 | `alpine`, `<version>-alpine` | Alpine-based image |
 | `dev`, `<version>-dev` | Adds compilers, SDKs, common CLI tools, and Chromium for [browser steps](/step-types/browser) |
 

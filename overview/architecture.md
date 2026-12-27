@@ -6,7 +6,7 @@ description: How Dagu is built. One binary whose services share file-based state
 
 Dagu is one binary. The services you start, such as `server`, `scheduler`, `coordinator`, and `worker`, are commands of that binary, and they share state through files in one home directory. There is no database or message broker to run.
 
-For choosing a topology (single server, temporary workers, distributed workers), see [Deployment Models](/overview/deployment-models).
+To choose between one server, temporary workers, and distributed workers, see [Deployment Models](/overview/deployment-models).
 
 ## Components
 
@@ -88,7 +88,7 @@ A run's files:
 ```text
 data/dag-runs/etl-daily/dag-runs/2026/12/04/
 └── dag-run_20261204_020000Z_<run-id>/
-    ├── a_20261204_020000_123Z_<attempt>/   # one directory per attempt
+    ├── a_20261204_020000_123Z_<attempt>/   # one per attempt: the first try, and each retry
     │   ├── status.jsonl                    # status updates, appended
     │   ├── dag.json                        # the definition this attempt ran
     │   └── outputs.json                    # step outputs, when present
@@ -105,7 +105,7 @@ The rest of `data/` holds queues, scheduler state and locks, process heartbeats,
 
 ## Scheduler High Availability
 
-Several schedulers can share one home directory on shared storage. One holds a directory lock and schedules runs. The others wait, and one takes over when the lock holder stops renewing it for 30 seconds (`scheduler.lock_stale_threshold`). See [High Availability](/server-admin/deployment/high-availability).
+Several schedulers can share one home directory on shared storage. One is active: it holds a directory lock and schedules runs. The others wait, and one takes over when the active scheduler stops renewing the lock for 30 seconds (`scheduler.lock_stale_threshold`). See [High Availability](/server-admin/deployment/high-availability).
 
 ## Distributed Execution
 
@@ -140,12 +140,15 @@ steps:
 
 ## Connections to Dagu Cloud
 
-A server connects to Dagu Cloud only for the features an administrator turns on. Every connection goes out from the server; Dagu Cloud never connects in.
+[Dagu Cloud](/overview/dagu-cloud) is optional. A server contacts it only after you connect the server to Dagu Console. The license check-in then runs, and [workload identity](/overview/security#workload-identity) starts when it is first used. Every other feature is off until an administrator turns it on. Every connection goes out from the server; Dagu Cloud never connects in.
 
 | Feature | Process | Connection |
 | --- | --- | --- |
+| [License check-in](/overview/security#license-check-in) | `server` or `start-all` | HTTPS to Dagu Console, every hour |
 | [Monitoring](/overview/console-monitoring) | `server` or `start-all` | HTTPS reports to Dagu Console, every 1 to 5 minutes depending on the plan |
-| [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | The scheduler that holds the lock | WebSocket to the Dagu Cloud relay |
-| [Remote MCP](/overview/cloud-remote-access) | Each `server` process | WebSocket to the Dagu Cloud relay |
+| [Audit logs](/overview/console-audit-logs) | `server` or `start-all` | HTTPS to Dagu Console, within seconds of an entry |
+| [Workload identity](/features/identity/) | The server, the coordinator, and runs on the server's host | HTTPS to Dagu Console, with the server's public keys |
+| [Public webhook URLs](/server-admin/authentication/public-webhook-urls) | The active scheduler | WebSocket to the Dagu Cloud relay |
+| [Remote MCP](/overview/cloud-remote-access) | Each `server` or `start-all` process | WebSocket to the Dagu Cloud relay |
 
 Workflows run the same whether or not Dagu Cloud is reachable. [Security and Data Flow](/overview/security) lists what each connection sends and what Dagu Cloud stores.

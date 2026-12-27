@@ -13,7 +13,7 @@ Use the graphical installer for a point-and-click setup, or the PowerShell insta
 
 ## Install
 
-**Graphical installer:** download [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) and run it. The [next section](#installer-recommended) walks through its pages.
+**Graphical installer (recommended):** download [dagu-windows-amd64-setup.exe](https://github.com/dagucloud/dagu/releases/latest/download/dagu-windows-amd64-setup.exe) and run it. [Graphical Installer](#installer-recommended) explains its questions.
 
 **Script or package manager:**
 
@@ -38,7 +38,7 @@ Scoop and the release archives on [GitHub Releases](https://github.com/dagucloud
 
 **Desktop app (beta):** download the setup for [x64](https://dagu.sh/api/desktop-download/windows-x64) or [arm64](https://dagu.sh/api/desktop-download/windows-arm64) and run it. See [Desktop App (Beta)](#desktop-app).
 
-## Installer (Recommended)
+## Graphical Installer {#installer-recommended}
 
 The graphical installer asks two things:
 
@@ -55,7 +55,7 @@ For an unattended install, run the installer silently:
 
 Use `/TASKS=manual,path` for the command-line tool only, and leave out `path` to keep `PATH` unchanged.
 
-## PowerShell
+## PowerShell and CMD Installer {#powershell}
 
 The PowerShell installer runs the same guided setup as the macOS and Linux script, including the admin account:
 
@@ -73,7 +73,7 @@ $daguInstaller = [scriptblock]::Create(
 & $daguInstaller -Service yes -AdminUsername admin -AdminPassword "change-me-now" -NoPrompt
 ```
 
-The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v2.28.1`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
+The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v2.32.0`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
 ## Desktop App (Beta) {#desktop-app}
 
@@ -92,7 +92,7 @@ dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
 If you installed the service, check it with `Get-Service Dagu` and open <http://127.0.0.1:8080>.

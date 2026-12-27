@@ -26,7 +26,7 @@ dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
 ## Next Step

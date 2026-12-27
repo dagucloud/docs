@@ -30,21 +30,21 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 :::
 
-| Removed | Kept unless you ask |
-| --- | --- |
-| The `dagu` binary | The service data directory: `~/.dagu`, `/var/lib/dagu`, `%LOCALAPPDATA%\Dagu`, or `C:\ProgramData\Dagu` |
-| The background service (systemd unit, LaunchAgent, or Windows service) | The Dagu AI skill in your AI coding tools |
-| The `PATH` changes the installer made | |
+This removes the `dagu` binary, the background service, and the `PATH` changes that the installer made. It keeps the following unless you ask:
 
-Add these flags to remove more:
+- The service data directory, with your workflows and run history: `~/.dagu`, `/var/lib/dagu`, `%LOCALAPPDATA%\Dagu`, or `C:\ProgramData\Dagu`
+- The Dagu AI skill in your AI coding tools
+
+These flags change what is removed:
 
 | `installer.sh` | `installer.ps1` / `installer.cmd` | Effect |
 | --- | --- | --- |
 | `--purge-data` | `-PurgeData` | Also delete the service data directory, including workflows and run history |
 | `--remove-skill` | `-RemoveSkill` | Also remove the Dagu AI skill |
-| `--service-scope user\|system` | | Linux: remove only that service and its default install |
 | `--install-dir <path>` | `-InstallDir <path>` | Choose which install to remove when more than one exists |
 | `--dry-run` | `-DryRun` | Show what would be removed |
+
+On Linux, `--service-scope user|system` removes only that service and its default install.
 
 Without a terminal, the uninstaller asks nothing, keeps data, and stops if it finds more than one `dagu` binary until you pass `--install-dir`. On Windows it asks to elevate when it needs Administrator rights.
 

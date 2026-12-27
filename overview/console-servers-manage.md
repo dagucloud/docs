@@ -17,7 +17,7 @@ license:
 
 or `DAGU_LICENSE_SERVER_NAME=prod-eu-1`. The server sends it at every check-in, so a change shows in Dagu Console within an hour.
 
-To rename a server by hand, use **Server name** on the server's **Settings** tab in Dagu Console, or **Rename** next to **Server** on **Plan & features** in Dagu. Both set the same name, which Dagu Console and Dagu show in place of the reported one. Clear it to show the reported name again.
+To rename a server by hand, use **Server name** on the server's **Settings** tab in Dagu Console, or **Rename** next to **Server** under **Administration** › **Plan & features** in Dagu. Both set the same name, which Dagu Console and Dagu show in place of the reported one. Clear it to show the reported name again.
 
 ## Keep the Server's Identity {#keep-the-server-s-identity}
 

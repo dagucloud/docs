@@ -53,9 +53,9 @@ sudo install dagu /usr/local/bin/
 
 **Desktop app (beta):** download the AppImage for [x86_64](https://dagu.sh/api/desktop-download/linux-x64) or [arm64](https://dagu.sh/api/desktop-download/linux-arm64), or install the `dagu-desktop` package. See [Desktop App (Beta)](#desktop-app).
 
-### Choose the Service Scope
+### Choose a System or User Service {#choose-the-service-scope}
 
-The script asks whether to run Dagu as a background service and, if so, which kind:
+The script installer asks whether to run Dagu as a background service and, if so, which kind. Take the system service on a server: it starts with the computer. Take the user service when you cannot use `sudo`.
 
 | Setup | Binary | Data (`DAGU_HOME`) | Unit file |
 | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ The script asks whether to run Dagu as a background service and, if so, which ki
 | User service | `~/.local/bin/dagu` | `~/.dagu` | `~/.config/systemd/user/dagu.service` |
 | No service | `~/.local/bin/dagu` | default paths | none |
 
-Both services run `dagu start-all` and restart it if it exits. Stopping or restarting the service leaves runs in progress running. For a user service, the interactive installer offers to enable lingering (`loginctl enable-linger`) so Dagu keeps running after you log out.
+Both services run `dagu start-all` and restart it if it exits. Stopping or restarting the service leaves runs in progress running. A user service stops when you log out. To keep it running, accept the interactive installer's offer to turn on lingering for your account. The installer uses `sudo` for this. Without `sudo`, run `loginctl enable-linger` yourself.
 
 To install without questions, pass the answers as flags:
 
@@ -87,13 +87,15 @@ The service gets the `PATH` of the shell you ran the installer in, saved in `/et
 
 ## apt and dnf
 
-The `dagu` package comes from the signed repository at `https://pkg.dagu.sh`, for Debian and Ubuntu (apt) and for Fedora, RHEL, and its rebuilds (dnf). apt and dnf verify the repository's signature, and dnf also verifies each package's.
+The `dagu` package is for Debian and Ubuntu (apt), and for Fedora, RHEL, and its rebuilds (dnf). [Install](#install) has the commands. The package comes from the signed repository at `https://pkg.dagu.sh`. apt and dnf verify the repository's signature, and dnf also verifies each package's.
 
-A new install does not start the service, because the first visitor creates the admin account. Start it, then open <http://localhost:8080> and create the account:
+A new install does not start the service, because whoever opens the UI first creates the admin account. Start the service, then open <http://localhost:8080> and create the account:
 
 ```bash
 sudo systemctl enable --now dagu
 ```
+
+### Files and Settings of the Package
 
 | Path | Contents |
 | --- | --- |
@@ -102,11 +104,15 @@ sudo systemctl enable --now dagu
 | `/etc/dagu/dagu.env` | Settings of the service, such as `DAGU_PORT=8080`. Only root can read it, and upgrades keep it. |
 | `/var/lib/dagu` | `DAGU_HOME`: workflows in `dags/`, `config.yaml`, run history, and logs |
 
-Change settings in `/etc/dagu/dagu.env` or with `sudo systemctl edit dagu`, then run `sudo systemctl restart dagu`. Upgrades replace the unit file.
+Change settings in `/etc/dagu/dagu.env` or with `sudo systemctl edit dagu`, then run `sudo systemctl restart dagu`. Do not edit the unit file itself: upgrades replace it.
+
+### Upgrade the Package
 
 Upgrade with `sudo apt upgrade` or `sudo dnf upgrade`. An upgrade restarts a running service and leaves a stopped one stopped; runs in progress keep running. `dagu upgrade` refuses on a package install and prints `Update with apt` or `Update with dnf`. The repository keeps the five newest releases of each channel, so you can also install a recent older version.
 
-Prereleases go to the `preview` channel. With it next to `stable`, apt installs whichever version is newer; dnf does so for each command that enables `dagu-preview`:
+### Install Prereleases
+
+Prereleases are in a second channel of the repository, `preview`. Add it next to `stable`, and apt installs whichever version is newer. dnf does the same for a command that has `--enablerepo=dagu-preview`:
 
 ::: code-group
 
@@ -124,7 +130,7 @@ sudo dnf upgrade --enablerepo=dagu-preview dagu
 
 ### Move from the Script Installer
 
-The package does not install over the script installer's system service, which uses the same unit name and `/var/lib/dagu`:
+The package refuses to install over the script installer's system service, because both use the same service name and `/var/lib/dagu`. Remove that service first:
 
 1. Copy the service settings aside, since the uninstall deletes `/etc/dagu/dagu.env`:
 
@@ -182,7 +188,7 @@ dagu version
 ```
 
 ```text
-2.28.1
+2.32.0
 ```
 
 If the script installer or a package set up a service, check it:

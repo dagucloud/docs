@@ -21,7 +21,7 @@ flowchart LR
 | **Run** | One execution of a DAG, with a run ID, a status, a log per step, and outputs. Also called a DAG run. |
 | **Attempt** | One try of a run. `dagu retry` adds an attempt under the same run ID. |
 | **Schedule** | Cron expressions in `schedule:` that start runs automatically. |
-| **Queue** | Holds runs that wait for a free slot before they start. |
+| **Queue** | Limits how many runs execute at once. The others wait in it for their turn. |
 
 ## DAGs and Steps
 
@@ -103,7 +103,7 @@ stateDiagram-v2
 | Status | Meaning |
 | --- | --- |
 | `not_started` | The DAG has no run yet. |
-| `queued` | The run waits in a queue for a free slot. |
+| `queued` | The run waits in a queue for its turn. |
 | `running` | Steps are executing. |
 | `waiting` | Nothing else can run until a person acts: a step needs an approval, a [human task](/writing-workflows/human-tasks), or a message, or is [on hold](/web-ui/hold-a-step). |
 | `succeeded` | Every step finished successfully. |
@@ -157,7 +157,18 @@ In the UI, each step's color shows its status. In this run, `render` failed, so 
 
 ## Processes
 
-One `dagu` binary provides every process. A run started from the CLI executes in the `dagu start` process itself, and the server and the scheduler start each run as its own `dagu start` process. In distributed mode they hand runs to the coordinator instead, which passes them to workers and records what the workers report. Every process keeps state in files under `DAGU_HOME`; there is no database or message broker.
+On one machine, `dagu start-all` is all you need. It runs the server, the scheduler, and the coordinator in one process. Every process comes from the same `dagu` binary and keeps its state in files under `DAGU_HOME`; there is no database or message broker.
+
+| Process | Command | Role |
+| --- | --- | --- |
+| Server | `dagu server` | Serves the UI, the REST API, and the [MCP](/mcp/) endpoint for AI clients on port 8080. |
+| Scheduler | `dagu scheduler` | Starts runs at their scheduled times, and starts queued runs when it is their turn. |
+| Coordinator | `dagu coordinator` | Hands runs to workers, over gRPC on port 50055. |
+| Worker | `dagu worker` | Takes runs from the coordinator, executes them on its machine, and reports status and logs back. |
+
+A run executes in a `dagu start` process of its own. From the CLI, that is the command you typed. The server and the scheduler start one for each run.
+
+To spread runs across machines, add [workers](/server-admin/distributed/) and choose which workflows run on them. The server and the scheduler hand those runs to the coordinator, which passes them to workers and records what the workers report. See [Deployment Models](/overview/deployment-models) and [Architecture](/overview/architecture). Without workers, you can leave the coordinator out with `DAGU_COORDINATOR_ENABLED=false`.
 
 ```mermaid
 flowchart LR
@@ -171,18 +182,9 @@ flowchart LR
   coord --> files
 ```
 
-| Process | Command | Role |
-| --- | --- | --- |
-| Server | `dagu server` | Serves the UI, the REST API, and the MCP endpoint on port 8080. |
-| Scheduler | `dagu scheduler` | Starts runs when schedules fire, and starts queued runs as slots free up. |
-| Coordinator | `dagu coordinator` | gRPC service on port 50055 that hands runs to workers. |
-| Worker | `dagu worker` | Polls the coordinator, executes runs on its machine, and reports status and logs back. |
-
-`dagu start-all` runs the server, the scheduler, and the coordinator in one process. Set `DAGU_COORDINATOR_ENABLED=false` to leave the coordinator out. A single machine needs nothing else. To spread runs across machines, see [Deployment Models](/overview/deployment-models) and [Architecture](/overview/architecture).
-
 ## Related
 
 - [Quickstart](/getting-started/quickstart): run a first workflow end to end
-- [Writing Workflows](/writing-workflows/): the full YAML surface
+- [Writing Workflows](/writing-workflows/): what a workflow file can do
 - [CLI Reference](/getting-started/cli): every command and flag
 - [Deployment Models](/overview/deployment-models): one server, temporary workers, or distributed workers

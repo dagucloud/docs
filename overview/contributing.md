@@ -28,7 +28,7 @@ The repository map in [AGENTS.md](https://github.com/dagucloud/dagu/blob/main/AG
 
 ## Prerequisites
 
-- **Go** 1.27.4 or newer, the version in `go.mod`, for backend changes. The UI development loop also needs Go, because it builds the server.
+- **Go**, the version in `go.mod` or newer, for backend changes. The UI development loop also needs Go, because it builds the server.
 - **Node.js** 20 or newer and [pnpm](https://pnpm.io/installation) for UI and documentation changes.
 - Documentation-only changes do not need Go.
 

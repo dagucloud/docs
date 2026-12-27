@@ -4,7 +4,7 @@ description: Connect self-hosted Dagu servers to Dagu Console to see their healt
 
 # Monitoring
 
-[Dagu Console](https://console.dagu.sh) shows the health, runs, and trends of every connected Dagu server on one set of pages, and alerts you when a workflow fails or a server stops reporting. Each server reports to it over outbound HTTPS. Logs, outputs, and secrets stay on the server, and up to 3 servers are monitored for free.
+[Dagu Console](https://console.dagu.sh) shows the health, runs, and trends of every connected Dagu server on one set of pages, and alerts you when a workflow fails or a server stops reporting. Each server reports to it over outbound HTTPS. Reports never carry full logs, outputs, or secrets, and up to 3 servers are monitored for free.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/deployment-models/console-monitoring-portrait.svg">
@@ -13,7 +13,7 @@ description: Connect self-hosted Dagu servers to Dagu Console to see their healt
 
 - **Every server on one page**: which servers report, what failed today, open alerts, runs in progress, and runs waiting for a person. See [Console Pages](/overview/console-monitoring-pages).
 - **Alerts**: an email when a workflow fails or a server goes silent. With a plan or trial, also missed deadlines, late or slow runs, stopped schedulers, full disks, stalled queues, and missing workers, to chat, PagerDuty, or a webhook. See [Alerts and Email](/overview/console-monitoring-alerts).
-- **Trends**: runs, success rate, and p50 and p95 duration for each workflow and step.
+- **Trends**: runs, success rate, and duration for each workflow and step.
 - **You choose what is sent**: health only, run status, or error messages as well. Full logs, outputs, parameters, and secrets are [never sent](#never-sent).
 
 Workflows run only on your servers. Dagu Console never runs them, and a server keeps running them while the console is out of reach.
@@ -23,13 +23,12 @@ Workflows run only on your servers. Dagu Console never runs them, and a server k
 - A Dagu Console workspace. Sign up at [console.dagu.sh](https://console.dagu.sh).
 - The server connected to the workspace with a license that checks in. See [Connect a Server](/overview/console-connect). Servers with offline licenses do not report.
 - Outbound HTTPS from the server to `https://console.dagu.sh`.
-- For run status, the [event store](/server-admin/reference#event-store), which is on by default. Runs on temporary workers or under a standalone coordinator are reported only when they write to the server's event store; see [Monitoring Across Topologies](/overview/deployment-models#monitoring-across-topologies).
 
 ## Get Your First Alert
 
 ![The Connect to Dagu Cloud card on Plan & features: three reporting levels with Health, run status, and error messages selected, Remote MCP through Dagu Cloud unchecked, Start free trial checked, and the Connect and start trial button](/console-connect-card.png)
 
-1. In Dagu, open **Plan & features** as an administrator. The **Connect to Dagu Cloud** card starts on **Health, run status, and error messages**, with **Start free trial** checked, so the button reads **Connect and start trial**.
+1. In Dagu, open **Administration** › **Plan & features** as an administrator. The **Connect to Dagu Cloud** card starts on **Health, run status, and error messages**, with **Start free trial** checked. Select **Connect and start trial**.
    - For free monitoring alone, uncheck **Start free trial**. The button becomes **Connect for free**.
    - To send no error messages, choose **Health and run status**.
    - A server that already has a license is connected already. Select **Turn on** in its **Monitoring** section instead.
@@ -44,31 +43,9 @@ The server shows **Waiting for first report** on the console's **Servers** page 
 Dagu waits up to an hour for the approval, so there is time to sign up or choose a plan first. If the request expires, the approval page says **Your Dagu server stopped waiting**. Connect again from Dagu.
 :::
 
-## Free and Paid
+## Choose What a Server Reports {#turn-it-on}
 
-A workspace without a plan or trial monitors up to 3 servers for free. Free monitoring turns on no paid Dagu feature: the servers stay on Community, without single sign-on, RBAC, audit logs, or incident routing. Prices are on [Plans and Licenses](/overview/self-host-license).
-
-| | Free | Trial, Team, or Pro |
-| --- | --- | --- |
-| Servers | 3 | 3 in a trial or on Team, 15 on Pro |
-| Reports | Every 5 minutes; early reports at most every 30 seconds | Every 60 seconds; early reports within about 5 seconds |
-| Stopped-reporting alert | After 25 minutes without a report | After 10 minutes without a report |
-| Finished runs stored | 100 per day | 2,000 per day |
-| Run history shown | 7 days | 30 days |
-| Insights and workflow pages | 7 days | 7, 30, or 90 days |
-| Alert emails | Owners and admins | Owners, admins, and the members and addresses you add |
-| Chat, PagerDuty, and webhook destinations | None | Up to 10 per workspace |
-| [Alert rules](/overview/console-monitoring-alerts#alert-rules) and deadlines | Defaults | Per workspace, server, and workflow |
-| Machine CPU, memory, disk, and workers | None | Last 24 hours, with alerts |
-| [MCP clients](/mcp/dagu-cloud) | Read what the server reports | Also read logs and act on runs |
-| Weekly summary | None | Mondays at 8:00 in the workspace's time zone, to each owner |
-| [Members](/overview/console-members) | Owner only | Up to 10 on Team or Pro; none invited in a trial |
-
-A trial gives up to 3 servers everything a plan's monitoring does for 14 days, with no card, except inviting people. Owners get an email three days before it ends and another when it has ended.
-
-Starting a trial or plan moves the free servers onto it. Dagu picks up the new license when you return to **Plan & features** from Dagu Console, at its next report, or at its hourly check-in; **Check now** picks it up at any time. When the plan or trial ends, each server returns to free monitoring at its next check-in while one of the 3 free slots is open.
-
-## Turn It On
+The steps above turn monitoring on when they connect the server. This section turns it on for a server that is already connected, and changes what a server sends.
 
 Monitoring is off until an administrator of the server chooses a level. Until then, a connected server sends only its hourly license check-in.
 
@@ -77,13 +54,13 @@ Monitoring is off until an administrator of the server chooses a level. Until th
 | `off` | Off | Nothing beyond the license check-in |
 | `health` | **Health only** | [Health](#health) |
 | `runs` | **Health and run status** | [Health](#health) and [run status](#run-status) |
-| `errors` | **Health, run status, and error messages** | Health, run status, and [error messages](#error-messages). |
+| `errors` | **Health, run status, and error messages** | [Health](#health), [run status](#run-status), and [error messages](#error-messages) |
 
 Set the level in one of three places. A level in configuration wins over the other two.
 
 ### From the UI {#from-the-web-ui}
 
-1. Open **Plan & features** as an administrator and select **Turn on** in the **Monitoring** section.
+1. As an administrator, open **Administration** › **Plan & features**, and select **Turn on** in the **Monitoring** section.
 2. Choose a level. The dialog lists what each level sends and what is never sent.
 3. Select **Turn on**.
 
@@ -127,7 +104,7 @@ Sent at `health`, `runs`, and `errors`:
 - Dagu version, operating system, architecture, and when the process started.
 - The schedulers holding the scheduler lock, the registered coordinators, the scheduler's last tick, and whether it is paused.
 - The [Remote MCP](/overview/cloud-remote-access) role, and whether remote approvals are on.
-- With a plan or trial: CPU use and CPU count, the 1, 5, and 15 minute load averages, memory use, and the use of the disk that holds the data directory. Dagu samples them every `monitoring.interval` (5 seconds by default).
+- With a plan or trial: CPU use and CPU count, the 1, 5, and 15 minute load averages, memory use, and how full the disks of the data and log directories are, in bytes and inodes. Dagu samples them every `monitoring.interval` (5 seconds by default).
 - With a plan or trial: how many [distributed workers](/server-admin/distributed/) are live, meaning their heartbeat reached a registered coordinator in the last 30 seconds.
 
 ### Run Status
@@ -159,6 +136,8 @@ DAG, queue, step, and worker names are sent only at `runs` and `errors`. Choose 
 | `missed` | Came due while no scheduler ran, and was not caught up. |
 :::
 
+Dagu reads the runs to report from the server's [event store](/server-admin/reference#event-store), which is on by default. Runs on temporary workers or under a standalone coordinator are reported only when they write to that event store. See [Dagu Cloud With Each Model](/overview/deployment-models#monitoring-across-topologies).
+
 ### Error Messages
 
 Sent at `errors` only. With them, the run page in Console shows why a run failed, and alert emails and chat posts quote the end of the error.
@@ -175,9 +154,9 @@ Error messages can contain hosts, paths, or data a step printed. Masking covers 
 
 Full logs, outputs, parameters, environment, step commands, DAG YAML, schedule expressions, and the values of workflow secrets are never sent, at any level.
 
-[RFC 002: Dagu Cloud Connector](https://github.com/dagucloud/dagu/blob/main/rfcs/002-dagu-cloud-connector.md) specifies the wire contract.
+[RFC 002: Dagu Cloud Connector](https://github.com/dagucloud/dagu/blob/main/rfcs/002-dagu-cloud-connector.md) specifies every field of a report.
 
-## Cadence and Network
+## When Reports Are Sent {#cadence-and-network}
 
 - **Interval**: every 60 seconds, or every 5 minutes on free monitoring. Dagu Console sets the interval in each response.
 - **Early reports**: within about 5 seconds when a run fails, is aborted, or is rejected, and when the runs in progress change. On free monitoring, at most once every 30 seconds; a report sent sooner is refused with a time to retry, and nothing is lost.
@@ -185,7 +164,7 @@ Full logs, outputs, parameters, environment, step commands, DAG YAML, schedule e
 - **Direction**: HTTPS requests from the server to `https://console.dagu.sh/api/v1/servers/report`. Nothing connects into the server.
 - **Sender**: the process that holds the license, `dagu server` or `dagu start-all`. When several processes share a data directory, each sends its health and one of them sends runs.
 
-If Dagu Console cannot be reached, workflows are not affected. The server keeps its place in the event store, retries with a backoff of up to 5 minutes, and sends the runs it missed once the console is back. Each finished run is stored once, so a resent report creates no duplicates.
+If Dagu Console cannot be reached, workflows are not affected. The server keeps its place in the event store, waits up to 5 minutes between tries, and sends the runs it missed once the console is back. Each finished run is stored once, so a resent report creates no duplicates.
 
 The event store keeps one day of events by default (`event_store.retention_days`). A server cut off for longer loses the runs that finished in between, and Dagu Console shows **Events lost** for it.
 
@@ -210,6 +189,30 @@ Each workspace stores up to 2,000 finished runs per day, or 100 on free monitori
 On free monitoring, the same pages show **Near the daily run limit** once 80 runs are stored that day.
 
 The **Usage** page, under **Account** in the console's sidebar, shows today's stored runs against the limit and the finished runs of each of the last 14 days. To raise a plan's limit, use the [contact form](https://dagu.sh/contact).
+
+## Free and Paid
+
+A workspace without a plan or trial monitors up to 3 servers for free. Free monitoring turns on no paid Dagu feature: the servers stay on Community, without single sign-on, RBAC, audit logs, or incident routing. Prices are on [Plans and Licenses](/overview/self-host-license).
+
+| | Free | Trial, Team, or Pro |
+| --- | --- | --- |
+| Servers | 3 | 3 in a trial or on Team, 15 on Pro |
+| Reports | Every 5 minutes; early reports at most every 30 seconds | Every 60 seconds; early reports within about 5 seconds |
+| Stopped-reporting alert | After 25 minutes without a report | After 10 minutes without a report |
+| Finished runs stored | 100 per day | 2,000 per day |
+| Run history shown | 7 days | 30 days |
+| Insights and workflow pages | 7 days | 7, 30, or 90 days |
+| Alert emails | Owners and admins | Owners, admins, and the members and addresses you add |
+| Chat, PagerDuty, and webhook destinations | None | Up to 10 per workspace |
+| [Alert rules](/overview/console-monitoring-alerts#alert-rules) and deadlines | Defaults | Per workspace, server, and workflow |
+| Machine CPU, memory, disk, and workers | None | Last 24 hours, with alerts |
+| [MCP clients](/mcp/dagu-cloud) | Read what the server reports | Also read logs and act on runs |
+| Weekly summary | None | Mondays at 8:00 in the workspace's time zone, to each owner |
+| [Members](/overview/console-members) | Owner only | Up to 10 on Team or Pro; none invited in a trial |
+
+A trial gives up to 3 servers everything a plan's monitoring does for 14 days, with no card, except inviting people. Owners get an email three days before it ends and another when it has ended.
+
+Starting a trial or plan moves the free servers onto it. Dagu picks up the new license when you return to **Plan & features** from Dagu Console, at its next report, or at its hourly check-in; **Check now** picks it up at any time. When the plan or trial ends, each server returns to free monitoring at its next check-in while one of the 3 free slots is open.
 
 ## Turn It Off
 

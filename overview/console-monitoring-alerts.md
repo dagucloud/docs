@@ -91,7 +91,7 @@ Paid. Each owner gets a summary of the past week (Monday to Sunday) every Monday
 
 - finished runs and success rate, against the week before;
 - alerts opened and resolved, with the median and longest time to acknowledge and to resolve;
-- the workflows that failed most, and those whose p95 duration grew most;
+- the workflows that failed most, and those whose [p95 duration](/overview/console-monitoring-pages#insights) grew most;
 - servers that stopped reporting, and for how long;
 - destinations that stopped taking alerts.
 
@@ -145,6 +145,21 @@ The page of a destination lists its latest 50 posts, each with its answer and it
 - **Retries.** When a destination refuses a post, Dagu Console tries again after 30 seconds, and then after longer waits of up to an hour, for up to a day. A `Retry-After` header in the answer sets the wait. A problem at one destination does not delay the others.
 - **Stopped destinations.** An answer of 401, 403, 404, or 410 is not tried again. After three of them in a row, Dagu Console stops sending to the destination, and the **Notifications** page says so. Fix the problem, then select **Turn back on**.
 - **Resolutions.** A destination hears that an alert resolved only if it got the alert when it opened.
+
+## Check Whether an Alert Was Sent {#notified-column}
+
+On the **Alerts** page, **Notified** shows when an alert was sent, or why it was not:
+
+| Shown | Meaning |
+| --- | --- |
+| A time | When the alert was emailed and its posts were planned. |
+| **Pending** | The email is waiting to go out. |
+| **Not sent** | The alert resolved before its email went out. |
+| **No recipients** | No [recipient](#who-gets-alert-emails) gets Dagu server alerts. |
+| **Muted** | The alert opened while its workflow was [muted](#mute-a-workflow). |
+| **Held back** | Its server's scheduler or stopped-reporting alert told of it. See [Missed-Schedule Alerts](#missed-schedule-alerts). |
+
+Beside the time, each destination shows a mark: green once sent, amber while retrying, red when given up. A faded mark was skipped or folded into a summary. Hover for the destination's name and status.
 
 ## Alert Rules
 
@@ -288,21 +303,6 @@ The [disk](#disk-almost-full-alerts), [memory](#memory-high-alerts), and [CPU](#
 - The alert names the server and the machine, such as `etl-prod-1 (gpu-1)`. Workers on one machine share its alerts.
 - The CPU use of a worker is its average over the last minute.
 - The alerts of a machine resolve when no worker runs on it any more. A report without the worker list, such as at `health`, closes them without an email.
-
-## Notified Column
-
-On the **Alerts** page, **Notified** shows when an alert was sent, or why it was not:
-
-| Shown | Meaning |
-| --- | --- |
-| A time | When the alert was emailed and its posts were planned. |
-| **Pending** | The email is waiting to go out. |
-| **Not sent** | The alert resolved before its email went out. |
-| **No recipients** | No [recipient](#who-gets-alert-emails) gets Dagu server alerts. |
-| **Muted** | The alert opened while its workflow was [muted](#mute-a-workflow). |
-| **Held back** | Its server's scheduler or stopped-reporting alert told of it. See [Missed-Schedule Alerts](#missed-schedule-alerts). |
-
-Beside the time, each destination shows a mark: green once sent, amber while retrying, red when given up. A faded mark was skipped or folded into a summary. Hover for the destination's name and status.
 
 ## Webhook Payload
 

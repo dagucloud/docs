@@ -31,7 +31,7 @@ sudo install .local/bin/dagu /usr/local/bin/
 dagu version
 ```
 
-A source build prints the output of `git describe --tags` for the checkout, such as `v2.28.1-12-g490f2e5`.
+A source build prints the output of `git describe --tags` for the checkout, such as `v2.32.0-12-g490f2e5`.
 
 ## Development Targets
 
