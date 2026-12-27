@@ -296,7 +296,7 @@ The other test files still run.
 | OpenTelemetry export | Off. |
 | `stdout` and `stderr` redirect files | Written inside the case directory, for every step that is not real. |
 | The DAG's `working_dir`, DAG-level `container` and `ssh`, `tools`, and native resource limits | Set up only when the case has a real step. |
-| Secrets | Resolved by no provider. A placeholder `<secret:NAME>` without a real step, the test file's value otherwise. Logs mask both. |
+| Secrets | Resolved by no provider. A placeholder `<secret:NAME>` without a real step, the test file's value otherwise. Logs and reports mask both. |
 | `queue` and `worker_selector` | Ignored. The case runs in the `dagu test` process. |
 
 A case runs beside the live runs of the same DAG. Neither sees the other, and the case's run does not appear in the DAG's history. An interrupted `dagu test` stops the running case, starts no other, and exits with a non-zero status.
@@ -370,7 +370,7 @@ Set each variable that the line names under the `env` of the case. The run then 
 
 The report goes to stdout. A test file appears by its path relative to the current directory when it is under it, and by its absolute path otherwise.
 
-In failed `outputs` and `called_with` assertions, the text and JSON reports show secrets and [host values](#values-from-the-host) as `*******`. They show the recipients of notifications as they are, even when a recipient contains such a value.
+The text, JSON, and JUnit reports show the values of secrets as `*******`. In failed `outputs` and `called_with` assertions, they also hide [host values](#values-from-the-host). A host value in the recipient of a notification stays readable.
 
 ### Text Report
 
