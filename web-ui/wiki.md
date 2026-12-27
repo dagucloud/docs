@@ -18,12 +18,11 @@ The sidebar shows the page tree of the selected workspace. Its header buttons ex
 | Rename | **Rename** in the item's actions menu. Save the page first if it has unsaved changes. |
 | Move | Drag the item onto a folder, within the same workspace |
 | Delete | **Delete** in the actions menu, or select several items and delete them together |
-| Find a page | Type in **Search Wiki pages...** to match names and content, or **Filter by tags** |
 | Sort | **Sort by** name, newest or oldest, folders or files first |
 
 Dagu adds `.md` to a page name without it. A page and a folder cannot share a path, so `runbook.md` and `runbook/` cannot exist side by side.
 
-A page can start with YAML frontmatter. `title` replaces the file name in the tree, and `tags`, a list or a comma-separated string, feed **Filter by tags**:
+A page can start with a block of settings between `---` lines, called frontmatter. `title` replaces the file name in the tree, and `tags`, a list or a comma-separated string, feed **Filter by tags**:
 
 ```markdown
 ---
@@ -32,6 +31,12 @@ description: What to do when nightly-etl fails
 tags: [etl, on-call]
 ---
 ```
+
+## Find a Page {#search}
+
+- **Search Wiki pages...** in the sidebar filters the tree by name and content.
+- **Filter by tags** in the sidebar shows the pages that have every tag you select.
+- The **Search** box in the navigation returns matching pages with the lines that match, within the workspaces you can access.
 
 ## Edit a Page
 
@@ -73,11 +78,7 @@ Wiki follows the workspace selector:
 
 Under **All workspaces**, **New Wiki page** in the tree header creates a page in the default workspace, and in a folder's actions menu, in that folder's workspace. Pages cannot move between workspaces.
 
-On disk, default pages sit at the root of `paths.wiki_dir`, and each named workspace has a subdirectory. Renaming a workspace moves its pages. A workspace that still has pages cannot be deleted. See [Workspaces](/web-ui/workspaces).
-
-## Search
-
-The sidebar search filters the tree by name and content. The **Search** box in the navigation also returns matching pages with the lines that match, within the workspaces you can access.
+Renaming a workspace moves its pages. A workspace that still has pages cannot be deleted. See [Workspaces](/web-ui/workspaces).
 
 ## Use Wiki From a Workflow
 
@@ -99,7 +100,7 @@ MCP clients connected to Dagu search, read, create, and edit pages with `dagu_re
 
 ## Storage and Git Sync
 
-Pages live under `paths.wiki_dir` (`DAGU_WIKI_DIR`), `<paths.dags_dir>/wiki` by default. See [Configuration](/server-admin/configuration#wiki-directory).
+Pages live under `paths.wiki_dir` (`DAGU_WIKI_DIR`), `<paths.dags_dir>/wiki` by default. Pages of the default workspace are at its root, and each named workspace has a subdirectory. See [Configuration](/server-admin/configuration#wiki-directory).
 
 [Git Sync](/server-admin/git-sync) pulls pages and attachments from `wiki/` in the repository and publishes UI edits back. See its [repository layout](/server-admin/git-sync#repository-layout).
 

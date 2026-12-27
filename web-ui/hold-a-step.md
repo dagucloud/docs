@@ -16,7 +16,7 @@ Hold a step to stop a run just before it, for example to check the test results 
 ## While a Step Is on Hold
 
 - The steps after it wait. Steps on other branches run.
-- When nothing else can run, the run shows **Waiting** and gives back its process or worker slot. It is listed under **Needs attention** on **Overview**, with **Review** to open it.
+- When nothing else can run, the run shows **Waiting**, and its process ends, so it uses no worker and does not count toward the limit of its queue. The run is listed under **Needs attention** on **Overview**, with **Review** to open it.
 - A [notification](/web-ui/notifications) for **Waiting** is sent, and `handler_on.wait` runs.
 - A retry of the run or of an earlier step keeps the hold. A retry of the held step removes it.
 - The hold belongs to this run. The next run starts without it.

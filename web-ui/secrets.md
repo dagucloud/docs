@@ -2,9 +2,9 @@
 description: Create, rotate, and disable Dagu-managed secrets on the Secret refs tab, scope them to a workspace, and reference them from DAG YAML with ref.
 ---
 
-# DAG Secret Refs
+# Secrets Stored in Dagu {#dag-secret-refs}
 
-The **Secret refs** tab of **Profiles & Secrets** stores secrets that DAGs read by name. A DAG lists the ref, and the run receives the value as a masked environment variable. The value never appears in the DAG file.
+The **Secret refs** tab of **Profiles & Secrets** stores secrets that DAGs read by name. The name, such as `prod/db-password`, is called a **ref**. A DAG lists the ref, and the run receives the value as an environment variable that is masked in logs. The value never appears in the DAG file.
 
 ![Secret refs tab with the Global scope selected, listing Dagu Managed refs such as prod/db-password with status, version, and rotation time](/secret-refs.png)
 
@@ -14,9 +14,9 @@ secrets:
     ref: prod/db-password
 ```
 
-The logins of SSH, SFTP, and [container registries](/step-types/docker#registry-authentication) read a ref with `{ secret: <ref> }`, without exporting it as a variable. See [Secrets That No Step Gets](/writing-workflows/secrets#dagu-only).
+For values that depend on the environment you pick when you start a run, such as `dev` or `prod`, use [Profiles](/web-ui/profiles) instead.
 
-For values that follow the environment an operator picks at start, use [Profiles](/web-ui/profiles) instead.
+The logins of SSH, SFTP, and [container registries](/step-types/docker#registry-authentication) read a ref with `{ secret: <ref> }`, without exporting it as a variable. See [Secrets That No Step Gets](/writing-workflows/secrets#dagu-only).
 
 ## Create a Secret {#create-a-secret}
 
@@ -61,7 +61,7 @@ The row's actions menu has:
 
 Vault, Kubernetes, and cloud secret managers show as **By request** in **Provider**. Use **Request access** to contact the Dagu team.
 
-A DAG can also read Vault, Kubernetes, cloud secret managers, environment variables, and files itself, with `provider:` in its YAML. See [Direct Provider Refs](/writing-workflows/secrets#direct-provider-refs).
+A DAG can also read Vault, Kubernetes, cloud secret managers, environment variables, and files itself, with `provider:` in its YAML. See [Use a Secret from Another Store](/writing-workflows/secrets#direct-provider-refs).
 
 ## Profile Secrets
 

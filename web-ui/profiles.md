@@ -8,17 +8,7 @@ The **Profiles** tab of **Profiles & Secrets** manages runtime profiles: named s
 
 ![Profiles tab with the Global environment default layer, and dev and prod profiles with their variable and secret entries](/runtime-profiles-management.png)
 
-How layers combine and how a run gets its profile are on [Runtime Profiles](/writing-workflows/runtime-profiles). Profiles change the values a run receives, not where it runs. For isolated environments, run [separate deployments](/server-admin/deployment/multi-environment).
-
-## Who Can Do What
-
-| Task | Role |
-| --- | --- |
-| Create and edit profiles | `manager` or `admin` |
-| Edit the **Global environment** defaults | `admin` |
-| Edit a workspace's defaults | `developer` or higher in that workspace |
-
-A **Protected** profile is visible only to admins, and only an admin can pick it at start or set it as a default. A run that gets it as the workflow's or workspace's default, or keeps it on retry, uses it whoever starts that run. The full table is in [Protected Profiles](/writing-workflows/runtime-profiles#protected-profiles).
+Profiles change the values a run receives, not where it runs. For isolated environments, run [separate deployments](/server-admin/deployment/multi-environment). [Runtime Profiles](/writing-workflows/runtime-profiles) explains how values from several places combine.
 
 ## Create a Profile
 
@@ -40,20 +30,7 @@ Select **Variable** or **Secret** on the profile's row, and enter a **Key** and 
 | **Variable** | Plain values such as `LOG_LEVEL` or `API_BASE_URL` | Shown and editable |
 | **Secret** | Credentials such as `API_TOKEN` | Write-only, masked in logs |
 
-Keys are environment variable names and cannot start with `DAGU_`. A changed value applies from the next attempt that starts. Steps already running keep the values they started with.
-
-## Default Layers
-
-Default layers apply without being picked. The **Default Layer** table above the profiles holds them:
-
-| Layer | Applies to | Edit it |
-| --- | --- | --- |
-| **Global environment** | Every run | The `_global` row |
-| Workspace defaults | Runs of DAGs labeled `workspace=<name>` | Select the workspace, then its row |
-
-With a workspace selected, the row also has **Workspace default profile**: the profile a run in that workspace gets when nobody picks one.
-
-Add secrets to a default layer here, not on **Secret refs**.
+Keys are environment variable names and cannot start with `DAGU_`. A changed value applies from the next attempt that starts, such as a new run or a retry. Steps already running keep the values they started with.
 
 ## Pick a Profile for a Run
 
@@ -73,12 +50,35 @@ On a workflow's page, the **Overview** tab of the **Workflow** panel has a **Run
 
 A profile picked at start wins over the workflow's default, which wins over the workspace's. See [How a Run Gets Its Profile](/writing-workflows/runtime-profiles#how-a-run-gets-its-profile).
 
-## Webhooks
+## Set Defaults for Every Run {#default-layers}
 
-A webhook can pick a profile too. On the workflow's **Webhook** launcher, list the allowed profiles under **Runtime profile selection**, or issue one of the **Profile tokens** per caller. See [Select a Runtime Profile](/server-admin/authentication/webhooks#select-a-runtime-profile) and [Profile Tokens](/server-admin/authentication/webhooks#profile-tokens).
+A default layer holds variables and secrets that runs receive without anyone picking a profile. The **Default Layer** table above the profiles has two kinds:
+
+| Layer | Applies to | Edit it |
+| --- | --- | --- |
+| **Global environment** | Every run | The `_global` row |
+| Workspace defaults | Runs of DAGs labeled `workspace=<name>` | Select the workspace, then its row |
+
+With a workspace selected, the row also has **Workspace default profile**: the profile a run in that workspace gets when nobody picks one.
+
+Add secrets to a default layer here, not on **Secret refs**.
+
+## Pick a Profile from a Webhook {#webhooks}
+
+A webhook starts a run from an HTTP request, and the request can pick the profile. On the workflow's **Webhook** launcher, list the allowed profiles under **Runtime profile selection**, or issue one of the **Profile tokens** per caller. See [Select a Runtime Profile](/server-admin/authentication/webhooks#select-a-runtime-profile) and [Profile Tokens](/server-admin/authentication/webhooks#profile-tokens).
+
+## Who Can Do What
+
+| Task | Role |
+| --- | --- |
+| Create and edit profiles | `manager` or `admin` |
+| Edit the **Global environment** defaults | `admin` |
+| Edit a workspace's defaults | `developer` or higher in that workspace |
+
+A **Protected** profile is visible only to admins, and only an admin can pick it at start or set it as a default. A run that gets it as the workflow's or workspace's default, or keeps it on retry, uses it whoever starts that run. The full table is in [Protected Profiles](/writing-workflows/runtime-profiles#protected-profiles).
 
 ## Related
 
 - [Runtime Profiles](/writing-workflows/runtime-profiles)
-- [DAG Secret Refs](/web-ui/secrets)
+- [Secrets Stored in Dagu](/web-ui/secrets)
 - [Workspaces](/web-ui/workspaces)

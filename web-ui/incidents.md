@@ -70,17 +70,17 @@ Each route under **Send Incidents To** has:
 
 Message and Details take the same tokens as [notification templates](/web-ui/notifications#message-templates).
 
-## Deduplication
+## One Incident per Workflow {#deduplication}
 
-Each incident is keyed by a rendered dedup key. The default gives one incident per workspace and workflow:
+By default, a workflow has one open incident per connection. Repeated failures update it, and a success resolves it. Dagu finds the incident by a key, made of the workspace and the workflow:
 
 ```text
 dagu:workspace:{{workspace}}:dag:{{dag.name}}:failure
 ```
 
-Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
+To group failures in another way, set `dedupKeyTemplate` on a route. Only the REST API can set it. Changing it while an incident is open opens a new incident instead of resolving the old one.
 
-The key template is set only through the REST API, as `dedupKeyTemplate` on a route. Changing it while an incident is open opens a new incident instead of resolving the old one.
+When you delete a route and create it again, it still resolves the open incident, as long as the connection and the key are the same.
 
 ## Delivery
 
@@ -88,7 +88,7 @@ The Dagu server opens and resolves incidents from the run events it records, so 
 
 ## Permissions
 
-Managing connections and routing needs the `developer` role or higher, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**.
+Managing connections and routing needs the `developer` role or higher. Without a license or trial, the **Incidents** page offers **Start free trial** and **Activate a key**.
 
 ## REST API
 

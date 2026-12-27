@@ -57,13 +57,12 @@ Send credentials in the `Authorization` header. Which methods work depends on th
 
 | Method | Header | Use it for |
 | --- | --- | --- |
-| API key | `Bearer dagu_…` | Scripts, CI, and other servers. Needs `builtin` mode and a key that accepts the `rest_api` surface. See [API Keys](/server-admin/authentication/api-keys). |
+| API key | `Bearer dagu_…` | Scripts, CI, and other servers. Needs `builtin` mode and a key that is allowed on the REST API (surface `rest_api`). See [API Keys](/server-admin/authentication/api-keys). |
 | Session token | `Bearer <token>` | Acting as a user. Get one from [`POST /auth/login`](#sign-in-for-a-token). Needs `builtin` mode. |
 | Basic | `Basic <base64 of user:password>` | Servers with `auth.mode: basic`. The account has the admin role. |
 | Webhook token | `Bearer dagu_wh_…` | Only the webhook trigger, with or without an HMAC signature. See [Trigger a Webhook](#trigger-a-webhook). |
-| None | | Servers with `auth.mode: none`. |
 
-`GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
+A server with `auth.mode: none` needs no header. On every server, `GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
 
 A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management) or workspace access does not allow the call get `403`.
 
@@ -124,8 +123,8 @@ Runs and steps report a numeric `status` and a `statusLabel`:
 | `6` | `partially_succeeded` | `partially_succeeded` |
 | `7` | `waiting` | `waiting` |
 | `8` | `rejected` | `rejected` |
-| `9` | | `retrying` |
-| `10` | | `on_hold` |
+
+Steps have two more: `9` is `retrying`, and `10` is `on_hold`.
 
 The `status` filter of `/dag-runs` takes the number; repeat it to match several, as in `status=1&status=5`. Run and step times are RFC 3339 timestamps in UTC with milliseconds, such as `2026-12-04T06:16:54.093Z`.
 
@@ -216,10 +215,10 @@ curl -s -X POST "$DAGU_URL/dags/etl-daily/start" -H "$AUTH" \
 | `workerSelector` | Worker labels this run requires, replacing the DAG's `worker_selector` |
 | `targetNodes` | Nodes to [narrow the run to](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
 | `noReuse` | Run [build steps](/writing-workflows/incremental-workflows) without reusing earlier results |
-| `steps` | Run only these steps, by name or ID; the rest are recorded as skipped. See [Running One Step](/writing-workflows/outputs#running-one-step) |
+| `steps` | Run only these steps, by name or ID; the rest are recorded as skipped. See [Run One Step with Earlier Outputs](/writing-workflows/outputs#running-one-step) |
 | `outputsFromRunId`, `outputsFromRuns`, `outputs`, `outputsSources` | Where the skipped steps' outputs come from. Need `steps` |
 | `allowChangedSteps` | Carried steps to reuse although they changed since their source run. Needs `steps` |
-| `reuseFrom` | Rerun only the steps that changed since this finished run. See [Rerunning Changed Steps](/writing-workflows/outputs#rerunning-changed-steps). Not combined with `steps` |
+| `reuseFrom` | Rerun only the steps that changed since this finished run. See [Run Only the Steps That Changed](/writing-workflows/outputs#rerunning-changed-steps). Not combined with `steps` |
 | `ephemeral` | Run the selected steps in a run that leaves no trace. Needs `steps` |
 
 With `scheduleTime`, the response also carries the slot as an RFC 3339 `scheduleTime`, and `warnings` when the time is not a fire time of the schedule. A slot in the future returns `400`.
@@ -298,7 +297,7 @@ done
 echo "$status"
 ```
 
-A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
+A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
 
 To find runs, `GET /dag-runs` lists runs of every DAG, newest first, filtered by `name`, `status`, `labels`, `fromDate` and `toDate` (Unix seconds), and `dagRunId`, with up to `limit` (default 100, at most 500) per page.
 
@@ -506,7 +505,7 @@ curl -s -X POST "$DAGU_URL/dags/etl-daily/suspend" -H "$AUTH" \
   -H "Content-Type: application/json" -d '{"suspend": true}'
 ```
 
-Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at once, an admin sends `{"paused": true, "reason": "database migration"}` to `POST /services/scheduler/pause`. Manual, webhook, and sub DAG runs keep working while paused. See [Pausing the Scheduler](/writing-workflows/scheduling#pausing-the-scheduler).
+Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at once, an admin sends `{"paused": true, "reason": "database migration"}` to `POST /services/scheduler/pause`. Manual, webhook, and sub DAG runs keep working while paused. See [Pause All Schedules](/writing-workflows/scheduling#pausing-the-scheduler).
 
 ## Endpoint Details
 
@@ -541,13 +540,19 @@ It is safe to repeat an identical request. Different values for a task that is a
 | `remainingWaitingSteps` | Complete only: manual steps still waiting |
 | `rewindTo`, `iteration` | Push-back only: the step that runs first, and the push-back iteration |
 
-| Status | Complete or push-back | Resume |
-| --- | --- | --- |
-| `400` | The body is not an object or fails the form; push-back without `with.push_back` | |
-| `404` | The run or task does not exist or is not visible | The run does not exist |
-| `409` | The task is not open, the run changed, or other values decided it | Manual steps wait and none can run, or nothing is stored to resume |
-| `413` | The body is over 16 MiB | |
-| `503` | Stored, but the run could not be queued | Queueing failed again |
+| Status of complete and push-back | Meaning |
+| --- | --- |
+| `400` | The body is not an object or fails the form; push-back without `with.push_back` |
+| `404` | The run or task does not exist or is not visible |
+| `409` | The task is not open, the run changed, or other values decided it |
+| `413` | The body is over 16 MiB |
+| `503` | Stored, but the run could not be queued |
+
+| Status of resume | Meaning |
+| --- | --- |
+| `404` | The run does not exist |
+| `409` | Manual steps wait and none can run, or nothing is stored to resume |
+| `503` | Queueing failed again |
 
 #### Retry the Resume Queue {#retry-human-task-resume-queue}
 
@@ -695,19 +700,19 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 
 ### Git Sync {#git-sync-endpoints}
 
-[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Repository Layout](/server-admin/git-sync#repository-layout). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
+[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Item IDs](/server-admin/git-sync#item-ids). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 | Call | Body | Response |
 | --- | --- | --- |
-| `GET /sync/status` | | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
-| `POST /sync/pull` | | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
+| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
+| `POST /sync/pull` | None | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
 | `POST /sync/publish-all` | `message`, `itemIds` (omit to publish every change) | Sync result |
 | `POST /sync/items/{itemId}/publish` | `message`, `force` | Sync result, or `409` with `remoteCommit`, `remoteAuthor`, and `remoteMessage` |
 | `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, which also says when a DAG is not suspended under its new name, or `409` like publish |
 | `POST /sync/items/{itemId}/delete` | `message`, `force` | `message` |
 | `POST /sync/delete-batch` | `itemIds`, `message`, `force` | `deleted`, `message` |
 | `POST /sync/delete-missing` | `message` | `deleted`, `message` |
-| `GET /sync/items/{itemId}/diff` | | `localContent` and `remoteContent`, or sizes for a binary file |
+| `GET /sync/items/{itemId}/diff` | None | `localContent` and `remoteContent`, or sizes for a binary file |
 
 `discard`, `forget`, and `cleanup` take no body. Reading needs access to every workspace. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
 

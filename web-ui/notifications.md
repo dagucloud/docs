@@ -10,23 +10,7 @@ For PagerDuty or SolarWinds Incident Response, which open and resolve incidents,
 
 ![Notification rules with Global defaults selected: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
-## How Routing Works
-
-A **channel** is a destination, such as a Slack webhook or an email list. A **rule** sends chosen events to one channel. Rules exist at three levels, and the most specific level that is configured wins:
-
-```mermaid
-flowchart LR
-  ev["Run event"] --> dag{"DAG override<br/>on?"}
-  dag -->|yes| dagr["DAG rules"]
-  dag -->|no| ws{"Workspace<br/>configured?"}
-  ws -->|yes| wsr["Workspace rules"]
-  ws -->|no| gr["Global rules"]
-  dagr --> ch["Matching channels"]
-  wsr --> ch
-  gr --> ch
-```
-
-A configured level with no rules sends nothing. It does not fall back to a broader level.
+A **channel** is a destination, such as a Slack webhook or an email list. A **rule** sends chosen events to one channel.
 
 ## Set It Up
 
@@ -52,7 +36,37 @@ Adding a channel sends nothing until a rule uses it.
 
 A new rule starts with **Failed**, **Aborted**, **Rejected**, and **Waiting** ticked.
 
-With [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**. See [Badge and Notifications](/features/connections/#badge-and-notifications).
+With [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**. See [Get Notified](/features/connections/#badge-and-notifications).
+
+## Rules {#rules}
+
+A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**. You can set rules at three levels:
+
+| Level | Where | Choices |
+| --- | --- | --- |
+| Global | **Rules** tab, **Applies to**: **Global defaults** | Used by every DAG without its own rules |
+| Workspace | **Rules** tab, **Applies to**: the workspace | **Use Global rules** (the default), or **Configure workspace** to replace them |
+| DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
+
+Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its workspace.
+
+### Which Rules Apply to a Run {#how-routing-works}
+
+Only one level applies to a run, the most specific one that is configured:
+
+```mermaid
+flowchart LR
+  ev["Run event"] --> dag{"DAG override<br/>on?"}
+  dag -->|yes| dagr["DAG rules"]
+  dag -->|no| ws{"Workspace<br/>configured?"}
+  ws -->|yes| wsr["Workspace rules"]
+  ws -->|no| gr["Global rules"]
+  dagr --> ch["Matching channels"]
+  wsr --> ch
+  gr --> ch
+```
+
+A configured level with no rules sends nothing. It does not fall back to a broader level.
 
 ## Channels
 
@@ -79,9 +93,9 @@ A local command is not a secret. Anyone who can view channels can read it, so ke
 
 The default message ends with <code v-pre>{{run.link}}</code>, which needs [`public_url`](#dag-run-links) to hold a link.
 
-### Webhook Safety
+### Send to an Internal Webhook {#webhook-safety}
 
-A **Generic Webhook** URL must use HTTPS and must not point at a loopback or private address. Turn on **Allow HTTP** or **Allow private network** on the channel to send to an internal receiver.
+A **Generic Webhook** URL must use HTTPS and must not point at the host that Dagu runs on (a loopback address) or at a private address. To send to an internal receiver, turn on **Allow HTTP** or **Allow private network** on the channel.
 
 ### Email Delivery {#email-delivery}
 
@@ -91,7 +105,7 @@ A **Generic Webhook** URL must use HTTPS and must not point at a loopback or pri
 | --- | --- |
 | **Password** | **SMTP host**, **Port**, **Username**, **Password**, and **Default sender** |
 | **OAuth 2.0** | **OAuth provider**, **Sender mailbox**, the provider's credentials, and **Default sender** |
-| **Notification connection** | Shown while [connections](/features/connections/) are on, the default. SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in and Dagu refreshes its token. |
+| **Notification connection** | SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in, and Dagu refreshes its token. Shown while [connections](/features/connections/) are on, which is the default. |
 
 | OAuth provider | Credentials |
 | --- | --- |
@@ -132,24 +146,12 @@ Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShel
 | Rule | Behavior |
 | --- | --- |
 | Host | The Dagu server or scheduler that delivers notifications, not a worker |
-| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering). |
+| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
 | Result | A non-zero exit fails the delivery and shows the start of stderr. Stdout is discarded. |
 | Timeout | 30 seconds. Processes the command left behind are stopped too. |
 | Retries | Failed deliveries retry. A command cut off by the timeout or a shutdown can run again, so make it safe to repeat. |
 
 **Test** runs the command once with a sample failed run of a DAG named `channel-test`.
-
-## Rules {#rules}
-
-**Applies to** on the **Rules** tab picks the level. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
-
-| Level | Where | Choices |
-| --- | --- | --- |
-| Global | **Applies to**: **Global defaults** | Used by every DAG without its own rules |
-| Workspace | **Applies to**: the workspace | **Use Global rules** (the default), or **Configure workspace** to replace them |
-| DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
-
-Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its workspace.
 
 ## Message Templates
 
@@ -179,9 +181,9 @@ Failed steps: {{run.failed_steps}}
 
 Email bodies and Slack messages escape token values, so `<`, `>`, and `&` in an error show as written. Markup in the template itself is kept.
 
-## DAG Run Links {#dag-run-links}
+## Link to the Run in Messages {#dag-run-links}
 
-Set `public_url` to the UI address recipients open, including any reverse-proxy subpath:
+A message can link to its run once Dagu knows the address of its UI. Set `public_url` to the UI address recipients open, including any reverse-proxy subpath:
 
 ```yaml
 public_url: "https://dagu.example.com"
@@ -232,7 +234,7 @@ The template takes every [message token](#message-templates), plus <code v-pre>{
 - Every body in a batch must render as valid JSON before the first is sent. Invalid JSON fails the delivery without retrying.
 - Headers and HMAC signing still apply.
 
-### Backfill Summaries {#backfill-summaries}
+## Backfill Summaries {#backfill-summaries}
 
 A [backfill](/writing-workflows/backfill#summary-notification) that ends succeeded or failed sends one summary instead of one notification per run. It goes to the channels a run of that DAG with the same outcome would notify, except local commands.
 

@@ -4,10 +4,6 @@ description: Group workflows, runs, and Wiki pages by team inside one Dagu serve
 
 # Workspaces
 
-::: warning Workspaces Become Namespaces in v3.0
-v3.0 replaces workspaces with namespaces, and a migration command moves workspace settings into them. No action is needed now. See [Namespaces in v3.0](#namespaces-in-v3-0) for the settings Dagu reports. Leave feedback on [issue #3288](https://github.com/dagucloud/dagu/issues/3288).
-:::
-
 A workspace groups workflows, runs, and Wiki pages by team or function, such as `finance` or `data-platform`, inside one Dagu server. The selector at the top of the navigation switches between them.
 
 ![Workspace selector open with All workspaces, Default workspace, three named workspaces, and New workspace](/web-ui-workspace-selector-demo.png)
@@ -15,6 +11,8 @@ A workspace groups workflows, runs, and Wiki pages by team or function, such as 
 ::: warning Workspaces Are Not Environments
 Every workspace shares the server's scheduler, workers, queues, storage, and Git Sync. To separate development, staging, and production, run [separate Dagu deployments](/server-admin/deployment/multi-environment).
 :::
+
+v3.0 replaces workspaces with namespaces. No action is needed now. See [Namespaces in v3.0](#namespaces-in-v3-0).
 
 ## Select a Workspace
 
@@ -48,24 +46,22 @@ steps:
 
 A workflow without the label belongs to the default workspace.
 
-## What a Workspace Scopes
+## What Each Workspace Has of Its Own {#what-a-workspace-scopes}
 
 | Feature | In a named workspace | Details |
 | --- | --- | --- |
 | Wiki | Pages live under `<paths.wiki_dir>/<workspace>/` and cannot move to another workspace. | [Wiki](/web-ui/wiki#workspaces) |
-| Secret refs | A ref resolves in the DAG's workspace first, then in **Global**, never in another workspace. | [DAG Secret Refs](/web-ui/secrets) |
-| Profile defaults | Variables and secrets apply to every DAG in the workspace, after the global defaults. | [Profiles](/web-ui/profiles) |
-| Base config | **Base Config** with the workspace selected edits `<paths.dags_dir>/workspaces/<workspace>/base.yaml`, applied after the global `base.yaml`. | [Base Configuration](/server-admin/base-config) |
+| Secrets | Dagu looks for a secret in the DAG's workspace first, then in **Global**, never in another workspace. | [Secrets Stored in Dagu](/web-ui/secrets) |
+| Default variables and secrets | They apply to every DAG in the workspace, after the global defaults. | [Profiles](/web-ui/profiles) |
+| Base config, the YAML settings that all DAGs share | **Base Config** with the workspace selected edits `<paths.dags_dir>/workspaces/<workspace>/base.yaml`, applied after the global `base.yaml`. | [Base Configuration](/server-admin/base-config) |
 | Notifications | The workspace inherits the global rules or sets its own. A DAG can still override it. | [Notifications](/web-ui/notifications) |
 | Incidents | The workspace inherits global routing, sets its own, or turns incidents off. A DAG can still override it. | [Incident Routing](/web-ui/incidents) |
 | Access | Users and API keys get a role per workspace. | [Access](#access) |
 
-Later layers win. For a DAG in `finance`:
+When the same variable or setting is in several places, the last one wins. For a DAG in `finance`:
 
-```text
-profile defaults:  global  <  finance  <  selected profile
-base.yaml:         global  <  finance  <  DAG file
-```
+- **Variables and secrets:** the global defaults, then the defaults of `finance`, then the profile of the run
+- **YAML settings:** the global `base.yaml`, then the `base.yaml` of `finance`, then the DAG file
 
 ## Access
 
@@ -87,6 +83,8 @@ Renaming a workspace moves its Wiki pages to the new name.
 Deleting a workspace removes it from the selector. DAG files, run history, users, and API keys stay. Dagu refuses to delete a workspace that still has Wiki pages, since they would become default-workspace pages. Before deleting, also update DAGs labeled `workspace=<name>` and accounts limited to it.
 
 ## Namespaces in v3.0
+
+v3.0 replaces workspaces with namespaces, and a migration command moves workspace settings into them. You can leave feedback on [GitHub](https://github.com/dagucloud/dagu/issues/3288).
 
 When the server starts, it logs one warning, `Workspaces become namespaces in v3.0, and a migration command moves these settings, so no action is needed now`, with a `settings` attribute listing each workspace setting in use that v3.0 moves into namespaces:
 

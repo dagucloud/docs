@@ -95,7 +95,7 @@ When the failed step calls [another workflow](/writing-workflows/sub-dags), the 
 The child run goes on from there, and so does the run that called it, also while its other steps are still running. In a parallel step, only this child runs again.
 
 ::: details Limits for child runs
-- While the root run is going, **Change status** works only in a child run that is still running.
+- The run at the top, which no step called, is the root run. While it is going, **Change status** works only in a child run that is still running.
 - Some steps can be changed only once the root run waits or has ended, such as those below a call with `repeat_policy` or `nodes`. The message says so.
 :::
 
@@ -121,5 +121,5 @@ See [`dagu retry`](/getting-started/cli#retry), the [REST API](/web-ui/api#stop-
 
 - [Hold a Step](/web-ui/hold-a-step): stop before a step while you fix something
 - [Error Handling](/writing-workflows/error-handling): decide in the YAML what happens after a failure
-- [Durable Execution](/writing-workflows/durable-execution): automatic retries
+- [Automatic Retries](/writing-workflows/durable-execution): automatic retries
 - [Notifications](/web-ui/notifications): hear about failed runs
