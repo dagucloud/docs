@@ -17,7 +17,7 @@ While connections are on, the DAG editor warns on each `oauth` block in `mail_ac
 | `google_refresh` or `microsoft_refresh` | Move its refresh token into a connection with `dagu connection import`, and name the connection with `connection:` instead |
 | `google_refresh` in a `provider: google` mail account | The same, and only when the token was granted `https://mail.google.com/`. See [The Gmail API Caveat](#the-gmail-api-caveat) |
 | `microsoft` | Name an `oauth2` connection with the client credentials grant with `connection:` instead. It holds no refresh token to import |
-| `google_service_account` | None. No connection replaces it yet |
+| `google_service_account` | None. No connection replaces it |
 
 - An `smtp` block without `host` also says to set the host that the `oauth` block implied, since `smtp` with `connection` needs one.
 - The warnings cover the DAG's first YAML document only. A base config's blocks and a local sub-DAG's blocks get none.

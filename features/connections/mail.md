@@ -171,8 +171,8 @@ The process that sends notifications takes the token through the token broker an
 
 Its **Connection needs attention** and **Connection restored** events go through the global rules to every channel except email, since email would sign in through the broken connection. The message names the notification settings page as the place to reconnect.
 
-The REST API serves it at `/notification-settings/connection`, with `authorization` paths that work as those of `/connections/{name}`. `POST /notification-settings/connection/token` fetches a client credentials token again and needs `admin`. `dagu connection` does not manage it yet.
+The REST API serves it at `/notification-settings/connection`, with `authorization` paths that work as those of `/connections/{name}`. `POST /notification-settings/connection/token` fetches a client credentials token again and needs `admin`. `dagu connection` does not manage it.
 
 ## Move From `oauth` Blocks
 
-A mail account's or `smtp`'s `oauth` block keeps working. While connections are on, the editor marks it deprecated, except a `google_service_account` block, which no connection replaces yet. [Move From `oauth` Blocks](/features/connections/import) moves its refresh token into a connection without a new consent.
+A mail account's or `smtp`'s `oauth` block keeps working. While connections are on, the editor marks it deprecated, except a `google_service_account` block, which no connection replaces. [Move From `oauth` Blocks](/features/connections/import) moves its refresh token into a connection without a new consent.

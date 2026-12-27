@@ -1,118 +1,112 @@
 ---
-description: What connections protect against and what they do not, how runs on workers get tokens, refresh token limits, shared storage, and the upgrade order.
+description: Why DAG authors must be trusted with every connection of a server, what connections protect, how workers get tokens, and how to set up and upgrade workers.
 ---
 
 # Connection Security and Workers
 
-## What Connections Guarantee
+Connections keep credentials out of DAG files, logs, and the UI. They do not hide them from the people who write DAGs on the same server. Read this page to decide who can share a server, and before you run DAGs with connections on workers.
 
-- A refresh token or client secret is stored only encrypted, with the server's key: `DAGU_ENCRYPTION_KEY`, or `auth/encryption_key` in the data directory. The connection directories are readable only by Dagu's user. No API response, CLI command, or MCP tool returns a token or secret, and the coordinator never sends a worker the key, a refresh token, or a client secret.
-- Over HTTP, Dagu sends an access token only to the connection's bound hosts, over HTTPS, and never follows a redirect to another host or to plain HTTP. Two paths fall outside this: an [exported token](#exported-tokens) goes wherever the script sends it, and a worker receives its tokens from the coordinator over gRPC, which is plaintext unless [transport security](/server-admin/distributed/transport-security) is set up.
-- A run gets a token only for a connection its DAG names, and only from its own workspace.
-- Dagu never copies a sign-in between connections. Each connection signs in on its own.
-- A token that a step uses is masked in its logs, run status, and outputs, also on a worker.
-- A refresh never overwrites a newer reconnect, and a rotated refresh token is never lost.
-- Dagu never accepts an MCP server's confirmation request on its own. `mcp.call` declines every one.
-- On one host, many runs that reach an expired token together cause one refresh request to the provider.
+## DAG Authors Can Read Tokens {#local-mode}
 
-## What Connections Do Not Protect Against
+A step that runs on the Dagu server has the rights of the user that runs Dagu. It can read the encryption key, and with it the tokens and keys of every connection. Let people edit DAGs only if you trust them with every connection of that server.
 
-### Local Mode
+None of these prevents it:
 
-Steps that run on the Dagu server run as Dagu's OS user. A DAG author can read the encryption key and every connection's tokens there, as they can read secrets. Workspaces, roles, and the export switch prevent mistakes and govern the API and the UI. They do not stop a malicious DAG author.
+- **Workspaces, roles, and the permission to export tokens** control the UI and the API. They prevent mistakes, but they do not stop a malicious DAG author.
+- **Workers** do not separate authors. A DAG can run its steps on the server with [`worker_selector: local`](/server-admin/distributed/worker-labels#worker-selector-local), even when the server sends runs to workers by default.
+- **Worker labels** decide where a run goes, but each worker reports its own labels. A step on a worker can read the credential of that worker. With it, the step can take any waiting run and get the tokens of that run.
 
-Workers do not separate DAG authors either:
+To keep groups of authors away from each other's connections, give each group its own Dagu server, with its own data directory, encryption key, and workers. Use hosts where the steps of one server cannot read the files of another.
 
-- **A DAG author can always run steps on the server.** [`worker_selector: local`](/server-admin/distributed/worker-labels#worker-selector-local) in the DAG keeps its run there, also with `default_execution_mode: distributed`.
-- **Every worker is trusted with all runs.** A worker reports its own labels, so [worker labels](/server-admin/distributed/worker-labels) route runs but do not protect them. Steps on a worker run as its OS user. They can read the worker's credential, `<data_dir>/worker/credential.json` for a worker added with an invite, and act as that worker for any waiting run.
+## What Connections Protect
 
-**To keep DAG authors from each other's connections, give each group its own Dagu server**, with its own data directory, encryption key, and workers, on hosts where the steps of one server cannot read the files of another.
-
-These settings still limit what a single worker holds:
-
-- Its own data directory, as a [shared-nothing worker](/server-admin/distributed/workers/shared-nothing) has. It then never reads the server's connection records.
-- Its own encryption key, not the server's `DAGU_ENCRYPTION_KEY`. Every worker loads or creates a key at startup, so give it none of the server's.
-- A [per-worker certificate](/server-admin/distributed/transport-security#add-workers-with-invites), added with an invite. The shared [peer token](/server-admin/distributed/transport-security#peer-token) also admits its holder to the coordinator's administration calls. See [Runs on Workers](#runs-on-workers).
-
-Every connection wizard warns about DAGs that run on the server. The warning applies to every server, since any DAG can choose to run there.
+| Protection | Exceptions |
+| --- | --- |
+| **Storage:** Dagu encrypts the tokens, client secrets, and keys that it stores. Only the user that runs Dagu can open their folders. | Unless you set `DAGU_ENCRYPTION_KEY`, the key is in the same data directory, in `auth/encryption_key`. A copy of the directory, such as a backup, then contains the key and the secrets. An administrator of the host can open the folders too. On Windows, the permissions of the data directory apply. |
+| **Display:** No page, API response, CLI command, or MCP tool returns a stored token or secret. | A step can print a token or write it to a file. See **Logs** in this table. |
+| **Destination:** Dagu sends a token or key only to the [bound hosts](/features/connections/oauth2#bound-hosts) of its connection, over HTTPS, or over TLS for mail. It follows a redirect only on the same host and port. | A script can send an [exported token](#exported-tokens) anywhere. A [worker](#protect-workers) receives its tokens from the coordinator, in plaintext unless TLS is set up. A model connection sends its key unencrypted if you give it an `http` base URL. Refresh tokens and client secrets go to the sign-in server of the OAuth app. |
+| **Access:** A run gets tokens only for the connections that its DAG or the base config names, in the workspace of the DAG. | A step on the server can [read the other tokens](#local-mode) from the data directory. |
+| **Logs:** Dagu masks a token in the logs, status, and outputs of the step that uses it. | Dagu does not mask a file that the step writes, such as an artifact. It does not find a token in another form, such as base64. |
 
 ### Exported Tokens
 
-A script that receives an [exported token](/features/connections/oauth2#token-export) can print it or send it to any host. Masking hides the exact value in Dagu's logs, nothing more. Export is off until an admin allows it per connection.
+[Token export](/features/connections/oauth2#token-export) gives a script the token itself. The script can print it or send it to any host. Dagu still masks the exact value in logs, status, and outputs, but has no other control over it.
 
-### Refresh Across Hosts
-
-Hosts that share the data directory, such as over NFS, can read a token record older than another host's write, and refresh again. One refresh per token lifetime across hosts is not guaranteed. See [Shared Storage](#shared-storage).
+Export is off until an admin allows it for a connection. Then every DAG in the workspace of the connection can read the token.
 
 ## Runs on Workers
 
-Worker code never opens the connection records and never refreshes. A run on a worker asks its coordinator for each token:
+Connections stay on the server. When a step on a worker needs a token, the worker asks the coordinator for it:
 
 ```mermaid
 sequenceDiagram
-    participant W as Worker run
+    participant W as Worker
     participant C as Coordinator
     participant P as Provider
-    W->>C: token for "tracker"? (claim token or certificate)
-    Note over C: dispatched to this worker?<br/>DAG names the connection?<br/>name in the run's workspace?
-    opt token runs low
+    participant H as Bound host
+    W->>C: token for "tracker"
+    Note over C: check the run and its DAG
+    opt token expires soon
         C->>P: refresh
+        P-->>C: new token
     end
-    C-->>W: token, lifetime, binding
-    Note over W: enforce the bound hosts
+    C-->>W: access token
+    W->>H: request with the token
 ```
 
-- The coordinator answers only for a running attempt it dispatched to the caller, for a connection the run's DAG names, in the run's workspace. Any other request is refused, and the step fails.
-- The worker proves the dispatch with the attempt's claim token, which only the worker the attempt was dispatched to receives, or with the per-worker certificate that accepted the attempt. A call with neither is refused: `a worker on the peer token must send the attempt's claim token; upgrade the worker`.
-- The answer holds the token, its lifetime in seconds, so the worker's clock does not matter, and the binding: bound hosts, resource, and whether export is allowed. The worker enforces the binding as a local run does.
-- Before the first step, a worker checks each connection with a request that returns no token.
-- A run asks again only when its token runs low, and reports a refused token through the coordinator, which applies the same one-refresh rule as a local run.
-- Step output that a worker streams to the coordinator is masked as local output is.
-- Runs on workers use connections only in the default namespace. A run of another namespace, or of a library DAG, fails its connection checks, saying so.
+- **Which runs:** The coordinator answers only for a run that it sent to this worker, and only for connections that the DAG of the run names. It refuses every other request, and the step fails. However, by default, any process that reaches the port of the coordinator can act as a worker without a credential, take runs, and get their tokens. Step 2 of [Protect Workers](#protect-workers) prevents this.
+- **What the worker gets:** The coordinator sends the access token. It never sends the encryption key, a refresh token, or a client secret.
+- **What stays on the coordinator:** The coordinator makes the requests of model connections and of `mcp_servers` itself. For these, the worker gets no key and no token. If another step names the same MCP connection in `mcp.call`, the worker gets its token for that step.
+- **What the worker does with a token:** It follows the rules for destination and logs in [What Connections Protect](#what-connections-protect).
 
-A coordinator with connections [turned off](/features/connections/#turn-connections-off) refuses token requests, saying connections are not enabled on it.
+### Protect Workers
 
-A child DAG whose file name holds a reference, such as `dag: sync-${params.team}`, and that runs on the same worker as its parent, cannot use connections: its check fails, saying so. A child named as written, or one dispatched to its own worker, such as one with `worker_selector`, can.
+1. **Add each worker with an [invite](/server-admin/distributed/workers/add-and-remove).** It then has its own certificate, and receives tokens over TLS unless you set `peer.insecure: true` on it. A worker without an invite uses plaintext until you [set up TLS](/server-admin/distributed/transport-security). If it has the shared [peer token](/server-admin/distributed/transport-security#peer-token), its steps can also call the administration functions of the coordinator.
+2. **[Refuse plaintext and unknown callers](/server-admin/distributed/transport-security#before-production).** Only workers with a certificate or the peer token can then take runs.
+3. **Do not mount the data directory of the server on a worker.** Its steps could read the connections there. See [Worker Deployment](/server-admin/distributed/workers/shared-nothing).
+4. **Do not give a worker the server's `DAGU_ENCRYPTION_KEY`.** Each worker creates a key of its own.
 
 ## Upgrade Order
 
-Workers and coordinators of different versions handle connections like this:
+A run fails or waits when the workers do not support a connection that its DAG uses. Upgrade in this order:
 
-| Mix | What happens |
-| --- | --- |
-| A worker that does not report a connection use the DAG has | The coordinator dispatches a DAG only to workers that report every use it has: `mcp.call`, `http.request`, a `provider: connection` secret, mail, a model connection, and `mcp_servers`. Only v2.29.0 and later workers report the last two. A run that only older workers match waits or fails, saying the matching workers must be upgraded |
-| v2.28.0 or v2.28.1 worker, current coordinator | It reports only that it makes token requests and sends no claim token. With a per-worker certificate it gets DAGs that use connections only in `mcp.call` and secrets. On the peer token it gets none, and a run in flight on it gets no token |
-| Current worker, coordinator without connection support | Each step that uses a connection fails, saying the coordinator must be upgraded. Steps that do not depend on those steps still run |
-| Current worker, coordinator before v2.29.0 | A run with a model connection fails before its first step with `relay_unavailable`. A step whose `mcp_servers` names a connection fails when it starts with `gateway_unavailable`, and the run's other steps run. A step whose `mcp_servers` entries are all inline runs |
-
-So upgrade in this order:
-
-1. Upgrade every worker.
+1. Upgrade all workers.
 2. Upgrade the server, the scheduler, and the coordinator.
-3. If `config.yaml` sets `experimental_connections: false`, remove it. Then name connections in DAGs.
-4. Only then name a connection in a [base config](/server-admin/base-config).
+3. If connections are [turned off](/features/connections/#turn-connections-off), turn them on. Then name connections in DAGs.
+4. Name a connection in the [base config](/server-admin/base-config) last. It applies to every DAG, so every run then needs an upgraded worker, and a connection of that name in its workspace.
 
-A base config applies to every DAG, so a connection named there makes every DAG name it. Every run would then wait for an upgraded worker, and fail in each workspace that lacks the connection.
-
-Binaries before v2.28.0 reject the `connection` fields as unknown, so a DAG that uses one fails validation there. v2.28.x accepts `connection` in `mcp.call` and `provider: connection` secrets, but not in `http.request`, mail accounts, or `smtp`. Before a downgrade, remove connections from the base config.
+Before a downgrade, remove connections from the base config. An older version can reject a `connection` field that it does not know.
 
 ## Refresh Token Limits
 
-Each sign-in asks the provider for a refresh token: each connection, each reconnect, and each server that connects the same account. Most providers issue a new one each time. Some return the same refresh token to every consent of one account and client, so two connections can hold one token. Some providers keep only a fixed number of refresh tokens per account and client, and silently revoke the oldest past it. A connection whose token was revoked that way becomes `needs_reconnect` at its next refresh.
+Some providers keep only a fixed number of refresh tokens for each account and client. When you exceed it, they revoke the oldest one without notice. The connection that holds it becomes `needs_reconnect` at its next refresh.
 
-For the `oauth2` and `mcp` providers, Dagu cannot tell whether revoking one refresh token ends the account's whole grant to the client. So it does not revoke the refresh token that a reconnect replaces, or that a sign-in left unconfirmed. Those tokens stay unused at the provider until they expire. Only [Remove](/features/connections/#remove) revokes, when no other connection on the server holds the same account and client.
+Each sign-in asks for a refresh token: a new connection, a reconnect, and the same account on another server. Most providers issue a new one each time. Some return the same one again, so two connections can hold one token.
 
-To stay under such a limit:
+To stay under the limit:
 
-- Keep one connection per account and client in a workspace. Dagu warns when a sign-in duplicates one.
+- Keep one connection for each account and client in a workspace. Dagu warns when a sign-in duplicates one, if the provider names the account.
 - Reconnect only when the connection needs it.
-- Connect the account on as few servers as you need. Each server holds its own refresh token.
+- Connect the account on as few servers as you need.
 
-## Shared Storage
+A reconnect does not revoke the old refresh token, because some providers would then end every sign-in of the account to that client. The same is true for a sign-in that you do not confirm. The unused token stays valid at the provider until it expires.
 
-Hosts that share the data directory, such as the server, scheduler, and coordinator of a Kubernetes deployment on one ReadWriteMany volume, refresh through the same per-connection lock. A host may still read a token record older than another host's write:
+Only [Remove](/features/connections/#remove) revokes a token. It does not revoke it if the provider offers no revocation, or if another connection on this server holds the same account through the same client. If a token may be in the wrong hands, end the access of the OAuth app in the account settings of the provider. Then sign in again.
 
-- When the provider does not rotate refresh tokens, a stale read costs one extra refresh.
-- When it rotates them and keeps the replaced token valid for a while, a refused refresh reads the record again and retries once with the newer token. A stale read costs one extra refresh.
+## Hosts That Share a Data Directory {#shared-storage}
 
-Some providers detect refresh token reuse: when a replaced refresh token is used again, they revoke the whole token family, and every connection on it needs a reconnect. With such a provider, keep every process that has the data directory on one host, or keep the data directory on local disk.
+The server, the scheduler, and the coordinator can run on different hosts with one data directory, such as on NFS or on a ReadWriteMany volume in Kubernetes. A host can then read a token before it sees the latest change from another host, and refresh it a second time.
+
+Usually, this costs one extra request to the provider. Some providers revoke all tokens of a sign-in when someone uses a replaced refresh token again. Every connection that uses this sign-in then needs a reconnect. With such a provider, run all processes that use the data directory on one host.
+
+## Errors on Workers
+
+| Error | Cause | Fix |
+| --- | --- | --- |
+| `the DAG declares connections, which no matching worker supports` | All workers that match the run are too old for a connection that the DAG uses. The run fails or waits. | Upgrade the workers. |
+| `a worker on the peer token must send the attempt's claim token` | The worker is older than the coordinator. | Upgrade the worker. |
+| `the coordinator must be upgraded to hand out connection tokens to workers` | The coordinator does not support connections. Only the steps that use one fail. | Upgrade the coordinator. |
+| `relay_unavailable` | The coordinator does not support model connections on workers. The run fails before its first step. The error also appears when a worker loses its connection to the coordinator during a step. | Upgrade the coordinator, or check the network. The error says which. |
+| `gateway_unavailable` | The coordinator does not support `mcp_servers` with connections on workers, or connections are turned off on the worker. The step fails when it starts. | Upgrade the coordinator, or turn connections on. |
+| `connections are not enabled on the coordinator` | Connections are [turned off](/features/connections/#turn-connections-off) there. | Turn them on. |
+| `DAG "..." is not a child the run names as written` | A step calls a child DAG by a reference, such as `dag: sync-${params.team}`, and the child runs on the worker of its parent. | Write the name of the child DAG in full, or give the child a `worker_selector`. |

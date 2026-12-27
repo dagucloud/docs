@@ -228,7 +228,7 @@ steps:
 - The value is masked in logs like any secret. Masking hides the exact value, nothing more: the script can send the token to any host, and the bound hosts do not apply.
 - Like other secrets, it resolves before the first step, so a connection that needs reconnecting fails the whole run. In a [base config](/server-admin/base-config), it would fail the runs of every workspace without the connection, so keep it in the DAG.
 
-Token export has no switch in the UI or the CLI yet. `dagu connection show` prints whether it is on. An admin turns it on through the REST API:
+Token export has no switch in the UI or the CLI. `dagu connection show` prints whether it is on. An admin turns it on through the REST API:
 
 ```bash
 curl -X PATCH "https://dagu.example.com/api/v1/connections/work-api?workspace=ops" \

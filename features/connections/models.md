@@ -35,6 +35,10 @@ flowchart LR
 | [`chat.completion`](#use-in-chat-completion) | `with.connection`, a `model` list entry's `connection`, or `llm.connection` of the DAG |
 | [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/reference#cli-support) | `connection` of the step or of a `fallback` entry |
 
+::: warning Trust your DAG authors
+A DAG author can run a step on the server that reads the encryption key, and with it the API key of every connection. Workers do not prevent this. To separate authors, use [separate Dagu servers](/features/connections/security#local-mode).
+:::
+
 A model connection serves no other consumer. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
 
 ## Pick a Preset {#pick-a-preset}
@@ -191,7 +195,7 @@ steps:
       prompt: Review the last commit and list concrete bugs.
 ```
 
-13 of the 17 built-in CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
+Most built-in agent CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
 
 ## Which Protocol a Step Uses
 
@@ -228,21 +232,19 @@ The **Shared keys** table of the Connections page lists each shared key, for adm
 
 ## The Model List
 
-Dagu keeps a list of the provider's models for each connection with a models URL, and one per shared key, which its connections share. It holds each model's ID, and, for `anthropic-messages`, its display name and effort levels. The step editor suggests these models and warns about a model the list lacks. The list never blocks a save or a run.
+Dagu reads the list of models from the provider. The editor suggests these models, and warns about a model that is not in the list. The list never blocks a save or a run.
 
-| Read | When |
-|---|---|
-| Create, rotation, or a change of a base URL or models URL | Starts a read and answers without waiting |
-| **Reload** on the connection page | Reads now and waits for the result |
-| **Test**, or `dagu connection test` | Reads now and reports the result |
-| A reader finds the list older than `ai.models_refresh_hours` | Starts one read in the background and uses the list it has |
+Dagu updates the list:
 
-- No timer reads lists. A failed read keeps the last good list and records the error, with the provider's status and never its response body.
-- A read follows no redirect, reads at most 4 MiB, and keeps the first 5,000 IDs. A list cut there is marked truncated.
-- `ai.models_timeout_sec` limits one read. **Reload** and **Test** answer within that time plus 5 seconds. A value above 20 can make `dagu connection test` exceed its 30-second timeout.
-- A connection without a model list has no **Reload** or **Test**, and `dagu connection test` refuses it.
+- when you create the connection, rotate its key, or change one of its URLs
+- when you click **Reload** or **Test** on the page of the connection, or run `dagu connection test`
+- in the background, when someone uses a list that is older than 24 hours. [`ai.models_refresh_hours`](#configuration) changes this time
 
-`GET /api/v1/connections/{name}/models` returns the list, and `POST /api/v1/connections/{name}/models/reload` reads it now.
+If an update fails, Dagu keeps the last list, and the page of the connection shows the error. A list holds up to 5,000 models. The page shows when a longer list was cut. A redirect, or an answer over 4 MiB, counts as a failed update. Connections on a [shared key](#shared-keys) share one list.
+
+Connections of the presets `deepseek` and `zai` have no model list, and a `custom` connection has one only if you set its models URL. Without a model list, a connection has no **Reload** or **Test**, and `dagu connection test` refuses it.
+
+`GET /api/v1/connections/{name}/models` returns the list, and `POST /api/v1/connections/{name}/models/reload` updates it.
 
 ## Rotate, Test, and Remove
 
@@ -262,58 +264,62 @@ When the provider answers 401 to a step's request with the stored key, or the Ge
 
 ## The Model Gateway
 
-The gateway runs in the process of a local run, and in the coordinator for a step on a worker. For each request of a step, it:
+Dagu sends the model requests of a step through its model gateway, which adds the key. The gateway:
 
-- forwards only the model API operations of the step's protocol, to the connection's base URL, and follows no redirect
-- drops the step's own `x-api-key`, `x-goog-api-key`, `authorization`, and `proxy-authorization` headers and `key` query parameter, and adds the key in the connection's auth form
-- refuses a request whose `model` is not in a non-empty allowed models list, and, with such a list, a request with OpenRouter's `models` or `fallbacks` field, which can select another model
-- replaces the key, and the parts of the base URLs past their origin, with `*` in every answer, streamed answers included
+- sends requests only to the model API of the provider, and follows no redirect
+- replaces the key with `*` in every answer, and also the path of a base URL, unless the path comes from the preset. It does not find a key in another form, such as base64
+- refuses a model that is not in the allowed models of the connection. If the connection has allowed models, it also refuses the OpenRouter fields `models` and `fallbacks`, which can select another model
 
-A refusal, or a provider's answer that gives a reason, writes one line to the step's stderr. The step's error starts with the connection and the reason:
+A change of the allowed models applies to a run on a worker from its next request, and to a run on the server from the next run.
+
+### Failed Requests
+
+When a request fails, the error of the step names the connection and the reason:
 
 ```text
 connection "anthropic-main": key_rejected: the provider rejected the key; a manager can rotate it on the Connections page
 ```
 
-| Reason | Cause |
-|---|---|
-| `key_rejected` | The provider answered 401, or the Gemini API answered `API_KEY_INVALID`. See [Key Rejected](#key-rejected) |
-| `reconnect_required` | The connection is **Key rejected**, or its shared key is |
-| `model_not_allowed` | The request's model is not in the connection's allowed models |
-| `model_unknown` | The provider answered 404 to a request that names a model |
-| `rate_limited` | The provider answered 429 |
-| `key_missing` | The connection has the `api_key` grant and no key |
-| `connection_unavailable` | The process cannot read the connection or decrypt its key |
-| `request_too_large`, `response_too_large` | A request or an answer is over its limit |
-| `too_many_streams` | A run or the process has its most open requests |
-| `provider_error` | The provider answered another status of 400 or more |
-| `upstream_error`, `upstream_timeout` | The connection to the provider failed, the provider redirected, or a timeout ended the request |
+| Reason | Cause | What to do |
+|---|---|---|
+| `key_rejected` | The provider did not accept the key | [Rotate the key](#rotate-test-and-remove) |
+| `reconnect_required` | The provider rejected the key in an earlier request. Dagu does not send it again | [Rotate the key](#rotate-test-and-remove). An admin rotates a shared key |
+| `model_not_allowed` | The model is not in the allowed models of the connection | Use an allowed model, or ask a manager to allow this one |
+| `model_unknown` | The provider answered 404 for this model | Check the model ID |
+| `rate_limited` | The provider answered 429 | Retry later, or run fewer steps at once |
+| `key_missing` | The connection needs a key and has none | [Rotate the key](#rotate-test-and-remove) to set one |
+| `connection_unavailable` | Dagu cannot read the connection or decrypt its key | Check that the server uses the encryption key that it had when you added the connection |
+| `request_too_large`, `response_too_large` | The request or the answer exceeds a [limit](#gateway-limits) | Send or request less |
+| `too_many_streams` | Too many requests are open at the same time | Run fewer steps at once |
+| `provider_error` | The provider answered with another error status | See the message of the provider |
+| `upstream_error`, `upstream_timeout` | Dagu could not reach the provider, the provider sent a redirect, or the request took too long | Check the base URL, and the network of the Dagu host |
 
-The gateway's limits are fixed in this release:
+The log of the Dagu process also has a line `model relay request` for each request. It contains the result and the times, but no key, content, or model name.
+
+### Gateway Limits
+
+No setting changes these limits:
 
 | Limit | Value |
 |---|---|
-| Request body | 16 MiB |
-| Answer | 256 MiB |
-| Request headers | 32 KiB |
-| Open requests | 8 per run, 128 per process or coordinator |
-| Connect to the provider | 10 seconds |
-| Wait for the answer's first byte | 600 seconds |
-| No byte moves | 300 seconds |
-| One request | 3,600 seconds |
+| Size of a request | 16 MiB |
+| Size of the headers of a request | 32 KiB |
+| Size of an answer | 256 MiB |
+| Open requests | 8 for each run, 128 for each Dagu process |
+| Time to connect to the provider | 10 seconds |
+| Time until the answer starts | 10 minutes |
+| Time without new data in an answer | 5 minutes |
+| Time for one request | 1 hour |
 
-A chat step on a connection has no 5-minute request timeout: these limits apply instead.
-
-A local run reads the allowed models when it starts, so a change applies from the next run. Each request writes one line to the process log with the message `model relay request`: the run, DAG, step, connection, route, status or reason, bytes, and times. It never holds the key, a body, a header value, or a model name.
+They replace the 5-minute request timeout of a chat step without a connection.
 
 ### On Workers
 
-A step on a worker sends each model request to the coordinator, which holds the key and calls the provider. The worker never gets the key or a base URL.
+The key stays on the coordinator. A step on a worker sends its model requests to the coordinator, and the coordinator calls the provider.
 
-- The coordinator dispatches a DAG that uses a model connection only to a worker that supports them. A worker under an older coordinator fails such a run before its first step with `relay_unavailable`.
-- A loopback base URL, such as the `ollama` default, names the Dagu host. A run on a worker fails admission with such a connection.
-
-A step that runs on the server as Dagu's OS user can read the encryption key, and a DAG author can always run steps there. A connection therefore keeps its key off the workers, but not from DAG authors. To separate authors, use [separate Dagu servers](/features/connections/security#local-mode).
+- **Local models:** A base URL with `localhost`, such as the default of `ollama`, means the Dagu host. A run on a worker cannot use it and fails before its first step. Use a host name that the coordinator can reach.
+- **Namespaces and libraries:** On a worker, a run of a namespace other than the default one, or of a library DAG, cannot use a model connection. The step fails with `connection_forbidden`.
+- **Old versions:** See [Errors on Workers](/features/connections/security#errors-on-workers).
 
 ## Require Connections
 
@@ -341,38 +347,38 @@ A run uses the configuration of the process that runs it, so set the key on each
 
 A preset fills the defaults of one provider. One connection serves every protocol of its preset with one key.
 
-| Preset | Protocol | Base URL | Auth | Model list |
+| Preset | Protocol | Base URL | Auth | Reads the model list |
 |---|---|---|---|---|
 | `anthropic` | `anthropic-messages` | `https://api.anthropic.com` | `x-api-key` | Yes |
 | `openai` | `openai-responses` | `https://api.openai.com/v1` | `bearer` | Yes |
-| | `openai-chat` | `https://api.openai.com/v1` | `bearer` | |
-| `google-gemini` | `gemini-generate-content` | `https://generativelanguage.googleapis.com` | `x-goog-api-key` | |
-| | `openai-chat` | `https://generativelanguage.googleapis.com/v1beta/openai` | `bearer` | Yes |
+| `openai` | `openai-chat` | `https://api.openai.com/v1` | `bearer` | No |
+| `google-gemini` | `gemini-generate-content` | `https://generativelanguage.googleapis.com` | `x-goog-api-key` | No |
+| `google-gemini` | `openai-chat` | `https://generativelanguage.googleapis.com/v1beta/openai` | `bearer` | Yes |
 | `mistral` | `openai-chat` | `https://api.mistral.ai/v1` | `bearer` | Yes |
 | `deepseek` | `openai-chat` | `https://api.deepseek.com` | `bearer` | No |
-| | `anthropic-messages` | `https://api.deepseek.com/anthropic` | `x-api-key` | |
+| `deepseek` | `anthropic-messages` | `https://api.deepseek.com/anthropic` | `x-api-key` | No |
 | `xai` | `openai-chat` | `https://api.x.ai/v1` | `bearer` | Yes |
-| | `openai-responses` | `https://api.x.ai/v1` | `bearer` | |
+| `xai` | `openai-responses` | `https://api.x.ai/v1` | `bearer` | No |
 | `groq` | `openai-chat` | `https://api.groq.com/openai/v1` | `bearer` | Yes |
 | `openrouter` | `openai-chat` | `https://openrouter.ai/api/v1` | `bearer` | Yes |
-| | `anthropic-messages` | `https://openrouter.ai/api` | `bearer` | |
-| | `openai-responses` | `https://openrouter.ai/api/v1` | `bearer` | |
+| `openrouter` | `anthropic-messages` | `https://openrouter.ai/api` | `bearer` | No |
+| `openrouter` | `openai-responses` | `https://openrouter.ai/api/v1` | `bearer` | No |
 | `zai` | `openai-chat` | `https://api.z.ai/api/paas/v4` | `bearer` | No |
-| | `anthropic-messages` | `https://api.z.ai/api/anthropic` | `bearer` | |
+| `zai` | `anthropic-messages` | `https://api.z.ai/api/anthropic` | `bearer` | No |
 | `together` | `openai-chat` | `https://api.together.ai/v1` | `bearer` | Yes |
 | `ollama` | `openai-chat` | `http://localhost:11434/v1` | `bearer` | Yes |
-| | `anthropic-messages` | `http://localhost:11434` | `bearer` | |
-| | `openai-responses` | `http://localhost:11434/v1` | `bearer` | |
+| `ollama` | `anthropic-messages` | `http://localhost:11434` | `bearer` | No |
+| `ollama` | `openai-responses` | `http://localhost:11434/v1` | `bearer` | No |
 | `vllm` | `openai-chat` | Set by you, such as `http://<host>:8000/v1` | `bearer` | Yes |
-| | `anthropic-messages` | Set by you | `x-api-key` | |
+| `vllm` | `anthropic-messages` | Set by you | `x-api-key` | No |
 | `litellm` | `openai-chat` | Set by you, such as `http://<host>:4000/v1` | `bearer` | Yes |
-| | `anthropic-messages` | Set by you | `x-api-key` | |
+| `litellm` | `anthropic-messages` | Set by you | `x-api-key` | No |
 | `custom` | Any you set | Set by you | Set by you | With a models URL |
 
 - You may change a base URL or an auth form, and remove a protocol. You cannot add a protocol the preset lacks. Use `custom` for any other provider.
 - `ollama`, `vllm`, and `litellm` are local-model presets. They accept `http` and no key. `custom` accepts `http` too. Any other base URL is HTTPS. No base URL holds a user name, query, or fragment.
 - A `custom` connection reads its model list from the models URL you give it, with the protocol whose auth the read uses. In the UI, it is **Models URL** in the dialog. Without one, it has no model list.
-- A preset reads its model list through the protocol of its model list row, below that protocol's base URL, such as `<base URL>/models`. A connection that removes that protocol has no model list.
+- Dagu reads the model list below the base URL of the protocol with **Yes**, such as `<base URL>/models`. If you remove that protocol, the connection has no model list.
 
 ### Configuration {#configuration}
 
@@ -381,7 +387,7 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `ai.models_refresh_hours` | int | `24` | Age of a model list after which a reader starts a new read in the background, `0` to `720`. `0` reads a list only on a create, a change, or a Reload |
-| `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, all pages together, `1` to `300` |
+| `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, all pages together, `1` to `300`. Above `20`, `dagu connection test` can exceed its own limit of 30 seconds |
 | `ai.require_connections` | bool | `false` | See [Require Connections](#require-connections) |
 
 - A wrong type or a value out of range stops the process at start, and the error names the key, the range, and the value.
@@ -400,7 +406,7 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 | `connection_required` | `ai.require_connections` is on, and the step would use a provider key or a CLI's own sign-in |
 | A reason of [The Model Gateway](#the-model-gateway) | At run time |
 
-## Related
+## Related Pages
 
 - [Connections](/features/connections/): names, workspaces, roles, and notifications.
 - [LLM Completion](/step-types/llm/): every `chat.completion` field.
