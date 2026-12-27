@@ -24,7 +24,7 @@ The command adds a server named `dagu` to `~/.gemini/settings.json`, so it loads
 
 ### Use an Existing Key {#use-an-existing-key}
 
-Use a key from **Administration** › **API Keys** that has **MCP** under **Accepted Surfaces**. See [Create the Key Yourself](/mcp/quickstart#connect-with-a-key-you-create).
+Use a key from **Administration** › **API Keys** that has **MCP** under **Accepted Surfaces**. To make one, see [Create a Key for a Client](/mcp/authentication#create-a-key).
 
 ```bash
 export DAGU_MCP_API_KEY=dagu_...

@@ -20,7 +20,7 @@ Each call gets the lowest of four limits:
 | Connection | The member | The sign-in page | Chosen at sign-in |
 | MCP policy | Workspace owners | **MCP** in Dagu Console | **Read and operate**, no approvals |
 | Server role | Workspace owners | **Server roles** on **MCP** | `developer` for owners, `viewer` for others |
-| Remote MCP role | The server's administrator | **Administration** › **Settings** in Dagu | Off |
+| Remote MCP role | The server's administrator | **Administration** › **Plan & features** in Dagu | Off |
 
 A member who is not an owner reads only, until an owner raises their server role. Deciding a waiting step also needs approvals allowed by the connection, the MCP policy, and the server.
 
@@ -38,17 +38,18 @@ Edit lets a client change DAGs, and DAG steps run commands on the host. Allow ed
 | **Signed per call** | Each call is signed for one request and one server, valid for at most one minute, and accepted once. The relay cannot create or alter a call. |
 | **Runs as a person** | Each call runs as the member who signed in. Access tokens expire after one hour. A connection unused for 90 days ends. |
 | **Nothing kept per call** | Dagu Cloud stores no answers and no record of calls. For each connection it keeps who connected, the client's name, what it may reach, and when it was last used, until the connection ends. |
-| **In your audit log** | Each call that reaches a server is in its [audit log](/mcp/auditability) with the person's email and the client's name. Entries are kept for 7 days by default. |
+| **In your audit log** | Each call that reaches a server is in its [audit log](/mcp/auditability) with the person's email and the client's name. Entries are kept for 7 days by default, and reach Dagu Cloud only if the server [sends its audit log](/overview/console-audit-logs). |
 
 For how each call is signed and checked, and what you trust Dagu Cloud with, see [Security and Data Flow](/overview/security#how-a-remote-call-is-checked).
 
 ## Data
 
-What a client reads passes through Dagu Cloud without being stored, and goes to the client's model provider, such as Anthropic or OpenAI, under that provider's terms.
+What a client reads passes through Dagu Cloud without being stored, and goes to the client's model provider, such as Anthropic or OpenAI, under that provider's terms. What Dagu Cloud stores depends on the server's [monitoring level](/overview/console-monitoring#turn-it-on), which sets how much the server reports. If the server also [sends its audit log](/overview/console-audit-logs), which is off by default, Dagu Cloud stores those entries too, with DAG names and run parameters.
 
 | Data | Stored in Dagu Cloud | Reaches the model provider |
 | --- | --- | --- |
-| Logs, outputs, parameters, and DAG YAML | No | When a client reads them, with Remote MCP on |
+| Logs, outputs, and DAG YAML | No | When a client reads them, with Remote MCP on |
+| Run parameters | Only in audit entries that the server sends | When a client reads them, with Remote MCP on |
 | Run status, and DAG, queue, and step names | At monitoring level `runs` or `errors` | When a client reads them |
 | Error messages of failed steps | At monitoring level `errors` | When a client reads them |
 | Values of declared secrets | No | No. They are masked in logs and error messages. |

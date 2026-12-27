@@ -40,7 +40,7 @@ flowchart LR
 A DAG author can run a step on the server that reads the encryption key, and with it the API key of every connection. Workers do not prevent this. To separate authors, use [separate Dagu servers](/features/connections/security#local-mode).
 :::
 
-A model connection serves no other consumer. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
+Nothing else can use a model connection. `http.request`, `mcp.call`, mail, and a `secrets` entry with `provider: connection` refuse one, and token export is always off.
 
 ## Pick a Preset {#pick-a-preset}
 
@@ -55,7 +55,7 @@ A preset fills in one provider's API addresses and auth forms. Pick the provider
 | A local Ollama, vLLM, or LiteLLM server | `ollama`, `vllm`, or `litellm` |
 | Any other provider | `custom` |
 
-A preset can serve several protocols, the API forms a step speaks. One connection serves all of them with one key, and each step uses the one it needs:
+Providers offer their models through different APIs, which Dagu calls *protocols*. A preset can serve several of them. One connection then serves all of them with one key, and each step uses the one it needs:
 
 | Protocol | API |
 |---|---|
@@ -176,7 +176,7 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-An entry with `connection` sets `name`, and no `provider`, `base_url`, or `api_key_name`. A step-level `base_url` or `api_key_name` applies only to the entries with `provider`. A failed entry moves to the next one, as [Model Fallback](/step-types/llm/reliability#model-fallback) describes.
+An entry with `connection` sets `name`, and no `provider`, `base_url`, or `api_key_name`. A step-level `base_url` or `api_key_name` applies only to the entries with `provider`. A failed entry moves to the next one. See [Try Another Model](/step-types/llm/reliability#model-fallback).
 
 ## Use in `harness.run` {#use-in-harness-run}
 
@@ -334,7 +334,7 @@ ai:
 With it, these fail with `connection_required`, in `dagu validate`, in the editor's warnings, and at the start of a run:
 
 - a `chat.completion` step, or a `model` list entry, on `provider` and its API key
-- a `harness.run` attempt on the CLI's own sign-in, or of a custom harness
+- a `harness.run` step, or an entry of its `fallback`, that would use the CLI's own sign-in or a custom harness
 
 ```text
 step "summarize": field 'llm.connection': connection_required: ai.require_connections is on, and the step would use the provider keys; set connection
@@ -345,8 +345,6 @@ A run uses the configuration of the process that runs it, so set the key on each
 ## Reference
 
 ### Presets {#presets}
-
-A preset fills the defaults of one provider. One connection serves every protocol of its preset with one key.
 
 | Preset | Protocol | Base URL | Auth | Reads the model list |
 |---|---|---|---|---|

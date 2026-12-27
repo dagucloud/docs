@@ -4,7 +4,7 @@ description: Give each MCP client its own API key for your server's /mcp endpoin
 
 # MCP Authentication
 
-Your server authenticates every request to `/mcp` with the same accounts and roles as the UI and REST API. With built-in authentication, the default, give each MCP client an API key of its own. The key's role limits the tools the client can use, and the [audit log](/mcp/auditability) records each call under the key's owner.
+Your server authenticates every request to `/mcp` with the same accounts and roles as the UI and REST API. With built-in authentication, the default, give each MCP client an API key of its own. The key's role limits what the client can do. With a Team or Pro license, or in a trial, the [audit log](/mcp/auditability) also records each call under the key's owner.
 
 Clients that connect through [Dagu Cloud](/mcp/dagu-cloud) sign in with OAuth instead, and need no key.
 
@@ -53,8 +53,9 @@ The key's role limits what a client can do through MCP, as a user's role does in
 | --- | --- |
 | `viewer` | Read DAGs, runs, logs, and Wiki pages with `dagu_read`, and wait for a change with `dagu_watch` |
 | `operator` | Start, retry, and stop runs, backfill, approve or reject waiting steps, and stop [sandboxes](/mcp/tools#sandboxes) with `dagu_execute` |
-| `developer`, `manager` | Create, edit, and delete DAGs and edit Wiki pages with `dagu_change`, and publish Git Sync changes with `dagu_sync` |
-| `admin` | Add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
+| `developer` | Create, edit, and delete DAGs, Wiki pages, and skills with `dagu_change`, run YAML that is not saved as a DAG, and publish Git Sync changes with `dagu_sync` |
+| `manager` | Set a DAG's default [runtime profile](/writing-workflows/runtime-profiles) with `dagu_change`, unless the profile is protected |
+| `admin` | Set a protected profile as a DAG's default, and add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
 
 Workspace access applies as well: the client sees only the DAGs in the key's workspaces. A call outside the key's role or workspaces fails with `Insufficient permissions`, and the client reports it.
 

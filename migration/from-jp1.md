@@ -91,7 +91,7 @@ Alerts go to email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or 
 
 ![Dagu Console Alerts page: open alerts for a run running too long, a muted workflow's failure, a server that stopped reporting, and an acknowledged failure](/monitoring/alerts-light.png)
 
-Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts) for every rule and its settings. In a closed network, a [private control plane](/server-admin/deployment/closed-network#private-control-plane) provides the same monitoring inside your network.
+Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts) for every rule and its settings. For a closed network, the same monitoring can run inside your network instead of in Dagu Cloud, on request under an Enterprise agreement. See [Private Control Plane](/server-admin/deployment/closed-network#private-control-plane).
 
 ## Operations After the Move
 

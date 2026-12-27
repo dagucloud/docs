@@ -87,11 +87,11 @@ Every step runs on `app01` over SSH. `calendar: weekdays` keeps the schedule to 
 
 ## Run a Job on Many Nodes
 
-Put the nodes in a [node inventory](/writing-workflows/node-inventory) and select them by label with [`nodes`](/writing-workflows/node-targeting). Dagu connects to inventory nodes over SSH.
+Put the nodes in a [node inventory](/writing-workflows/node-inventory), a list of hosts with labels, and select them by label with [`nodes`](/writing-workflows/node-targeting) on a step. Dagu connects to inventory nodes over SSH, and starts one child run for each matched node that is not disabled. That run is bound to the node: its commands run there, and its steps can read the node's name and labels.
 
-### Nodes
+### Import the Nodes {#nodes}
 
-Write the resource model as inventories: a JSON array that `dagu nodes import` reads.
+Write the resource model as a JSON array of inventories, which `dagu nodes import` reads:
 
 | Rundeck node | Inventory node |
 | --- | --- |
@@ -134,7 +134,7 @@ dagu nodes list --labels 'web,!canary'
 - An inventory holds secret refs, never secret values. A `password` or `passphrase` given as text is an error.
 - To refresh an inventory from its source, write the JSON again and run `dagu nodes import --replace`. A node that keeps its name keeps its trusted host key.
 
-### Node Filters
+### Rewrite Node Filters as Selectors {#node-filters}
 
 | Rundeck node filter | Dagu selector |
 | --- | --- |
@@ -147,7 +147,7 @@ dagu nodes list --labels 'web,!canary'
 - Keys and values take the globs `*` and `?`, as in `region=us-*`.
 - Selectors match labels. To run on named nodes once, narrow the run with `dagu start --node`.
 
-### Dispatch
+### Choose the Order of Nodes and Steps {#dispatch}
 
 Rundeck's node-first and step-first strategies both map to `nodes`:
 
@@ -163,8 +163,8 @@ flowchart LR
 | `nodefilters.dispatch.keepgoing` | `nodes.keep_going`. Default `false`: no node starts after one fails |
 | `sequence.strategy: node-first` | A `node: required` DAG started by `dag.run` with `nodes` |
 | `sequence.strategy: step-first` | `nodes` on each command step |
-| `rankAttribute`, `rankOrder` | Nodes start in name order |
-| `successOnEmptyNodeFilter` | A step whose selector matches no nodes fails with `selector matched no nodes` |
+| `rankAttribute`, `rankOrder` | No setting: nodes start in name order |
+| `successOnEmptyNodeFilter` | No setting: a step whose selector matches no nodes fails with `selector matched no nodes` |
 
 Node-first: every step runs on one node before the next node starts.
 
@@ -215,11 +215,16 @@ steps:
       max_concurrent: 5
 ```
 
-In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run on the node. Other actions, such as `http.request`, run where the run runs. In a run bound to a worker node, every step runs on that worker.
+What runs on the node depends on its kind:
 
-### Node References
+- **SSH node:** steps without an `action`, such as `run:`, and `ssh.run` and `sftp.*` steps run on the node. Other actions, such as `http.request`, run on the machine that runs the DAG.
+- **[Worker node](/writing-workflows/node-inventory#workers-as-nodes):** every step runs on that worker. A worker that sets `worker.id` is such a node, with the worker's labels. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector` instead.
 
-| Rundeck | Dagu, in a bound run |
+### Read the Node's Name and Labels {#node-references}
+
+These references work in a run that is bound to a node:
+
+| Rundeck | Dagu |
 | --- | --- |
 | `${node.name}` | `${node.name}` |
 | `${node.hostname}` | `${node.host}`, with the port in `${node.port}` |
@@ -229,16 +234,14 @@ In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run
 | `${node.tags}` | `${node.labels}`: every label, sorted, comma-separated |
 | `@node.<attr>@` in a script, `$RD_NODE_*` variables | The same `${node.*}` references, in `run:` commands and scripts |
 
-### Running and Retrying
+### Run and Retry on Selected Nodes {#running-and-retrying}
 
 | Rundeck | Dagu |
 | --- | --- |
 | Changing the target nodes when running a job | `dagu start --node web01 --node web03 deploy`, or `targetNodes` in the API |
 | Per-node output of an execution | The run's **Nodes** tab |
 | Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the UI. Nodes that succeeded keep their results |
-| Execute locally | A step without `nodes`. It runs where the run runs |
-
-A worker that sets `worker.id` is a node too, with the worker's labels. A step with `nodes` that matches it runs its child run on that worker. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector`.
+| Execute locally | A step without `nodes`. It runs on the machine that runs the DAG |
 
 ## Access and Availability
 

@@ -4,50 +4,35 @@ description: Name a connection in mcp.call, http.request, and chat.completion st
 
 # Use Connections in Steps
 
-A step names a connection in place of an `Authorization` header. For each request, Dagu hands the step a live token and sends it only where the connection allows:
+Name a [connection](/features/connections/) in a step, and Dagu signs in for the step. The DAG holds no token or key:
 
-```mermaid
-sequenceDiagram
-    participant S as Step
-    participant D as Dagu
-    participant P as Token endpoint
-    participant A as Bound host
-    S->>D: connection: work-api
-    opt token expires soon
-        D->>P: refresh
-    end
-    D->>A: request with the token, HTTPS only
-    opt server answers 401
-        D->>P: refresh once
-        D->>A: request again
-    end
-    A-->>S: response
+```yaml
+steps:
+  - id: me
+    action: http.request
+    with:
+      connection: work-api
+      method: GET
+      url: https://api.example.com/v1/me
 ```
 
-- **Fresh enough.** The token stays valid for at least 5 minutes, or half its lifetime when the provider issues tokens that live under 10 minutes. A token without an expiry always serves.
-- **Sent only to bound hosts**, over HTTPS.
-- **Refreshed once on a 401**, never on a 403. A token obtained less than a minute ago is sent again instead, since a refresh would not fix what the server refused.
-- **Masked** in the step's logs, run status, and outputs.
+The run page shows the connection and the account that each step used.
 
-The run page shows the connection and account each step used.
+## Where You Can Name a Connection {#where}
 
-These places take a connection:
-
-| Where | Field | Connection |
+| Where | Field | Kind of connection |
 | --- | --- | --- |
-| [`mcp.call`](#mcp-call) | `with.connection` | `mcp` that signs in, not a [static](/features/connections/mcp-servers#static-token-or-headers) one, or another with a `url` on its bound hosts |
-| [`http.request`](#http-request) | `with.connection` | `oauth2`, with a `url` on its bound hosts. Not `mcp`, whose token is only for its MCP server: the editor warns, and the step fails |
+| [`mcp.call`](#mcp-call) | `with.connection` | `mcp` with a sign-in, `oauth2` with a `url` on its bound hosts, or Google Workspace with a [`server`](/step-types/mcp#configuration) or such a `url` |
+| [`http.request`](#http-request) | `with.connection` | `oauth2` or Google Workspace, with a `url` on its bound hosts |
 | [Mail](/features/connections/mail) | `mail_accounts.<address>.connection` and `smtp.connection` | `oauth2`, with the mail servers on its bound hosts |
-| [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | `oauth2`, or `mcp` that signs in, when an admin allows export. Not `model` or a static `mcp` |
 | [`chat.completion`](/features/connections/models#use-in-chat-completion) | `with.connection`, a `model` entry's `connection`, and `llm.connection` | `model` |
-| [`harness.run`](/step-types/harness/connections) | `with.connection` and a `fallback` entry's `connection` | `model`, on a CLI with protocols in the [support table](/step-types/harness/reference#cli-support) |
-| [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) | An entry's name, or its `connection` | `mcp`, signed in or [static](/features/connections/mcp-servers#static-token-or-headers) |
+| [`harness.run`](/step-types/harness/connections) | `with.connection` and a `fallback` entry's `connection` | `model`, for the CLIs with protocols in the [support table](/step-types/harness/reference#cli-support) |
+| [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) | An entry's name, or its `connection` | `mcp`, with a sign-in or a [fixed token](/features/connections/mcp-servers#static-token-or-headers) |
+| [`identity`](/features/identity/reference#identity-connections) | A name in `identity` | `aws`, `gcp`, `azure`, `vault`, or `oidc` |
+| [Token export](/features/connections/oauth2#token-export) | `secrets` with `provider: connection` | `oauth2`, Google Workspace, or `mcp` with a sign-in, when an admin allows the export |
 
-A model connection's key and a static `mcp` connection's values never reach the step. A gateway adds them to each request: the [model gateway](/features/connections/models#the-model-gateway), or the MCP gateway of [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools). No other consumer takes such a connection.
-
-Mail sends the token over IMAP and SMTP with TLS, and checks its connection when it signs in, not before the run; see [Use Connections for Mail](/features/connections/mail#checks-at-use).
-
-A connection name is a literal. `connection: ${CONN}` fails validation, since Dagu checks connections before the run starts and reads no connection record while it validates. The DAG editor completes the names and warns on problems; see [Author DAGs With Connections](/features/connections/authoring).
+- **Write the name out.** A reference such as `connection: ${CONN}` fails validation. The [DAG editor](/features/connections/authoring) completes the names and warns about problems.
+- **Keys and fixed tokens never reach the step.** Dagu itself adds the key of a `model` connection, and the token or headers of a [static](/features/connections/mcp-servers#static-token-or-headers) `mcp` connection, to each request. It does this in its [model gateway](/features/connections/models#the-model-gateway) and in the MCP gateway of [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools). Nothing outside their rows in the table can use these two kinds.
 
 ## mcp.call
 
@@ -85,10 +70,9 @@ steps:
 ```
 
 - `url`, when set, must be HTTPS on the connection's bound hosts. An `mcp` connection's only bound host is its server's host.
-- `server` names a service of a provider with presets. The generic providers have none: a run that sets `server` beside an `mcp` or `oauth2` connection fails before its first step.
-- `headers` may still set other headers, but not `Authorization`.
-- A 401 reports the token once, takes the token Dagu returns, refreshed only if the refused token was still the stored one and is over a minute old, and sends the request again. A second 401 fails with kind `auth`.
-- Redirects are never followed.
+- `headers` can set other headers, but not `Authorization`.
+- `server` names a service of a provider that has several, such as Google Workspace. A run that sets `server` with an `mcp` or `oauth2` connection fails before its first step.
+- Dagu never follows a redirect.
 
 The output and the other fields are those of [MCP Call](/step-types/mcp).
 
@@ -111,65 +95,96 @@ steps:
     output: ME
 ```
 
-- The token goes only over HTTPS to one of the connection's bound hosts.
-- A literal `url` off the bound hosts, or not HTTPS, fails the run before its first step. A `url` built from a reference is checked when the step sends it, and fails the step before any request.
-- A redirect is followed only to HTTPS on the same host and port. Any other redirect fails the request, and its target receives no token.
-- A 401 to the stored token refreshes it once, unless it is under a minute old, and sends the request again. A 401 to that request is the step's response. A 401 after a redirect is not resent, since the server may have acted on the first request.
-- An `mcp` connection fails the step before any request: `with.connection cannot use an mcp connection; its token is only for its MCP server, which mcp.call calls`.
-- `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, an `Authorization` or `Host` header, or a `command` or `args`. Validation fails.
+- **URL:** It must be HTTPS on one of the connection's bound hosts. A URL that is written out is checked before the run, and a wrong one fails the run before its first step. A URL built from a reference is checked when the step sends it, and a wrong one fails the step before any request.
+- **Redirects:** Dagu follows a redirect only to HTTPS on the same host and port. Any other redirect fails the request, and its target receives no token.
+- **`mcp` connections:** The token of an `mcp` connection is only for its MCP server. The editor warns, and the step fails before any request: `with.connection cannot use an mcp connection; its token is only for its MCP server, which mcp.call calls`.
+- **Not allowed with `connection`:** `debug: true`, `skip_tls_verify: true`, an `Authorization` or `Host` header, and `command` or `args`. Validation fails.
 
 The other fields are those of [HTTP](/step-types/http).
 
+## How Dagu Sends the Token {#how-dagu-sends-the-token}
+
+For each request of `mcp.call` and `http.request`, Dagu gives the step a token that still works, and refreshes it when needed. Mail follows [rules of its own](/features/connections/mail#checks-at-use).
+
+```mermaid
+sequenceDiagram
+    participant S as Step
+    participant D as Dagu
+    participant P as Token endpoint
+    participant A as Bound host
+    S->>D: connection: work-api
+    opt token expires soon
+        D->>P: refresh
+    end
+    D->>A: request with the token, HTTPS only
+    opt server answers 401
+        D->>P: refresh once
+        D->>A: request again
+    end
+    A-->>S: response
+```
+
+- **Lifetime:** The token stays valid for at least 5 minutes, or half its lifetime when the provider issues tokens that live under 10 minutes. A token without an expiry is always used.
+- **Bound hosts:** Dagu sends the token only to them, and only over HTTPS.
+- **After a 401:** Dagu refreshes the token once and sends the request again. If the stored token is less than a minute old, or already newer than the one that the server refused, Dagu sends it without a refresh. A second 401 fails `mcp.call` with the error kind `auth`. In `http.request`, it is the response of the step. After a redirect, `http.request` does not send the request again, since the server may have acted on the first one.
+- **After a 403:** Dagu does not refresh the token.
+- **Masking:** Dagu masks the token in the step's logs, run status, and outputs.
+
 ## Checks Before the Run
 
-Before its first step, and before its secrets resolve, a run checks every connection its DAG names, except a connection that only mail accounts or `smtp` name:
+Before its first step, and before it reads its secrets, a run checks the connections that its DAG names:
 
-- The name resolves in the run's workspace.
-- A `server` is one of the connection's services. An `mcp` connection takes none.
-- A literal `http.request` URL is HTTPS and on the connection's bound hosts.
-- A model connection serves a protocol of each step that names it, or the check fails with `protocol_mismatch`. See [Which Protocol a Step Uses](/features/connections/models#which-protocol-a-step-uses).
-- An `mcp_servers` entry that names a connection names an `mcp` one. An inline entry names none.
+- The workspace of the run has a connection of this name.
+- A `server` is one of the connection's services.
+- A URL that is written out in `http.request` is HTTPS and on the connection's bound hosts.
+- A model connection serves a protocol of each step that names it. Otherwise, the check fails with `protocol_mismatch`. See [Which Protocol a Step Uses](/features/connections/models#which-protocol-a-step-uses).
+- An `mcp_servers` entry that names a connection names an `mcp` one. An entry with a URL of its own names none.
 
-A failed check fails the run before its first step, naming the connection. The run reports every failed check together.
+A failed check fails the run before its first step. The error lists every failed check with its connection.
 
-These checks read no tokens, so a `pending` or `needs_reconnect` connection passes them. Each step that uses it then fails. Steps that depend on that step do not run and are marked `aborted`. Steps that do not depend on it keep running. A `provider: connection` secret is the exception: secrets resolve once, before the first step, so such a connection fails the whole run.
+`dagu validate` reads no connections, so it cannot tell whether a connection exists or fits the step.
+
+A run does not check two things before its first step:
+
+- **Whether a connection is signed in.** The checks read no tokens. When a connection is `pending` or `needs_reconnect`, each step that uses it fails. Steps that depend on that step do not run and are marked `aborted`. Steps that do not depend on it keep running. A `provider: connection` secret is the exception: Dagu reads secrets before the first step, so such a connection fails the whole run.
+- **A connection that only mail accounts or `smtp` name.** It is [checked when mail is sent or read](/features/connections/mail#checks-at-use).
 
 ## Errors
 
 | Error | Cause | Fix |
 | --- | --- | --- |
-| `reconnect_required` | The connection is `pending` or `needs_reconnect`, or its app is `invalid`. The step fails without calling the provider | Reconnect the connection. For an `invalid` app, an admin fixes the app's client ID or secret |
-| `insufficient_scope` | The server answered 403 with an `insufficient_scope` challenge. No refresh is tried | Add the missing scope to the connection, then reconnect |
+| `reconnect_required` | The connection is `pending` or `needs_reconnect`, or its app is `invalid`. The step fails without calling the provider | [Reconnect](/features/connections/#reconnect) the connection. For an `invalid` app, an [admin fixes the app](/features/connections/#status) |
+| `insufficient_scope` | The server answered 403 and said that the token lacks a scope | Add the missing scope to the connection, then reconnect |
 | `rate_limited` | The server answered HTTP 429 | Wait, or lower the request rate. See [Rate Limits and Quotas](#rate-limits-and-quotas) |
 | `confirmation_required` | The MCP server asked a person to confirm the action | See [Confirmation Requests](#confirmation-requests) |
 
-In `mcp.call`, `rate_limited` and `confirmation_required` are error kinds. `reconnect_required` and `insufficient_scope` are the `detail` of an `auth` error, which also carries the connection's name and, for `insufficient_scope`, the missing `scope`:
+**In `mcp.call`,** `rate_limited` and `confirmation_required` are values of `kind`. `reconnect_required` and `insufficient_scope` are values of `detail` in an error of the kind `auth`. That error also has the connection's name and, for `insufficient_scope`, the missing `scope`:
 
 ```json
 {"error": {"kind": "auth", "message": "...", "connection": "tracker", "detail": "insufficient_scope", "scope": "issues:write"}}
 ```
 
-A `rate_limited` error carries the provider's message and, when the server sent one, `retry_after` as sent. Every `mcp.call` reports HTTP 429 as `rate_limited`, with or without a connection. A DAG that matched `transport` to catch rate limits must also match `rate_limited`.
+A `rate_limited` error has the provider's message and, when the server sent one, `retry_after` as sent. Every `mcp.call` reports HTTP 429 as `rate_limited` and not as `transport`, with or without a connection.
 
-In `http.request`, a connection that needs reconnecting fails the step before any request, with an error that names the connection. A 403 or 429 is the server's response: the step fails unless `status_exit_codes` maps the status.
+**In `http.request`,** a connection that needs a reconnect fails the step before any request, with an error that names the connection. A 403 or 429 is the server's response: the step fails unless `status_exit_codes` maps the status.
 
-A transient refresh failure, such as the provider's token endpoint returning HTTP 503, fails the call with the provider's error. The connection keeps its status, and the step's `retry_policy` applies.
+**When a refresh fails for a reason that can pass,** such as an HTTP 503 of the provider, the call fails with the provider's error. The connection keeps its status, and the step's `retry_policy` applies.
 
 ## Confirmation Requests
 
-An MCP server may ask a person to confirm a sensitive action, such as sending a message or sharing a file, through MCP form elicitation. An MCP client that uses a connection advertises that it can show such forms. Dagu never accepts one on its own: only a person accepts one.
+An MCP server can ask a person to confirm a sensitive action, such as sending a message or sharing a file. It sends a form for this, which MCP calls *form elicitation*. Dagu never accepts such a form on its own. Only a person can.
 
-`mcp.call` has no person to ask. It declines the request at once and fails with kind `confirmation_required`. To let the action through:
+`mcp.call` has no person to ask. With a connection, it declines the request at once and fails with kind `confirmation_required`. Without one, it tells the server from the start that nobody can confirm. To let the action through:
 
 - **Approve it once with [Try it](/features/connections/authoring#try-it-and-copy-as-step)** on the connection page, or with `dagu connection call` on a terminal. Both show the server's form and send your answer. When the form offers to remember the approval, save it, so later calls pass.
 - **Ask the MCP server's admin** to change its confirmation rules.
 - **Call the provider's REST API** with `http.request` and an `oauth2` connection, when the provider offers one. Confirmation requests belong to the MCP server.
 
-Try it and `dagu connection call` call the tool anew. They do not resume the failed step, so check that call's result before you retry the run, or the action may happen twice.
+Try it and `dagu connection call` call the tool again. They do not resume the failed step, so check the result of that call before you retry the run. Otherwise, the action can happen twice.
 
 ## Rate Limits and Quotas
 
-Providers limit requests per client or project, and often per account too. These docs state no provider's numbers: they differ per provider and change. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors). Check your provider's quota page and usage dashboard.
+Providers limit requests per client or project, and often per account too. Check the quota page and the usage dashboard of your provider. Dagu reports the provider's errors as they come, and HTTP 429 as [`rate_limited`](#errors).
 
 To estimate usage:
 

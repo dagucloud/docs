@@ -32,9 +32,10 @@ Without Remote MCP on a server, clients read only what that server [reports](/ov
 | --- | --- |
 | "What needs attention across my servers?" | Lists failed runs, waiting steps, and server alerts, the most urgent first |
 | "Why did `nightly-backup` fail on batch-1?" | Reads the run and the failed step's log |
-| "Retry it from the failed step." | Retries the run from that step. Needs operate. |
-| "Run `nightly-backup` at 2:00 instead." | Previews the DAG change, then applies it. Needs edit. |
+| "Retry it from the failed step." | Retries the run from that step |
+| "Run `nightly-backup` at 2:00 instead." | Previews the DAG change, then applies it |
 
+The retry needs **Read and operate** access, and the DAG change needs **Read, operate, and edit DAGs**. Each member [chooses the access](/mcp/dagu-cloud-clients#sign-in-and-choose-access) at sign-in.
 
 ## Work in the Chat {#in-the-chat}
 

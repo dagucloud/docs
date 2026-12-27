@@ -8,27 +8,34 @@ Add `https://console.dagu.sh/mcp` to your MCP client and sign in. First, a serve
 
 ## Add the Endpoint to Your Client
 
-**Claude**
+### Claude
 
-1. Open **Customize** › **Connectors**.
-2. Select **+ Add** › **Add custom connector**, paste the URL, and select **Continue**.
+1. Open **Customize** › **Connectors**, and select **+ Add** › **Add custom connector**.
+2. Enter `Dagu` as the name and `https://console.dagu.sh/mcp` as the URL, and select **Continue**.
+3. Keep the detected sign-in, and select **Add**.
 
-On Team and Enterprise, an owner first adds the connector under **Organization settings** › **Connectors**.
+This works for Claude on the web, Claude Desktop, and the mobile apps. The Free plan allows one custom connector.
 
-**ChatGPT**
+On Team and Enterprise, an owner first adds the connector for the organization: under **Organization settings** › **Connectors**, select **Add**, hover over **Custom**, and select **Web**. Members then open **Customize** › **Connectors**, find it, and select **Connect**.
+
+### ChatGPT
 
 1. Open [Plugins](https://chatgpt.com/plugins), and select **+** › **Add custom MCP server**.
-2. Paste the URL under **Connection**, choose **OAuth**, check **I understand and want to continue**, and select **Create as a plugin**.
-3. Install the plugin.
+2. Enter a name, and paste the URL under **Connection**.
+3. Choose **OAuth**, check **I understand and want to continue**, and select **Create as a plugin**.
+4. Install the plugin.
 
-**Coding agents**
+Full MCP needs ChatGPT Business, Enterprise, or Edu, on the web. On Business, only admins and owners add servers.
+
+### Coding Agents and Editors {#coding-agents}
+
+Run the command, or add the entry to the client's configuration file:
 
 ::: code-group
 
 ```bash [Claude Code]
 claude mcp add --transport http --scope user \
   dagu https://console.dagu.sh/mcp
-# Then run /mcp in Claude Code, select dagu, and sign in.
 ```
 
 ```bash [Codex]
@@ -59,7 +66,6 @@ codex mcp login dagu
 ```bash [Gemini CLI]
 gemini mcp add --transport http --scope user \
   dagu https://console.dagu.sh/mcp
-# Then run /mcp auth dagu in Gemini CLI, and sign in.
 ```
 
 ```bash [OpenCode]
@@ -67,9 +73,39 @@ opencode mcp add dagu --url https://console.dagu.sh/mcp
 opencode mcp auth dagu
 ```
 
+```json [Zed]
+{
+  "context_servers": {
+    "dagu": { "url": "https://console.dagu.sh/mcp" }
+  }
+}
+```
+
+```bash [Cline CLI]
+cline mcp add dagu https://console.dagu.sh/mcp --transport http --yes
+cline mcp
+```
+
+```json [Windsurf]
+{
+  "mcpServers": {
+    "dagu": { "serverUrl": "https://console.dagu.sh/mcp" }
+  }
+}
+```
+
 :::
 
-Cursor reads `~/.cursor/mcp.json`, or installs from [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=dagu&config=eyJ1cmwiOiJodHRwczovL2NvbnNvbGUuZGFndS5zaC9tY3AifQ%3D%3D). VS Code reads `~/.copilot/mcp-config.json`; select **Authenticate** on the server to sign in. For other clients, see [Clients](/mcp/clients/).
+Then start the sign-in. Codex and OpenCode start it with the second command above. In the other clients:
+
+- **Claude Code:** run `/mcp`, select `dagu`, and sign in.
+- **Cursor:** the entry goes in `~/.cursor/mcp.json`. Or select [Add to Cursor](cursor://anysphere.cursor-deeplink/mcp/install?name=dagu&config=eyJ1cmwiOiJodHRwczovL2NvbnNvbGUuZGFndS5zaC9tY3AifQ%3D%3D), which adds it for you.
+- **VS Code:** the entry goes in `~/.copilot/mcp-config.json`. Select **Authenticate** on the server.
+- **Gemini CLI:** run `/mcp auth dagu`.
+- **Zed:** the entry goes in `settings.json`, which `zed: open settings file` opens. Zed asks you to sign in.
+- **Cline CLI:** in the wizard that `cline mcp` opens, choose **Authorize OAuth**.
+- **Cline IDE extension:** select the **MCP Servers** icon, and open the **Remote Servers** tab. Enter `dagu` and the URL, choose **Streamable HTTP** as **Transport Type**, and select **Add Server**.
+- **Windsurf, now Devin Desktop:** the entry goes in the config file that **Customize** › **MCPs** opens from the **This computer** list. Select **Authenticate** when the server shows **Needs authentication**. In the Devin CLI, run `devin mcp add -s user dagu https://console.dagu.sh/mcp`, then `devin mcp login dagu`.
 
 ::: details Any other coding agent: paste a prompt
 Paste this into the agent. It adds the server in its own format and starts the sign-in.
@@ -107,13 +143,13 @@ Then ask the client something, such as "What needs attention across my servers?"
 
 ## Troubleshooting
 
-When a call is refused, the client shows why:
+When a call is refused, the client shows why. In these examples, Production is a workspace, and batch-1 is a server:
 
 | The client says | Fix |
 | --- | --- |
 | Production has neither a plan nor a trial | An owner starts a trial on **Servers** in Dagu Console. |
-| Remote access is off on batch-1 | The server's administrator turns it on in **Administration** › **Settings**. |
-| Remote access on batch-1 stops at viewer | The server's administrator raises the level in **Administration** › **Settings**. |
+| Remote access is off on batch-1 | The server's administrator turns it on in **Administration** › **Plan & features**. |
+| Remote access on batch-1 stops at viewer | The server's administrator raises the level in **Administration** › **Plan & features**. |
 | This connection may read only in Production | An owner raises the MCP policy or your server role. Then sign in again and choose more. |
 | This connection may not decide waiting steps | An owner allows approvals in the MCP policy. Sign in again with approvals checked. |
 | batch-1 runs Dagu 2.21.3; calls from Dagu Cloud need Dagu v2.22.0 or later | Upgrade the server. |
@@ -126,4 +162,4 @@ If the client never asks you to sign in, remove the `Authorization` header from 
 ## Related
 
 - [Access and Security](/mcp/dagu-cloud-access): what limits a call, and how to revoke access
-- [Clients](/mcp/clients/): setup for each client, also with a server's own endpoint
+- [Clients](/mcp/clients/): connect a client to one server's own endpoint with an API key

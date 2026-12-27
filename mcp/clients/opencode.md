@@ -24,7 +24,7 @@ The entry holds the key in plain text, and the dialog shows it only once. Keep `
 
 ### Use an Existing Key {#use-an-existing-key}
 
-Use a key from **Administration** › **API Keys** that has **MCP** under **Accepted Surfaces**. See [Create the Key Yourself](/mcp/quickstart#connect-with-a-key-you-create).
+Use a key from **Administration** › **API Keys** that has **MCP** under **Accepted Surfaces**. To make one, see [Create a Key for a Client](/mcp/authentication#create-a-key).
 
 Add this entry to `~/.config/opencode/opencode.json`. It names the variable, not the key:
 

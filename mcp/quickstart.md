@@ -50,12 +50,10 @@ A request beyond the key's role fails with `unauthorized`, and the agent reports
 
 ## Create the Key Yourself {#connect-with-a-key-you-create}
 
-Create the key on **API Keys** to limit it to some workspaces, to script the setup, or when the **AI agents** dialog is not available. A server with `none` or `basic` authentication issues no keys; see [Authentication](/mcp/authentication) for what the client sends there.
+Create the key on the **API Keys** page to limit it to some workspaces, to script the setup, or when the **AI agents** dialog is not available. A server with `none` or `basic` authentication issues no keys; see [Connect With Basic or No Authentication](/mcp/authentication#auth-modes) for what the client sends there.
 
-1. Open **Administration** › **API Keys**, and select **Create API Key**.
-2. Enter a **Name**, such as `claude-code`, and choose a **Role** and the workspaces the key may reach.
-3. Under **Accepted Surfaces**, clear **REST API** so only **MCP** stays checked. Select **Create key**, and copy the key.
-4. Export the MCP URL, which is the server's URL followed by `/mcp`, and the key in the shell that starts your client:
+1. Create a key that accepts only **MCP**, and copy it. [Create a Key for a Client](/mcp/authentication#create-a-key) has the steps.
+2. Export the MCP URL, which is the server's URL followed by `/mcp`, and the key in the shell that starts your client:
 
    ```bash
    export DAGU_MCP_URL=http://localhost:8080/mcp
@@ -64,7 +62,7 @@ Create the key on **API Keys** to limit it to some workspaces, to script the set
 
    A server with `base_path: /dagu` serves the endpoint at `https://dagu.example.com/dagu/mcp`.
 
-5. Add the server to your client:
+3. Add the server to your client:
 
    ::: code-group
 
@@ -83,7 +81,7 @@ Create the key on **API Keys** to limit it to some workspaces, to script the set
 
    Codex stores the variable's name, not the key, so `DAGU_MCP_API_KEY` must be set wherever you start Codex. For Cursor, VS Code, Gemini CLI, and other clients, see [Clients](/mcp/clients/).
 
-6. Check the connection:
+4. Check the connection:
 
    ```bash
    claude mcp list
@@ -93,7 +91,7 @@ Create the key on **API Keys** to limit it to some workspaces, to script the set
 
 ## Replace or Revoke a Key
 
-The dialog gives each client its own MCP-only key, named after the client and you, such as `Claude Code MCP (admin)`. Each call with it is recorded in the [audit log](/mcp/auditability) under your name.
+The dialog gives each client its own MCP-only key, named after the client and you, such as `Claude Code MCP (admin)`. With a Team or Pro license, or in a trial, the [audit log](/mcp/auditability) records each call with it under your name.
 
 - **Lost the setup?** Select the client in the dialog again, and select **Replace key**. The old key stops working.
 - **Disconnect an agent:** open **Administration** › **API Keys**, and select **Revoke** in the key's menu. The agent's next call fails with `401 Unauthorized`.

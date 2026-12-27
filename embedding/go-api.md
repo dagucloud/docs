@@ -85,7 +85,7 @@ embedded-hello finished with succeeded
 
 ## Run a Workflow File
 
-`RunFile` takes a file path or a DAG name. A name resolves to `<DAGsDir>/<name>.yaml`.
+`RunFile` takes a file path or a DAG name. A name stands for the file `<DAGsDir>/<name>.yaml`.
 
 ```go
 run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml",
@@ -102,7 +102,7 @@ A local run executes under the context passed to `RunFile` or `RunYAML`. Canceli
 
 | Call | Result |
 | --- | --- |
-| `run.Wait(ctx)` | Blocks until the run is terminal. Returns `nil` error for `succeeded` and `partially_succeeded`; any other final status returns the status and an error. If `ctx` ends first, returns the latest status and `ctx.Err()` without stopping the run. |
+| `run.Wait(ctx)` | Blocks until the run ends. Returns `nil` error for `succeeded` and `partially_succeeded`; any other final status returns the status and an error. If `ctx` ends first, returns the latest status and `ctx.Err()` without stopping the run. |
 | `run.Status(ctx)` | Current status snapshot. For a distributed run it is read from the coordinator. |
 | `run.Outputs(ctx)` | The [outputs of the run](/writing-workflows/outputs#return-values) as `map[string]string`, read from the local run store. |
 | `run.Stop(ctx)` | Requests cancellation. |
@@ -272,7 +272,7 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 
 | Function or method | Description |
 | --- | --- |
-| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails when the config enables `experimental_namespaces`, or `experimental_projects`, its name in releases up to 2.31.1. |
+| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails when the config turns on `experimental_namespaces`, or its old name `experimental_projects`. |
 | `RunFile(ctx, path, ...RunOption) (*Run, error)` | Loads a DAG file or name and starts it. |
 | `RunYAML(ctx, yaml, ...RunOption) (*Run, error)` | Loads a DAG from bytes and starts it. |
 | `Status`, `Outputs`, `Stop` `(ctx, RunRef)` | Operate on a local run by reference. |

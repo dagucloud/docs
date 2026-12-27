@@ -14,7 +14,11 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 | [`dagu_watch`](#dagu-watch) | Wait until a run or a DAG changes | `viewer` |
 | [`dagu_sync`](#dagu-sync) | Publish, pull, or discard Git Sync changes | `developer` |
 
-**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. Profiling a workbook needs `developer`, and adding a worker, upgrading the server, or deleting a sandbox needs `admin`. A call beyond the key's role fails with `unauthorized`.
+**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. A call beyond the key's role fails with `unauthorized`. A few calls need more:
+
+- `developer` to profile a workbook, or to run YAML that is not saved as a DAG
+- `manager` to set or clear a DAG's default runtime profile, or `admin` to set a protected one
+- `admin` to add a worker, upgrade the server, or delete a sandbox
 
 ## Write, Run, and Fix a Workflow {#main-path}
 
@@ -36,7 +40,7 @@ flowchart LR
 5. If it fails, [find the cause](#debug-a-failed-run), fix the DAG, and [retry](#retry-or-stop-a-run).
 6. With Git Sync on, [publish the change](#dagu-sync) with `dagu_sync`.
 
-## Read State {#dagu-read}
+## Read DAGs, Runs, and Logs {#dagu-read}
 
 `dagu_read` reads and never changes anything. Name a `target` and the fields it needs. This call lists the last five failed runs of `etl-daily`:
 
@@ -49,18 +53,6 @@ flowchart LR
 - **`latest`** works as the `dagRunId` of `run` and `diagnose`. Log targets need the run's own ID, which a `run` result gives.
 
 [Read Targets](#read-targets) lists every target.
-
-### Profile a Spreadsheet {#inspect-a-workbook}
-
-Read `workbook` before you write [xlsx steps](/step-types/xlsx) for a file:
-
-```json
-{ "target": "workbook", "path": "/srv/data/orders.xlsx" }
-```
-
-For each sheet, it returns the header row, column types, row count, and five typed sample rows. It also flags cells that do not match their column's type, such as `TBD` in a number column. Use it to choose `where`, `types`, and `on_type_error` for `xlsx.read`.
-
-`path` is any `.xlsx` or `.xlsm` file the server process can read, so the target needs `developer`. `password` opens a protected workbook and is not written to the audit log.
 
 ## Debug a Failed Run {#debug-a-failed-run}
 
@@ -84,7 +76,7 @@ For each sheet, it returns the header row, column types, row count, and five typ
    }
    ```
 
-   Each failure has the `path` of steps from the root run down to the failed step, the `error` with the end of stderr, and `logUri`, the address of the step's log. `aborts` lists aborted branches the same way.
+   Each failure has the `path` of steps from this run, through its child runs, down to the failed step, the `error` with the end of stderr, and `logUri`, the address of the step's log. `aborts` lists aborted branches the same way.
 
 2. Read the step's log. Pass its `logUri` as `uri`, or name the step:
 
@@ -125,10 +117,7 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 
 3. Send the same call with `"mode": "apply"`. The result has `applied: true`, and `created` or `updated`. With Git Sync on, it also lists the files it changed under `git.items`, ready to [publish](#dagu-sync).
 
-The file name names the DAG, so `dagu_change` refuses a spec that adds or changes a top-level `name`, as `dagu validate` does. Two cases of a stored DAG return a warning instead:
-
-- **The file already has a `name`:** keep the line. Without it, the run history, DAG-scoped state, and default queue stay under the old name, and only the web editor can put the line back.
-- **The file already breaks another rule of `dagu validate`,** such as an empty document: the edit is saved.
+Leave a top-level `name` out of `spec`: the file name names the DAG. For a stored DAG that already has one, see [DAGs That Already Have a `name`](#dags-with-a-name).
 
 Wiki pages and skills take the same two steps with another `type`, such as `upsert_wiki_page` with `workspace`, `path`, and `content`. [Change Types](#change-types) lists every type and the fields it needs.
 
@@ -173,9 +162,9 @@ The `retryPlan` lists the steps that would run again under `rerunSteps`, and the
 - While the run goes on, `stepName` retries a [failed step](/web-ui/fix-a-failed-run#retry-step) and the steps that its failure blocked. Pass its `failureId` from `dagu_read`, so that a repeated call runs the step once.
 - To stop a run, send `"action": "stop"` with its `name` and `dagRunId`.
 
-### Backfill Missed Schedule Slots {#backfilling}
+### Backfill Past Schedule Times {#backfilling}
 
-`backfill` runs a scheduled DAG for past slots, as [`dagu backfill start`](/writing-workflows/backfill) does.
+`backfill` runs a scheduled DAG for past times of its schedule, as [`dagu backfill start`](/writing-workflows/backfill) does. Each such time is called a slot.
 
 1. Plan the backfill with `dryRun`:
 
@@ -237,7 +226,14 @@ Clients that support resource subscriptions can [subscribe to the run](/mcp/reso
 
 ## Decide a Waiting Step {#deciding-waiting-steps}
 
-In a `run` result, a step that waits for a person has `statusLabel: "waiting"` and an `approval` or `humanTask` object with its prompt. Decide it with `approve`, `reject`, or `push_back`. Pass the run's `attemptId` and, as `expectedIteration`, the `iteration` of that object from the same read, so a decision based on an outdated read is refused:
+In a `run` result, a step that waits for a person has `statusLabel: "waiting"` and an `approval` or `humanTask` object with its prompt. Decide it with `approve`, `reject`, or `push_back`.
+
+To have a decision refused when the run has moved on since you read it, pass two values from the same read:
+
+- `attemptId` is the run's current attempt. Retrying the run starts a new attempt, and so does a run that goes on after it waited.
+- `expectedIteration` is the `iteration` of the `approval` or `humanTask` object. It counts how often a push-back ran the step again.
+
+This call approves a step, and returns when the run ends or waits again:
 
 ```json
 {
@@ -351,11 +347,15 @@ With [Git Sync](/server-admin/git-sync) on, `dagu_change` writes to the server's
    The preview shows the commit message with the `Dagu-Actor` and `Dagu-Via` trailers the server adds, a unified diff, and `remote.behind`, which is `true` when the branch has commits the server has not pulled.
 3. Send the same call with `"mode": "apply"`. The server commits the listed items in one commit, pushes it, and returns the `commit`. Items you did not list stay unpublished.
 
-The result of a pull lists renamed DAGs that are not suspended under `notSuspended`, and webhooks left with an old name under `leftWebhooks`.
-
 ::: warning A push reaches every server on the branch
 Each server that pulls the branch, production included, gets the commit at its next pull. Review the preview's diff before you apply.
 :::
+
+The other calls for Git Sync:
+
+- **Pull:** `{"action": "pull"}` lists the items the branch would change and which of them would conflict. Add `"mode": "apply"` to pull. The result lists renamed DAGs that are not suspended under `notSuspended`, and webhooks left with an old name under `leftWebhooks`.
+- **Discard:** `"action": "discard"` with `items` restores those files from the branch.
+- **Status:** `dagu_read` with `{"target": "sync"}` lists the items that are not synced, with their revisions.
 
 | Error | Cause and fix |
 | --- | --- |
@@ -366,11 +366,19 @@ Each server that pulls the branch, production included, gets the commit at its n
 | `push_rejected` | The remote refused the push, such as to a protected branch |
 | `sync_off`, `push_off` | Git Sync, or publishing, is off on this server |
 
-- **Pull:** `{"action": "pull"}` lists the items the branch would change and which of them would conflict. Add `"mode": "apply"` to pull.
-- **Discard:** `"action": "discard"` with `items` restores those files from the branch.
-- **Status:** `dagu_read` with `{"target": "sync"}` lists the items that are not synced, with their revisions.
-
 Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Git Sync** page.
+
+## Profile a Spreadsheet {#inspect-a-workbook}
+
+Read the `workbook` target before you write [xlsx steps](/step-types/xlsx) for an Excel file on the server:
+
+```json
+{ "target": "workbook", "path": "/srv/data/orders.xlsx" }
+```
+
+For each sheet, it returns the header row, column types, row count, and five typed sample rows. It also flags cells that do not match their column's type, such as `TBD` in a number column. Use it to choose `where`, `types`, and `on_type_error` for `xlsx.read`.
+
+`path` is any `.xlsx` or `.xlsm` file the server process can read, so the target needs `developer`. `password` opens a protected workbook and is not written to the audit log.
 
 ## Manage Sandboxes {#sandboxes}
 
@@ -596,8 +604,8 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 | `upsert_dag` (default) | Create or replace a DAG from full YAML | `name`, `spec` |
 | `rename_dag` | Rename a DAG. It keeps its settings, webhook, pin, and suspension. Its YAML and past runs keep the old name. A name that another DAG has is a `conflict`. | `name`, `newName` |
 | `delete_dag` | Delete a DAG definition | `name` |
-| `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server setting outside the YAML | `name`, `profile` |
-| `clear_dag_profile` | Remove that setting, so the workspace default applies | `name` |
+| `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server setting outside the YAML. Needs `manager`, or `admin` for a protected profile. | `name`, `profile` |
+| `clear_dag_profile` | Remove that setting, so the workspace default applies. Needs `manager`. | `name` |
 | `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `workspace`, `path`, `content` |
 | `rename_wiki_page` | Move a Wiki page or directory | `workspace`, `path`, `newPath` |
 | `delete_wiki_page` | Delete a Wiki page or directory | `workspace`, `path` |
@@ -610,6 +618,13 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 - Skill changes check `SKILL.md` against the Agent Skills format, as the **Skills** page does. An apply fails with `conflict` if someone changed the skill since the call read it.
 - A DAG whose schedules name a profile gets the warning `profile_scoped_schedule_requires_default`. Those schedules stay inactive until the DAG's default profile matches; set it with `set_dag_profile`.
 
+#### DAGs That Already Have a `name` {#dags-with-a-name}
+
+`dagu_change` refuses a spec that adds or changes a top-level `name`, as `dagu validate` does. Two cases of a stored DAG return a warning instead, and the edit is saved:
+
+- **The file already has a `name`:** keep the line. Without it, the DAG gets the file's name, while its run history, DAG-scoped state, and default queue stay under the old one. Only the web editor can put the line back.
+- **The file already breaks another rule of `dagu validate`,** such as an empty document.
+
 ### Run Options {#run-options}
 
 Fields of `start` and `enqueue`:
@@ -617,13 +632,13 @@ Fields of `start` and `enqueue`:
 | Field | Use |
 | --- | --- |
 | `params` | Run parameters, as a JSON object or a JSON-encoded string |
-| `spec` | Inline DAG YAML to run instead of a stored DAG. `name` names the run. |
+| `spec` | Inline DAG YAML to run instead of a stored DAG. `name` names the run. Needs `developer`. |
 | `dagRunId` | A run ID to use instead of a generated one |
 | `queue` | For `enqueue`: the queue to put the run on |
 | `profile` | A [runtime profile](/writing-workflows/runtime-profiles) for this run only |
 | `scheduleTime` | Run for a schedule slot: `latest`, a date, a time in the schedule's zone, or RFC 3339. The run gets that slot's time and window. A future slot is refused. |
 | `labels` | Extra labels, each `key=value` or a key alone |
 | `targetNodes` | Narrow the run to these [nodes](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
-| `singleton` | Refuse the run with `conflict` while another run of the DAG is running or queued. A DAG with a `restart_policy` always runs [one at a time](/writing-workflows/services#one-run-at-a-time). |
+| `singleton` | Refuse the run with `conflict` while another run of the DAG is running. `enqueue` also refuses it while one is queued. A DAG with a `restart_policy` always runs [one at a time](/writing-workflows/services#one-run-at-a-time). |
 | `noReuse` | Run build steps again instead of reusing earlier results |
 | `wait`, `waitTimeoutSeconds` | Return when the run finishes or waits for a person, within 1 to 300 seconds, default 60 |

@@ -48,47 +48,11 @@ Dagu refreshes OAuth tokens when a step needs one. When a sign-in expires or is 
 | **Google Workspace** | Google services such as Gmail, Calendar, and Drive | `dagu connection add google` |
 | **AWS**, **Google Cloud**, **Microsoft Entra ID**, **HashiCorp Vault**, **OpenID Connect** | [Short-lived cloud credentials](/features/identity/web-ui#connection), without a sign-in or a stored secret | `dagu connection add aws`, `gcp`, `azure`, `vault`, or `oidc` |
 
+**Custom OAuth2** and **Google Workspace** also need an [OAuth app](#oauth-apps-and-connections), which an admin adds once.
+
 ::: warning Trust your DAG authors
 Everyone who can edit a DAG on a server can read the tokens and keys of all its connections. See [Connection Security](/features/connections/security#local-mode).
 :::
-
-[Git Sync](/server-admin/git-sync#github-account) can add a connection by itself. When you sync through a GitHub account linked in Dagu Cloud, Dagu saves the account in the `global` workspace, with a name such as `github-acme`.
-
-### OAuth Apps and Connections
-
-A connection signs in through an OAuth app:
-
-| | OAuth app | Connection |
-|---|---|---|
-| What it is | A client registered at a provider: endpoints, client ID, optional secret | One signed-in account on that app, or the client itself for client credentials |
-| Scope | Server-wide. Many connections share one app | One workspace. Steps use it by name |
-| Managed by | Admins | Managers of the workspace |
-| Holds | The client secret, encrypted | The refresh and access tokens, encrypted |
-
-An admin registers the client at the provider once. Each connection then signs in its own account on that app. An `mcp` connection can skip the admin step, because Dagu finds or registers a client itself; see [How Dagu Picks the Client](/features/connections/mcp-servers#how-dagu-picks-the-client).
-
-### Names and Workspaces
-
-- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. It never changes.
-- `connection: tracker` resolves to the connection `tracker` in the run's workspace, which the DAG's `workspace` label names. DAGs without the label use the `global` connections.
-- Each workspace has its own connections. `global` is not a fallback for other workspaces, and a connection is never shared or copied. A workspace that needs the same account connects it again.
-- A workspace that owns connections cannot be deleted or renamed until its connections are removed.
-
-## Roles
-
-| Action | Role |
-|---|---|
-| See connections: name, provider, account, status | `viewer` or above in the workspace |
-| Test a connection, reload a model list, list its tools, call a tool with Try it | `developer` or above in the workspace |
-| Create, sign in, reconnect, rotate, change, or remove a connection; import a refresh token | `manager` or above in the workspace |
-| Register, change, or delete an OAuth app | `admin` |
-| Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys) | `admin` |
-| Add a client credentials connection, or change its scopes or bound hosts | `admin` |
-| Allow token export on a connection | `admin` |
-| Manage the [notification connection](/features/connections/mail#notification-smtp-settings) | Whoever may change the notification settings: `developer` or above, or `admin` when namespaces are on |
-| Name a connection in a DAG | Whoever may edit the DAG |
-
-The UI and the API show no token, key, or client secret to any role. They say only whether one is configured. A manager who finds no fitting app sees what to ask an admin for: the client type and the redirect URI to register.
 
 ## Sign In
 
@@ -99,54 +63,62 @@ The UI and the API show no token, key, or client secret to any role. They say on
 Steps use the new sign-in only after you confirm. You have 10 minutes. If the sign-in fails, expires, or is cancelled, nothing changes: a new connection stays **Not connected**, and an existing one keeps its previous sign-in.
 
 - **For the account of someone else:** Click **Copy sign-in link** and send them the link. They sign in with their own browser and need no Dagu login. You then confirm the account. This works only with a `web` client, on a server with a `public_url` or a [tunnel](/server-admin/tunnel).
-- **Without a redirect:** With the [device code](/features/connections/oauth2#device-code) grant, you enter a code on any device instead.
+- **When no browser can return to Dagu:** With a [device code](/features/connections/oauth2#device-code), you enter a code on any device instead.
+- **No account shown:** An OAuth 2.0 server names the account only for the scope `openid`. Without it, the connection works, but Dagu cannot warn you about a duplicate.
+- **The same account twice:** You can connect it twice in a workspace, and Dagu warns you about it. Some providers limit how often you can do this. See [Refresh Token Limits](/features/connections/security#refresh-token-limits).
 
-An OAuth 2.0 server names the account only for the scope `openid`. Without it, the connection works, but it shows no account, and Dagu cannot warn you about a duplicate.
+## Which Connection a DAG Uses {#names-and-workspaces}
 
-You can connect the same account twice in a workspace, and Dagu warns you about it. Some providers limit how often you can do this. See [Refresh Token Limits](/features/connections/security#refresh-token-limits).
+A DAG finds a connection by its name, in its own workspace:
 
-## Status
+- The `workspace` label of the DAG names the workspace. A DAG without the label uses the connections of `global`.
+- Dagu looks in no other workspace. A DAG in `ops` does not find a connection of `global`.
+- A connection cannot be shared or copied. Connect the account again in each workspace that needs it.
+- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. You cannot change it later.
+- You can delete or rename a workspace only after you remove its connections.
 
-```mermaid
-stateDiagram-v2
-    [*] --> pending: created
-    pending --> connected: sign-in confirmed
-    connected --> needs_reconnect: provider refuses the refresh token
-    needs_reconnect --> connected: reconnect confirmed
-```
+[Git Sync](/server-admin/git-sync#github-account) can add a connection by itself. When you sync through a GitHub account linked in Dagu Cloud, Dagu saves the account in `global`, with a name such as `github-acme`. Only Git Sync can use it.
 
-| Status | UI label | Meaning | Steps that use it |
+## When a Connection Stops Working {#status}
+
+The status of a connection says what to do:
+
+| Status | Meaning | Steps that use it | What to do |
 |---|---|---|---|
-| `pending` | **Not connected** | Created, never signed in | Fail with `reconnect_required` |
-| `connected` | **Connected** | Holds live tokens | Run |
-| `needs_reconnect` | **Needs reconnect** | The provider refused the refresh token, as after a revocation or expiry | Fail with `reconnect_required`, without calling the provider |
-| `broken` | **Broken** | The token record is missing or cannot be decrypted | Fail. Remove the connection and add it again |
+| **Connected** (`connected`) | The connection works | Run | Nothing |
+| **Not connected** (`pending`) | Nobody has finished the first sign-in | Fail with `reconnect_required` | Click **Connect** and [sign in](#sign-in) |
+| **Needs reconnect** (`needs_reconnect`) | The provider refused to renew the sign-in, for example because it expired or someone revoked it | Fail with `reconnect_required`. Dagu does not call the provider | [Reconnect](#reconnect) |
+| **Broken** (`broken`) | The stored tokens are missing, or Dagu cannot decrypt them | Fail | [Remove](#remove) the connection and add it again |
 
-A model connection or a static MCP connection has no sign-in. Its status follows its key or credential; see [Key Rejected](/features/connections/models#key-rejected) and [Static Status](/features/connections/mcp-servers#static-status).
+A model connection or an MCP connection with a fixed token has no sign-in. Its status follows its key or credential; see [Key Rejected](/features/connections/models#key-rejected) and [Static Status](/features/connections/mcp-servers#static-status).
 
-An OAuth app becomes `invalid` when the provider refuses its client, such as after its secret was rotated. Every connection on the app then fails without calling the provider, until an admin changes the app's client ID, client secret, token URL, or token auth.
+**When the provider refuses the OAuth app:** This happens, for example, after someone changed the client secret at the provider. The app becomes `invalid`, and every connection on it fails without calling the provider. An admin repairs the app with a new client ID, client secret, token URL, or token auth, through `PATCH /api/v1/oauth-apps/{appId}`. `dagu connection apps list` shows the ID.
 
 ## Reconnect, Test, and Remove
 
-The connection page holds the actions:
+The page of a connection has the buttons for these actions:
 
 ![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider, workspace, and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
 
 ### Reconnect
 
-Click **Reconnect**, or run:
+Click **Reconnect** on the page of the connection, or run:
 
 ```bash
 dagu connection reconnect tracker --workspace ops
 ```
 
-A reconnect runs the same sign-in on the existing connection, and the previous tokens stay live until you confirm. Reconnect when the status says so, and after adding scopes, which take effect only at the next sign-in. A client credentials connection fetches a new token instead.
+A reconnect is a new sign-in of the same connection. The previous tokens stay in use until you confirm the account, and no DAG needs a change. Also reconnect after you add scopes, because they take effect only at the next sign-in. A connection with [client credentials](/features/connections/oauth2#client-credentials) has no sign-in, and fetches a new token instead.
 
-The CLI confirms without asking only when the provider vouches for the same account: an ID token with `email_verified` and a matching account ID. Otherwise it asks, and a different account always asks.
+The CLI asks you to confirm the account. It skips the question only when the provider's ID token names the same account as before and says that its email address is verified.
 
 ### Test
 
-**Test**, or `dagu connection test`, checks that an `oauth2` or `mcp` connection can get a live token, refreshing it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one; see [Try It](/features/connections/authoring#try-it-and-copy-as-step). A static `mcp` connection lists the server's tools instead, and a model connection reads its model list.
+Click **Test**, or run `dagu connection test`. What it checks depends on the connection:
+
+- **OAuth 2.0, or an MCP server with a sign-in:** Dagu can get a live token, and refreshes it if needed. It does not call the API or the MCP server. To check the server, list its tools or call one; see [Try It](/features/connections/authoring#try-it-and-copy-as-step).
+- **An MCP server with a fixed token, headers, or no credential:** The server lists its tools.
+- **A model:** The provider returns its model list.
 
 ### Remove
 
@@ -161,15 +133,15 @@ If the OAuth app has a revocation URL, Dagu then revokes the refresh token at th
 
 If the revocation fails, the connection is still removed, and Dagu logs the failure. Dagu removes a **Broken** connection without a revocation, because it cannot read the token.
 
-## Badge and Notifications
+## Get Notified {#badge-and-notifications}
 
 The **Connections** item in the navigation has a badge while a connection that you can see needs a reconnect, or its sign-in has expired or expires within two days.
 
-Dagu can also notify you through the [notification rules](/web-ui/notifications#rules) of the connection's workspace:
+Dagu can also send a message through the [notification rules](/web-ui/notifications#rules) of the connection's workspace:
 
 | Event | Sent when |
 |---|---|
-| **Connection needs attention** (`connection.needs_attention`) | A connection becomes `needs_reconnect`, or its OAuth app becomes `invalid` |
+| **Connection needs attention** (`connection.needs_attention`) | A connection becomes **Needs reconnect**, or its OAuth app becomes `invalid` |
 | **Connection restored** (`connection.restored`) | The connection or the app works again |
 
 - A new rule has both events selected. An existing rule keeps its own selection, so select them there yourself.
@@ -178,27 +150,36 @@ Dagu can also notify you through the [notification rules](/web-ui/notifications#
 - The message links to the connection when `public_url` or a [tunnel](/server-admin/tunnel) is set. Otherwise, it says where to fix the problem, such as with `dagu connection reconnect`.
 - A connection that was never signed in sends no event. A run that fails on it sends the usual **Failed** message.
 
-### Expiry
+### Sign-Ins That Expire {#expiry}
 
 Some providers report when a sign-in expires. The Connections page then shows the time left, and a warning in the last two days. Dagu sends no notification before that date, so reconnect in time. After it, the next refresh fails and Dagu sends **Connection needs attention**.
 
-## Redirect Modes
+## Who Can Do What {#roles}
 
-After the consent, the provider sends the browser to a redirect URI. Register this URI at the provider when you create the OAuth client. The dialog and the CLI show it before you sign in. It depends on the type of the client:
+Each role can also do what the rows above it list. A role counts in the workspace of the connection, and `admin` on the whole server:
 
-| Mode | Used for | Redirect URI |
-|---|---|---|
-| Server callback | A `web` client. The server needs a public URL | `<public URL>/oauth/callback` |
-| Loopback | A `desktop` client, when you sign in with the CLI on a machine that has a browser | `http://127.0.0.1:<port>/oauth/callback`, on a random port. The provider must accept any port |
-| Paste | A `desktop` client, when you sign in from the UI or with `--no-browser` | `http://127.0.0.1:1/oauth/callback`. This page does not load. Copy its address from the browser into the UI or the CLI |
+| Role | Can |
+|---|---|
+| `viewer` | See the name, provider, account, and status of a connection |
+| `developer` | Test a connection, reload a model list, list the tools of a connection, and call one with **Try it** |
+| `manager` | Create, sign in, reconnect, rotate, change, or remove a connection, and import a refresh token |
+| `admin` | Register, change, or delete an OAuth app. Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys). Add a [client credentials](/features/connections/oauth2#client-credentials) connection, or change its scopes or bound hosts. Allow [token export](/features/connections/oauth2#token-export) |
 
-The public URL of the server is the first of these that exists:
+- Whoever can edit a DAG can name a connection in it.
+- Whoever can change the notification settings manages the [notification connection](/features/connections/mail#notification-smtp-settings): `developer` or above, or `admin` when namespaces are on.
+- The UI and the API show no token, key, or client secret to any role. They say only whether one is configured.
 
-1. `public_url` in `config.yaml`. A server behind a reverse proxy needs it.
-2. The URL of the [tunnel](/server-admin/tunnel).
-3. The address in your browser, if you open Dagu at `localhost` without a proxy. For `http://localhost:8080`, the redirect URI is `http://localhost:8080/oauth/callback`.
+## OAuth Apps {#oauth-apps-and-connections}
 
-Without a public URL, use a `desktop` client.
+Google and most OAuth 2.0 servers accept a sign-in only from a client that is registered with them. An admin registers Dagu there once, and adds the client to Dagu as an OAuth app, with its client ID and, if it has one, its client secret. The app belongs to the server, and connections in every workspace can use it. Each connection then signs in its own account, or acts as the client itself with [client credentials](/features/connections/oauth2#client-credentials).
+
+- **Client secret and tokens:** Dagu stores both encrypted, the secret with the app and the tokens with the connection.
+- **No app that fits:** The dialog tells a manager what to ask an admin for: the client type and the redirect URI to register.
+- **MCP servers:** A connection can do without an app from an admin when Dagu finds or registers a client itself. See [How Dagu Picks the Client](/features/connections/mcp-servers#how-dagu-picks-the-client).
+
+### Redirect URI {#redirect-modes}
+
+After the sign-in, the provider sends the browser to a redirect URI, which must be registered at the provider. The dialog and the CLI show it before you sign in. [Redirect URIs](/features/connections/oauth2#redirect-uris) explains which one your server uses.
 
 ## Audit
 
@@ -212,13 +193,13 @@ Connections are on by default. To turn them off, set this in `config.yaml`, or s
 experimental_connections: false
 ```
 
-Use the same value for the server, the scheduler, the coordinator, and every worker. For connections of a run on a worker, the value of the coordinator counts. A worker with connections off also fails each step with `mcp_servers`.
+Use the same value for the server, the scheduler, the coordinator, and every worker. For connections of a run on a worker, the value of the coordinator counts.
 
 While connections are off:
 
-- The Connections page, the connection API, the `dagu_read` connection targets, and the starter DAG do not exist, and `dagu connection` fails.
+- The Connections page, the connection API, the starter DAG, and the connections that AI clients [read over MCP](/features/connections/authoring#find-connections-from-an-ai-client) do not exist, and `dagu connection` fails.
 - A run of a DAG that names a connection fails before its first step: `connections are not enabled; set experimental_connections: true to use them`. A mail account or `smtp` that names one fails only the step or email that uses it.
-- A step with `mcp_servers` fails with `gateway_unavailable` when it starts, even if its entries name no connection.
+- A step with `mcp_servers` fails with `gateway_unavailable` when it starts, even if its entries name no connection. This also happens on a worker that has connections off.
 - Dagu keeps the stored connections. They work again when you turn connections on.
 
 ## CLI Reference
@@ -228,10 +209,11 @@ While connections are off:
 | Command | Does |
 |---|---|
 | `dagu connection providers` | Lists the providers, their services, and the redirect modes this server offers |
-| `dagu connection add oauth2 [NAME]` | Adds an `oauth2` connection and signs it in. See [From the CLI](/features/connections/oauth2#from-the-cli) |
-| `dagu connection add mcp [NAME] --url URL` | Adds an `mcp` connection and signs it in. See [From the CLI](/features/connections/mcp-servers#from-the-cli) |
-| `dagu connection add model [NAME] --preset PRESET` | Adds a model connection. See [From the CLI](/features/connections/models#from-the-cli) |
+| `dagu connection add oauth2 [NAME]` | Adds an `oauth2` connection and signs it in. See [Add the Connection From the CLI](/features/connections/oauth2#from-the-cli) |
+| `dagu connection add mcp [NAME] --url URL` | Adds an `mcp` connection and signs it in. See [Add the Connection From the CLI](/features/connections/mcp-servers#from-the-cli) |
+| `dagu connection add model [NAME] --preset PRESET` | Adds a model connection. See [Add the Connection From the CLI](/features/connections/models#from-the-cli) |
 | `dagu connection add google [NAME]` | Adds a Google Workspace connection |
+| `dagu connection add aws [NAME]`, or `gcp`, `azure`, `vault`, `oidc` | Adds an [identity connection](/features/identity/reference#identity-connections) for a cloud or another service that trusts this server |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
 | `dagu connection list` | Lists the workspace's connections with account and status, and model connections in a table of their own |
 | `dagu connection show NAME` | Shows status, account, scopes, bound hosts, and whether token export is on |
@@ -248,7 +230,7 @@ While connections are off:
 - `add` and `reconnect` take `--no-browser`, which prints the sign-in URL instead of opening a browser, such as over SSH.
 - `tools` and `call` take `--server` to pick a service of a provider with presets, such as `gmail`. An `mcp` connection takes none.
 - `add` asks on a terminal for what its flags leave out, and reads secrets without echo. Without a terminal it fails, naming what is missing.
-- Every command calls the server's REST API: the server of a [remote context](/getting-started/cli#remote-contexts), or, on the `local` context, the server this host's configuration describes, which must be running. With builtin or OIDC authentication the `local` context has no credential, so add a context with an API key.
+- Every command calls the REST API of a running server. With a [remote context](/getting-started/cli#remote-contexts), it is the server of that context. With the `local` context, it is the server that the configuration of this host describes. With builtin or OIDC authentication, the `local` context has no credential, so add a context with an API key.
 - No command prints a client secret, API key, refresh token, or access token.
 
 ## Related Pages

@@ -52,7 +52,7 @@ The server checks the run every 2 seconds and notifies when:
 - **The run finishes** as `succeeded`, `failed`, `aborted`, `partially_succeeded`, or `rejected`. This is the last notification. The subscription also ends when you unsubscribe or the client disconnects.
 
 ::: warning Subscribe to the address as `runUri` gives it
-Any other address, such as `dagu://dags` or a run ID that does not exist, is accepted but never notifies.
+Any other address, such as `dagu://dags` or a child run, is accepted but never notifies. A run that does not exist, or that your key cannot see, is refused.
 :::
 
 Without subscriptions, pass `wait: true` to `dagu_execute`, or pass the run's address as `uri` to [`dagu_watch`](/mcp/tools#dagu-watch), which returns at each change of the run.

@@ -6,6 +6,8 @@ description: Let a DAG sign in to AWS, Google Cloud, Azure, Vault, or any servic
 
 With a workload identity, a DAG signs in to your cloud without a stored key. The Dagu server signs a token that names the DAG, and the cloud exchanges it for credentials that expire.
 
+To compare it with a stored key and with the role of the host, see [Replace Access Keys](/features/identity/access-keys).
+
 This page sets up one DAG with AWS. For another provider, see [Google Cloud](/features/identity/google-cloud), [Azure](/features/identity/azure), [HashiCorp Vault](/features/identity/vault), or [any service that accepts OIDC tokens](/features/identity/oidc).
 
 ## Before You Start

@@ -8,30 +8,35 @@ Commit the MCP server entry to the repository once, and let each person bring th
 
 ```mermaid
 flowchart LR
-  repo["Repository<br/>.mcp.json: URL, no secret"] --> alice["Alice<br/>her own key or sign-in"]
-  repo --> bob["Bob<br/>his own key or sign-in"]
+  repo["Repository<br/>.mcp.json: URL, no secret"] --> alice["Alice<br/>own key or sign-in"]
+  repo --> bob["Bob<br/>own key or sign-in"]
   alice --> dagu["Dagu"]
   bob --> dagu
 ```
 
-## Choose the Credential
+There are two ways to connect a team:
 
-- **Dagu Cloud:** commit only `https://console.dagu.sh/mcp`. Each person signs in with OAuth, and workspace owners decide in Dagu Console what members may do. Nothing secret is shared or rotated.
-- **Your server:** create one API key per person, as below, and commit an entry that reads the key from an environment variable.
+- **Through Dagu Cloud:** commit an entry with only the URL `https://console.dagu.sh/mcp`. Each person signs in with OAuth, and workspace owners decide in Dagu Console what members may do. There is no key to share or replace. [Connect a Client](/mcp/dagu-cloud-clients) shows the entry for each client.
+- **To your own server:** give each person an API key, and commit an entry that reads the key from an environment variable. The rest of this page covers this way.
 
-| Key setting | Choose |
+## Create a Key for Each Person {#choose-the-credential}
+
+An admin [creates the keys](/mcp/authentication#create-a-key), one per person, with these settings:
+
+| Setting | Choose |
 | --- | --- |
+| **Owner** | **User owned**, with the person's user ID. Use a service account only for a shared bot or CI runner. |
+| **Role** | The lowest role the person's work needs: `viewer` to read runs, `operator` to also run and stop workflows, `developer` to also edit them |
+| **Workspace Access** | The workspaces the person works in. The client sees only what its key may see, as in the UI. |
 | **Accepted Surfaces** | **MCP** only |
-| **Role** | `viewer` to read, `operator` to run and stop workflows, `developer` to edit them |
-| **Owner** | **User owned**. Use a service account only for a shared bot or CI runner. |
 
-See [Authentication](/mcp/authentication) for roles and surfaces.
+Each person exports their key as `DAGU_MCP_API_KEY` in their own shell profile.
 
 ## Commit the Entry
 
-Each person exports `DAGU_MCP_API_KEY` in their own shell profile. The committed file holds only a reference:
+The committed file names the variable, not the key. Where the file goes, and how it names the variable, depends on the client:
 
-| Client | Commit | Secret reference |
+| Client | File to commit | How it names the variable |
 | --- | --- | --- |
 | [Claude Code](./claude-code), [VS Code](./vscode) | `.mcp.json` | `${DAGU_MCP_API_KEY}` |
 | [Cursor](./cursor) | `.cursor/mcp.json` | `${env:DAGU_MCP_API_KEY}` |
@@ -39,7 +44,8 @@ Each person exports `DAGU_MCP_API_KEY` in their own shell profile. The committed
 | [OpenCode](./opencode) | `opencode.json` | `{env:DAGU_MCP_API_KEY}` |
 | [Codex](./codex) | `.codex/config.toml` | `bearer_token_env_var = "DAGU_MCP_API_KEY"` |
 | [Windsurf](./windsurf) | `.devin/mcp_config.json` | `${env:DAGU_MCP_API_KEY}` |
-| [Zed](./zed), [Cline](./cline) | Do not commit | The key is stored as written |
+
+Do not commit an entry for [Zed](./zed) or [Cline](./cline). They store the key itself, so each person adds the server on their own machine.
 
 Claude Code and VS Code read the same `.mcp.json`, so one file serves both:
 
@@ -57,8 +63,4 @@ Claude Code and VS Code read the same `.mcp.json`, so one file serves both:
 }
 ```
 
-Claude Code asks each person to approve a project server the first time it starts in the repository. Codex reads `.codex/config.toml` only after the person trusts the project.
-
-## Several People, One Server
-
-Give each person the role their work needs, rather than one broad key for everyone. A reviewer who reads runs needs `viewer`; an on-call operator needs `operator`. Workspace access applies to MCP calls as it does in the UI, so a client sees only what its key may see.
+The page of each client has its entry. Claude Code asks each person to approve the server the first time it starts in the repository. Codex, Gemini CLI, and VS Code read the file only after the person trusts the repository.

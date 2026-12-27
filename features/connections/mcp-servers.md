@@ -148,7 +148,7 @@ An OAuth client identifies Dagu to the authorization server. With **Automatic**,
 If neither is possible, Dagu does not create the connection. An admin must then [add an MCP app](#add-an-mcp-app), and a manager picks it.
 
 - **Shared client:** With CIMD, all connections to the same authorization server use one client. With DCR, each connection has its own.
-- **Sign-in with DCR:** If the Dagu server has no [public URL](/features/connections/#redirect-modes), you sign in as with a `desktop` client.
+- **Sign-in with DCR:** If the Dagu server has no [public URL](/features/connections/oauth2#redirect-uris), you sign in as with a `desktop` client.
 - **After a remove:** A DCR client stays registered at the authorization server.
 
 ### When CIMD Fails
@@ -165,7 +165,7 @@ dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mc
 
 ### Add an MCP App
 
-An admin registers a client at the authorization server, then adds it to Dagu through the REST API. If Dagu found no client, its error names the redirect URI to register and the endpoints. Use the client type `web` if the Dagu server has a [public URL](/features/connections/#redirect-modes). Otherwise, use `desktop` with the redirect URI `http://127.0.0.1:1/oauth/callback`.
+An admin registers a client at the authorization server, then adds it to Dagu through the REST API. If Dagu found no client, its error names the redirect URI to register and the endpoints. Use the client type `web` if the Dagu server has a [public URL](/features/connections/oauth2#redirect-uris). Otherwise, use `desktop` with the redirect URI `http://127.0.0.1:1/oauth/callback`.
 
 ```bash
 curl -X POST "https://dagu.example.com/api/v1/oauth-apps" \
