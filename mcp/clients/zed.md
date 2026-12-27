@@ -48,7 +48,7 @@ Zed stores the header value as written, so the key sits in `settings.json`. Use 
 
 ## Verify
 
-Open **Settings → AI → MCP Servers**. The dot next to `dagu` is green, with the tooltip "Server is active". Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
+Open **Settings → AI → MCP Servers**. The dot next to `dagu` is green, with the tooltip "Server is active". Your own server lists its [tools](/mcp/tools), such as `dagu_read`.
 
 ## Troubleshooting
 

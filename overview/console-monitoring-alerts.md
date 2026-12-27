@@ -4,192 +4,67 @@ description: When Dagu Console opens and resolves alerts, who gets the emails, h
 
 # Monitoring Alerts and Email
 
-Dagu Console opens an alert when a report from a [monitored server](/overview/console-monitoring) breaks one of its rules, such as a failed workflow or a server that went silent. It emails the alert recipients when the alert opens and again when it resolves. With a Team or Pro plan, or a trial, it also posts the alert to [chat, PagerDuty, and webhooks](#chat-pagerduty-and-webhooks), and more kinds of alerts are on.
+Dagu Console opens an alert when a [monitored server](/overview/console-monitoring) or one of its workflows has a problem, such as a failed run or a server that went silent. It emails the alert recipients when the alert opens and again when it resolves. With a Team or Pro plan, or a trial, there are more kinds of alerts, and alerts also go to [chat, PagerDuty, and webhooks](#chat-pagerduty-and-webhooks).
 
 ```mermaid
 flowchart TB
-    R[A report breaks a rule] --> O[Open]
+    R[A run or server has a problem] --> O[Open]
     O -->|Acknowledge| A[Acknowledged]
     A -->|Take back| O
     O -->|Recovers or Resolve| X[Resolved]
     A -->|Recovers or Resolve| X
 ```
 
-- **Opens**: emails the recipients and posts to each destination that takes the alert.
-- **Stays open**: reposted to chat and webhooks as a [reminder](#reminders) until someone acknowledges it, if reminders are on.
-- **Resolves**: when the cause goes away, such as a run that succeeds, or when a member [resolves it by hand](#resolve-an-alert-by-hand). The recipients and destinations hear of it too.
+An alert resolves when its cause goes away, such as when a later run succeeds. A member can also [resolve some alerts by hand](#resolve-an-alert-by-hand).
 
 The [Alerts page](/overview/console-monitoring-pages#alerts) lists open and resolved alerts.
 
 ## Alert Kinds
 
-Defaults are shown. [Alert rules](#alert-rules) change most of them. **Paid** means a Team or Pro plan, or a trial.
+The table shows when each alert opens by default. [Alert rules](#alert-rules) change most of these limits. **Paid** means a Team or Pro plan, or a trial.
 
 | Alert | Opens when | Resolves when | Plan |
 | --- | --- | --- | --- |
 | [Failed run](#failed-run-alerts) | A run fails | A later run succeeds | All |
-| [Missed deadline](#deadline-alerts) | No run succeeded by the deadline | A run succeeds | Paid |
-| [Missed schedule](#missed-schedule-alerts) | A scheduled run is 5 minutes late | A later slot's run starts | Paid |
-| [Running too long](#running-too-long-alerts) | A run passes twice its usual time | The run ends | Paid |
-| [Lost run](#lost-run-alerts) | A [job run](/overview/console-job-runs)'s machine stops reporting it | A later run succeeds | All |
-| [Stopped reporting](#stopped-reporting-alerts) | No report for 10 minutes, or 25 on free monitoring | The next report | All |
-| [Scheduler stopped](#scheduler-alerts) | No working scheduler for 5 minutes | A scheduler runs | Paid |
-| [Disk almost full](#disk-almost-full-alerts) | The data disk is 90% full | 5 points under | Paid |
-| [Memory high](#memory-high-alerts) | 90% or more for 10 minutes | 5 points under | Paid |
-| [CPU high](#cpu-high-alerts) | Off by default; 90% for 15 minutes once on | 5 points under | Paid |
-| [Queue stalled](#queue-stalled-alerts) | The next run waited 10 minutes with room to run | The queue moves | Paid |
-| [Too few workers](#too-few-workers-alerts) | No live worker for 5 minutes | Enough workers are live | Paid |
+| [Missed deadline](#deadline-alerts) | No run succeeded by the deadline that you set | A run succeeds | Paid |
+| [Missed schedule](#missed-schedule-alerts) | A scheduled run is 5 minutes late | A later scheduled run starts | Paid |
+| [Running too long](#running-too-long-alerts) | A run takes more than twice its usual time | The run ends | Paid |
+| [Lost run](#lost-run-alerts) | The machine of a [job run](/overview/console-job-runs) stops reporting the run | A later run succeeds | All |
+| [Stopped reporting](#stopped-reporting-alerts) | A server sends no report for 10 minutes, or 25 on free monitoring | The server reports again | All |
+| [Scheduler stopped](#scheduler-alerts) | A server has no working scheduler for 5 minutes | A scheduler runs again | Paid |
+| [Disk almost full](#disk-almost-full-alerts) | A disk with Dagu's data or logs is 90% full | Use is 5 points below the limit | Paid |
+| [Memory high](#memory-high-alerts) | Memory use stays at 90% or more for 10 minutes | Use is 5 points below the limit | Paid |
+| [CPU high](#cpu-high-alerts) | Off by default. Once on, CPU use stays at 90% or more for 15 minutes | Use is 5 points below the limit | Paid |
+| [Queue stalled](#queue-stalled-alerts) | The next run of a queue waits 10 minutes although the queue has room | The queue moves again | Paid |
+| [Too few workers](#too-few-workers-alerts) | A server has no live worker for 5 minutes | Enough workers are live | Paid |
 
-A workflow's failed-run, missed-deadline, missed-schedule, or lost-run alert with no new failure for 7 days resolves on its own, without an email, since a workflow that no longer runs never recovers.
+## Acknowledge an Alert
 
-## Workflow Alerts
+Each alert has a page: select it on the **Alerts** page, or follow **View alert** in a chat post or **Alert:** in an email. It shows what the alert is about, why the run failed, and a **Timeline** of the alert's emails, posts, acknowledgements, and resolution.
 
-Each belongs to one workflow on one server. A workflow has at most one open alert of each kind; a repeat adds to its count.
+Any member selects **Acknowledge** to say they are on it. The **Alerts** page then marks it **Acknowledged**, naming who on hover, and its [PagerDuty](#chat-pagerduty-and-webhooks) incident is acknowledged too. **Take back** undoes it.
 
-### Failed Runs {#failed-run-alerts}
+An alert email's **Acknowledge:** link does the same without signing in, as the address the email went to, for 7 days after the alert opened.
 
-Needs the `runs` level.
+### Resolve an Alert by Hand
 
-- A failed run opens the alert. When the workflow's [alert rules](#alert-rules) ask for several failures in a row, the last of them opens it, dated from the first.
-- A later run that succeeds or partially succeeds resolves it.
-- Aborted and rejected runs count as failures in totals, but neither open nor resolve an alert.
+When a workflow will not recover on its own, for example because it no longer runs, any member selects **Resolve** on the alert's page.
 
-### Deadline Alerts
+- The resolution is emailed and posted, naming who resolved it, and its PagerDuty incident resolves.
+- The workflow's next failure, missed deadline, or missed schedule opens a new alert.
+- Server alerts have no **Resolve**. They resolve when the server reports again, its scheduler runs, or its figures, queue, or workers are back to normal.
 
-Paid. A workspace owner gives a workflow a deadline in its [alert rules](#alert-rules): **Must succeed by** a time of day, on chosen days, in the workspace's [time zone](#who-gets-alert-emails). A Run Monitoring plan also allows one on a [job](/overview/console-job-runs)'s workflow.
+### Reminders
 
-- When the deadline comes and no run succeeded since the previous one, an alert opens, even while the server is silent.
-- Each later missed deadline adds to its count. A run that succeeds resolves it.
-- A new deadline counts the successes since its last time, so setting one opens nothing for a workflow that already ran.
-- A deadline in the hour skipped when daylight saving time starts moves with the clocks.
+Paid. On the **Notifications** page, an owner sets **Reminders** to **Every hour**, **Every 4 hours**, or **Every day**. An open alert nobody acknowledged is then posted again to its chat destinations and webhooks at that interval, up to 6 times. Webhooks get an `alert.reminder` event. PagerDuty is not reminded, since it escalates on its own.
 
-### Missed-Schedule Alerts
+Acknowledging an alert stops its reminders. To pause them without acknowledging, select **Snooze reminders** on the alert's page for 1 hour, 4 hours, 1 day, or until 9:00 in your browser's time zone; **Resume reminders** ends the snooze. A muted workflow's alerts get no reminders.
 
-Paid, at the `runs` level. A scheduled run that did not start opens an alert once it is 5 minutes late, or as late as the [alert rules](#alert-rules) allow.
+## Mute a Workflow
 
-- The alert says when the run was due, why it did not start, and when the next run is. Later slots that do not start add to its count.
-- It resolves when a later slot's run starts, or the workflow is no longer scheduled.
-- While the server's scheduler alert is open, or when a silent server reports again, these alerts open **Held back**: they send nothing on their own, and the server's alert names their workflows when it resolves.
+A workspace owner mutes a noisy workflow from [its page](/overview/console-monitoring-pages#workflow-pages): **Mute**, then **For 1 hour**, **For 1 day**, **For 7 days**, or **Until unmuted**. **Unmute** ends it early.
 
-### Running-Too-Long Alerts
-
-Paid, at the `runs` level. A run still running well past its workflow's usual time opens an alert. A Run Monitoring plan turns them on for [job](/overview/console-job-runs) runs too.
-
-- **Learned limit**: twice how long 95% of the workflow's runs took over the last 14 days, and at least 10 minutes more. With fewer than 10 timed runs in 14 days, the last 90 days count instead; with fewer than 10 in 90 days, there is no limit.
-- **Fixed limit**: the [alert rules](#alert-rules) can set one, from 1 minute to 7 days.
-- Only running runs count, not queued runs or runs waiting for approval.
-- It resolves when the run finishes or the server no longer lists it. A run that then fails also opens a failed-run alert.
-
-### Lost-Run Alerts
-
-All plans. A [job run](/overview/console-job-runs) whose machine stops reporting it for three of its report intervals, about 3 minutes, is recorded as **Machine went away** and opens an alert. This happens when a Pod is evicted or a machine shuts down mid-run.
-
-- Each lost run adds to the count, so a node that takes many runs with it opens one alert.
-- A later successful run resolves it, including the lost run's own finish if its machine sends it after all.
-- It opens only while the workflow's **Failed runs** rule is on.
-
-### Service DAGs
-
-A [service DAG](/writing-workflows/services) alerts on outages rather than on each run.
-
-- An outage opens a failed-run alert once its failures reach the workflow's **Failed runs** count.
-- It resolves when the service is healthy on every server that runs it, with no failure in the last 10 minutes.
-- Deadlines, missed schedules, and running-too-long limits do not apply to it.
-
-## Server Alerts
-
-Each belongs to one server. Turning a server rule off in the [alert rules](#alert-rules) closes its open alerts without an email.
-
-### Stopped-Reporting Alerts
-
-All plans, at any level but `off`. A server that sends no report for 10 minutes, or 25 on [free monitoring](/overview/console-monitoring#free-and-paid), opens an alert. The server's alert rules can wait longer, up to 24 hours. Its next report resolves it, and that email says how long the server was silent.
-
-- Every server that has reported is watched. To stop watching one, an owner sets **Stopped reporting** to **Off** in the server's alert rules. This works on every plan.
-- A server whose monitoring is turned off opens no alert: its last report says so, and an open alert closes without an email.
-- When many servers stop reporting at the same moment, Dagu Console takes the problem to be on its own side and opens no alerts for them.
-
-### Scheduler Alerts
-
-Paid, at any level but `off`. A server whose scheduler is down for 5 minutes opens an alert, since no scheduled workflow starts meanwhile.
-
-- Down means the report counts no running scheduler, or the scheduler has not ticked for 5 minutes and is not paused. A paused scheduler opens no alert.
-- Only a server that has reported a running scheduler is watched, so a server whose runs start on [temporary workers](/overview/deployment-models#temporary-workers) opens none.
-- It resolves when a scheduler runs again, and the message names the workflows that did not run on schedule meanwhile.
-- Turn it off per server with **Scheduler stopped** in the server's alert rules.
-
-### Disk Almost Full Alerts
-
-Paid. A server whose disk is 90% full or more, or the percent the alert rules set (50 to 99), opens an alert.
-
-- The rule covers the disk that holds the data directory, the disk that holds the log directory when it differs, and inode use. The fullest counts, since a disk out of inodes can create no file.
-- The message says which disk, and how full by bytes or by inodes.
-- It resolves 5 points under the percent, 85% by default, so a disk near the line alerts once.
-- A report without disk figures, as after the workspace stops paying, closes it without an email.
-
-### Memory High Alerts
-
-Paid. A server whose memory use stays at or over 90% for 10 minutes, or the percent and minutes the alert rules set, opens an alert, dated from when use crossed the line.
-
-- A single report over the line opens nothing. Use that drops under it starts the wait over.
-- It resolves 5 points under the percent.
-- In a container with a memory limit, use is measured against that limit.
-
-### CPU High Alerts
-
-Paid. Off by default. Once an owner turns it on, a server whose CPU use stays at or over 90% for 15 minutes, or the percent and minutes the rules set, opens an alert, as for [memory](#memory-high-alerts).
-
-- CPU use is the average since the last report. In a container with a CPU limit, it is measured against that limit.
-- It resolves 5 points under the percent.
-
-### Queue Stalled Alerts
-
-Paid, at `runs`. A server's [queue](/server-admin/queues) opens an alert once its next run has waited 10 minutes, or the minutes the rules set, while the queue has room to run it or no worker takes it.
-
-- A queue full of running runs is not stalled: its next run waits its turn.
-- A run waiting for a [worker](/server-admin/distributed/) says why: no worker matches its selector, every matching worker is busy or unhealthy, or runs cannot be sent to workers.
-- It resolves when the next run starts, the queue fills, or it holds no more runs.
-- Turning monitoring off or down to `health` closes it without an email.
-
-### Too Few Workers Alerts
-
-Paid. A server opens an alert once fewer [distributed workers](/server-admin/distributed/) are live than its rules want, for as long as they set: by default, none live for 5 minutes.
-
-- A worker is live while its heartbeat reaches the server's coordinator, at most 30 seconds old.
-- Only a server that has reported a live worker is watched, so `dagu start-all`, which runs a coordinator with no workers by default, opens none.
-- It resolves once enough workers are live. The rule counts workers rather than following each one, since a worker's default ID changes when it restarts.
-
-### Alerts of Workers' Machines
-
-At `runs`, the [disk](#disk-almost-full-alerts), [memory](#memory-high-alerts), and [CPU](#cpu-high-alerts) alerts also watch each machine the server's distributed workers run on, with the server's rules.
-
-- The alert names the machine after its server, such as `etl-prod-1 (gpu-1)`. Workers on one machine share its alerts.
-- A worker's CPU use is its average over the last minute.
-- When no worker runs on a machine any more, its alerts resolve. A report without the worker list, as at `health`, closes them without an email.
-
-## Alert Rules
-
-Paid. Workspace owners choose when workflows, servers, queues, and workers alert. Rules apply to new alerts; open alerts stay until they resolve.
-
-| Rule | Choices | Default |
-| --- | --- | --- |
-| **Failed runs** | On or off; failures in a row, 1 to 20 | On, after 1 |
-| **Runs running too long** | Learned limit, fixed limit (1 minute to 7 days), or off | Learned limit |
-| **Scheduled runs that do not start** | On or off; minutes late, 1 to 720 | On, after 5 minutes |
-| **Memory high** | On or off; percent, 50 to 99; minutes, 1 to 1440 | On, 90% for 10 minutes |
-| **CPU high** | On or off; percent, 50 to 99; minutes, 1 to 1440 | Off; 90% for 15 minutes once on |
-| **Disk almost full** | On or off; percent, 50 to 99 | On, 90% |
-| **Queue stalled** | On or off; minutes, 1 to 1440 | On, after 10 minutes |
-| **Too few workers** | On or off; fewest live workers, 1 to 1000; minutes, 1 to 1440 | On, fewer than 1 for 5 minutes |
-| **Stopped reporting** | On or off; minutes, 10 to 1440 | On, after 10 minutes |
-| **Scheduler stopped** | On or off | On |
-
-Rules are set at three levels. Each level takes what it leaves empty from the one above, shown as **Inherited** or as a placeholder.
-
-1. **Workspace**: **Alert rules** on the **Notifications** page.
-2. **Server**: **Alert rules** on the server's **Settings** tab. Only here: **Stopped reporting** (on every plan) and **Scheduler stopped**.
-3. **Workflow**: **Alert rules** on [the workflow's page](/overview/console-monitoring-pages#workflow-pages), including its [deadline](#deadline-alerts).
-
-A Run Monitoring plan lets owners set a [job](/overview/console-job-runs)'s workflow rules: **Failed runs**, **Runs running too long**, and a deadline. Console does not see a job's schedule, so **Scheduled runs that do not start** does not apply.
+While muted, the workflow's alerts still open and resolve, marked **Muted**, but nobody is emailed. Server alerts are not affected.
 
 ## Who Gets Alert Emails
 
@@ -263,17 +138,175 @@ The **Notifications** page marks a narrowed destination **Some alerts**. Email r
 
 ### Test and Delivery
 
-**Send test** sends the workspace's last workflow alert as it looked while failing, or an example, marked as a test, at most once a minute. Adding a chat channel sends a test at once. A PagerDuty test opens an incident and resolves it at once, so the page asks before it pages whoever is on call.
+**Send test** sends the workspace's last workflow alert as it looked while it was failing, or an example. The post is marked as a test. You can send one a minute. A new chat channel gets a test at once. A test to PagerDuty opens an incident and resolves it at once, so the page asks you first: it can page whoever is on call.
 
-A destination's page lists its latest 50 posts as **Sent**, **Retrying**, **Gave up**, **Skipped**, or **In a summary**, with each answer.
+The page of a destination lists its latest 50 posts, each with its answer and its state: **Sent**, **Retrying**, **Gave up**, **Skipped**, or **In a summary**.
 
-- A refused post is retried after 30 seconds, then after waits that double up to an hour, or as a `Retry-After` header asks, for up to a day. Destinations are retried independently.
-- An answer of 401, 403, 404, or 410 gives up at once. Three in a row stop the destination: the **Notifications** page says so, and **Turn back on** resumes it once fixed.
-- A resolution goes only to the destinations its opening went to.
+- **Retries.** When a destination refuses a post, Dagu Console tries again after 30 seconds, and then after longer waits of up to an hour, for up to a day. A `Retry-After` header in the answer sets the wait. A problem at one destination does not delay the others.
+- **Stopped destinations.** An answer of 401, 403, 404, or 410 is not tried again. After three of them in a row, Dagu Console stops sending to the destination, and the **Notifications** page says so. Fix the problem, then select **Turn back on**.
+- **Resolutions.** A destination hears that an alert resolved only if it got the alert when it opened.
 
-### Webhook Payload
+## Alert Rules
 
-Each post is JSON with these headers:
+Paid. Workspace owners choose when alerts open. [Alert Kinds](#alert-kinds) has the defaults. A changed rule applies to new alerts, and open alerts stay until they resolve.
+
+Every rule can be turned on or off. Most have limits that you can set:
+
+| Rule | Limits |
+| --- | --- |
+| **Failed runs** | 1 to 20 failures in a row |
+| **Runs running too long** | A limit [learned from past runs](#running-too-long-alerts), or a fixed one from 1 minute to 7 days |
+| **Scheduled runs that do not start** | 1 to 720 minutes late |
+| **Memory high** | 50 to 99 percent, for 1 to 1440 minutes |
+| **CPU high** | 50 to 99 percent, for 1 to 1440 minutes |
+| **Disk almost full** | 50 to 99 percent |
+| **Queue stalled** | 1 to 1440 minutes |
+| **Too few workers** | A minimum of 1 to 1000 live workers, for 1 to 1440 minutes |
+| **Stopped reporting** | 10 to 1440 minutes |
+| **Scheduler stopped** | None |
+
+You can set rules at three levels. A level uses the rule of the level above for each rule that it does not set, shown as **Inherited** or as a placeholder.
+
+1. **Workspace**: **Alert rules** on the **Notifications** page.
+2. **Server**: **Alert rules** on the server's **Settings** tab. **Stopped reporting** and **Scheduler stopped** are only here. **Stopped reporting** can be set on every plan.
+3. **Workflow**: **Alert rules** on [the workflow's page](/overview/console-monitoring-pages#workflow-pages), including its [deadline](#deadline-alerts).
+
+A Run Monitoring plan lets owners set these rules for the workflow of a [job](/overview/console-job-runs): **Failed runs**, **Runs running too long**, and a deadline. Dagu Console does not know the schedule of a job, so **Scheduled runs that do not start** does not apply.
+
+## Workflow Alerts
+
+Each of these alerts belongs to one workflow on one server. A workflow has at most one open alert of each kind, and a repeat adds to its count. [Alert Kinds](#alert-kinds) has the default limits.
+
+Failed-run, missed-schedule, and running-too-long alerts need a server that sends [run status](/overview/console-monitoring#turn-it-on).
+
+A failed-run, missed-deadline, missed-schedule, or lost-run alert resolves without an email when nothing new fails for 7 days. This ends the alerts of workflows that no longer run.
+
+### Failed Runs {#failed-run-alerts}
+
+A failed run opens the alert, and a later run that succeeds or partially succeeds resolves it.
+
+- When the [alert rules](#alert-rules) ask for several failures in a row, the last of them opens the alert. The alert is dated from the first.
+- Aborted and rejected runs count as failures in totals, but they do not open or resolve an alert.
+
+### Deadline Alerts
+
+A deadline is a time by which a workflow must have succeeded. A workspace owner sets it in the workflow's [alert rules](#alert-rules), under **Must succeed by**: a time of day, on chosen days, in the workspace's [time zone](#who-gets-alert-emails).
+
+- At each deadline, the alert opens if no run succeeded since the previous one, even when the server has stopped reporting. Each further missed deadline adds to its count.
+- A new deadline also counts successes from before you set it. If the workflow succeeded since the deadline's last time of day, setting it opens no alert.
+- When daylight saving time starts, a deadline in the skipped hour moves with the clocks.
+
+### Missed-Schedule Alerts
+
+The alert opens when a scheduled run does not start in time. It says when the run was due, why it did not start, and when the next run is. Later scheduled runs that do not start add to its count. The alert resolves when a later scheduled run starts, or when the workflow is no longer scheduled.
+
+While the server's scheduler alert is open, or when a silent server reports again, missed-schedule alerts open as **Held back** and send nothing on their own. The server's alert names their workflows when it resolves.
+
+### Running-Too-Long Alerts
+
+Dagu Console learns the usual time of a workflow from its runs of the last 14 days: 95% of them took this long or less. The limit is twice that time, and at least 10 minutes more than it. An owner can set a [fixed limit](#alert-rules) instead.
+
+- With fewer than 10 timed runs in 14 days, Dagu Console uses the last 90 days. With fewer than 10 in 90 days, there is no learned limit.
+- Only running runs count, not runs that are queued or wait for approval.
+- The alert also resolves when the server no longer lists the run. A run that then fails opens a failed-run alert as well.
+- A Run Monitoring plan turns these alerts on for [job](/overview/console-job-runs) runs too.
+
+### Lost-Run Alerts
+
+A [job run](/overview/console-job-runs) reports from the machine that it runs on, and that machine can disappear, such as when a Pod is evicted. When the machine misses three reports in a row, which takes about 3 minutes, Dagu Console records the run as **Machine went away** and opens an alert.
+
+- Each lost run adds to the count of its workflow, so a node that takes many runs with it opens one alert.
+- If the machine still sends the end of the lost run and the run succeeded, the alert resolves.
+- The alert opens only while the workflow's **Failed runs** rule is on.
+
+### Service DAGs
+
+A [service DAG](/writing-workflows/services) alerts on outages rather than on each run.
+
+- An outage opens a failed-run alert once its failures reach the workflow's **Failed runs** count.
+- It resolves when the service is healthy on every server that runs it, with no failure in the last 10 minutes.
+- Deadlines, missed schedules, and running-too-long limits do not apply to it.
+
+## Server Alerts
+
+Each of these alerts belongs to one server. [Alert Kinds](#alert-kinds) has the default limits. The alerts of queues and of workers' machines need a server that sends [run status](/overview/console-monitoring#turn-it-on). The others work at every monitoring level except `off`.
+
+When you turn a rule off in the [alert rules](#alert-rules), its open alerts close without an email.
+
+### Stopped-Reporting Alerts
+
+The alert opens when a server sends no report for some time. Dagu Console watches every server that has reported at least once. The next report resolves the alert, and the email about it says how long the server was silent.
+
+- An owner can set a longer wait for **Stopped reporting** in the server's [alert rules](#alert-rules). To stop watching the server, set it to **Off**.
+- A server whose monitoring you turn off opens no alert. If one is open, it closes without an email.
+- When many servers stop reporting at the same moment, Dagu Console opens no alerts for them, because it assumes that the problem is on its own side.
+
+### Scheduler Alerts
+
+Without a scheduler, a server starts no scheduled workflows. The alert opens when no scheduler is running, or when the running one no longer works and is not paused. A paused scheduler opens no alert.
+
+- When the alert resolves, its message names the workflows that did not run on schedule.
+- Dagu Console watches only servers that have reported a running scheduler. A server whose runs start on [temporary workers](/overview/deployment-models#temporary-workers) therefore opens no alert.
+
+### Disk Almost Full Alerts
+
+The rule covers the disk of the data directory and, when it is another one, the disk of the log directory. It counts both bytes and inodes, because Dagu can create no files on a disk without free inodes. The fullest of these figures opens the alert. The message says which disk it is, and how full it is by bytes or by inodes.
+
+A report without disk figures, such as after the workspace stops paying, closes an open alert without an email.
+
+### Memory High Alerts
+
+The alert opens when the memory use of a server stays at or over the limit for the whole wait.
+
+- One report over the limit opens no alert. When use falls below the limit, the wait starts over.
+- The alert is dated from the moment when use reached the limit.
+- In a container with a memory limit, use is measured against that limit.
+
+### CPU High Alerts
+
+The alert works like the one for [memory](#memory-high-alerts). An owner has to turn it on. CPU use is the average since the last report. In a container with a CPU limit, it is measured against that limit.
+
+### Queue Stalled Alerts
+
+The alert opens when the next run of a [queue](/server-admin/queues) keeps waiting although the queue has room for it, or because no worker takes it.
+
+- A queue full of running runs opens no alert, because its next run only waits its turn.
+- When the run waits for a [worker](/server-admin/distributed/), the alert says why: no worker matches its selector, every matching worker is busy or unhealthy, or runs cannot be sent to workers.
+- The alert resolves when the next run starts, when running runs fill the queue, or when the queue holds no more runs. It closes without an email when you turn monitoring off or down to `health`.
+
+### Too Few Workers Alerts
+
+The alert opens when a server has fewer live [distributed workers](/server-admin/distributed/) than its rule asks for, for as long as the rule sets. A worker is live when its heartbeat reached the server's coordinator in the last 30 seconds.
+
+- Dagu Console watches only servers that have reported a live worker. `dagu start-all` runs a coordinator but no workers by default, so it opens no alert.
+- The rule counts workers and does not follow each one, because the default ID of a worker changes when it restarts.
+
+### Alerts of Workers' Machines
+
+The [disk](#disk-almost-full-alerts), [memory](#memory-high-alerts), and [CPU](#cpu-high-alerts) alerts also watch each machine that the server's distributed workers run on. The rules of the server apply.
+
+- The alert names the server and the machine, such as `etl-prod-1 (gpu-1)`. Workers on one machine share its alerts.
+- The CPU use of a worker is its average over the last minute.
+- The alerts of a machine resolve when no worker runs on it any more. A report without the worker list, such as at `health`, closes them without an email.
+
+## Notified Column
+
+On the **Alerts** page, **Notified** shows when an alert was sent, or why it was not:
+
+| Shown | Meaning |
+| --- | --- |
+| A time | When the alert was emailed and its posts were planned. |
+| **Pending** | The email is waiting to go out. |
+| **Not sent** | The alert resolved before its email went out. |
+| **No recipients** | No [recipient](#who-gets-alert-emails) gets Dagu server alerts. |
+| **Muted** | The alert opened while its workflow was [muted](#mute-a-workflow). |
+| **Held back** | Its server's scheduler or stopped-reporting alert told of it. See [Missed-Schedule Alerts](#missed-schedule-alerts). |
+
+Beside the time, each destination shows a mark: green once sent, amber while retrying, red when given up. A faded mark was skipped or folded into a summary. Hover for the destination's name and status.
+
+## Webhook Payload
+
+Each post to a [webhook](#chat-pagerduty-and-webhooks) is JSON with these headers:
 
 | Header | Value |
 | --- | --- |
@@ -326,49 +359,6 @@ Each post is JSON with these headers:
 | `runner_offline` | No run fields. |
 | Any, resolved by hand | `resolution: "manual"` and `resolved_by`, the email of whoever resolved it. |
 :::
-
-## Acknowledge an Alert
-
-Each alert has a page: select it on the **Alerts** page, or follow **View alert** in a chat post or **Alert:** in an email. It shows what the alert is about, why the run failed, and a **Timeline** of the alert's emails, posts, acknowledgements, and resolution.
-
-Any member selects **Acknowledge** to say they are on it. The **Alerts** page then marks it **Acknowledged**, naming who on hover, and its [PagerDuty](#chat-pagerduty-and-webhooks) incident is acknowledged too. **Take back** undoes it.
-
-An alert email's **Acknowledge:** link does the same without signing in, as the address the email went to, for 7 days after the alert opened.
-
-### Resolve an Alert by Hand
-
-When a workflow will not recover on its own, for example because it no longer runs, any member selects **Resolve** on the alert's page.
-
-- The resolution is emailed and posted, naming who resolved it, and its PagerDuty incident resolves.
-- The workflow's next failure, missed deadline, or missed schedule opens a new alert.
-- Server alerts have no **Resolve**. They resolve when the server reports again, its scheduler runs, or its figures, queue, or workers are back to normal.
-
-### Reminders
-
-Paid. On the **Notifications** page, an owner sets **Reminders** to **Every hour**, **Every 4 hours**, or **Every day**. An open alert nobody acknowledged is then posted again to its chat destinations and webhooks at that interval, up to 6 times. Webhooks get an `alert.reminder` event. PagerDuty is not reminded, since it escalates on its own.
-
-Acknowledging an alert stops its reminders. To pause them without acknowledging, select **Snooze reminders** on the alert's page for 1 hour, 4 hours, 1 day, or until 9:00 in your browser's time zone; **Resume reminders** ends the snooze. A muted workflow's alerts get no reminders.
-
-## Mute a Workflow
-
-A workspace owner mutes a noisy workflow from [its page](/overview/console-monitoring-pages#workflow-pages): **Mute**, then **For 1 hour**, **For 1 day**, **For 7 days**, or **Until unmuted**. **Unmute** ends it early.
-
-While muted, the workflow's alerts still open and resolve, marked **Muted**, but nobody is emailed. Server alerts are not affected.
-
-## Notified Column
-
-On the **Alerts** page, **Notified** shows when an alert was sent, or why it was not:
-
-| Shown | Meaning |
-| --- | --- |
-| A time | When the alert was emailed and its posts were planned. |
-| **Pending** | The email is waiting to go out. |
-| **Not sent** | The alert resolved before its email went out. |
-| **No recipients** | No [recipient](#who-gets-alert-emails) gets Dagu server alerts. |
-| **Muted** | The alert opened while its workflow was [muted](#mute-a-workflow). |
-| **Held back** | Its server's scheduler or stopped-reporting alert told of it. See [Missed-Schedule Alerts](#missed-schedule-alerts). |
-
-Beside the time, each destination shows a mark: green once sent, amber while retrying, red when given up. A faded mark was skipped or folded into a summary. Hover for the destination's name and status.
 
 ## Example Email
 

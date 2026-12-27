@@ -50,7 +50,7 @@ For Dagu Cloud, select **Authenticate** on the `dagu` server when it shows **Nee
 
 ## Verify
 
-Open **Customize** > **MCPs**. `dagu` is listed under **This computer** and turned on. Your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`. From the CLI, `devin mcp list` shows it.
+Open **Customize** > **MCPs**. `dagu` is listed under **This computer** and turned on. Your own server lists its [tools](/mcp/tools), such as `dagu_read`. From the CLI, `devin mcp list` shows it.
 
 ## Troubleshooting
 

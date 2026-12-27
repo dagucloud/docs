@@ -19,7 +19,7 @@ flowchart LR
     C --> F
 ```
 
-Runs start from the UI, the REST API, the MCP endpoint, the CLI, or the scheduler. A local run executes in its own `dagu start` process. A run for workers goes to the coordinator, and a worker executes it and sends status and logs back. Every component reads and writes the same files.
+Runs start from the UI, the REST API, the MCP endpoint, the CLI, or the scheduler. A local run executes in its own `dagu start` process. A run for workers goes to the coordinator, and a worker executes it and sends status and logs back.
 
 | Command | What it runs |
 | --- | --- |
@@ -56,7 +56,7 @@ By default, the command of a step runs as a host process, with the permissions o
 | `container` | Docker or Podman container | Container host | Docker or Podman |
 | `sandbox` (beta) | gVisor on Linux, a Linux VM on macOS | Separate | [Linux, or a Mac with Apple silicon](/writing-workflows/sandbox/compatibility#hosts) |
 
-In a sandbox, the system calls of a command never reach the kernel of the host. On Linux, gVisor answers them. On macOS, a Linux VM on Apple's Virtualization framework does. A sandbox needs no Docker, no daemon, and no root.
+In a sandbox, the system calls of a command never reach the kernel of the host. A sandbox needs no Docker, no daemon, and no root.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/sandbox/sandbox-layers-portrait.svg" width="400" height="832">

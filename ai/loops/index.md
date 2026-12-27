@@ -5,62 +5,57 @@ description: Run coding agents in open, closed, inner, and outer loops. What eac
 
 # Agent Loops
 
-A coding agent that runs once produces a draft. What makes the result trustworthy is the loop around the agent: what checks the work, what goes back to the agent when the check fails, and who decides the work is done.
+A coding agent that runs once produces a draft. In an agent loop, something checks the draft and sends what is wrong back to the agent, which tries again until the work passes or a limit is reached.
 
-In Dagu that loop is part of the workflow, not part of the prompt. [`harness.run`](/step-types/harness/) runs the agent. A check that the agent cannot edit decides whether it runs again. A [`human.task`](/writing-workflows/human-tasks) brings in a person where the decision needs judgment. The run is durable throughout: it survives restarts, waits for people without holding a process, and records every attempt.
+This step is the most common loop. Codex changes the code, `make test` checks it, and a failure goes back to Codex, for at most five attempts:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: fix
+    action: harness.run
+    with:
+      provider: codex
+      args: ["--sandbox", "workspace-write"]
+      prompt: Make `make test` pass. Do not edit files under tests/.
+    repeat_policy:
+      repeat: until
+      condition: make test
+      limit: 5
+      on_limit: fail
+```
+
+The loop belongs to the workflow, so the agent does not decide when the work is done. When the decision needs a person, a [`human.task`](/writing-workflows/human-tasks) step asks one. The run survives restarts, waits for people without holding a process, and records every attempt.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-nested-portrait.svg" width="480" height="670">
   <img src="/loops/loops-nested.svg" width="720" height="420" alt="A coding agent runs its own tool loop inside a harness.run step. Around it, an inner loop sends the agent's changes to a check, such as tests, and sends failures back until the check passes. Around that, an outer loop sends work that passed to a person in a human.task step, who completes it or pushes it back with feedback. Completed work moves on." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-## Four Terms, Two Questions
+## Kinds of Loops
 
-The four terms answer two different questions about a loop.
+| Loop | What happens | Built with | One turn takes |
+|---|---|---|---|
+| [Open loop](./open-loop) | The agent runs, and its result is used as it is | [`harness.run`](/step-types/harness/), artifacts, an optional [gate](#gates-and-loops) | One run |
+| [Inner loop](./inner-loop) | A command checks each attempt, and a failure goes back to the agent | `repeat_policy` on `harness.run` or `dag.run` | Minutes |
+| [Outer loop](./outer-loop) | A person accepts the work, or sends it back with feedback | `human.task` with `push_back` | Hours to days |
+| [Background loop](./background-loop) | A schedule or an event starts the runs, and each run has its own loops | `schedule`, webhooks, `watch`, `parallel` | Days |
 
-**Does the result go back to the agent?**
+Inner and outer loops are **closed loops**, because the result of the check goes back to the agent. [Closed Loops](./closed-loop) explains what every closed loop needs. A common setup puts an inner loop inside an outer loop, as in the picture above. A person then sees only work that passed the command.
 
-- **Open loop.** The agent runs and its result is used as it is. Nothing the result reveals reaches the agent again. A nightly digest, a draft that a person edits, and a triage report are open loops.
-- **Closed loop.** A check measures each result, and a failure goes back to the agent, with what the check found, for another attempt. The loop ends when the check passes or a limit is reached.
+An agent that runs every night, or runs again after a crash, is still in an open loop, unless something tells it what was wrong with the earlier result.
 
-Repetition is not feedback. An agent that runs every night, or reruns after a crash, is still in an open loop if nothing looks at what it produced and tells it. [Closed Loops](./closed-loop) covers what a closed loop needs, and the loops that only look closed.
-
-**Where does the loop sit, and what closes it?**
-
-- **Inner loop.** The fastest loop around one piece of work. The agent changes something, a command checks it, and failures go straight back. Each turn takes seconds to minutes, and no person is involved.
-- **Outer loop.** A loop that contains inner loops and crosses a boundary such as a person's review, a schedule, a pull request, or production. Each turn takes hours to days.
-
-Inner and outer are relative: every loop is inner to the loop around it. The innermost loop runs inside the agent itself, as Claude Code or Codex calls tools until it decides to stop. Dagu starts the agent and owns every loop above it.
-
-The two questions are independent, but useful workflows tend to land in the same place: a closed inner loop that a command closes, nested in a closed outer loop that a person closes.
-
-| Loop | Closed by | Built with | Turn time | Guide |
-|---|---|---|---|---|
-| Agent loop | The agent's own judgment | The agent CLI inside `harness.run` | Seconds | [Coding agents](/step-types/harness/) |
-| Open loop | Nothing reaches the agent | `harness.run`, artifacts, an optional gate | One run | [Open Loops](./open-loop) |
-| Closed loop | A check outside the agent | A signal, a route back, and a limit | Minutes to days | [Closed Loops](./closed-loop) |
-| Inner loop | A command | `repeat_policy` on `harness.run` or `dag.run` | Minutes | [Inner Loops](./inner-loop) |
-| Outer loop | A person | `human.task` with `push_back` | Hours | [Outer Loops](./outer-loop) |
-| Background loop | The loops inside it; a schedule or an event starts it | `schedule`, webhooks, `watch`, `parallel` | Days | [Background Loops](./background-loop) |
+The agent also has a loop of its own: Claude Code or Codex calls tools until it decides to stop. Dagu starts the agent and controls the loops around it.
 
 ## Gates and Loops
 
-A check that can only stop bad work is a gate. A check that sends work back is a loop.
+A gate is a check that can stop bad work but does not send it back to the agent.
 
-- A step that runs the tests after the agent and fails the run is a gate. Put it inside a `repeat_policy` and it becomes a loop.
-- A `human.task` without `with.push_back` is a gate: the person completes it, or stops the run. With `push_back`, it closes a loop: the person's feedback reruns the agent.
+- A step that runs the tests after the agent is a gate. The same tests as the condition of a `repeat_policy` close a loop.
+- A `human.task` without `with.push_back` is a gate: the person completes it or stops the run. With `push_back`, the person can send feedback that runs the agent again.
 
-Gates are still useful. An open loop with a gate is the right shape when a person reads the result anyway and fixing it by hand is cheaper than explaining the fix.
-
-## Who Decides the Work Is Done
-
-In a bare agent loop, the agent decides. It stops when the work looks done to it. The Claude Code documentation puts the consequence plainly: without a check that comes back pass or fail, "that makes you the test suite."
-
-A Dagu loop moves that decision out of the agent:
-
-- An inner loop ends when a command exits 0, not when the agent says it has finished.
-- An outer loop ends when a person completes the task, not when the agent stops asking.
-- Every loop has a limit, and running out of attempts is an outcome the workflow handles: `on_limit: fail` fails the run, or a person takes over.
+A gate is enough when a person reads the result anyway, and fixing it by hand is cheaper than explaining the fix.
 
 ## Choosing a Loop
 
@@ -86,24 +81,14 @@ When the order of steps itself depends on what the agent finds, rather than a fi
 
 ## Design Rules
 
-These rules follow from published results on self-correction, verifier-driven code generation, and the ways coding agents fail. Each guide shows the fields that apply them.
-
-1. **End the loop on a command, not on the agent's claim.** Models that review their own work without outside feedback do not reliably improve it, and often make it worse ([Huang et al.](https://arxiv.org/abs/2310.01798)). The same models improve when the feedback comes from running the code ([Chen et al.](https://arxiv.org/abs/2304.05128), [Gou et al.](https://arxiv.org/abs/2305.11738)).
-2. **Keep the check out of the agent's reach.** Under pressure, agents edit tests or special-case them, and Anthropic reports that this "typically emerges after multiple failed attempts" ([Claude 3.7 Sonnet system card](https://assets.anthropic.com/m/785e231869ea8b3b/original/claude-3-7-sonnet-system-card.pdf)). Run the check as a step the agent does not write, and fail when test files change.
-3. **Send back what failed, not "try again".** Specific feedback outperforms generic feedback ([Madaan et al.](https://arxiv.org/abs/2303.17651)). A repeating `harness.run` step passes the failed check's output to the next attempt and says that the check decides. Do the same by hand in a child workflow, or an agent can read a failure outside its task and decline to fix it.
-4. **Allow a few attempts, then escalate.** Most of the gain arrives in the first two or three rounds ([Gou et al.](https://arxiv.org/abs/2305.11738), [Li et al.](https://arxiv.org/abs/2502.14382)), and agents "succeed quickly and fail slowly" ([Yang et al.](https://arxiv.org/abs/2405.15793)). A limit of 3 to 5 is a sound default; past it, hand the work to a person instead of raising the limit.
-5. **Start each attempt fresh and keep state in files.** Long sessions degrade. Each repeat of a `harness.run` step starts a new agent process, so the plan, progress notes, and check output belong in files the next attempt reads.
-6. **Review with a different model.** Model judges favour output from their own model ([Zheng et al.](https://arxiv.org/abs/2306.05685), [Panickssery et al.](https://arxiv.org/abs/2404.13076)). Give the reviewer a different provider, and give it the check results.
-7. **Put people at the plan and the merge, not in every turn.** A reviewed plan has more leverage than reviewed code, and passing tests does not make a change mergeable: maintainers would not merge about half of the benchmark pull requests that an automated grader passed ([METR](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
-8. **Give the agent a way to ask for help.** An explicit "needs a person" exit cut test cheating from 54% to 9% for one frontier model ([Zhong et al.](https://arxiv.org/abs/2510.20270)). [Outer Loops](./outer-loop#hand-over-when-the-agent-gives-up) shows the wiring.
-
-## In This Section
-
-- [Open Loops](./open-loop): run an agent once, keep its result reviewable, and gate what ships.
-- [Closed Loops](./closed-loop): send what a check found back to the agent, with a command, a reviewer agent, or a person, and spot the loops that only look closed.
-- [Inner Loops](./inner-loop): run an agent until a command passes, with the failure fed back each time.
-- [Outer Loops](./outer-loop): let a person send work back with feedback, review plans, and take over when the agent runs out of attempts.
-- [Background Loops](./background-loop): run loops on a schedule or an event, fan them out over many items, and review the results later.
+1. **End the loop on a command, not on the agent's claim.** Models that review their own work without outside feedback do not reliably improve it, and often make it worse ([Huang et al.](https://arxiv.org/abs/2310.01798)).
+2. **Keep the check out of the agent's reach.** An agent that keeps failing a test may edit the test. Run the check in the workflow, and [fail when test files change](./inner-loop#keep-the-check-honest).
+3. **Send back what failed.** A repeating `harness.run` step gives the output of the failed check to the next attempt. In a child workflow, [pass it on yourself](./inner-loop#say-that-the-check-decides).
+4. **Allow three to five attempts, then ask a person.** Most of the gain comes in the first two or three rounds ([Gou et al.](https://arxiv.org/abs/2305.11738)). [Hand the work over](./outer-loop#hand-over-when-the-agent-gives-up) instead of raising the limit.
+5. **Keep state in files.** Each repeat of a `harness.run` step starts a new agent process. Put the plan and the progress notes in files that the next attempt reads.
+6. **Review with a different model.** Models prefer the output of their own model ([Panickssery et al.](https://arxiv.org/abs/2404.13076)). Give the reviewer agent another provider, and the results of the check.
+7. **Ask people to review the plan and the final change, not every attempt.** Passing tests do not show that a change is ready to merge ([METR](https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/)).
+8. **Let the agent ask for help.** In one study, a frontier model that could ask for a person cheated on tests in 9% of the cases instead of 54% ([Zhong et al.](https://arxiv.org/abs/2510.20270)).
 
 ## Further Reading
 

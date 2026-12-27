@@ -283,7 +283,8 @@ A model can return a different answer on every run. Bound what it can do, and wh
 | A decision needs a person, or input from one | [`human.task`](/writing-workflows/human-tasks) waits without holding a process, and `push_back` reruns the work with feedback |
 | An agent touches files or networks it should not | A [sandbox](/writing-workflows/sandbox/agents) (beta) or a [container](/step-types/harness/container/) shows the agent only the files and network that the step allows |
 | A provider key reaches the agent or the logs | [Model connections](/features/connections/models) keep the key on the server; [`secrets`](/writing-workflows/secrets) mask it in logs |
-| A model calls a tool with side effects | MCP tools run only when listed under `unattended`, and a tool DAG never runs the model's text as code |
+| A model calls a tool with side effects | MCP tools run only when listed under `unattended` |
+| Text that a model passes to a tool DAG runs as shell code | [Read each input as a quoted shell variable](/features/chat/tool-calling#keep-model-text-out-of-commands), such as `"$city"`, in a command that a POSIX shell runs on the host or in a sandbox. Dagu does not check this. For SSH, containers, and other interpreters, see [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands) |
 | A step hangs or repeats without end | `timeout_sec`, `retry_policy.limit`, and `repeat_policy.limit` |
 | An AI client does more than its job | Give each client its own [API key](/mcp/authentication) with the lowest role |
 

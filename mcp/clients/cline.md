@@ -61,7 +61,7 @@ Cline stores the header value as written. Use a key that accepts only the `mcp` 
 
 ## Verify
 
-Open the **MCP Servers** panel, or run `cline mcp` and list servers. `dagu` is enabled, and your own server lists `dagu_read`, `dagu_change`, and `dagu_execute`.
+Open the **MCP Servers** panel, or run `cline mcp` and list servers. `dagu` is enabled, and your own server lists its [tools](/mcp/tools), such as `dagu_read`.
 
 ## Troubleshooting
 

@@ -58,7 +58,7 @@ The model calls `get-weather` with `{"city": "Paris"}`, receives the `WEATHER` o
 
 ![The Chat tab of a chat.completion step: Available Tools lists get-weather with its city parameter, the assistant calls get-weather with city Paris, the tool returns the WEATHER output, and the assistant answers](/chat-tool-calling-transcript.png)
 
-The tool DAG reads the argument as `"$city"`, a shell variable. Writing `${params.city}` in the command would fail the step; see [Keep Model Text Out of Commands](#keep-model-text-out-of-commands).
+The tool DAG reads the argument as `"$city"`, a quoted shell variable. [Keep Model Text Out of Commands](#keep-model-text-out-of-commands) gives the reason.
 
 ## How a Tool Is Built
 
@@ -137,26 +137,50 @@ steps:
 
 ## Keep Model Text Out of Commands
 
-A tool argument is text the model chose, and a model can be steered by what it reads. Dagu refuses a tool DAG that would run that text as code. The step fails when it starts if a command, script, precondition, or `eval` in the tool DAG writes an input as `${params.NAME}`, `${env.NAME}`, `${params}`, `"${NAME}"`, or a JSON path such as `${NAME.field}`:
+The model writes the text of each argument, and what it has read can influence that text. Dagu puts the value of `${params.NAME}` or `${env.NAME}` into a command before the shell reads the command, so the shell can run the text as code. Dagu does not check for this.
 
-```text
-tool DAG "get-weather": the command of step "fetch" refers to ${params.city},
-which holds text that the model sets, and that text would run as code; read it
-as "$city" in the command, which the shell keeps as data
-```
-
-Read each input as a quoted shell variable instead:
+In a command that a POSIX shell runs on the host or in a sandbox, read each input as a quoted shell variable instead. The shell then treats it as data:
 
 | Instead of | Write |
 |---|---|
 | `run: echo ${params.city}` | `run: echo "$city"` |
-| `run: ./lookup.sh ${params.query}` | `run: ./lookup.sh "$query"` |
+| `run: ./lookup.sh ${env.QUERY}` | `run: ./lookup.sh "$QUERY"` |
 
-An `env` entry whose value reads an input counts as the input. A shell variable is safe only in a local step that a POSIX shell runs: in SSH, container, and other remote steps Dagu substitutes `$NAME` itself, so the check fails there too. Within a `foreach` body, copy the item into a step `env` entry and read that variable.
+A container or another interpreter needs another form, and over SSH no form is safe for free text. See [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands).
+
+In the body of a `foreach`, copy the item into an `env` entry of the step, and read that variable in the same way.
 
 ## Call MCP Tools
 
-`mcp_servers` offers the model the tools of MCP servers. For an entry that names a connection, Dagu's MCP gateway holds the credential and calls the server. An inline entry resolves its headers in the step's own process, which calls the server, also on a worker. Either way, the model never sees a token or a header value:
+`mcp_servers` offers the model the tools of MCP servers. An entry usually names an MCP [connection](/features/connections/mcp-servers), which holds the URL and the credential of the server:
+
+```yaml
+steps:
+  - id: answer
+    action: chat.completion
+    with:
+      provider: openrouter
+      model: deepseek/deepseek-v4-flash
+      prompt: Find the runbook for a full disk and summarize its first steps.
+      mcp_servers:
+        - connection: docs
+          tools: [search, read_page]
+          unattended: [search, read_page]
+```
+
+- **`connection`** is the name of an `mcp` connection in the run's workspace.
+- **`tools`** lists the tools that the model sees. Without it, the model sees every tool of the server. With an empty list, it sees none.
+- **`unattended`** lists the tools that the model can call. A tool can change something on the server, so Dagu treats every other tool as one that needs the approval of a person. A `chat.completion` step cannot ask for approval. It refuses the call with `approval_required`, and the server never receives it.
+
+An entry can also be the name of a connection alone, such as `- docs`. The model then sees every tool of the server but can call none.
+
+The model sees a tool under the name `<connection>__<tool>`, such as `docs__read_page`. Each character outside `A-Z a-z 0-9 _ -` becomes `_`.
+
+Dagu's MCP gateway calls the server for the model. It removes the credential from what the server returns, so the model never sees a token or a header value.
+
+### Name a Server by Its URL
+
+An entry with `url` needs no connection. Put the credential in a secret, because Dagu stores and shows the DAG as you wrote it:
 
 ```yaml
 secrets:
@@ -172,9 +196,6 @@ steps:
       model: deepseek/deepseek-v4-flash
       prompt: Find the runbook for a full disk and summarize its first steps.
       mcp_servers:
-        - connection: docs
-          tools: [search, read_page]
-          unattended: [search, read_page]
         - name: wiki
           url: https://wiki.example.com/mcp
           headers:
@@ -183,85 +204,13 @@ steps:
           unattended: [search]
 ```
 
-An entry names a server in one of three forms:
+- **`name`** stands in place of the connection in the names of the tools. It follows the rules of a [connection name](/features/connections/#names-and-workspaces), and cannot be `dagu` or the server of another entry.
+- **`url`** starts with `http` or `https`, and has no user name or password.
+- **`headers`** is optional, with at most 16 headers. They follow the rules of a [static connection](/features/connections/mcp-servers#static-token-or-headers).
 
-| Entry | Server |
-|---|---|
-| `- docs` | The `mcp` connection `docs` of the run's workspace, every tool offered |
-| `- connection: docs` with `tools` and `unattended` | The same connection, with the lists below |
-| `- name: wiki` with `url`, and optional `headers`, `tools`, and `unattended` | An inline entry: the DAG names the server, and no connection is needed |
+`url` and the header values can hold references, which Dagu resolves when the step starts.
 
-A connection signs in with OAuth, or holds a [static token or headers](/features/connections/mcp-servers#static-token-or-headers).
-
-- `tools` lists the tools the step offers. Left out, every tool of the server is offered; empty, none. The model never sees a tool outside the list.
-- Dagu counts every tool of an MCP server as a write tool. A `chat.completion` step calls only the tools `unattended` names. A call of another offered tool gets `approval_required`, and the server never receives it.
-- Each tool is named `<server>__<tool>`, with each character outside `A-Z a-z 0-9 _ -` replaced by `_`, such as `docs__read_page`. The server is the connection, or the inline entry's `name`.
-- Names are literals. A reference, an unknown key, and two entries that name one server fail validation. `mcp_servers` goes under `with`; the DAG-level `llm` block refuses it.
-- MCP tools count against `max_tools`, and each result is cut at `tool_result_max_bytes`.
-
-An inline entry:
-
-- `name` follows the rules of a connection name, is not `dagu`, and is not the server of another entry.
-- `url` is `http` or `https`, without a user name or password. `headers` take the rules of a [static connection's headers](/features/connections/mcp-servers#static-token-or-headers), at most 16.
-- `url` and the header values can hold references, such as a secret, resolved when the step starts. A literal value is stored and shown with the DAG, so give a credential as a secret.
-- The step's own process lists and calls the server, also on a worker. A 401 gives `auth_rejected`, with no retry.
-
-### When the Step Starts
-
-Before its first model request, the step reads the tool list of each server, and fails, naming the tool or the connection, when:
-
-- a connection is not `connected`: `reconnect_required`
-- a name in `tools` or `unattended` is not a tool of the server, or a name in `unattended` is not offered
-- a tool name is over 64 characters, or is the name of another tool of the step
-- the run has no MCP gateway, as when connections are [off](/features/connections/#turn-connections-off) on the host that runs the step: `gateway_unavailable`
-
-The step offers each tool as it was listed at the start. When the server later changes a tool's description, schema, or annotations, or drops it, calls of that tool get `tool_changed` for the rest of the step.
-
-### Calls
-
-- The gateway opens a session with the server for each call, and closes it when the call ends. Calls to one server run one at a time.
-- A result holds the text content and the structured content of the server's answer. Each other content item, such as an image, becomes one line that names its type.
-- A refused or failed call returns an error result to the model, and the loop goes on. A tool name outside the catalog returns `tool "<name>" not found`.
-- The gateway declines a server's confirmation request, and the call gets `confirmation_required`. See [Confirmation Requests](/features/connections/steps#confirmation-requests).
-- The gateway removes a connection's stored values, an inline entry's header values and the secrets they hold, and the server's URL past its host from what the server returns.
-
-| Limit | Value |
-|---|---|
-| Calls per step attempt, refused calls included | 100. Later calls get `budget_exhausted` |
-| Arguments of one call | 1 MiB, as a JSON object |
-| One call, with its wait behind another call | 35 seconds |
-| The server's answer to one call | 8 MiB |
-
-A 429 from the server gives `rate_limited`, and holds the step's calls to that server until its `Retry-After` passes. A `Retry-After` over 15 minutes, or past the step's remaining time, stops calls to that server for the rest of the step.
-
-| Outcome | Cause |
-|---|---|
-| `approval_required` | The tool is not in `unattended` |
-| `reconnect_required` | The connection needs a reconnect, or its credential was rejected |
-| `connection_changed` | The connection was rotated, reconnected, removed, or replaced since the step started |
-| `catalog_unavailable` | The tool list could not be read again for over 10 minutes |
-| `auth_rejected`, `insufficient_scope` | The server refused the credential, or answered 403 with a missing scope |
-| `upstream_unavailable`, `upstream_error` | A network failure, timeout, or 5xx; or another HTTP status, or an answer that is not MCP |
-| `tool_error` | The server answered with an error, which the model receives |
-| `result_too_large`, `request_too_large`, `invalid_arguments` | The answer or the arguments are over a limit, or the arguments are not a JSON object |
-
-### Records
-
-The step log has one line per call, without its arguments or result:
-
-```text
-mcp call docs search: ok in 41 ms, 13 bytes sent, 52 bytes received
-```
-
-The run record lists each MCP tool of the step with the source `mcp:<server>`. In the run details of the [REST API](/web-ui/api), the step's node has `mcpConnections`, each with `name`, `account`, and `lastOutcome`, and the counts `mcpCalls` and `mcpRefused` of the final attempt.
-
-### On Workers
-
-A step on a worker applies its lists and limits on the worker. The coordinator holds each connection's credential, lists the tools, and calls the server, and the worker never receives a credential. An inline entry needs no coordinator: the worker calls its server.
-
-- When the coordinator is too old to serve the gateway, a step whose `mcp_servers` names a connection fails when it starts with `gateway_unavailable`. Upgrade the coordinator.
-- A child DAG that runs in its parent's process on a worker fails such a step with `connection_forbidden`. Dispatch the child DAG to a worker of its own, such as with `worker_selector`.
-- The coordinator refuses a server that resolves only to a loopback address.
+[MCP Tool Limits and Errors](#mcp-tool-limits-and-errors) has the details for both kinds of entries, also on workers.
 
 ## Give the Model Skills
 
@@ -333,6 +282,76 @@ The visual editor's form of a `chat.completion` step has a section for each kind
 Tool calling works with every built-in provider: `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local` when the local model supports function calling. It works with a [model connection](/features/connections/models) too. Tool-calling requests are never streamed, whatever `stream` says.
 
 With `thinking` on, or on a model that always reasons, each turn goes back to the provider exactly as it was returned, so reasoning blocks and thought signatures stay valid on the next request.
+
+## MCP Tool Limits and Errors
+
+### Limits
+
+| Limit | Value |
+|---|---|
+| Calls in one attempt of the step, refused calls included | 100 |
+| Time for one call, with its wait for earlier calls | 35 seconds |
+| Arguments of one call | 1 MiB |
+| Answer of the server to one call | 8 MiB |
+
+- Calls to one server run one at a time.
+- MCP tools count against `max_tools`. `tool_result_max_bytes` cuts the text of a result. Structured content cannot be cut, so a call with more of it fails.
+- The model gets the text and the structured content of an answer. For anything else, such as an image, it gets one line that names the type.
+- When a server answers 429 with a `Retry-After`, the step refuses calls to it until that time has passed. If the wait is longer than 15 minutes, or than the time that the step has left, the step cannot call the server again.
+
+### Errors When the Step Starts
+
+`dagu validate` rejects an unknown key, a reference in place of a name, and two entries for one server.
+
+The step fails before its first request to the model when:
+
+- A connection is not `connected`. The error is `reconnect_required`.
+- The server does not have a tool that `tools` or `unattended` names, or `unattended` names a tool that `tools` leaves out.
+- A tool name has more than 64 characters, or another tool of the step has the same name.
+- The run has no MCP gateway, such as when connections are [off](/features/connections/#turn-connections-off) on the host that runs the step. The error is `gateway_unavailable`.
+
+### Errors of a Call
+
+A failed call does not fail the step. The model gets the error and decides what to do:
+
+| Error | Cause |
+|---|---|
+| `tool "<name>" not found` | The step offers no tool with this name |
+| `approval_required` | `unattended` does not name the tool |
+| `budget_exhausted` | The attempt already made 100 calls |
+| `reconnect_required` | The connection needs a reconnect, or the server rejected its credential |
+| `connection_changed` | The connection was rotated, reconnected, removed, or replaced after the step started |
+| `tool_changed` | The server removed the tool or changed its definition after the step started. The step cannot call it again |
+| `catalog_unavailable` | Dagu could not read the server's list of tools for over 10 minutes |
+| `rate_limited` | The server answered 429, or the wait that it asked for has not passed |
+| `confirmation_required` | The server asked a person to confirm the action. See [Confirmation Requests](/features/connections/steps#confirmation-requests) |
+| `auth_rejected` | The server rejected a new OAuth token too, or the headers of an entry with `url` |
+| `insufficient_scope` | The credential lacks a scope that the server requires |
+| `upstream_unavailable` | The server could not be reached, did not answer in time, or answered with a 5xx status |
+| `upstream_error` | The server answered with another HTTP error, or not as an MCP server |
+| `tool_error` | The tool itself reported an error. The model gets its text |
+| `request_too_large` | The arguments are over the limit |
+| `result_too_large` | The answer is over a limit |
+| `invalid_arguments` | The arguments are not a JSON object |
+
+### Records of Calls
+
+The step log has one line for each call, without its arguments or result:
+
+```text
+mcp call docs search: ok in 41 ms, 13 bytes sent, 52 bytes received
+```
+
+The run record lists each MCP tool of the step with the source `mcp:<server>`. In the run details of the [REST API](/web-ui/api), the step's node has `mcpConnections`, each with `name`, `account`, and `lastOutcome`, and the counts `mcpCalls` and `mcpRefused` of the final attempt.
+
+### MCP Tools on Workers
+
+For an entry with a connection, the coordinator keeps the credential and calls the server. The coordinator must be able to reach the server, at an address other than loopback. For an entry with `url`, the worker itself calls the server.
+
+On a worker, two more errors can stop a step with a connection when it starts:
+
+- **`connection_forbidden`**: the step is in a child DAG that runs in the process of its parent. Send the child DAG to a worker of its own, such as with `worker_selector`.
+- **`gateway_unavailable`**: the coordinator is too old to call MCP servers. Upgrade it.
 
 ## Related
 
