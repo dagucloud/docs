@@ -9,7 +9,7 @@ description: Providers, connection protocols, effort levels, step fields, and ex
 
 | Agent | `provider` | Command Dagu runs | `with.stdin` |
 |-------|------------|-------------------|--------------|
-| [Claude Code](./claude) | `claude` | `claude -p [flags]`, with the prompt on stdin; with `--input-format` other than `text`, [after `-p`](./claude) | piped to stdin, after the prompt |
+| [Claude Code](./claude) | `claude` | `claude -p [flags]`, with the prompt on stdin; with `--input-format` other than `text`, [after `-p`](./claude#input-format) | piped to stdin, after the prompt |
 | [Codex](./codex) | `codex` | `codex exec "<prompt>" [flags]` | piped to stdin |
 | [GitHub Copilot](./copilot) | `copilot` | `copilot -p "<prompt>" [flags]` | piped to stdin |
 | [OpenCode](./opencode) | `opencode` | managed session, or `opencode run "<prompt>" [flags]` | piped to stdin (CLI) |

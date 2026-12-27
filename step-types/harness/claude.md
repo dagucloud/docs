@@ -4,17 +4,11 @@ description: Run Claude Code as a workflow step with harness.run, choose its mod
 
 # Claude Code
 
-[Claude Code](https://code.claude.com/docs/en/overview) is Anthropic's coding agent CLI. With `provider: claude`, Dagu runs it in print mode, with the prompt on stdin:
+[Claude Code](https://code.claude.com/docs/en/overview) is Anthropic's coding agent for the command line. With `provider: claude`, a `harness.run` step gives it a task, such as a code review or a failing test to fix, and saves its reply.
 
-```text
-claude -p [flags]
-```
+Dagu runs `claude -p` with the prompt on stdin. With `-p`, the print mode, Claude Code works without a terminal and exits after its reply.
 
-With the default `--input-format text`, Claude Code reads the prompt to the end of stdin, so a prompt that starts with `-` or names a subcommand, such as `mcp`, is never read as one. `with.stdin` follows the prompt after a blank line.
-
-With `--input-format` other than `text`, Claude Code reads stdin as messages and ignores the prompt. Dagu then passes the prompt after `-p` and sends `with.stdin` alone on stdin, so put the instructions in the messages of `with.stdin`.
-
-The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+[Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 
@@ -99,13 +93,14 @@ steps:
 claude -p --effort high --model sonnet --setting-sources user
 ```
 
-- `model` takes a model ID of the connection, or the alias `fable`, `haiku`, `opus`, or `sonnet`. Claude Code resolves the alias, so a connection that limits its models must allow the ID the alias resolves to.
-- Each attempt runs with a new, empty `CLAUDE_CONFIG_DIR` and `--setting-sources user`, so no login and no settings file of the account or the repository loads. Dagu removes every other `ANTHROPIC_` and `CLAUDE_CODE_` variable from its environment, except telemetry settings such as `CLAUDE_CODE_ENABLE_TELEMETRY`, and also `MAX_THINKING_TOKENS`, so only the step's model and `effort` reach the CLI.
-- `--settings` and `--setting-sources` fail validation with `option_conflict`, and so does any short option in `args`, since Dagu cannot tell which option it stands for.
+- **Model.** `model` takes a model ID of the connection, or the alias `fable`, `haiku`, `opus`, or `sonnet`. When the connection limits its models, it must allow the model that the alias stands for.
+- **Configuration.** Each attempt starts with an empty configuration folder. No login and no settings file of the account or the repository loads.
+- **Environment variables.** Dagu removes the variables that would change the model, the key, the effort, or what Claude Code loads: all that start with `ANTHROPIC_` or `CLAUDE_CODE_`, and others such as `MAX_THINKING_TOKENS`. Telemetry settings, such as `CLAUDE_CODE_ENABLE_TELEMETRY`, stay.
+- **Options.** Dagu [refuses options](#refused-options) that load other settings.
 
 ## MCP Servers {#mcp-servers}
 
-`mcp_servers` gives the agent the tools of MCP servers. Dagu's MCP gateway holds each server's credentials and calls the server for the agent:
+`mcp_servers` gives the agent the tools of MCP servers. The agent sends each call to Dagu's MCP gateway, and the gateway calls the server. Claude Code never gets the credentials of a server.
 
 ```yaml
 working_dir: /srv/repos/app
@@ -126,15 +121,21 @@ steps:
           unattended: [search]
 ```
 
-An entry names an `mcp` connection, or is an inline entry with `name` and `url`. See [MCP Servers](/features/connections/mcp-servers) to add a connection.
+An entry is one of these:
 
-- Every tool of an MCP server counts as a write tool, and a `harness.run` step has no person to approve a call. The agent can call only the tools listed under `unattended`; any other call returns `approval_required` to the agent.
-- Dagu starts Claude Code with `--strict-mcp-config`, a temporary `--mcp-config` file, and `--allowedTools` for each tool of the gateway, so the account's own MCP servers do not load. The agent sees a tool as `mcp__dagu_gateway__<entry>__<tool>`.
-- `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, `--permission-prompt-tool`, a bare `--`, and any short option in `args` fail with `option_conflict`, as does a value of a [deprecated option key](./reference#options-as-keys) that starts with `-`, and, with `--input-format` other than `text`, a prompt that starts with `-`. `--permission-mode` still applies.
-- Declare `mcp_servers` on the step. Every `fallback` entry must use `claude` or a [local ACP agent](./acp#mcp-servers), and the step cannot run in a container.
-- An inline entry's `url` and headers cannot refer to a secret, because Claude Code would hold the value. Use an `mcp` connection for a server that needs a key.
-- When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
-- On a distributed worker, the coordinator holds the credentials of each connection and calls its server.
+- **An `mcp` connection**, such as `tracker`. Dagu holds its credentials. See [MCP Servers](/features/connections/mcp-servers) to add one.
+- **An inline entry** with `name` and `url`, such as `docs`, for a server that needs no key. Its `url` and headers cannot refer to a secret.
+
+`tools` lists the tools that the agent sees. The agent can call only those that `unattended` also lists, because nobody can approve a call in a `harness.run` step. A call of another tool that it sees returns `approval_required` to the agent.
+
+- **Tool names.** The agent sees a tool as `mcp__dagu_gateway__<entry>__<tool>`.
+- **Other MCP servers.** Claude Code loads only the servers of the step, not those of the account.
+- **Options.** `--permission-mode` still applies. Dagu [refuses options](#refused-options) that change the MCP servers or the allowed tools.
+- **Fallbacks.** Set `mcp_servers` on the step, not in a `fallback` entry. Every `fallback` entry must use `claude` or a [local ACP agent](./acp#mcp-servers).
+- **Containers.** The step cannot run in a container.
+- **Workers.** On a distributed worker, the coordinator holds the credentials of each connection and calls its server.
+
+When Claude Code exits successfully without reaching the gateway, the step fails with `gateway_unavailable`, and no fallback runs.
 
 ## Follow Claude Code {#live}
 
@@ -178,7 +179,7 @@ steps:
       chat: true
 ```
 
-Dagu keeps the session with the run and removes its files from `~/.claude` after each turn. If Dagu is killed or the host stops during a turn, Dagu removes them [the next time it starts on that host](/writing-workflows/chat-steps#interrupted-turn). A chat step refuses options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and cannot run in a container. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
+Dagu keeps the session with the run and removes its files from `~/.claude` after each turn. If Dagu is killed or the host stops during a turn, Dagu removes them [the next time it starts on that host](/writing-workflows/chat-steps#interrupted-turn). A chat step cannot run in a container, and [refuses options](#refused-options) that pick another session. See [Agent Chat Steps](/writing-workflows/chat-steps#agent-chat-steps).
 
 ## Common Options
 
@@ -198,6 +199,26 @@ Dagu keeps the session with the run and removes its files from `~/.claude` after
 Run `claude --help` for the full list.
 
 Keep the default text output when a later step reads the reply. `--output-format json` and `stream-json` wrap the reply in Claude Code's own result or event JSON. For a reply in your own JSON shape, use [`output_schema`](./output#structured-json-output).
+
+## Refused Options {#refused-options}
+
+Some options would override what the step sets. A step with one of them fails validation with `option_conflict`:
+
+| The step has | Refused options |
+| --- | --- |
+| `connection` | `--settings` and `--setting-sources` |
+| `mcp_servers` or `ask_user` | `--mcp-config`, `--strict-mcp-config`, `--allowed-tools`, `--disallowed-tools`, and `--permission-prompt-tool` |
+| `chat`, `ask_user`, or `conversation` | Options that pick another session, such as `--resume`, `--continue`, `--session-id`, and `--no-session-persistence`, and an `--input-format` other than `text` |
+
+In each of these steps, write the options in `args` in their long form. Dagu also refuses short options, such as `-r`, because it cannot tell what they stand for.
+
+With `mcp_servers`, `ask_user`, `chat`, or `conversation`, Dagu refuses two more things: a bare `--` in `args`, and a value of a [deprecated option key](./reference#options-as-keys) that starts with `-`.
+
+## Input as JSON Messages {#input-format}
+
+By default, Claude Code reads the prompt on stdin, and [`with.stdin`](./options#extra-input-on-stdin) follows it after a blank line.
+
+With `--input-format stream-json` in `args`, Claude Code reads stdin as JSON messages and ignores the prompt. Dagu then sends only `with.stdin` on stdin, so put the instructions in its messages. The step still needs a `prompt`, which Dagu passes as an argument after `-p`. In a step with `mcp_servers`, that prompt cannot start with `-`.
 
 ## Related
 

@@ -531,7 +531,9 @@ To load a file into a workbook, use [`xlsx.write` with `input`](#import-a-csv-fi
 
 ## Extract Fields From a Form {#extracting-fields-from-a-form}
 
-`xlsx.extract` reads a form-like sheet, such as a supplier's quote with labels and values scattered on a grid. `instruction` says what to find and `schema` names the fields. A model names the cell that holds each field, and the step reads the typed value from that cell.
+`xlsx.extract` reads single fields from a sheet that is laid out as a form, such as a supplier's quote. Use it when the layout differs from file to file.
+
+You describe the fields in `instruction` and `schema`. A language model answers which cell holds each field, and the step reads the value from that cell. The model never gives a value itself, so every value comes from the workbook.
 
 ```mermaid
 flowchart LR
@@ -573,13 +575,34 @@ steps:
       rows: '[{"quote_no": "${steps.fields.outputs.quote_no}", "delivery": "${steps.fields.outputs.delivery}", "total": ${steps.fields.outputs.total}}]'
 ```
 
-- **Values come from cells.** The model returns addresses, never values, so every output has a cell behind it. A property's `type` pins how the cell is read. A `description` in the sheet's language helps the model find the label.
-- **Outputs.** One per property, plus `cells` (property to the cell it was read from), `sheet`, `warnings`, and `source` (`model` or `cache`). An empty cell or an absent field is `null`.
-- **What is sent.** The instruction and the non-empty cells, one per line with address, kind, `bold` and `fill` hints, and text cut to 200 characters. No variables and no screenshots. `send_values: false` sends non-text cells as their kind only, such as `B7 [number]`. Secret values are masked, and an instruction that holds one fails the step.
-- **Size limit.** A sheet with more than 2000 non-empty cells, or a listing over 200 KB, is refused before any request. Set `range` to the area of the form.
-- **Cache.** Answers are cached by the sheet's layout and a digest of each label. Another sheet from the same template reads from the cache, even with an optional box left blank. A moved label, a changed instruction, or a new schema field asks the model again. `cache: false` asks every run. [`dagu xlsx cache clear`](/getting-started/cli#xlsx-cache-clear) drops the entries.
-- **Bad answers.** An answer without valid JSON is sent back once with the reason. If the corrected answer is still unusable, or it names something other than one cell in the listed range, the next listed model is tried. The step fails when no model's answer works.
-- **Model.** The DAG-level `llm` block, or `with.llm`, which replaces it, as for [browser steps](/step-types/browser).
+The model comes from the DAG-level `llm` block, or from `with.llm`, which replaces it, as for [browser steps](/step-types/browser).
+
+### Fields and Outputs
+
+Each property of `schema` is a field, and the step publishes it as an output with the same name. An empty cell, or a field that the sheet does not have, is `null`.
+
+- `type` sets how the cell is read, such as `number`.
+- `description` helps the model find the field. Write it in the language of the sheet.
+
+The step also publishes `cells`, which maps each field to its cell, `sheet`, `warnings`, and `source`. `source` is `model`, or `cache` when the step used a [cached answer](#extract-cache).
+
+### What the Model Gets
+
+The model gets the instruction, the names and descriptions of the fields, the name and range of the sheet, and its non-empty cells. For each cell, it gets the address, the kind of value, whether the cell is bold or filled, and up to 200 characters of text. It gets no variables and no screenshots.
+
+- To keep numbers and dates on the host, set `send_values: false`. The model then gets only the kind of a cell that holds no text, such as `B7 [number]`.
+- Dagu masks the values of secrets in the cells. An instruction or a `description` that contains a secret fails the step.
+- A sheet can have at most 2000 non-empty cells, and Dagu sends at most 200 KB for them. A larger sheet fails before any request. Set `range` to the area of the form.
+
+### Cached Answers {#extract-cache}
+
+Dagu caches which cells the model named. When another sheet has the same layout and labels, the step reads the same cells and does not ask the model. This also works when an optional box is blank.
+
+Dagu asks the model again when a label moves or changes, or when you change `instruction` or `schema`. With `cache: false`, it asks on every run. [`dagu xlsx cache clear`](/getting-started/cli#xlsx-cache-clear) deletes the cached answers.
+
+### Unusable Answers
+
+When an answer is not valid JSON, Dagu tells the model why and asks it once more. When the answer is still unusable, or names something other than one cell of the sheet or `range`, Dagu asks the next model of `llm`. The step fails when no model gives a usable answer.
 
 ## Save Safely {#saving-safely}
 
@@ -606,13 +629,12 @@ Before a write, the step checks Excel's `~$name.xlsx` lock file. When Excel has 
 
 ### Formulas After a Write
 
-A write clears the cached results of formulas that depend on the changed cells and asks the spreadsheet application to recalculate on open, so a total over written cells is not read stale. This applies to every writer. For `sheet`, an added, replaced, renamed, or deleted sheet counts as changed throughout.
+A workbook stores the last result of each formula. When a step changes cells, Dagu removes the stored results that depend on them, so that no total shows an old value. Excel, or another spreadsheet application, calculates them again when someone opens the workbook. Formulas, styles, and calculation settings stay as they are.
 
-::: details Which formulas are cleared
-A formula depends on a change when one of its references covers a changed cell, directly, through a defined name, or through a table, or when it reads a formula already cleared. Any change clears formulas that do not show what they read: those that call `INDIRECT`, `OFFSET`, `CELL`, `INFO`, `SHEET`, `SHEETS`, or a user-defined function, those with a 3-D or spill reference, and data tables. References to other workbooks never depend on a change. Formula text, styles, and calculation settings are kept.
-
-A later `xlsx.read` evaluates a cleared formula. One that cannot be evaluated reads as `null` with a warning. A cell filled by a cleared array formula reads as empty until a spreadsheet application recalculates. A dry run, and a write that changes nothing, leave caches as they are.
-:::
+- **`xlsx.sheet`.** Every cell of an added, replaced, renamed, or deleted sheet counts as changed.
+- **Formulas with hidden references.** Some formulas do not show which cells they read, such as formulas that call `INDIRECT`, `OFFSET`, or a user-defined function. Every change removes their results.
+- **Reading the workbook later.** `xlsx.read` calculates a formula without a stored result. A formula that it cannot calculate is `null`, with a warning. When Dagu removed the result of an array formula, the cells that it fills read as empty until a spreadsheet application calculates it.
+- **No change.** A dry run, or a write that changes nothing, removes no results.
 
 ## Check a Workflow Before It Runs {#checking-a-workflow-before-it-runs}
 

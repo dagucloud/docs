@@ -4,7 +4,9 @@ description: Let a harness.run agent CLI use a model provider's API key that Dag
 
 # Model Connections in `harness.run`
 
-A [model connection](/features/connections/models) keeps a model provider's API key on the Dagu server. With `connection`, an attempt of the agent CLI uses that key instead of the CLI's own login, and the CLI never holds the key:
+A [model connection](/features/connections/models) keeps the API key of a model provider on the Dagu server. With `connection`, an agent CLI uses that key instead of its own login. The hosts that run the step then need no login of the CLI, and the CLI never holds the key.
+
+This step runs Claude Code on the connection `anthropic-main`. If it fails, Codex runs on `openai-team`:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -28,39 +30,50 @@ Create the connections first, on the **Connections** page or with `dagu connecti
 
 ## How It Works
 
-Each attempt gets a relay on `127.0.0.1` with a secret of its own. Dagu points the CLI at the relay and gives it only that secret. The relay adds the key on the way to the provider. On a distributed worker, the key stays on the coordinator.
+An attempt is one run of a CLI: that of the step itself, or that of a `fallback` entry. For each attempt, Dagu starts a relay, a local address on `127.0.0.1`, and points the CLI at it. The CLI gets a secret that works only for this relay. The relay adds the API key to each request and sends the request to the provider. On a distributed worker, the key stays on the coordinator.
 
-- The CLI starts with a new configuration folder that holds only the settings Dagu writes, so it loads no stored login and no user settings. Dagu removes each variable that would pick the CLI's model, route, key, effort, permissions, or what it loads, such as `CLAUDE_CODE_EFFORT_LEVEL` for Claude Code, `CLAUDE_THINKING_TYPE` for Goose, or `DSH_PERMISSION_MODE` for DeepSeek Harness. Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step, and so do telemetry settings such as `OTEL_*`. The [provider pages](./reference#supported-providers) list what else changes.
-- OpenCode and Kilo Code run the prompt themselves and never hand it to a background service of the account, which has its own login and configuration. Cline treats the step's working directory as trusted, so it runs there without asking.
-- When the provider refuses a request, the relay tells the CLI not to retry it. The step's `retry_policy` and `fallback` decide what happens next. A few CLIs may still send the request again.
-- A failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key. [The Model Gateway](/features/connections/models#the-model-gateway) lists every reason.
+### Settings of the CLI
+
+The CLI does not use the settings and logins of the account that runs Dagu:
+
+- It starts with a new configuration folder that holds only what Dagu writes.
+- Dagu removes the environment variables that would change its model, provider, key, effort, permissions, or what it loads. For example, `CLAUDE_CODE_EFFORT_LEVEL` has no effect on Claude Code, and `DSH_PERMISSION_MODE` has none on DeepSeek Harness.
+- Keys of other providers stay, such as `OPENAI_API_KEY` on a Claude Code step. So do telemetry settings, such as `OTEL_*`.
+
+The [provider pages](./reference#supported-providers) list what else changes for a CLI.
+
+### Failed Requests
+
+When the provider refuses a request, the relay tells the CLI not to retry it, although a few CLIs may still do so. The step's `retry_policy` and `fallback` decide what happens after the attempt fails.
+
+The error of a failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key. [The Model Gateway](/features/connections/models#the-model-gateway) lists every reason.
 
 ## Which CLIs Take It
 
-Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`: 13 of the 16 built-in CLIs. Amp, Cursor, and Kiro CLI have no protocols and fail validation with `adapter_missing`. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
+Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`. Amp, Cursor, Kiro CLI, and Oh My Pi have no protocols and fail validation with `adapter_missing`. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
 
 The connection must serve one of the CLI's protocols. The attempt uses the first protocol in the CLI's order that the connection serves. For example, Codex needs `openai-responses`, and the Gemini CLI needs `gemini-generate-content`, which the `google-gemini` preset serves. A connection that serves none fails the run before its first step with `protocol_mismatch`.
 
-## Keys
+## Step Fields {#keys}
 
-| Key | Description |
+| Field | Description |
 |-----|-------------|
 | `connection` | Name of a model connection, written literally. Set it on the step, on a `fallback` entry, or in DAG-level `harness:` |
 | `model` | A model ID of the connection, or an alias that the CLI knows, such as `sonnet` for Claude Code. Required, unless the DAG's `llm.connection` names the same connection and `llm.model` gives one model |
 | `effort` | `low`, `medium`, `high`, `xhigh`, or `max`, within the levels of the CLI in the [support table](./reference#cli-support) |
 
-- Dagu gives `model` and `effort` to the CLI in the form it reads, such as `--model` and `--effort` for Claude Code. Without `connection`, the CLI uses its own login, and `model` and `effort` are ordinary flags.
-- A level that the CLI takes on none of its protocols fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that the CLI does not take on the connection's protocol fails the run at start with the same error.
-- Droid gives a model ID that matches one of Factory's built-in models the levels of that model. It quietly uses that model's default level in place of one the model lacks, such as no thinking for `xhigh` on `claude-sonnet-4-5-20250929`.
+- Without `connection`, `model` and `effort` are ordinary options of the CLI, which uses its own login.
+- A level that the CLI never takes fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that it does not take on the connection's protocol fails the run at the start with the same error.
 - A step whose `provider` is a `${...}` reference cannot set `connection`.
 
 ## Limits
 
-- A step on a connection cannot run in a container. It fails validation with `option_conflict`. It can run in a [sandbox](/writing-workflows/sandbox/agents#connection).
-- An option that changes the CLI's provider, endpoint, or credential fails validation with `option_conflict`, such as `--cloud` for Codex, or `--server` and `managed: true` for OpenCode. The provider pages list these options. Dagu reads each long option in `args` by its name, and refuses a short option in `args` of a CLI with such options, such as `-c` for Codex, since it cannot tell which option a short option stands for.
-- An OpenCode step on a connection runs the CLI, never the managed session.
-- A run on a worker cannot use a connection whose base URL is a loopback address, such as the default of the `ollama` preset.
-- While `experimental_connections: false` turns connections off, a step on a connection fails before its CLI starts.
+- **Containers.** A step on a connection cannot run in a container. It fails validation with `option_conflict`. It can run in a [sandbox](/writing-workflows/sandbox/agents#connection).
+- **Options that change the provider.** An option that would change the CLI's provider, address, or key fails validation with `option_conflict`, such as `--cloud` for Codex or `--server` for OpenCode. The pages of [Claude Code](./claude#refused-options), [Codex](./codex#use-a-model-connection), [OpenCode](./opencode#use-a-model-connection), and [Pi](./pi#use-a-model-connection) list theirs.
+- **Short options.** Write the options in `args` in their long form. With every CLI except Copilot and the Gemini CLI, Dagu refuses short options, such as `-c`, with the same error, because it cannot tell what they stand for.
+- **Managed OpenCode.** An OpenCode step on a connection runs the CLI. `managed: true` fails validation with `option_conflict`.
+- **Local models.** A run on a worker cannot use a connection whose base URL is a loopback address, such as the default of the `ollama` preset.
+- **Connections turned off.** With `experimental_connections: false`, a step on a connection fails before its CLI starts.
 
 ## Host Configuration {#host-configuration}
 
@@ -106,6 +119,15 @@ connection_required: ai.require_connections is on, and claude would use the CLI'
 ```
 
 The run also fails with `connection_required` when the CLI cannot use `llm.connection`, such as Codex on a connection that serves only the Anthropic API.
+
+## Notes on Single CLIs {#cli-notes}
+
+Some CLIs have special behavior on a connection:
+
+- **Cline** works in the step's working directory without asking whether to trust it.
+- **Droid** has its own effort levels for the models that are built into it, and uses them for a `model` with the same ID. When such a model lacks the level in `effort`, Droid uses the model's default and reports no error. For example, `xhigh` on `claude-sonnet-4-5-20250929` runs without thinking.
+- **Kilo Code** and **OpenCode** run the prompt themselves. They do not pass it to a background service of the account, which has its own login and configuration.
+- **Kilo Code** still loads the `.kilo` and `.kilocode` folders in the home directory.
 
 ## Related
 

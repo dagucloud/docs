@@ -68,7 +68,7 @@ stateDiagram-v2
 When OpenCode needs an answer, the step enters `waiting`, and the run enters `waiting` once no other step is running. Answer with **Allow once**, **Allow for this Dagu session**, or **Reject**, or fill in the question form. The same session then continues.
 
 - **Allow for this Dagu session** applies the wildcard scope OpenCode proposes to the current session generation only. Dagu never stores an OpenCode-wide `always` grant.
-- While other steps of the run are still running, answering is rejected; try again when they finish.
+- You can answer while other steps of the run are still running.
 - If the DAG uses an enabled [global queue](/server-admin/queues), the resumed run goes through the scheduler. Run `dagu start-all` so the scheduler shares the server's OpenCode host.
 
 ### Resume, Retry, and Restarts
@@ -77,7 +77,7 @@ When OpenCode needs an answer, the step enters `waiting`, and the run enters `wa
 - Retrying a step after a terminal session error starts a new session generation and sends the original prompt again.
 - A new run of the DAG starts an independent conversation.
 - In distributed mode, retries and resumes go to the worker that owns the session.
-- A session survives Dagu and OpenCode restarts when the service account, OpenCode data directory, workspace, and worker identity stay the same. If the owning worker is offline or the session is gone, the answer stays pending and the run offers a clean restart.
+- A session survives Dagu and OpenCode restarts when the service account, OpenCode data directory, workspace, and worker identity stay the same. If the owning worker is offline or the session is gone, Dagu refuses the answer, the question stays open, and the run offers a clean restart.
 
 **Start clean session** creates a new conversation generation and retries the step with its original prompt. It does not revert files the agent already changed.
 
