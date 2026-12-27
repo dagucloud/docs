@@ -4,7 +4,7 @@ description: How an Agent DAG runs - what the model is sent each turn, context l
 
 # Agent DAG Internals
 
-[Agent DAGs](/writing-workflows/agent) explains how to write an Agent DAG. This page covers how one runs: what the model is sent each turn, where every limit sits, which failures end a run, and what survives a suspension or a retry. The conversation is the run: its size sets the cost, and its persistence sets the recovery.
+[Agent DAGs](/writing-workflows/agent) explains how to write an Agent DAG. This page covers how one runs: what the model is sent each turn, where every limit sits, which failures end a run, what survives a suspension, and what a retry resets. The conversation is the run: its size sets the cost, and its persistence sets the recovery.
 
 ## The Conversation {#the-conversation}
 
@@ -57,8 +57,7 @@ turn 3: run_tests → failed (exit 1)
 
 The assistant tool call, result role, and tool-call ID remain in place, so the
 conversation still satisfies provider tool-calling protocols. The summaries
-are saved in the run transcript and do not expand again after suspension or
-`dagu retry`.
+are saved in the run transcript and do not expand again after suspension.
 
 Provider overflow errors have one recovery path before model failover. Dagu
 immediately ages every tool result whose summary would be smaller, including
@@ -106,9 +105,9 @@ Details:
 - **A rejected call still costs a turn.** Calling a tool that does not exist,
   or with arguments that do not decode, produces an error observation and
   advances the turn counter like any other decision.
-- **The turn counter survives suspension and retry.** A run that spent 30 turns
-  before waiting on a person resumes with 20 left. Retrying a failed run
-  continues the same budget; it does not reset it.
+- **The turn counter survives suspension, but not a retry.** A run that spent
+  30 turns before waiting on a person resumes with 20 left. Retrying a failed
+  run starts with the full budget again.
 - **Storage and observation limits are separate.**
   [`max_output_size`](/writing-workflows/yaml-specification#history-and-output-limits)
   controls what the step stores. `llm.observation_max_bytes` controls only the
@@ -181,7 +180,7 @@ compacts the transcript and retries the current model once before advancing.
 After every entry in a fallback chain fails, the run error identifies each
 exhausted model and preserves the underlying errors. There is no step-level
 `retry_policy` for decisions; the agent is not a step you configure.
-`dagu retry` resumes the saved conversation rather than starting over.
+`dagu retry` starts the agent over rather than resuming the saved conversation.
 
 ## Durability and Recovery {#durability-and-recovery}
 
@@ -192,8 +191,8 @@ currently in flight. The conversation, including any compacted observations,
 is stored as the run's chat transcript, which is the same data the **Chat** tab renders.
 
 The selected fallback is process-local rather than persisted. A process
-created by suspension recovery or `dagu retry` starts from the configured
-primary, then uses the saved transcript to continue the conversation.
+created by suspension recovery starts from the configured primary, then uses
+the saved transcript to continue the conversation.
 
 ```mermaid
 flowchart LR
@@ -205,15 +204,16 @@ flowchart LR
     r --> d
 ```
 
-That persistence is what makes three things work:
+Three rules apply when a run goes on:
 
 - **Suspension.** When an action opens a human task, the run reports `waiting`
   and the process exits. Completing the task starts a new process that
   restores the state, reports what became of the pending action as the next
   observation, and asks for the next decision.
-- **Retry as resume.** `dagu retry` on a failed run restores the same state
-  and transcript. The agent continues from where it failed; it does not
-  replay decisions or re-run actions that already succeeded.
+- **Retry.** `dagu retry` on a failed run does not restore the state or the
+  transcript. The agent starts over with an empty conversation, every task
+  open, and full turn and action limits. It can run actions again that already
+  succeeded, so make actions with side effects safe to repeat.
 - **A pinned definition.** Retry and resume replay the DAG recorded with the
   run, not the current source file. Editing the YAML between attempts changes
   future runs, never a run already underway. The model configuration, prompt,
