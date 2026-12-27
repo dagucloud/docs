@@ -4,7 +4,7 @@ description: Order steps, run them in parallel, gate them with conditions, route
 
 # Control Flow
 
-Steps run in the order their dependencies allow. Fields on a step decide whether it runs, how many times, and for which items. This page shows each pattern with a small working example; the [YAML Specification](/writing-workflows/yaml-specification) lists every field.
+By default, a step runs once, after the steps that it depends on. Other fields decide whether it runs, how many times, and for which items. This page shows each pattern with a small working example; the [YAML Specification](/writing-workflows/yaml-specification) lists every field.
 
 ## Pattern Map
 
@@ -23,12 +23,12 @@ flowchart LR
 | --- | --- | --- |
 | [Sequence](#run-steps-in-order) | Run a step after another | `depends`, or `type: chain` |
 | [Parallel and fan-in](#run-steps-in-parallel) | Run independent steps at once, then join them | `depends: [a, b]` |
-| [Condition](#conditions) | Run a step or a DAG only when a value matches | `preconditions` |
-| [Router](#router) | Pick branches from a runtime value | `action: router.route` |
-| [Foreach](#foreach) | Run inline steps once per item | `foreach` |
+| [Condition](#conditions) | Run a step or a DAG only when a value matches or a command succeeds | `preconditions` |
+| [Router](#router) | Pick the next steps from a value | `action: router.route` |
+| [Foreach](#foreach) | Run a few steps once per item | `foreach` |
 | [Child DAG per item](#dynamic-iteration) | Run a child workflow once per item | `parallel` with `dag.run` |
-| [Repeat](#repeat) | Run a step again while or until something holds | `repeat_policy` |
 | [Continue on](#continue-on-skipped) | Keep going after a failure or a skip | `continue_on` |
+| [Repeat](#repeat) | Run a step again while or until something holds | `repeat_policy` |
 
 ## Sequence and Parallel {#dependencies}
 
@@ -71,15 +71,17 @@ steps:
 
 `clean_a` and `clean_b` start together when `extract` succeeds. `merge` waits for both.
 
-- **Inferred dependencies.** A step that reads `${steps.<id>.outputs.<name>}` depends on that step without listing it. `dagu validate -v` prints each inferred edge.
-- **Failed or skipped dependency.** When a dependency fails, its dependents do not run and end `aborted`. When it is skipped, they end `skipped`. [`continue_on`](#continue-on-skipped) changes both.
-- **Concurrency.** `max_active_steps` caps how many steps of a run execute at once. See [Execution Control](/writing-workflows/execution-control#maximum-active-steps).
+- A step that reads `${steps.<id>.outputs.<name>}` waits for that step, also without `depends`. `dagu validate -v` lists each dependency that Dagu adds this way.
+- When a dependency fails or is skipped, the step does not run, unless [`continue_on`](#continue-on-skipped) lets it.
+- To cap how many steps of a run execute at once, set [`max_active_steps`](/writing-workflows/execution-control#maximum-active-steps).
 
 <a id="conditional-execution"></a>
 
 ## Conditions
 
-`preconditions` gate a step, or the whole DAG, before it starts. Every entry must hold. An unmet condition skips the step, and a skipped step does not fail the run.
+`preconditions` lists conditions that Dagu checks before a step, or the whole DAG, starts. All of them must hold. Otherwise the step is skipped, and a skipped step does not fail the run.
+
+Dagu checks the conditions of a step once, when its dependencies allow it to start, and not again for retries or repeats.
 
 ### Match a Value
 
@@ -101,9 +103,9 @@ With `expected`, `condition` is a value, not a command. `expected` has three for
 | --- | --- |
 | `production` | A line of the value equals the text exactly |
 | `re:^release-[0-9]+$` | The Go regular expression matches a line of the value |
-| `num:>=0.8` | The whole value is a number that satisfies the comparison |
+| `num:>=0.8` | The whole value is a number that satisfies the comparison. See [Compare Numbers](#numeric-comparison). |
 
-`$()` and backticks in `condition` stay literal text. To compute the value with a command, use `eval`:
+`$()` and backticks in `condition` stay literal text. To compare the output of a command, use `eval`:
 
 ```yaml
 working_dir: .
@@ -128,34 +130,6 @@ steps:
       - condition: "test -f /data/input.csv"
 ```
 
-A step's preconditions are checked once, when its dependencies allow it to start, and not again for retries or repeats.
-
-### Compare Numbers {#numeric-comparison}
-
-The `num:` prefix compares numbers instead of text, with `>`, `>=`, `<`, or `<=`. It needs no shell, so it works the same on Windows:
-
-```yaml
-steps:
-  - id: score
-    run: echo 0.87
-    output: CONFIDENCE
-  - id: auto_approve
-    depends: score
-    preconditions:
-      - condition: "${CONFIDENCE}"
-        expected: "num:>=0.8"
-    run: echo "Confident enough to skip review"
-```
-
-- **Both sides are numbers.** `0.9` is greater than `0.45`, though the text `"0.9"` sorts after `"0.45"`. Surrounding whitespace is ignored; a multi-line value is never a number.
-- **No equality operator.** Use a literal `expected` for an exact match.
-- **Threshold from a variable.** `num:>=${params.threshold}` works when the reference is the whole number. `num:>=0.${threshold}` is rejected.
-- **Ranges.** Two entries combine with AND: `num:>0.1` and `num:<0.9` together gate the middle band.
-
-::: warning A non-numeric value fails the step
-A comparison that does not hold skips the step. A value that is not a number at all, such as empty text or an unresolved reference, is an evaluation error and **fails** the step, so a numeric gate never lets work through unchecked. Guard a value that may be missing with an earlier precondition.
-:::
-
 ### Negate a Condition {#negated-conditions}
 
 `negate: true` inverts the result. The step runs when the condition does not hold:
@@ -170,9 +144,11 @@ steps:
         negate: true          # start only when the service is not running
 ```
 
-`negate` never turns an evaluation error into a pass.
+A condition that Dagu cannot evaluate, such as an `eval` command that fails, fails the step, also with `negate`.
 
 ### Fail Instead of Skip {#failing-on-unmet-conditions}
+
+<a id="fail-instead-of-skip"></a>
 
 To fail the run when a condition does not hold, check it in a step whose command exits with an error, and make the later steps depend on that step:
 
@@ -192,7 +168,7 @@ With any other `mode`, `guard` fails and `deploy` does not start.
 
 ### Gate the Whole DAG {#dag-level-conditions}
 
-Top-level `preconditions` are checked once per run attempt, before `handler_on.init` and before any step:
+Put `preconditions` at the top level to decide about the whole run. Dagu checks them before `handler_on.init` and before any step. It checks them again when the run is retried, and when it goes on after a wait for a person:
 
 ```yaml
 working_dir: .
@@ -204,32 +180,18 @@ steps:
     run: ./daily-job.sh
 ```
 
-- **Not met:** no step runs and the run ends `aborted`. When the DAG is a child of a `dag.run` step, that step ends `skipped`.
-- **Evaluation error:** the run ends `failed`.
+- **Not met:** no step runs and the run ends `aborted`. When a `dag.run` step started the run, that step ends `skipped`, or `failed` when it uses `parallel`.
+- **Cannot be evaluated:** the run ends `failed`.
 
-To skip a scheduled run when one already succeeded since the previous slot, use [`skip_if_successful`](/writing-workflows/scheduling#skip-redundant-runs).
+To skip a scheduled run when one already succeeded since the previous scheduled time, use [`skip_if_successful`](/writing-workflows/scheduling#skip-redundant-runs).
 
-### Fail Instead of Skip
-
-An unmet precondition skips the step and the run can still succeed. To fail the run when a condition does not hold, use a guard step whose command exits non-zero:
-
-```yaml
-working_dir: .
-params:
-  - mode: production
-steps:
-  - id: guard
-    run: test "${params.mode}" = production
-  - id: deploy
-    depends: guard
-    run: ./deploy.sh
-```
+### Find Out Why a Step Was Skipped
 
 The run log names each condition that is not met (`Condition was not met`) or cannot be evaluated (`Condition failed to evaluate`), with secret values masked.
 
 ## Router
 
-`router.route` resolves a value once and runs the target steps of every route whose pattern matches. Patterns use the same three forms as `expected`:
+`router.route` compares one value with several patterns, and runs the steps listed under every pattern that matches. Patterns use the same three forms as [`expected`](#match-a-value):
 
 ```yaml
 working_dir: .
@@ -254,17 +216,15 @@ steps:
 
 With `staging`, both `deploy_preview` and `notify` run, because every matching route runs. `deploy_prod` ends `skipped`.
 
-- **No match** skips every target, and the run still succeeds.
-- **Steps after a skipped target** are skipped too, unless they also depend on the router or on a step that ran after it. See [Steps After the Targets](/step-types/router#steps-after-the-targets).
-- **One step under several routes** runs once when any of them matches.
-- **`num:` routes** fail the router, and run no target, when the value is not a number.
-- **Graph only.** Router steps need `type: graph`, the default.
+- When no pattern matches, every listed step is skipped, and the run still succeeds.
+- Steps after a skipped one are skipped too, unless they also depend on the router or on a step that ran after it. See [Steps After the Targets](/step-types/router#steps-after-the-targets).
+- A router does not work in a `type: chain` DAG.
 
-See [Router](/step-types/router) for route dependencies, numeric routes, and the router's log output. To route on a model's answer, pair it with [`decision.evaluate`](/step-types/decision).
+[Router](/step-types/router) has the rest of the rules, such as routes on numbers and one step under several routes. To route on a model's answer, pair it with [`decision.evaluate`](/step-types/decision).
 
 ## Foreach
 
-`foreach` runs an inline list of body steps once for each item, inside the same run. Use it for per-item work that does not need its own run history.
+`foreach` runs a list of steps once for each item, inside the same run. The steps under `foreach.steps` are its body. Use it for per-item work that does not need its own run history.
 
 ```mermaid
 flowchart LR
@@ -293,42 +253,23 @@ Two items run at a time. `REGION_STATUS` holds a JSON object with `summary` (`to
 
 - **Item references.** Body steps read `${foreach.<as>}` (`${foreach.item}` by default), a top-level field with `${foreach.<as>.field}`, `${foreach.index}`, and `${foreach.key}`.
 - **Items.** A YAML list, or a string that resolves to a JSON array. An empty list succeeds without running the body. At most 1,000 items.
-- **Status.** Every item succeeds: the step succeeds. Some fail: it is `partially_succeeded` and its dependents run. Every item fails: it fails.
-- **Scope.** Body steps depend only on other body steps. Later top-level steps read the aggregate, not body outputs.
+- **Status.** When every item succeeds, the step succeeds. When some fail, it ends `partially_succeeded`, and the steps after it run. When every item fails, it fails.
+- **Scope.** Body steps depend only on other body steps. Steps outside the body read the collected JSON, not the outputs of body steps.
 
-| Field | Required | Default | Description |
-| --- | --- | --- | --- |
-| `items` | Yes | - | A list, or a reference that resolves to a JSON array |
-| `steps` | Yes | - | Body steps run for each item |
-| `as` | No | `item` | Name of the item under `foreach.`; cannot be `index` or `key` |
-| `key` | No | Item index | Expression for a unique, stable key per item |
-| `max_concurrent` | No | `defaults.max_concurrent`, else `10` | Item bodies running at once, `1` to `1000` |
-| `collect` | No | - | Output names mapped to expressions copied from each successful item |
+| Field | Description |
+| --- | --- |
+| `items` | Required. The items, as described above. |
+| `steps` | Required. The body: the steps to run for each item. |
+| `as` | Name of the item under `foreach.`. Default: `item`. It cannot be `index` or `key`. |
+| `key` | Expression for a unique, stable key per item. Default: the item's index. |
+| `max_concurrent` | How many items run at once, `1` to `1000`. Default: `defaults.max_concurrent`, or else `10`. |
+| `collect` | Values to copy from each successful item, as output names and expressions. |
 
 ## Child DAGs {#nested-workflows}
 
-A step can run another workflow. `dag.run` waits for the child and takes its result; `dag.enqueue` queues the child as its own run and continues at once. See [Sub-DAGs](/writing-workflows/sub-dags) for parameters, outputs, and failure handling.
+<a id="multiple-dags-in-one-file"></a>
 
-### Multiple DAGs in One File
-
-Separate DAGs with `---` and call the others by name:
-
-```yaml
-steps:
-  - id: daily
-    action: dag.run
-    with:
-      dag: data-processor
-      params: "type=daily"
----
-name: data-processor
-params:
-  - name: type
-    default: batch
-steps:
-  - id: process
-    run: echo "Processing ${params.type} data"
-```
+A step can run another workflow, called its child DAG. `dag.run` waits for the child and takes its result; `dag.enqueue` queues the child as its own run and continues at once. The child can be a file of its own, or stand in the same file after `---`. See [Sub-DAGs](/writing-workflows/sub-dags) for parameters, outputs, and failure handling.
 
 ### One Child Run per Item {#dynamic-iteration}
 
@@ -372,11 +313,31 @@ steps:
 - **Status.** With `dag.run`, any failed child fails the step. With `dag.enqueue`, the step succeeds once every child is queued.
 - **Foreach or parallel.** `foreach` keeps per-item work inline and light. `parallel` gives each item its own run, logs, and history, and can run them on distributed workers.
 
-See [Running Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel) for object items, aggregate output, and limits.
+See [Run Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel) for object items, aggregate output, and limits.
+
+## Continue After a Failure or Skip {#continue-on-skipped}
+
+By default, when a step fails, the steps that depend on it end `aborted`, and the run fails. When a step is skipped, the steps that depend on it end `skipped`. `continue_on` lets them run:
+
+```yaml
+working_dir: .
+steps:
+  - id: enable_feature
+    run: ./enable-feature.sh
+    preconditions:
+      - condition: "${FEATURE_FLAG}"
+        expected: enabled
+    continue_on: skipped
+  - id: process
+    run: ./process.sh        # runs whether or not enable_feature ran
+    depends: enable_feature
+```
+
+Use `continue_on: failed` to go on after a failure. `continue_on` can also match only some exit codes or messages, and can record a failed step as succeeded. See [Continue On](/writing-workflows/continue-on).
 
 ## Repeat
 
-`repeat_policy` runs a step again after each execution until its mode, its condition, or its `limit` ends the loop.
+`repeat_policy` runs a step again and again, for example to poll until a job is done. A condition, the exit code, or a `limit` ends the loop.
 
 ```mermaid
 flowchart LR
@@ -404,14 +365,14 @@ The step runs, then every 30 seconds, until the script prints `done` or it has r
 
 ### While and Until {#repeat-until-mode}
 
-`while` repeats while the check holds. `until` repeats until it holds. The check is the first of these the policy sets:
+`while` repeats while the check holds. `until` repeats until it holds. What Dagu checks depends on the fields that you set. The first row that applies counts:
 
 | Policy sets | `while` repeats when | `until` repeats when |
 | --- | --- | --- |
 | `condition` and `expected` | The value matches | The value does not match |
 | `condition` only | The command exits 0 | The command exits non-zero |
 | `exit_code: [...]` | The step's exit code is in the list | The exit code is not in the list |
-| Neither | The execution succeeded | The execution failed |
+| None of these | The execution succeeded | The execution failed |
 
 `expected` takes the same literal, `re:`, and `num:` forms as a precondition, so `expected: "num:<=10"` waits for a number to drop. A condition that cannot be evaluated stops the loop and fails the step. To poll an HTTP job, see [Poll an Asynchronous Job](/step-types/http#poll-an-asynchronous-job).
 
@@ -472,11 +433,14 @@ steps:
       limit: 5              # pages 0 to 4
 ```
 
-`run`, `script`, `with`, `stdin`, and step `env` resolve again for every execution. `repeat_policy.condition` sees the index of the execution that just finished. `stdout`, `stderr`, `preconditions`, and the `repeat_policy` and `retry_policy` settings resolve once, before the first execution, so they see `0`. A retry keeps the index of the execution it retries.
+- Dagu fills in `run`, `script`, `with`, `stdin`, and step `env` again for every execution.
+- `repeat_policy.condition` sees the index of the execution that has finished.
+- `stdout`, `stderr`, `preconditions`, and the `repeat_policy` and `retry_policy` settings are filled in once, before the first execution, so they see `0`.
+- A retry keeps the index of the execution it retries.
 
 ### Continuous Steps {#repeat-without-a-limit}
 
-A step with a `repeat` mode and no `limit` is a continuous step. It repeats until its condition ends it or the run stops, and is built to run a check every second for years:
+A step with a `repeat` mode and no `limit` is a continuous step. It repeats until its condition ends it or the run stops. Use it for a check that never ends, such as a health check every second:
 
 ```yaml
 steps:
@@ -488,16 +452,21 @@ steps:
       interval_sec: 1
 ```
 
-A failed check does not end the loop when a `condition` decides it. To bound disk and memory, a continuous step records differently:
+When a `condition` decides the loop, a failed execution does not end it.
+
+The **Continuous** tab in the Activity panel of the workflow page shows the availability over 24 hours, 7, 30, and 365 days, a chart of the executions that you can zoom, and the events. The [REST API](/web-ui/api) serves the same data under `/api/v1/dag-runs/{name}/{dagRunId}/steps/{stepName}/` as `samples`, `events`, and `availability`.
+
+A continuous step keeps less than other steps, so that it does not fill the disk:
 
 | Record | What is kept |
 | --- | --- |
-| Samples | Start, duration, exit code, and the last stderr line of a failure. Per second for 24 hours, then per-minute summaries for 7 days, per-hour for 30 days, per-day forever. |
-| Events | Start, stop, the first failure of each outage, recovery, and a failure event every hour of a long outage. Never expire. |
-| Log | At most four 2 MiB segments. The last execution and failed executions are kept while their segment is. |
-| Status | Written at most once a minute, and at once on a failure, recovery, stop, retry, or end of run. |
+| Samples: start, duration, exit code, and the last stderr line of a failure | Per second for 24 hours, then a summary per minute for 7 days, per hour for 30 days, and per day forever |
+| Events: start, stop, the first failure of an outage, recovery, and one failure per hour of a long outage | Forever |
+| Log | At most four parts of 2 MiB. The last execution and failed executions stay as long as their part does. |
+| Status of the run | Updated at most once a minute, and at once on a failure, recovery, stop, retry, or end of run |
 
-The **Continuous** tab of the workflow page's Activity panel shows availability over 24 hours, 7, 30, and 365 days, a zoomable chart of executions, and the events. The [REST API](/web-ui/api) serves the same data under `/api/v1/dag-runs/{name}/{dagRunId}/steps/{stepName}/` as `samples`, `events`, and `availability`. A run that crashes loses at most the last minute of samples. Samples are kept in the run's local record, so a run executed on a distributed worker has none.
+- A run that crashes loses at most the last minute of samples.
+- A run on a distributed worker has no samples.
 
 ### Stopping a Repeating Step
 
@@ -505,46 +474,44 @@ A run stopped between executions, while the step waits for `interval_sec` or che
 
 ### `repeat_policy` Fields {#repetition}
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `repeat` | - | `while` or `until`. `true` means `while`. |
-| `condition` | - | A value (with `expected`) or a command to check after each execution |
-| `expected` | - | Literal text, `re:` pattern, or `num:` comparison for `condition` |
-| `exit_code` | - | Exit codes checked instead of a condition |
-| `interval_sec` | `0` | Seconds to wait before the next execution |
-| `limit` | No limit | Maximum executions, counting the first. No limit makes a [continuous step](#repeat-without-a-limit). |
-| `on_limit` | `succeed` | `fail` fails an `until` loop that reaches `limit` with its condition unmet |
-| `backoff` | - | Wait multiplier above `1.0`; `true` means `2.0` |
-| `max_interval_sec` | - | Cap on the wait when `backoff` is set |
+| Field | Description |
+| --- | --- |
+| `repeat` | `while` or `until`. `true` means `while`. |
+| `condition` | A value (with `expected`) or a command to check after each execution |
+| `expected` | Literal text, `re:` pattern, or `num:` comparison for `condition` |
+| `exit_code` | Exit codes checked instead of a condition |
+| `interval_sec` | Seconds to wait before the next execution. Default: `0`. |
+| `limit` | Maximum executions, counting the first. Without it, the step is a [continuous step](#repeat-without-a-limit). |
+| `on_limit` | `fail` fails an `until` loop that reaches `limit` with its condition unmet. Default: `succeed`. |
+| `backoff` | Wait multiplier above `1.0`; `true` means `2.0` |
+| `max_interval_sec` | Cap on the wait when `backoff` is set |
 
-`interval_sec`, `limit`, and `max_interval_sec` accept a reference such as `${env.POLL_INTERVAL}` or `${params.limit}`. It must resolve to an integer when the step starts, or the step fails. Command substitution does not run there; compute the value in a param `eval` and reference the param.
+`interval_sec`, `limit`, and `max_interval_sec` accept a reference such as `${env.POLL_INTERVAL}` or `${params.limit}`. The value must be an integer when the step starts, or the step fails. These fields run no commands. To compute the number with a command, use a parameter with [`eval`](/writing-workflows/parameters#dynamic-defaults-with-eval) and reference the parameter.
 
 To retry a failed step instead of repeating a successful one, use [`retry_policy`](/writing-workflows/durable-execution#step-retry-policy). A retry runs before the repeat decision.
 
-## Continue After a Failure or Skip {#continue-on-skipped}
+## Compare Numbers {#numeric-comparison}
 
-By default, the dependents of a failed step end `aborted` and the run fails. The dependents of a skipped step end `skipped`. `continue_on` lets them run:
+In `expected` and in router patterns, the prefix `num:` compares numbers instead of text, with `>`, `>=`, `<`, or `<=`. It needs no shell, so it works the same on Windows:
 
 ```yaml
-working_dir: .
 steps:
-  - id: enable_feature
-    run: ./enable-feature.sh
+  - id: score
+    run: echo 0.87
+    output: CONFIDENCE
+  - id: auto_approve
+    depends: score
     preconditions:
-      - condition: "${FEATURE_FLAG}"
-        expected: enabled
-    continue_on: skipped
-  - id: process
-    run: ./process.sh        # runs whether or not enable_feature ran
-    depends: enable_feature
+      - condition: "${CONFIDENCE}"
+        expected: "num:>=0.8"
+    run: echo "Confident enough to skip review"
 ```
 
-| `continue_on` | Dependents run when the step |
-| --- | --- |
-| `failed` | Fails |
-| `skipped` | Is skipped by its preconditions |
-| `exit_code: [1, 2]` | Fails with one of these exit codes |
-| `output: ["WARN", "re:^SKIP"]` | Fails and printed a matching line on stdout |
-| `mark_success: true` | (With another setting) is also recorded as succeeded |
+- `10` is greater than `9`, and `0.90` is the same as `0.9`. Whitespace around the value does not matter.
+- To ask for one exact value, use a literal `expected`. There is no operator for "equal".
+- For a range, write two entries, such as `num:>0.1` and `num:<0.9`. Both must hold.
+- The number can come from a reference, such as `num:>=${params.threshold}`. The reference must be the whole number: `num:>=0.${threshold}` is rejected.
 
-See [Continue On](/writing-workflows/continue-on) for the matching rules and how `continue_on` interacts with retries and handlers.
+::: warning A value that is not a number fails the step
+When the comparison is false, the step is skipped. When the value is not one number, the step **fails**, so a wrong value never counts as an answer. This happens with an empty value, a value of several lines, or a reference without a value. A second condition does not prevent the failure, because Dagu checks every condition.
+:::

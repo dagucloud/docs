@@ -4,7 +4,7 @@ description: How YAML, Dagu, and the shell each read quotes, dollar signs, and b
 
 # Quoting and Escaping
 
-A `$` in workflow YAML can be read by three layers in turn, and each one treats quotes differently. This page explains how quoting and escaping work across those layers. For the forms that a reference can take, see [Variables Reference](/writing-workflows/template-variables).
+In a workflow, three programs read a `$` one after the other: the YAML parser, Dagu, and the shell. Each one treats quotes in its own way. This page shows how to pass values to commands safely, and which quotes to use when a value does not arrive as you expect. For the references that you can write, see [Variables Reference](/writing-workflows/template-variables).
 
 ```mermaid
 flowchart LR
@@ -12,9 +12,31 @@ flowchart LR
     D --> S["3. Shell or program<br/>expands $X, $(cmd)"]
 ```
 
-1. The YAML parser reads the file and strips the quotes that delimit a scalar.
-2. Dagu resolves its own references, such as `${env.FOO}` or `${params.name}`, in fields that support them.
-3. The shell, interpreter, or action that receives the text interprets what is left.
+1. The YAML parser reads the file and removes the quotes around a whole value.
+2. Dagu replaces its own references, such as `${env.FOO}` or `${params.name}`, with their values, in fields that support them.
+3. The shell, interpreter, or action that gets the text reads what is left.
+
+## Untrusted Values in Commands {#quoting-does-not-sanitize-inserted-values}
+
+Dagu writes the value of a reference such as `${params.message}` into the command as it is. It does not escape the value for a shell, for JSON, or for a URL. Shell quotes around the reference do not make the value safe, because a quote in the value can end the quoted text, and the rest can run as code.
+
+To pass a value as data, put it in an environment variable and let the shell expand it inside double quotes:
+
+```yaml
+params:
+  - name: message
+    default: hello
+
+steps:
+  - id: print_message
+    env:
+      - MESSAGE: ${params.message}
+    run: printf '%s\n' "$MESSAGE"
+```
+
+This form is for a POSIX shell, such as `bash` or `sh`, or a Nix shell, on the host or in a sandbox. [Model Output in Shell Commands](#model-output-in-shell-commands) lists the forms for containers, SSH, and other shells.
+
+For an action that takes separate arguments, such as `action: exec` with `with.args`, pass the value as an argument of its own.
 
 ## References in `run` {#quotes-that-reach-dagu}
 
@@ -90,84 +112,7 @@ A container does not get the secrets or the `env` of the workflow. Set the varia
 | A DAG-level `container` that steps share | `TOKEN: ${env.TOKEN}` in the `env` of the container |
 | [`docker.run`](/step-types/docker) | `TOKEN=${env.TOKEN}` in the list `with.container.Env` |
 
-## YAML Quotes Are Removed
-
-YAML parses the workflow before Dagu sees it, so quotes that delimit a scalar are not part of the value.
-
-```yaml
-env:
-  - FOO: bar
-  - COPY: '${FOO}'
-```
-
-Dagu receives `${FOO}` without the quotes. In root `env`, Dagu fills in plain names, so `COPY` becomes `bar`.
-
-```yaml
-steps:
-  - id: yaml_quotes
-    run: 'printf "%s\n" "${FOO}"'
-```
-
-Here too the outer single quotes are YAML syntax. The shell receives `printf "%s\n" "${FOO}"` and expands `FOO`.
-
-## Quotes in Fields Without a Shell
-
-Some fields, such as the `message` of `log.write`, are not read by a shell. Dagu fills in plain names there itself, except inside single quotes that are still in the text after YAML parsing:
-
-```yaml
-env:
-  - FOO: bar
-
-steps:
-  - id: retained_quotes
-    action: log.write
-    with:
-      message: "literal '${FOO}'"
-```
-
-YAML removes the outer double quotes and keeps the inner single quotes, so the step writes `literal '${FOO}'`. As in `run`, a name with its own double quotes, `"${FOO}"`, is filled in even there.
-
-## Escaping a Dagu Reference
-
-Put a backslash before the `$` to keep Dagu from resolving a reference. Dagu removes the backslash and passes the rest on.
-
-```yaml
-steps:
-  - id: literal_reference
-    run: printf '%s\n' '\${env.FOO}'
-```
-
-The shell receives `printf '%s\n' '${env.FOO}'`, and its single quotes keep the text literal, so the step prints `${env.FOO}`.
-
-- **Non-shell fields**: `\${params.name}` is enough to produce the text `${params.name}`.
-- **Shell-backed fields**: escape the reference for Dagu, and also quote or escape it for the shell.
-- **YAML double-quoted scalars**: write `\\${params.name}` so that Dagu receives `\${params.name}`. Plain, single-quoted, and block scalars keep the backslash as written.
-
-An even number of backslashes is not an escape: Dagu resolves the reference and removes no backslash.
-
-## Untrusted Values in Commands {#quoting-does-not-sanitize-inserted-values}
-
-Dagu writes the value of a reference such as `${params.message}` into the command as it is. It does not escape the value for a shell, for JSON, or for a URL. Shell quotes around the reference do not make the value safe, because a quote in the value can end the quoted text, and the rest can run as code.
-
-To pass a value as data, put it in an environment variable and let the shell expand it inside double quotes:
-
-```yaml
-params:
-  - name: message
-    default: hello
-
-steps:
-  - id: print_message
-    env:
-      - MESSAGE: ${params.message}
-    run: printf '%s\n' "$MESSAGE"
-```
-
-This form is for a POSIX or Nix shell on the host or in a sandbox. [Model Output in Shell Commands](#model-output-in-shell-commands) lists the forms for containers, SSH, and other shells.
-
-For an action that takes separate arguments, such as `action: exec` with `with.args`, pass the value as an argument of its own.
-
-### Model Output in Shell Commands
+## Model Output in Shell Commands
 
 A model's reply can contain text that the model read, such as a bug report or a web page, so treat it as untrusted. Pass it through `env`:
 
@@ -217,6 +162,61 @@ Do not write the reply into `run` with a reference. It can fail the step or run 
 | `${triage.output.summary}` | The shell reads the whole reply as code. An apostrophe alone fails the step. |
 
 `dagu validate` warns when the output of a `harness.run`, `chat.completion`, or agent step is written into a shell command. It does not warn for a field that `output_schema` declares as `boolean`, `integer`, or `number`, or limits with `enum`.
+
+## YAML Quotes Are Removed
+
+YAML reads the workflow before Dagu does. Quotes around a whole value belong to YAML, and are not a part of the value.
+
+```yaml
+env:
+  - FOO: bar
+  - COPY: '${FOO}'
+```
+
+Dagu receives `${FOO}` without the quotes. In root `env`, Dagu fills in plain names, so `COPY` becomes `bar`.
+
+```yaml
+steps:
+  - id: yaml_quotes
+    run: 'printf "%s\n" "${FOO}"'
+```
+
+Here too the outer single quotes are YAML syntax. The shell receives `printf "%s\n" "${FOO}"` and expands `FOO`.
+
+## Quotes in Fields Without a Shell
+
+Some fields, such as the `message` of `log.write`, are not read by a shell. Dagu fills in plain names there itself, except inside single quotes that are still in the text after YAML parsing:
+
+```yaml
+env:
+  - FOO: bar
+
+steps:
+  - id: retained_quotes
+    action: log.write
+    with:
+      message: "literal '${FOO}'"
+```
+
+YAML removes the outer double quotes and keeps the inner single quotes, so the step writes `literal '${FOO}'`. As in `run`, a name with its own double quotes, `"${FOO}"`, is filled in even there.
+
+## Escaping a Dagu Reference
+
+Put a backslash before the `$` to keep Dagu from resolving a reference. Dagu removes the backslash and passes the rest on.
+
+```yaml
+steps:
+  - id: literal_reference
+    run: printf '%s\n' '\${env.FOO}'
+```
+
+The shell receives `printf '%s\n' '${env.FOO}'`, and its single quotes keep the text literal, so the step prints `${env.FOO}`.
+
+- **In a field that no shell reads**, `\${params.name}` is enough to get the text `${params.name}`.
+- **In `run`** and other fields that a shell reads, the backslash stops only Dagu. Also quote or escape the text for the shell, as in the example.
+- **Inside YAML double quotes**, write `\\${params.name}`, because YAML turns `\\` into one backslash. All other YAML forms keep the backslash as written.
+
+An even number of backslashes is not an escape: Dagu replaces the reference and removes no backslash.
 
 ## Scripts That Need No Escaping
 

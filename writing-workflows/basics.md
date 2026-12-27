@@ -115,9 +115,9 @@ This is the graph at the top of the page. In the UI, the run shows each step's s
 
 ![A running workflow: extract succeeded, transform and validate running in parallel, load and notify waiting](/workflow-basics-running.png)
 
-There is no separate parallelism setting. Parallelism follows from the graph. To cap how many steps run at once, set `max_active_steps` at the top level (see [Maximum Active Steps](/writing-workflows/execution-control#maximum-active-steps)).
+Parallel steps need no setting of their own. To cap how many steps run at once, set `max_active_steps` at the top level (see [Maximum Active Steps](/writing-workflows/execution-control#maximum-active-steps)).
 
-A step that reads another step's output, such as `${steps.extract.outputs.count}`, waits for that step even without `depends`. Dagu infers the dependency, and `dagu validate -v` lists each inferred edge.
+A step that reads another step's output, such as `${steps.extract.outputs.count}`, waits for that step even without `depends`. `dagu validate -v` lists each dependency that Dagu adds this way.
 
 ### Run Every Step in Listed Order {#shell-commands}
 
@@ -153,13 +153,13 @@ flowchart LR
 
 | Run status | Meaning |
 | --- | --- |
-| `queued` | Accepted and waiting for a free slot in its queue. |
+| `queued` | Accepted, but not started yet, for example because its [queue](/writing-workflows/queues) is full. |
 | `running` | At least one step is running or ready to run. |
 | `waiting` | Paused at an approval or human task. The run resumes in place when a person responds. |
 | `succeeded` | Every step succeeded or was skipped. |
 | `partially_succeeded` | Some steps failed but were allowed to continue with `continue_on`, and the rest finished. |
-| `failed` | A step failed and was not allowed to continue. |
-| `aborted` | Stopped by a user, the workflow timeout, or a cancel request. |
+| `failed` | A step failed and was not allowed to continue, or the workflow ran into its `timeout_sec`. |
+| `aborted` | Stopped by a user or a cancel request, or the [preconditions of the workflow](/writing-workflows/control-flow#dag-level-conditions) were not met. |
 | `rejected` | A person rejected an approval step. |
 
 ### When a Step Fails

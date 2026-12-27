@@ -4,7 +4,7 @@ description: Assign a DAG to a named queue to cap how many runs of the DAGs that
 
 # Queue Assignment
 
-A queue caps how many runs execute at once. Assign DAGs to a named queue with `queue`, and runs beyond the queue's `max_concurrency` wait in `queued` until a slot is free. Queues are defined in the server's `config.yaml`; see [Queues](/server-admin/queues).
+A queue caps how many runs execute at once, for example to protect a database that several DAGs use. Set `queue` in each of these DAGs to the name of the queue. The queue has as many slots as its `max_concurrency`, and further runs wait in `queued` until a slot is free. Queues are defined in the server's `config.yaml`; see [Queues](/server-admin/queues).
 
 ```yaml
 working_dir: .
@@ -29,31 +29,33 @@ flowchart LR
 
 ## Which Runs Wait
 
-With a global queue, these runs wait for a free slot:
+In a queue that `config.yaml` defines, a **global queue**, these runs wait for a free slot:
 
 - scheduled runs and [catch-up](/writing-workflows/scheduling#catchup-missed-run-replay) runs
 - automatic retries from a DAG-level `retry_policy`
 - runs added with `dagu enqueue`, **Enqueue** in the UI, the API, or `dag.enqueue`
 - [backfill](/writing-workflows/backfill) runs, behind every other run of the queue
 
-A queued run can show a runtime condition that says why it has not started, such as the queue's limit or no matching worker. See [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions).
+A queued run can show why it has not started, such as the queue's limit or no matching worker. See [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions).
 
 ## DAGs Without a Queue {#behavior-without-a-queue}
 
-A DAG without `queue`, and without a default from `base.yaml`, has a local queue named after the DAG, with a fixed concurrency of 1: one run of that DAG at a time. The scheduler starts its scheduled runs directly instead of enqueueing them.
+A DAG without `queue`, and without a default from `base.yaml`, has a **local queue** named after the DAG, which lets one run of that DAG execute at a time. The limit cannot be changed. Its scheduled runs on the server start directly and do not wait in this queue. Its scheduled runs for [workers](/server-admin/distributed/) do.
 
-## Default Queue via Base Config
+## Set a Default Queue for Every DAG {#default-queue-via-base-config}
+
+Set `queue` in the [base configuration](/server-admin/base-config):
 
 ```yaml
 # ~/.config/dagu/base.yaml
 queue: default
 ```
 
-Every DAG inherits this unless it sets its own `queue`. Define the queue in `config.yaml`. See [Base Configuration](/server-admin/base-config).
+Every DAG uses this queue unless it sets its own `queue`. Define the queue in `config.yaml`.
 
 ## Queue Names from Params
 
-`queue` can read `${params.*}`, `${env.*}`, and consts, as `worker_selector` does. Each run joins the queue its own values name:
+`queue` can contain `${params.*}`, `${env.*}`, and consts, as `worker_selector` can. The values of a run then decide which queue it joins. Here, each test device has its own queue:
 
 ```yaml
 params:
@@ -70,15 +72,15 @@ steps:
     run: ./flash.sh "${params.DEVICE_ID}"
 ```
 
-A run with `DEVICE_ID=a` joins `bench-a`, and one with `DEVICE_ID=b` joins `bench-b`. A name that `config.yaml` does not define is a local queue, so each device takes one run at a time.
+A run with `DEVICE_ID=a` joins `bench-a`, and one with `DEVICE_ID=b` joins `bench-b`. A name that `config.yaml` does not define is a local queue, so each device gets one run at a time.
 
-- The name resolves when the run is admitted. Retries and restarts keep that queue.
+- Dagu works out the name before the run starts. Retries and restarts keep that queue.
 - A `${params.NAME}` the DAG does not declare fails validation with `queue name reads a param the DAG does not declare`.
-- A resolved name must not be empty, `.` or `..`, or contain a path separator, a control character, or an unresolved `${...}`.
-- `--queue`, the API's `queue`, and `dag.enqueue`'s `with.queue` replace the whole value.
+- The final name must not be empty, `.` or `..`, or contain a path separator, a control character, or an unresolved `${...}`.
+- `--queue`, the API's `queue`, and the `with.queue` of a `dag.enqueue` step replace the whole value.
 - `dagu stop <DAG>` without a run ID finds the DAG's runs in every queue.
 
-## Overriding at Enqueue Time
+## Choose Another Queue for One Run {#overriding-at-enqueue-time}
 
 `--queue` on `dagu enqueue` replaces the DAG's `queue` for that run:
 
@@ -88,7 +90,7 @@ dagu enqueue --queue=high-priority etl-daily.yaml
 
 See the CLI reference for [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
 
-## Enqueueing from a Workflow
+## Enqueue a DAG from a Workflow {#enqueueing-from-a-workflow}
 
 `action: dag.enqueue` queues another DAG and does not wait for it:
 

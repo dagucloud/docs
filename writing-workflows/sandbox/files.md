@@ -104,7 +104,7 @@ This includes:
 - the hooks and the configuration in `.git`, which `git commit` and `git push` run. For a [worktree](./git#worktrees), they are those of the main checkout
 - a `.env` file that the DAG loads, which sets variables for the steps of the next run
 
-Give a step that uses such files a sandbox too. [Push What the Agent Changed](./git#push) shows a push.
+Give a step that uses such files a sandbox too. A precondition and the condition of a `repeat_policy` [always run on the host](./reference#steps), so do not run such files there. [Push What the Agent Changed](./git#push) shows a push.
 
 ## Variables {#variables}
 

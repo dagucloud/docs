@@ -61,7 +61,9 @@ Dagu looks for `with.dag` in this order:
 1. A document in the same file whose `name` matches.
 2. A DAG in the DAGs directory, by name (`data-processor`) or by path relative to the directory (`etl/data-processor.yaml`).
 
-A name that resolves to nothing fails the step with `failed to find DAG "<name>"`. A document after `---` can be called only from its own file. It cannot be started, scheduled, or listed on its own, so move it to its own file once other workflows need it.
+When Dagu finds no DAG with the name, the step fails with `failed to find DAG "<name>"`. A document after `---` can be called only from its own file. It cannot be started, scheduled, or listed on its own, so move it to its own file once other workflows need it.
+
+A child DAG cannot contain a `human.task` step. Human tasks work only in the run at the top, which no other run started.
 
 ## Wait or Queue
 
@@ -93,8 +95,8 @@ steps:
 ```
 
 - A map is the preferred form. A string such as `"version=1.4.2 limit=100"` also works.
-- Values resolve in the parent before the child starts, so you can forward parent parameters, environment values, and step outputs.
-- Values arrive in the child as literal text. The child does not evaluate them again.
+- A value can hold references to parameters, environment values, and step outputs of the parent. Dagu replaces them before the child starts.
+- The child gets each value as plain text, and does not look for references in it.
 - Integers keep every digit: `1234567890123456789` stays as written.
 
 See [Parameters](/writing-workflows/parameters) for declaring the child's inputs.
@@ -201,7 +203,8 @@ steps:
 
 | Field | Description |
 | --- | --- |
-| `parallel.items` | A list, or a reference that resolves to a JSON array at run time. `parallel: [a, b]` is the short form. |
+| `parallel.items` | 1 to 1000 items: a list, or a reference to a JSON array or to text with several items. `parallel: [a, b]` is the short form. |
+| `parallel.separator` | Where to split a text into items: `newline`, `comma`, `semicolon`, `pipe`, `tab`, or `space`. Without it, Dagu decides from the text. |
 | `parallel.max_concurrent` | Child runs active at once, `1` to `1000`. Defaults to `defaults.max_concurrent`, or `10`. |
 
 - For object items such as `{account_id: acct_1, region: us-east-1}`, read fields with `${ITEM.account_id}`.
@@ -285,7 +288,7 @@ steps:
 | `partially_succeeded` | `partially_succeeded` |
 | `failed`, `aborted`, or `rejected` | `failed` |
 | Waiting for an approval | `waiting` |
-| DAG-level `preconditions` not met | `skipped`, so its dependents are skipped unless they set `continue_on: skipped` |
+| DAG-level `preconditions` not met | `skipped`, or `failed` with `parallel`. The steps after a skipped step are skipped too, unless the skipped step sets `continue_on: skipped`. |
 
 `retry_policy`, `timeout_sec`, `preconditions`, `continue_on`, and `repeat_policy` on the parent step work as on any step. A retry of the parent step continues the child from its failed steps when the parameters are the same, and starts a new child run when they changed. A [push-back](/writing-workflows/human-in-the-loop#push-back) that resets the parent step always starts a new child run. To retry inside the child, set `retry_policy` on the child's own steps.
 
@@ -312,9 +315,9 @@ steps:
 | Working directory | Not inherited. A child without `working_dir` runs in its own work directory (`DAG_RUN_WORK_DIR`), so parallel children never write to the same relative path. |
 | `handler_on` from the base config | Not inherited, so a failure alert does not fire again for each child. Declare handlers in the child. See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers#sub-dag-handler-isolation). |
 | `tools` | Not inherited. Declare them in the child. See [Tools](/writing-workflows/tools#sub-dags). |
-| Environment | A child in the parent's process sees the parent's environment. A child dispatched to a worker gets only its own `env`, its parameters, and what `pass_env` sends. |
+| Environment | A child in the parent's process sees the parent's environment. A child on a worker gets only its own `env`, its parameters, and what `pass_env` sends. |
 | Runtime profile | Inherited. See [Runtime Profiles](/writing-workflows/runtime-profiles#sub-dags). |
-| Schedule slot | Inherited. See [Schedule Slot](#schedule-slot). |
+| Scheduled time | Inherited. See [Scheduled Time](#schedule-slot). |
 
 ### Pass Environment Values {#passing-environment-values}
 
@@ -341,9 +344,9 @@ Passed values are resolved when the parent step starts the child and are not sav
 A value a run received from its own parent is ordinary run environment, so a nested child can receive it through `pass_env` even when it started as a secret. Declare secrets where they are used.
 :::
 
-### Schedule Slot
+### Scheduled Time {#schedule-slot}
 
-A child of a scheduled parent takes the parent's slot: `${context.run.scheduled_at}`, the [schedule window](/writing-workflows/runtime-variables#schedule-window), and its timezone. A shared child DAG without its own schedule then processes the same window as the parent, including when the parent reruns a past slot. A child of a parent without a slot has none.
+A child of a scheduled run gets the scheduled time of its parent: `${context.run.scheduled_at}`, the [schedule window](/writing-workflows/runtime-variables#schedule-window), and the timezone. So a shared child DAG without a schedule of its own processes the same window as its parent, also when the parent runs again for a past time. When the parent has no scheduled time, the child has none either.
 
 ## Observe and Retry Child Runs {#observing-and-retrying-child-runs}
 
@@ -414,12 +417,6 @@ steps:
 - The worker must be able to load the child DAG. A parent dispatched to a worker without a local DAG cache cannot resolve its children; set `worker_selector: local` on the parent or make the child available to the worker.
 
 See [Distributed Execution](/server-admin/distributed/).
-
-## Limits
-
-- A child DAG cannot contain a `human.task` step. Human tasks are allowed only in root DAGs.
-- Declared step `outputs:` cross a run boundary only through root [`outputs`](#reading-child-results).
-- A document after `---` cannot be started, scheduled, or queried on its own.
 
 ## Related
 

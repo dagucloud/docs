@@ -12,7 +12,7 @@ This page uses `harness.run`. A step with [`agent.run`](#agent-run) can have a s
 
 1. Open the workflow, and select **+** below the last step.
 2. Search for `harness`, and select **Harness run**. The preview shows the step with a `sandbox` named after the workflow.
-3. Select the new step, then **Open step** and **Form**. Write the **Prompt**, and pick the **Agent CLI**.
+3. Select the new step, then **Open step** and **Form**. Write the **Prompt**, and pick the **Agent CLI**. Dagu [adds the common ones](#the-agent-cli) to the sandbox.
 4. Give the CLI access to a model: a connection, a key, or a sign-in. See [Authentication](#authentication).
 
 <div style="max-width: 600px">
@@ -52,87 +52,6 @@ steps:
 
 While the agent works, **Log** shows [what it says and does](/step-types/harness/#live).
 
-## The Agent CLI
-
-Dagu looks for the CLI in the sandbox and never uses the one of the host. The entries of `fallback` run in the same sandbox.
-
-| CLI | When the sandbox lacks it |
-| --- | --- |
-| Claude Code, Codex, Copilot, goose, OpenCode | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
-| Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
-
-In a new sandbox of `node:26`, which has none of these CLIs, Dagu downloads the CLI and the image at the same time. With another image, it first looks for the CLI in the sandbox.
-
-For example, DeepSeek Harness (`dsh`) needs a `setup`:
-
-```yaml
-working_dir: ~/src/shop
-
-secrets:
-  - name: DEEPSEEK_API_KEY
-    provider: env
-    key: DEEPSEEK_API_KEY
-
-steps:
-  - id: fix
-    sandbox:
-      name: dev
-      setup: |
-        npm install -g pnpm
-        PNPM_HOME=/usr/local pnpm add -g --config.node-linker=hoisted @deepseek-ai/dsh
-    secrets: [DEEPSEEK_API_KEY]
-    action: harness.run
-    with:
-      provider: deepseek
-      prompt: Fix the failing tests.
-```
-
-The setup runs once in the sandbox. Later steps and runs find `dsh` there.
-
-`dsh` needs an API key or a [model connection](#connection). Its account sign-in is for its own web UI, and the headless mode that Dagu runs ignores it.
-
-### Custom CLIs {#custom-clis}
-
-A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
-
-```yaml
-harnesses:
-  review-bot:
-    binary: review-bot
-
-steps:
-  - id: review
-    sandbox:
-      name: dev
-      setup: npm install -g @acme/review-bot
-    action: harness.run
-    with:
-      provider: review-bot
-      prompt: Review the last commit.
-```
-
-Dagu adds [no permission option](#permissions) to a custom CLI. If the CLI asks before it acts, turn that off in the `args` of the step:
-
-```yaml
-harnesses:
-  my-claude:
-    binary: claude
-    prefix_args: ["-p"]
-
-steps:
-  - id: fix
-    sandbox: { name: dev }
-    action: harness.run
-    with:
-      provider: my-claude
-      args: ["--dangerously-skip-permissions"]
-      prompt: Fix the failing tests.
-```
-
-Do not put this option in `prefix_args`. Every step that uses the CLI gets those arguments, also a step on the host, where no sandbox limits the agent.
-
-When `binary` is `claude`, `codex`, `copilot`, `goose`, or `opencode`, Dagu adds the CLI as in the table above. A path, such as `/usr/local/bin/claude`, names a file of the sandbox, so Dagu adds nothing.
-
 ## Authentication {#authentication}
 
 The settings and the login of the CLI on the host do not reach the sandbox. Use one of these:
@@ -160,7 +79,7 @@ The settings and the login of the CLI on the host do not reach the sandbox. Use 
          prompt: Fix the failing tests.
    ```
 
-The agent gets an address in the sandbox and a secret for this attempt. Dagu adds the key on the host, on the way to the provider. It works the same as [on the host](/step-types/harness/connections).
+The agent gets an address in the sandbox, and a secret that works only until the agent ends. It sends its requests there, and Dagu adds the key outside the sandbox before it passes them to the provider. It works the same as [on the host](/step-types/harness/connections).
 
 ### Sign In to Claude Code or Codex {#sign-in}
 
@@ -269,6 +188,103 @@ An option that can hold permissions, such as `--settings` of Claude Code, counts
 
 The agent can still change or delete everything in the [working directory](./files#files), and [send what it reads](#what-the-agent-can-send-out) to any destination that `network` allows.
 
+## What the Agent Can Send Out {#what-the-agent-can-send-out}
+
+Without `network`, the agent can send what it reads to any public address: the working directory, the variables and secrets of its step, and its sign-in. List the destinations to limit this:
+
+```yaml
+sandbox:
+  name: dev
+  network: [api.openai.com, registry.npmjs.org]
+```
+
+The **Details** of the step in the UI list each refused destination, and [**Allow**](./network#allow) adds one that the agent needs. See [Network](./network).
+
+## The Agent CLI
+
+Dagu looks for the CLI in the sandbox and never uses the one of the host. The entries of `fallback` run in the same sandbox.
+
+| CLI | When the sandbox lacks it |
+| --- | --- |
+| Claude Code, Codex, Copilot, goose, OpenCode | Dagu downloads the Linux build once per host, checks it, and shares it with the sandbox. On Linux this needs kernel 5.12 or later |
+| Any other | The step fails. Install the CLI with [`setup`](./tools), or use an image that has it |
+
+In a new sandbox of `node:26`, which has none of these CLIs, Dagu downloads the CLI and the image at the same time. With another image, it first looks for the CLI in the sandbox.
+
+For example, DeepSeek Harness (`dsh`) needs a `setup`:
+
+```yaml
+working_dir: ~/src/shop
+
+secrets:
+  - name: DEEPSEEK_API_KEY
+    provider: env
+    key: DEEPSEEK_API_KEY
+
+steps:
+  - id: fix
+    sandbox:
+      name: dev
+      setup: |
+        npm install -g pnpm
+        PNPM_HOME=/usr/local pnpm add -g --config.node-linker=hoisted @deepseek-ai/dsh
+    secrets: [DEEPSEEK_API_KEY]
+    action: harness.run
+    with:
+      provider: deepseek
+      prompt: Fix the failing tests.
+```
+
+The setup runs once in the sandbox. Later steps and runs find `dsh` there.
+
+`dsh` needs an API key or a [model connection](#connection). Its account sign-in is for its own web UI, and the headless mode that Dagu runs ignores it.
+
+### Custom CLIs {#custom-clis}
+
+A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
+
+```yaml
+harnesses:
+  review-bot:
+    binary: review-bot
+
+steps:
+  - id: review
+    sandbox:
+      name: dev
+      setup: npm install -g @acme/review-bot
+    action: harness.run
+    with:
+      provider: review-bot
+      prompt: Review the last commit.
+```
+
+Dagu adds [no permission option](#permissions) to a custom CLI. If the CLI asks before it acts, turn that off in the `args` of the step:
+
+```yaml
+harnesses:
+  my-claude:
+    binary: claude
+    prefix_args: ["-p"]
+
+steps:
+  - id: fix
+    sandbox: { name: dev }
+    action: harness.run
+    with:
+      provider: my-claude
+      args: ["--dangerously-skip-permissions"]
+      prompt: Fix the failing tests.
+```
+
+Do not put this option in `prefix_args`. Every step that uses the CLI gets those arguments, also a step on the host, where no sandbox limits the agent.
+
+When `binary` is `claude`, `codex`, `copilot`, `goose`, or `opencode`, Dagu adds the CLI as in the table above. A path, such as `/usr/local/bin/claude`, names a file of the sandbox, so Dagu adds nothing.
+
+## Commits, Branches, and Pushes {#push-what-the-agent-changed}
+
+An agent commits under your name, and several agents can work on one repository at once, each on a branch of its own. Push from another sandbox, since git on the host would run hooks that the agent wrote. A person can [review the changes](./git#review) in the UI before that. [Git in a Sandbox](./git) has the workflows.
+
 ## Limit the Tools of the Agent {#agent-run}
 
 A sandbox protects the host, but the agent can still use every tool of its CLI there. To choose the tools too, use [`agent.run`](/step-types/harness/agent-run):
@@ -303,22 +319,6 @@ What Dagu gives an agent works in a sandbox as on the host:
 - **Token usage.** The details of the run show it, for Claude Code and Codex on their own key or sign-in, and for every CLI on a connection.
 
 They need no entry in `network`, and work with `network: []`.
-
-## What the Agent Can Send Out {#what-the-agent-can-send-out}
-
-Without `network`, the agent can send what it reads to any public address: the working directory, the variables and secrets of its step, and its sign-in. List the destinations to limit this:
-
-```yaml
-sandbox:
-  name: dev
-  network: [api.openai.com, registry.npmjs.org]
-```
-
-The **Details** of the step in the UI list each refused destination, and [**Allow**](./network#allow) adds one that the agent needs. See [Network](./network).
-
-## Commits, Branches, and Pushes {#push-what-the-agent-changed}
-
-An agent commits under your name, and several agents can work on one repository at once, each on a branch of its own. Push from another sandbox, since git on the host would run hooks that the agent wrote. A person can [review the changes](./git#review) in the UI before that. [Git in a Sandbox](./git) has the workflows.
 
 ## Steps That Cannot Have a Sandbox {#limits}
 

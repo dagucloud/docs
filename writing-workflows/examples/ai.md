@@ -131,7 +131,7 @@ steps:
       prompt: Shorten those notes to one sentence for a chat message.
 ```
 
-A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Sessions](/step-types/llm/messages#sessions).
+A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Continue a Conversation in a Later Step](/step-types/llm/messages#sessions).
 
 ## Reason Before Answering {#extended-thinking}
 
@@ -207,7 +207,7 @@ steps:
       prompt: Summarize the benefits of nightly backups in two sentences.
 ```
 
-Each entry is tried after the previous one fails its own retries. The step fails only when every entry has failed. An entry can name another provider, whose key must also be reachable. See [Model Fallback](/step-types/llm/reliability#model-fallback).
+Each entry is tried after the previous one fails its own retries. The step fails only when every entry has failed. An entry can name another provider, whose key must also be reachable. See [Try Another Model](/step-types/llm/reliability#model-fallback).
 
 ## Route on a Typed Decision {#route-on-a-typed-decision}
 

@@ -47,7 +47,7 @@ stateDiagram-v2
   [*] --> Running: a step needs it
   Running --> Stopped: idle for one minute
   Stopped --> Running: the next step
-  Stopped --> [*]: a person deletes it,<br/>or unused for keep_unused
+  Stopped --> [*]: a person deletes it,<br/>or the host is set to<br/>delete unused ones
 ```
 
 | State | Uses | Keeps |

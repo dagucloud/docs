@@ -4,9 +4,9 @@ description: Run a step on every node a label selector matches, run a whole work
 
 # Node Targeting
 
-A step with `nodes` runs once on every node that its label selector matches. To run a whole workflow node by node, give its DAG `node: required` and start it from a `dag.run` step with `nodes`. Nodes come from the [node inventory](/writing-workflows/node-inventory): SSH hosts, and workers that set an ID.
+A step with `nodes` runs once on every machine whose labels match, for example on all web servers in production. A **node** is such a machine: an SSH host in the [node inventory](/writing-workflows/node-inventory), or a worker that sets an ID. To run a whole workflow node by node, give its DAG `node: required` and start it from a `dag.run` step with `nodes`.
 
-Dagu starts a run for each node, and that run is bound to the node. In a bound run, commands run on the node, and fields can read its name and labels.
+Dagu starts a run for each node, and that run is **bound** to the node: its commands run on the node, and its fields can read the name and labels of the node.
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ When the step starts, after its dependencies and preconditions, Dagu matches the
 
 ## Selectors
 
-A selector is the [label filter](/writing-workflows/labels#filter-syntax) that `dagu history --labels` takes. Terms are separated by commas, and a node must match all of them.
+A selector is a list of terms, separated by commas. A node must match all of them. The [syntax](/writing-workflows/labels#filter-syntax) is that of `dagu history --labels`.
 
 | Term | Matches |
 | --- | --- |
@@ -109,11 +109,11 @@ Nodes start in name order, one at a time unless you set `max_concurrent`. When a
 
 In both cases, the step fails when a node failed, and `continue_on` decides whether later steps run. When you abort the step, Dagu aborts the child runs that are running and starts no others.
 
-## Aggregate Output
+## Results of All Nodes {#aggregate-output}
 
-The step writes an aggregate to stdout, as [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel) does, with one entry per matched node in name order. Each entry adds `node`. A node that did not run has the status `not_started`, `disabled`, or `removed`, and counts in `summary.total` only. When the aggregate would exceed `max_output_size`, entries leave out their outputs; each child run keeps its own.
+The step writes one JSON object with the results of all nodes to stdout, in the format of [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel). It has one entry per matched node, in name order, and each entry names its node in `node`. A node that did not run has the status `not_started`, `disabled`, or `removed`, and counts in `summary.total` only. When the object would exceed `max_output_size`, the entries leave out their outputs; each child run keeps its own.
 
-::: details Example aggregate
+::: details Example
 
 ```json
 {
@@ -182,7 +182,7 @@ dagu start --node tokyo-web01 deploy-one
 
 ## Node References
 
-Every value-resolved field of a bound run can read its node:
+In a bound run, every field that takes references can read the node:
 
 | Reference | Value |
 | --- | --- |
@@ -241,7 +241,7 @@ dagu start --node web01 --node web03 deploy
 
 Each step with `nodes` then runs only on the matched nodes that are in the list. This includes the steps of child runs.
 
-| Surface | List |
+| Start the run with | List the nodes in |
 | --- | --- |
 | `dagu start`, `dagu enqueue` | `--node`, repeatable |
 | API start, start-sync, and enqueue, for a DAG file or an inline spec | `targetNodes` |

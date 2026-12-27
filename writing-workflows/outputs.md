@@ -11,11 +11,11 @@ flowchart LR
     W["step writes name=value<br/>to DAGU_OUTPUT_FILE"] --> S{"step<br/>succeeded?"}
     S -->|no| N["nothing published"]
     S -->|yes| C{"matches<br/>declaration?"}
-    C -->|no| E["attempt fails"]
+    C -->|no| E["step fails"]
     C -->|yes| R["later steps can<br/>read the values"]
 ```
 
-Dagu reads the output file only after the step succeeds, and checks it against the step's `outputs:` declaration. A failed check fails the attempt, so a `retry_policy` can run it again.
+Dagu reads the output file only after the step succeeds, and checks it against the `outputs:` of the step. When the check fails, the step fails too, and a `retry_policy` can run it again.
 
 ## Basic Example
 
@@ -36,11 +36,15 @@ steps:
 
 `working_dir: .` runs the steps in the DAG file's folder, where `VERSION` and the Dockerfile are; see [Working Directory](/writing-workflows/basics#working-directory).
 
-The producer needs an `id`, declares each name under `outputs`, and appends it to `$DAGU_OUTPUT_FILE`. Dagu never reads stdout for declared outputs, so the step can log freely. `build_image` waits for `get_version` because of the reference; see [Dependencies](#dependencies).
+The step that publishes a value needs an `id`. It declares each name under `outputs`, and appends the value to `$DAGU_OUTPUT_FILE`. Dagu does not read these values from stdout, so the step can print anything it likes. `build_image` waits for `get_version` because of the reference; see [Dependencies](#dependencies).
 
 ## Output File Format
 
-Each step attempt gets a new, empty file at `$DAGU_OUTPUT_FILE`. Write one record per output.
+<a id="output-names"></a>
+
+Each time the step runs, also in a retry, it gets a new, empty file at `$DAGU_OUTPUT_FILE`. Write one record per output.
+
+A name starts with a letter, contains only letters, digits, and `_`, and is unique within the step. Examples are `version`, `image_tag`, and `record_count`.
 
 **Single-line values** use `name=value`. The value is everything after the first `=`, and may be empty:
 
@@ -65,13 +69,13 @@ steps:
       - name: report
 ```
 
-The attempt fails when:
+The step fails when:
 
 - a declared output is missing, or written more than once
 - the file contains an undeclared name, an empty line outside a multi-line value, or an unclosed multi-line value
 - the file is not valid UTF-8, or is larger than [`max_output_size`](/writing-workflows/data-variables#output-limits)
 
-A failed, aborted, timed-out, or skipped step publishes nothing, and references to its outputs stay unresolved text.
+A failed, aborted, timed-out, or skipped step publishes nothing. A reference to its outputs then stays in the text as written.
 
 ## JSON Outputs
 
@@ -100,7 +104,7 @@ A reference inserts the JSON text as written, so pass it through an environment 
 
 ## Dependencies
 
-A `${steps.<id>.outputs.<name>}` reference makes the consuming step depend on the producer, so `depends` is optional:
+A step that reads `${steps.<id>.outputs.<name>}` waits for the step that publishes the value, so `depends` is optional:
 
 ```yaml
 working_dir: .
@@ -115,7 +119,7 @@ steps:
     run: ./deploy.sh "${steps.build.outputs.image}"
 ```
 
-`dagu validate -v` reports the inferred edge, and the graph in the UI draws it as a dashed line:
+`dagu validate -v` lists each dependency that Dagu adds this way, and the graph in the UI draws it as a dashed line:
 
 ```text
 NOTE   pipeline.yaml: build -> deploy is inferred from steps[1].run.
@@ -127,22 +131,21 @@ A misspelled output name is reported as a warning, and the reference stays liter
 WARN   pipeline.yaml: ${steps.build.outputs.imag} was left unchanged because the referenced output name is not declared when steps[1].run was evaluated (reason: unknown_output_name).
 ```
 
-Rules:
+More rules:
 
-- Inferred dependencies add to `depends`. An empty `depends: []` does not remove them.
-- A reference inside a `foreach` body makes the `foreach` step depend on the producer.
-- `handler_on` steps, escaped references (`\${steps.build.outputs.image}`), and `template.render` template bodies create no dependency.
-- Two steps that reference each other, or a `type: chain` step that references a later step, form a cycle, and the DAG fails to load.
-- Inferred dependencies only order steps. Behavior that needs an explicit `depends`, such as chat history between LLM steps, still needs it.
+- These dependencies come on top of `depends`. An empty `depends: []` does not remove them.
+- A reference inside a `foreach` body makes the whole `foreach` step wait for the other step.
+- A reference in a `handler_on` step or in the template of `template.render` adds no dependency, and neither does an escaped one (`\${steps.build.outputs.image}`).
+- When two steps reference each other, or a `type: chain` step references a later step, the DAG fails to load.
+- These dependencies only set the order. What needs an explicit `depends`, such as chat history between LLM steps, still needs it.
 
 ## Other Ways to Publish {#publishing-outputs}
 
-`outputs:` with `$DAGU_OUTPUT_FILE` suits shell commands. Other sources publish named outputs too, and later steps read every one of them with `${steps.<id>.outputs.<name>}`:
+A step can also publish named outputs in these ways. Later steps read all of them with `${steps.<id>.outputs.<name>}`:
 
 | Source | Publishes | See |
 | --- | --- | --- |
-| `outputs:` and `$DAGU_OUTPUT_FILE` | Values the command writes to the file | [above](#basic-example) |
-| Object-form `output:` | Values taken from stdout, stderr, a file, or literals | [below](#object-form) |
+| `output:` with a map | Values taken from stdout, stderr, or a file, or fixed values | [Object-Form `output`](#object-form) |
 | `stdout.outputs` | Fields decoded from stdout | [Outputs action](/step-types/outputs#stdout-outputs) |
 | `action: outputs.write` | Values listed under `with.values` | [Outputs action](/step-types/outputs) |
 | `action: human.task` | The fields of the submitted form | [Human Tasks](/writing-workflows/human-tasks#generated-step-outputs) |
@@ -238,7 +241,7 @@ Only a complete `http` or `https` URL without credentials becomes a link. A mask
 
 ## Reference Forms
 
-| Reference | Reads | Infers a dependency |
+| Reference | Reads | Makes the step wait |
 | --- | --- | --- |
 | `${steps.<id>.outputs.<name>}` | One named output. Checked by `dagu validate`. | Yes |
 | `${<id>.outputs.<path>}` | A path into the step's published outputs, such as `${fanout.outputs[0].NAME}` for a [`parallel` step](/writing-workflows/sub-dags#reading-child-outputs-without-capturing-the-aggregate) | No |
@@ -247,47 +250,6 @@ Only a complete `http` or `https` URL without credentials becomes a link. A mask
 | `${<id>.exit_code}` | The step's exit code | No |
 
 A number is inserted in decimal form: `1045000` stays `1045000`, not `1.045e+06`. See [Variables Reference](/writing-workflows/template-variables) for every reference form.
-
-## Output Names
-
-Names must match `^[A-Za-z][A-Za-z0-9_]*$`, such as `version`, `image_tag`, or `record_count`, and must be unique within a step. A step that declares `outputs` must have an `id`.
-
-## Running One Step
-
-`dagu start --only <step>` runs the selected steps and records every other step as skipped. The outputs the selected steps read come from finished runs of the same DAG:
-
-```bash
-# Reuse the outputs a finished run recorded
-dagu start --only deploy --outputs-from 20260925_101500 pipeline.yaml
-
-# Take one step's outputs from a different run
-dagu start --only deploy --outputs-from 20260925_101500 --output-from build=20260926_080000 pipeline.yaml
-```
-
-- `--outputs-from <run-id>` carries the outputs of steps that succeeded in that run, and copies its work directory.
-- `--output-from <step>=<run-id>` takes one skipped step's outputs from its own run and wins over `--outputs-from` for that step. The step must have succeeded there and cannot also be selected by `--only`. Repeat the flag for more steps.
-- Only skipped steps that a selected step depends on, directly or through other steps, carry outputs. Without a source, a reference stays unresolved.
-- A skipped step that changed since its source run is refused, and the error says what changed: the step, a step it depends on, the parameters, the runtime profile, the base config, or the top-level settings. Add `--allow-changed` to reuse its outputs anyway.
-- The `success`, `failure`, `abort`, `wait`, and `exit` handlers run only when a selected step is an end step, one that no other step depends on. `handler_on.init` runs as usual.
-- `--output <step>.<name>=<value>` is deprecated; use `--output-from`.
-
-In the UI, **Run step** in a step's details offers the same choice. The REST API takes it as `steps`, `outputsFromRunId`, `outputsFromRuns`, and `allowChangedSteps`; see [Start DAG](/web-ui/api#start-dag).
-
-## Rerunning Changed Steps
-
-While editing a DAG, `--reuse-from <run-id>` runs only the steps that changed since that run, and the steps after them:
-
-```bash
-dagu start --reuse-from 20260925_101500 pipeline.yaml
-```
-
-- A step is reused when it, the rest of the DAG, the base config, the parameters, the runtime profile, and the steps it depends on are unchanged, and it succeeded in that run or carried outputs into it.
-- A reused step is recorded as skipped and carries its outputs. The run takes that run's work directory.
-- Every other step runs, with every step after it and every step that [shares its browser](/step-types/browser#shared-browsers).
-- When nothing changed, or nothing can be reused, every step runs.
-- The source must be a finished run of the same DAG. `--reuse-from` cannot be combined with `--only` or its output flags.
-
-The REST API takes the same request as `reuseFrom`.
 
 ## Path Outputs
 
@@ -309,6 +271,45 @@ steps:
 ```
 
 `path` and `type` cannot appear on the same output. See [Build Workflows](/writing-workflows/incremental-workflows) for reuse and staging rules.
+
+## Run One Step with Earlier Outputs {#running-one-step}
+
+You can run some steps alone, for example while you work on them. Dagu records every other step as skipped. The outputs that the selected steps read come from finished runs of the same DAG.
+
+In the UI, use **Run step** in the details of a step. On the command line, use `dagu start --only <step>`:
+
+```bash
+# Reuse the outputs a finished run recorded
+dagu start --only deploy --outputs-from 20260925_101500 pipeline.yaml
+
+# Take one step's outputs from a different run
+dagu start --only deploy --outputs-from 20260925_101500 --output-from build=20260926_080000 pipeline.yaml
+```
+
+- `--outputs-from <run-id>` carries the outputs of steps that succeeded in that run, and copies its work directory.
+- `--output-from <step>=<run-id>` takes one skipped step's outputs from its own run and wins over `--outputs-from` for that step. The step must have succeeded there and cannot also be selected by `--only`. Repeat the flag for more steps.
+- Only skipped steps that a selected step depends on, directly or through other steps, carry outputs. Without a source, a reference stays in the text as written.
+- A skipped step that changed since its source run is refused, and the error says what changed: the step, a step it depends on, the parameters, the runtime profile, the base config, or the top-level settings. Add `--allow-changed` to reuse its outputs anyway.
+- The `success`, `failure`, `abort`, `wait`, and `exit` handlers run only when a selected step is an end step, one that no other step depends on. `handler_on.init` runs as usual.
+- `--output <step>.<name>=<value>` is deprecated; use `--output-from`.
+
+The REST API takes the same choices as `steps`, `outputsFromRunId`, `outputsFromRuns`, and `allowChangedSteps`; see [Start DAG](/web-ui/api#start-dag).
+
+## Run Only the Steps That Changed {#rerunning-changed-steps}
+
+While editing a DAG, `--reuse-from <run-id>` runs only the steps that changed since that run, and the steps after them:
+
+```bash
+dagu start --reuse-from 20260925_101500 pipeline.yaml
+```
+
+- A step is reused when it, the rest of the DAG, the base config, the parameters, the runtime profile, and the steps it depends on are unchanged, and it succeeded in that run or carried outputs into it.
+- A reused step is recorded as skipped and carries its outputs. The run takes that run's work directory.
+- Every other step runs, with every step after it and every step that [shares its browser](/step-types/browser#shared-browsers).
+- When nothing changed, or nothing can be reused, every step runs.
+- The source must be a finished run of the same DAG. `--reuse-from` cannot be combined with `--only` or its output flags.
+
+The REST API takes the same request as `reuseFrom`.
 
 ## Related Pages
 

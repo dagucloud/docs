@@ -4,9 +4,9 @@ description: Define SSH hosts as labeled nodes in named inventories, manage thei
 
 # Node Inventory
 
-A node inventory is a named list of SSH hosts with labels. Workflows select hosts by label instead of naming them, and Dagu connects to each host over SSH. Workers that set a valid ID are nodes too.
+A **node** is a machine on which a workflow can run steps. A node inventory is a named list of nodes that Dagu reaches over SSH, with labels such as `web` or `env=prod`. A workflow selects nodes by these labels, so you can add or replace a machine without a change to the workflow. [Workers](#workers-as-nodes) that set a valid ID are nodes too.
 
-This page covers defining and managing nodes. To run steps on them, see [Node Targeting](/writing-workflows/node-targeting).
+This page shows how to define and manage nodes. To run steps on them, see [Node Targeting](/writing-workflows/node-targeting).
 
 ![The Nodes page lists each node with its inventory, kind, host, and labels](/nodes-page.png)
 
@@ -101,13 +101,13 @@ A node signs in as an SSH step does: with its `key`, else its `password`, else t
 
 The CLI, the API, the Nodes page, and exports show credentials as key paths and secret refs, never as values.
 
-A run resolves its node's credentials once, before its first step, when any step connects to the node. The values join the run's [masking](/writing-workflows/secrets#masking). A ref that does not resolve fails the run before any step, naming the field and the ref.
+When a step of a run connects to the node, Dagu reads the credentials once, before the first step, and [masks](/writing-workflows/secrets#masking) them in the run. If a secret cannot be read, the run fails before any step, and the error names the field and the secret.
 
 ## Manage Nodes
 
 ### Import and Export
 
-`dagu nodes import` reads a JSON array of inventory records. `dagu nodes export` prints the same JSON without IDs, so the output imports into any installation.
+`dagu nodes import` reads a JSON file with a list of inventories. `dagu nodes export` prints the same JSON without IDs, so you can import the output into any installation.
 
 ```bash
 dagu nodes import inventories.json --dry-run    # check, store nothing
@@ -116,8 +116,8 @@ dagu nodes export > inventories.json            # back up, or move elsewhere
 dagu nodes import inventories.json --replace    # apply edits made to the file
 ```
 
-- An inventory with a new name is created. One whose name exists, compared without case, is refused unless `--replace` replaces it as a whole, keeping its ID.
-- A record that sets `id` is refused.
+- An inventory with a new name is created. If the name exists, in upper or lower case, the inventory is refused. With `--replace`, it replaces the existing one as a whole and keeps its ID.
+- An inventory that sets `id` is refused.
 - The whole import is checked first. When any inventory breaks a rule, nothing is stored, and the error lists every broken rule:
 
 ```text

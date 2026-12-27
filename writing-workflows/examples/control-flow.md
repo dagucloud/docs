@@ -141,7 +141,7 @@ steps:
     run: ./load.sh '${params.FILE}'
 ```
 
-`import` fails if any child run fails. Use `foreach` instead when the per-item work does not need its own run. See [Running Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel).
+`import` fails if any child run fails. Use `foreach` instead when the per-item work does not need its own run. See [Run Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel).
 
 ## Wait for an Export to Finish {#repeat-until-condition}
 

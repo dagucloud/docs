@@ -34,7 +34,28 @@ Run it, open the workflow in the UI, and select the **Artifacts** tab in the Act
 
 ![Artifacts tab previewing a Markdown report](/artifacts-run-tab.png)
 
-Using an artifact field turns on artifact storage for the DAG. No other configuration is needed. `working_dir: .` makes `./sales-report` resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
+No other configuration is needed. `working_dir: .` makes `./sales-report` resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
+
+## Save Command Output as an Artifact {#stream-output-to-artifacts}
+
+`stdout` and `stderr` of a step each accept an `artifact` path:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: export_json
+    run: ./export --format json
+    stdout:
+      artifact: exports/data.json
+    stderr:
+      artifact: logs/export.err
+```
+
+- The path is relative to the run's artifact directory. Parent directories are created. Absolute paths, `~`, Windows drive paths, and `..` segments are rejected.
+- Each time the step runs, it replaces the file. After a `retry_policy` retry, a `repeat_policy` repetition, or `dagu retry`, the file holds only the latest output. A step that does not run, for example because a precondition skips it, leaves the existing file unchanged.
+- The string form `stdout: ./out.log` writes a regular file instead, and appends to it.
+- `stdout` and `stderr` cannot write to the same artifact file. Use `log_output: merged` to combine the streams in the step log.
 
 ## Write Files Into the Artifact Directory
 
@@ -55,49 +76,11 @@ steps:
       cp ./charts/latency.png "${context.paths.artifacts_dir}/images/latency.png"
 ```
 
-Referencing `${context.paths.artifacts_dir}` turns on artifact storage too. Subdirectories become folders in the **Artifacts** tab.
-
-## Stream Output to Artifacts
-
-`stdout` and `stderr` each accept an `artifact` path:
-
-```yaml
-working_dir: .
-
-steps:
-  - id: export_json
-    run: ./export --format json
-    stdout:
-      artifact: exports/data.json
-    stderr:
-      artifact: logs/export.err
-```
-
-- The path is relative to the run's artifact directory. Parent directories are created. Absolute paths, `~`, Windows drive paths, and `..` segments are rejected.
-- Each attempt replaces the file. After a `retry_policy` retry, a `repeat_policy` repetition, or `dagu retry`, it holds only the latest attempt's output. A step that does not run, for example because a precondition skips it, leaves the existing file unchanged.
-- The string form `stdout: ./out.log` writes a regular file instead, and appends to it.
-- `stdout` and `stderr` cannot write to the same artifact file. Use `log_output: merged` to combine the streams in the step log.
+Subdirectories become folders in the **Artifacts** tab.
 
 ## Artifact Actions
 
 `artifact.write`, `artifact.read`, and `artifact.list` manage files in the run's artifact directory without a shell. See [Artifact](/step-types/artifact).
-
-## Turn Storage On or Off
-
-Artifact storage turns on for a DAG that uses `stdout.artifact`, `stderr.artifact`, an `artifact.*` action, or a `${context.paths.artifacts_dir}` reference. Set it explicitly with the root `artifacts` block:
-
-```yaml
-artifacts:
-  enabled: true
-  dir: /mnt/dagu-artifacts
-```
-
-| Field | Type | Description |
-| --- | --- | --- |
-| `artifacts.enabled` | boolean | Turns per-run artifact storage on or off. When omitted, the triggers above turn it on. |
-| `artifacts.dir` | string | Base directory for this DAG's artifacts, in place of the server's `paths.artifact_dir`. It does not turn storage on by itself. |
-
-With `enabled: true` and no trigger, a step can still find the directory through `$DAG_RUN_ARTIFACTS_DIR`. With `enabled: false`, `stdout.artifact`, `stderr.artifact`, and `artifact.*` actions are rejected at load time, and `${context.paths.artifacts_dir}` is not set.
 
 ## View and Download
 
@@ -149,6 +132,29 @@ curl -OJ "http://localhost:8080/api/v1/dag-runs/daily-report/run-123/artifacts/d
 
 See [REST API](/web-ui/api) for authentication.
 
+## Turn Storage On or Off
+
+Dagu turns artifact storage on for a DAG that uses one of these features:
+
+- `stdout.artifact` or `stderr.artifact`
+- an `artifact.*` action, or an action that saves files for people, such as the screenshots of a browser step
+- `${context.paths.artifacts_dir}` or `$DAG_RUN_ARTIFACTS_DIR` in the YAML
+
+To decide yourself, use the top-level `artifacts` block:
+
+```yaml
+artifacts:
+  enabled: true
+  dir: /mnt/dagu-artifacts
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `artifacts.enabled` | boolean | Turns artifact storage on or off. When omitted, it is on when the DAG uses one of the features above. |
+| `artifacts.dir` | string | Base directory for this DAG's artifacts, in place of the server's `paths.artifact_dir`. It does not turn storage on by itself. |
+
+Set `enabled: true` when only a script file or a program reads `$DAG_RUN_ARTIFACTS_DIR`, because Dagu looks for the name only in the YAML. With `enabled: false`, `stdout.artifact`, `stderr.artifact`, and `artifact.*` actions are rejected at load time, and `${context.paths.artifacts_dir}` is not set.
+
 ## Storage Location
 
 The server-wide base directory is `paths.artifact_dir`, or the `DAGU_ARTIFACT_DIR` environment variable. It defaults to `<paths.data_dir>/artifacts`.
@@ -159,7 +165,7 @@ paths:
   artifact_dir: /var/lib/dagu/artifacts
 ```
 
-Each run's directory is partitioned by the UTC date the run was created:
+Each run has its own directory, in a folder for the UTC date on which the run was created:
 
 ```text
 <base>/<YYYY>/<MM>/<DD>/<HHMMSS>_<dag name>_<suffix>/

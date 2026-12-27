@@ -38,7 +38,7 @@ A file counts as arrived once its size and modification time are the same on two
 - **Once per file.** The scheduler remembers each file by its size and modification time. A file replaced with other content, or removed and put back, runs again.
 - **Existing files are not run.** The files a folder holds when the watch starts, or when `path` or `pattern` changes, are remembered without running.
 - **Downtime.** A file that arrives while the scheduler is stopped runs once it is back. The record survives restarts, and a DAG that fails to load for a while keeps its record.
-- **Suspended DAG.** A suspended DAG starts no runs; its files run once it resumes. [Pausing the scheduler](/writing-workflows/scheduling#pausing-the-scheduler) holds every watch the same way.
+- **Suspended DAG.** A suspended DAG starts no runs; its files run once it resumes. [Pause All Schedules](/writing-workflows/scheduling#pausing-the-scheduler) holds every watch the same way.
 - **Unreadable folder.** A folder that cannot be read, such as an offline network share, is reported once in the scheduler log and read again every interval.
 
 ## Fields
@@ -84,7 +84,7 @@ steps:
     run: wc -l "$WATCH_FILE"
 ```
 
-See [Inserted Values Are Not Escaped](/writing-workflows/quoting-and-escaping#quoting-does-not-sanitize-inserted-values).
+See [Untrusted Values in Commands](/writing-workflows/quoting-and-escaping#quoting-does-not-sanitize-inserted-values).
 :::
 
 ## Validation

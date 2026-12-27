@@ -112,6 +112,6 @@ steps:
 | Run steps in order or in parallel | `depends` | [Control Flow](/writing-workflows/control-flow#dependencies) |
 | Run a child DAG per item | `parallel` with `dag.run` | [Control Flow](/writing-workflows/control-flow#dynamic-iteration) |
 | Limit concurrent runs of a DAG | `queue` | [Queues](/writing-workflows/queues) |
-| Retry a failed step with backoff | `retry_policy` | [Durable Execution](/writing-workflows/durable-execution#step-retry-policy) |
+| Retry a failed step with backoff | `retry_policy` | [Automatic Retries](/writing-workflows/durable-execution#step-retry-policy) |
 | Repeat a step with backoff | `repeat_policy` | [Control Flow](/writing-workflows/control-flow#repeat) |
 | Cap CPU and memory of a run | `resources` | [DAG Run Resource Limits](/writing-workflows/dag-run-resource-limits) |

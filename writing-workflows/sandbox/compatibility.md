@@ -42,8 +42,7 @@ After an upgrade, restart Dagu. A process that still runs the old version opens 
 ## Images {#images}
 
 - Any OCI image for Linux works, from any registry over HTTPS. No container runtime is needed.
-- The image must have a build for the CPU of the host: ARM64 on a Mac. There is no emulation of x86-64.
-- It needs the shell that the step uses, `/bin/sh` by default. Its `ENTRYPOINT`, `CMD`, `USER`, and `WORKDIR` are not used.
+- The image needs a build for the CPU of the host, and a shell. There is no emulation of x86-64. See [What an Image Needs](./images#needs).
 - Extended attributes are not kept, so a program that relies on file capabilities may need another setup.
 - Agent CLIs that Dagu adds work with glibc and with musl images, such as Alpine. On Linux, they need kernel 5.12 or later on the host.
 

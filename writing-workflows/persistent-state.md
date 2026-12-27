@@ -81,11 +81,11 @@ Every action also takes `scope` and `store`; see [Scopes and Stores](#scopes-and
 
 ### `state.get`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key` | | State key. `/` separates levels, such as `cursors/orders`. |
-| `default` | | Value returned when the key is missing. |
-| `required` | `false` | Fail the step when the key is missing. |
+| Field | Description |
+| --- | --- |
+| `key` | State key. `/` separates levels, such as `cursors/orders`. |
+| `default` | Value returned when the key is missing. |
+| `required` | Fail the step when the key is missing. Default: `false`. |
 
 The result reports `found`, and when found, `value`, `version`, and `hash`. When the key is missing, `found` is `false` and `value` holds `default` if one is set.
 
@@ -107,12 +107,12 @@ The result reports `found`, and when found, `value`, `version`, and `hash`. When
 
 ### `state.set`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key` | | State key. |
-| `value` | | Any JSON value: object, array, string, number, boolean, or `null`. |
-| `expected_version` | | Write only when the stored version equals this. `0` means the key must not exist. See [Concurrent Updates](#concurrent-updates). |
-| `create_only` | `false` | Fail when the key already exists. |
+| Field | Description |
+| --- | --- |
+| `key` | State key. |
+| `value` | Any JSON value: object, array, string, number, boolean, or `null`. |
+| `expected_version` | Write only when the stored version equals this. `0` means the key must not exist. See [Concurrent Updates](#concurrent-updates). |
+| `create_only` | Fail when the key already exists. Default: `false`. |
 
 The result reports the new `version`, `hash`, and `created`, which is `true` when this write created the key.
 
@@ -143,21 +143,21 @@ steps:
         expected: "true"
 ```
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key`, `value` | | The entry to compare. |
-| `update` | `true` | Store `value` when it changed. Set `false` to compare without writing. |
-| `expected_version` | | Same as for `state.set`. |
+| Field | Description |
+| --- | --- |
+| `key`, `value` | The entry to compare. |
+| `update` | Store `value` when it changed. Set `false` to compare without writing. Default: `true`. |
+| `expected_version` | Same as for `state.set`. |
 
 The result reports `changed` (also `true` when no entry existed), `foundPrevious`, `current`, and `previous` when an entry existed, with the version and hash of the stored entry.
 
 ### `state.list`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `prefix` | | List only keys starting with this, such as `cursors/`. |
-| `limit` | `0` | Maximum entries. `0` means no limit. |
-| `include_values` | `false` | Include each entry's `value`. |
+| Field | Description |
+| --- | --- |
+| `prefix` | List only keys starting with this, such as `cursors/`. |
+| `limit` | Maximum entries. Default: `0`, which means no limit. |
+| `include_values` | Include each entry's `value`. Default: `false`. |
 
 Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 

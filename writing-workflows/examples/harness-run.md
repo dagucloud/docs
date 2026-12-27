@@ -49,7 +49,7 @@ steps:
       interval_sec: 30
 ```
 
-`with.stdin` is text sent with the prompt, not a file path. Each `config` entry becomes `--config key=value`. The agent's final reply is the step's stdout, saved in the run's **Artifacts** tab. See [Extra Input on Stdin](/step-types/harness/options#extra-input-on-stdin).
+`with.stdin` is text sent with the prompt, not a file path. `args` passes options to the Codex CLI, here its reasoning effort. The agent's final reply is the step's stdout, saved in the run's **Artifacts** tab. See [Extra Input on Stdin](/step-types/harness/options#extra-input-on-stdin).
 
 ## Return Validated JSON {#validated-json-result}
 

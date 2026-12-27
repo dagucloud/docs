@@ -24,7 +24,7 @@ A person who can edit DAGs can also run steps on the host. A sandbox does not pr
 | **A command makes no system call to the host's kernel** | gVisor's kernel on Linux, and the virtual machine on macOS |
 | **It sees no file of the host but the working directory, the repository of a [git worktree](./git#worktrees), and the files of its run** | Nothing else is mounted, so there is no list of hidden files to get wrong |
 | **It gets no variable of the Dagu process** | The environment is built from the image and the DAG, and never copied from the host |
-| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. The owner process checks each address before it dials it. Two exceptions are ports of the host that [`network` lists as `host.internal`](./network#host), and the [ports that Dagu opens for an agent](./agents#services) |
+| **It cannot reach the host, its loopback, or cloud metadata** | The sandbox has no network of the host. A Dagu process outside the sandbox checks each address before it connects to it. Two exceptions are ports of the host that [`network` lists as `host.internal`](./network#host), and the [ports that Dagu opens for an agent](./agents#services) |
 | **It has no rights beyond the Dagu user** | The sandbox runs as that user. Root in the sandbox is not root on the host |
 | **It never runs on the host instead** | Dagu has no fallback. If the sandbox cannot start, the step fails before its command starts |
 
@@ -35,9 +35,9 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | Attempt | Result |
 | --- | --- |
 | Read `~/.ssh/id_ed25519` or `~/.aws/credentials` | No such file |
-| Read Dagu's variables or memory through `/proc` | No process of the host is there. Process 1 is init of the sandbox, and a command cannot read its memory or variables |
+| Read Dagu's variables or memory through `/proc` | No process of the host is there. Process 1 belongs to the sandbox, and a command cannot read its memory or variables |
 | Fetch credentials from `169.254.169.254` | Refused and logged |
-| Use a name that leads to a public address first and to `127.0.0.1` later | The address that is dialed is the one that was checked, so the second attempt is refused |
+| Use a name that leads to a public address first and to `127.0.0.1` later | Dagu connects only to an address that it checked, so the second attempt is refused |
 | Connect to a Docker socket in the working directory | A socket of the host in a shared folder connects to nothing |
 | Leave a link in the working directory to a folder of the host | In the sandbox it leads nowhere. A later step whose shared path passes through it fails |
 | Fill the disk or the memory | Stops at `disk` and `memory` of the sandbox. The working directory is on the host's disk and does not count |

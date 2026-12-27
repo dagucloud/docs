@@ -8,14 +8,12 @@ With [distributed workers](/server-admin/distributed/), a sandbox is on the host
 
 ## Set Up a Worker
 
-Install Dagu on a Linux host or a Mac that [can run sandboxes](./compatibility#hosts), and give the worker a label:
+1. Install Dagu on a Linux host or a Mac that [can run sandboxes](./compatibility#hosts). Run `dagu sandbox check` there to test it.
+2. In the UI, open **System Status** and select **Add worker**. Enter the label `sandbox=true`, and run the command from the dialog on the host. [Distributed Execution](/server-admin/distributed/#set-up) shows each step.
 
-```bash
-dagu sandbox check
-dagu worker --worker.labels sandbox=true
-```
+When you [set up the worker on the command line](/server-admin/distributed/workers/add-and-remove#from-the-cli), add `--worker.labels=sandbox=true` to its command.
 
-See [Worker Setup](/server-admin/distributed/) for how it connects to the coordinator. The worker needs no setting for sandboxes. If its host cannot run one yet, it takes other runs, and checks again each minute.
+The worker needs no setting for sandboxes. If its host cannot run one yet, it takes other runs, and checks again each minute.
 
 ## Prepare a Sandbox from the UI {#prepare}
 
@@ -27,7 +25,7 @@ Install tools once, and every later run on that worker finds them:
 
 To run Claude Code or Codex there with a subscription, [sign in](./agents#sign-in) for the worker's host, under **Agent sign-ins** on the same page.
 
-To return to it, select `dev` in the list, then **Open terminal**. The connection goes through the coordinator, so the worker needs no SSH and no open port for it. See [who can open a terminal](./manage#sandbox-page).
+To return to it, select `dev` in the list, then **Open terminal**. The connection goes through the coordinator, the part of the server that workers connect to, so the worker needs no SSH and no open port for it. See [who can open a terminal](./manage#sandbox-page).
 
 A step uses the sandbox by its name, as `dev` in the next section.
 
@@ -107,7 +105,7 @@ Workers share no files. Pass values as `params` and `output`, and move files thr
 
 A child DAG in another file needs a `worker_selector` of its own when it has sandboxed steps and its parent has none.
 
-## Manage Them
+## Manage the Sandboxes of Workers {#manage-them}
 
 The [Sandboxes page](./manage#web-ui) lists the sandboxes of each worker's host, and opens terminals in them. The commands of `dagu sandbox` act on the host that you run them on. The host of each worker has its own [settings](./resources#workers).
 

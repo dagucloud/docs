@@ -124,7 +124,7 @@ Dagu runs only the versions of its own release. It checks their digests before i
 
 ## How the UI Reaches Workers {#ui}
 
-The [Sandboxes page](./manage#web-ui) also shows sandboxes on [workers](./workers). The server cannot connect to a worker, so its request waits at the coordinator until the worker picks it up:
+The [Sandboxes page](./manage#web-ui) also shows sandboxes on [workers](./workers). The server cannot connect to a worker, so its request waits at the coordinator, the part of the server that workers connect to, until the worker picks it up:
 
 ```mermaid
 sequenceDiagram
@@ -142,5 +142,7 @@ sequenceDiagram
 ```
 
 The server stores none of this. A sandbox and its data stay on the host where it runs.
+
+## Design and Code
 
 The complete design and its alternatives are in [RFC 039](https://github.com/dagucloud/dagu/blob/main/rfcs/039-sandboxed-steps.md), the exact behavior in [Spec 117](https://github.com/dagucloud/dagu/blob/main/specs/117-sandbox.md), and the code in [`internal/sandbox`](https://github.com/dagucloud/dagu/tree/main/internal/sandbox).

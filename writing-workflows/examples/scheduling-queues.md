@@ -80,7 +80,7 @@ steps:
     run: ./sync-crm.sh
 ```
 
-A scheduled run is skipped when the DAG already succeeded since the previous scheduled time. Manual runs always run. See [Skip Redundant Runs](/writing-workflows/scheduling#skip-redundant-runs).
+A scheduled run is skipped when the DAG already succeeded since the previous scheduled time. Manual runs always run. See [Skip a Run After a Success](/writing-workflows/scheduling#skip-redundant-runs).
 
 ## Replay Every Missed Hour {#replay-every-missed-hour}
 

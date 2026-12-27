@@ -38,7 +38,7 @@ flowchart LR
   steps --> record["status, logs, outputs"]
 ```
 
-The scheduler, UI, and REST API run inside the server (`dagu start-all`). `dagu start` runs a workflow directly from the command line.
+The scheduler, UI, and REST API are parts of the server, which `dagu start-all` starts. `dagu start` runs a workflow directly from the command line, also when no server runs.
 
 ## Anatomy of a Workflow
 
@@ -76,13 +76,25 @@ handler_on:
 | What runs and in which order | `steps`, `depends`, `type` | [Workflow Basics](/writing-workflows/basics) |
 | When it runs | `schedule`, `watch`, `calendar` | [Scheduling](/writing-workflows/scheduling), [Watched Folders](/writing-workflows/watched-folders) |
 | Inputs | `params`, `env`, `dotenv`, `secrets` | [Parameters](/writing-workflows/parameters), [Environment Variables](/writing-workflows/environment-variables), [Secrets](/writing-workflows/secrets) |
-| Failure behavior | `retry_policy`, `continue_on`, `timeout_sec`, `handler_on` | [Durable Execution](/writing-workflows/durable-execution), [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| Failure behavior | `retry_policy`, `continue_on`, `timeout_sec`, `handler_on` | [Automatic Retries](/writing-workflows/durable-execution), [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
 | Where steps run | `working_dir`, `container`, `tools`, `queue` | [Container](/writing-workflows/container), [Tools](/writing-workflows/tools), [Queue Assignment](/writing-workflows/queues) |
 | Organization | `description`, `group`, `labels` | [Labels](/writing-workflows/labels) |
 
 The [YAML Specification](/writing-workflows/yaml-specification) lists every field.
 
 ## Develop and Run
+
+Start the server with your workflow folder and open <http://localhost:8080>:
+
+```bash
+dagu start-all --dags .
+```
+
+Each workflow page shows the graph, live step status, logs, run history, and buttons to start, stop, and retry runs.
+
+![A finished etl-daily run in the UI: the step graph, run activity, and step timeline](/workflow-basics-run-graph.png)
+
+On the command line:
 
 | Command | What it does |
 | --- | --- |
@@ -92,16 +104,6 @@ The [YAML Specification](/writing-workflows/yaml-specification) lists every fiel
 | `dagu start etl.yaml -- date=2026-12-02` | Run now, with parameter overrides after `--`. |
 | `dagu start --only load etl.yaml` | Run selected steps and record the rest as skipped. |
 | `dagu history etl` | List recent runs of a workflow. |
-
-To use the UI, start the server with your workflow folder and open <http://localhost:8080>:
-
-```bash
-dagu start-all --dags .
-```
-
-Each workflow page shows the graph, live step status, logs, run history, and buttons to start, stop, and retry runs.
-
-![A finished etl-daily run in the UI: the step graph, run activity, and step timeline](/workflow-basics-run-graph.png)
 
 ## Commands and Actions
 

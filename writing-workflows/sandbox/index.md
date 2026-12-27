@@ -90,9 +90,9 @@ Save results in the working directory, which is a folder of the host. A sandbox 
 
 ## Performance
 
-- **Start:** A running sandbox takes the next command at once. A stopped one starts in about a second or less. The first use of an image takes longer, because Dagu downloads it.
-- **Speed:** Commands that start many processes or use many small files are slower than on the host, in the worst case several times. Measure a large build before you move it.
-- **Shared limits:** All sandboxes of a machine share a limit for memory and disk. When there is not enough memory for another one, its step waits. A stopped sandbox uses only disk.
+A running sandbox takes the next command at once, and a stopped one starts in about a second or less. Commands that start many processes or use many small files are slower than on the host. See [Performance](./compatibility#performance).
+
+All sandboxes of a machine share a [limit for memory and disk](./resources#host). When there is not enough memory for another one, its step waits.
 
 ## Where Sandboxes Work
 

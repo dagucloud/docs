@@ -206,7 +206,7 @@ Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 
 :::
 
-- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering).
+- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering).
 - When the server sets `tz` or `DAGU_TZ`, steps receive that value as `TZ`. See [Timezone](/server-admin/server#timezone).
 
 To forward more host variables to every step, add them to the server config. They must already exist in Dagu's environment:

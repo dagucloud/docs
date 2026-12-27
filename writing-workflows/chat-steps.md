@@ -39,7 +39,7 @@ steps:
     run: printf '%s\n' "${PLAN}"
 ```
 
-`secrets` passes `OPENAI_API_KEY` from the environment of the Dagu process to the step. Without it, the step fails before any request with `no API key provided`. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+`secrets` passes `OPENAI_API_KEY` from the environment of the Dagu process to the step. Without it, the step fails before any request with `no API key provided`. See [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable).
 
 1. Start the run. The model replies to the prompt, and the step and the run show `Waiting`.
 2. Open the run and select **Reply**. Type a message, such as `Do it during the Saturday window.`, and press Enter. The model answers, and the step waits again.
@@ -64,7 +64,7 @@ stateDiagram-v2
 
 A **turn** is one answer of the agent. The first turn answers the prompt of the step, and each later turn answers a message. In `chat.completion`, a turn includes the tool calls of the model. In `harness.run` and `agent.run`, a turn is one run of the coding agent's CLI.
 
-After each turn, the step waits for a person. Steps that depend on it do not start, but other branches of the run go on. When nothing else can run, the run shows `Waiting` and uses no process and no worker slot. After a message, the step shows `Not Started` until the turn starts. [Resuming](/writing-workflows/human-in-the-loop#resuming) explains how the run goes on.
+After each turn, the step waits for a person. Steps that depend on it do not start, but other branches of the run go on. When nothing else can run, the run shows `Waiting` and uses no process and no worker slot. After a message, the step shows `Not Started` until the turn starts. [How the Run Goes On](/writing-workflows/human-in-the-loop#resuming) has the details.
 
 A waiting chat step has no timeout. It waits until a person sends a message, ends the chat, or [stops the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run).
 
@@ -116,7 +116,7 @@ curl -s "$STEP/messages" -H "$AUTH"      # the conversation
 curl -s -X POST "$STEP/end-chat" -H "$AUTH"
 ```
 
-A `409` means that the step does not wait for a message, for example because the agent still answers the last one. A `504` means that a running run has not answered within seven seconds. It can still take the message, so check the step before you send it again. [Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference lists every response, and the paths for a sub-DAG run.
+[Chat Steps](/web-ui/api#chat-step-endpoints) in the REST API reference explains every response, and lists the paths for a sub-DAG run.
 
 The run details also show the state of a chat. A chat step has `chat: true` in its `step`, and an ask_user step has `askUser: true`. The `chat` object of its node has `messagePending` while a message waits for its answer, and `endedAt` and `endedBy` after a person has ended the chat. When the agent of an ask_user step ended the conversation, `endedBy` is absent.
 
@@ -243,9 +243,9 @@ A `chat.completion` step has no `conversation`. It continues the messages of the
 
 ### In Sub-DAGs
 
-A conversation belongs to the root run. When a step of a sub-DAG names `main`, it continues the `main` of the root run. Two root runs never share a conversation.
+A conversation belongs to the **root run**, the run at the top that no other run called. When a step of a sub-DAG names `main`, it continues the `main` of the root run. Two root runs never share a conversation.
 
-- If steps of two runs under the same root run use the conversation at the same time, one waits until the turn of the other ends. This can also be the root run and a sub-DAG run. The step log says so. The wait counts toward `timeout_sec`.
+- The root run and its sub-DAG runs can reach the conversation at the same time. One step then waits until the turn of the other ends, and its log says so. The wait counts toward `timeout_sec`.
 - The sub-DAG run must be in the same [workspace](/web-ui/workspaces) as the root run. Otherwise the step fails.
 - A secret that only the sub-DAG declares is not masked in the turns of other runs. Declare it in the root DAG when the conversation can contain it.
 

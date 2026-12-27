@@ -75,7 +75,7 @@ To turn a setting off, set it to `0`:
 
 ## When a Model Request Fails {#decision-calls}
 
-Dagu retries a request after a rate limit, a server error, or a network failure. [Retries and Availability](/step-types/llm/reliability#retries-and-availability) lists the errors and the waits. It does not retry an error that would stay the same, such as an invalid key. When a model cannot answer, the next entry of the [`llm.model` list](/writing-workflows/agent#model-fallback) gets the same conversation.
+Dagu retries a request after a rate limit, a server error, or a network failure. [Automatic Retries](/step-types/llm/reliability#retries-and-availability) lists the errors and the waits. It does not retry an error that would stay the same, such as an invalid key. When a model cannot answer, the next entry of the [`llm.model` list](/writing-workflows/agent#model-fallback) gets the same conversation.
 
 The agent then stays with the model that answered, and does not return to an earlier entry. Only after a wait for a person does it start with the first entry again.
 

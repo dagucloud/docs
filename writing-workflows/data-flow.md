@@ -4,7 +4,7 @@ description: A map of how data moves through a workflow, through parameters, env
 
 # Data Flow
 
-Data enters a run as parameters and environment values, moves between steps as outputs and files, and leaves as root outputs, artifacts, or persistent state. This page shows each path with one short example. To pick a value source, see [Data and Variables](/writing-workflows/data-variables).
+Data enters a run as parameters and environment values, moves between steps as outputs and files, and leaves as return values, artifacts, or persistent state. This page shows each path with one short example. To pick a value source, see [Data and Variables](/writing-workflows/data-variables).
 
 ```mermaid
 flowchart LR
@@ -12,11 +12,11 @@ flowchart LR
     E["env"] --> A
     S[("persistent state")] <-->|"state.get / state.set"| A
     A -->|"step outputs<br/>files, stdin"| B["step: load"]
-    B -->|"root outputs"| C["parent DAG, UI, API"]
+    B -->|"return values"| C["parent DAG, UI, API"]
     B -->|"artifacts"| R[("run artifacts")]
 ```
 
-Small values travel as references such as `${params.date}`, which Dagu resolves before a step starts. Large data travels as files, and only its path is passed along.
+Small values travel as references such as `${params.date}`, which Dagu replaces with the value before a step starts. Large data travels as files, and only its path is passed along.
 
 ## Parameters
 
@@ -55,7 +55,7 @@ See [Environment Values](/writing-workflows/data-variables#env).
 
 ## Step Outputs
 
-Small values one step computes for later steps:
+Small values, [up to 1 MiB by default](/writing-workflows/data-variables#output-limits), that one step computes for later steps:
 
 ```yaml
 steps:
@@ -109,9 +109,9 @@ A step without `stdin` receives empty standard input.
 - Only `run` steps accept `stdin`, and `dagu validate` reports it on any other step type, including `ssh` and steps that inherit a root-level `container:`. [Coding agents](/step-types/harness/) steps take inline text through `with.stdin`.
 - The step fails, rather than running with empty input, when the file cannot be opened, or the path is empty or still contains an unresolved reference.
 
-## Root Outputs
+## Return Values {#root-outputs}
 
-Small values the run returns to a parent DAG, the UI, and API clients:
+Small values that the run returns to a parent DAG, the UI, and API clients. Name them in `outputs` at the top level:
 
 ```yaml
 outputs:
@@ -169,10 +169,6 @@ steps:
 ```
 
 See [Runtime Variables](/writing-workflows/runtime-variables).
-
-## Output Size
-
-`max_output_size` limits both the stdout a step captures and the file it writes to `$DAGU_OUTPUT_FILE`; the default is 1 MiB. See [Output Size Limit](/writing-workflows/data-variables#output-limits).
 
 ## Related Pages
 

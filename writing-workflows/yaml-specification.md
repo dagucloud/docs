@@ -4,7 +4,7 @@ description: Every field a Dagu workflow file accepts, at the top level and on s
 
 # YAML Specification
 
-This page lists every field a workflow file accepts, with its type, default, and a link to the page that explains it. Feature pages own the behavior; this page is the index of names. Unknown fields are rejected.
+Look up here which fields a workflow file accepts, with their types and defaults. Each entry links to the page that explains the feature. To learn how to write a workflow, start with [Workflow Basics](/writing-workflows/basics). Unknown fields are rejected.
 
 The same schema ships with the binary:
 
@@ -230,7 +230,7 @@ steps:
 | `calendar` | string | | [Business calendar](/writing-workflows/business-calendars) for start entries that name none: `weekdays`, a calendar file, or `none`. |
 | `dates` | map | | Dates derived from the schedule slot, read as `${dates.NAME}`. See [Schedule Dates](/writing-workflows/schedule-dates). |
 | `skip_if_successful` | boolean | `false` | Skip a scheduled run when the DAG already succeeded since the previous scheduled time. Manual runs always run. |
-| `catchup_window` | duration | | How far back to replay missed runs after scheduler downtime, such as `6h` or `2d12h`. Omit to replay none. |
+| `catchup_window` | duration | | How far back to replay missed runs after scheduler downtime, such as `6h` or `2d12h`. `""` replays none. |
 | `overlap_policy` | string | `skip` | A catch-up run while the DAG is running: `skip`, `all`, or `latest`. |
 | `restart_policy` | string | `no` | `always` or `unless-stopped` keeps a run alive like a service. Not with `schedule` or a DAG `retry_policy`. See [Services](/writing-workflows/services). |
 | `restart_wait_sec` | integer | `0` | With `restart_policy`, seconds between one run's end and the next start, at least `1`. |
@@ -280,7 +280,7 @@ Top-level `resources` limits the run on its host. Kubernetes pod resources go un
 
 #### DAG Retry Policy {#dag-retry-policy}
 
-Root `retry_policy` makes the scheduler start the whole run again after a failure. Step-level [`retry_policy`](#retry-and-repeat) is separate.
+A `retry_policy` at the top level makes the scheduler start the whole run again after a failure. Step-level [`retry_policy`](#retry-and-repeat) is separate.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -320,7 +320,7 @@ Root `retry_policy` makes the scheduler start the whole run again after a failur
 
 #### DAG Outputs
 
-Root `outputs` names the results that a run of the DAG returns. Each value is exactly one declared output of a top-level step.
+`outputs` at the top level names the results that a run of the DAG returns. Each value is exactly one declared output of a top-level step.
 
 ```yaml
 outputs:
@@ -344,7 +344,7 @@ steps:
 - Only a run that succeeded or partially succeeded has results.
 - A result is left out when its step published nothing or the value was masked as a secret.
 - A result replaces a value that a step publishes under the same name, for example with `outputs.write`.
-- Root `outputs` does not change when steps run.
+- Top-level `outputs` does not change when steps run.
 
 ### Parameters
 
@@ -714,7 +714,7 @@ steps:
 | `with.push_back.rewind_to` | With `push_back` | Upstream step to run again when the person sends the task back. |
 | `with.push_back.form` | No | Feedback form passed to the rewound steps. |
 
-Only root DAGs can have a human task, and not in `foreach` or a handler. See [Human Tasks](/writing-workflows/human-tasks).
+A human task does not work in a sub-DAG, in `foreach`, or in a handler. See [Human Tasks](/writing-workflows/human-tasks).
 
 ### Nodes
 
@@ -848,7 +848,7 @@ steps:
       limit: 20
 ```
 
-Each execution reads its index as `${context.step.repeat_index}`. See [Durable Execution](/writing-workflows/durable-execution) and [Control Flow](/writing-workflows/control-flow).
+Each execution reads its index as `${context.step.repeat_index}`. See [Automatic Retries](/writing-workflows/durable-execution) and [Control Flow](/writing-workflows/control-flow).
 
 ### Approval
 
@@ -900,12 +900,3 @@ These fields still load, but new workflows should use the replacement.
 | `tags` | `labels` |
 | `step_types` | `actions` |
 | `max_active_runs` | `queue`, with concurrency set on a server queue. Ignored for local queues. |
-
-## Common Mistakes
-
-- Step IDs cannot contain hyphens.
-- `run` and `action` cannot be used together.
-- `mail.send` takes `message`, not `body`.
-- `output_schema` is an inline schema, not a file path.
-- Listing `dotenv` files does not stop `.env` from loading. `dotenv: []` does.
-- `max_active_steps: 0` means no limit.

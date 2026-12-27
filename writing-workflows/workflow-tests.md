@@ -473,9 +473,9 @@ Assert only the part of a value the case is about, so a new flag in a command do
 - `body: { total: 200 }` under `with` checks one field of a JSON request body.
 - Compare the whole value when all of it matters: `contains: prod` also matches `./deploy.sh preprod`.
 
-## The Fail-Closed Rule {#the-fail-closed-rule}
+## When a Case Is Invalid {#the-fail-closed-rule}
 
-A case is invalid, and nothing runs, while the DAG has something that would run a command or reach a real system and the case does not handle it. The rule checks every step and handler, reached or not, so the result does not depend on the branch a case takes.
+Tests are **fail-closed**: a case is invalid, and nothing runs, while the DAG has something that would run a command or reach a real system and the case does not handle it. This covers every step and handler, reached or not, so the result does not depend on the branch a case takes.
 
 | The DAG has | Handle it with |
 | --- | --- |

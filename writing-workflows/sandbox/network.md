@@ -27,7 +27,7 @@ sandbox:
 | `db.example.com:5432` | The host, on this port. A host or address named exactly can be a private one |
 | `"*.pythonhosted.org"` | Every name below it, not the name itself. Public addresses only |
 | `"*"` | Every public address on every port |
-| `host.internal:5432` | This port on the loopback of the host |
+| `host.internal:5432` | A service on the host, at this port of its `localhost` |
 | `[]` | Nothing |
 
 ### Allow What Was Refused {#allow}
@@ -67,7 +67,7 @@ flowchart LR
   A -->|no| X
 ```
 
-- **The check is on the address, not only on the name.** Dagu dials exactly the address that it checked. A name that leads to a public address now and to `169.254.169.254` later is refused then.
+- **The check is on the address, not only on the name.** Dagu connects to exactly the address that it checked. A name that leads to a public address now and to `169.254.169.254` later is refused then.
 - **A refused name is not looked up.** With `network`, a command cannot send data out in the names of its lookups, except below a wildcard that you listed.
 - **Only `host.internal` leads to the host.** Loopback and link-local addresses, the addresses of the host, and the metadata addresses of clouds are refused also when another entry names them.
 - **The setting of the host comes first.** Dagu refuses a destination in [`sandbox.deny_network`](./manage#deny-network), whatever the DAG lists.
@@ -78,7 +78,7 @@ A list limits the destinations, not what is sent to them. An agent that may reac
 
 - Programs need no proxy setting.
 - A refused connection fails at once, as when nothing listens.
-- A name resolves to an address that stands for it, whether it exists or not. Dagu looks up the real one when a program connects.
+- The lookup of a name gives a placeholder address, also when the name does not exist or is not allowed. Dagu looks up the real address when a program connects, so the program gets the error then.
 - UDP and ICMP do not work, so `ping` and HTTP/3 fail. Nothing outside can connect to the sandbox.
 
 See [Platforms and Compatibility](./compatibility#programs) for more.

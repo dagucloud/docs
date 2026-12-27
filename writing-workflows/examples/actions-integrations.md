@@ -57,7 +57,7 @@ steps:
     run: php artisan cache:clear
 ```
 
-Each step runs with `docker exec` in `my-app`, with its user, directory, and environment. A step-level `container:` overrides this for one step. See [Exec Mode](/writing-workflows/container#exec-mode-use-existing-container).
+Each step runs with `docker exec` in `my-app`, with its user, directory, and environment. A step-level `container:` overrides this for one step. See [Use a Running Container](/writing-workflows/container#exec-mode-use-existing-container).
 
 ### Run a Step as a Kubernetes Job {#kubernetes-job}
 
