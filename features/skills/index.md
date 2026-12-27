@@ -53,7 +53,7 @@ steps:
         - refund-policy
 ```
 
-The step also needs the provider's API key. See [Making the Key Reachable](/step-types/llm/providers#making-the-key-reachable).
+The step also needs the provider's API key. See [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable).
 
 ## In This Section
 

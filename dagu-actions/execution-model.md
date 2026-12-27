@@ -4,9 +4,9 @@ description: How an action package reference resolves to a commit, runs its work
 
 # Action Package Execution
 
-An action package is a Git repository that holds a small workflow and a manifest. A step that calls it with `action: <ref>@<version>` runs that workflow as a child run and gets its outputs back as `${steps.<id>.outputs.*}`.
+An action package is a Git repository that holds a small workflow and a manifest. A step that calls it with `action: <ref>@<version>` runs that workflow as a [child run](/writing-workflows/sub-dags), a separate run that the step starts and waits for. Later steps read its outputs as `${steps.<id>.outputs.*}`.
 
-This applies to [official actions](/dagu-actions/official) and [third-party actions](/dagu-actions/third-party). [Custom actions](/dagu-actions/custom) expand into a normal step when the DAG loads and have no package, manifest, or child run.
+This applies to [official actions](/dagu-actions/official) and [third-party actions](/dagu-actions/third-party). A [custom action](/dagu-actions/custom) is a normal step in the DAG, with no package, manifest, or child run.
 
 ```mermaid
 sequenceDiagram
@@ -21,7 +21,7 @@ sequenceDiagram
     Note over S: Caller reads steps.id.outputs.*
 ```
 
-## From the Caller's Side
+## Call an Action and Read Its Outputs {#from-the-caller-s-side}
 
 The caller passes input under `with:` and reads outputs from the step:
 
@@ -39,9 +39,9 @@ steps:
 
 The `notify` step succeeds when the child run succeeds and its outputs match the manifest. The step's stdout is the output object as JSON, for example `{"messageId":"msg-123","status":"sent"}`. The child run is listed under **Sub-runs** in the step details.
 
-## References
+## Name an Action and Its Version {#references}
 
-| Form | Resolves to | Example |
+| Form | Points to | Example |
 | --- | --- | --- |
 | `name@version` | Official action `github.com/dagucloud/name` | `python-script@v1` |
 | `owner/repo@version` | GitHub repository `github.com/owner/repo` | `acme/dagu-action-notify@v1.2.0` |
@@ -49,10 +49,10 @@ The `notify` step succeeds when the child run succeeds and its outputs match the
 | `source:<directory>@version` | A local directory or `file://` path. The version is required but ignored. A relative path resolves from the step's working directory. | `source:./actions/notify@local` |
 
 - **The version is required.** It is a tag, a branch, or a commit SHA. Use a tag or a full 40-character commit SHA in production. A commit SHA cannot move.
-- **Unsafe Git ref syntax is rejected**, such as whitespace, `..`, `@{`, `~`, `^`, `:`, a leading `-`, a path segment starting with `.`, or a `.lock` suffix.
+- **A version that is unsafe as a Git ref is rejected**: one with whitespace, `..`, `@{`, `~`, `^`, `:`, a leading `-`, a path segment starting with `.`, or a `.lock` suffix.
 - **`dagu validate` checks only the reference form.** It does not fetch the package, so it cannot check `with:` against the manifest. That check happens when the step runs.
 
-## Resolution and Cache
+## How Dagu Finds the Version {#resolution-and-cache}
 
 Dagu runs `git` on the host that executes the step. A checkout is stored once per commit in the action cache, `{paths.tools_dir}/actions` (by default `{data_dir}/tools/actions`), and reused by later runs.
 
@@ -72,12 +72,12 @@ flowchart TB
 ```
 
 - **Commit SHA:** a cached commit runs without contacting the repository.
-- **Tag or branch:** Dagu looks it up in the repository on every run, so a moved tag takes effect at the next run. It records which commit each version resolved to.
+- **Tag or branch:** Dagu asks the repository for its commit on every run, so a moved tag takes effect at the next run. It remembers the commit for [offline runs](#offline-runs).
 - **Local directory:** used in place, without copying it into the cache.
 
 ### Offline Runs
 
-When the repository cannot answer for a tag or branch (network down, credentials rejected, or no answer within 30 seconds), Dagu runs the commit that version resolved to last time on that host. The step's stderr shows:
+When the repository cannot answer for a tag or branch (network down, credentials rejected, or no answer within 30 seconds), Dagu runs the commit that the version pointed to last time on that host. The step's stderr shows:
 
 ```text
 action: cannot read the version from the repository of the action; running commit <sha>, which it resolved to last time
@@ -152,7 +152,7 @@ steps:
     run: ./scripts/notify.sh "${params.text}"
 ```
 
-## Workspace
+## Working Directory and Package Size {#workspace}
 
 The child run executes in a copy of the package files, so relative paths such as `./scripts/notify.sh` point into the package.
 
@@ -216,16 +216,10 @@ Keep outputs small. Pass files through [artifacts](/writing-workflows/artifacts)
 | `clone action source` or `checkout action source ref` | The repository or version is unreachable and nothing is cached for it. |
 | `action DAG ... must not set working_dir` | The package workflow sets `working_dir`. |
 
+## What a Package Can Access
+
 Action packages are not sandboxes. The child run has the same filesystem, network, and environment access as any run on that host. Run only packages you trust, pinned to a version.
 
 ## Distributed Workers
 
-The worker that runs the action step resolves the package and builds the workspace copy. When the child run goes to another worker, the coordinator sends that copy with it, so the second worker does not need the repository. It still needs whatever the workflow uses at run time, such as network access for first-time tool downloads.
-
-## Related
-
-- [Official Actions](/dagu-actions/official)
-- [Third-Party Actions](/dagu-actions/third-party)
-- [Outputs Action](/step-types/outputs)
-- [Tools](/writing-workflows/tools)
-- [Sub-DAGs](/writing-workflows/sub-dags)
+The worker that runs the action step fetches the package and makes the copy of its files. When the child run goes to another worker, the coordinator sends that copy with it, so the second worker does not need the repository. It still needs whatever the workflow uses at run time, such as network access for first-time tool downloads.

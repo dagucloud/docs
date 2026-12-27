@@ -145,11 +145,11 @@ The step writes `nginx:1.27`, and `output: IMAGE` stores it for later steps as `
 
 ## Filter Rows {#filtering-rows}
 
-`data.filter` reads values as a page wrote them, such as rows a [browser](/step-types/browser) or [computer](/step-types/computer) extract returns, so conditions need no parsing code:
+`data.filter` keeps the rows of a list that meet your conditions. It finds the number or date inside a text, so `$1,850 per month` counts as 1850 and needs no parsing code. Rows can come from a CSV file, an API, or a [browser](/step-types/browser) or [computer](/step-types/computer) step that reads a page:
 
 ```yaml
 params:
-  - MAX_PRICE: 70000000
+  - MAX_RENT: 2000
   - AREAS: ""
 
 steps:
@@ -158,23 +158,23 @@ steps:
     with:
       from: json
       data:
-        - {name: Tenma, price: "4,280万円", built: "1983年5月", address: 大阪市北区}
-        - {name: Umeda, price: "1億2,000万円", built: "2008年1月", address: 大阪市北区}
-        - {name: Juso, price: "3,200万円", built: "1979年3月", address: 大阪市淀川区}
-        - {name: Tenroku, price: "価格未定", built: "昭和60年4月", address: 大阪市北区}
+        - {name: Oak Street, rent: "$1,850 per month", listed: "2026-11-12", area: North}
+        - {name: Mill Road, rent: "$2,400 per month", listed: "2026-11-20", area: North}
+        - {name: Hill Lane, rent: "$1,600 per month", listed: "2026-08-03", area: South}
+        - {name: Park Row, rent: "On request", listed: "2026-12-01", area: North}
       where:
-        price: {max: "${params.MAX_PRICE}"}
-        built: {from: "1981-06"}
-        address: {any: "${params.AREAS}"}
-      sort: -price
+        rent: {max: "${params.MAX_RENT}"}
+        listed: {from: "2026-10"}
+        area: {any: "${params.AREAS}"}
+      sort: -rent
       limit: 20
 ```
 
-Only `Tenma` is kept: `Umeda` is over the price, `Juso` was built before June 1981, and `Tenroku` has no price that reads as a number. `AREAS` is empty, so `address` has no condition until the parameter is set. stderr shows:
+Only `Oak Street` is kept. `Mill Road` costs too much, `Hill Lane` was listed before October 2026, and `Park Row` has no rent that reads as a number. `AREAS` is empty, so `area` has no condition until the parameter is set. stderr shows:
 
 ```text
 data.filter: kept 1 of 4 rows
-data.filter: left out 1 rows whose price did not read as a number, such as "価格未定"
+data.filter: left out 1 rows whose rent did not read as a number, such as "On request"
 ```
 
 ### Conditions
@@ -183,15 +183,15 @@ Each field takes one kind of condition. A row passes when every field's conditio
 
 | Condition | The value reads as | Holds when |
 | --- | --- | --- |
-| `min`, `max` | The first number in it, with 万 and 億 applied, commas dropped, and full-width digits folded. `4,280万円` reads as `42800000`, and `徒歩4分` as `4`. | The number is within the bounds, inclusive. |
+| `min`, `max` | The first number in it. Commas are dropped, full-width digits count as normal ones, and the Japanese units 千 (thousand), 万 (ten thousand), and 億 (hundred million) multiply it: `4,280万円` reads as `42800000`, and `徒歩4分` as `4`. | The number is within the bounds, inclusive. |
 | `from`, `to` | The first date in it: `2026/11/12`, `2026-11-12`, `1983年5月`, a Japanese era date such as `昭和58年5月`, or a year. | The date is within the bounds, inclusive at the precision written. `to: 2025-03` runs to the end of March. |
 | `within` | A date, as for `from` and `to`. | The date is at most that many days before the day the step runs: `7d`, `2w`, or `7`. |
-| `is` | Text, with full-width letters and digits folded. | The text equals the value. |
+| `is` | Text. Full-width letters and digits count as normal ones. | The text equals the value. |
 | `any` | Text, as for `is`. | The text contains one of the words. |
 | `none` | Text, as for `is`. | The text contains none of the words. |
 
-- A row whose value does not read as its condition's kind is left out, and stderr reports how many such rows each field left out, with one example value.
-- A bound that is empty, null, or an empty list sets no limit. A field whose bounds are all empty has no condition, so a parameter that defaults to `""` filters nothing until it is set.
+- A row is left out when its value cannot be read as the number or date that the condition needs. stderr gives the count for each field, with one example value.
+- A bound is the value after `min:`, `any:`, and so on. A bound that is empty, null, or an empty list sets no limit. A field whose bounds are all empty has no condition, so a parameter that defaults to `""` filters nothing until it is set.
 - `any` and `none` take a list, or a text whose commas (`,` or `、`) separate the words: `北区,中央区` matches either.
 - `select` picks the list of rows from an object input, such as `.items`.
 - `sort` compares each field as its condition reads it, or else as the kind most of its values read as. Values that do not read as that kind come last in either direction.
@@ -214,7 +214,7 @@ Each field takes one kind of condition. A row passes when every field's conditio
 | `headers` | All | No | `true` | Write a header row in CSV or TSV output. |
 | `delimiter` | All | No | `,` or tab | One character that separates CSV or TSV fields. |
 
-Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+`data`, `input`, `select`, `where`, `sort`, and `columns` accept references such as `${params.name}` and `${steps.id.outputs.name}`. Write the other fields as literal values; a reference there fails validation.
 
 ## Output
 

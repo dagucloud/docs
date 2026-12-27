@@ -4,7 +4,7 @@ description: Ask a model typed questions with decision.evaluate, get choice, sco
 
 # Decision
 
-`action: decision.evaluate` asks a model typed questions about some material and returns structured answers: a choice from named options, a score on a scale, or a yes/no probability. Later steps route on those answers without parsing free text.
+`action: decision.evaluate` asks a model typed questions about some material and returns structured answers: a choice from named options, a score on a scale, or the probability that the answer to a yes/no question is yes. Later steps route on those answers without parsing free text.
 
 Use [`chat.completion`](/step-types/llm/) when you need generated text instead of a classification.
 
@@ -54,7 +54,7 @@ All questions go in one request. Dagu captures the response automatically, so `a
 
 ## Question Types
 
-Each question has a `type`, `instructions` that carry its meaning, and type-specific `criteria`. The question ID is the key you read the answer back with.
+Each question has a `type`, `instructions` that say what is asked, and `criteria` that depend on the type. The key of a question, such as `department`, is its ID. You read the answer under this name. `noul` is the type of a yes/no question.
 
 ```yaml
 steps:
@@ -87,7 +87,7 @@ steps:
 | --- | --- | --- |
 | `choice` | 2 to 255 named options, each a description or null | `choice`, `probabilities` for every option, `confidence` |
 | `score` | 2 to 10 descriptions, from level 0 upward | `score`, `legend`, `probabilities`, `confidence` |
-| `noul` | Optional `"true"` and `"false"` descriptions | `noul`: probability that the answer is yes |
+| `noul` | Optional. Descriptions for both `"true"` and `"false"` | `noul`: probability that the answer is yes |
 
 Every answer also has `type`. Probabilities and confidence are numbers from 0 to 1. A `noul` answer of `0.95` means "very likely yes"; it is never a boolean. Quote the `"true"` and `"false"` keys, or YAML reads them as booleans.
 
@@ -104,7 +104,7 @@ A dependent step reads any field by path:
 
 `answers`, `model`, and `usage` are also named outputs. `${steps.<id>.outputs.<name>}` reads only a top-level name, so use the `${classify.output....}` form to reach a field inside an answer.
 
-Setting `output`, `output_schema`, or `stdout.outputs` yourself replaces the automatic capture with the usual capture rules.
+When you set `output`, `output_schema`, or `stdout.outputs` yourself, Dagu follows those fields and does not capture the answers automatically.
 
 ## Route on an Answer
 
@@ -146,7 +146,7 @@ The `criteria` names and the route keys are the same list. If you rename an opti
 
 ## Act on Confidence
 
-Answers are numbers, so gate automation with a [numeric comparison](/writing-workflows/control-flow#numeric-comparison). Handle confident cases automatically and leave the middle to a person:
+Scores, probabilities, and confidence are numbers, so later steps can compare them with a limit. Handle confident cases automatically and leave the middle to a person:
 
 ```yaml
 steps:
@@ -186,9 +186,9 @@ steps:
     run: echo "Needs a human"
 ```
 
-- A route carries one pattern, so the middle band goes on the step as two preconditions, which must both hold.
-- Put the answer on the `condition` side. A threshold must be a literal or one whole reference such as `${params.threshold}`.
-- The gating step needs `depends` on the decision step. Without it the reference stays literal text, and a numeric comparison on text fails the step.
+- One route cannot express "between 0.1 and 0.9", so `human_review` has two preconditions, which must both hold.
+- Put the answer in `condition` and the limit in `expected`. After the comparison sign comes a number, or exactly one reference, as in `num:<${params.threshold}`. See [Compare Numbers](/writing-workflows/control-flow#numeric-comparison).
+- A step that compares an answer needs `depends` on the decision step. Without it, the reference stays as text, and a numeric comparison on text fails the step.
 - A router with `num:` routes fails when the value is not a number; see [Route on Numbers](/step-types/router#numeric-routes).
 
 ## Configuration
@@ -211,7 +211,7 @@ References such as `${params.ticket}` resolve in `provider`, `model`, `base_url`
 | `openrouter` | `https://openrouter.ai/api/alpha` | `/decisions` | `OPENROUTER_API_KEY` |
 | `typesafe` | `https://api.typesafe.ai/v1` | `/systemone` | `TYPESAFE_API_KEY` |
 
-The key is read from the workflow environment, including declared `secrets` and variables that [`env_passthrough`](/server-admin/operations#environment-variable-filtering) forwards. A variable exported only in your shell is not enough; see [Making the key reachable](/step-types/llm/providers#making-the-key-reachable). A missing key fails the step before any request with `no API key provided`.
+The key is read from the workflow environment, including declared `secrets` and variables that [`env_passthrough`](/server-admin/operations#environment-variable-filtering) forwards. A variable exported only in your shell is not enough; see [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable). A missing key fails the step before any request with `no API key provided`.
 
 ## Output
 

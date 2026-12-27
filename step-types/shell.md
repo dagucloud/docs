@@ -111,7 +111,10 @@ Dagu picks the first shell that is set:
 
 A shell value is a string split on spaces (`"bash -e"`) or an array (`["bash", "-e"]`). Use the array form when an argument contains spaces. Shell values can use references such as `${params.shell}` or `${env.SHELL_BIN}`, resolved when the step starts.
 
-Dagu adds fail-fast flags for some shell families, such as `-e` for `bash` and `sh`. See [macOS and Linux](/step-types/shell-unix) and [Windows](/step-types/shell-windows) for the rules of each shell.
+Dagu adds fail-fast flags for some shell families, such as `-e` for `bash` and `sh`. The rules of each shell are on two pages:
+
+- [macOS and Linux](/step-types/shell-unix): POSIX shells, automatic `-e`, `nix-shell`, and commands not found under launchd or systemd.
+- [Windows](/step-types/shell-windows): PowerShell, `cmd.exe`, and script encoding.
 
 ## Run a Program Without a Shell
 
@@ -135,7 +138,7 @@ A command without a path separator is looked up in `PATH`. Use `exec` when an ar
 
 ## Pass Values Into Commands
 
-Dagu resolves its own references, such as `${params.name}`, `${env.NAME}`, and `${steps.build.outputs.version}`, before the shell starts. `$(...)` and backticks are left for the shell. Plain `$NAME` and `${NAME}` are left for a POSIX or Nix shell on the host or in a sandbox. With any other `shell`, such as `pwsh` or `python3`, in a container, or over SSH, Dagu fills in the variables that the workflow sets, secrets included. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu), and [Secrets in `run`](/writing-workflows/quoting-and-escaping#secrets-in-run) to keep a secret out of the script.
+Use a reference such as `${params.name}`, `${env.NAME}`, or `${steps.build.outputs.version}`. Dagu puts its value into the command before the shell starts:
 
 ```yaml
 working_dir: .
@@ -148,7 +151,15 @@ steps:
     run: ./deploy.sh --region "${params.region}" --user "$USER"
 ```
 
-Dagu does not shell-escape resolved values. Quote them for the shell, or pass untrusted text through `env` or `action: exec`. See [Quoting and Escaping](/writing-workflows/quoting-and-escaping).
+Dagu does not escape the values that it puts in. Quote them for the shell, or pass untrusted text through `env` or `action: exec`. See [Quoting and Escaping](/writing-workflows/quoting-and-escaping).
+
+Other forms with a `$` or backticks:
+
+- **`$(...)` and backticks** are left for the shell.
+- **`$NAME` and `${NAME}`** are left for the shell when a POSIX shell, such as `bash` or `sh`, or `nix-shell` runs the command on the host or in a [sandbox](/writing-workflows/sandbox/).
+- **`$NAME` and `${NAME}` anywhere else**: in a container, over SSH, or with any other `shell`, such as `pwsh` or `python3`, Dagu fills in the variables that the workflow sets, secrets included.
+
+[References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu) has the details. To keep a secret out of the script, see [Secrets in `run`](/writing-workflows/quoting-and-escaping#secrets-in-run).
 
 ## Read Standard Input
 
@@ -175,7 +186,7 @@ steps:
 | --- | --- | --- | --- |
 | `shell` | No | DAG `shell`, then the server default | Shell or interpreter for this step. String or array. Disables shebang detection and the automatic `-e`. |
 | `shell_args` | No | None | Extra arguments for `shell`, as an array. |
-| `shell_packages` | No | None | Packages to provide. Only `nix-shell` accepts them; see [nix-shell](/step-types/shell-unix#nix-shell). |
+| `shell_packages` | No | None | Packages to provide in `nix-shell`. With any other shell, the step fails. See [nix-shell](/step-types/shell-unix#nix-shell). |
 
 `with` fields for `action: exec`:
 
@@ -204,10 +215,4 @@ Other step fields that shell steps use often: `working_dir`, `env`, `stdin`, `st
 - A one-line `run:` or a list entry must not contain a line break after references are resolved. Use a multi-line script instead.
 - Background work started with `&` is not part of the step result. Call `wait` in the command when the step must include it.
 - Shell arguments must not carry the command text. Dagu adds the command flag (`-c`, `-Command`, `/c`) itself; the platform pages list the exact rules.
-- `shell_packages` fails with any shell other than `nix-shell`.
 - `direct` is not a valid shell for `run:`. Use `action: exec`.
-
-## Platform Details
-
-- [macOS and Linux](/step-types/shell-unix): POSIX shells, automatic `-e`, nix-shell, `PATH` under launchd and systemd.
-- [Windows](/step-types/shell-windows): PowerShell, `cmd.exe`, script encoding.

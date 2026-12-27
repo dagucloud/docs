@@ -5,7 +5,7 @@ description: Call models and coding agents from workflow steps, give them skills
 
 # AI
 
-Use AI inside your workflows and around them. A step can call a model, run a coding agent such as Claude Code, or let a model choose which steps run, with the same retries, logs, and approvals as any other step. AI clients and other agents can write, run, and debug your workflows over MCP and A2A. All of it is built into the server.
+Use AI inside your workflows and around them. A step can call a model, run a coding agent such as Claude Code, or let a model choose which steps run, with the same retries, logs, and approvals as any other step. AI clients and other agents can write, run, and debug your workflows over MCP and A2A. All of it is built into the server. A workflow is also called a DAG.
 
 ```mermaid
 flowchart LR
@@ -22,6 +22,7 @@ flowchart LR
 | You want to | Use |
 | --- | --- |
 | Summarize, extract, or draft text | [`chat.completion`](#call-a-model) |
+| Talk with a model or a coding agent, turn by turn, while a run waits | [Chat steps](/writing-workflows/chat-steps) |
 | Classify or score input, then branch on the answer | [`decision.evaluate`](#classify-and-branch) |
 | Hand code work, such as a review or a fix, to a coding agent | [`harness.run`](#run-a-coding-agent) |
 | Give a coding agent only the tools that the step names | [`agent.run`](#agent-run) |
@@ -30,7 +31,7 @@ flowchart LR
 | Have an AI client write, run, and debug workflows | [MCP](#write-workflows-with-an-ai-tool) |
 | Let other agents run a workflow, or hand work to one | [A2A](#work-with-other-agents) |
 
-Every approach can use [skills and tools](#give-models-skills-and-tools) and the [guardrails](#guardrails) below. For a guided first run, follow the [AI Quickstart](/getting-started/quickstart-ai).
+[Skills and tools](#give-models-skills-and-tools) add to what some of these steps can do, and [guardrails](#guardrails) limit what a model can do. For a guided first run, follow the [AI Quickstart](/getting-started/quickstart-ai).
 
 ## Call a Model {#call-a-model}
 
@@ -109,7 +110,7 @@ Install the CLI on the host, and log in to it under the account that runs the se
 | Get the reply as JSON in your own shape, validated | [`output_schema`](/step-types/harness/output#structured-json-output) |
 | Rerun until a check, such as `make test`, passes | [`repeat_policy`](#agent-loops) |
 | Use a key the server holds instead of the CLI's login | [`connection`](/step-types/harness/connections) |
-| Let the CLI run any command without asking, apart from the host (beta) | [`sandbox`](/writing-workflows/sandbox/agents) |
+| Let the agent run any command without asking, isolated from the host (beta) | [`sandbox`](/writing-workflows/sandbox/agents) |
 | Run the CLI in a container of your own image | [`container`](/step-types/harness/container/) |
 | Reach an agent over the Agent Client Protocol | [ACP Agents](/step-types/harness/acp) |
 | Run an agent that is not built in | [Custom harness](/step-types/harness/custom) |
@@ -131,7 +132,7 @@ A skill tells a model or an agent how to do a job. A tool lets it act. Both are 
 | Tool | Steps | Set |
 | --- | --- | --- |
 | Your DAGs, called as functions | `chat.completion`, `agent.run` | [`dags`](/features/chat/tool-calling) |
-| The tools of MCP servers | `chat.completion`, `agent.run`, and `harness.run` with Claude Code | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) |
+| The tools of MCP servers | `chat.completion`, `agent.run`, and `harness.run` with Claude Code or a local [ACP agent](/step-types/harness/acp#mcp-servers) | [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) |
 | Pinned command-line tools, such as `jq` | Steps on the host, agents included | [`tools`](/writing-workflows/tools) |
 
 <!-- dagu-example: no-validate; the skill, the DAG, and both connections must exist -->

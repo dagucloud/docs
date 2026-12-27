@@ -4,15 +4,9 @@ description: Run dbt Core commands such as build, run, and test with dbt@v1, ins
 
 # dbt (`dbt@v1`)
 
-Run a dbt Core command against a dbt project and get its exit code, logs, and artifact paths as step outputs. The action installs dbt and your adapter with uv for each run, so the host needs no Python setup.
+Run a dbt Core command against a dbt project and get its exit code, logs, and artifact paths as step outputs. The action provides Python, dbt, and your adapter, so the host needs no Python setup.
 
 Source: [`dagucloud/dbt`](https://github.com/dagucloud/dbt)
-
-## Requirements
-
-- The dbt project, and `profiles.yml` when it is not in the default location, must exist on the host that runs the action. Use absolute paths, because the action runs in its own workspace.
-- List your adapter in `requirements`, such as `dbt-duckdb==1.10.1` or `dbt-postgres==1.9.0`. The default, `dbt-core`, contains no adapter.
-- On first use on a host, Dagu fetches the action from GitHub and downloads uv 0.11.14. uv then downloads Python 3.13.9 and the requirements from PyPI. Later runs use the caches.
 
 ## Example
 
@@ -40,6 +34,12 @@ steps:
 The action runs `uv run --isolated --python 3.13.9 --with dbt-duckdb==1.10.1 dbt build --project-dir ... --select tag:daily`. dbt's own output goes to the sub-run's log. Writing `targetPath` and `logPath` under the artifacts directory keeps `run_results.json` and the logs with the run.
 
 Without `targetPath` and `logPath`, dbt writes to `dbt-target` and `dbt-logs` in the action sub-run's work directory.
+
+## Requirements
+
+- The dbt project, and `profiles.yml` when it is not in the default location, must exist on the host that runs the action. Use absolute paths, because the action runs in its own workspace.
+- List your adapter in `requirements`, such as `dbt-duckdb==1.10.1` or `dbt-postgres==1.9.0`. The default, `dbt-core`, contains no adapter.
+- On first use on a host, Dagu fetches the action from GitHub and downloads uv, a Python package manager. uv then downloads Python and the requirements from PyPI. Later runs use the caches. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
 
 ## Inputs
 

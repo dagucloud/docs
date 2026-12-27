@@ -88,30 +88,6 @@ ssh jump@bastion.example.com \
   ssh-keyscan -H db.internal >> ~/.ssh/known_hosts
 ```
 
-## Connect to a VM over vsock
-
-A virtual machine without a network interface can be reached over vsock, the socket between a Linux host and its guests. Write the host as `vsock/<CID>`, where the CID is the number the hypervisor gives the guest, such as `guest-cid=3` in QEMU:
-
-```yaml
-steps:
-  - id: guest_disk
-    action: ssh.run
-    with:
-      user: deploy
-      host: vsock/3
-      key: { secret: ssh/deploy-key }
-      command: df -h /
-```
-
-- **SSH server**: the guest's SSH server must listen on vsock, at `port` (default `22`).
-- **Linux only**: the Dagu host, or the worker that runs the step, must be a Linux host that can reach the guest over vsock. Docker's default seccomp profile blocks vsock, so Dagu in a container needs a profile that allows it.
-- **No bastion**: a vsock host cannot be reached through a `bastion`, but it can be the bastion for a TCP host.
-- **Host key**: read the public key inside the guest, usually from `/etc/ssh/ssh_host_ed25519_key.pub`, and add it to the known hosts file as `vsock/3`, or `[vsock/3]:2222` for a port other than 22:
-
-  ```text
-  vsock/3 ssh-ed25519 AAAA…
-  ```
-
 ## Run on Several Hosts
 
 `foreach` runs the step once for each host:
@@ -176,7 +152,7 @@ For an encrypted key, also set `passphrase`. To sign in with a password instead,
 
 ### Credentials from Secrets
 
-`key`, `password`, and `passphrase` accept `{ secret: <ref> }`, in `ssh.run`, the DAG-level block, the SFTP actions, and `bastion`. The DAG holds only the ref. The ref resolves in the DAG's workspace, then in **Global**, when the run starts, and the value is masked in logs.
+`key`, `password`, and `passphrase` accept `{ secret: <ref> }`, in `ssh.run`, the DAG-level block, the SFTP actions, and `bastion`. The DAG holds only the ref, the name of the secret. When the run starts, Dagu looks for it in the DAG's workspace, then in **Global**. The value is masked in logs.
 
 ### Storing a Private Key
 
@@ -207,6 +183,30 @@ In Docker, keep the file on the data volume and set `known_host_file` to it. Eac
 ::: warning
 `strict_host_key: false` accepts any host, so an attacker on the network can receive your password and commands. Use it only for disposable test hosts.
 :::
+
+## Connect to a VM over vsock
+
+A virtual machine without a network interface can be reached over vsock, the socket between a Linux host and its guests. Write the host as `vsock/<CID>`, where the CID is the number the hypervisor gives the guest, such as `guest-cid=3` in QEMU:
+
+```yaml
+steps:
+  - id: guest_disk
+    action: ssh.run
+    with:
+      user: deploy
+      host: vsock/3
+      key: { secret: ssh/deploy-key }
+      command: df -h /
+```
+
+- **SSH server**: the guest's SSH server must listen on vsock, at `port` (default `22`).
+- **Linux only**: the Dagu host, or the worker that runs the step, must be a Linux host that can reach the guest over vsock. Docker's default seccomp profile blocks vsock, so Dagu in a container needs a profile that allows it.
+- **No bastion**: a vsock host cannot be reached through a `bastion`, but it can be the bastion for a TCP host.
+- **Host key**: read the public key inside the guest, usually from `/etc/ssh/ssh_host_ed25519_key.pub`, and add it to the known hosts file as `vsock/3`, or `[vsock/3]:2222` for a port other than 22:
+
+  ```text
+  vsock/3 ssh-ed25519 AAAA…
+  ```
 
 ## Troubleshooting
 
@@ -243,7 +243,7 @@ In Docker, keep the file on the data volume and set `known_host_file` to it. Eac
 | `shell` | `/bin/sh` | Remote shell, such as `"/bin/bash -o pipefail"`. Must accept POSIX syntax. Extra arguments go in `shell_args`. |
 | `timeout` | `30s` | Time to open the connection. Set the step's `timeout_sec` to bound the rest. |
 
-### Behavior
+### Limits of a Remote Session {#behavior}
 
 - No terminal is attached, and standard input is empty.
 - Stopping the step closes the connection but does not signal the remote process. A command that prints nothing keeps running; bound long jobs with `timeout` on the host.

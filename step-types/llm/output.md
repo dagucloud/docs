@@ -4,7 +4,9 @@ description: Get validated JSON from a chat.completion step with output_schema, 
 
 # Structured Output
 
-Set `output_schema` on the step, next to `with`, when later steps need values instead of prose:
+With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.
+
+`output_schema` is a JSON Schema. It stands next to `with`:
 
 ```yaml
 steps:
@@ -32,15 +34,26 @@ steps:
     run: echo "$CATEGORY $AMOUNT"
 ```
 
-The step writes one JSON line, `{"amount":12.5,"category":"refund"}`, and each property becomes `${steps.classify.outputs.<name>}`.
+The step writes one line of JSON to its stdout, such as `{"amount":12.5,"category":"refund"}`. The answer is never streamed.
 
-- **How the model answers**: it calls a `respond` tool whose parameters are the schema. A plain-text reply that is a JSON object is accepted too.
-- **Validation**: properties the schema does not list are dropped, and the rest is validated. Referencing an unlisted name fails when the DAG loads.
-- **Retries**: an answer that does not match gets one correction. If it still fails, the next entry of a [`model` list](/step-types/llm/reliability#model-fallback) is tried. When no model answers, the step fails with `the model gave no answer that matches output_schema`, and stderr shows each rejected answer.
-- **Schema rules**: `type: object`, at least one property, and every `required` name listed under `properties`. Not allowed with `web_search` or a tool named `respond`.
-- **Tools**: with `dags`, the tool DAGs are offered next to `respond`. Reaching `max_tool_iterations` without an answer counts as that model failing.
-- **Streaming**: the answer is never streamed.
+Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.
 
-Validation checks the shape of the answer, not its truth. For extraction, leave a field out of `required` when the input may not contain it, or the model invents a value.
+## Rules for the Schema
 
-Claude models refuse a forced tool call while `thinking` is enabled, and Claude 5 models always. For those, Dagu offers `respond` without forcing it and relies on validation and the correction.
+- The top level has `type: object` and at least one entry in `properties`.
+- Every name in `required` is also in `properties`.
+- The step cannot use `web_search`, and none of its [tools](/features/chat/tool-calling) can have the name `respond`.
+
+Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.
+
+## When the Answer Does Not Match
+
+1. Dagu tells the model what is wrong, and asks it once more.
+2. If the second answer does not match either, Dagu asks the next model of the [`model` list](/step-types/llm/reliability#model-fallback).
+3. If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.
+
+The stderr of the step shows each rejected answer.
+
+## Use It With Tools
+
+The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](/features/chat/tool-calling), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.

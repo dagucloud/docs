@@ -89,14 +89,15 @@ steps:
     run: echo "Sent for review"
 ```
 
-A threshold can be one whole reference, such as `"num:>=${params.threshold}"`. Comparison rules are shared with preconditions; see [Compare Numbers](/writing-workflows/control-flow#numeric-comparison).
+In place of the number, you can write exactly one reference, as in `"num:>=${params.threshold}"`. Comparison rules are shared with preconditions; see [Compare Numbers](/writing-workflows/control-flow#numeric-comparison).
 
 ::: warning Non-numeric values fail the router
 When any route uses `num:` and the value is not a number, the router step fails and no target runs, including a `re:.*` catch-all.
 :::
 
-- **Both ends of a range to one step:** list the step under two routes, such as `"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`.
-- **A middle band** such as `0.1 < x < 0.9` has no route form. Put the two bounds on the target step as preconditions.
+To send both very low and very high values to one step, list the step under two routes, such as `"num:<0.1": [needs_review]` and `"num:>0.9": [needs_review]`.
+
+A route cannot express a range such as "above 0.1 and below 0.9". Leave the step out of the routes and give it two [preconditions](/writing-workflows/control-flow#numeric-comparison), as in [Act on Confidence](/step-types/decision#act-on-confidence).
 
 ## Route on a Step Output
 

@@ -4,11 +4,15 @@ description: Offer DAGs and MCP server tools to a chat.completion step, and skil
 
 # Tool Calling
 
-A `chat.completion` step can offer the model your DAGs as tools. When the model asks for one, the DAG runs as a child run with the model's arguments as parameters, and its outputs go back to the model. The loop repeats until the model answers without asking for a tool.
+With tools, the model of a `chat.completion` step can do more than write text: it can look something up or start an operation, and use the result in its answer. Use tools when the model should decide which operations to run inside one step. To let a model choose the steps of a whole workflow, use an [Agent DAG](/writing-workflows/agent).
 
-The step can also offer the tools of MCP servers; see [Call MCP Tools](#call-mcp-tools).
+A step can offer its model three kinds of tools:
 
-Use it when the model should decide which operations to run, and in what order, inside one step. To let a model choose the order of a whole workflow, use an [Agent DAG](/writing-workflows/agent).
+- **DAGs:** the model starts one of your workflows and gets its outputs.
+- **[MCP servers](#call-mcp-tools):** the model calls the tools of a server, such as a search in your documentation.
+- **[Skills](#give-the-model-skills):** the model reads instructions for a job when it needs them.
+
+When the model calls a tool, Dagu runs it and sends the result back. The model can then call another tool. This goes on until it answers without a call. With a DAG as the tool, it looks like this:
 
 ```mermaid
 sequenceDiagram
@@ -24,9 +28,9 @@ sequenceDiagram
     Note over S: answer becomes the step's stdout
 ```
 
-## Minimal Example
+## Let the Model Call a DAG {#minimal-example}
 
-The tool is a DAG. Its `description` and `params` become the tool's description and argument schema:
+`dags` lists the DAGs that the model can call. Here, the DAG `get-weather` is in the same file, after `---`:
 
 ```yaml
 steps:
@@ -54,25 +58,33 @@ steps:
     output: WEATHER
 ```
 
-The model calls `get-weather` with `{"city": "Paris"}`, receives the `WEATHER` output as JSON, and writes its answer to stdout, which `ANSWER` captures. The step's **Chat** tab shows each turn:
+The model calls `get-weather` with the city Paris and gets the output `WEATHER`. It then writes its answer, which the step saves as `ANSWER`. In the UI, the **Chat** tab of the step shows each message and call:
 
 ![The Chat tab of a chat.completion step: Available Tools lists get-weather with its city parameter, the assistant calls get-weather with city Paris, the tool returns the WEATHER output, and the assistant answers](/chat-tool-calling-transcript.png)
 
-The tool DAG reads the argument as `"$city"`, a quoted shell variable. [Keep Model Text Out of Commands](#keep-model-text-out-of-commands) gives the reason.
+The DAG `get-weather` reads the city as `"$city"`, a quoted shell variable. [Keep Model Text Out of Commands](#keep-model-text-out-of-commands) gives the reason.
 
-## How a Tool Is Built
+### Add Tools in the Editor {#step-form}
+
+In the visual editor, the form of a `chat.completion` step has a section for each kind of tool:
+
+- **DAG tools**: **Add a DAG** searches the DAG list and writes a `dags` entry. An entry's `params` show read-only. The first add or remove rewrites a deprecated `tools` list as `dags`.
+- **MCP servers**: **Add an MCP server** picks an `mcp` connection, with check boxes for its tools and a **Run without a person** toggle per tool. See [Step Forms](/features/connections/authoring#step-forms).
+- **Skills**: **Add a skill** picks a skill of the skills folder, shown with its description. A skill with an error shows **Refused** with the reason, and cannot be picked.
+
+## Describe the DAG to the Model {#how-a-tool-is-built}
+
+The model decides from the description of the DAG and of its params whether and how to call it. It does not see the steps of the DAG, so write a `description` for the DAG and for each param. Dagu builds the tool like this:
 
 | Part of the tool | Comes from |
 |---|---|
 | Name | The entry's `name`, with each character outside `A-Z a-z 0-9 _ -` replaced by `_`: `ops.notify` becomes `ops_notify`. At most 64 characters |
 | Description | The DAG's `description`, else `Run the DAG <name>.` |
-| Argument schema | The DAG's declared `params`. Each param's `type`, `description`, `required`, `enum`, `minimum`, `maximum`, `min_length`, `max_length`, and `pattern` carry over |
+| Inputs | The DAG's declared `params`. Each param's `type`, `description`, `required`, `enum`, `minimum`, `maximum`, `min_length`, `max_length`, and `pattern` carry over |
 
-Write a `description` on the DAG and on each param. The model reads nothing else when it decides whether and how to call the tool.
+If the DAG has its `params` as one string instead of a list, Dagu takes the type of each input from its default value:
 
-A DAG with a params string instead of a list gets a schema inferred from the defaults:
-
-| Params string entry | Schema |
+| Entry of the string | Input of the tool |
 |---|---|
 | `query` | Required string |
 | `limit=10` | Optional integer, default 10 |
@@ -86,17 +98,17 @@ Dagu looks up each DAG in the same file (after `---`) first, then in the DAGs di
 
 1. The model's arguments become the child run's parameters. Numbers keep decimal form (`0.00001`, not `1e-05`), and arrays and objects are passed as JSON text.
 2. The DAG runs as a child run of the step, in the parent's working directory. The step list shows the child runs, and each one opens like any other run.
-3. The tool result goes back to the model:
+3. The result goes back to the model:
    - The DAG succeeded with outputs: a JSON object of its step outputs, such as `{"WEATHER": "..."}`.
    - The DAG succeeded without outputs: `Tool execution completed successfully`.
    - The DAG failed: `Tool execution failed with status: failed`, or the error that stopped it.
 4. When one response asks for several tools, they run one after another.
 
-Problems in a call never fail the step. A tool name outside the catalog, an argument the schema does not list, or a failed child run sends an error message to the model, and the loop continues. An argument the schema does not list starts no child run, so the model cannot set a variable such as `PATH`.
+A problem in a call never fails the step. When the model calls a tool that the step does not offer, sets an input that the tool does not have, or gets a failed child run, it receives an error message and can go on. A call with an unknown input starts no child run, so the model cannot set a variable such as `PATH`.
 
 ## Fix Some Inputs
 
-`params` on an entry sets inputs that the workflow controls. The model never sees a fixed input in the schema, and a model argument that names one gets an error:
+By default, the model sets every input of the DAG. With `params`, the workflow sets some of them. The model does not see such a fixed input, and gets an error when it tries to set it. Here, the workflow chooses the channel, and the model writes the text:
 
 ```yaml
 steps:
@@ -130,10 +142,10 @@ steps:
 ```
 
 - A plain value fixes the input. It may use references such as `${params.team}`, resolved when the step starts.
-- `from_ai: true` leaves the input to the model. `from_ai.description` replaces the input's description in the schema the model sees.
-- An input that `params` does not name stays open for the model.
-- A key the DAG does not declare fails the step when it starts.
-- `dagu validate` rejects a secret reference in a fixed input, because a child run's parameters are not masked.
+- `from_ai: true` leaves the input to the model. With `from_ai.description`, the model sees this description of the input instead of the one in the DAG.
+- The model sets every input that `params` does not name.
+- An input that the DAG does not declare fails the step when it starts.
+- `dagu validate` rejects a reference to a secret in a fixed input, because Dagu does not mask the parameters of a child run. Declare the secret in the DAG of the tool instead.
 
 ## Keep Model Text Out of Commands
 
@@ -152,7 +164,7 @@ In the body of a `foreach`, copy the item into an `env` entry of the step, and r
 
 ## Call MCP Tools
 
-`mcp_servers` offers the model the tools of MCP servers. An entry usually names an MCP [connection](/features/connections/mcp-servers), which holds the URL and the credential of the server:
+An MCP server is a program that offers tools to models through the Model Context Protocol. `mcp_servers` lists the servers whose tools the model can call. An entry usually names an MCP [connection](/features/connections/mcp-servers), which holds the URL and the credential of the server:
 
 ```yaml
 steps:
@@ -214,7 +226,7 @@ steps:
 
 ## Give the Model Skills
 
-A skill is a folder of instructions that the model reads only when it needs them. `skills` names the skills a step offers:
+A [skill](/features/skills/) is a folder of instructions for one kind of job. `skills` lists the ones that the model can read:
 
 <!-- dagu-example: no-validate -->
 ```yaml
@@ -229,32 +241,31 @@ steps:
         - refund-policy
 ```
 
-`refund-policy` is a skill on the **Skills** page of the UI, stored in `skills/refund-policy/` at the top of the DAGs directory. See [Skills](/features/skills/) to write, import, and edit skills.
+`refund-policy` is a skill on the **Skills** page of the UI. [Add and Manage Skills](/features/skills/manage) shows how to add one.
 
-- The system message lists each skill as `- <name>: <description>`. The model calls the `load_skill` tool to read a skill's instructions, and `read_skill_file` for a text file under `references/` or `scripts/`.
+- At first, the model sees only a line with the name and the description of each skill. It calls the `load_skill` tool to read a skill's instructions, and `read_skill_file` for a text file under `references/` or `scripts/`.
 - Dagu never runs a skill's scripts, and fetches no skill from the network.
-- A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or breaks the format.
 - `load_skill` and `read_skill_file` count against `max_tools`.
 
-A step reads each skill from the folder when it starts, also on a worker and on a retry, so an edit applies to the steps that start after it. A skill that was removed, or that now breaks the format, fails the step when it starts, and the error names it. The run records the name, description, and hash of each skill a step read.
+[Use Skills in Steps](/features/skills/use) explains how to add skills in the workflow editor, when a step reads them, and which other steps can use them.
 
-A [`harness.run`](/step-types/harness/skills) step can name the same skills; Dagu copies them into the agent's working directory. Skills here are for the model or agent in a step. To teach your coding tool to write workflows, see [Skill for Coding Tools](/ai/skills).
+## When the Step Ends {#when-the-loop-ends}
 
-## When the Loop Ends
+Each request to the model and the calls that follow it are one round. `max_tool_iterations` limits the rounds:
 
 | How it ends | Step result |
 |---|---|
 | The model answers without a tool call | Succeeded. The answer is the step's stdout |
-| `max_tool_iterations` rounds pass (default 10) | Succeeded, with a warning in the log. Stdout is the last assistant text, or `[Max tool iterations (10) reached. The LLM may not have provided a complete response.]` |
+| `max_tool_iterations` rounds pass (default 10) | Succeeded, with a warning in the log. The stdout is the text that came with the last calls, which can be empty |
 | The step has `output_schema` and the model calls `respond` | Succeeded with the [structured answer](/step-types/llm/output) |
 | The step has `output_schema` and the rounds run out | That model fails. The next [fallback model](/step-types/llm/reliability) starts over, and the step fails when none is left |
 | A model request fails after its retries | Failed |
 
-Raise `max_tool_iterations` for tasks that need many calls. Each round is one model request.
+Raise `max_tool_iterations` for tasks that need many calls.
 
 ## Configuration
 
-These keys go in the step's `with`, or in the DAG's `llm` block to apply to every `chat.completion` step:
+These keys go under `with` of the step, or in the `llm` block of the DAG, which applies to [steps that have only a prompt](/step-types/llm/providers#dag-level-defaults):
 
 | Field | Default | Description |
 |---|---|---|
@@ -262,26 +273,16 @@ These keys go in the step's `with`, or in the DAG's `llm` block to apply to ever
 | `skills` | None | Skill names offered to the model |
 | `mcp_servers` | None | MCP servers whose tools the model may call. Under `with` only. See [Call MCP Tools](#call-mcp-tools) |
 | `max_tool_iterations` | `10` | Most request and tool-call rounds |
-| `max_tools` | `64` | Most tools in the step's catalog. A larger catalog fails the step when it starts |
+| `max_tools` | `64` | Most tools that the step can offer. With more, the step fails when it starts |
 | `tool_result_max_bytes` | `524288` | Most bytes of one tool result sent to the model. A longer result is cut and ends with `[truncated: N bytes omitted]`. `0` means no limit |
 
-The defaults of `max_tools` and `tool_result_max_bytes` come from the `agent_tools` block of the server's `config.yaml`, which only the file sets.
+The defaults of `max_tools` and `tool_result_max_bytes` come from the `agent_tools` block of the server's `config.yaml`. No environment variable sets them.
 
 `tools`, a plain list of DAG names, is the deprecated form of `dags`. It still works, `dagu validate` warns about it, and a step cannot set both.
 
-## Step Form
-
-The visual editor's form of a `chat.completion` step has a section for each kind of tool:
-
-- **DAG tools**: **Add a DAG** searches the DAG list and writes a `dags` entry. An entry's `params` show read-only. The first add or remove rewrites a deprecated `tools` list as `dags`.
-- **MCP servers**: **Add an MCP server** picks an `mcp` connection, with check boxes for its tools and a **Run without a person** toggle per tool. See [Step Forms](/features/connections/authoring#step-forms).
-- **Skills**: **Add a skill** picks a skill of the skills folder, shown with its description. A skill with an error shows **Refused** with the reason, and cannot be picked.
-
 ## Providers
 
-Tool calling works with every built-in provider: `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local` when the local model supports function calling. It works with a [model connection](/features/connections/models) too. Tool-calling requests are never streamed, whatever `stream` says.
-
-With `thinking` on, or on a model that always reasons, each turn goes back to the provider exactly as it was returned, so reasoning blocks and thought signatures stay valid on the next request.
+Tool calling works with every built-in provider: `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, and `local` when the local model supports function calling. It works with a [model connection](/features/connections/models) too. It also works while the model [reasons](/step-types/llm/reasoning-web-search#reasoning). A step with tools never streams its answer, whatever `stream` says.
 
 ## MCP Tool Limits and Errors
 

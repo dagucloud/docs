@@ -216,7 +216,7 @@ steps:
 | `include_dirs` | `list` | No | `false` | Include directory entries. |
 | `dry_run` | `write`, `copy`, `move`, `delete`, `mkdir` | No | `false` | Report the result without changing anything. |
 
-Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+`path`, `source`, `destination`, `content`, and `pattern` accept references such as `${params.name}` and `${steps.id.outputs.name}`. Write the other fields as literal values; a reference there fails validation.
 
 ## Output
 

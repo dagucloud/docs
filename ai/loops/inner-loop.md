@@ -7,17 +7,12 @@ description: Run a coding agent until a command passes. Each failure goes back t
 
 An inner loop runs a coding agent until a command says the work is right. The agent makes an attempt, a check such as the test suite runs, and a failure goes back to the agent with the check's output. A machine [closes](./closed-loop) the loop, so it runs while nobody watches and ends on evidence instead of on the agent's claim that it has finished.
 
+Use it when a command can tell good work from bad. When that takes judgment, [a reviewer agent](#when-the-check-needs-judgment) can give the verdict. One turn takes seconds to minutes.
+
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-inner-portrait.svg" width="480" height="452">
   <img src="/loops/loops-inner.svg" width="720" height="272" alt="A harness.run step makes an attempt, then its repeat_policy condition runs a check. A failing check writes its output to a feedback file and the step runs again with the next repeat_index, reading that file. A passing check lets dependent steps run. When the limit is reached first, the workflow fails or hands the work to a person." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
-
-## At a Glance
-
-- **Closed by:** a command, such as `make test`, or a reviewer agent's validated verdict.
-- **Built with:** `repeat_policy` on a `harness.run` step, or on a `dag.run` step when one attempt is several steps.
-- **Each turn:** seconds to minutes, with no person involved.
-- **Use it when:** a command can tell good work from bad.
 
 ## Run Until a Check Passes
 
@@ -69,7 +64,11 @@ Without `on_limit: fail`, the step keeps the result of its last attempt: `Succee
 
 Write the condition as a plain command. A pipeline exits with the status of its last command, so `make test | tail` always passes, and Dagu keeps the output anyway.
 
-The condition runs outside the agent's sandbox, so a sandbox cannot change the verdict. It can stop the agent from running the check itself, though. Codex's `workspace-write` sandbox blocks writes outside the working directory and the temp directories, so `go test` fails with `operation not permitted` on Go's build cache. Point the cache at a temp directory with `env` on the step, such as `GOCACHE: /tmp/go-cache`.
+## Where the Check Runs {#where-the-check-runs}
+
+Dagu runs the condition on the host, also when the step has a [`sandbox`](/writing-workflows/sandbox/agents). Code that the agent changed, such as a test, then runs there with the rights of Dagu. To keep the check in the sandbox too, make it a step of a [child workflow](#a-loop-body-with-several-steps) whose steps have a `sandbox`. The sandbox does not see the folders of the parent run, so let the check write its output to a file in the working directory that Git ignores.
+
+Codex also has a sandbox of its own, `workspace-write` in the example above. The condition runs outside it, so this sandbox cannot change the verdict. It can stop the agent from running the check itself, though: it blocks writes outside the working directory and the temp directories, so `go test` fails with `operation not permitted` on Go's build cache. Point the cache at a temp directory with `env` on the step, such as `GOCACHE: /tmp/go-cache`.
 
 ## What Each Attempt Sees
 
@@ -301,7 +300,7 @@ A reviewer agent is still a model judging work, and it can be wrong. Keep tests 
 | Attempts | `repeat_policy.limit` | 3 to 5 is a sound default. Most of the gain comes in the first few rounds |
 | Outcome at the limit | `repeat_policy.on_limit` | `fail` fails a step whose check still fails. The default keeps the last attempt's result |
 | Time per attempt | `timeout_sec` on the step | A timed-out attempt ends the loop and fails the step |
-| Spend per attempt | Provider flags, such as Claude Code's `max_budget_usd` | Worst case for the loop is the limit times the per-attempt cap |
+| Spend per attempt | Provider flags, such as Claude Code's `--max-budget-usd` | Worst case for the loop is the limit times the per-attempt cap |
 | Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits |
 | Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/retries#fallbacks) |
 

@@ -109,7 +109,13 @@ export/readme.txt     ->   readme.txt             readme.txt
 
 ### Path Safety
 
-An entry whose path would land outside `destination`, such as `../escape.txt`, fails the step with `escapes destination`. Symbolic links are checked the same way: an absolute link target, or one that leads outside `destination` through links in the archive or already on disk, fails the step. Links that stay inside `destination` are extracted. A TAR hard link becomes a hard link to a regular file extracted before it; a target that is missing, filtered out by `include` or `exclude`, or not a regular file fails the step. Entries written before the failure are not rolled back.
+`archive.extract` checks each entry before it writes it. These entries fail the step:
+
+- **A path that leaves `destination`**, such as `../escape.txt`. The error says `escapes destination`.
+- **A symbolic link that leaves `destination`**: one with an absolute target, or one that leads outside through links in the archive or already on disk. Links that stay inside are extracted.
+- **A TAR hard link without its file.** A hard link is extracted as a hard link to a regular file that was extracted before it. It fails when its target is missing, filtered out by `include` or `exclude`, or not a regular file.
+
+Entries written before the failure stay on disk.
 
 ### Password-Protected Archives
 
@@ -213,7 +219,7 @@ Single compressed files (`.gz`, `.bz2`, `.xz`, `.zst`, `.lz4`) are not archives:
 | `password` | `extract`, `list` | No | None | Password for 7z and RAR archives. |
 | `verbose` | All | No | `false` | Accepted; has no effect. |
 
-Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+Text fields, such as `source`, `format`, and `include`, accept references such as `${params.name}` and `${steps.id.outputs.name}`. Write numbers and `true` or `false` as literal values; a reference there fails validation.
 
 ## Output
 

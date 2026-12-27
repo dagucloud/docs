@@ -24,8 +24,6 @@ flowchart LR
 | Allowed destinations | `network` of the step | `sbx policy` of the host |
 | When the step is stopped | Dagu ends the agent | The agent runs on until `sbx stop` |
 
-The examples on this page were checked with `sbx` 0.49.
-
 ## Requirements
 
 - A host that supports local sandboxes: macOS 14 or later on Apple silicon, Windows 11 on x86-64 with Windows Hypervisor Platform, or Ubuntu 24.04 or later with KVM. See [Install Docker Sandboxes](https://docs.docker.com/ai/sandboxes/install/).
@@ -99,7 +97,7 @@ sbx exec dagu-claude claude --dangerously-skip-permissions -p "Review the uncomm
 - The agent's stdout is the step's stdout, so `output:` captures it. Its exit code is the step's exit code, so retries and `with.fallback` work as on the host.
 - Claude Code in `-p` mode cannot answer approval prompts. `--dangerously-skip-permissions` lets it edit and run commands, and the sandbox limits what those commands reach.
 
-The `exit` handler matters. Stopping or timing out the step ends `sbx exec` on the worker, but the agent inside the sandbox keeps running until `sbx stop`. Give each DAG its own sandbox, so one DAG's handler does not stop another DAG's agent.
+The `exit` handler matters. Stopping or timing out the step ends `sbx exec` on the worker, but the agent inside the sandbox keeps running until `sbx stop` or `sbx rm --force`. Give each DAG its own sandbox, so one DAG's handler does not stop another DAG's agent.
 
 ## Fresh Sandbox per Run
 
@@ -190,9 +188,8 @@ Add each agent's flag for running without approval prompts. Run `sbx create --he
 
 ## Limits
 
-- Stopping or timing out a step does not stop the agent inside the sandbox. Use `sbx stop` or `sbx rm --force` in an `exit` handler.
 - Do not combine these providers with [`container`](./container/). Dagu would run `sbx` inside the container, where it is not installed.
-- `sbx` flags have changed between releases. Check `sbx version` on every worker after an upgrade.
+- `sbx` flags have changed between releases. The examples on this page were checked with `sbx` 0.49. Check `sbx version` on every worker after an upgrade.
 
 ## Troubleshooting
 

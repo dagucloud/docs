@@ -5,19 +5,12 @@ description: Run agent loops that nobody starts by hand. Work through a backlog 
 
 # Background Loops
 
-Some loops run without anyone starting them: a nightly pass over a backlog, a run for every new issue, a sweep over forty files that need the same migration. A schedule or an event starts the run, [inner loops](./inner-loop) do the work, and a person reviews the results when it suits them, such as the next morning. What ships changes what the next run finds, which [closes the loop](./closed-loop) at the slowest timescale.
+Some loops run without anyone starting them: a nightly pass over a backlog, a run for every new issue, a sweep over forty files that need the same migration. A schedule, a webhook, or a [watched folder](/writing-workflows/watched-folders) starts the run, [inner loops](./inner-loop) do the work, and a person reviews the results when it suits them, such as the next morning. What ships changes what the next run finds, which [closes the loop](./closed-loop) at the slowest timescale.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-background-portrait.svg" width="480" height="540">
   <img src="/loops/loops-background.svg" width="720" height="256" alt="A schedule, a webhook, or a watched folder starts a run. The run gives each item its own inner loop, then a person reviews the results in a human.task step and pushes back any that need another pass. What ships changes what the next run finds." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
-
-## At a Glance
-
-- **Closed by:** the loops inside the run. A schedule or an event starts it.
-- **Built with:** `schedule`, webhooks, watched folders, `dagu enqueue`, and `parallel`.
-- **Each turn:** a day, or one event.
-- **Use it when:** work arrives on its own, such as a backlog, labelled issues, or files to migrate, and a person reviews the results later.
 
 A background loop has nobody watching while it runs, so everything that a person would normally catch must be a field: the check, the attempt limit, the timeouts, the sandbox, and the point where the work stops and waits.
 
@@ -104,7 +97,7 @@ The scheduler skips a scheduled time while the DAG has a run that is running or 
 
 ## One Run per Issue
 
-A backlog file suits one stream of work. For a queue of independent tasks, such as issues labelled for the agent, give each task its own root run. Each run then has its own inner loop, its own review, and its own push-backs, and one slow review does not hold up the others.
+A backlog file suits one stream of work. For a queue of independent tasks, such as issues labelled for the agent, give each task its own root run, one that is not a child of another run. Each run then has its own inner loop, its own review, and its own push-backs, and one slow review does not hold up the others.
 
 The workflow for one issue:
 
@@ -268,9 +261,9 @@ The batch review here is a gate: the person completes it or stops the run. A pus
 
 | Risk | Field |
 |---|---|
-| The agent damages the host or reads secrets | Run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where it sees only the working directory. Limit where it connects with [`network`](/writing-workflows/sandbox/network), and keep the key on the server with a [model connection](/step-types/harness/connections). |
+| The agent damages the host or reads secrets | Run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where it sees only the working directory. Limit where it connects with [`network`](/writing-workflows/sandbox/network), and keep the key on the server with a [model connection](/step-types/harness/connections). The condition of a `repeat_policy` [still runs on the host](./inner-loop#where-the-check-runs). |
 | An attempt hangs | `timeout_sec` on the step. |
-| A night's work runs away | `repeat_policy.limit`, the workflow's `timeout_sec`, and the provider's own spend cap, such as Claude Code's `max_budget_usd`. |
+| A night's work runs away | `repeat_policy.limit`, the workflow's `timeout_sec`, and the provider's own spend cap, such as Claude Code's `--max-budget-usd`. |
 | A provider hits its rate limit or goes down | `repeat_policy.interval_sec` with `backoff`, and `with.fallback` to another provider. |
 | Two runs edit the same checkout | `git.worktree.add`, and the DAG's queue. |
 | Nobody notices the run is waiting | A [notification rule](/web-ui/notifications) on the **Waiting** event, or `handler_on.wait`. See [Reach the Reviewer](./outer-loop#reach-the-reviewer). |

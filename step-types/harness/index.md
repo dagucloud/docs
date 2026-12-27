@@ -24,7 +24,7 @@ Two actions run the same agents. They differ in who decides what the agent may d
 | Work as in your terminal, with the login, settings, and tools that it has on the host | `harness.run` |
 | Use only the tools that the step names, and get no secret of the workflow | [`agent.run`](./agent-run), with [12 of the CLIs](./agent-run#built-in-tools) |
 
-Start with `harness.run`. Choose `agent.run` for unattended work on text that others wrote, such as support tickets. Claude Code, Codex, and most other CLIs need a [model connection](./connections) there, because `agent.run` does not use their login.
+Start with `harness.run`. Choose `agent.run` for unattended work on text that others wrote, such as support tickets. Claude Code, Codex, and most other CLIs then need a [model connection](./connections), an API key that Dagu holds, because `agent.run` does not use their login.
 
 The pages about options, replies, fallbacks, connections, and skills are for both actions. Their examples use `harness.run`, and they say where `agent.run` differs. The pages about a single CLI, ACP agents, custom harnesses, and containers are about `harness.run`.
 

@@ -16,6 +16,10 @@
 /writing-workflows/sandbox/access/ /writing-workflows/sandbox/files 301
 
 # Chat and action documentation reorganizations
+/features/chat /ai/ 301
+/features/chat/ /ai/ 301
+/step-types/llm/agent-completions /writing-workflows/agent 301
+/step-types/llm/agent-completions/ /writing-workflows/agent 301
 /features/chat/basics /step-types/llm/ 301
 /features/chat/basics/ /step-types/llm/ 301
 /features/chat/local-ai /step-types/llm/local-models 301

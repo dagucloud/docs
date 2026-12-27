@@ -28,7 +28,7 @@ Four terms come up on these pages:
 sequenceDiagram
     participant C as Caller
     participant D as Dagu
-    participant R as Run of the DAG
+    participant R as Workflow run
     C->>D: Read the Agent Card (API key)
     D-->>C: Name, inputs, outputs, endpoint
     C->>D: SendMessage (API key)

@@ -10,12 +10,6 @@ For pure data transforms, use the built-in [`js.run`](/step-types/js) step inste
 
 Source: [`dagucloud/node-script`](https://github.com/dagucloud/node-script)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads Node.js v22.21.1. Later runs use the cache.
-- The action installs no npm packages. Import Node.js built-in modules with `await import("node:fs")`.
-- The script runs with the permissions, files, network, and environment of the Dagu process. Run only trusted code.
-
 ## Example
 
 ```yaml
@@ -52,6 +46,12 @@ The script sees four variables:
 | `params` | The whole `with:` object |
 | `env` | The process environment plus `with.env` |
 | `console` | `log`, `info`, `debug`, `dir`, `warn`, `error`. Lines go to the sub-run's log and to the `stdout` and `stderr` outputs. |
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads Node.js. Later runs use the cache. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- The action installs no npm packages. Import Node.js built-in modules with `await import("node:fs")`.
+- The script runs with the permissions, files, network, and environment of the Dagu process. Run only trusted code.
 
 ## Inputs
 

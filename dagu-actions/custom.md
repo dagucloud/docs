@@ -4,7 +4,9 @@ description: Define named, typed actions in YAML that validate their with input 
 
 # Custom Actions
 
-A custom action is a named step template you define under `actions:`. A step calls it with `action: <name>` and `with:`; Dagu validates `with:` against the action's `input_schema` and expands the call into an ordinary built-in step when the DAG loads. Use it to give several steps or DAGs one checked call shape instead of copying the same YAML.
+A custom action is a step template with a name. You define it in YAML under `actions:`, and a step calls it with `action: <name>` and passes values in `with:`. When the DAG loads, Dagu checks the values against the action's `input_schema` and turns the call into an ordinary built-in step.
+
+Use it when several steps or DAGs need the same step with different values, instead of copying the YAML.
 
 ```mermaid
 flowchart LR
@@ -61,9 +63,9 @@ Each call becomes a `run` step. `backup_users` runs `pg_dump --format=custom --f
 | Location | Visible to |
 | --- | --- |
 | Top-level `actions:` in a DAG file | Steps in the same YAML document |
-| `actions:` in [base config](/server-admin/base-config) | Every DAG |
+| `actions:` in the [base config](/server-admin/base-config), the file with settings that all DAGs share | Every DAG |
 
-The two sets are merged for each document. Defining the same name in both is a validation error.
+A DAG can use actions from both. Defining the same name in both is a validation error.
 
 ## Write the Template
 
@@ -100,7 +102,7 @@ steps:
 
 - **Rendering.** Every string in `template` is a Go `text/template`. `.input` is the validated `with:` object, with schema defaults applied. A missing key is an error.
 - **Functions.** The [Template](/step-types/template) functions are available, plus `json`, which encodes a value as JSON. Functions that read the environment, network, clock, or random sources are not.
-- **Runtime references.** Text such as `${params.env}` or `${steps.build.outputs.version}` passes through rendering unchanged and resolves when the expanded step runs.
+- **Runtime references.** Text such as `${params.env}` or `${steps.build.outputs.version}` stays unchanged at this point. Dagu fills it in when the step runs.
 - **Nesting.** `template.action` can name another custom action or an action package such as `duckdb@v1`.
 - **Rejected keys.** Legacy execution fields are rejected in templates: `type`, `command`, `script`, `exec`, `shell`, `shell_args`, `shell_packages`, `call`, `params`, `config`, `llm`, `messages`, `routes`, and `value`.
 
@@ -179,13 +181,13 @@ steps:
 
 Write logs to stderr so stdout stays valid JSON. The schema applies only when the template does not set its own `output_schema`. See [`output_schema`](/writing-workflows/yaml-specification#output) for the step-level contract.
 
-## Call-Site Fields
+## Fields on the Calling Step {#call-site-fields}
 
-A call site takes `action`, `with`, and the step's control fields, such as `id`, `name`, `description`, `depends`, `env`, `preconditions`, `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `output`, `stdout`, `stderr`, `worker_selector`, and `approval`.
+The step that calls the action takes `action`, `with`, and the step's control fields, such as `id`, `name`, `description`, `depends`, `env`, `preconditions`, `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `output`, `stdout`, `stderr`, `worker_selector`, and `approval`.
 
-- A call-site field replaces the same field in the template.
+- A field on the calling step replaces the same field in the template.
 - `env` entries are added after the template's entries. `preconditions` are combined.
-- Execution fields belong in the template and are rejected at the call site: `run`, `command`, `script`, `exec`, `shell`, `shell_args`, `shell_packages`, `container`, `call`, `params`, `parallel`, `llm`, `messages`, `routes`, `value`, and `working_dir`.
+- Fields that say what the step runs belong in the template. They are rejected on the calling step: `run`, `command`, `script`, `exec`, `shell`, `shell_args`, `shell_packages`, `container`, `call`, `params`, `parallel`, `llm`, `messages`, `routes`, `value`, and `working_dir`.
 
 ## Share Actions Through Base Config
 
@@ -218,14 +220,14 @@ steps:
       message: nightly load finished
 ```
 
-## Definition Fields
+## Fields of an Action Definition {#definition-fields}
 
 | Field | Required | Description |
 | --- | --- | --- |
 | `input_schema` | Yes | Inline JSON Schema for `with:`. Must describe an object. Its `default` values are applied before validation. |
 | `template` | Yes | Step fragment with exactly one of `run` or `action`. |
 | `output_schema` | No | Inline JSON Schema for the JSON object the expanded step prints. |
-| `description` | No | Used as the step description when the call site sets none. |
+| `description` | No | Used as the step description when the calling step sets none. |
 
 Names match `^[A-Za-z][A-Za-z0-9_-]*(\.[A-Za-z][A-Za-z0-9_-]*)*$`, such as `backup.postgres`. A name cannot reuse a built-in action such as `http.request`, `dag.run`, `human.task`, or `harness.run`, or start with `redis.`.
 

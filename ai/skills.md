@@ -137,9 +137,9 @@ https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt
 https://raw.githubusercontent.com/dagucloud/dagu/main/llms-full.txt
 ```
 
-Give the tool `llms.txt`. It is a 4 KB index that links each reference file and says when to read it, so the tool fetches only what a task needs.
+Give the tool `llms.txt`. It is a small index that links each reference file and says when to read it, so the tool fetches only what a task needs.
 
-Use `llms-full.txt` when the tool cannot follow links, or for an offline copy. It holds the whole skill in one 335 KB document, and some tools cut or summarize a file that large.
+Use `llms-full.txt` when the tool cannot follow links, or for an offline copy. It holds the whole skill in one large document, which some tools cut or summarize.
 
 Both files follow `main`. To match a release, replace `main` in the `llms-full.txt` URL with the release tag, such as `v2.30.0`.
 

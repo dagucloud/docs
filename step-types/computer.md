@@ -35,7 +35,7 @@ Dagu must run on the machine with the desktop, in the session of a signed-in use
 - Run Dagu in an X11 session with a window manager. A Wayland session does not work.
 - On a machine without a screen, use a virtual display. The image `ghcr.io/dagucloud/dagu:desktop` runs a worker on one. Build an image from it that adds your application, and start one container for each desktop. This [Compose file](https://github.com/dagucloud/dagu/blob/main/deploy/docker/desktop/compose.yaml) starts a server with such workers, and the **Screens** page in the UI shows their displays live.
 - Turn off the screen lock. Dagu does not notice a locked screen on Linux.
-- Install the package `at-spi2-core`, and run Dagu and the applications in one D-Bus session. The image has both. Without them, Dagu cannot read the buttons and fields of a window: [exact checks](#exact-checks) and [pinned steps](#pinned-steps) do not work, and [`refuse`](/step-types/computer-reference#refused-buttons) protects nothing.
+- Install the package `at-spi2-core`, and run Dagu and the applications in one D-Bus session. The image has both. Without them, Dagu cannot read the buttons and fields of a window: [exact checks](#exact-checks) and [pinned steps](#pinned-steps) do not work, and the list of [buttons that a step must not press](/step-types/computer-reference#refused-buttons) has no effect.
 
 ### Check the Host
 
@@ -50,19 +50,11 @@ Ready:   computer steps can operate this desktop
 
 If something is missing, the command prints a `Problem:` line for it and exits with an error. On macOS, it also opens the prompts for missing permissions. See the [CLI reference](/getting-started/cli#computer-check).
 
-## Safety
-
-The model works with all the rights of the signed-in user. Text on the screen can also mislead it: a document, an email, or a web page can contain instructions for the model. Use a separate account or a virtual machine that has only what the workflows need. Know these limits before the first run:
-
-- **Open windows.** Begin a step with `launch`, which starts an application. The step then does not operate the windows that other applications had open before. Until a step works in an application, it can operate the windows of all applications except [protected ones](/step-types/computer-reference#windows-of-other-applications).
-- **Buttons.** A step can press any button, such as **Save** or **Send**. To prevent this, list the names in [`with.refuse`](/step-types/computer-reference#refused-buttons). This works only in windows whose buttons Dagu can read, and the step can still type and press other keys.
-- **Screenshots.** They go to the provider of the model, and Dagu saves some of them as artifacts. They are not masked. They show the windows of the applications that the step works in, and the window in front if the step may operate it, such as one that opened after the step began. Until the step works in an application, or when Dagu cannot capture its windows, they show the whole main display. The option [`screenshots`](/step-types/computer-reference#screenshots) limits what is saved, and `artifacts.enabled: false` saves none.
-- **Repeated actions.** Later runs repeat recorded actions whenever the screen matches. For an action that is hard to undo, such as a payment, set [`ai: every_run`](#how-much-ai-decides), and put an [`ask`](#human-input) before it, so that a person approves it.
-- **Unconfirmed actions.** Sometimes an application does not confirm an action, such as a press of a button that gets no answer in time. The action may have worked. Dagu tells the model to repeat it only if the screen shows that it did not happen. If the step fails later, Dagu [does not retry it](#failed-steps-that-are-not-retried).
-
-Write specific instructions, and put an `expect` after each important task.
-
 ## Write a First Step {#basic-usage}
+
+::: warning
+The model works with all the rights of the signed-in user. It can press any button, and text on the screen can mislead it. Screenshots go to the provider of the model without masking, and show the whole main display until the step works in an application. Use a separate account or a virtual machine that has only what the workflows need, and read [Safety](#safety) before the first run.
+:::
 
 This workflow writes a line in TextEdit on macOS:
 
@@ -86,7 +78,7 @@ steps:
         - expect: The document shows Hello from Dagu
 ```
 
-- `llm` names the model, which must accept images and call tools. The step gets the API key through `secrets`, as [every step that calls a model](/step-types/llm/providers#making-the-key-reachable) does.
+- `llm` names the model, which must accept images and call tools. The step gets the API key through `secrets`, here from the environment variable `ANTHROPIC_API_KEY`. The variable must be set where the workflow runs: for the Dagu server when you start it in the UI, for the worker when it runs on one, or in your terminal when you run `dagu start`.
 - `launch` starts the application. On Windows, give it the path of the program: `launch: C:\Program Files\ERP\client.exe`.
 - `act` gives the model a task.
 - `expect` fails the step when its statement is false. The model decides this from a screenshot.
@@ -276,7 +268,7 @@ While you work on the instructions, run only the computer step:
 dagu start --only post workflow.yaml
 ```
 
-The other steps are skipped. Recordings work as in a full run. See [Running One Step](/writing-workflows/outputs#running-one-step).
+The other steps are skipped. Recordings work as in a full run. See [Run One Step with Earlier Outputs](/writing-workflows/outputs#running-one-step).
 
 ## When the Model Is Asked {#replay-cache}
 
@@ -367,6 +359,30 @@ Declare a secret under `secrets:`, put it in `with.variables`, and write `%name%
 
 The model does not know the value behind a placeholder. If it must find the value on the screen, such as an item in a list, name the variable in [`with.visible`](/step-types/computer-reference#visible-variables).
 
+## Safety
+
+The model works with all the rights of the signed-in user. Text on the screen can also mislead it: a document, an email, or a web page can contain instructions for the model. Use a separate account or a virtual machine that has only what the workflows need. Write specific instructions, and put an `expect` after each important task. These are the main risks:
+
+- **Open windows.** Begin a step with `launch`, which starts an application. The step then does not operate the windows that other applications had open before. Until a step works in an application, it can operate the windows of all applications except [protected ones](/step-types/computer-reference#windows-of-other-applications).
+- **Buttons.** A step can press any button, such as **Save** or **Send**. To prevent this, list the names in [`with.refuse`](/step-types/computer-reference#refused-buttons). This works only in windows whose buttons Dagu can read, and the step can still type and press other keys.
+- **Screenshots.** They go to the provider of the model, and Dagu saves some of them as artifacts. They are not masked. They show the windows of the applications that the step works in, and the window in front if the step may operate it, such as one that opened after the step began. Until the step works in an application, or when Dagu cannot capture its windows, they show the whole main display. The option [`screenshots`](/step-types/computer-reference#screenshots) limits what is saved, and `artifacts.enabled: false` saves none.
+- **Repeated actions.** Later runs repeat recorded actions whenever the screen matches. For an action that is hard to undo, such as a payment, set [`ai: every_run`](#how-much-ai-decides), and put an [`ask`](#human-input) before it, so that a person approves it.
+- **Unconfirmed actions.** Sometimes an application does not confirm an action, such as a press of a button that gets no answer in time. The action may have worked. Dagu tells the model to repeat it only if the screen shows that it did not happen. If the step fails later, Dagu [does not retry it](#failed-steps-that-are-not-retried).
+
+## What the Model Receives {#what-is-sent-to-the-model}
+
+| Operation | The model gets |
+|-----------|----------------|
+| `act` | The instruction, a [screenshot](#safety), the results of the last actions, the names of the variables, and the values of those in `with.visible` |
+| `extract` | The instruction, the schema, a screenshot, and the names and values of up to 400 elements of the window |
+| Statement | The statement and a screenshot |
+
+In [`generic` mode](/step-types/computer-reference#model), an `act` also sends up to 80 elements of the window. If the window has no more than these, the request has no screenshot, unless the model asks for one.
+
+Dagu masks the [secrets](#secrets-and-variables) in the elements. In an `act`, it also writes `%name%` in place of a variable's value that a field shows. It does not do this for the names of elements, for other texts, or for an `extract`.
+
+Replays, exact checks, value checks, outlines, and an `extract` that reads without the model send nothing to the model.
+
 ## Share a Desktop with a Person {#when-a-person-uses-the-desktop}
 
 A step can use a desktop where a person also works:
@@ -392,20 +408,6 @@ worker_selector:
 - Recordings stay on the worker that made them. Run the `dagu computer cache` commands there.
 - After an `ask`, the step continues on the same worker.
 - Pinned steps are part of the workflow, so every worker with the same system can use them.
-
-## What the Model Receives {#what-is-sent-to-the-model}
-
-| Operation | The model gets |
-|-----------|----------------|
-| `act` | The instruction, a [screenshot](#safety), the results of the last actions, the names of the variables, and the values of those in `with.visible` |
-| `extract` | The instruction, the schema, a screenshot, and the names and values of up to 400 elements of the window |
-| Statement | The statement and a screenshot |
-
-In [`generic` mode](/step-types/computer-reference#model), an `act` also sends up to 80 elements of the window. If the window has no more than these, the request has no screenshot, unless the model asks for one.
-
-Dagu masks the [secrets](#secrets-and-variables) in the elements. In an `act`, it also writes `%name%` in place of a variable's value that a field shows. It does not do this for the names of elements, for other texts, or for an `extract`.
-
-Replays, exact checks, value checks, outlines, and an `extract` that reads without the model send nothing to the model.
 
 ## Failed Steps That Are Not Retried
 

@@ -7,23 +7,20 @@ description: Close the loop around a coding agent with a check outside the agent
 
 In a closed loop, something outside a coding agent checks each result, and what it finds goes back to the agent for another attempt. The check can be a command, another agent, or a person. The loop ends when the check passes or the attempts run out.
 
+Use one when something can tell good work from bad, and the agent can act on what it found. One turn takes minutes with a command, and hours to days with a person.
+
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-closed-portrait.svg" width="480" height="600">
   <img src="/loops/loops-closed.svg" width="720" height="410" alt="A coding agent in a harness.run step produces a result. A signal from outside the agent measures it: a command in repeat_policy, a reviewer agent with output_schema, or a person in a human.task step. A failure takes the route back to the agent with what the check found. A pass lets the next step run. When the limit is reached, the workflow fails or hands the work over." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-## At a Glance
+## The Three Parts {#at-a-glance}
 
-- **Closed by:** a command, a reviewer agent, or a person.
-- **Built with:** three parts: a signal from outside the agent, a route back to the agent, and a limit.
-- **Each turn:** minutes for a command, hours to days for a person.
-- **Use it when:** something can tell good work from bad, and the agent can act on what it found.
-
-Take one part away and what remains is the agent grading itself, a plain retry, or a loop with no end:
+Every closed loop needs these three:
 
 1. **A signal from outside the agent.** A command's exit code, a reviewer's verdict, or a person's decision. The agent's own report does not count: models that review their own work without outside feedback do not reliably improve it, and often make it worse ([Huang et al.](https://arxiv.org/abs/2310.01798)).
-2. **A route back to the agent.** The exit code decides whether there is another attempt. The check's output tells that attempt what to fix.
-3. **A limit.** Running out is an outcome the workflow handles: the run fails, or a person takes over.
+2. **A route back to the agent.** The exit code decides whether there is another attempt. The check's output tells that attempt what to fix. Without it, the next attempt is only a retry.
+3. **A limit.** Without one, the loop can go on forever. Running out is an outcome the workflow handles: the run fails, or a person takes over.
 
 ## Close an Open Loop
 
@@ -124,7 +121,7 @@ steps:
 | A reviewer agent | A verdict that `output_schema` validates | A `review.json` that the next round reads | `repeat_policy.limit` on a `dag.run` step | [When the Check Needs Judgment](./inner-loop#when-the-check-needs-judgment) |
 | A person | Completing or pushing back a `human.task` | `with.push_back` appends the feedback to the prompt | The person completes the task or stops the run | [Outer Loops](./outer-loop) |
 
-Use the cheapest one that can decide, and when a run needs more than one, stack them in this order. A command costs little and cannot be talked round. A reviewer agent spends tokens and can be wrong. A person's attention is the scarcest of the three. Run in this order, each one sees only work that the one before it passed.
+Use the cheapest one that can decide, and when a run needs more than one, stack them in this order. A command costs little, and the agent cannot persuade it. A reviewer agent spends tokens and can be wrong. A person's attention is the scarcest of the three. Run in this order, each one sees only work that the one before it passed.
 
 ## Any Command Can Close It
 

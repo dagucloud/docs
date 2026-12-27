@@ -10,9 +10,7 @@ description: Run the Pi coding agent as a workflow step with harness.run, choose
 pi -p [flags] -- "<prompt>"
 ```
 
-The prompt follows `--`, so Pi never reads it as an option. Pi attaches the file that a prompt starting with `@` names, and runs the command that a prompt starting with `/` names. Dagu gives such a prompt one leading space, so Pi passes it to the model as text.
-
-The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+[Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 
@@ -79,6 +77,13 @@ Two malformed records went to the quarantine report.
 ```
 
 `--no-tools` keeps Pi from reading or changing files, and `--no-session` leaves no session behind.
+
+## Prompts That Start With `-`, `@`, or `/` {#prompt-text}
+
+Dagu passes every prompt to the model as text:
+
+- The prompt follows `--`, so Pi never reads it as an option.
+- Pi would attach the file that a prompt starting with `@` names, and run the command that a prompt starting with `/` names. Dagu gives such a prompt one leading space, so Pi does neither.
 
 ## Use a Model Connection
 

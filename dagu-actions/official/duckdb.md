@@ -10,11 +10,6 @@ This page is the input and output reference. The [DuckDB guide](/step-types/sql/
 
 Source: [`dagucloud/duckdb`](https://github.com/dagucloud/duckdb)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads the DuckDB CLI v1.5.2. Later runs use the cache.
-- A database file or data file must exist on the host that runs the action. Use absolute paths, or set `workdir`, because the action runs in its own workspace.
-
 ## Example
 
 ```yaml
@@ -37,6 +32,11 @@ steps:
 The action runs `duckdb -batch -bail -no-stdin -json -c "<query>"` in `/data/project`. `print` shows the rows as a JSON array, such as `[{"events":1520}]`.
 
 Keep `result` small: counts, IDs, or a few rows. Write large results to a file with `COPY ... TO`, as shown in [Write Results to a File](/step-types/sql/duckdb#write-results-to-a-file).
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads the DuckDB CLI. Later runs use the cache. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- A database file or data file must exist on the host that runs the action. Use absolute paths, or set `workdir`, because the action runs in its own workspace.
 
 ## Inputs
 

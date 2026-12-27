@@ -10,7 +10,7 @@ description: Run OpenAI Codex as a workflow step with harness.run, choose its mo
 codex exec "<prompt>" [flags]
 ```
 
-Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./reference#options-as-keys) does. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+[Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 
@@ -128,6 +128,8 @@ steps:
 | `--ignore-user-config` | Skip `config.toml` |
 
 Run `codex exec --help` for the full list.
+
+Dagu adds `--skip-git-repo-check` by default, so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./reference#options-as-keys) does.
 
 Reasoning settings go through `--config`:
 

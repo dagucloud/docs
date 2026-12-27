@@ -132,7 +132,7 @@ steps:
 | `include_dirs` | `list` | No | `false` | Include directory entries. |
 | `pattern` | `list` | No | All entries | Glob matched against paths relative to the artifact root. `**` crosses directories. |
 
-Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+`path`, `content`, and `pattern` accept references such as `${params.name}` and `${steps.id.outputs.name}`. Write the other fields as literal values; a reference there fails validation.
 
 ## Output
 

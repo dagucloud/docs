@@ -245,67 +245,109 @@ steps:
 
 ## Commands
 
-The action name selects the command, and the command reads these `with` fields. Names with a space, such as `XGROUP CREATE`, use an underscore: `redis.xgroup_create`.
+The action name selects the command: write `get` in the tables as `action: redis.get`. Names with a space, such as `XGROUP CREATE`, use an underscore: `redis.xgroup_create`. **Fields** lists the `with` fields that the command reads.
 
-| Type | Action | Fields |
-| --- | --- | --- |
-| String | `get`, `incr`, `decr`, `strlen` | `key` |
-| | `set` | `key`, `value`, `ttl` (seconds), `nx` or `xx`, `keep_ttl` |
-| | `setnx`, `setex` | `key`, `value`, `ttl` |
-| | `getset`, `append` | `key`, `value` |
-| | `incrby`, `decrby`, `incrbyfloat` | `key`, `value` (the amount) |
-| | `mget` | `keys` |
-| | `mset` | `values`: key, value, key, value, and so on |
-| Key | `del`, `exists` | `key` or `keys` |
-| | `expire` | `key`, `ttl` |
-| | `expireat` | `key`, `value` (Unix seconds) |
-| | `ttl`, `pttl`, `persist`, `type` | `key` |
-| | `rename`, `renamenx` | `key`, `keys` (the new name first) |
-| | `keys` | `match`, default `*` |
-| | `scan` | `match`, `count` (keys per page, default 100). Returns at most 100,000 keys. |
-| Hash | `hget`, `hexists` | `key`, `field` |
-| | `hset` | `key`, and `field` with `value`, or `fields` |
-| | `hsetnx` | `key`, `field`, `value` |
-| | `hmset` | `key`, `fields` |
-| | `hmget`, `hdel` | `key`, `field` or `keys` (field names) |
-| | `hincrby`, `hincrbyfloat` | `key`, `field`, `value` (the amount) |
-| | `hgetall`, `hkeys`, `hvals`, `hlen` | `key` |
-| List | `lpush`, `rpush` | `key`, `values` |
-| | `lpop`, `rpop`, `llen` | `key` |
-| | `blpop`, `brpop` | `key`, `block` (milliseconds, default `timeout`) |
-| | `lrange`, `ltrim` | `key`, `start`, `stop`. Set `stop: -1` for the end. |
-| | `lindex` | `key`, `value` (the index) |
-| | `lset` | `key`, `start` (the index), `value` |
-| | `linsert` | `key`, `position` (`BEFORE` or `AFTER`), `pivot`, `value` |
-| | `lrem` | `key`, `value` (the count), `values` (the element, first item) |
-| | `lmove` | `key` (source), `keys` (destination first), `position` (source side, default `LEFT`). The destination side is `LEFT` unless `fields` sets `destPosition: RIGHT`. |
-| Set | `sadd`, `srem` | `key`, `values` |
-| | `smembers`, `scard`, `spop` | `key` |
-| | `sismember` | `key`, `value` |
-| | `srandmember` | `key`, `count` (default 1) |
-| | `sdiff`, `sinter`, `sunion` | `keys` |
-| Sorted set | `zadd` | `key`, `value` (the member), `score` |
-| | `zrem` | `key`, `values` |
-| | `zrange`, `zrevrange` | `key`, `start`, `stop`, `with_scores` |
-| | `zrangebyscore` | `key`, `min`, `max`, `count`, `with_scores` |
-| | `zcount` | `key`, `min`, `max` |
-| | `zscore`, `zrank`, `zrevrank` | `key`, `value` (the member) |
-| | `zincrby` | `key`, `value` (the member), `score` (the amount) |
-| | `zcard` | `key` |
-| | `zpopmin`, `zpopmax` | `key`, `count` (default 1) |
-| Stream | `xadd` | `stream`, `stream_fields`, `stream_id` (default `*`), `max_len` |
-| | `xread` | `stream`, `stream_id`, `count`, `block` |
-| | `xreadgroup` | `stream`, `group`, `consumer`, `stream_id` (`>` for new entries), `count`, `block`, `no_ack` |
-| | `xack` | `stream`, `group`, `keys` (entry IDs) |
-| | `xrange`, `xrevrange` | `stream`, `min` (default `-`), `max` (default `+`) |
-| | `xlen`, `xinfo_stream`, `xinfo_groups` | `stream` |
-| | `xgroup_create` | `stream`, `group`, `stream_id` (default `$`) |
-| | `xgroup_destroy`, `xpending` | `stream`, `group` |
-| | `xgroup_delconsumer` | `stream`, `group`, `consumer` |
-| Pub/Sub | `publish` | `channel`, `message` |
-| Server | `ping`, `dbsize`, `time`, `flushdb`, `flushall`, `client_id`, `client_list` | None |
-| | `echo` | `value` |
-| | `info` | `value` (a section, optional) |
+### Strings {#string-commands}
+
+| Action | Fields |
+| --- | --- |
+| `get`, `incr`, `decr`, `strlen` | `key` |
+| `set` | `key`, `value`, `ttl` (seconds), `nx` or `xx`, `keep_ttl` |
+| `setnx`, `setex` | `key`, `value`, `ttl` |
+| `getset`, `append` | `key`, `value` |
+| `incrby`, `decrby`, `incrbyfloat` | `key`, `value` (the amount) |
+| `mget` | `keys` |
+| `mset` | `values`: key, value, key, value, and so on |
+
+### Keys {#key-commands}
+
+| Action | Fields |
+| --- | --- |
+| `del`, `exists` | `key` or `keys` |
+| `expire` | `key`, `ttl` |
+| `expireat` | `key`, `value` (Unix seconds) |
+| `ttl`, `pttl`, `persist`, `type` | `key` |
+| `rename`, `renamenx` | `key`, `keys` (the new name first) |
+| `keys` | `match`, default `*` |
+| `scan` | `match`, `count` (keys per page, default 100). Returns at most 100,000 keys. |
+
+### Hashes {#hash-commands}
+
+| Action | Fields |
+| --- | --- |
+| `hget`, `hexists` | `key`, `field` |
+| `hset` | `key`, and `field` with `value`, or `fields` |
+| `hsetnx` | `key`, `field`, `value` |
+| `hmset` | `key`, `fields` |
+| `hmget`, `hdel` | `key`, `field` or `keys` (field names) |
+| `hincrby`, `hincrbyfloat` | `key`, `field`, `value` (the amount) |
+| `hgetall`, `hkeys`, `hvals`, `hlen` | `key` |
+
+### Lists {#list-commands}
+
+| Action | Fields |
+| --- | --- |
+| `lpush`, `rpush` | `key`, `values` |
+| `lpop`, `rpop`, `llen` | `key` |
+| `blpop`, `brpop` | `key`, `block` (milliseconds, default `timeout`) |
+| `lrange`, `ltrim` | `key`, `start`, `stop`. Set `stop: -1` for the end. |
+| `lindex` | `key`, `value` (the index) |
+| `lset` | `key`, `start` (the index), `value` |
+| `linsert` | `key`, `position` (`BEFORE` or `AFTER`), `pivot`, `value` |
+| `lrem` | `key`, `value` (the count), `values` (the element, first item) |
+| `lmove` | `key` (source), `keys` (destination first), `position` (source side, default `LEFT`). The destination side is `LEFT` unless `fields` sets `destPosition: RIGHT`. |
+
+### Sets {#set-commands}
+
+| Action | Fields |
+| --- | --- |
+| `sadd`, `srem` | `key`, `values` |
+| `smembers`, `scard`, `spop` | `key` |
+| `sismember` | `key`, `value` |
+| `srandmember` | `key`, `count` (default 1) |
+| `sdiff`, `sinter`, `sunion` | `keys` |
+
+### Sorted Sets {#sorted-set-commands}
+
+| Action | Fields |
+| --- | --- |
+| `zadd` | `key`, `value` (the member), `score` |
+| `zrem` | `key`, `values` |
+| `zrange`, `zrevrange` | `key`, `start`, `stop`, `with_scores` |
+| `zrangebyscore` | `key`, `min`, `max`, `count`, `with_scores` |
+| `zcount` | `key`, `min`, `max` |
+| `zscore`, `zrank`, `zrevrank` | `key`, `value` (the member) |
+| `zincrby` | `key`, `value` (the member), `score` (the amount) |
+| `zcard` | `key` |
+| `zpopmin`, `zpopmax` | `key`, `count` (default 1) |
+
+### Streams {#stream-commands}
+
+| Action | Fields |
+| --- | --- |
+| `xadd` | `stream`, `stream_fields`, `stream_id` (default `*`), `max_len` |
+| `xread` | `stream`, `stream_id`, `count`, `block` |
+| `xreadgroup` | `stream`, `group`, `consumer`, `stream_id` (`>` for new entries), `count`, `block`, `no_ack` |
+| `xack` | `stream`, `group`, `keys` (entry IDs) |
+| `xrange`, `xrevrange` | `stream`, `min` (default `-`), `max` (default `+`) |
+| `xlen`, `xinfo_stream`, `xinfo_groups` | `stream` |
+| `xgroup_create` | `stream`, `group`, `stream_id` (default `$`) |
+| `xgroup_destroy`, `xpending` | `stream`, `group` |
+| `xgroup_delconsumer` | `stream`, `group`, `consumer` |
+
+### Pub/Sub {#pub-sub-commands}
+
+| Action | Fields |
+| --- | --- |
+| `publish` | `channel`, `message` |
+
+### Server {#server-commands}
+
+| Action | Fields |
+| --- | --- |
+| `ping`, `dbsize`, `time`, `flushdb`, `flushall`, `client_id`, `client_list` | None |
+| `echo` | `value` |
+| `info` | `value` (a section, optional) |
 
 ## Configuration
 

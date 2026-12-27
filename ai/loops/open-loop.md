@@ -12,14 +12,7 @@ In an open loop, a coding agent runs and its result is used as it is. Nothing th
   <img src="/loops/loops-open-closed.svg" width="720" height="384" alt="In an open loop, a prompt goes to a coding agent and its result is used as it is: nothing goes back to the agent. In a closed loop, the result goes to a check; a failure goes back to the agent for another attempt, and a pass lets the next step run." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-## At a Glance
-
-- **Closed by:** nothing. The result is used as it is.
-- **Built with:** `harness.run`, `stdout.artifact`, and optionally `output_schema` or a `human.task` gate.
-- **Each turn:** one run.
-- **Use it when:** a person reads the result anyway, a bad result costs little, or fixing it by hand is cheaper than explaining the fix.
-
-Open does not mean careless. An open loop still has a schedule, retries, logs, an artifact a person can open, and optionally a gate that stops bad results from moving on. What it lacks is a path for the agent to learn what was wrong.
+An open loop can still have a schedule, retries, logs, an artifact a person can open, and a gate that stops bad results from moving on. It has no path for the agent to learn what was wrong.
 
 ## A Scheduled Report
 
@@ -48,7 +41,7 @@ steps:
 ```
 
 - `--sandbox read-only` is a Codex option: the agent can read the repository but not change it.
-- `stdout.artifact` stores the reply as `digest.md` on the run's **Artifacts** tab, so every morning's digest stays one click away.
+- `stdout.artifact` stores the reply as `digest.md` on the run's **Artifacts** tab.
 - `timeout_sec` bounds the attempt, and `retry_policy` reruns it if the agent process fails, for example on a network error.
 
 Send the digest on with a [notification rule](/web-ui/notifications) or a [mail step](/step-types/mail).

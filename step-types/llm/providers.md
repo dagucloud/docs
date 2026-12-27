@@ -1,10 +1,10 @@
 ---
-description: Provider names, API key variables, and default endpoints for chat.completion, plus how the key reaches a step, custom endpoints, OpenRouter routing, and shared defaults.
+description: Choose a model provider for a chat.completion step, give the step its API key, share the settings between steps, and use a server with an OpenAI-compatible API.
 ---
 
 # Providers & Endpoints
 
-Pick a provider with `provider`, give the step its API key, and point it at another endpoint with `base_url` when needed. [`decision.evaluate`](/step-types/decision) needs its key in the step too; [Making the Key Reachable](#making-the-key-reachable) lists the differences.
+A provider is the service that runs the model, such as OpenAI or Anthropic, or a server in your own network. A step names it with `provider`, names the model with `model`, and usually needs an API key of the provider.
 
 ## Providers and Credentials
 
@@ -18,14 +18,32 @@ Pick a provider with `provider`, give the step its API key, and point it at anot
 | `opencode` | `OPENCODE_API_KEY` | `https://opencode.ai/zen/go/v1` |
 | `local` | none | `http://localhost:11434/v1` |
 
-- Aliases: `google` for `gemini`; `zhipu`, `zhipuai`, and `glm` for `zai`; `ollama`, `vllm`, and `llama` for `local`.
-- `api_key_name` names a different environment variable to read the key from. It holds the variable's name, not the key.
-- `provider` accepts a value reference, such as `${params.PROVIDER}`, checked when the step runs.
-- `typesafe` is a [`decision.evaluate`](/step-types/decision#providers) provider only. `chat.completion` rejects it.
+- **Other names:** `google` is the same as `gemini`. `zhipu`, `zhipuai`, and `glm` are the same as `zai`. `ollama`, `vllm`, and `llama` are the same as `local`.
+- **Another variable:** To read the key from a variable with a different name, set `api_key_name` to this name. Do not write the key itself there.
+- **A provider from a parameter:** `provider` can hold a reference, such as `${params.PROVIDER}`. Dagu checks its value when the step runs.
+- **`typesafe`** is a provider of [`decision.evaluate`](/step-types/decision#providers) only. `chat.completion` rejects it.
 
-## Model Connections
+## Give a Step the API Key {#making-the-key-reachable}
 
-A [model connection](/features/connections/models) keeps the API key on the Dagu server instead of in the step's environment. A `chat.completion` step names it with `connection`, in place of `provider`, `base_url`, and `api_key_name`:
+Declare the key as a secret in the DAG:
+
+```yaml
+secrets:
+  - name: OPENROUTER_API_KEY
+    provider: env
+    key: OPENROUTER_API_KEY
+```
+
+This entry copies the variable `OPENROUTER_API_KEY` from the environment of Dagu into the run. Dagu reads it when the run starts, and masks its value in logs. A secret can also come from [another store](/writing-workflows/secrets).
+
+It is not enough to export the variable in the shell that starts Dagu, because steps do not get the whole environment of Dagu. By default, they get only a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`.
+
+- **`env` instead of `secrets`:** `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}` under `env` of the DAG works too, but Dagu does not mask its value in logs.
+- **`env_passthrough`:** This [server setting](/server-admin/operations#environment-variable-filtering) forwards variables to commands and to `decision.evaluate`. It is not enough for `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent), which do not read their key from it.
+
+### Keep the Key on the Server {#model-connections}
+
+With a [model connection](/features/connections/models), the API key stays on the Dagu server, and the step does not get it. The step names the connection in place of `provider`, `base_url`, and `api_key_name`, and needs no `secrets` or `env` entry for the key:
 
 ```yaml
 steps:
@@ -37,105 +55,9 @@ steps:
       prompt: Summarize the incident report.
 ```
 
-The step then needs no `secrets` or `env` entry for the key. `llm.connection` sets a connection for every chat step of the DAG that sets no `provider`, `connection`, or `model` list; see [A DAG Default](/features/connections/models#a-dag-default).
+## Share Settings Between Steps {#dag-level-defaults}
 
-## Making the Key Reachable
-
-Steps do not inherit the whole environment of the Dagu process. By default they get a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`. An `OPENROUTER_API_KEY` exported in the shell that started Dagu does not reach the step, which then [fails before any request](#when-the-key-is-missing).
-
-```mermaid
-flowchart LR
-  P[Dagu process environment] --> S[secrets]
-  P --> E[env]
-  S --> R[Step environment]
-  E --> R
-  R --> K[API key lookup]
-```
-
-Use a `secrets` entry. It reads the key when the run starts and masks it in logs:
-
-```yaml
-secrets:
-  - name: OPENROUTER_API_KEY
-    provider: env
-    key: OPENROUTER_API_KEY
-```
-
-An `env` entry in the DAG, `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}`, works too, but its value is not masked in logs.
-
-[`env_passthrough`](/server-admin/operations#environment-variable-filtering) in the server configuration is not enough for `chat.completion`. It forwards a variable to commands and to `decision.evaluate`, but `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent) do not read their key from it.
-
-### When the Key Is Missing
-
-A key is missing when its variable is unset or empty, or holds only a reference that nothing resolved, such as `${OPENROUTER_API_KEY}`. The step then fails before any request:
-
-```text
-chat request failed: no API key provided: the variable OPENROUTER_API_KEY is unset or empty for this step; declare it under secrets in the DAG, since exporting it for the Dagu process is not enough
-```
-
-A server that may need no key gets the request without one instead:
-
-| Server | `api_key_name` | Missing key |
-|--------|----------------|-------------|
-| The provider's own host | Set or not | Fails before any request |
-| `base_url` on another host | Not set | Sends the request without a key |
-| `base_url` on another host | Set | Fails before any request. The error adds `if the server needs no key, remove api_key_name`. |
-| `local`, any `base_url` | Set or not | Sends the request without a key |
-
-- When a server answers `401` to a request without a key, the error has the server's answer and names the variable that would hold the key, if there is one.
-- When the DAG declares the secret but the step does not list it, the error is `this step does not get the secret OPENROUTER_API_KEY; add it to the secrets of the step`. See [Limit a Secret to Some Steps](/writing-workflows/secrets#step-secrets).
-- In a [`model` fallback list](/step-types/llm/reliability#model-fallback), the next entry is tried.
-- `decision.evaluate` always needs a key, whatever its `base_url`.
-
-## OpenAI-Compatible Endpoints
-
-Use a native provider when one exists. It knows the provider's reasoning, web search, and usage fields, which a generic endpoint may not return.
-
-For a gateway, proxy, or hosted service that implements the OpenAI Chat Completions API, use `openai` with `base_url`:
-
-```yaml
-steps:
-  - id: summarize
-    action: chat.completion
-    with:
-      provider: openai
-      model: vendor/model-name
-      base_url: https://gateway.example.com/v1
-      api_key_name: GATEWAY_API_KEY
-      prompt: Summarize the incident report.
-```
-
-- `base_url` is the API root. Include the version prefix, such as `/v1`. Dagu drops a trailing slash and appends `/chat/completions`.
-- `model` is passed to the endpoint unchanged.
-- Compatibility varies. Plain completions may work while streaming, tool calls, or usage data do not.
-- For an endpoint that needs no key, leave out `api_key_name`. The request then has no key, unless the step has one in the provider's own variable, here `OPENAI_API_KEY`.
-
-For a server that needs no key, such as Ollama or vLLM, use `local`. See [Local Models](/step-types/llm/local-models).
-
-## OpenRouter Provider Order
-
-OpenRouter routes each request to one of the upstream providers that serve the model. `provider_order` lists the upstreams to try first:
-
-```yaml
-steps:
-  - id: summarize
-    action: chat.completion
-    with:
-      provider: openrouter
-      model: openai/gpt-5
-      provider_order: [azure/eu]
-      prompt: Summarize the incident report.
-```
-
-- Dagu sends the list as OpenRouter's `provider.order` on every request of the step, including Agent DAG decisions and the model calls of browser, computer, and xlsx steps.
-- OpenRouter may still fall back to upstreams outside the list, within the account's data policy. An account limited to zero-data-retention endpoints may need the list to reach some models.
-- A request with tools, or a forced tool call, also sets `provider.require_parameters`, so OpenRouter picks only endpoints that support `tools` and `tool_choice`.
-- An entry of a [`model` fallback list](/step-types/llm/reliability#model-fallback) can set its own `provider_order`, which replaces the shared one for that entry.
-- Validation rejects `provider_order` for any provider other than `openrouter`, including a fallback entry that would inherit a shared list.
-
-## DAG-Level Defaults
-
-Put shared settings in the top-level `llm` block:
+Put common settings in the `llm` block at the top of the DAG. A step then needs only its prompt:
 
 ```yaml
 llm:
@@ -150,7 +72,80 @@ steps:
       prompt: Summarize today's run failures.
 ```
 
-The block applies to every chat step whose `with` holds only `prompt` or `messages`. Any other `with` field replaces the whole block, so that step needs its own `provider` and `model`, or a `model` list with a provider on each entry. `llm.connection` is the exception: a step that sets no `provider`, `connection`, or `model` list still takes it, and `llm.model` with it. See [A DAG Default](/features/connections/models#a-dag-default).
+::: warning A step with any other field ignores the block
+The block applies only to a `chat.completion` step that has nothing but `prompt` or `messages` under `with`. With any other field there, even `system`, the step ignores the whole block. It must then set its own `provider` and `model`, or a `model` list with a provider in each entry.
+:::
+
+`llm.connection` is an exception. A step that sets no `provider`, `connection`, or `model` list still takes this connection, and `llm.model` with it. See [A DAG Default](/features/connections/models#a-dag-default).
+
+## OpenAI-Compatible Endpoints
+
+Many gateways, proxies, and hosted services have the same API as OpenAI. To use one, set `provider: openai` and the URL of the service in `base_url`:
+
+```yaml
+steps:
+  - id: summarize
+    action: chat.completion
+    with:
+      provider: openai
+      model: vendor/model-name
+      base_url: https://gateway.example.com/v1
+      api_key_name: GATEWAY_API_KEY
+      prompt: Summarize the incident report.
+```
+
+- `base_url` is the root of the API with its version, such as `/v1`. Dagu adds `/chat/completions` to it, and ignores a slash at the end.
+- `model` goes to the service unchanged.
+- If the service needs no key, leave out `api_key_name`. Dagu then sends a key only if the step has one in the variable of the provider, here `OPENAI_API_KEY`.
+- A service can support only a part of the API. Plain answers may work while streaming, tool calls, or token counts do not.
+
+If Dagu has a provider for the service, use that one. It supports the reasoning, the web search, and the usage data of the service, which may be missing here.
+
+For a server that needs no key, such as Ollama or vLLM, use `local`. See [Local Models](/step-types/llm/local-models).
+
+## OpenRouter Provider Order
+
+OpenRouter sends each request to one of several companies that run the model, its upstream providers. `provider_order` lists the ones to try first:
+
+```yaml
+steps:
+  - id: summarize
+    action: chat.completion
+    with:
+      provider: openrouter
+      model: openai/gpt-5
+      provider_order: [azure/eu]
+      prompt: Summarize the incident report.
+```
+
+- The order applies to every request of the step. It also works for the decisions of an Agent DAG, and for the model of browser, computer, and xlsx steps.
+- OpenRouter can still use providers outside the list, within the data policy of your account. If your account allows only endpoints with zero data retention, some models may need the list.
+- When a step gives the model tools, Dagu also tells OpenRouter to use only endpoints that support them.
+- In a [list of models](/step-types/llm/reliability#model-fallback), an entry can set its own `provider_order`, which replaces the shared one for that entry.
+- `provider_order` with any other provider fails validation. This includes an entry of a list that would take over the shared order.
+
+## When the Key Is Missing
+
+A key is missing when its variable is unset or empty, or when it holds only a reference that Dagu could not replace, such as `${OPENROUTER_API_KEY}`. The step then fails before it sends a request:
+
+```text
+chat request failed: no API key provided: the variable OPENROUTER_API_KEY is unset or empty for this step; declare it under secrets in the DAG, since exporting it for the Dagu process is not enough
+```
+
+If the DAG declares the secret but the step does not list it, the error is `this step does not get the secret OPENROUTER_API_KEY; add it to the secrets of the step`. See [Limit a Secret to Some Steps](/writing-workflows/secrets#step-secrets).
+
+A server that may need no key is different. Dagu sends it the request without a key:
+
+| Server | `api_key_name` | Missing key |
+|--------|----------------|-------------|
+| The provider's own host | Set or not | Fails before any request |
+| `base_url` on another host | Not set | Sends the request without a key |
+| `base_url` on another host | Set | Fails before any request. The error adds `if the server needs no key, remove api_key_name`. |
+| `local`, any `base_url` | Set or not | Sends the request without a key |
+
+- When such a server answers `401`, the error has its answer and names the variable that would hold the key, if there is one.
+- In a [list of models](/step-types/llm/reliability#model-fallback), Dagu tries the next entry.
+- `decision.evaluate` always needs a key, whatever its `base_url`.
 
 ## Related
 

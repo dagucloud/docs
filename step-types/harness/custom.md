@@ -5,7 +5,7 @@ description: Run an agent CLI that is not built in, by defining its command, pro
 
 # Custom Harness
 
-Top-level `harnesses:` defines a provider for a CLI that is not built in. The [Hermes Agent](./hermes) page is a full example.
+To run an agent CLI that is not [built in](./reference#supported-providers), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](./hermes) page is a full example.
 
 ```yaml
 working_dir: /srv/repos/app

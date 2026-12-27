@@ -48,9 +48,18 @@ steps:
       timezone: America/New_York
 ```
 
-A time of day resolves on the run's logical day: the date of `context.run.scheduled_at` for scheduled runs (retries keep it), otherwise the date the current attempt started. It is read in `timezone`, or the server's [`tz`](/server-admin/reference) when unset, and never rolls over to the next day.
+A time of day has no date, so Dagu takes the date from the run:
 
-`offset` shifts the deadline, so several gates can count back from one time:
+- **A scheduled run** uses the date of its scheduled time, `context.run.scheduled_at`. A retry keeps that date.
+- **Any other run** uses the date on which the current attempt started.
+
+`timezone` applies to both the time and the date. Without it, Dagu uses the server's [`tz`](/server-admin/reference).
+
+A time that is already over never moves to the next day; add `offset: 24h` to wait for that time tomorrow. See [Past Deadlines](#past-deadlines) for what the step does instead.
+
+### Shift the Deadline
+
+`offset` moves the deadline earlier or later, so several steps can count back from one time:
 
 ```yaml
 steps:
@@ -70,7 +79,7 @@ steps:
       timezone: Europe/London
 ```
 
-The step writes the resolved deadline to stderr, for example `wait: deadline 2030-01-02T16:30:00Z (zone GMT, if_past fail)`.
+The step writes the exact deadline to stderr, for example `wait: deadline 2030-01-02T16:30:00Z (zone GMT, if_past fail)`.
 
 ### Past Deadlines
 
@@ -98,7 +107,12 @@ This step waits until 11:30, succeeds at once between 11:30 and 12:30, and fails
 
 ### Daylight Saving Time
 
-A time of day skipped by a daylight-saving change uses the UTC offset from before the change: `02:30` on the night New York springs forward resolves to 03:30 EDT. A time that occurs twice resolves to its first occurrence.
+When clocks change, a time of day can be missing or occur twice:
+
+- **Missing**: on the night New York moves its clocks forward, there is no `02:30`. The step waits until 03:30 summer time.
+- **Twice**: the step waits until the first one.
+
+`offset` adds hours, not days. When the clocks change in between, `offset: 24h` gives a time that is an hour earlier or later.
 
 ## Wait for a File
 
@@ -195,7 +209,7 @@ steps:
 
 ## Value References
 
-Every field accepts [value references](/writing-workflows/template-variables) such as `${params.deadline}` or `${env.BASE_URL}/health`, resolved when the step starts.
+Every field except `skip_tls_verify` accepts [value references](/writing-workflows/template-variables) such as `${params.deadline}` or `${env.BASE_URL}/health`. Dagu fills them in when the step starts.
 
 ```yaml
 params:
@@ -208,7 +222,7 @@ steps:
       until: ${params.deadline}
 ```
 
-A literal value is checked when the DAG loads. A value with a reference is checked after it resolves, so a bad value fails the step, and the error says when a reference did not resolve. Escape a literal `$` as `\$`.
+A literal value is checked when the DAG loads. A value with a reference is checked when the step starts, so a bad value fails the step. The error says when a reference had no value. Escape a literal `$` as `\$`.
 
 ## Errors
 

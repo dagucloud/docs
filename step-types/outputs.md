@@ -42,22 +42,20 @@ References in `values`, including nested strings, resolve before the values are 
 
 ## Return Results From an Action
 
-Inside an [action package](/dagu-actions/third-party) workflow, `outputs.write` sets the fields the caller reads from the action step:
+In the workflow of an [action package](/dagu-actions/third-party), `outputs.write` sets the values that the caller of the action reads:
 
 ```yaml
 steps:
-  - id: notify
-    action: acme/dagu-action-notify@v1.2.0
+  - id: result
+    action: outputs.write
     with:
-      text: Deploy finished
-
-  - id: audit
-    run: echo "Message ${steps.notify.outputs.messageId}"
+      values:
+        messageId: msg-123
 ```
 
-`outputs.write` does not check values against the package manifest. After the action workflow finishes, Dagu validates the collected outputs against the `outputs` schema in `dagu-action.yaml`.
+When the caller's step has the ID `notify`, it reads the value as `${steps.notify.outputs.messageId}`. After the action's workflow ends, Dagu checks its outputs against the `outputs` schema in `dagu-action.yaml`. `outputs.write` itself does not check them.
 
-A parent DAG reads the values of a child the same way. When a step already declares the value in its `outputs:`, name it in the workflow's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs) instead of adding an `outputs.write` step.
+A parent DAG reads the values of a child DAG the same way. When a step already declares the value in its `outputs:`, name it in the workflow's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs) instead of adding an `outputs.write` step.
 
 ## Publish Fields From Stdout {#stdout-outputs}
 

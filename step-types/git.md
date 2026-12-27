@@ -115,11 +115,19 @@ steps:
 
 :::
 
-- With an SSH URL and no `ssh_key_path`, `token`, or `password`, the step signs in with the keys in ssh-agent: the agent that `SSH_AUTH_SOCK` names in the environment of the Dagu process, or on Windows, Pageant or the OpenSSH Authentication Agent service. The SSH user then comes from the URL.
-- `ssh_key_path` can point at the public key (`.pub`) of a key in ssh-agent. The agent signs, and only that key is offered, which picks one key when the agent holds several, such as keys for two GitHub accounts. An encrypted key without `ssh_passphrase` also signs through the agent when the agent holds it; this needs a key in OpenSSH format. For these, Dagu uses the agent that `SSH_AUTH_SOCK` names, or on Windows, the OpenSSH Authentication Agent service.
-- The SSH user for `ssh_key_path` is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
-- The SSH server's host key must be in `~/.ssh/known_hosts`, or in the files that `SSH_KNOWN_HOSTS` lists.
 - `token` cannot be combined with `username` or `password`. `ssh_key_path` cannot be combined with `token` or `password`.
+- For SSH, the server's host key must be in `~/.ssh/known_hosts`, or in the files that `SSH_KNOWN_HOSTS` lists.
+- With `ssh_key_path`, the SSH user is `username` when set, then the user in the URL, such as `git` in `git@github.com:...`, then `git`.
+
+#### Keys in ssh-agent
+
+The step can also sign in with a key that ssh-agent holds:
+
+- **Any key of the agent**: use an SSH URL and set no `ssh_key_path`, `token`, or `password`. The SSH user comes from the URL.
+- **One key of the agent**: point `ssh_key_path` at its public key (`.pub`). Only that key is offered, which helps when the agent holds several, such as keys for two GitHub accounts.
+- **An encrypted key file in `ssh_key_path`, without `ssh_passphrase`**: the agent signs when it holds the key. The file must be in OpenSSH format.
+
+Dagu uses the agent that `SSH_AUTH_SOCK` names in the environment of the Dagu process. On Windows, a step with `ssh_key_path` uses the OpenSSH Authentication Agent service, and a step without it uses that service or Pageant.
 
 ### Existing Checkouts
 
@@ -156,6 +164,7 @@ flowchart LR
 
 - Both actions find the repository from the step's `working_dir`: the repository root, a directory inside it, a linked worktree, or a bare repository. They have no `repository` field.
 - They run the local `git` executable, and never fetch, push, or contact a remote.
+- Changes to the worktrees of one repository run one at a time, across DAG runs. Git commands run outside Dagu are not part of this.
 - The default worktree directory is `<repository root>.worktrees/<branch>`, so `/work/repo` with branch `feature/auth` gets `/work/repo.worktrees/feature/auth`.
 
 ### Create a Worktree for This Run
@@ -187,7 +196,7 @@ Worktree actions publish fixed outputs, read as `${steps.<id>.outputs.<field>}`,
 
 ### Create a Named Branch
 
-`create_branch: true` lets the action create an explicitly named branch. `base` sets its starting point: a commit, a local branch, an `origin` remote-tracking branch, or a tag. It defaults to the repository's `HEAD`:
+`create_branch: true` lets the action create an explicitly named branch. `base` sets its starting point: a commit, a local branch, a branch of the remote `origin` (written without `origin/`), or a tag. It defaults to the repository's `HEAD`:
 
 ```yaml
 working_dir: ./repo
@@ -204,18 +213,21 @@ steps:
 
 - A relative `path` resolves from the repository root, even when `working_dir` points to a subdirectory.
 - When the branch already exists, the action checks it out and ignores `base`.
-- The add action is safe to retry: a worktree already registered for the branch at the path is reused without resetting its `HEAD` or discarding changes.
+- The add action is safe to retry: a worktree that already exists for the branch at the path is reused as it is, with its commits and changes.
+- When Git still lists a worktree whose directory is gone, the action fails. Run `git.worktree.remove` with its branch or path, then add again.
 
 ### Remove a Worktree
 
-A worktree stays registered until `git.worktree.remove`, or a Git command outside Dagu, removes it. Pass `path`, `branch`, or both, as in [Create a Worktree for This Run](#create-a-worktree-for-this-run). Removing a worktree that is already gone succeeds with `worktree_removed: false`, so remove steps are safe to retry.
+A worktree stays until `git.worktree.remove`, or a Git command outside Dagu, removes it. Pass `path`, `branch`, or both, as in [Create a Worktree for This Run](#create-a-worktree-for-this-run). Removing a worktree that is already gone succeeds with `worktree_removed: false`, so remove steps are safe to retry.
 
-`force` and `force_delete_branch` protect different data:
+The branch stays unless `delete_branch: true` is set. When work would be lost, the step fails and deletes nothing, unless you allow the loss:
 
-- **`force: true`** removes a worktree that has uncommitted or untracked changes.
-- **`force_delete_branch: true`** deletes a branch with commits that are not merged into the repository's `HEAD`.
+- **Uncommitted or untracked changes** in the worktree need `force: true`. Files that Git ignores, such as `.env`, do not count and are deleted with the worktree.
+- **A branch that is not merged** into the repository's `HEAD` needs `force_delete_branch: true` as well as `delete_branch: true`.
 
-### Add Fields
+It never removes the repository's primary working tree, and never deletes a branch that is checked out there or in another worktree.
+
+### `git.worktree.add` Fields {#add-fields}
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -224,7 +236,7 @@ A worktree stays registered until `git.worktree.remove`, or a Git command outsid
 | `create_branch` | No | `false` | Allow creating an explicitly named branch. A generated branch is always created. |
 | `base` | No | Repository `HEAD` | Revision a new branch starts from. With an explicit `branch`, requires `create_branch: true`. |
 
-### Remove Fields
+### `git.worktree.remove` Fields {#remove-fields}
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
@@ -236,24 +248,23 @@ A worktree stays registered until `git.worktree.remove`, or a Git command outsid
 
 ### Worktree Outputs
 
-| Action | Output | Description |
-| --- | --- | --- |
-| `git.worktree.add` | `path` | Absolute worktree path. |
-| | `branch` | Selected branch, including a generated name. |
-| | `commit` | Worktree `HEAD` commit after the action. |
-| | `worktree_created` | Whether this step registered the worktree. |
-| | `branch_created` | Whether this step created the branch. |
-| `git.worktree.remove` | `path` | Resolved worktree path, or empty when none resolves. |
-| | `branch` | Resolved branch, or the given `branch` when no worktree exists. |
-| | `worktree_removed` | Whether this step removed a registered worktree. |
-| | `branch_deleted` | Whether this step deleted the branch. |
+`git.worktree.add`:
+
+| Output | Description |
+| --- | --- |
+| `path` | Absolute worktree path. |
+| `branch` | The branch, including a generated name. |
+| `commit` | The commit checked out in the worktree after the action. |
+| `worktree_created` | Whether this step created the worktree. |
+| `branch_created` | Whether this step created the branch. |
+
+`git.worktree.remove`:
+
+| Output | Description |
+| --- | --- |
+| `path` | Path of the worktree. When no worktree exists, the given `path`, or empty. |
+| `branch` | Branch of the worktree, or the given `branch` when no worktree exists. |
+| `worktree_removed` | Whether this step removed a worktree. |
+| `branch_deleted` | Whether this step deleted the branch. |
 
 A failed step publishes no outputs.
-
-### Safety Rules
-
-- Dagu refuses to remove the repository's primary working tree.
-- A dirty worktree is kept unless `force: true` is set.
-- An unmerged branch is kept unless `delete_branch: true` and `force_delete_branch: true` are both set. A branch checked out in another worktree is never deleted.
-- A stale registration fails `git.worktree.add`. Run `git.worktree.remove` with its branch or path, then add again.
-- Worktree changes to the same repository run one at a time, across DAG runs. Git commands run outside Dagu are not part of this.

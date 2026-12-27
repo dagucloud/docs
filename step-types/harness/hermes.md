@@ -10,7 +10,7 @@ description: Run Hermes Agent as a workflow step through a custom harness defini
 hermes -z "<prompt>" [flags]
 ```
 
-One-shot mode prints only the final reply on stdout, with no banner or tool previews, so the reply can feed later steps. The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+One-shot mode prints only the final reply on stdout, with no banner or tool previews, so the reply can feed later steps. [Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 
@@ -58,17 +58,19 @@ In one-shot mode Hermes approves its own commands, and it loads `AGENTS.md`, mem
 
 ## Common Options
 
-These options apply to one-shot mode. Pass them in [`args`](./options#with-to-flag-mapping), and set the model with `model`. `with.skills` is Dagu's own [skills](/step-types/harness/skills) key, not a Hermes option. It works on a custom harness for skills of the **Skills** page; a skill from GitHub needs a built-in CLI. To preload Hermes's own skills, pass `--skills`.
+These options apply to one-shot mode. Pass them in [`args`](./options#with-to-flag-mapping), and set the model with `model`:
 
 | Option | Description |
 |--------|-------------|
 | `--toolsets` | Comma-separated toolsets, such as `terminal,file,web` |
 | `--provider` | LLM provider, such as `openrouter` or `anthropic` |
-| `--skills` | Skills to preload |
+| `--skills` | Hermes's own skills to preload |
 | `--ignore-rules` | Skip `AGENTS.md`, memory, and preloaded skills |
 | `--ignore-user-config` | Skip `~/.hermes/config.yaml`; credentials still load |
 
 Options of `hermes chat`, such as `--max-turns`, do not apply to one-shot mode.
+
+To give Hermes a skill of the **Skills** page of Dagu, use [`with.skills`](/step-types/harness/skills). Skills from GitHub work only with [built-in CLIs](./reference#cli-support), so Hermes cannot get them this way.
 
 ## Fall Back to Another Agent
 

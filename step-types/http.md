@@ -241,11 +241,7 @@ See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) for the other ev
 
 ## Use a Connection
 
-::: info
-Connections are on by default. While `experimental_connections: false` in `config.yaml` turns them off, a run that names a connection fails before its first step.
-:::
-
-`connection` names a [connection](/features/connections/) whose token the request sends as `Authorization: Bearer <token>`:
+A [connection](/features/connections/) is a sign-in to a service that Dagu keeps under a name. Name one in `connection`, and the request sends its token as `Authorization: Bearer <token>`, with no secret in the DAG:
 
 ```yaml
 steps:
@@ -258,7 +254,7 @@ steps:
       format: json
 ```
 
-The token goes only over HTTPS to the connection's bound hosts. A 401 refreshes it once and sends the request again. `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, or an `Authorization` or `Host` header. See [Use Connections in Steps](/features/connections/steps#http-request) for redirects and errors.
+The token goes only over HTTPS, and only to the connection's bound hosts, the hosts that it was set up for. After a 401, Dagu refreshes the token once and sends the request again. `connection` cannot be combined with `debug: true`, `skip_tls_verify: true`, or an `Authorization` or `Host` header. See [Use Connections in Steps](/features/connections/steps#http-request) for redirects and errors.
 
 ## Configuration
 

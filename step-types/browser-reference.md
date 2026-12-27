@@ -243,7 +243,7 @@ If the browser stops responding, the step fails a few seconds after the timeout 
 
 ## Outputs
 
-A step publishes the top-level properties of each `extract` schema, and `downloads`. Read them as `${steps.<id>.outputs.<name>}`. Dagu checks these names when the DAG loads.
+A step publishes the top-level properties of each `extract` schema, and `downloads`. Read them as `${steps.<id>.outputs.<name>}`. `dagu validate` and the DAG editor warn about a name that the step does not publish.
 
 `downloads` is a JSON array with the absolute paths of the files that the step saved, in the order in which they finished. It includes files from before an `ask`, and is empty when there are none. An item of a `foreach` has only its own files. A later step can pass `downloads` to a command, or to `files` of an `upload` or of `chat.completion`. An `extract` cannot list a property with this name.
 
@@ -330,7 +330,7 @@ Each of these works only on the host that runs the command or the request.
 
 ### Which Requests Are Writes {#writes}
 
-A write is a request with any method except `GET`, `HEAD`, and `OPTIONS`, or a request under `writes` in the [write policy](#write-policy). The gate checks the requests of pages, frames, popups, and workers. The guide explains [what the gate does not catch](/step-types/browser#write-gate).
+A write is a request with any method except `GET`, `HEAD`, and `OPTIONS`, or a request under `writes` in the [write policy](#write-policy). The gate checks the requests of pages, frames, popups, and workers. The guide explains [what the gate misses](/step-types/browser#write-gate-misses).
 
 These writes do not stop a rehearsal, and do not fail a step in the modes `record` and `ask`:
 

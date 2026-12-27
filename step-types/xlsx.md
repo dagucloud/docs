@@ -4,14 +4,14 @@ description: Read, write, validate, and convert .xlsx workbooks with the xlsx ac
 
 # XLSX
 
-The `xlsx.*` actions read and write Excel workbooks from workflow steps, on any platform, with no Excel, script, or spreadsheet library. They support per-row jobs: read the rows still to do, act on each, and write each result back to the row it came from.
+The `xlsx.*` actions read and write Excel workbooks. They work on any platform and need no Excel and no script. A typical use is a sheet that works as a to-do list: read the rows that are not done, act on each one, and write the result back to its row.
 
 Use them for workbooks that people open and edit. For CSV, JSON, or YAML data, use [Data](/step-types/data). To copy or move a workbook as a file, use [File](/step-types/file).
 
 | Action | Does |
 | --- | --- |
 | `xlsx.read` | Read the rows of a sheet, range, named range, or table as typed objects. |
-| `xlsx.info` | Describe a workbook: sheets, headers, column types and profiles, tables, named ranges. |
+| `xlsx.info` | Describe a workbook: its sheets, columns, tables, and named ranges. |
 | `xlsx.list_sheets` | List the sheet names in order. |
 | `xlsx.write` | Create a workbook, or replace or extend a sheet, from rows or a file. |
 | `xlsx.append` | Add rows below the last used row. |
@@ -20,17 +20,11 @@ Use them for workbooks that people open and edit. For CSV, JSON, or YAML data, u
 | `xlsx.write_cells` | Fill named cells of a template. |
 | `xlsx.sheet` | Add, copy, rename, or delete a sheet. |
 | `xlsx.convert` | Export a sheet to CSV, JSON, or JSON Lines. |
-| `xlsx.extract` | Read fields from a form-like sheet: a model names the cells, the step reads their values. |
-
-Rules for every action:
-
-- Only `.xlsx` and `.xlsm` files are accepted. Other extensions fail with `only .xlsx and .xlsm workbooks are supported; save as .xlsx`.
-- A relative path resolves against the step working directory, which is a fresh per-run directory unless `working_dir` is set. Absolute and `~` paths are used as written.
-- `password` opens a protected workbook.
-- Saving keeps the charts, images, formatting, and formulas that the action does not change.
-- Outputs are fixed. Read them as `${steps.<id>.outputs.<name>}`. Declaring `output:` or `outputs:` on an xlsx step fails validation.
+| `xlsx.extract` | Read single fields from a form, such as a quote. A model finds the cells. |
 
 ## Basic Usage
+
+This step reads the orders that have no status yet:
 
 ```yaml
 working_dir: /data/orders
@@ -54,7 +48,7 @@ The step log shows `Read 3 rows from orders.xlsx Orders!A1:C5`, and `${steps.rea
 ]
 ```
 
-Each row is keyed by header and carries `_row`, its sheet row number. The step also publishes `count`, `headers`, `sheet`, `range`, `warnings`, and `truncated`.
+Each row is an object with the headers as keys. `_row` is the number of the row in the sheet.
 
 ## Process Rows and Write Back {#quick-start}
 
@@ -112,14 +106,23 @@ steps:
       wait_for_unlock: 5m
 ```
 
-- `http.request` prints `{status_code, headers, body}`. The object-form `output` on `submit` publishes `status_code` from it.
-- `collect` builds one object per successful item. `output: RESULTS` holds the [foreach aggregate](/writing-workflows/control-flow#foreach), and `update_rows` writes its collected objects.
-- When one submission fails, `each` is partially succeeded and `mark` still runs. The failed row keeps an empty status, so the next run submits only that row. The run ends partially succeeded.
-- `wait_for_unlock` retries while someone has the workbook open in Excel.
+- **`read`** gets the rows without a status.
+- **`each`** sends one request for each row. `output` on `submit` takes the `status_code` from the JSON that `http.request` prints. `collect` builds an object with the order ID and this code for each row that succeeded, and `output: RESULTS` saves [the result of the `foreach`](/writing-workflows/control-flow#foreach).
+- **`mark`** finds the row of each collected object by its `order_id`, and writes the code into the **Status** column. `wait_for_unlock` keeps trying while someone has the workbook open in Excel.
+
+When one request fails, `each` is partially succeeded and `mark` still runs. The run then ends as partially succeeded too. The row of the failed request keeps an empty status, so the next run submits only that row.
 
 In the run, select `each` and **View items** to see each row's result:
 
 ![Foreach items: A-3 failed with HTTP 500, A-1 and A-4 succeeded](/xlsx-foreach-items.png)
+
+## Rules for Every Action
+
+- **File type.** The workbook must be an `.xlsx` or `.xlsm` file. Save an older `.xls` file as `.xlsx` first.
+- **Path.** A relative path starts at the working directory of the step. Each run has a new, empty one unless you set `working_dir`. An absolute path is used as written, and `~` is the home directory.
+- **Password.** `password` opens a protected workbook.
+- **What stays.** Saving keeps the charts, images, formatting, and formulas that the action does not change.
+- **Outputs.** Each action has fixed outputs, which a later step reads as `${steps.<id>.outputs.<name>}`. [Output](#output) lists them. An xlsx step with its own `output:` or `outputs:` fails validation.
 
 ## Inspect a Workbook {#looking-at-a-workbook-first}
 
@@ -130,17 +133,15 @@ dagu xlsx inspect orders.xlsx
 dagu xlsx read orders.xlsx --sheet Orders --columns "Invoice No,Amount" --format json
 ```
 
-`inspect` prints what `xlsx.info` publishes plus a few typed sample rows per sheet. `read` prints what `xlsx.read` publishes. Neither creates a run. Pass `-` as the path to read the workbook from stdin, up to 64 MiB. See the [CLI reference](/getting-started/cli#xlsx-inspect). MCP clients use the `dagu_read` tool's [`workbook` target](/mcp/tools#inspect-a-workbook).
+`inspect` prints the outputs of `xlsx.info` and a few rows of each sheet. `read` prints the outputs of `xlsx.read`. Neither creates a run. Pass `-` as the path to read the workbook from stdin, up to 64 MiB. See the [CLI reference](/getting-started/cli#xlsx-inspect). MCP clients use the `dagu_read` tool's [`workbook` target](/mcp/tools#inspect-a-workbook).
 
-`inspect` prints a profile after each column name:
+After each column name, `inspect` prints a profile, a summary of its values:
 
 ```text
 Columns: 状態 (string: 済, 未; 40 blank), 数量 (number; 1..250; 1 odd: D300 "未定")
 ```
 
-The profile gives the exact text to filter on, such as `{状態: ""}` for rows still to do. It also names the odd cells that would fail a read pinning that column's type.
-
-`xlsx.info` publishes `path`, `date_system`, `sheets`, `named_ranges`, and `warnings`. `xlsx.list_sheets` publishes `sheets` and `count`.
+Use the profile to write a [filter](#filtering-and-limits) with the exact text, such as `{状態: ""}` for rows that are not done. It also names the odd cells. They do not fit the type of their column, and fail a read that sets this type in `types`.
 
 ::: details Sheet and column profile fields
 Each entry of `sheets` has `name`, `used_range`, `range`, `header_row`, `headers`, `types`, `row_count`, `columns`, `profile_truncated`, and `tables`, plus `hidden` for a hidden sheet and `hidden_rows` when data rows are hidden.
@@ -166,13 +167,20 @@ Fields with nothing to report are absent. Each sheet lists its first 20 read war
 
 | Field | Description |
 | --- | --- |
-| `sheet` | The sheet; the first by default. Matched exactly, then case-insensitively when that is unique. |
-| `range` | `A2:F200`; `A2:F` or `A:F`, open to the last used row; one cell; `Sheet1!A2:F` or `'My Sheet'!A2:F`, which overrides `sheet`; a defined name; or a table name. |
-| `header` | `true` (default): the first row of the range names the columns. `false`: columns are `A`, `B`, `C`. A row number, or a list such as `[3, 4]` whose cells are joined with a space. |
+| `sheet` | The sheet; the first by default. Upper and lower case can differ from the name in the workbook, if only one sheet matches then. |
+| `range` | The cells to read, in one of the forms below. |
+| `header` | `true` (default): the first row of the range names the columns. `false`: columns are `A`, `B`, `C`. A row number, such as `3`, or a list, such as `[3, 4]`: these rows of the sheet name the columns, with the cells of several rows joined by a space. |
 | `columns` | Columns to keep, in order. `{Invoice No: invoice_no}` renames. A name that matches no header fails the step and lists the headers. |
 | `merged` | `fill` (default) repeats a merged value into every cell it covers. `first` keeps it in the top-left cell. |
 
-Without `range`, the data block is found automatically:
+`range` takes one of these forms:
+
+- `A2:F200`, or a single cell
+- `A2:F` or `A:F`, which reads down to the last used row
+- `Sheet1!A2:F` or `'My Sheet'!A2:F`, which reads this sheet in place of `sheet`
+- the name of a table, or a name that the workbook defines for a range
+
+Without `range`, Dagu finds the block of data:
 
 - Leading empty rows and columns are skipped.
 - The header is the first row with two or more non-empty cells.
@@ -188,16 +196,16 @@ Header text is trimmed and line breaks become spaces. An empty header becomes it
 | Date or time format | ISO 8601 text: `2026-10-01`, `15:04:05`, or `2026-10-01T14:30:00`. Custom formats such as `yyyy"年"m"月"d"日"` count; elapsed time such as `[h]:mm` stays a number. |
 | Text | A string, so leading zeros survive. `trim: true` removes surrounding white space, including full-width spaces. |
 | Boolean | `true` or `false`. |
-| Formula | Its cached value. `formulas: text` returns the formula; `formulas: calculate` evaluates it. |
+| Formula | Its cached value, which is the last result that the workbook stores. `formulas: text` returns the formula; `formulas: calculate` evaluates it. |
 | Error such as `#N/A` | `null`, with a warning naming the cell. |
 | Empty | `null`. Trailing empty rows are dropped unless `keep_empty_rows: true`. |
 
-`types` pins columns to `string`, `number`, `integer`, `boolean`, `date`, or `datetime`. A cell that does not convert fails the step, as in `orders.xlsx Orders!D17: expected number, found "N/A"`. `on_type_error` changes that:
+`types` sets the type of a column: `string`, `number`, `integer`, `boolean`, `date`, or `datetime`. A cell that does not convert to this type fails the step, as in `orders.xlsx Orders!D17: expected number, found "N/A"`. `on_type_error` changes that:
 
 - `warn`, also spelled `null`: the cell becomes `null`, with a warning.
 - `keep`: the cell keeps the value it was read as, with a warning.
 
-::: details Text read under a pinned type
+::: details Text that converts to a type set in `types`
 - Amounts: full-width digits, `￥123,000`, `123,000円`, `¥123,000-`, `▲1,000`, `(1,000)`, `10%`, `税込1,000`, `1,000（税込）`, `12万3,500円`, `1.5億`, `金壱拾弐万参千円也`.
 - Dates: `2026年10月3日`, `二〇二六年十月三日`, `2026.10.3`, `令和8年10月3日`, `R8.10.3`, `㋿8.10.3`. A month alone (`2026年10月`) is its first day. A month and day (`10月3日`) uses the host's current year. A weekday mark is dropped, and a time such as `14:30`, `14時30分`, or `午後2時30分` may follow.
 - Booleans: `はい`/`いいえ`, `有`/`無`, `済`/`未`, `可`/`否`, `○`/`×`, check marks and boxes, and a dash for none.
@@ -221,10 +229,10 @@ with:
     Region: {in: [East, West]}
 ```
 
-- In `where`, a scalar matches equal values, `""` matches empty cells, `{ne: v}` excludes a value, and `{in: [a, b]}` matches a list.
+- In `where`, a single value, such as `Status: Open`, matches equal values, `""` matches empty cells, `{ne: v}` excludes a value, and `{in: [a, b]}` matches a list.
 - Numbers compare as numbers, and everything else as trimmed text. Keys can be the header, a loose match of it, or a `columns` alias.
 - `stop_at_blank: true` stops at the first empty row. `skip_hidden: true` leaves out hidden rows, which are read by default.
-- `max_rows` (default `5000`) caps the rows read. When more rows remain, or rows do not fit the step output limit, `truncated` is `true` with a warning. Use [`xlsx.convert`](#exporting-a-sheet) to write every row of a larger sheet to a file.
+- `max_rows` (default `5000`) limits the rows read. When more rows remain, or when the rows are too large for a step output, the output `truncated` is `true`, and the step adds a warning. Use [`xlsx.convert`](#exporting-a-sheet) to write every row of a larger sheet to a file.
 
 ## Write Rows {#writing-rows}
 
@@ -254,8 +262,8 @@ steps:
       artifact: true
 ```
 
-- **Column order.** JSON objects reach the step with keys in alphabetical order, so set `columns` for a new or replaced sheet. `columns: ${steps.<id>.outputs.headers}` keeps the order of a sheet that was read. `_row` is never written.
-- **Types.** Numbers, booleans, and ISO date strings are written as such; other strings as text. `types` pins a column.
+- **Column order.** Rows from a step output, such as `${steps.<id>.outputs.rows}`, rows that you write in the YAML, and the JSON of a SQL query get their columns in alphabetical order. Set `columns` to choose the order in a new or replaced sheet. Rows from `input`, or from other JSON text, keep the order of their fields. `columns: ${steps.<id>.outputs.headers}` keeps the order of a sheet that was read. `_row` is never written.
+- **Types.** Numbers, booleans, and ISO date strings are written as such; other strings as text. `types` sets the type of a column.
 - **Style.** `style: table` (default) adds a bold header, frozen panes, fitted widths, and number formats by kind. `style: none` writes bare cells. `formats` sets a column's number format, such as `{Total: "#,##0", Rate: "0.0%"}`.
 - **Other sheets** keep their content, widths, styles, and defined names. Formulas that refer to a replaced sheet stay valid.
 
@@ -295,14 +303,14 @@ with:
   set:
     Status: status                       # a field of each row
     Reviewed: {value: "yes"}             # the same literal for every row
-    Code: {value: "007", type: string}   # pinned, so the zeros stay
+    Code: {value: "007", type: string}   # text, so the zeros stay
 ```
 
 - **Finding rows.** A row is found by its `_row` when present, else by the `key` column, comparing trimmed text so `7` and `"7"` match. `key: _row` uses row numbers alone. A key found twice is an error.
 - **Missing keys.** `missing` decides: `fail` (default), `skip` with a warning, or `append` below the last used row.
 - **What changes.** Only the columns in `set`. Without `set`, every field except the key and `_row` goes to the column of the same name. A row without a mapped field leaves that cell alone; an explicit `null` empties it. A column the sheet lacks is added at the right.
-- **Literals.** A literal in the canonical form of a number, such as `"100"`, is written as a number. `type` pins it.
-- **Inputs.** `rows` takes a list of objects or a `foreach` aggregate. An empty `rows` succeeds and changes nothing.
+- **Literals.** A literal that looks like a plain number, such as `"100"`, is written as a number. Set `type` to change this.
+- **Inputs.** `rows` takes a list of objects or the result of a `foreach`. An empty `rows` succeeds and changes nothing.
 - **Copy.** With `output`, the result goes to that file and `path` is left unchanged.
 
 When the rows name the key differently from the sheet, such as after a read with `columns: [{注文番号: order_id}]`, set `key` to the sheet column and `key_field` to the row field:
@@ -350,7 +358,7 @@ Each failed check is a problem with `code`, `sheet`, `cell`, `row`, `column`, an
 | `duplicate` | `duplicate value "INV-1"; first at row 5` |
 | `not_allowed` | `value "Pending" is not one of Open, Done` |
 
-The step publishes `ok`, `problems` (up to `max_problems`, default `1000`), `count` (all problems), `rows` (rows checked), `headers`, `sheet`, `range`, `warnings`, and `truncated`. The step log lists each problem as `problem: Orders!D17: expected number, found "N/A"`.
+The output `problems` lists up to `max_problems` problems, `1000` by default. `count` is the number of all problems, `ok` is `true` when there are none, and `rows` is the number of rows checked. The step log lists each problem as `problem: Orders!D17: expected number, found "N/A"`.
 
 By default the step succeeds with the problems published (`on_problem: warn`). `on_problem: fail` fails it with `2 problems found in orders.xlsx Orders`, and a failed step publishes no outputs.
 
@@ -400,13 +408,13 @@ with:
     Customer: Acme                               # a defined name for one cell
     B2: 2026-10-01                               # an ISO date becomes a date
     Sheet1!B7: 1250
-    "'Notes'!A1": {value: "007", type: string}   # pinned, so it stays text
+    "'Notes'!A1": {value: "007", type: string}   # stays text
     B9: {formula: "=B7*1.1"}
     B10: null                                    # empties the cell and its formula
 ```
 
 - An address is `B2`, `Sheet1!B2`, `'My Sheet'!B2`, or a defined name for one cell. Without a sheet, `sheet` applies, the first sheet by default. Ranges, tables, and two addresses for the same cell are refused.
-- Text in the canonical form of a number, such as `100` or `-12.5`, is written as a number, so `${foreach.item.amount}` lands as a number. `007`, `1,234`, and `1e3` stay text.
+- Text that looks like a plain number, such as `100` or `-12.5`, is written as a number. The value of `${foreach.item.amount}` therefore becomes a number. `007`, `1,234`, and `1e3` stay text.
 - Cells keep their style. A date written into a plain cell gets a date format.
 - The workbook must exist. With `output`, the result goes to that file, which must be a different `.xlsx` or `.xlsm` file, and `path` is left unchanged. Missing parent folders of `output` are created.
 
@@ -453,7 +461,7 @@ steps:
 | `rename` | Rename `sheet` to `to`. | `to`, `if_exists`, `missing` |
 | `delete` | Remove `sheet`. The only sheet cannot be deleted. | `missing` |
 
-For safe reruns:
+These fields decide what happens in special cases, such as a second run:
 
 - `if_exists` applies when the sheet to create exists: `fail` (default), `skip` with a warning, or `replace`.
 - `missing` applies when the source sheet is missing: `fail` (default) or `skip` with a warning.
@@ -497,12 +505,10 @@ steps:
       rows: ${EXPENSES}
 ```
 
-The step publishes the [writer outputs](#saving-safely) and `sheets`, the sheet names afterwards.
-
-Library limits:
+Check these effects on the rest of the workbook:
 
 - A rename does not update formulas on other sheets that name the sheet. Defined names follow it.
-- A delete leaves such formulas dangling and drops names scoped to the sheet.
+- A delete does not update these formulas either, so they refer to a missing sheet. It also removes the names that belong to the sheet.
 - A copy carries cells, styles, widths, merged regions, and validations, but not tables, images, charts, or page setup.
 
 ## Export a Sheet {#exporting-a-sheet}
@@ -521,11 +527,12 @@ steps:
       columns: [品名, 数量, 金額]
 ```
 
-- It reads like `xlsx.read`, with no row cap. A cell that fails a pinned type fails the step.
+- It reads like `xlsx.read`, but every row. A cell that does not convert to its type in `types` fails the step.
 - Columns follow the header order or `columns`. `_row` is not written.
 - CSV cells are text as displayed, with ISO dates. JSON keeps typed values.
 - CSV `encoding` is `utf-8-bom` (default, so Excel opens it as UTF-8), `utf-8`, or `shift_jis` (code page 932; `cp932`, `windows-31j`, `sjis`, and `ms932` are accepted). `delimiter` is one character, a comma by default.
-- The file is written through a temporary file. The step publishes `path`, `format`, `count`, `sheet`, `range`, `warnings`, and `artifact` with `artifact: true`.
+- The step writes a temporary file and renames it, so `output` is never half-written. `atomic: false` turns this off.
+- `artifact: true` also stores a copy with the [artifacts](/writing-workflows/artifacts) of the run.
 
 To load a file into a workbook, use [`xlsx.write` with `input`](#import-a-csv-file).
 
@@ -606,26 +613,34 @@ When an answer is not valid JSON, Dagu tells the model why and asks it once more
 
 ## Save Safely {#saving-safely}
 
-The writers (`write`, `append`, `update_rows`, `write_cells`, `sheet`) publish `path`, `sheet`, `changes`, `dry_run`, and `warnings`. `changes` summarizes the write:
+The writers are the actions that change a workbook: `write`, `append`, `update_rows`, `write_cells`, and `sheet`. These fields control how they save:
+
+| Field | Effect |
+| --- | --- |
+| `dry_run` | `true` saves nothing, and reports the [changes](#changes) that the step would make. |
+| `atomic` | `true` (default) writes a temporary file and renames it over the workbook, so a crash never leaves a half-written file. `false` saves in place. |
+| `wait_for_unlock` | How long to retry a workbook another program holds open, such as `5m`. Retries start at two seconds and double up to one minute. Without it, the step fails at once. |
+| `artifact` | `true` stores a copy of the saved file under `xlsx/<step id>/` in the run's [artifacts](/writing-workflows/artifacts) and publishes its path as `artifact`. A failed copy is a warning, so a retry does not repeat the write. |
+
+### What a Write Changed {#changes}
+
+The output `changes` of a writer summarizes the write:
 
 ```json
 {"cells_changed": 4, "columns_added": 0, "range": "2026-11!A4:B5", "rows_appended": 2, "rows_updated": 0, "sheet": "2026-11"}
 ```
 
-`write_cells` also reports `merged`. These fields control saving:
+For `write_cells`, it also has `merged`, the number of ranges that the step merged.
 
-| Field | Effect |
-| --- | --- |
-| `dry_run` | `true` reports `changes` and saves nothing. |
-| `atomic` | `true` (default) writes a temporary file and renames it over the workbook, so a crash never leaves a half-written file. `false` saves in place. |
-| `wait_for_unlock` | How long to retry a workbook another program holds open, such as `5m`. Retries start at two seconds and double up to one minute. Without it, the step fails at once. |
-| `artifact` | `true` stores a copy of the saved file under `xlsx/<step id>/` in the run's [artifacts](/writing-workflows/artifacts) and publishes its path as `artifact`. A failed copy is a warning, so a retry does not repeat the write. |
+### A Workbook That Is Open in Excel
 
-Before a write, the step checks Excel's `~$name.xlsx` lock file. When Excel has the workbook open, it fails with `orders.xlsx is open in another program; close it and retry`:
+A write fails with `orders.xlsx is open in another program; close it and retry` when Dagu finds the workbook open. What it can find out depends on the system:
 
-- On Windows, a process holds the lock file.
-- On macOS, `lsof` shows Microsoft Excel holding the workbook. The check gives up after two seconds, and other programs reading the workbook do not block the write. It cannot see a workbook Excel loaded without keeping it open.
-- A lock file that no process holds is a leftover of a crash. The step warns and continues.
+- **Windows:** The write fails while Excel, or another program that locks the file, has the workbook open.
+- **macOS:** The write fails when Dagu sees that Excel has the workbook open. Dagu does not see it when Excel has loaded the workbook without keeping the file open, or when the check takes longer than two seconds. Other programs that read the workbook do not block the write.
+- **Linux:** Dagu cannot see whether the workbook is open, and writes it.
+
+Excel marks an open workbook with a lock file next to it, `~$orders.xlsx`. When there is such a file but Dagu sees no program that uses it, for example after a crash, the step writes the workbook and adds a warning.
 
 ### Formulas After a Write
 
@@ -638,7 +653,7 @@ A workbook stores the last result of each formula. When a step changes cells, Da
 
 ## Check a Workflow Before It Runs {#checking-a-workflow-before-it-runs}
 
-`dagu validate` rejects an xlsx step whose fields do not fit its action. Examples include a missing `path`, both `rows` and `input`, a validation without rules, and a field another action owns, such as `range` on `xlsx.info`.
+`dagu validate` rejects an xlsx step whose fields do not fit its action, such as a missing `path`, both `rows` and `input`, a validation without rules, or a field of another action, such as `range` on `xlsx.info`.
 
 [`dagu dry`](/getting-started/cli#dry) also warns, without failing, when a step would fail on this host:
 
@@ -652,7 +667,7 @@ Dry run: step may fail on this host
   field 'with.sheet': orders.xlsx: sheet "Order" not found; sheets present: Orders, Summary
 ```
 
-Fields that reference a step output are skipped, since no step has run. Params and environment variables resolve.
+The check uses the values of parameters and environment variables. It skips a field that refers to the output of a step, because no step has run.
 
 ## Configuration {#fields}
 
@@ -674,7 +689,7 @@ Fields that reference a step output are skipped, since no step has run. Params a
 | `stop_at_blank` | `read` | `false` | Stop at the first empty row. |
 | `keep_empty_rows` | `read` | `false` | Keep trailing empty rows. |
 | `skip_hidden` | `read`, `validate`, `convert` | `false` | Leave out hidden rows. |
-| `rows` | `write`, `append`, `update_rows` | | Rows to write; for `update_rows`, also a `foreach` aggregate. |
+| `rows` | `write`, `append`, `update_rows` | | Rows to write; for `update_rows`, also the result of a `foreach`. |
 | `input` | `write`, `append` | | `.json`, `.jsonl`, or `.csv` file to write instead of `rows`. |
 | `format` | `write`, `append`, `convert` | From extension | File format. |
 | `encoding` | `write`, `append`, `convert` | Detected; `utf-8-bom` for `convert` | CSV encoding. |
@@ -716,7 +731,7 @@ Each action prints a one-line summary to stdout, such as `Updated 2 rows in orde
 | `info` | `path`, `date_system`, `sheets`, `named_ranges`, `warnings` |
 | `list_sheets` | `sheets`, `count` |
 | `write`, `append`, `update_rows`, `write_cells` | `path`, `sheet`, `changes`, `dry_run`, `warnings`, and `artifact` when set |
-| `sheet` | The writer outputs and `sheets` |
+| `sheet` | `path`, `sheet`, `changes`, `dry_run`, `warnings`, `artifact` when set, and `sheets`, the names of all sheets afterwards |
 | `validate` | `ok`, `problems`, `count`, `rows`, `headers`, `sheet`, `range`, `warnings`, `truncated` |
 | `convert` | `path`, `format`, `count`, `sheet`, `range`, `warnings`, and `artifact` when set |
 | `extract` | One per schema property, `cells`, `sheet`, `warnings`, `source` |

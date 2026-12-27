@@ -42,19 +42,6 @@ Each row is one JSON object on stdout. `output: REVENUE` captures the same text 
 
 ![Step log of a sqlite.query step showing three JSON rows](/sql-orders-report-run.png)
 
-## How a Step Runs
-
-```mermaid
-flowchart LR
-  A[Connect] --> B[Lock] --> C[Run statements]
-  C -- rows --> D[stdout or output_file]
-  C -- metrics --> E[stderr]
-```
-
-- **Connect**: the step opens one connection. Failed attempts are retried for about a minute before the step fails. `timeout` does not cover this window.
-- **Lock**, when set: `advisory_lock` (PostgreSQL) waits for a named lock. `file_lock` (SQLite) is taken while connecting, so a held lock is retried like a failed connection.
-- **Run**: statements run in order, inside one transaction when `transaction: true`. `timeout` (60 seconds by default) starts after connecting and covers the advisory lock wait, every statement, and imports.
-
 ## Pass Parameters
 
 Pass values with `params` instead of writing them into the SQL text. A map binds named `:name` placeholders; a list binds positional placeholders.
@@ -207,6 +194,14 @@ steps:
 | `max_rows` | `0` | Maximum rows to import. `0` means no limit. |
 | `dry_run` | `false` | Read and count rows without inserting. The step still connects to the database. |
 
+## How a Step Runs
+
+1. **Connect.** The step opens one connection, which it closes at its end. If it cannot connect, it tries again, with waits of 0.5 to 2 seconds. It fails after 30 attempts, which take about one minute, or longer when the host does not answer.
+2. **Lock,** if you set one. A PostgreSQL step with `advisory_lock` waits until it gets the lock. A SQLite step with `file_lock` takes the lock while it connects. If another step or process holds it, the step tries again, as for a failed connection.
+3. **Run.** The statements run in order, in one transaction with `transaction: true`.
+
+`timeout`, 60 seconds by default, starts after the connection is open. It covers the wait for an `advisory_lock`, all statements, and an import, but not the attempts to connect.
+
 ## Configuration
 
 Fields under `with:` for the PostgreSQL and SQLite actions. `dagu validate` rejects a field the action does not define and suggests the closest name.
@@ -256,10 +251,10 @@ A statement that changes data has `rows_affected` instead of `rows_returned`. A 
 
 ## Errors and Limits
 
-- **Unreachable database**: connection attempts back off from 0.5 to 2 seconds for 30 tries, about one minute, then the step fails.
+- **Connecting**: a step tries to connect 30 times before it fails. See [How a Step Runs](#how-a-step-runs).
 - **Timeouts**: `timeout` cancels the running statement. The step-level `timeout_sec` also applies.
-- **Retries**: use the step's `retry_policy` for failures after connecting. See [Durable Execution](/writing-workflows/durable-execution).
-- **Connections**: each step uses one connection and closes it when it ends. Workers share a PostgreSQL pool; see [Connection Pool on Workers](/step-types/sql/postgresql#connection-pool-on-workers).
+- **Retries**: after the connection is open, Dagu does not repeat a failed statement by itself. Set `retry_policy` on the step. See [Automatic Retries](/writing-workflows/durable-execution).
+- **Workers**: on a worker, all PostgreSQL steps share a pool of connections, and a failed attempt to connect is not repeated. See [Connection Pool on Workers](/step-types/sql/postgresql#connection-pool-on-workers).
 - **Many databases**: to run the same SQL against several databases, pass each DSN to a sub-DAG with [`parallel`](/writing-workflows/execution-control#parallel-execution).
 
 ## Related

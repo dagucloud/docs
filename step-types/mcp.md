@@ -35,11 +35,11 @@ steps:
     run: echo "${PAGE.content[0].text}"
 ```
 
-The step writes one JSON object to stdout, with the tool's `content`, `structured_content`, `json`, and `is_error`. `output: PAGE` lets later steps read it by path. The server must speak Streamable HTTP or HTTPS.
+The step writes one JSON object to stdout, with the tool's `content`, `structured_content`, `json`, and `is_error`. `output: PAGE` lets later steps read it by path. The server must use the Streamable HTTP transport of MCP; see [Limits](#limits).
 
 ## Pass Arguments
 
-Values in `arguments` keep their YAML types, so numbers, booleans, lists, and nested objects reach the tool as JSON of the same type:
+Values in `arguments` keep their YAML types, so numbers, booleans, lists, and nested objects reach the tool as JSON of the same type. A reference inside the object always sends text: `limit: ${params.LIMIT}` reaches the tool as `"10"`, not as the number 10.
 
 ```yaml
 params:
@@ -56,7 +56,7 @@ steps:
         limit: 10
 ```
 
-To pass a whole object from a parameter or an earlier step, set `arguments` to one reference that resolves to a JSON object:
+To pass a whole object from a parameter or an earlier step, set `arguments` to one reference whose value is a JSON object:
 
 ```yaml
 params:
@@ -71,6 +71,8 @@ steps:
       arguments: ${params.ARGS}
 ```
 
+To send a number from a parameter, write the object as JSON text: `arguments: '{"query": "dagu", "limit": ${params.LIMIT}}'`. A value with a quotation mark would break the JSON, so use this form only for values such as numbers.
+
 Integers in a JSON string keep full precision, so IDs beyond 2<sup>53</sup> reach the tool unchanged.
 
 ## Read the Result
@@ -79,7 +81,7 @@ Integers in a JSON string keep full precision, so IDs beyond 2<sup>53</sup> reac
 | --- | --- |
 | `content` | The tool's content list, or `[]` when it returned none. |
 | `structured_content` | The tool's structured result, or `null`. |
-| `json` | The tool's JSON object or array, when it sent no structured result and its content is exactly one text item holding one. Otherwise `null`. |
+| `json` | The JSON object or array that the tool returned as text. Set only when `structured_content` is `null` and `content` is exactly one text that holds JSON. Otherwise `null`. |
 | `is_error` | The MCP `isError` flag. |
 | `raw` | The full MCP result. Only with `include_raw: true`. |
 
@@ -162,7 +164,17 @@ steps:
       tool: list_issues
 ```
 
-An `oauth2` connection still needs `url`, an MCP server on one of its bound hosts. A [static](/features/connections/mcp-servers#static-token-or-headers) `mcp` connection, which holds a fixed token or headers, serves only `mcp_servers`, and fails `mcp.call` before the first step. Dagu sends the token only over HTTPS to the bound hosts, refreshes it once on HTTP 401, and masks it in the step's logs and output. See [Use Connections in Steps](/features/connections/steps#mcp-call) for the errors a connection adds.
+Which server the step calls depends on the kind of connection:
+
+- **`mcp`**: the MCP server that you signed in to. The step needs no `url`.
+- **Google Workspace**: the Google service in `server`, such as `gmail`, or the MCP server in `url`.
+- **`oauth2`**: the MCP server in `url`.
+
+With a connection, `url` must be an `https` address on one of the connection's bound hosts.
+
+A [static](/features/connections/mcp-servers#static-token-or-headers) `mcp` connection, which holds a fixed token or headers, works only in `mcp_servers`. In `mcp.call`, it fails the run before the first step.
+
+Dagu sends the token only over HTTPS to the bound hosts, refreshes it once on HTTP 401, and masks it in the step's logs and output. See [Use Connections in Steps](/features/connections/steps#mcp-call) for the errors a connection adds.
 
 ## Retries, Timeouts, and Stop
 
@@ -183,20 +195,20 @@ steps:
 
 - The action sets no timeout of its own. Set `timeout_sec` on the step to bound a slow tool.
 - On a timeout or a stop, the client tells the server the request is canceled, then closes the session. Against a server that does not answer, the step can take up to 10 seconds longer to return.
-- When the server ends the event stream after an event ID, the client resumes it with `Last-Event-ID`. This replays stored events and does not send `tools/call` again.
+- When the server closes the stream during a call and supports resuming it, the step reconnects and reads the rest of the answer. The tool does not run again.
 
 ## Configuration
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
-| `url` | Yes, unless `connection` names an `mcp` connection | | Absolute `http` or `https` endpoint. Accepts references such as `${MCP_URL}`. Must not contain user info. |
+| `url` | Without `connection`, and with an `oauth2` one | | Absolute `http` or `https` endpoint. Accepts references such as `${MCP_URL}`. Must not contain user info. |
 | `tool` | Yes | | Name of the tool to call. |
-| `arguments` | No | | Tool arguments as an object, or one reference that resolves to a JSON object. |
+| `arguments` | No | | Tool arguments as an object, or as text that holds a JSON object, such as one reference. |
 | `headers` | No | | Headers sent with every request of the session. Values are strings. |
 | `include_raw` | No | `false` | Also write the full MCP result under `raw`. |
 | `save_binary` | No | `false` | Save image, audio, and blob data as run artifacts. See [Save Images and Files](#save-images-and-files). |
-| `connection` | No | | A [connection](/features/connections/) whose token the call sends, by its literal name. `Authorization` is then not allowed in `headers`. |
-| `server` | No | | A service of a connection provider that has service presets. Requires `connection`. The `mcp` and `oauth2` providers have none. |
+| `connection` | No | | A [connection](/features/connections/) whose token the call sends, by its literal name. `Authorization` and `Host` are then not allowed in `headers`. |
+| `server` | With a Google Workspace connection and no `url` | | The Google service to call, such as `gmail`, by its literal name. Not allowed with an `mcp` or `oauth2` connection. |
 
 Unknown fields fail validation.
 
@@ -223,9 +235,9 @@ The step error starts with `mcp.call: <kind> error:`. When the step's own `timeo
 
 ## Limits
 
-- Servers must use Streamable HTTP. Local stdio servers and the legacy HTTP+SSE transport are not supported.
+- Servers must use the Streamable HTTP transport. Local stdio servers and the legacy HTTP+SSE transport are not supported.
 - One tool call per step. MCP resources, prompts, tasks, and sampling are not supported.
-- Elicitation is declined. Through a connection, the call then fails with `confirmation_required`.
+- A step cannot answer a question that the server asks during a call, which MCP calls elicitation. Dagu declines it. Through a connection, the call then fails with `confirmation_required`.
 - Without a connection, send a token the server accepts in `headers`. Each run opens and closes its own session.
 
 Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).

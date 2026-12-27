@@ -4,18 +4,31 @@ description: How chat.completion retries rate limits and provider errors, falls 
 
 # Reliability
 
-A model call can fail on a rate limit, an overloaded provider, or a dropped connection. `chat.completion` retries those failures itself, then tries the next model of a fallback list, then leaves the step to its `retry_policy`.
+A request to a model can fail because of a rate limit, an overloaded provider, or a lost connection. A `chat.completion` step repeats such a request by itself. You can add other models that it tries next, and a `retry_policy` that runs the whole step again:
 
 ```mermaid
 flowchart TD
   A[Request to the model] -- answer --> OK[Step succeeds]
-  A -- transient error --> B[HTTP retries]
-  B -- still failing --> C[Request retries]
-  C -- still failing --> D[Next model in the list]
+  A -- temporary error --> B[Dagu repeats the request]
+  B -- still failing --> D[Next model in the list]
   D -- all models failed --> E[Step retry_policy]
 ```
 
-## Model Fallback
+## Automatic Retries {#retries-and-availability}
+
+Dagu repeats a failed request when the problem can pass by itself. You do not have to configure this. For each model, it works in two layers:
+
+| Layer | Retries | Waits | Retries on |
+|-------|---------|-------|------------|
+| HTTP | Up to 3 after the first try | 1 s, 2 s, 4 s | Network errors, `429`, `500`, `502`, `503`, `504`, `529` |
+| Request, around the HTTP layer | Up to 3 attempts | 1 s, 2 s | The same, an empty answer, and an OpenRouter error with a rate-limit or server code inside a `200` response |
+
+- **Rate limits:** Dagu does not read `Retry-After` headers. If a rate limit lasts longer than about 25 seconds, the model fails. Dagu then tries the next model, or the step fails.
+- **Permanent errors:** Dagu does not repeat a request after a missing or rejected key, an invalid request, an unknown model, or a request that is too long for the model.
+- **Streamed answers:** Dagu does not repeat a request when a part of the answer is already in the log.
+- **Slow answers:** Each request times out after 5 minutes.
+
+## Try Another Model {#model-fallback}
 
 Set `model` to a list to try another model or provider when one fails:
 
@@ -33,23 +46,10 @@ steps:
 ```
 
 - Each entry needs `name`, and `provider` or a [model connection](/features/connections/models#model-fallback) in `connection`. It can set its own `temperature`, `max_tokens`, and `top_p`. An entry with `provider` can also set `base_url`, `api_key_name`, and, for `openrouter`, [`provider_order`](/step-types/llm/providers#openrouter-provider-order).
-- Any error moves to the next entry, after that model's own retries. The step fails when the last entry fails, with `all N models exhausted` and the last error.
-- Streaming is off when `model` is a list, so a partial answer from a failed model never mixes with the next one.
-- An entry with `provider` and without its own `api_key_name` or `base_url` uses the shared one, or else its provider's default. Every such provider needs its key [reachable](/step-types/llm/providers#making-the-key-reachable). An entry with `connection` ignores both, and its key stays on the server.
-
-## Retries and Availability
-
-Two retry layers run for each model before fallback:
-
-| Layer | Retries | Waits | Retries on |
-|-------|---------|-------|------------|
-| HTTP | Up to 3 after the first try | 1 s, 2 s, 4 s | Network errors, `429`, `500`, `502`, `503`, `504`, `529` |
-| Request | Up to 3 attempts | 1 s, 2 s | The same, plus an empty answer and an OpenRouter error with a rate-limit or server code inside a `200` response |
-
-- No layer retries a missing or rejected key, an invalid request, an unknown model, or a request too long for the model's context.
-- `Retry-After` headers are not read. A rate limit that lasts longer than about 25 seconds reaches fallback or fails the step.
-- A streamed answer that already printed text is not retried.
-- Each request times out after 5 minutes.
+- After any error, and the model's own retries, Dagu tries the next entry. When the last entry fails, the step fails with `all N models exhausted` and the last error.
+- With a list, the answer is not streamed, so the log never mixes a partial answer of a failed model with the next answer.
+- An entry with `provider` can leave out `api_key_name` and `base_url`. It then uses the ones that are set next to the list, or else the defaults of its provider. The step needs [the API key](/step-types/llm/providers#making-the-key-reachable) of every such provider.
+- An entry with `connection` ignores both fields, and its key stays on the server.
 
 ## Rerun the Whole Step
 
@@ -74,12 +74,12 @@ steps:
 - `limit: 2` allows two retries after the first attempt.
 - Leave out `exit_code`. HTTP status codes do not become step exit codes, so any failure is retried.
 - `stream: false` keeps a failed attempt's partial text out of the log.
-- Each attempt is billed again, and a step with [`dags`](/features/chat/tool-calling) may call its tools again. Make side-effecting tools idempotent or keep `limit` low.
+- The provider bills each attempt again, and a step with [tools](/features/chat/tool-calling) can call them again. Keep `limit` low, or use only tools that are safe to run twice.
 - Use `retry_policy`, not `repeat_policy`. `repeat_policy` reruns a step that succeeded.
 
-## Agent Decisions
+## Agent DAGs {#agent-decisions}
 
-An [Agent DAG](/writing-workflows/agent) sends one request to its model in every turn. The [retries](#retries-and-availability) of this page apply to it, and then the next entry of the `llm.model` list gets the request. These points differ from a `chat.completion` step:
+In an [Agent DAG](/writing-workflows/agent), a model chooses the next step in every turn. Each turn is one request. The [automatic retries](#retries-and-availability) apply to it, and then the next entry of the `llm.model` list gets the request. These points differ from a `chat.completion` step:
 
 - **Model:** The agent stays with the model that answered last. The next turn does not try the first entry again.
 - **Request too long:** Dagu shortens the reports in the conversation and sends the request once more. Only then does the next model get it.
@@ -92,4 +92,4 @@ Agent DAG Internals has the details: [When a Model Request Fails](/writing-workf
 
 - [LLM Steps](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
-- [Durable Execution](/writing-workflows/durable-execution)
+- [Automatic Retries](/writing-workflows/durable-execution)

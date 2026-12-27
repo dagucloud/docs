@@ -10,11 +10,6 @@ For pure data transforms, use the built-in [`js.run`](/step-types/js) step inste
 
 Source: [`dagucloud/python-script`](https://github.com/dagucloud/python-script)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads uv 0.11.14. uv then downloads Python 3.13.9, any other `pythonVersion` you select, and your `requirements` from PyPI. Later runs use the caches.
-- The script runs with the permissions, files, network, and environment of the Dagu process. Run only trusted code.
-
 ## Example
 
 ```yaml
@@ -52,6 +47,11 @@ The script sees three variables:
 | `env` | The process environment plus `with.env`, as a dict |
 
 Text the script prints goes to the sub-run's log and to the `stdout` and `stderr` outputs.
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads uv, a Python package manager. uv then downloads Python, in the version that `pythonVersion` selects, and your `requirements` from PyPI. Later runs use the caches. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- The script runs with the permissions, files, network, and environment of the Dagu process. Run only trusted code.
 
 ## Inputs
 

@@ -7,17 +7,12 @@ description: Let a person close the loop around a coding agent. Push work back w
 
 An outer loop is [closed](./closed-loop) by a person. Work that passed the inner loop's checks reaches a [human task](/writing-workflows/human-tasks). The person completes it, or pushes it back with feedback. A push-back reruns the coding agent and the steps that depend on it, with the feedback added to the agent's prompt, and the task opens again with the new result.
 
+Use it when a person must judge the work before it ships. One turn takes hours to days, and a waiting run holds no process.
+
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-outer-portrait.svg" width="480" height="560">
   <img src="/loops/loops-outer.svg" width="720" height="330" alt="Work that passes the inner loop reaches a person in a human.task step. Completing the task lets the workflow ship. Pushing it back reruns the coding agent, and the steps that depend on it, with the person's feedback appended to the agent's prompt; the inner loop runs again before the task reopens." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
-
-## At a Glance
-
-- **Closed by:** a person, who completes a `human.task` or pushes it back.
-- **Built with:** `human.task` with `with.push_back`, around an [inner loop](./inner-loop).
-- **Each turn:** hours to days. A waiting run holds no process.
-- **Use it when:** work must be judged by a person before it ships.
 
 The person's attention is the scarcest thing in the loop. Spend it only on work that machines have already checked, show the evidence, and make sending work back as cheap as accepting it.
 
@@ -112,7 +107,7 @@ The reviewer opens the run from **Cockpit**, reads `change.diff` and `test.log` 
 
 4. `evidence` saves a new diff, and `review` opens again with the iteration count and the earlier feedback shown on the task.
 
-No wiring carries the feedback: `harness.run` steps receive it automatically. The previous stdout is passed as a path, not inlined, because agent output can be large. Other steps receive it as environment variables; see [Push-back Context](/writing-workflows/human-in-the-loop#push-back-context).
+No wiring carries the feedback: `harness.run` steps receive it automatically. The previous stdout is passed as a path, not inlined, because agent output can be large. Other steps receive it as environment variables; see [Use the Feedback in a Step](/writing-workflows/human-in-the-loop#push-back-context).
 
 ## Review the Plan First
 
@@ -318,7 +313,7 @@ From a script, pass `--expected-iteration` to `dagu human-task push-back` with t
 
 ## Limits
 
-- Human tasks run only in root DAGs. An inner loop in a child workflow is fine; the task that reviews it belongs to the root.
+- A human task works only in a root run, one that is not a child of another run. An inner loop in a child workflow is fine; the task that reviews it belongs in the workflow at the top.
 - A waiting run holds no process and has no timeout. It stays open until someone acts or the run is stopped.
 - Completions and push-backs resume the run through the queue, so a scheduler must be running: `dagu scheduler`, or `dagu start-all`.
 - The feedback of one push-back is limited to 16 KiB.

@@ -61,9 +61,11 @@ steps:
 ```
 
 - `llm` names the model for the steps of the workflow.
-- `secrets` gives the steps the API key of the model, here from an environment variable of Dagu. The shorter examples on this page leave this entry out.
+- `secrets` gives the steps the API key of the model, here from the environment variable `ANTHROPIC_API_KEY`. The shorter examples on this page leave this entry out.
 - `instruction` says what to read. `schema` is a JSON Schema that says which fields to return.
 - Each top-level property of the schema becomes an output of the step. This step has one output, `stories`.
+
+The variable must be set where the workflow runs: for the Dagu server when you start it in the UI, for the worker when it runs on one, or in your terminal when you run `dagu start hn.yaml`.
 
 In the UI, open the run and select the **Agent** tab. It shows each operation with its status, its token use, its screenshots, and its downloads. When a step fails, Dagu saves a screenshot of the page.
 
@@ -391,11 +393,11 @@ While you change a browser step, run it without the other steps of the workflow:
 dagu start --only checkout workflow.yaml
 ```
 
-The step uses the same recordings and the same profile as in a full run. When it reads the output of an earlier step, take that output from a finished run with `--outputs-from <run-id>`. See [Running One Step](/writing-workflows/outputs#running-one-step).
+The step uses the same recordings and the same profile as in a full run. When it reads the output of an earlier step, take that output from a finished run with `--outputs-from <run-id>`. See [Run One Step with Earlier Outputs](/writing-workflows/outputs#running-one-step).
 
 ## Use One Browser in Several Steps {#shared-browsers}
 
-By default, each step has its own browser, and so does each item of a `foreach`. A retry closes the browser of the attempt before it and starts a new one.
+By default, each step has its own browser, and so does each item of a `foreach`. A retry of a step closes its old browser and starts a new one.
 
 Steps of a run that set the same name in `share` use one browser in turn. Each step starts on the page that the step before it left, and is still signed in:
 
@@ -466,13 +468,7 @@ A browser saves data on a site by sending it a write: a request with a method su
 | `record` | Send the approved writes. Block any other write, and fail the step. |
 | `ask` | Like `record`, and ask a person before each operation that sends a write. |
 
-The gate does not catch everything. Check these cases before you rely on it:
-
-- **The site saves data with a `GET` request.** The gate sends the request, because it looks like reading.
-- **A script on the page saves data on another site,** such as an API on a different domain. The gate blocks the request, but the step continues. It can succeed although nothing was saved.
-- **A service worker or a shared worker of the site opens a WebSocket.** The gate cannot block what it sends. The step log reports it.
-
-For the first two cases, an administrator can list the requests under `writes` in a [write policy](/step-types/browser-reference#write-policy). The gate then treats them like other writes.
+The gate does not catch every write. It sends a `GET` request even when the site saves data with it, and a step can succeed although the gate blocked a write to another site. Read [What the Gate Misses](#write-gate-misses) before you rely on it.
 
 To use the gate for a step:
 
@@ -519,6 +515,14 @@ To use the gate for a step:
 An approval applies to one operation on one page, and to one kind of write. It does not depend on the values, so this approval covers every amount.
 
 The gate also blocks writes that are part of a sign-in. Sign in with a profile before the rehearsal, or have an administrator allow the sign-in in the write policy. An administrator can also set a minimum mode for every browser on a host. See [Write Gate](/step-types/browser-reference#write-gate) in the reference.
+
+### What the Gate Misses {#write-gate-misses}
+
+- **The site saves data with a `GET` request.** The gate sends the request, because it looks like reading.
+- **A script on the page saves data on another site,** such as an API on a different domain. The gate blocks the request, but the step continues. It can succeed although nothing was saved.
+- **A service worker or a shared worker of the site opens a WebSocket.** The gate cannot block what it sends. The step log reports it.
+
+For the first two cases, an administrator can list the requests under `writes` in a [write policy](/step-types/browser-reference#write-policy). The gate then treats them like other writes.
 
 ## Safety
 

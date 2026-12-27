@@ -10,7 +10,7 @@ description: Run GitHub Copilot CLI as a workflow step with harness.run, grant i
 copilot -p "<prompt>" [flags]
 ```
 
-The shared step contract, fallbacks, and output handling are on the [Coding agents](./) page.
+[Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 

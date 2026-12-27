@@ -7,7 +7,7 @@ description: Fields, output, model usage records, errors, and limits of chat.com
 
 ## Configuration
 
-Fields go under `with`, except `output_schema`, which sits on the step. The DAG-level `llm` block takes the same fields except `prompt`, `messages`, `files`, `max_file_chars`, `mcp_servers`, `chat`, and `ask_user`.
+These fields go under `with`, except `output_schema`, which stands next to it. The `llm` block of the DAG takes the same fields, except `prompt`, `messages`, `files`, `max_file_chars`, `mcp_servers`, `chat`, and `ask_user`. [Share Settings Between Steps](/step-types/llm/providers#dag-level-defaults) explains which steps use the block.
 
 | Field | Default | Description |
 |-------|---------|-------------|
@@ -32,7 +32,7 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 | `skills` | - | [Skill](/features/chat/tool-calling#give-the-model-skills) names offered to the model. |
 | `mcp_servers` | - | [MCP servers](/features/chat/tool-calling#call-mcp-tools) whose tools the model may call. |
 | `max_tool_iterations` | `10` | Most tool-calling rounds. |
-| `max_tools` | `64` | Most tools in the step's catalog. The server's [`agent_tools`](/server-admin/reference) settings change this default and the next one. |
+| `max_tools` | `64` | Most tools that the step can offer. The server's [`agent_tools`](/server-admin/reference) settings change this default and the next one. |
 | `tool_result_max_bytes` | `524288` | Largest tool result sent to the model. `0` means no limit. |
 | `tools` | - | Deprecated list of DAG names. Use `dags`. |
 | `chat` | `false` | Wait for a person after each answer. See [Chat Steps](/step-types/llm/messages#chat-steps). |
@@ -41,7 +41,7 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 
 `messages[].content`, `system`, `base_url`, and `files` accept value references such as `${params.TOPIC}` and `${env.LLM_BASE_URL}`.
 
-## Output Contract
+## Output {#output-contract}
 
 | Where | Content |
 |-------|---------|
@@ -52,15 +52,28 @@ Fields go under `with`, except `output_schema`, which sits on the step. The DAG-
 
 ## Model Usage
 
-Each step that calls a model records, per provider and model and over every attempt: the number of calls, input tokens (cached and cache-write tokens included), output tokens (reasoning tokens included), and the cost the provider reported. The run details of the [REST API](/web-ui/api) return it as `modelUsage` on each step and summed on the run.
+Dagu records how much each step uses its models. For each provider and model, it adds up all attempts of the step:
 
-- Chat completions, [Agent DAG](/writing-workflows/agent) decisions, [decision steps](/step-types/decision), and the model calls of browser, computer, and xlsx steps count toward their own step.
+- the number of calls
+- the input tokens, including cached and cache-write tokens
+- the output tokens, including reasoning tokens
+- the cost, if the provider reports it, as OpenRouter does. The cost is complete only when `costReportedCalls` equals `calls`.
+
+The run details of the [REST API](/web-ui/api) have these numbers as `modelUsage`, for each step and as a sum for the run.
+
+These rules say which step a call counts for:
+
+- `chat.completion` steps, [Agent DAG](/writing-workflows/agent) decisions, [decision steps](/step-types/decision), and the model calls of browser, computer, and xlsx steps count toward their own step.
 - A sub-DAG step counts its child run, and a `foreach` step counts its item bodies.
 - A coding agent counts toward its `harness.run` step when it uses a [model connection](/step-types/harness/connections), when Claude Code or Codex runs on the host with its own login, or in a managed [OpenCode](/step-types/harness/opencode#managed-sessions) session. The step names any other CLI or [ACP](/step-types/harness/acp) agent in `notReported`.
-- Cost appears only when the provider reports it, as OpenRouter does. The cost is complete only when `costReportedCalls` equals `calls`.
 
 ## Errors and Limits
 
 - `dagu validate` rejects a step without `prompt` or `messages`, a provider without a model, and a misspelled field, with a suggestion.
 - Each request times out after 5 minutes, or, on a model connection, at the [gateway's limits](/features/connections/models#the-model-gateway). Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
-- Values registered as Dagu secrets are masked before messages are sent to the provider. The saved session masks them too, with the tokens of the step's connections, in message text and in tool-call arguments. It keeps the rest of the resolved message text, including text read from `files`, so keep unneeded secrets out of prompts and restrict access to run history.
+
+## Secrets in Messages
+
+Dagu masks the values of declared secrets in every message before it sends the message to the provider. It also masks them in the saved session, together with the tokens of the step's connections, in the text of messages and in the arguments of tool calls.
+
+The saved session keeps all other text, including the text of `files`. Keep sensitive data that the model does not need out of prompts, and limit who can open the run history.

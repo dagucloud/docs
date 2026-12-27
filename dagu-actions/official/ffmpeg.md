@@ -8,11 +8,6 @@ Run a pinned FFmpeg or ffprobe to convert, transcode, or inspect media, without 
 
 Source: [`dagucloud/ffmpeg`](https://github.com/dagucloud/ffmpeg)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads FFmpeg 8.1 and Node.js v22.21.1. Later runs use the cache.
-- Input and output files must be on the host that runs the action. Use absolute paths, or set `workdir`, because the action runs in its own workspace.
-
 ## Example
 
 ```yaml
@@ -29,6 +24,11 @@ steps:
 The action runs `ffmpeg -hide_banner -nostdin -n -i input.mov ...` in `/data/media`. FFmpeg's progress output appears in the sub-run's log, and the MP4 lands in the run's artifacts.
 
 `-n` makes FFmpeg fail when the output file exists. Set `overwrite: true` to pass `-y` instead.
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads FFmpeg and Node.js. Later runs use the cache. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- Input and output files must be on the host that runs the action. Use absolute paths, or set `workdir`, because the action runs in its own workspace.
 
 ## Probe a File
 

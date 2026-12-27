@@ -68,7 +68,7 @@ flowchart LR
 
 When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `agent.run` adds no note. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](/ai/loops/inner-loop).
 
-## Push-back
+## Feedback From a Person {#push-back}
 
 When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a `harness.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](/ai/loops/outer-loop). A [chat step](/writing-workflows/chat-steps#the-approval-gate) instead continues its conversation with the step's prompt and the feedback. Any other `agent.run` step runs again without the feedback.
 

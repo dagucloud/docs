@@ -51,12 +51,6 @@ When the provider refuses a request, the relay tells the CLI not to retry it, al
 
 The error of a failed attempt names the connection and the reason, such as `model_not_allowed` for a model that the connection does not allow, or `key_rejected` when the provider refuses the key. [The Model Gateway](/features/connections/models#the-model-gateway) lists every reason.
 
-## Which CLIs Take It
-
-Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`. Amp, Cursor, Kiro CLI, and Oh My Pi have no protocols and fail validation. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
-
-The connection must serve one of the CLI's protocols. The attempt uses the first protocol in the CLI's order that the connection serves. For example, Codex needs `openai-responses`, and the Gemini CLI needs `gemini-generate-content`, which the `google-gemini` preset serves. A connection that serves none fails the run before its first step with `protocol_mismatch`.
-
 ## Step Fields {#keys}
 
 | Field | Description |
@@ -66,8 +60,18 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 | `effort` | `low`, `medium`, `high`, `xhigh`, or `max`, within the levels of the CLI in the [support table](./reference#cli-support) |
 
 - In `harness.run` without `connection`, `model` and `effort` are ordinary options of the CLI, which uses its own login.
-- A level that the CLI never takes fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that it does not take on the connection's protocol fails the run at the start with the same error.
+- A level that the CLI never takes fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that it does not take on the connection's [protocol](#which-clis-take-it) fails the run at the start with the same error.
 - A step whose `provider` is a `${...}` reference cannot set `connection`.
+
+## Which CLIs Can Use a Connection {#which-clis-take-it}
+
+A CLI and a connection work together when they share a protocol, the kind of model API that both speak. For example, Codex needs a connection that serves `openai-responses`, and the Gemini CLI one that serves `gemini-generate-content`, as the `google-gemini` preset does. The [support table](./reference#cli-support) lists the protocols of each CLI. When several match, Dagu uses the first one in the order of the CLI. When none does, the run fails before its first step with `protocol_mismatch`.
+
+These cannot use a connection:
+
+- **Amp, Cursor, Kiro CLI, and Oh My Pi** have no protocols. `connection` fails validation.
+- **A [custom harness](./custom)** cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys).
+- **A [remote ACP agent](./acp#remote-agent)** refuses it.
 
 ## In `agent.run` {#agent-run}
 
@@ -87,6 +91,35 @@ steps:
 ```
 
 Without a connection, validation fails with `connection_required`.
+
+## Require Connections
+
+With `ai.require_connections: true` in the server configuration, no attempt may use a CLI's own login. An attempt without `connection`, of a CLI with protocols, takes the DAG's `llm.connection`, and `llm.model` unless it sets `model`:
+
+```yaml
+working_dir: /srv/repos/app
+
+llm:
+  connection: anthropic-main
+  model: claude-sonnet-4-6
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt: Review the last commit and list concrete bugs.
+```
+
+Under the setting, this step runs on `anthropic-main`. Without it, Claude Code uses its own login and `llm` does not apply.
+
+Any other attempt would use a CLI's own login: an attempt of a CLI without protocols, of a custom harness, or of a `provider` that is a `${...}` reference, or one without `connection` in a DAG without `llm.connection`. `dagu validate` rejects it, and the run fails before its first step:
+
+```text
+connection_required: ai.require_connections is on, and claude would use the CLI's own sign-in; set connection
+```
+
+The run also fails with `connection_required` when the CLI cannot use `llm.connection`, such as Codex on a connection that serves only the Anthropic API.
 
 ## Limits
 
@@ -112,35 +145,6 @@ Some CLIs also read configuration files of the host, which rank above anything D
 | OpenCode | `/etc/opencode` | `/Library/Application Support/opencode`, and the managed preferences of `ai.opencode.managed` | `ProgramData\opencode`, and the registry value `HKLM\SOFTWARE\Policies\opencode\Config` |
 
 Managed preferences live in `/Library/Managed Preferences`. A path that Dagu cannot read counts as present. Remove the file, or run the step on a host without it.
-
-## Require Connections
-
-With `ai.require_connections: true` in the server configuration, no attempt may use a CLI's own login. An attempt without `connection`, of a CLI with protocols, takes the DAG's `llm.connection`, and `llm.model` unless it sets `model`:
-
-```yaml
-working_dir: /srv/repos/app
-
-llm:
-  connection: anthropic-main
-  model: claude-sonnet-4-6
-
-steps:
-  - id: review
-    action: harness.run
-    with:
-      provider: claude
-      prompt: Review the last commit and list concrete bugs.
-```
-
-Under the setting, this step runs on `anthropic-main`. Without it, Claude Code uses its own login and `llm` does not apply.
-
-Any other attempt would use a CLI's own login: an attempt of a CLI without protocols or of a custom harness, or one without `connection` in a DAG without `llm.connection`. `dagu validate` rejects it, and the run fails before its first step:
-
-```text
-connection_required: ai.require_connections is on, and claude would use the CLI's own sign-in; set connection
-```
-
-The run also fails with `connection_required` when the CLI cannot use `llm.connection`, such as Codex on a connection that serves only the Anthropic API.
 
 ## Notes on Single CLIs {#cli-notes}
 

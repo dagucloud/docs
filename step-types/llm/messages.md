@@ -8,7 +8,7 @@ A `chat.completion` step takes one `prompt`, or a list of `messages`. It can als
 
 ## Messages and System Prompts
 
-Use `messages` for an explicit conversation and `system` for the role:
+Use `system` for general instructions, and `messages` for a conversation with several messages:
 
 ```yaml
 steps:
@@ -25,18 +25,19 @@ steps:
             Keep it under 80 words.
 ```
 
-- Set `prompt` or `messages`. `prompt` becomes one `user` message and wins when both are set.
-- Roles are `system`, `user`, and `assistant`. A `system` message in `messages` takes precedence over `system`.
+- Set `prompt` or `messages`. `prompt` becomes one `user` message. When both are set, only `prompt` counts.
+- `role` is `system` for general instructions, `user` for the side that asks, or `assistant` for the model. A `system` message in `messages` replaces `system`.
+- A step that sets `system`, or any other field besides `prompt` and `messages`, [ignores the `llm` block](/step-types/llm/providers#dag-level-defaults) of the DAG, except a `connection` there. Without one, it needs its own `provider` and `model`.
 
-::: warning Any other `with` field replaces the DAG-level `llm` block
-When `with` sets any field besides `prompt` and `messages`, even only `system`, the step ignores the whole DAG-level `llm` block and must set its own `provider` and `model`. That is why this example sets them again. `llm.connection` is the exception: such a step still takes `llm.connection`, and `llm.model` with it, unless it sets `provider`, `connection`, or a `model` list. See [A DAG Default](/features/connections/models#a-dag-default).
-:::
+## Continue a Conversation in a Later Step {#sessions}
 
-## Sessions
-
-A chat step continues the conversation of the chat steps in its `depends` list:
+A `chat.completion` step continues the conversation of each `chat.completion` step in its `depends` list. Here, `follow_up` knows the first question and its answer:
 
 ```yaml
+llm:
+  provider: openrouter
+  model: deepseek/deepseek-v4-flash
+
 steps:
   - id: ask
     action: chat.completion
@@ -50,14 +51,14 @@ steps:
       prompt: Multiply that by 3.
 ```
 
-- Each step saves its inherited messages, its own messages, and the answer with the run, together with the provider, model, and token usage.
-- Histories from several dependencies are merged in `depends` order. Only the first system message is kept.
+- With the run, Dagu saves the session of each step: the messages from earlier steps, its own messages, and the answer. It also saves the provider, the model, and the token usage.
+- When `depends` lists several steps, their messages come in this order. The model gets only one system message: the one of the step itself, or else the first one of the earlier steps.
 - A retry continues the saved session.
-- When an [approval push-back](/writing-workflows/human-in-the-loop#push-back-context) or a [human-task change request](/writing-workflows/human-tasks#requesting-changes) reruns a chat step, Dagu restores the conversation and adds the feedback as the next user message.
+- When an [approval push-back](/writing-workflows/human-in-the-loop#push-back-context) or a [human-task change request](/writing-workflows/human-tasks#requesting-changes) reruns a `chat.completion` step, Dagu restores the conversation and adds the feedback as the next user message.
 
-## Chat Steps
+## Let a Person Reply {#chat-steps}
 
-`chat: true` makes the step wait for a person after each answer. The person's message is the next user message, and the step succeeds when the person ends the chat. `ask_user: true` instead gives the model the tool `ask_user`, and the step waits only when the model asks.
+`chat: true` makes the step wait for a person after each answer. Such a step is called a [chat step](/writing-workflows/chat-steps). The person's message is the next user message, and the step succeeds when the person ends the chat. `ask_user: true` instead gives the model the tool `ask_user`, and the step waits only when the model asks.
 
 ```yaml
 steps:
@@ -71,4 +72,7 @@ steps:
       chat: true
 ```
 
-A chat step keeps its messages as any `chat.completion` step does, so a later step that depends on it inherits them. A message is sent as written, and the stored message names its sender in `metadata.sentBy`. `chat` and `ask_user` are not valid in the DAG-level `llm` block, and a chat step cannot set `output_schema`. See [Chat Steps](/writing-workflows/chat-steps).
+- A later `chat.completion` step that depends on a chat step continues its conversation, as [above](#sessions).
+- The model gets the message as the person wrote it. The saved message names its sender in `metadata.sentBy`.
+- `chat` and `ask_user` are not valid in the `llm` block of the DAG.
+- A step with `chat: true` or `ask_user: true` cannot set `output_schema`.
