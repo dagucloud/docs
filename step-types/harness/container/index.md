@@ -4,7 +4,7 @@ description: Run a coding agent of a harness.run step in a Docker or Podman cont
 
 # Run Agents in a Container
 
-With `container`, a [`harness.run`](../) step runs the agent CLI in a Docker or Podman container. The agent sees the files that you mount and the tools of the image, not the rest of the host.
+With `container`, a [`harness.run`](../) step runs the agent CLI in a Docker or Podman container. The agent sees the files that you mount and the tools of the image, not the rest of the host. [`agent.run`](../agent-run#where) cannot run in a container.
 
 ::: tip To keep an agent away from your host, try a sandbox first
 A [sandbox](/writing-workflows/sandbox/agents) (beta) does this without Docker and without an image to build. Dagu adds the CLI, and the agent works without asking for permission.

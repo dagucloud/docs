@@ -7,6 +7,8 @@ description: Run Claude Code, Codex, and other coding agents with agent.run, so 
 
 `action: agent.run` runs a coding agent with only the tools that the step names. Without any, the agent can read its prompt and answer, and do nothing else. This works for [12 CLIs](#built-in-tools), such as Claude Code, Codex, and the Gemini CLI.
 
+The agent runs on the host, unless the step has a [sandbox](#where).
+
 Use it when an agent works unattended on text that others wrote, such as support tickets or pull requests. Such a text can hold instructions of its own. An agent that follows them can still use only the tools that you chose.
 
 In this step, Claude Code can read and search files, and run `git show`:
@@ -33,13 +35,41 @@ steps:
 
 ## Add the Step
 
-1. Install the CLI on the host that runs the step, on the `PATH` of Dagu. It needs no login.
+1. Install the CLI on the host that runs the step, on the `PATH` of Dagu. It needs no login. For a sandbox, Dagu [adds some CLIs](/writing-workflows/sandbox/agents#the-agent-cli) itself, such as Claude Code and Codex.
 2. Add a [model connection](/features/connections/models#add-a-model-connection) with your API key. The CLI uses it instead of a login.
 3. Open the workflow, select the **+** under a step, search for `agent`, and pick **Agent run**.
 4. Double-click the new step and select **Form**. Under **Model**, pick the **Agent CLI**, the connection, and the model. Write the **Prompt**.
 5. Under **Tools**, turn on what the task needs:
 
 ![The Tools section of the form: read and search are checked, write and edit are not, and git show * is the only allowed command. DAG tools and MCP servers are empty.](/agent-run-tools.png)
+
+## Where the Agent Runs {#where}
+
+`agent.run` limits the tools of the agent and does not isolate it from the host. Without `sandbox`, the agent runs as the user that runs Dagu. With most CLIs, its tools can then read or change other files of this user too, such as the data directory of Dagu.
+
+To keep the agent away from these files, run it in a [sandbox](/writing-workflows/sandbox/agents) (beta). Of the files of the host, it then sees only the working directory of the step and the folders of the run:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    sandbox: true
+    action: agent.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Review the code and list concrete bugs.
+      tools:
+        builtin:
+          read: true
+          search: true
+```
+
+`sandbox` at the top level of the workflow applies to all its agents and commands. In the editor, set it under **Where it runs** in the **Settings** of the step.
+
+`agent.run` cannot run in a container. A step or a workflow with `container` fails validation.
 
 ## What the Agent Gets
 
@@ -55,10 +85,6 @@ steps:
 When the agent works in the empty folder, ignore the warning of `dagu validate` about a missing `working_dir`.
 
 This table holds for the CLIs in the [next section](#built-in-tools). Dagu cannot limit the tools of [other agents](#other-agents).
-
-::: warning The tools reach beyond the working directory
-The agent runs as the user that runs Dagu. With most CLIs, its tools can read or change other files of this user too, such as the data directory of Dagu. To keep these files away from it, run the step in a [sandbox](/writing-workflows/sandbox/agents).
-:::
 
 ## Tools of the CLI {#built-in-tools}
 
@@ -151,7 +177,7 @@ The pages about custom harnesses and ACP agents describe `harness.run`. In `agen
 
 ## What Works Only in `harness.run` {#limits}
 
-- **Containers.** `container` on the step or on the workflow fails validation. Use a [sandbox](/writing-workflows/sandbox/agents).
+- **Containers.** `agent.run` can use a [sandbox](#where) instead.
 - **Progress in the log.** The log does not show what the agent does while it works.
 - **Feedback in the prompt.** After a failed check or a push-back, the step runs again with the same prompt. Only a [chat step](/writing-workflows/chat-steps) gets the feedback of the push-back. See [Fallbacks and Loops](./retries#repeating-until-a-check-passes).
 - **Defaults of the workflow.** The top-level `harness:` does not apply. Set `provider` on the step, as a name and not as a `${...}` reference.

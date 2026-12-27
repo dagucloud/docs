@@ -28,15 +28,27 @@ Start with `harness.run`. Choose `agent.run` for unattended work on text that ot
 
 The pages about options, replies, fallbacks, connections, and skills are for both actions. Their examples use `harness.run`, and they say where `agent.run` differs. The pages about a single CLI, ACP agents, custom harnesses, and containers are about `harness.run`.
 
+## Where the Agent Runs {#where}
+
+By default, both actions run the agent on the host, as the user that runs Dagu. To isolate the agent from the host, give the step a sandbox or a container:
+
+| Place | Key of the step or the workflow | `harness.run` | `agent.run` |
+| --- | --- | --- | --- |
+| Host | None, the default | Yes | Yes |
+| [Sandbox](/writing-workflows/sandbox/agents) (beta) | `sandbox` | Yes | Yes |
+| [Container](./container/) | `container` | Yes, without a model connection, `skills`, `mcp_servers`, or a chat | No |
+
+In the workflow editor, **Where it runs** in the **Settings** of a step picks the host or a sandbox. A new **Harness run** step starts with a sandbox when the host can run one. A new **Agent run** step starts without one.
+
 ## Quick Start
 
-Install the agent CLI on the host, and log in to it under the account that runs Dagu. Then, in the UI:
+This step runs Claude Code on the host with your login. Install the CLI there, and log in to it under the account that runs Dagu. Then, in the UI:
 
 1. On a workflow page, select the **+** under a step, search for `harness`, and pick **Harness run**.
 
    ![The Add a step panel over the canvas, with harness typed in the search box and Harness run selected. A new Harness run step appears under the post step, and the panel shows the step it adds: action harness.run, with prompt TODO and provider claude.](/harness-add-step.png)
 
-2. The new step starts with `provider: claude` and `prompt: TODO`. Double-click it, and replace `TODO` with the task in its **YAML** or **Form** tab. To use another agent, change `provider`, such as to `codex`.
+2. The new step starts with `provider: claude` and `prompt: TODO`. Double-click it, and replace `TODO` with the task in its **YAML** or **Form** tab. To use another agent, change `provider`, such as to `codex`. If the step has a `sandbox`, set **Where it runs** to **On the host** in its **Settings**, because an agent in a sandbox does not use your login.
 3. Save with `Ctrl`/`Cmd`+`S`, and select **Start**.
 4. Double-click the step again. While the agent works, **Log** shows [what it does](#live). When it ends, **Log** shows its reply, and **Output** shows the value that `output:` saved:
 
@@ -136,7 +148,7 @@ The lines above are those of Claude Code. [Follow Claude Code](./claude#live) ex
 | Give the agent instructions for a job | [Skills](./skills) |
 | Give the agent the tools of MCP servers | [Claude Code](./claude#mcp-servers), [ACP agents](./acp#mcp-servers), or any CLI of [`agent.run`](./agent-run#dags-and-mcp-servers) |
 | Choose the tools that the agent can use | [Limit What the Agent Can Do](./agent-run) |
-| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or, for `harness.run`, a [container](./container/) with your own image |
+| Keep the agent away from the rest of the host | [Where the Agent Runs](#where) |
 | Run an agent over the Agent Client Protocol | [ACP Agents](./acp) |
 | Run a CLI that is not built in | [Custom Harness](./custom) |
 | Look up providers, fields, or exit codes | [Reference](./reference) |
