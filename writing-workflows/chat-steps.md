@@ -6,7 +6,7 @@ description: Talk with an agent inside a workflow. A chat step replies and waits
 
 A chat step lets a person talk with an agent inside a run. The agent replies to the prompt of the step, and the step waits. The person sends a message, and the agent continues the same conversation. When the person ends the chat, the step succeeds with the agent's last reply, and the steps after it run.
 
-Use one when a person and an agent have to agree on something, such as a plan, before the workflow goes on. To make a step a chat step, set `with.chat: true`. It works with the actions [`chat.completion`](/step-types/llm/), [`harness.run`](/step-types/harness/), and [`agent.run`](/step-types/agent-run).
+Use one when a person and an agent have to agree on something, such as a plan, before the workflow goes on. To make a step a chat step, set `with.chat: true`. It works with the actions [`chat.completion`](/step-types/llm/), [`harness.run`](/step-types/harness/), and [`agent.run`](/step-types/harness/agent-run).
 
 | You want | Use |
 |---|---|
@@ -347,5 +347,5 @@ Each host that runs these steps, workers included, needs:
 - [Human-in-the-Loop](/writing-workflows/human-in-the-loop): waiting, resuming, and stopping a waiting run
 - [Approval Gates](/writing-workflows/approval)
 - [LLM Completion](/step-types/llm/)
-- [Coding agents (`harness.run`)](/step-types/harness/)
+- [Coding Agents](/step-types/harness/)
 - [`dagu chat`](/getting-started/cli#chat)

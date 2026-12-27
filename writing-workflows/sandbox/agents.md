@@ -4,7 +4,9 @@ description: Run coding agents such as Claude Code and Codex in a sandbox, with 
 
 # Agents in a Sandbox
 
-A [`harness.run`](/step-types/harness/) step with `sandbox` runs the agent CLI in the sandbox. The agent can run any command without asking, and changes only the working directory on the host. [Sandboxes](./) are in beta.
+A step with `sandbox` runs its [coding agent](/step-types/harness/) in the sandbox. The agent can run any command without asking, and changes only the working directory on the host. [Sandboxes](./) are in beta.
+
+This page uses `harness.run`. A step with [`agent.run`](#agent-run) can have a sandbox too.
 
 ## Add an Agent Step {#add}
 
@@ -266,6 +268,30 @@ steps:
 An option that can hold permissions, such as `--settings` of Claude Code, counts too.
 
 The agent can still change or delete everything in the [working directory](./files#files), and [send what it reads](#what-the-agent-can-send-out) to any destination that `network` allows.
+
+## Limit the Tools of the Agent {#agent-run}
+
+A sandbox protects the host, but the agent can still use every tool of its CLI there. To choose the tools too, use [`agent.run`](/step-types/harness/agent-run):
+
+```yaml
+working_dir: ~/src/shop
+
+steps:
+  - id: review
+    sandbox: { name: dev, network: [] }
+    action: agent.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Review the last commit.
+      tools:
+        builtin:
+          read: true
+          shell: { allow: ["npm test"] }
+```
+
+The agent has the tools that the step names, as on the host, so Dagu adds no permission option. The model works through the [connection](#connection), also with `network: []`. It does not use a [sign-in](#sign-in).
 
 ## Skills, Chats, MCP Servers, and Token Usage {#services}
 

@@ -1,10 +1,13 @@
 ---
-description: Let a harness.run agent CLI use a model provider's API key that Dagu holds, instead of its own login, without the CLI ever holding the key.
+title: Model Connections for Coding Agents
+description: Let a coding agent use a model provider's API key that Dagu holds, instead of its own login, without the agent ever holding the key.
 ---
 
-# Model Connections in `harness.run`
+# Model Connections for Coding Agents
 
 A [model connection](/features/connections/models) keeps the API key of a model provider on the Dagu server. With `connection`, an agent CLI uses that key instead of its own login. The hosts that run the step then need no login of the CLI, and the CLI never holds the key.
+
+In `harness.run`, a connection is optional. In `agent.run`, every CLI that can use a connection [needs one](#agent-run).
 
 This step runs Claude Code on the connection `anthropic-main`. If it fails, Codex runs on `openai-team`:
 
@@ -50,7 +53,7 @@ The error of a failed attempt names the connection and the reason, such as `mode
 
 ## Which CLIs Take It
 
-Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`. Amp, Cursor, Kiro CLI, and Oh My Pi have no protocols and fail validation with `adapter_missing`. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
+Every CLI with protocols in the [support table](./reference#cli-support) takes `connection`. Amp, Cursor, Kiro CLI, and Oh My Pi have no protocols and fail validation. A [custom harness](./custom) cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys). A [remote ACP agent](./acp#remote-agent) refuses it.
 
 The connection must serve one of the CLI's protocols. The attempt uses the first protocol in the CLI's order that the connection serves. For example, Codex needs `openai-responses`, and the Gemini CLI needs `gemini-generate-content`, which the `google-gemini` preset serves. A connection that serves none fails the run before its first step with `protocol_mismatch`.
 
@@ -58,19 +61,38 @@ The connection must serve one of the CLI's protocols. The attempt uses the first
 
 | Field | Description |
 |-----|-------------|
-| `connection` | Name of a model connection, written literally. Set it on the step, on a `fallback` entry, or in DAG-level `harness:` |
+| `connection` | Name of a model connection, written literally. Set it on the step, on a `fallback` entry, or, for `harness.run`, in DAG-level `harness:` |
 | `model` | A model ID of the connection, or an alias that the CLI knows, such as `sonnet` for Claude Code. Required, unless the DAG's `llm.connection` names the same connection and `llm.model` gives one model |
 | `effort` | `low`, `medium`, `high`, `xhigh`, or `max`, within the levels of the CLI in the [support table](./reference#cli-support) |
 
-- Without `connection`, `model` and `effort` are ordinary options of the CLI, which uses its own login.
+- In `harness.run` without `connection`, `model` and `effort` are ordinary options of the CLI, which uses its own login.
 - A level that the CLI never takes fails validation with `effort_unsupported`, such as any level on Goose or Qwen Code. A level that it does not take on the connection's protocol fails the run at the start with the same error.
 - A step whose `provider` is a `${...}` reference cannot set `connection`.
+
+## In `agent.run` {#agent-run}
+
+`agent.run` never uses the login of a CLI that can take a connection. Set `connection` and `model` on the step, or once for the workflow under `llm`:
+
+```yaml
+llm:
+  connection: anthropic-main
+  model: claude-sonnet-4-6
+
+steps:
+  - id: summarize
+    action: agent.run
+    with:
+      provider: claude
+      prompt: List three risks of running database backups at noon.
+```
+
+Without a connection, validation fails with `connection_required`.
 
 ## Limits
 
 - **Containers.** A step on a connection cannot run in a container. It fails validation with `option_conflict`. It can run in a [sandbox](/writing-workflows/sandbox/agents#connection).
-- **Options that change the provider.** An option that would change the CLI's provider, address, or key fails validation with `option_conflict`, such as `--cloud` for Codex or `--server` for OpenCode. The pages of [Claude Code](./claude#refused-options), [Codex](./codex#use-a-model-connection), [OpenCode](./opencode#use-a-model-connection), and [Pi](./pi#use-a-model-connection) list theirs.
-- **Short options.** Write the options in `args` in their long form. With every CLI except Copilot and the Gemini CLI, Dagu refuses short options, such as `-c`, with the same error, because it cannot tell what they stand for.
+- **Options that change the provider.** In `harness.run`, an option that would change the CLI's provider, address, or key fails validation with `option_conflict`, such as `--cloud` for Codex or `--server` for OpenCode. The pages of [Claude Code](./claude#refused-options), [Codex](./codex#use-a-model-connection), [OpenCode](./opencode#use-a-model-connection), and [Pi](./pi#use-a-model-connection) list theirs. `agent.run` does not check `args`, so leave such options out.
+- **Short options.** In `harness.run`, write the options in `args` in their long form. With every CLI except Copilot and the Gemini CLI, Dagu refuses short options, such as `-c`, with the same error, because it cannot tell what they stand for.
 - **Managed OpenCode.** An OpenCode step on a connection runs the CLI. `managed: true` fails validation with `option_conflict`.
 - **Local models.** A run on a worker cannot use a connection whose base URL is a loopback address, such as the default of the `ollama` preset.
 - **Connections turned off.** With `experimental_connections: false`, a step on a connection fails before its CLI starts.
@@ -127,9 +149,9 @@ Some CLIs have special behavior on a connection:
 - **Cline** works in the step's working directory without asking whether to trust it.
 - **Droid** has its own effort levels for the models that are built into it, and uses them for a `model` with the same ID. When such a model lacks the level in `effort`, Droid uses the model's default and reports no error. For example, `xhigh` on `claude-sonnet-4-5-20250929` runs without thinking.
 - **Kilo Code** and **OpenCode** run the prompt themselves. They do not pass it to a background service of the account, which has its own login and configuration.
-- **Kilo Code** still loads the `.kilo` and `.kilocode` folders in the home directory.
+- **Kilo Code** in `harness.run` still loads the `.kilo` and `.kilocode` folders in the home directory.
 
 ## Related
 
 - [Model Connections](/features/connections/models): presets, keys, the model list, and the gateway
-- [Coding agents (`harness.run`)](./): providers, options, and fallbacks
+- [Coding Agents](./): providers, options, and fallbacks

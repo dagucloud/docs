@@ -82,7 +82,7 @@ Two malformed records went to the quarantine report.
 
 ## Use a Model Connection
 
-With `connection`, Pi uses a key that Dagu holds instead of a key in its environment. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections in `harness.run`](./connections).
+With `connection`, Pi uses a key that Dagu holds instead of a key in its environment. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections for Coding Agents](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -128,5 +128,5 @@ Run `pi --help` for the full list. `--mode json` prints JSON events instead of t
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
 - [Pi](https://pi.dev)

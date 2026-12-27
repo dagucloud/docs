@@ -1,8 +1,9 @@
 ---
-description: Give a harness.run agent Agent Skills from the Skills page or from GitHub, installed into the step's working directory before each attempt.
+title: Skills for Coding Agents
+description: Give a coding agent Agent Skills from the Skills page or from GitHub, and see where the agent finds them.
 ---
 
-# Skills in `harness.run`
+# Skills for Coding Agents
 
 A [skill](/features/skills/) is a folder with instructions for one kind of job, such as a refund policy or a review checklist. With `with.skills`, a step gives skills to its coding agent. Use one when several steps need the same instructions, or when the instructions come with scripts and other files.
 
@@ -55,6 +56,14 @@ Dagu checks the value when the step runs. Pass only values that you trust, becau
 - In one workflow, every step that lists a name must take it from the same source.
 - Set `skills` on the step. `dagu validate` rejects it in a `fallback` entry and in the top-level `harness:`.
 
+## In `agent.run` {#agent-run}
+
+`skills` lists the names of up to 20 skills of the **Skills** page. It takes no skill from GitHub and no `${...}` reference.
+
+Dagu gives the skills to the agent without a copy in the working directory. Cline and DeepSeek Harness need the tool [`read`](./agent-run#built-in-tools) to open other files of a skill than its `SKILL.md`. The [other agents](./agent-run#other-agents) get copies in the working directory, as described below, and a remote ACP agent takes no skills.
+
+The rest of this page is about `harness.run`.
+
 ## Where Skills Work
 
 A skill of the **Skills** page works with every agent that runs on the host or in a [sandbox](/writing-workflows/sandbox/agents), [custom harnesses](./custom) included. A skill from GitHub needs a CLI with Yes under **Skills from GitHub** in the [support table](./reference#cli-support).
@@ -97,4 +106,4 @@ The step fails before the agent starts when a skill was removed, breaks the form
 ## Related
 
 - [Skills](/features/skills/): the **Skills** page and the skill format
-- [Coding agents (`harness.run`)](./): providers, options, and fallbacks
+- [Coding Agents](./): providers, options, and fallbacks

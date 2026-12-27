@@ -82,7 +82,7 @@ Deny rules win over allow rules, including `--allow-all-tools`.
 
 ## Use a Model Connection
 
-With `connection`, Copilot uses a key that Dagu holds instead of a GitHub login. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections in `harness.run`](./connections).
+With `connection`, Copilot uses a key that Dagu holds instead of a GitHub login. The connection must serve the Anthropic Messages, OpenAI Responses, or OpenAI Chat Completions API. See [Model Connections for Coding Agents](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -121,6 +121,6 @@ Run `copilot --help` for the full list. `--output-format json` prints JSON lines
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
 - [GitHub Copilot CLI documentation](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
 - [Copilot CLI on GitHub](https://github.com/github/copilot-cli)

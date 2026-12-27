@@ -211,7 +211,7 @@ The toolset directory is put first on the step's `PATH`, so the pinned release w
 
 ## Use a Model Connection
 
-With `connection`, OpenCode uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages or OpenAI Chat Completions API. The step always runs the CLI, never a managed session. Use OpenCode v2; Dagu tests this with 2.5.1. See [Model Connections in `harness.run`](./connections).
+With `connection`, OpenCode uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages or OpenAI Chat Completions API. The step always runs the CLI, never a managed session. Use OpenCode v2; Dagu tests this with 2.5.1. See [Model Connections for Coding Agents](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -241,7 +241,7 @@ opencode run "Implement the change described in ISSUE.md and run the relevant te
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
 - [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [OpenCode CLI docs](https://opencode.ai/docs/cli/)
 - [OpenCode providers](https://opencode.ai/docs/providers/)

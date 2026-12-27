@@ -72,7 +72,7 @@ Claude Code loads the account's user settings, `CLAUDE.md`, hooks, plugins, and 
 
 ## Use a Model Connection
 
-With `connection`, Claude Code uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages API. See [Model Connections in `harness.run`](./connections).
+With `connection`, Claude Code uses a key that Dagu holds instead of its own login. The connection must serve the Anthropic Messages API. See [Model Connections for Coding Agents](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -222,7 +222,7 @@ With `--input-format stream-json` in `args`, Claude Code reads stdin as JSON mes
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
 - [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [Claude Code CLI reference](https://code.claude.com/docs/en/cli-reference)
 - [Permission modes](https://code.claude.com/docs/en/permission-modes)

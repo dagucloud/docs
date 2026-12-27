@@ -312,6 +312,6 @@ Need one of these? [Request it](https://github.com/dagucloud/dagu/issues).
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): step contract, fallbacks, and DAG-level defaults
+- [Coding Agents](./): step contract, fallbacks, and DAG-level defaults
 - [Hermes Agent](./hermes): also available as an ACP agent with `hermes acp`
 - [Agent Client Protocol](https://agentclientprotocol.com/)

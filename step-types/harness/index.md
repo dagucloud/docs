@@ -1,21 +1,32 @@
 ---
-description: Run a coding agent such as Claude Code, Codex, Copilot, OpenCode, or Pi as a workflow step, and find the page for each option.
+description: Run a coding agent such as Claude Code, Codex, Copilot, OpenCode, or Pi as a workflow step, choose between harness.run and agent.run, and find the page for each option.
 ---
 
-# Coding agents (`harness.run`)
+# Coding Agents
 
-`action: harness.run` runs a coding agent, such as Claude Code or Codex, as a workflow step. Dagu starts the agent's command-line program with your prompt, in the step's working directory, as you would run it in a terminal, and saves the agent's final reply as the step's stdout.
+A workflow step can run a coding agent, such as Claude Code or Codex. Dagu starts the agent's command-line program (CLI) with your prompt and saves the agent's final reply as the step's stdout.
 
 Use it for work you would hand to a coding agent: review a change, fix failing tests, triage an issue, or write a report about a repository.
 
 ```mermaid
 flowchart LR
-  S["harness.run step<br/>provider + prompt"] -->|"starts in<br/>working_dir"| A["Agent CLI<br/>claude, codex, ..."]
+  S["Step<br/>provider + prompt"] -->|"starts"| A["Agent CLI<br/>claude, codex, ..."]
   A -->|"reads, edits,<br/>runs commands"| W[("Repository")]
   A -->|"final reply"| O["Step stdout<br/>saved by output:"]
 ```
 
-The agent runs with the tools, settings, and login it has on the host. Dagu passes it the prompt, waits for it to exit, and keeps its final reply.
+## Choose the Action {#choose}
+
+Two actions run the same agents. They differ in who decides what the agent may do:
+
+| The agent should | Action |
+| --- | --- |
+| Work as in your terminal, with the login, settings, and tools that it has on the host | `harness.run` |
+| Use only the tools that the step names, and get no secret of the workflow | [`agent.run`](./agent-run), with [12 of the CLIs](./agent-run#built-in-tools) |
+
+Start with `harness.run`. Choose `agent.run` for unattended work on text that others wrote, such as support tickets. Claude Code, Codex, and most other CLIs need a [model connection](./connections) there, because `agent.run` does not use their login.
+
+The pages about options, replies, fallbacks, connections, and skills are for both actions. Their examples use `harness.run`, and they say where `agent.run` differs. The pages about a single CLI, ACP agents, custom harnesses, and containers are about `harness.run`.
 
 ## Quick Start
 
@@ -110,7 +121,7 @@ Open the step while it runs, and select **Log**. Claude Code and Codex tell ther
 
 ![The Log tab of a running step: the agent says that it runs the tests, npm test fails, it reads and edits src/total.js, runs npm test again, and says that the tests pass](/harness-live-log.png)
 
-The progress is the step's **stderr**. Its **stdout**, `output:`, and the next steps get the final reply alone. Other agents print what their CLI prints, which for most is only the reply at the end.
+This works with `harness.run`. The progress is the step's **stderr**. Its **stdout**, `output:`, and the next steps get the final reply alone. Other agents print what their CLI prints, which for most is only the reply at the end.
 
 The lines above are those of Claude Code. [Follow Claude Code](./claude#live) explains them.
 
@@ -123,14 +134,14 @@ The lines above are those of Claude Code. [Follow Claude Code](./claude#live) ex
 | Try another agent, or rerun until the tests pass | [Fallbacks and Loops](./retries) |
 | Use an API key that Dagu holds, not the CLI's login | [Model Connections](./connections) |
 | Give the agent instructions for a job | [Skills](./skills) |
-| Give Claude Code or a local ACP agent the tools of MCP servers | [MCP Servers](./claude#mcp-servers) |
-| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or a [container](./container/) with your own image |
+| Give the agent the tools of MCP servers | [Claude Code](./claude#mcp-servers), [ACP agents](./acp#mcp-servers), or any CLI of [`agent.run`](./agent-run#dags-and-mcp-servers) |
+| Choose the tools that the agent can use | [Limit What the Agent Can Do](./agent-run) |
+| Keep the agent away from the rest of the host | [Sandbox](/writing-workflows/sandbox/agents) (beta), or, for `harness.run`, a [container](./container/) with your own image |
 | Run an agent over the Agent Client Protocol | [ACP Agents](./acp) |
 | Run a CLI that is not built in | [Custom Harness](./custom) |
 | Look up providers, fields, or exit codes | [Reference](./reference) |
 
 ## Related
 
-- [Agent Run (`agent.run`)](/step-types/agent-run): the same CLIs with only the tools the step names, and typed outputs
 - [Agent Loops](/ai/loops/): loop until a check passes, add a reviewer, or hand work to a person
 - [Harness Run Examples](/writing-workflows/examples/harness-run): complete workflows

@@ -1,0 +1,182 @@
+---
+title: Limit What the Agent Can Do
+description: Run Claude Code, Codex, and other coding agents with agent.run, so that the agent gets only the tools that the step names, and no secret of the workflow.
+---
+
+# Limit What the Agent Can Do
+
+`action: agent.run` runs a coding agent with only the tools that the step names. Without any, the agent can read its prompt and answer, and do nothing else. This works for [12 CLIs](#built-in-tools), such as Claude Code, Codex, and the Gemini CLI.
+
+Use it when an agent works unattended on text that others wrote, such as support tickets or pull requests. Such a text can hold instructions of its own. An agent that follows them can still use only the tools that you chose.
+
+In this step, Claude Code can read and search files, and run `git show`:
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: agent.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Review the last commit and list concrete bugs.
+      tools:
+        builtin:
+          read: true
+          search: true
+          shell:
+            allow: ["git show *"]
+    output: REVIEW
+```
+
+## Add the Step
+
+1. Install the CLI on the host that runs the step, on the `PATH` of Dagu. It needs no login.
+2. Add a [model connection](/features/connections/models#add-a-model-connection) with your API key. The CLI uses it instead of a login.
+3. Open the workflow, select the **+** under a step, search for `agent`, and pick **Agent run**.
+4. Double-click the new step and select **Form**. Under **Model**, pick the **Agent CLI**, the connection, and the model. Write the **Prompt**.
+5. Under **Tools**, turn on what the task needs:
+
+![The Tools section of the form: read and search are checked, write and edit are not, and git show * is the only allowed command. DAG tools and MCP servers are empty.](/agent-run-tools.png)
+
+## What the Agent Gets
+
+| | In `agent.run` |
+| --- | --- |
+| Tools of the CLI | Those of [`tools.builtin`](#built-in-tools) |
+| Other tools | The workflows of [`dags`](#dags-and-mcp-servers) and the servers of [`mcp_servers`](#dags-and-mcp-servers) |
+| Skills | Those of [`skills`](./skills#agent-run) |
+| Folder | The working directory of the step if `tools.builtin` names a tool, or else an empty folder |
+| Settings, instructions, and login of the CLI on the host | None |
+| Secrets of the workflow | [None](#secrets) |
+
+When the agent works in the empty folder, ignore the warning of `dagu validate` about a missing `working_dir`.
+
+This table holds for the CLIs in the [next section](#built-in-tools). Dagu cannot limit the tools of [other agents](#other-agents).
+
+::: warning The tools reach beyond the working directory
+The agent runs as the user that runs Dagu. With most CLIs, its tools can read or change other files of this user too, such as the data directory of Dagu. To keep these files away from it, run the step in a [sandbox](/writing-workflows/sandbox/agents).
+:::
+
+## Tools of the CLI {#built-in-tools}
+
+`read`, `search`, `write`, and `edit` are each `true` or left out. `shell` takes `allow`, a list of commands, and `deny`, a list that wins over it. In both, a final ` *` allows any arguments, as in `git show *`. Dagu refuses `shell: true` and the pattern `*`.
+
+Not every CLI has every tool:
+
+| `provider` | `read` | `search` | `write` and `edit` | `shell` |
+| --- | --- | --- | --- | --- |
+| `claude` | Yes | Yes | Yes | Yes |
+| `cline` | Yes | Yes | Only together | No |
+| `codex` | No | No | Only together | Yes, but not with `write` and `edit` |
+| `copilot` | Yes | Yes | Only together | No |
+| `deepseek` | Yes | Yes | Yes | No |
+| `droid` | Yes | Yes | Yes | No |
+| `gemini` | Yes | Yes | Only together | Yes |
+| `goose` | No | No | Yes | No |
+| `kilo` | Yes | Yes | Only together | Yes |
+| `opencode` | Yes | Yes | Only together | Yes |
+| `pi` | Yes | Yes | Yes | No |
+| `qwen` | Yes | No | Only together | Yes |
+
+Some CLIs do more than the step names:
+
+- **Commands.** Claude Code can run a command that it knows to be read-only, although no pattern allows it. Codex and the Gemini CLI accept more arguments than a pattern has, so `git status` also allows `git status --short`.
+- **Text in the prompt.** Cline, the Gemini CLI, and Qwen Code take `@<path>` in a prompt for a file and give its content to the model. Cline does so even without a tool. A prompt that starts with `/` can run a command of these CLIs.
+- **Files of the project.** With a tool turned on, some CLIs load instructions or skills of the project, such as `GEMINI.md` or `AGENTS.md`. Cline and Kilo Code also load files that can run code, such as hooks, plugins, and MCP servers. Use these two only in a project that you trust.
+- **Options.** Dagu passes [`args`](./options#with-to-flag-mapping) to the CLI and does not check them. An option there can give the agent more tools.
+
+## Workflows and MCP Servers as Tools {#dags-and-mcp-servers}
+
+<!-- dagu-example: no-validate; the connection docs must exist -->
+```yaml
+steps:
+  - id: answer
+    action: agent.run
+    with:
+      provider: claude
+      connection: anthropic-main
+      model: claude-sonnet-4-6
+      prompt: Draft a reply to the customer of order 1042.
+      dags:
+        - name: lookup-order
+      mcp_servers:
+        - connection: docs
+          tools: [search]
+          unattended: [search]
+---
+name: lookup-order
+description: Look up an order by its number.
+params:
+  - name: ORDER
+    description: The number of the order
+steps:
+  - run: ./lookup-order.sh "$ORDER"
+```
+
+- **`dags`** offers workflows as tools, as in [Tool Calling](/features/chat/tool-calling). Every step of such a workflow must be a command on the same host. It cannot use a container, SSH, or `approval`. In a file of its own, it must be the only workflow of that file. On a [worker](/server-admin/distributed/), put it in the same file as the step.
+- **`mcp_servers`** offers the tools of [MCP servers](/features/chat/tool-calling#call-mcp-tools). The agent can call only the tools under `unattended`. An entry with a `url` of its own cannot refer to a secret, so use a connection for a server that needs a credential.
+
+## Limit the Work
+
+| Key | Limit |
+| --- | --- |
+| `max_tool_iterations` | Turns of the model in one attempt. The attempt fails when it needs one more. No limit by default |
+| `max_tool_calls` | Calls of the workflows in `dags` in one attempt. With some CLIs, reading a skill counts too. The agent gets an error for a call over the limit. `100` by default |
+| `timeout_sec` | Time of the step. Write it on the step, beside `with` |
+
+## See Which Tools the Agent Used
+
+With the CLIs of the [table](#built-in-tools), `${steps.<id>.outputs.tool_calls}` is a JSON array with the names of the tools that the agent called, such as `["read","lookup-order"]`. A later step can check it before the workflow acts on the reply.
+
+## Secrets
+
+The agent gets no secret of the workflow:
+
+- `secrets` on the step fails validation. So does a reference to a secret in its `with` or `env`, or in a field that reaches every step, such as `env` or `params` of the workflow.
+- A variable that holds a secret for another reason, such as an output of an earlier step, does not reach the agent. The log of the step names the variable.
+- The API key of the model connection stays on the Dagu server.
+
+A later step can still give the agent's code a secret. If the agent changed files and a later step runs them, as `npm test` does, this code gets the secrets of that step.
+
+## Other Agents {#other-agents}
+
+`agent.run` also takes `aider`, `amp`, `cursor`, `kiro`, `omp`, a [custom harness](./custom), and an [ACP agent](./acp). They keep the tools and permissions of their own setup and work in the working directory of the step. From the table above, only the row about secrets holds.
+
+Except for `aider`, which needs a model connection, they use their own login and take no `connection`, `model`, or `effort`. They do not take `system`, `tools`, `dags`, `max_tool_iterations`, or `max_tool_calls`. Of them, only an ACP agent on the same host takes `mcp_servers`. They publish no `tool_calls`.
+
+The pages about custom harnesses and ACP agents describe `harness.run`. In `agent.run`, `acp_permission` does not exist: Dagu refuses each permission that an ACP agent asks for, except for the tools of `mcp_servers`.
+
+## What Works Only in `harness.run` {#limits}
+
+- **Containers.** `container` on the step or on the workflow fails validation. Use a [sandbox](/writing-workflows/sandbox/agents).
+- **Progress in the log.** The log does not show what the agent does while it works.
+- **Feedback in the prompt.** After a failed check or a push-back, the step runs again with the same prompt. Only a [chat step](/writing-workflows/chat-steps) gets the feedback of the push-back. See [Fallbacks and Loops](./retries#repeating-until-a-check-passes).
+- **Defaults of the workflow.** The top-level `harness:` does not apply. Set `provider` on the step, as a name and not as a `${...}` reference.
+- **Places.** The step cannot be in `foreach.steps`, or in a workflow with `type: agent`.
+- **Goose on Windows.** `agent.run` cannot run Goose there.
+- **Skills from GitHub.** `skills` takes only names of the [Skills page](./skills#agent-run).
+- **Subscriptions.** Claude Code, Codex, and the other CLIs of the table cannot use a login or the [sign-in for sandboxes](/writing-workflows/sandbox/agents#sign-in).
+
+## Wait for a Rate Limit {#rate-limits}
+
+On a model connection, a step that failed because the provider limits the rate of requests ends with exit code `75`. To wait and try again, retry on this code:
+
+```yaml
+steps:
+  - id: summarize
+    action: agent.run
+    retry_policy:
+      limit: 12
+      interval_sec: 300
+      exit_code: [75]
+    with:
+      provider: codex
+      connection: openai-team
+      model: gpt-5.5
+      prompt: List the risks of moving a cron job to UTC.
+```
+
+Exit code `77` means that the provider rejected the key. `retry_policy` never retries it, because the connection needs a new key first.

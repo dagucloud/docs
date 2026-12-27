@@ -243,6 +243,10 @@
 /ai/a2a-agents /ai/a2a/ 301
 /ai/a2a-agents/ /ai/a2a/ 301
 
+# agent.run is a page of Coding Agents
+/step-types/agent-run /step-types/harness/agent-run 301
+/step-types/agent-run/ /step-types/harness/agent-run 301
+
 # Agents in a container
 /step-types/harness/sandbox /step-types/harness/container/ 301
 /step-types/harness/sandbox/ /step-types/harness/container/ 301

@@ -92,7 +92,7 @@ steps:
 
 ## Use a Model Connection
 
-With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections in `harness.run`](./connections).
+With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections for Coding Agents](./connections).
 
 ```yaml
 working_dir: /srv/repos/app
@@ -150,7 +150,7 @@ Keep the default text output when a later step reads the reply. `--json` prints 
 
 ## Related
 
-- [Coding agents (`harness.run`)](./): providers, fallbacks, defaults, push-back
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
 - [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
 - [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)

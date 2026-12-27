@@ -250,7 +250,7 @@ steps:
           args: ["--sandbox", "workspace-write"]
 ```
 
-Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills in `harness.run`](/step-types/harness/skills).
+Before each attempt, Dagu installs the skill where that attempt's agent looks for it, such as `.claude/skills/test-driven-development` for Claude Code, and asks the agent in the prompt to load it. A copy that Dagu installed from the same commit, unedited since, is reused without the network. See [Skills for Coding Agents](/step-types/harness/skills).
 
 ## Use a Model Connection {#use-a-model-connection}
 
@@ -276,4 +276,4 @@ steps:
     output: REVIEW
 ```
 
-Each attempt sends its model requests through Dagu, which adds the connection's key, so the agent never holds it. `effort` becomes the setting of each CLI, such as `--effort` for Claude Code and `model_reasoning_effort` for Codex. See [Model Connections in `harness.run`](/step-types/harness/connections).
+Each attempt sends its model requests through Dagu, which adds the connection's key, so the agent never holds it. `effort` becomes the setting of each CLI, such as `--effort` for Claude Code and `model_reasoning_effort` for Codex. See [Model Connections for Coding Agents](/step-types/harness/connections).

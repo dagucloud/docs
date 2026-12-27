@@ -1,11 +1,13 @@
 ---
-title: Harness Reference
-description: Providers, connection protocols, effort levels, step fields, and exit codes of harness.run.
+title: Coding Agent Reference
+description: Providers, connection protocols, effort levels, step fields, and exit codes of harness.run and agent.run.
 ---
 
-# Harness Reference
+# Coding Agent Reference
 
 ## Providers {#supported-providers}
+
+Both actions take these providers. The commands are those of `harness.run`:
 
 | Agent | `provider` | Command Dagu runs | `with.stdin` |
 |-------|------------|-------------------|--------------|
@@ -60,34 +62,53 @@ for other step types are left out.
 
 - **Protocols** are the model APIs that the CLI can use through a [model connection](./connections), in the order it tries them. A CLI with none cannot take `connection`.
 - **`effort`** lists the levels that the CLI takes on a connection. "On" a protocol limits the levels when the connection serves that API.
-- **Skills from GitHub** says whether [`with.skills`](./skills) can install a skill from GitHub for the CLI. Skills of the **Skills** page work with every CLI.
+- **Skills from GitHub** says whether [`with.skills`](./skills) of `harness.run` can install a skill from GitHub for the CLI. Skills of the **Skills** page work with every CLI.
+
+[Tools of the CLI](./agent-run#built-in-tools) lists the tools that `agent.run` can turn on for each CLI.
 
 ## Step Fields
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `with.provider` | yes, unless set in `harness:` | A [provider](#supported-providers), or a `harnesses:` name |
+| `with.provider` | yes, unless `harness:` sets it for `harness.run` | A [provider](#supported-providers), or a `harnesses:` name |
 | `with.prompt` | one of `prompt` and `prompt_files` | The task for the agent |
 | `with.prompt_files` | one of `prompt` and `prompt_files` | [Prompt files](./options#prompt-files) |
 | `with.args` | no | [Options of the CLI](./options#with-to-flag-mapping) |
 | `with.model`, `with.effort` | no | The model, and with a connection, a level of the [support table](#cli-support) |
-| `with.connection` | no | A [model connection](./connections) |
+| `with.connection` | `agent.run`: [with most CLIs](./connections#agent-run) | A [model connection](./connections) |
 | `with.fallback` | no | [Agents to try after a failure](./retries#fallbacks) |
 | `with.skills` | no | [Skills](./skills) |
-| `with.mcp_servers` | no | [MCP servers](./claude#mcp-servers) for Claude Code and [local ACP agents](./acp#mcp-servers) |
+| `with.mcp_servers` | no | MCP servers. In `harness.run`, for [Claude Code](./claude#mcp-servers) and [local ACP agents](./acp#mcp-servers). In `agent.run`, for every CLI [whose tools Dagu limits](./agent-run#dags-and-mcp-servers) and local ACP agents |
 | `with.stdin` | no | [Extra input](./options#extra-input-on-stdin) |
-| `with.managed` | no | OpenCode only: the [managed session](./opencode#managed-sessions) |
-| `with.acp_permission`, `with.session`, `with.session_config` | no | [ACP agents](./acp) only |
-| `with.chat` | no | Claude Code only: wait for a person after each turn. See [Chat Steps](/writing-workflows/chat-steps) |
-| `with.ask_user` | no | Claude Code only: let the agent ask a person. See [Let the Agent Ask](/writing-workflows/chat-steps#let-the-agent-ask) |
-| `with.conversation` | no | Claude Code only: continue a [named conversation](/writing-workflows/chat-steps#continue-a-conversation-across-steps) |
+| `with.session`, `with.session_config` | no | [ACP agents](./acp) only |
+| `with.chat` | no | Claude Code, and Codex in `agent.run`: wait for a person after each turn. See [Chat Steps](/writing-workflows/chat-steps) |
+| `with.ask_user` | no | Claude Code, and Codex in `agent.run`: let the agent ask a person. See [Let the Agent Ask](/writing-workflows/chat-steps#let-the-agent-ask) |
+| `with.conversation` | no | Claude Code, and Codex in `agent.run`: continue a [named conversation](/writing-workflows/chat-steps#continue-a-conversation-across-steps) |
 | `output_schema` | no | [JSON Schema](./output#structured-json-output) that the reply must match |
+
+Only `harness.run` takes these:
+
+| Field | Description |
+|-------|-------------|
+| `with.managed` | OpenCode only: the [managed session](./opencode#managed-sessions) |
+| `with.acp_permission` | [ACP agents](./acp) only: the answer to their permission requests |
+
+Only `agent.run` takes these:
+
+| Field | Description |
+|-------|-------------|
+| `with.tools` | [Tools of the CLI](./agent-run#built-in-tools) that the agent can use |
+| `with.dags` | [Workflows](./agent-run#dags-and-mcp-servers) that the agent can call |
+| `with.system` | [Instructions](./options#system) for the CLI |
+| `with.max_tool_iterations`, `with.max_tool_calls` | [Limits](./agent-run#limit-the-work) of one attempt |
 
 ## Exit Codes
 
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | The agent finished successfully |
+| `75` | `agent.run` on a model connection: the provider limits the rate of requests. See [Wait for a Rate Limit](./agent-run#rate-limits) |
+| `77` | `agent.run` on a model connection: the provider rejected the key. `retry_policy` never retries it |
 | `124` | The step timed out or was cancelled |
 | other non-zero | The agent's own exit code, or `1` when the step failed before the agent started |
 

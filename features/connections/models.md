@@ -1,5 +1,5 @@
 ---
-description: Keep a model provider's API key in a model connection, and name it from chat.completion and harness.run steps. Covers presets, shared keys, the model list, the model gateway, and the ai block.
+description: Keep a model provider's API key in a model connection, and name it from chat.completion, harness.run, and agent.run steps. Covers presets, shared keys, the model list, the model gateway, and the ai block.
 ---
 
 # Model Connections
@@ -34,6 +34,7 @@ flowchart LR
 |---|---|
 | [`chat.completion`](#use-in-chat-completion) | `with.connection`, a `model` list entry's `connection`, or `llm.connection` of the DAG |
 | [`harness.run`](/step-types/harness/connections) with a CLI that has protocols in the [support table](/step-types/harness/reference#cli-support) | `connection` of the step or of a `fallback` entry |
+| [`agent.run`](/step-types/harness/connections#agent-run) with such a CLI | The same, or `llm.connection` of the DAG |
 
 ::: warning Trust your DAG authors
 A DAG author can run a step on the server that reads the encryption key, and with it the API key of every connection. Workers do not prevent this. To separate authors, use [separate Dagu servers](/features/connections/security#local-mode).
@@ -195,7 +196,7 @@ steps:
       prompt: Review the last commit and list concrete bugs.
 ```
 
-Most built-in agent CLIs take a connection. [Model Connections in `harness.run`](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
+Most built-in agent CLIs take a connection. [Model Connections for Coding Agents](/step-types/harness/connections) covers which CLIs, `effort`, and the limits.
 
 ## Which Protocol a Step Uses
 
@@ -410,5 +411,5 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 
 - [Connections](/features/connections/): names, workspaces, roles, and notifications.
 - [LLM Completion](/step-types/llm/): every `chat.completion` field.
-- [Model Connections in `harness.run`](/step-types/harness/connections): which agent CLIs take a connection, and how.
+- [Model Connections for Coding Agents](/step-types/harness/connections): which agent CLIs take a connection, and how.
 - [Security and Workers](/features/connections/security): what connections protect, and runs on workers.

@@ -24,7 +24,7 @@ flowchart LR
 | Summarize, extract, or draft text | [`chat.completion`](#call-a-model) |
 | Classify or score input, then branch on the answer | [`decision.evaluate`](#classify-and-branch) |
 | Hand code work, such as a review or a fix, to a coding agent | [`harness.run`](#run-a-coding-agent) |
-| Give a coding agent only the tools you name, and get typed values back | [`agent.run`](#agent-run) |
+| Give a coding agent only the tools that the step names | [`agent.run`](#agent-run) |
 | State goals, and let a model choose which steps run | [Agent DAG](#let-a-model-choose-the-steps) |
 | Work a website or a desktop app from plain-language steps | [`browser.run`, `computer.run`](#automate-browsers-and-desktops) |
 | Have an AI client write, run, and debug workflows | [MCP](#write-workflows-with-an-ai-tool) |
@@ -116,9 +116,9 @@ Install the CLI on the host, and log in to it under the account that runs the se
 
 See [Coding Agents](/step-types/harness/) for every option.
 
-### Name What the Agent Gets {#agent-run}
+### Limit What the Agent Can Do {#agent-run}
 
-`action: agent.run` runs the same CLIs without the host's settings, login, or tools. The agent gets only the tools, DAGs, MCP servers, and skills that the step names, and a key from a [model connection](/features/connections/models). With `claude`, `codex`, `goose`, or `qwen`, `output_schema` turns the answer into typed step outputs. See [Agent Run](/step-types/agent-run).
+`action: agent.run` runs Claude Code, Codex, and [ten other CLIs](/step-types/harness/agent-run#built-in-tools) with only the tools that the step names, and without the secrets of the workflow. Use it for unattended work on text that others wrote. It needs a [model connection](/features/connections/models), because it does not use the login of these CLIs. See [Limit What the Agent Can Do](/step-types/harness/agent-run).
 
 ## Give Models Skills and Tools {#give-models-skills-and-tools}
 

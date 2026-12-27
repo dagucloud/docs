@@ -1,19 +1,20 @@
 ---
-description: Name skills in chat.completion and harness.run steps, in YAML or in the workflow editor, and see when a step reads them.
+description: Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.
 ---
 
 # Use Skills in Steps
 
-Two step types name skills in `with.skills`:
+These steps name skills in `with.skills`:
 
 | Step | What the model or agent gets |
 | --- | --- |
 | `chat.completion` | The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills). |
-| `harness.run` | A copy of each skill in the step's working directory, where the agent's own skill discovery finds it. `harness.run` can also install skills from GitHub. See [Skills in `harness.run`](/step-types/harness/skills). |
+| `harness.run` | A copy of each skill in the step's working directory, where the agent's own skill discovery finds it. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](/step-types/harness/skills). |
+| `agent.run` | The skills, without a copy in the working directory. See [Skills in `agent.run`](/step-types/harness/skills#agent-run). |
 
 ## In YAML
 
-List the names under `with.skills`. Both step types take the same names:
+List the names under `with.skills`. All of them take the same names:
 
 <!-- dagu-example: no-validate; both skills must exist in the skills folder -->
 ```yaml
@@ -51,4 +52,4 @@ The **Skills** section of a `chat.completion` step adds skills without YAML. **A
 ## Related
 
 - [Give the Model Skills](/features/chat/tool-calling#give-the-model-skills): how a `chat.completion` model loads skills
-- [Skills in `harness.run`](/step-types/harness/skills): skills for coding agents, including skills from GitHub
+- [Skills for Coding Agents](/step-types/harness/skills): skills for coding agents, including skills from GitHub

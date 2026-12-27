@@ -59,6 +59,7 @@ const harnessItems = [
       { text: "Custom Harness", link: "/step-types/harness/custom" },
     ],
   },
+  { text: "Limit the Agent", link: "/step-types/harness/agent-run" },
   { text: "Run in a Sandbox", link: "/writing-workflows/sandbox/agents" },
   {
     text: "Run in a Container",
@@ -518,7 +519,6 @@ const fullSidebar = [
             ],
           },
           { text: "Coding Agents", link: "/step-types/harness/" },
-          { text: "Agent Run", link: "/step-types/agent-run" },
         ],
       },
       {
@@ -658,7 +658,6 @@ const fullSidebar = [
         collapsed: true,
         items: harnessItems,
       },
-      { text: "Agent Run", link: "/step-types/agent-run" },
       {
         text: "LLM Steps",
         link: "/step-types/llm/",
