@@ -90,7 +90,7 @@ Both listen on `localhost` only, because the first visitor creates the admin acc
 
 - The profile is Docker's default profile plus the `clone`, `setns`, and `unshare` calls the sandbox needs. It applies to every process in the container, so use it only when you trust the DAG steps there.
 - Do not add `apparmor=unconfined`. On hosts that restrict unprivileged user namespaces, such as Ubuntu 24.04, it stops the sandbox from starting.
-- Without the profile, a browser step fails at launch. Where a custom profile is not allowed, `DAGU_BROWSER_SANDBOX=false` turns the sandbox off; see [Browser requirements](/step-types/browser#requirements).
+- Without the profile, a browser step fails at launch. Where a custom profile is not allowed, `DAGU_BROWSER_SANDBOX=false` turns the sandbox off; see [Browser requirements](/step-types/browser-reference#chrome-sandbox).
 
 ## Custom Images
 

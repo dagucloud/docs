@@ -487,8 +487,24 @@ const fullSidebar = [
             ],
           },
           { text: "LLM", link: "/step-types/llm/" },
-          { text: "Browser", link: "/step-types/browser" },
-          { text: "Computer", link: "/step-types/computer" },
+          {
+            text: "Browser",
+            link: "/step-types/browser",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/step-types/browser" },
+              { text: "Reference", link: "/step-types/browser-reference" },
+            ],
+          },
+          {
+            text: "Computer",
+            link: "/step-types/computer",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/step-types/computer" },
+              { text: "Reference", link: "/step-types/computer-reference" },
+            ],
+          },
           {
             text: "SQL",
             link: "/step-types/sql/",

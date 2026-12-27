@@ -286,7 +286,7 @@ See [Queues](/server-admin/queues).
 | `coordinator.port`<br>`DAGU_COORDINATOR_PORT` | int | `50055` | gRPC port. Flag `--coordinator.port`. |
 | `coordinator.advertise`<br>`DAGU_COORDINATOR_ADVERTISE` | string | hostname | Address workers use to reach it. Flag `--coordinator.advertise`. |
 | `coordinator.health_port`<br>`DAGU_COORDINATOR_HEALTH_PORT` | int | `8091` | Health check port. `0` turns it off. |
-| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, queued, for a matching worker before it fails. `0` fails at once. A run that resumes after a person acted [waits without a limit](/writing-workflows/chat-steps#no-worker). |
+| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, queued, for a matching worker before it fails. `0` fails at once. A run that resumes after a person acted [waits without a limit](/writing-workflows/human-in-the-loop#no-worker). |
 | `coordinator.require_token`<br>`DAGU_COORDINATOR_REQUIRE_TOKEN` | bool | `false` | Reject calls without the peer token or an eligible client certificate. |
 | `coordinator.require_tls`<br>`DAGU_COORDINATOR_REQUIRE_TLS` | bool | `false` | Refuse plaintext calls, except health checks, when serving built-in TLS. |
 
@@ -445,11 +445,11 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `browser.sandbox`<br>`DAGU_BROWSER_SANDBOX` | bool | `true` | Chromium sandbox. Set `false` only where it cannot start; see [Requirements](/step-types/browser#requirements). |
-| `browser.max_open`<br>`DAGU_BROWSER_MAX_OPEN` | int | `0` | Most browsers open at once; `0` means no limit. See [Limiting Open Browsers](/step-types/browser#limiting-open-browsers). |
+| `browser.sandbox`<br>`DAGU_BROWSER_SANDBOX` | bool | `true` | Chromium sandbox. Set `false` only where it cannot start; see [Requirements](/step-types/browser-reference#chrome-sandbox). |
+| `browser.max_open`<br>`DAGU_BROWSER_MAX_OPEN` | int | `0` | Most browsers open at once; `0` means no limit. See [Limiting Open Browsers](/step-types/browser-reference#limiting-open-browsers). |
 | `browser.slots_dir`<br>`DAGU_BROWSER_SLOTS_DIR` | path | `<user cache dir>/dagu/browser-slots` | Where browsers are counted toward `max_open`. Processes sharing it share the limit. |
 | `browser.write_gate`<br>`DAGU_BROWSER_WRITE_GATE` | string | `off` | Least strict [write gate](/step-types/browser#write-gate): `off`, `record`, `ask`, or `rehearse`. |
-| `browser.write_policy`<br>`DAGU_BROWSER_WRITE_POLICY` | path | none | [Write policy](/step-types/browser#write-policy) file. |
+| `browser.write_policy`<br>`DAGU_BROWSER_WRITE_POLICY` | path | none | [Write policy](/step-types/browser-reference#write-policy) file. |
 | `browser.guard_client_certificates`<br>`DAGU_BROWSER_GUARD_CLIENT_CERTIFICATES` | bool | `true` with client certificates | Keep the browser from prompting for a client certificate. |
 | `browser.client_certificates[].hosts` | list | none | Hosts the certificate is presented to: a name, `*.example.com`, or `*`. |
 | `browser.client_certificates[].pfx_file` | path | none | PKCS#12 file with certificate and key. |
@@ -463,7 +463,7 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 
 ### Browser Certificate Trust
 
-`browser.trusted_cas` adds private CAs for named sites, on each machine that runs browsers. Trust is only added: the system CAs and every `client_certificates[].ca_file` stay trusted. Hosts listed in `trusted_cas` always go through Dagu's certificate proxy. For an HTTPS upstream proxy with a private CA, add an entry for the proxy's host name. See [Trusted Certificate Authorities](/step-types/browser#trusted-certificate-authorities).
+`browser.trusted_cas` adds private CAs for named sites, on each machine that runs browsers. Trust is only added: the system CAs and every `client_certificates[].ca_file` stay trusted. Hosts listed in `trusted_cas` always go through Dagu's certificate proxy. For an HTTPS upstream proxy with a private CA, add an entry for the proxy's host name. See [Trusted Certificate Authorities](/step-types/browser-reference#trusted-certificate-authorities).
 
 `browser.guard_client_certificates` keeps Chrome from asking the user to pick a client certificate. Dagu checks each other HTTPS site once with its own TLS handshake:
 

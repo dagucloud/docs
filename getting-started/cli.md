@@ -1204,7 +1204,7 @@ Open a browser, go to the URL if given, and wait for the session's commands.
 | `--idle-timeout` | Close the browser after this long without a command (default `30m`, at most `24h`) |
 | `--outline-chars` | Most characters of the page outline (default `4000`; `0` leaves it out) |
 | `--write-gate` | [Write gate](/step-types/browser#write-gate) mode. The flag can only tighten the host's `browser.write_gate` |
-| `--write-policy` | [Write policy](/step-types/browser#write-policy) file naming the sign-in endpoints whose writes are sent |
+| `--write-policy` | [Write policy](/step-types/browser-reference#write-policy) file naming the sign-in endpoints whose writes are sent |
 
 ```bash
 dagu browser session open --provider openai --model gpt-5-mini https://portal.example.com
@@ -1213,8 +1213,8 @@ dagu browser session open --provider openai --model gpt-5-mini https://portal.ex
 The result has the session `id`, the page `url`, `title`, and `outline`, and `cdp_url`, the browser's DevTools address, where an application can show the page to a person. Without a model, only operations that need none run.
 
 - With `--write-gate rehearse`, every write the page sends is blocked and reported under `writes`. With `record`, writes are blocked unless the `do` command allows the signature with `--allow-write`; a blocked write fails with `write_blocked`.
-- Sessions use the host's `browser.client_certificates` and [`browser.trusted_cas`](/step-types/browser#trusted-certificate-authorities). `tls_verified` is `true` when the certificate proxy verified the final HTTPS host, and `false` when no result is available; check `warnings` then.
-- A page the site [refused](/step-types/browser#refused-pages) is reported as `refused`, with the `host`, HTTP `status`, `bot_check` (such as `cloudflare`), and a `message`.
+- Sessions use the host's `browser.client_certificates` and [`browser.trusted_cas`](/step-types/browser-reference#trusted-certificate-authorities). `tls_verified` is `true` when the certificate proxy verified the final HTTPS host, and `false` when no result is available; check `warnings` then.
+- A page the site [refused](/step-types/browser-reference#refused-pages) is reported as `refused`, with the `host`, HTTP `status`, `bot_check` (such as `cloudflare`), and a `message`.
 
 #### `browser session do`
 
@@ -1290,11 +1290,11 @@ List this host's sessions, oldest first, after closing those idle past their tim
 {"sessions": [], "capabilities": ["trusted_cas", "write_gate"]}
 ```
 
-`capabilities` names features this build supports: `trusted_cas` for [private CAs](/step-types/browser#trusted-certificate-authorities) and `tls_verified`, and `write_gate` for the write gate flags and `writes` results.
+`capabilities` names features this build supports: `trusted_cas` for [private CAs](/step-types/browser-reference#trusted-certificate-authorities) and `tls_verified`, and `write_gate` for the write gate flags and `writes` results.
 
 ### `browser writes`
 
-List, approve, and revoke the [commit points](/step-types/browser#commit-points) of a DAG's browser steps, the writes a step behind the [write gate](/step-types/browser#write-gate) may send. Each command prints JSON.
+List, approve, and revoke the [commit points](/step-types/browser-reference#commit-points) of a DAG's browser steps, the writes a step behind the [write gate](/step-types/browser#write-gate) may send. Each command prints JSON.
 
 ```bash
 dagu browser writes list [--step <id>] <DAG>
@@ -1363,7 +1363,7 @@ When the desktop cannot be driven, it prints a `Problem:` line for each cause an
 
 ### `computer elements`
 
-List the accessible elements of the front window, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer#pinned-steps) selects. Works on macOS with the Accessibility permission, on 64-bit Windows, and on Linux with `at-spi2-core`.
+List the accessible elements of the front window, to find the role and name an [exact check](/step-types/computer#exact-checks) or a [pinned step](/step-types/computer-reference#pinned-steps) selects. Works on macOS with the Accessibility permission, on 64-bit Windows, and on Linux with `at-spi2-core`.
 
 ```bash
 dagu computer elements [flags]
@@ -1396,7 +1396,7 @@ dagu computer cache clear [--step <id> [--op <n>]] <DAG>
 
 ### `computer cache show`
 
-Show what a DAG's computer steps recorded on this host, written the way a step [pins](/step-types/computer#pinned-steps) it: an act's `recorded` steps and an extract's `fields`, keyed by the system they were recorded on.
+Show what a DAG's computer steps recorded on this host, written the way a step [pins](/step-types/computer-reference#pinned-steps) it: an act's `recorded` steps and an extract's `fields`, keyed by the system they were recorded on.
 
 ```bash
 dagu computer cache show [--step <id> [--op <n>]] [-f text|json] <DAG>
