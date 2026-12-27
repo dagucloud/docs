@@ -73,9 +73,7 @@ The new key gets the old key's surfaces. Rotate is also on the key's menu on the
 Rotate needs:
 
 - an old key that has not expired. For an expired key, create a new key instead.
-- room for one more key, under both [limits](#add-a-key).
-
-When a limit is reached, Rotate is refused and nothing changes. Delete a key you no longer use, then try again.
+- room for one more key. An account with [10 keys](#add-a-key) refuses Rotate, and nothing changes. Delete a key you no longer use, then try again.
 
 ### When Rotate Shows a Warning
 

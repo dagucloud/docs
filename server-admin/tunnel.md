@@ -4,7 +4,7 @@ description: Reach the UI and REST API from anywhere through Dagu's embedded Tai
 
 # Tunnel (Tailscale)
 
-`dagu server --tunnel` starts a Tailscale node inside the Dagu process. Devices on your tailnet then reach the UI and REST API at `http://dagu.<tailnet>.ts.net`, with no open port and no firewall change. With Funnel, the same URL is reachable from the internet.
+The tunnel lets you open the UI and the REST API from your other devices, with no open port and no firewall change. `dagu server --tunnel` joins your private Tailscale network, the **tailnet**, as a device of its own, which Tailscale calls a node. Devices on your tailnet then reach Dagu at `http://dagu.<tailnet>.ts.net`. With Tailscale Funnel, Dagu is also reachable from the internet.
 
 ```mermaid
 flowchart LR
@@ -17,6 +17,10 @@ flowchart LR
 The tunnel carries UI and API traffic only. Coordinator and worker traffic uses its own gRPC port; see [Network Setup](/server-admin/distributed/networking).
 
 ## Start the Tunnel
+
+::: warning `dagu server` only
+`dagu start-all` does not start the tunnel, and the installer's service runs `start-all`. To use the tunnel, run `dagu server --tunnel` and `dagu scheduler` as separate processes.
+:::
 
 1. Start the server with the tunnel:
 
@@ -43,11 +47,11 @@ The tunnel carries UI and API traffic only. Coordinator and worker traffic uses 
    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
    ```
 
+   The `Terminal` line says which shells administrators can open: `Disabled` without built-in sign-in, `Sandboxes only`, or `Host shell and sandboxes`.
+
 The node's identity is saved in `data/tailscale/`, so later starts connect without a login. Keep that directory on persistent storage.
 
-::: warning `dagu server` only
-`dagu start-all` does not start the tunnel, and the installer's service runs `start-all`. To use the tunnel, run `dagu server --tunnel` and `dagu scheduler` as separate processes.
-:::
+To check the tunnel later, open **System Status** and look at the **Tunnel Service** card. `GET /api/v1/services/tunnel` returns the same status, URL, and mode, and needs the developer role or higher. The server also writes the URL to `data/tunnel_url` each time the tunnel connects.
 
 ## Access Modes
 
@@ -57,7 +61,7 @@ The node's identity is saved in `data/tailscale/`, so later starts connect witho
 | Tailnet, HTTPS | `--tunnel --tunnel-https` | `https://dagu.<tailnet>.ts.net` | Devices on your tailnet | HTTPS certificates turned on |
 | Funnel | `--tunnel --tunnel-funnel` | `https://dagu.<tailnet>.ts.net` | Anyone on the internet | Funnel allowed for the node |
 
-In the default mode, WireGuard encrypts the traffic between devices, so the node serves plain HTTP on port 80. The HTTPS and Funnel modes serve TLS on port 443 with a certificate from Tailscale.
+In the default mode, Tailscale encrypts the traffic between devices with WireGuard, so the node serves plain HTTP on port 80. The HTTPS and Funnel modes serve TLS on port 443 with a certificate from Tailscale.
 
 - **HTTPS:** turn on HTTPS certificates under DNS in the Tailscale admin console (https://login.tailscale.com/admin/dns).
 - **Funnel:** add the `funnel` node attribute for the node in the tailnet policy file (https://login.tailscale.com/admin/acls).
@@ -127,14 +131,11 @@ The address is the one that Tailscale reports: the tailnet address of the device
 Those releases read these settings but do not enforce them. A server with `terminal.enabled` opens the host's shell to administrators through the tunnel, whatever `allow_terminal` says. To limit clients by address there, set `ip_access.allowed_ips` and add `127.0.0.1` to `ip_access.trusted_proxies`.
 :::
 
-## How It Behaves
+## Addresses, Links, and Failures {#how-it-behaves}
 
-- **No local hop.** The server answers the tunnel itself, whatever its `host` and `port` are. The access and audit logs show the client's own address.
-- **Terminal line of the banner.** `Disabled` without built-in sign-in, `Sandboxes only`, or `Host shell and sandboxes`.
+- **The server's own address does not matter.** The tunnel works whatever `host` and `port` are. The access and audit logs show the address of the client.
 - **Links in messages.** When `public_url` is not set, notifications and OAuth callbacks use the tunnel URL.
-- **Failure.** If the node is not connected within 60 seconds, the server logs `Tunnel failed to start (server will continue without tunnel)` and keeps serving on its own port.
-- **Status.** The **System Status** page has a **Tunnel Service** card. `GET /api/v1/services/tunnel` returns the same status, URL, and mode, and needs the developer role or higher.
-- **Last URL.** The server writes the URL to `data/tunnel_url` each time the tunnel connects.
+- **If the tunnel fails.** When the node is not connected within 60 seconds, the server logs `Tunnel failed to start (server will continue without tunnel)` and keeps serving on its own port.
 
 ## Related
 

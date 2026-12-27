@@ -48,7 +48,7 @@ You can change these times in the [settings](#settings).
 When the [requirements](#requirements) are met:
 
 - **Takeover:** a standby becomes active within the times above.
-- **No duplicate runs:** each slot of a recurring schedule has at most one run, also around a failover.
+- **No duplicate runs:** each scheduled time of a recurring schedule, called a slot, has at most one run, also around a failover.
 - **Missed slots:** a standby that replaces a failed scheduler runs the recurring slots that were missed in between, up to `scheduler.failover_recovery_window` back. It runs older slots only if the DAG's own `catchup_window` includes them. These runs follow the DAG's `overlap_policy`, which also decides what happens when an earlier run of the DAG still counts as running.
 - **Runs in progress:** a run goes on when the scheduler that started it stops or fails, if the process manager leaves it running. See [`KillMode`](#set-up-with-systemd). With `signal_handling.enable_propagation`, a stopping scheduler also stops the runs that it started.
 

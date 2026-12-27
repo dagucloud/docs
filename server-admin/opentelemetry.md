@@ -4,7 +4,7 @@ description: Export a trace for every DAG run over OTLP, with a span per step, s
 
 # OpenTelemetry Tracing
 
-Dagu can export a trace of each DAG run to any OTLP backend, such as Jaeger, Grafana Tempo, Honeycomb, or an OpenTelemetry Collector. Each run becomes one trace with a span for the run and one for each step. Sub-DAG runs, and services that your steps call, join the same trace.
+A trace shows what a run did step by step, and how long each step took. Dagu can send a trace of each DAG run to any backend that accepts OTLP, the OpenTelemetry protocol, such as Jaeger, Grafana Tempo, Honeycomb, or an OpenTelemetry Collector. The trace has one entry, a **span**, for the run and one for each step. Sub-DAG runs, and services that your steps call, join the same trace.
 
 ```mermaid
 flowchart LR

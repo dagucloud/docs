@@ -4,7 +4,7 @@ description: Map of the Operation section for installing, configuring, securing,
 
 # Operation
 
-This section is for the person who runs the server: install it, configure it, secure it, scale it out, watch it, and keep it healthy. Each table below links to the page that owns the topic.
+This section is for the person who runs the server. Find your task below.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
     style M stroke:#22c55e,stroke-width:1.6px
 ```
 
-One `dagu start-all` process runs the UI, the scheduler, and the coordinator, and keeps all state in files. The Scale pages add workers and a standby scheduler.
+One `dagu start-all` process is a complete server and keeps all state in files. It runs the UI, the scheduler, which starts workflows at their time, and the coordinator, which hands runs to other machines when you add some.
 
 ## Install
 

@@ -4,7 +4,7 @@ description: Run Dagu on an Amazon Lightsail instance with private Tailscale HTT
 
 # AWS
 
-Run Dagu on an Amazon Lightsail instance that only your tailnet can reach. A launch script installs everything, so the instance needs no inbound Dagu port and you need no SSH session.
+Run Dagu on an Amazon Lightsail instance that you reach only over your [private Tailscale network](./tailscale-vm). A launch script installs everything, so the instance needs no inbound Dagu port and you need no SSH session.
 
 ## Prerequisites
 

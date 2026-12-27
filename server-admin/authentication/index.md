@@ -4,7 +4,7 @@ description: Choose how people, scripts, and external systems sign in to a Dagu 
 
 # Authentication
 
-Dagu checks every UI and REST API request against one of three modes set by `auth.mode`. The default, `builtin`, gives each person an account with a role, and adds API keys for automation, webhook tokens for external triggers, and single sign-on through OIDC or an authenticating proxy.
+The setting `auth.mode` decides how people and programs sign in to the UI and the REST API: `builtin`, `basic`, or `none`. The default, `builtin`, gives each person an account with a role, and adds API keys for automation, webhook tokens for external triggers, and single sign-on through OIDC or an authenticating proxy.
 
 ## Choose a Mode
 
@@ -55,20 +55,10 @@ In `basic` mode, every request carries the shared username and password and acts
 
 Roles apply to users and service accounts. A service account's keys use the account's role. A user owned key has its own role, capped by its owner's current access. [User Management](./user-management) covers per-workspace roles.
 
-## In This Section
+## Related {#in-this-section}
 
-| Page | Covers |
-| --- | --- |
-| [Builtin Auth (RBAC)](./builtin) | Token settings, first admin, password login |
-| [User Management](./user-management) | Accounts, roles, workspace access |
-| [API Keys](./api-keys) | Credentials for CI, scripts, MCP clients, A2A callers, and remote nodes |
-| [Service Accounts](./service-accounts) | Identities for automation that hold a role and several keys |
-| [Webhooks](./webhooks) | Starting a workflow from another system |
-| [Public Webhook URLs](./public-webhook-urls) | Receiving GitHub, Stripe, or Slack events without an open port |
-| [OIDC](./oidc) and [OIDC Workspace Access](./oidc-workspace-access) | Single sign-on and group-to-role mapping |
-| [Proxy Authentication](./proxy) | Identity headers from an authenticating proxy |
-| [External Authorization](./external-authorization) | A gateway's signed identity token and an AuthZEN policy decision point |
-| [TLS/HTTPS](./tls) | Serving the UI and API over HTTPS |
-| [Remote Nodes](./remote-nodes) | Credentials one Dagu server uses to reach another |
-
-MCP clients authenticate with API keys too. See [MCP Authentication](/mcp/authentication).
+- [TLS/HTTPS](./tls): serve the UI and API over HTTPS
+- [OIDC Workspace Access](./oidc-workspace-access): give roles by the groups of your identity provider
+- [Public Webhook URLs](./public-webhook-urls): receive GitHub, Stripe, or Slack events without an open port
+- [Remote Nodes](./remote-nodes): the credential that one Dagu server uses to reach another
+- [MCP Authentication](/mcp/authentication): API keys for MCP clients

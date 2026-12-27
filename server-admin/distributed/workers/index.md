@@ -8,13 +8,72 @@ A worker is a `dagu worker` process that runs DAGs the coordinator hands it. It 
 
 To add one, see [Add and Remove Workers](./add-and-remove). To run workers in Docker or Kubernetes, see [Worker Deployment](./shared-nothing).
 
+## Workers on System Status {#web-ui-workers-page}
+
+Open **System Status** in the UI. Its **Workers** section lists each worker with its labels, its platform, and how many runs it executes out of how many it can, such as `1 of 4`.
+
+A badge beside the ID marks what needs a look:
+
+| Badge | Meaning |
+| --- | --- |
+| `Late heartbeat` | The last [heartbeat](#health-monitoring) is 5 to 15 seconds old |
+| `Not responding` | No heartbeat for 15 seconds |
+| `Older version`, `Newer version` | The worker runs another Dagu version than the server |
+| `Default namespace only` | The worker gets only runs of the default namespace |
+| `Plaintext` | The worker connects without TLS. See [Plaintext Connections](../troubleshooting#plaintext-connections-on-system-status). |
+
+Click a worker to see its running runs, version, connection, and last heartbeat.
+
+Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add and Remove Workers](./add-and-remove).
+
+The same list is available from the API, for any role from developer up:
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
+```
+
+::: details Example response
+```json
+{
+  "workers": [
+    {
+      "id": "gpu-worker-01",
+      "labels": {"gpu": "true", "region": "eu"},
+      "totalPollers": 100,
+      "busyPollers": 1,
+      "healthStatus": "healthy",
+      "lastHeartbeatAt": "2026-12-04T06:00:00Z",
+      "version": "2.32.0",
+      "versionDrift": "none",
+      "connection": "certificate",
+      "environment": "host",
+      "runningTasks": [
+        {
+          "dagName": "train-model",
+          "dagRunId": "20261204_060000",
+          "rootDagRunName": "train-model",
+          "startedAt": "2026-12-04T06:00:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `totalPollers` is how many runs the worker can execute at once, and `busyPollers` how many it executes now.
+- `versionDrift` is `none`, `behind`, `ahead`, or `unknown`, compared with the server that answers.
+- `connection` is `certificate`, `tls`, or `plaintext`. A `plaintext` worker also has `plaintextReason`.
+- A `certificate` worker has `certificateId` and `inviteId`, and `removing` while its removal waits for its runs.
+- `environment` is `host`, `container`, or `kubernetes`.
+:::
+
 ## How a Worker Runs
 
-- **Capacity:** the worker keeps `worker.max_active_runs` pollers open, `100` by default, so it runs up to that many DAG runs at once.
-- **Heartbeat:** it reports its labels, load, and running runs every second.
+- **Capacity:** it executes up to `worker.max_active_runs` runs at once, `100` by default.
+- **Heartbeat:** every second, it reports to the coordinator that it is alive, with its labels, load, and running runs.
 - **Files:** each run gets the DAG definition and its [file dependencies](/writing-workflows/file-dependencies) with the task. The worker keeps run files on its own storage and does not mount the server's data or DAG directory.
 - **Results:** status, logs, artifacts, and DAG state go back to the coordinator over the same connection.
-- **Stopping:** on `SIGINT` or `SIGTERM`, it starts no new runs and waits up to `worker.shutdown_timeout`, `60s` by default, for running ones before it cancels them.
+- **Stopping:** on `SIGINT` or `SIGTERM`, it starts no new runs, and stops the running ones as [Graceful Shutdown](/server-admin/operations#graceful-shutdown) describes. It waits up to `worker.shutdown_timeout`, `60s` by default, for them to end before it cancels them.
 
 ## Worker ID
 
@@ -28,7 +87,7 @@ dagu worker \
 
 A worker whose ID is a valid node name is also a [worker node](/writing-workflows/node-inventory#workers-as-nodes): `dagu nodes list` and the **Nodes** page list it, and steps can target it with `nodes`. The default `hostname@PID` is not a valid node name.
 
-## Health Monitoring {#health-monitoring}
+## Heartbeats and Health {#health-monitoring}
 
 The coordinator rates each worker by the time since its last heartbeat:
 
@@ -37,7 +96,7 @@ flowchart LR
   H["Healthy"] -->|5s| W["Warning"] -->|15s| U["Unhealthy"] -->|30s| S["Stale"]
 ```
 
-A new heartbeat makes the worker Healthy again. A Stale worker leaves the list.
+A new heartbeat makes the worker Healthy again. **System Status** shows Warning as `Late heartbeat` and Unhealthy as `Not responding`. A Stale worker leaves the list.
 
 ### When a Worker Stops Responding
 
@@ -66,65 +125,7 @@ When a coordinator is down or unreachable, the runs that it dispatched to worker
 
 You cannot change the 5 minutes. No other coordinator replica takes over the run. Workers need some seconds to reconnect, so keep a planned outage below four and a half minutes.
 
-## Workers on System Status {#web-ui-workers-page}
-
-Open **System Status** in the UI. Its **Workers** section lists each worker with its labels, its platform, and how many of its pollers run something, such as `1 of 4`.
-
-A badge beside the ID marks what needs a look:
-
-| Badge | Meaning |
-| --- | --- |
-| `Late heartbeat` | Warning: the last heartbeat is 5 to 15 seconds old |
-| `Not responding` | Unhealthy: no heartbeat for 15 seconds |
-| `Older version`, `Newer version` | The worker runs another Dagu version than the server |
-| `Default namespace only` | The worker gets only runs of the default namespace |
-| `Plaintext` | The worker connects without TLS. See [Plaintext Connections](../troubleshooting#plaintext-connections-on-system-status). |
-
-Click a worker to see its running runs, version, connection, and last heartbeat.
-
-Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add and Remove Workers](./add-and-remove).
-
-The same list is available from the API, for any role from developer up:
-
-```bash
-curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
-```
-
-::: details Example response
-```json
-{
-  "workers": [
-    {
-      "id": "gpu-worker-01",
-      "labels": {"gpu": "true", "region": "eu"},
-      "totalPollers": 100,
-      "busyPollers": 1,
-      "healthStatus": "healthy",
-      "lastHeartbeatAt": "2026-12-04T06:00:00Z",
-      "version": "2.28.1",
-      "versionDrift": "none",
-      "connection": "certificate",
-      "environment": "host",
-      "runningTasks": [
-        {
-          "dagName": "train-model",
-          "dagRunId": "20261204_060000",
-          "rootDagRunName": "train-model",
-          "startedAt": "2026-12-04T06:00:00Z"
-        }
-      ]
-    }
-  ]
-}
-```
-
-- `versionDrift` is `none`, `behind`, `ahead`, or `unknown`, compared with the server that answers.
-- `connection` is `certificate`, `tls`, or `plaintext`. A `plaintext` worker also has `plaintextReason`.
-- A `certificate` worker has `certificateId` and `inviteId`, and `removing` while its removal waits for its runs.
-- `environment` is `host`, `container`, or `kubernetes`.
-:::
-
-### Console Monitoring
+## Workers in Dagu Console {#console-monitoring}
 
 With [monitoring](/overview/console-monitoring) on a Team or Pro plan, or in a trial, the server reports its workers to Dagu Console. The console lists each worker's labels, running runs, last heartbeat, connection, and machine CPU, memory, and disk use. It alerts when fewer workers are live than a rule wants, or when a worker's machine runs low on disk or stays busy. See [Workers](/overview/console-monitoring-pages#workers) and [Too Few Workers Alerts](/overview/console-monitoring-alerts#too-few-workers-alerts).
 

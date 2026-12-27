@@ -4,7 +4,7 @@ description: Run Dagu on a DigitalOcean Droplet with private Tailscale HTTPS, us
 
 # DigitalOcean
 
-Run Dagu on a Droplet that only your tailnet can reach. A user data script installs everything, so the Droplet needs no inbound port and you need no SSH session.
+Run Dagu on a Droplet that you reach only over your [private Tailscale network](./tailscale-vm). A user data script installs everything, so the Droplet needs no inbound port and you need no SSH session.
 
 ## Prerequisites
 

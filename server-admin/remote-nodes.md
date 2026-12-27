@@ -4,7 +4,7 @@ description: Show and control several Dagu servers, such as development, staging
 
 # Remote Nodes
 
-A remote node is another Dagu server that this server's UI can show and control. Pick the node in the sidebar, and the pages show that server's workflows, runs, and logs. Each server keeps its own scheduler, workers, storage, and configuration.
+A remote node is another Dagu server that this server's UI can show and control. Pick the node in the sidebar, and the pages show that server's workflows, runs, and logs. Each server keeps its own scheduler, workers, storage, and configuration. Switching nodes changes what you see, not where workflows run.
 
 ```mermaid
 flowchart LR
@@ -13,7 +13,7 @@ flowchart LR
     L -- "REST API,<br/>stored credential" --> P[production]
 ```
 
-The local server checks the signed-in user's role, then forwards the request to the node's REST API with the credential stored for that node. The remote server applies the credential's role. [Remote Nodes Authentication](/server-admin/authentication/remote-nodes) lists which requests each role may forward.
+The server whose UI you opened, the local server, checks the signed-in user's role, then forwards the request to the node's REST API with the credential stored for that node. The remote server applies the credential's role. [Remote Nodes Authentication](/server-admin/authentication/remote-nodes) lists which requests each role may forward.
 
 ## Add a Node
 
@@ -48,12 +48,11 @@ remote_nodes:
 
 See [Configuration Reference](/server-admin/authentication/remote-nodes#configuration-reference) for every field, including `basic` and `none` authentication and `skip_tls_verify`.
 
-## How It Behaves
+## Limits {#how-it-behaves}
 
 - Requests to a remote node time out after 30 seconds. Log downloads and namespace deletions wait longer.
 - A user who can access only some workspaces cannot use remote nodes.
 - Some requests are never forwarded and return `This operation is not available on remote nodes`: sign-in, setup, password changes, metrics, webhook triggers, worker invites and removal, node inventories, OAuth apps, and connections.
-- Each server runs its own schedules. Switching nodes in the UI changes what you see, not where workflows run.
 
 For separate development, staging, and production servers that share one Git repository, see [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 

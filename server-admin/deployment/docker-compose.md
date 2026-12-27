@@ -9,7 +9,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
 ## Prerequisites
 
 - Docker Compose v2 (`docker compose`).
-- A [Dagu image tag](./docker-images#tags). The example pins `2.28.1`.
+- A [Dagu image tag](./docker-images#tags). The example pins `2.32.0`.
 
 ## Start
 
@@ -24,7 +24,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:2.32.0
        restart: unless-stopped
        ports:
          - "127.0.0.1:8080:8080"
@@ -48,7 +48,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
 
 4. Open `http://localhost:8080` and create the first admin account.
 
-The image's entrypoint keeps Tini as PID 1 and applies `PUID` and `PGID`. To run another command, change only `command:`; see [Entrypoint and Process Reaping](./docker-images#entrypoint-and-process-reaping).
+The image's entrypoint keeps Tini as PID 1 and applies `PUID` and `PGID`. To run another command, change only `command:`; see [How the Container Starts](./docker-images#entrypoint-and-process-reaping).
 
 ## Verify
 

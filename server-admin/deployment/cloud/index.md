@@ -17,7 +17,7 @@ Each guide creates one persistent Dagu server with builtin authentication and HT
 | Render | A Web Service with a Persistent Disk | Public platform URL | [Render](./render) |
 | Fly.io | A Machine with a Fly Volume | Public platform URL | [Fly.io](./fly-io) |
 
-- **Private access:** the four VM guides keep Dagu on `localhost` and publish it to your tailnet only. Do the shared [Private HTTPS setup](./tailscale-vm) once before any of them.
+- **Private access:** the four VM guides keep Dagu on `localhost` and publish it only to your tailnet, the private network between your devices that Tailscale sets up. Do the shared [Private HTTPS setup](./tailscale-vm) once before any of them.
 - **Public access:** exe.dev, Railway, Render, and Fly.io terminate HTTPS on the platform's own domain.
 
 ## What Every Guide Sets Up

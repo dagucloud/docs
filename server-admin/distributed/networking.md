@@ -11,7 +11,7 @@ Workers need one route: TCP from the worker to the coordinator, on port `50055` 
 | Where the workers are | Use |
 | --- | --- |
 | On the same network as the server, or on a VPN | [Direct connection](#direct-connection) |
-| On the same tailnet | [Direct connection](#tailnets) with the MagicDNS name |
+| On the same tailnet, a private Tailscale network | [Direct connection](#tailnets) with the MagicDNS name |
 | In the same Kubernetes cluster | [The Helm chart](/server-admin/deployment/kubernetes#distributed-mode), which sets this up, or [your own Service](#kubernetes) |
 | In another cluster or cloud | [A load balancer that passes TCP](./workers/shared-nothing#multi-cluster-deployment) |
 | On hosts that reach the server only over SSH | [SSH port forwarding](#ssh-port-forwarding) |

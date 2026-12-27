@@ -29,7 +29,7 @@ API keys need [builtin authentication](./builtin).
 - **Admins** see every key on **Administration** > **API Keys**.
 - **Namespace managers** open **API Keys** from the sidebar while namespaces are turned on. They manage keys whose access is only on namespaces they manage. For a user owned key, they must also own it.
 
-The page lists each key with its owner, surfaces, last use, and expiry.
+The page lists each key with its owner, its [surfaces](#accepted-surfaces) (the interfaces that accept it), its last use, and its expiry.
 
 ![API Keys page listing a service account key that accepts A2A and a user owned key that accepts REST](/auth-api-keys.png)
 

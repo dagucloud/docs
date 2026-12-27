@@ -8,17 +8,6 @@ These settings control the web server that `dagu server` and `dagu start-all` ru
 
 How `config.yaml`, `DAGU_*` variables, and flags combine is explained in [Configuration](/server-admin/configuration). Every key with its variable and default is in the [Configuration Reference](/server-admin/reference).
 
-Each request passes these checks in order and stops at the first one it fails. The first three are described in [Restrict Network Access](#restrict-network-access):
-
-```mermaid
-flowchart LR
-    R["Request"] --> N["Network checks<br/>IP, host name, origin"] --> U["User checks<br/>sign-in, role, permissions"] --> UI["UI and API"]
-
-    style N stroke:#f59e0b,stroke-width:1.6px
-    style U stroke:#3b82f6,stroke-width:1.6px
-    style UI stroke:#22c55e,stroke-width:1.6px
-```
-
 ## Minimal Example
 
 A server reachable from other machines at `https://dagu.example.com` through a reverse proxy that terminates TLS:
@@ -79,13 +68,24 @@ location /dagu/ {
 }
 ```
 
+`/dagu/mcp` needs a location of its own that sends `Host: localhost`. With the one above, MCP calls fail with `403`. See [Run Behind a Reverse Proxy](/mcp/architecture#reverse-proxy).
+
 Live updates use server-sent events. Dagu sends `X-Accel-Buffering: no`, so nginx does not buffer them.
 
 `api_base_path` (default `/api/v1`) changes the API path inside the base path. Leave it at the default unless a client requires another path.
 
 ## Restrict Network Access {#restrict-network-access}
 
-Three checks run before sign-in. Use them together with [authentication](#authentication):
+Three network checks run before sign-in. Use them together with [authentication](#authentication). A request stops at the first check it fails:
+
+```mermaid
+flowchart LR
+    R["Request"] --> N["Network checks<br/>IP, host name, origin"] --> U["User checks<br/>sign-in, role, permissions"] --> UI["UI and API"]
+
+    style N stroke:#f59e0b,stroke-width:1.6px
+    style U stroke:#3b82f6,stroke-width:1.6px
+    style UI stroke:#22c55e,stroke-width:1.6px
+```
 
 | Check | Key | Rejects with |
 | --- | --- | --- |
@@ -126,9 +126,15 @@ Dagu believes these headers on every request from an address in `trusted_proxies
 - **List every proxy in a chain.** Each proxy after the first must append the address that it received the request from to `X-Forwarded-For`. Dagu takes the last address in the header that is not in `trusted_proxies`.
 - **`X-Real-IP` instead:** a proxy that sends the client address only in `X-Real-IP` must set that header itself. It must also remove `X-Forwarded-For`, because Dagu reads that header first.
 
-With `allowed_ips` set, Dagu refuses a request when the address in the header is not valid. If a trusted proxy sends neither header, Dagu checks the address of the proxy. If `allowed_ips` includes that address, every client of the proxy is admitted.
+With `allowed_ips` set, the address that Dagu checks depends on who sends the request:
 
-Without `trusted_proxies`, Dagu ignores the headers and checks the address that connects to it. With a proxy on the same host, `allowed_ips: [127.0.0.1]` then admits every client of that proxy. To check those clients, list `127.0.0.1` in `trusted_proxies`, and have the proxy set the header as described above. Any program on that host can then claim any address.
+| Request | What Dagu checks |
+| --- | --- |
+| From an address in `trusted_proxies`, with a client address in the header | That client address. If it is not a valid address, Dagu refuses the request. |
+| From an address in `trusted_proxies`, with neither header | The address of the proxy. If `allowed_ips` includes it, every client of the proxy is admitted. |
+| From any other address | The address that connects. Dagu ignores the headers. |
+
+**A proxy on the same host** connects from `127.0.0.1`. Unless it is in `trusted_proxies`, `allowed_ips: [127.0.0.1]` admits every client of that proxy. To check those clients, list `127.0.0.1` in `trusted_proxies`, and have the proxy set the header as described above. Any program on that host can then claim any address.
 
 `trusted_proxies` also affects:
 

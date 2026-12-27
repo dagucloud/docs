@@ -4,41 +4,13 @@ description: Deploy Dagu workers that share no storage with the server, with Doc
 
 # Worker Deployment
 
-Workers share no storage with the server. Everything a run needs arrives with its task, and everything it produces goes back over the worker's gRPC connection to the coordinator. A worker therefore needs only that connection, its own scratch storage, and the tools and credentials its steps call.
+This page shows how to run workers with Docker Compose, on Kubernetes, and in another cluster. For one machine, follow [Add and Remove Workers](./add-and-remove) instead.
 
-## What Travels Over the Connection
+Workers share no storage with the server. Each run arrives over the worker's connection to the coordinator, and its results go back the same way. A worker therefore needs only that connection, local disk space for the files of its runs, and the tools and credentials that its steps use.
 
-| Data | Direction | Notes |
-| --- | --- | --- |
-| DAG definition | To the worker | Sent with every task |
-| [File dependencies](/writing-workflows/file-dependencies) | To the worker | Files beside the DAG that steps declare. They become the run's `DAG_RUN_WORK_DIR`; undeclared files stay on the server. |
-| Runtime profiles and Dagu-managed secrets | To the worker | The coordinator resolves [profiles](/writing-workflows/runtime-profiles), [`secrets[].ref`](/writing-workflows/secrets#registry-refs), and [SSH credential refs](/step-types/ssh#credentials-from-secrets) |
-| Status | To the server | As steps change state, and a final status when the run ends |
-| Logs | To the server | Streamed while the run is active, so the UI shows them live |
-| [Artifacts](/writing-workflows/artifacts) | To the server | Stored with the run on the server |
-| DAG state | Both ways | `state.*` actions read and write through the coordinator |
+## Settings on the Server and the Workers {#configuration}
 
-Secrets from external providers, such as Vault or a cloud secret manager, resolve where the run executes. Give workers that provider's configuration, credentials, and network access.
-
-Resolved secrets travel over this connection, so keep it on [TLS](/server-admin/distributed/transport-security).
-
-### Logs During Outages
-
-A broken log stream does not fail the step. The worker keeps output the coordinator has not acknowledged and sends it when the stream reconnects. During a coordinator outage, it keeps the last 16 MiB of each step's stdout and stderr, and retries the final delivery for up to 5 minutes after the step ends.
-
-### Persistent State
-
-`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it under `paths.dag_state_dir`, `{data_dir}/dag-state` by default.
-
-With several coordinators, each state scope and store always goes to the same coordinator, so every worker sees one keyspace. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
-
-### Packaged Actions
-
-The worker that runs an action step resolves the action and packages its DAG, manifest, scripts, and helper files. The child action DAG can then run on any worker. External binaries are not packaged: declare portable CLIs with top-level `tools` in the action DAG, and each worker prepares them in its own cache. Pin action references, such as `acme/dagu-action-notify@v1.2.0`, so every worker runs the same version. See [Third-Party Actions](/dagu-actions/third-party).
-
-## Configuration
-
-On the coordinator, or `start-all`, listen on a reachable address and advertise the name workers use:
+On the server, listen on a reachable address and advertise the name workers use:
 
 ```yaml
 # Server config.yaml
@@ -69,7 +41,7 @@ dagu worker \
   --worker.labels=region=us-east-1
 ```
 
-The worker enrolls at its first start and then connects over TLS with its own certificate. See [Workers](./#settings) for every worker setting and [Network Setup](../networking) for addresses.
+The worker joins at its first start and then connects over TLS with its own certificate. See [Settings](./#settings) for every worker setting and [Network Setup](../networking) for addresses.
 
 ## Docker Compose
 
@@ -80,7 +52,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:2.32.0
        ports:
          - "127.0.0.1:8080:8080"
        environment:
@@ -90,7 +62,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
          - dagu-data:/var/lib/dagu
 
      dagu-worker:
-       image: ghcr.io/dagucloud/dagu:2.28.1
+       image: ghcr.io/dagucloud/dagu:2.32.0
        command: ["dagu", "worker"]
        environment:
          - DAGU_WORKER_COORDINATORS=dagu:50055
@@ -118,7 +90,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
    docker compose up -d --scale dagu-worker=3
    ```
 
-The workers keep no volume, so each enrolls again with the invite when it starts. Keep the server's `dagu-data` volume: a coordinator that starts with an empty data directory creates a new CA, and the invite no longer matches it. Workers on other hosts also need port `50055` published and an advertised address they can resolve.
+The workers keep no volume, so each joins again with the invite when it starts. Keep the server's `dagu-data` volume. With an empty data directory, the coordinator creates a new certificate authority (CA), and the invite no longer matches it. Workers on other hosts also need port `50055` published and an advertised address they can resolve.
 
 ## Kubernetes Deployment
 
@@ -143,7 +115,7 @@ spec:
     spec:
       containers:
         - name: dagu
-          image: ghcr.io/dagucloud/dagu:2.28.1
+          image: ghcr.io/dagucloud/dagu:2.32.0
           args:
             - "dagu"
             - "start-all"
@@ -191,7 +163,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: ghcr.io/dagucloud/dagu:2.28.1
+          image: ghcr.io/dagucloud/dagu:2.32.0
           args:
             - "dagu"
             - "worker"
@@ -210,7 +182,7 @@ spec:
 ```
 
 - The `dagu-worker-invite` Secret holds a reusable invite under the key `invite`. **Add worker** has a Kubernetes tab that gives a Secret and a Deployment, or run `dagu worker invite --reusable` in the server pod.
-- Worker pods need no volume. Each new pod enrolls with the invite.
+- Worker pods need no volume. Each new pod joins with the invite.
 - Keep `dagu-data` on persistent storage, or workers must join again after the server pod is replaced.
 
 ## Multi-Cluster Deployment
@@ -235,13 +207,43 @@ args:
   - "--worker.labels=region=us-west-2,cluster=cluster-b"
 ```
 
-Create the invite with the address the workers dial, here `coordinator.cluster-a.example.com:50055`. A load balancer in front of the coordinator must pass TCP through, since workers verify the coordinator's certificate themselves. Before you expose the port, set [`coordinator.require_token`](../transport-security#peer-token).
+Create the invite with the address the workers dial, here `coordinator.cluster-a.example.com:50055`, and give it to them as `DAGU_WORKER_INVITE`, as in the manifest above. A load balancer in front of the coordinator must pass TCP through, since workers verify the coordinator's certificate themselves. Before you expose the port, set [`coordinator.require_token`](../transport-security#peer-token).
+
+## What Travels Over the Connection
+
+| Data | Direction | Notes |
+| --- | --- | --- |
+| DAG definition | To the worker | Sent with every task |
+| [File dependencies](/writing-workflows/file-dependencies) | To the worker | Files beside the DAG that steps declare. They become the run's `DAG_RUN_WORK_DIR`; undeclared files stay on the server. |
+| Runtime profiles and Dagu-managed secrets | To the worker | The coordinator resolves [profiles](/writing-workflows/runtime-profiles), [`secrets[].ref`](/writing-workflows/secrets#registry-refs), and [SSH credential refs](/step-types/ssh#credentials-from-secrets) |
+| Status | To the server | As steps change state, and a final status when the run ends |
+| Logs | To the server | Streamed while the run is active, so the UI shows them live |
+| [Artifacts](/writing-workflows/artifacts) | To the server | Stored with the run on the server |
+| DAG state | Both ways | `state.*` actions read and write through the coordinator |
+
+The worker itself reads secrets from external providers, such as Vault or a cloud secret manager. Give workers that provider's configuration, credentials, and network access.
+
+The secrets that the coordinator resolves travel over this connection, so keep it on [TLS](/server-admin/distributed/transport-security).
+
+### Logs During Outages
+
+A broken log stream does not fail the step. The worker keeps output the coordinator has not acknowledged and sends it when the stream reconnects. During a coordinator outage, it keeps the last 16 MiB of each step's stdout and stderr, and retries the final delivery for up to 5 minutes after the step ends.
+
+### Persistent State
+
+`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it under `paths.dag_state_dir`, `{data_dir}/dag-state` by default.
+
+With several coordinators, the values of one state scope and store always go to the same coordinator, so every worker sees the same values. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
+
+### Packaged Actions
+
+The worker that runs an action step resolves the action and packages its DAG, manifest, scripts, and helper files. The child action DAG can then run on any worker. External binaries are not packaged: declare portable CLIs with top-level `tools` in the action DAG, and each worker prepares them in its own cache. Pin action references, such as `acme/dagu-action-notify@v1.2.0`, so every worker runs the same version. See [Third-Party Actions](/dagu-actions/third-party).
 
 ## PostgreSQL Connection Pool Management
 
 One worker runs many DAG runs at once, so the PostgreSQL steps in them share one connection pool per worker process:
 
-- `max_open_conns` caps connections across every database and run.
+- `max_open_conns` limits the connections of all databases and runs together.
 - Each database also keeps up to `max_idle_conns` idle connections for reuse.
 
 ```yaml

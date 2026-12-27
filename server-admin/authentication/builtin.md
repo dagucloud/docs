@@ -70,6 +70,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/dags
 
 The login response also holds `expiresAt` and the signed-in `user`. For long-running automation, use an [API key](./api-keys) instead of a password.
 
+### Failed Login Limit
+
 After 5 failed logins from one client address within 15 minutes, `POST /api/v1/auth/login` answers `429 Too Many Requests` with a `Retry-After` header. Requests from loopback are not counted.
 
 Behind a reverse proxy, Dagu needs the address of the client from it:

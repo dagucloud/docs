@@ -8,7 +8,7 @@ Git Sync keeps the server's workflows in a branch of a Git repository. **Pull** 
 
 ![The Git Sync page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
 
-It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, and A2A publishing files. See [Repository Layout](#repository-layout).
+Use it to review workflow changes in pull requests, to keep their history, or to give staging and production the same workflows. It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, and A2A publishing files. See [Repository Layout](#repository-layout).
 
 ## Set Up Git Sync {#set-up}
 
@@ -56,7 +56,7 @@ Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 - updates the files that were not changed here
 - keeps the edits made here, and marks a file **Conflict** when the repository changed it too
 - keeps the files deleted here as **Missing**, until you [delete them from the repository](#file-actions) or discard the deletion
-- copies every file back when the DAGs directory is lost, so that it holds none of the synced files, as on a new volume
+- copies every file back when the DAGs directory holds none of the synced files, as on a new volume
 - treats a new DAG file with the content of one that left the repository as a rename: the DAG [keeps its settings](#renamed-dags), except its webhook
 
 With publishing off, a pull copies every **Missing** file back.
@@ -85,24 +85,11 @@ To keep both changes, copy the lines you need from the repository's version into
 A file's **More actions** (`...`) menu has:
 
 - **Discard changes:** replace the file here with the repository's version.
-- **Move or rename:** rename the file here and in the repository, in one commit.
+- **Move or rename:** rename the file here and in the repository, in one commit. A file keeps its [kind](#item-ids): a file of a skill, for example, can move only to a place where it is still a file of a skill.
 - **Delete from the repository:** delete the file from the repository and from this server.
 - **Stop tracking:** make Git Sync forget the file, without changing it here or in the repository.
 
 The **Missing** section can delete or stop tracking all its files at once.
-
-### What a Renamed DAG Keeps {#renamed-dags}
-
-A renamed DAG keeps its default profile, notification settings, incident policy, and pin. If it was suspended, it stays suspended. Its past runs stay under the old name, unless the file sets `name`.
-
-The webhook moves only when you rename the DAG in Dagu. When a pull finds the rename, the webhook stays with the old name, and the result of the pull says so. Create a webhook for the new DAG, give its URL to the senders, and delete the old one.
-
-A renamed DAG can also lose its settings:
-
-- **The file was renamed and edited before the pull.** Dagu recognizes a rename by the unchanged content, so it treats the file as a new DAG. The DAG starts active.
-- **Several renamed DAGs have the same content.** Dagu cannot tell which of them got which new name, so the settings and the webhooks stay under the old names. If one of the DAGs was suspended, all the renamed ones are suspended.
-- **Another DAG has the old file name,** in another folder. The settings and the webhook stay with that name.
-- **Another DAG already has the new file name,** in any folder or in another directory that Dagu searches, such as [`paths.alt_dags_dir`](/server-admin/configuration#paths). The settings and the webhook stay under the old name. The two DAGs also share one suspension, so a suspended DAG can become active, or queued runs and retries of the other DAG can be held back. The result of the pull or rename says when this happens. Choose an unused file name to avoid it.
 
 ## Read-Only Servers {#read-only-servers}
 
@@ -141,29 +128,15 @@ repository/
         └── .attachments/…
 ```
 
-Each synced file is an item with an ID and a kind. The UI, `dagu sync`, and the REST API name items by ID:
-
-| Repository file | Kind | Item ID |
-| --- | --- | --- |
-| `daily-report.yaml` | `dag` | `daily-report` |
-| `scripts/generate.py` | `file` | `scripts/generate.py` |
-| `calendars/jp-banking.yaml` | `calendar` | `calendars/jp-banking` |
-| `a2a/summarize.yaml` | `a2a-publishing` | `a2a/summarize` |
-| `skills/refund-policy/SKILL.md` | `skill` | `skills/refund-policy/SKILL.md` |
-| `wiki/operations/runbook.md` | `doc` | `wiki/operations/runbook` |
-| `wiki/.attachments/operations/runbook/chart.png` | `doc-asset` | `wiki/.attachments/operations/runbook/chart.png` |
-
-DAG, calendar, A2A publishing file, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. Other IDs keep the full path.
-
 - **DAGs:** `.yaml` and `.yml` files, except `base.yaml`, which is never synced.
 - **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files.
 - **A2A publishing files:** `a2a/<name>.yaml` directly under the path, the [publishing files](/ai/a2a/reference#publishing-file) of agents.
-- **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the [skills](/features/skills/) of the **Skills** page, which `chat.completion` and `harness.run` steps name. The executable bit is kept. A move keeps a skill file a skill file, and a supporting file a supporting file. Other files under `skills/` are DAGs or supporting files.
+- **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the [skills](/features/skills/) of the **Skills** page, which `chat.completion` and `harness.run` steps name. The executable bit is kept. Other files under `skills/` are DAGs or supporting files.
 - **Wiki:** Markdown files under `wiki/`. A repository that has `docs/` and no `wiki/` keeps using `docs/`. A repository with both fails to pull.
 - **Supporting files:** every other regular file, such as scripts, SQL, templates, certificates, and binaries. The executable bit is kept.
 - **Not synced:** symlinks, submodules, and files outside the folder.
 
-Two files that map to the same ID, such as `report.yaml` and `report.yml`, fail the pull before anything is written.
+Two files with the same [ID](#item-ids), such as `report.yaml` and `report.yml`, fail the pull before anything is written.
 
 ::: warning Set the folder in a shared repository
 A pull copies every supporting file under the folder into `paths.dags_dir`. In a repository that holds other code, set **Folder in the repository** to the workflows directory.
@@ -222,6 +195,32 @@ After every pull, Dagu makes the inventories on the server match the file:
 Dagu first checks the whole file, as `dagu nodes import` does. If the file is missing or invalid, the pull fails and no inventory changes. When a pull changed the inventories, `dagu sync pull` prints `Node inventories updated`. Without an inventory file, Git Sync leaves the inventories alone.
 
 The file does not contain the host keys that you trusted on the server. To keep the key of a node in the repository, set its `host_key` in the file. See [Node Inventory](/writing-workflows/node-inventory).
+
+## Permissions
+
+Treat the repository as code that runs on the server. Review changes before they reach the synced branch, limit who can push to it, and keep secrets out of tracked files.
+
+When authentication is on, a user needs:
+
+- **To view** the **Git Sync** page with its status, diffs, and settings: access to all workspaces.
+- **To pull:** access to all workspaces, and the developer role or higher.
+- **To publish, discard, move, delete, or stop tracking:** the same as to pull, and publishing must be on.
+- **To set up, change settings, or test the connection:** the admin role.
+
+Every action but viewing and setup also needs [`permissions.write_dags`](/server-admin/server#permissions) on. This applies in every authentication mode, so with it off the UI and API refuse pulls even without authentication. Without the permission, **Pull** is disabled and the page offers no actions on files.
+
+## What a Renamed DAG Keeps {#renamed-dags}
+
+A renamed DAG keeps its default profile, notification settings, incident policy, and pin. If it was suspended, it stays suspended. Its past runs stay under the old name, unless the file sets `name`.
+
+The webhook moves only when you rename the DAG in Dagu. When a pull finds the rename, the webhook stays with the old name, and the result of the pull says so. Create a webhook for the new DAG, give its URL to the senders, and delete the old one.
+
+A renamed DAG can also lose its settings:
+
+- **The file was renamed and edited before the pull.** Dagu recognizes a rename by the unchanged content, so it treats the file as a new DAG. The DAG starts active.
+- **Several renamed DAGs have the same content.** Dagu cannot tell which of them got which new name, so the settings and the webhooks stay under the old names. If one of the DAGs was suspended, all the renamed ones are suspended.
+- **Another DAG has the old file name,** in another folder. The settings and the webhook stay with that name.
+- **Another DAG already has the new file name,** in any folder or in another directory that Dagu searches, such as [`paths.alt_dags_dir`](/server-admin/reference#paths). The settings and the webhook stay under the old name. The two DAGs also share one suspension, so a suspended DAG can become active, or queued runs and retries of the other DAG can be held back. The result of the pull or rename says when this happens. Choose an unused file name to avoid it.
 
 ## Set Up in `config.yaml` {#set-up-in-config-yaml}
 
@@ -301,40 +300,9 @@ ssh-keyscan github.com >> ~/.ssh/known_hosts
 
 Check the added key against the fingerprints your Git host publishes.
 
-## Configuration Reference {#configuration}
+### All Settings {#configuration}
 
-Every key has an environment variable: `git_sync.auto_sync.interval` is `DAGU_GITSYNC_AUTOSYNC_INTERVAL`, and `git_sync.auth.token_file` is `DAGU_GITSYNC_AUTH_TOKEN_FILE`.
-
-| Key | Default | Description |
-| --- | --- | --- |
-| `enabled` | `false` | Turns on Git Sync. |
-| `repository` | none | `github.com/org/repo`, or an `https://`, `http://`, `ssh://`, or `git@` URL. |
-| `branch` | `main` | Branch to pull from and push to. |
-| `path` | repository root | Subdirectory that holds the Dagu files. |
-| `inventory_path` | none | JSON file of [node inventories](#node-inventories), from the repository root. |
-| `push_enabled` | `true` | `false` makes the server [read-only](#read-only-servers). |
-| `auth.type` | `token` | `token` or `ssh`. |
-| `auth.token`, `auth.token_file` | none | Access token, or a file that holds it. |
-| `auth.ssh_key_path` | none | SSH private key, or the `.pub` file of a key in ssh-agent. |
-| `auth.ssh_passphrase`, `auth.ssh_passphrase_file` | none | Passphrase of the key, or a file that holds it. Not needed for a key in [ssh-agent](#ssh-agent). |
-| `auto_sync.enabled` | `false` | Pull in the background while the server runs. |
-| `auto_sync.on_startup` | `true` | With auto-sync, pull when the server starts. |
-| `auto_sync.interval` | `300` | Seconds between background pulls. `0` pulls only at startup. |
-| `commit.author_name` | `Dagu` | Author of published commits. |
-| `commit.author_email` | `dagu@localhost` | Author email of published commits. |
-
-## Permissions
-
-Treat the repository as code that runs on the server. Review changes before they reach the synced branch, limit who can push to it, and keep secrets out of tracked files.
-
-| Action | Requires, when authentication is on |
-| --- | --- |
-| Open the **Git Sync** page, view status, diffs, and settings | Access to all workspaces |
-| Pull | The above, the developer role or higher, and `permissions.write_dags` |
-| Publish, discard, move, delete, stop tracking | The above, the developer role or higher, `permissions.write_dags`, and publishing on |
-| Set up, change settings, or test the connection | Admin role |
-
-`permissions.write_dags` applies in every authentication mode, so with it off the UI and API refuse pulls even without authentication. Without the permission, **Pull** is disabled and the page offers no actions on files.
+The [Configuration Reference](/server-admin/reference#git-sync) lists every `git_sync` key with its default and its environment variable.
 
 ## CLI and REST API
 
@@ -350,7 +318,23 @@ dagu sync forget old-report   # stop tracking an item
 dagu sync cleanup             # stop tracking all missing items
 ```
 
-The commands work on the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Git Sync** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints. In REST paths, URL-encode item IDs: `scripts/report.py` becomes `scripts%2Freport.py`.
+The commands work on the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Git Sync** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints.
+
+### Item IDs {#item-ids}
+
+The commands, the REST API, and the UI name each synced file by an ID:
+
+| Repository file | Kind | Item ID |
+| --- | --- | --- |
+| `daily-report.yaml` | `dag` | `daily-report` |
+| `scripts/generate.py` | `file` | `scripts/generate.py` |
+| `calendars/jp-banking.yaml` | `calendar` | `calendars/jp-banking` |
+| `a2a/summarize.yaml` | `a2a-publishing` | `a2a/summarize` |
+| `skills/refund-policy/SKILL.md` | `skill` | `skills/refund-policy/SKILL.md` |
+| `wiki/operations/runbook.md` | `doc` | `wiki/operations/runbook` |
+| `wiki/.attachments/operations/runbook/chart.png` | `doc-asset` | `wiki/.attachments/operations/runbook/chart.png` |
+
+DAG, calendar, A2A publishing file, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. Other IDs keep the full path. In REST paths, URL-encode IDs: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 ## Related
 

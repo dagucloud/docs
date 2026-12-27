@@ -4,7 +4,9 @@ description: Add worker machines from the UI, send workflows to them by label, f
 
 # Distributed Execution
 
-Distributed execution runs DAGs on worker processes on other machines. The server keeps every run's state, while workers connect out to its coordinator and keep only the files of the runs they execute.
+Distributed execution runs workflows on other machines, called **workers**. Use it for steps that need a GPU, another operating system, or a private network, or to spread many runs over several machines.
+
+Workers connect to the **coordinator**, the part of the server that hands out runs. The server keeps the status, logs, and artifacts of every run. A worker keeps only the files of the runs it executes.
 
 ```mermaid
 flowchart LR
@@ -60,12 +62,12 @@ This sends a workflow to a GPU machine. You add the machine and follow the run i
 
 To take a worker out, choose **Remove** in its `...` menu on **System Status**. It can let the worker finish its runs first. See [Remove a Worker](./workers/add-and-remove#remove-a-worker).
 
-## Architecture
+## Parts of a Distributed Setup {#architecture}
 
 - **The server** is the UI, API, scheduler, and coordinator. `dagu start-all` runs all four; `dagu coordinator` runs the coordinator alone.
-- **The coordinator** is a gRPC service on port `50055`. The scheduler and API hand it runs, and it hands them to workers.
-- **Workers** dial the coordinator. They need no inbound port, and they do not mount the server's data or DAG directory.
-- **The task carries the DAG definition.** Scripts and other files beside the DAG travel as [file dependencies](/writing-workflows/file-dependencies).
+- **The coordinator** listens on port `50055`. The scheduler and API give it runs, and it hands them to workers over gRPC.
+- **Workers** connect to the coordinator. They need no inbound port, and they do not mount the server's data or DAG directory.
+- **Each worker gets the DAG definition with the run.** Scripts and other files beside the DAG are sent only when the DAG lists them as [file dependencies](/writing-workflows/file-dependencies).
 - **Workers send back** status, logs, artifacts, and DAG state over the same connection. Logs stream while the run is active, so the UI shows them live.
 
 ## How a Run Reaches a Worker
@@ -87,13 +89,13 @@ sequenceDiagram
 ```
 
 - A worker keeps polling and sends a heartbeat every second. The coordinator gives a task only to a healthy worker whose labels match the DAG's `worker_selector`.
-- When no healthy worker matches, the coordinator holds the run as **Queued** for up to `coordinator.worker_wait_timeout`, `2m` by default. The first matching worker that registers in time takes it; after that, the run fails with an error that names the selector. A run that resumes after a person acted [waits again](/writing-workflows/human-in-the-loop#no-worker) instead of failing. `0` refuses the dispatch at once.
+- When no healthy worker matches, the run waits as **Queued**, and the first matching worker that connects takes it. An enqueued or scheduled run waits without a limit. Any other run fails after `coordinator.worker_wait_timeout`, `2m` by default, with an error that names the selector. With `0`, it fails at once. A run that resumes after a person acted [waits again](/writing-workflows/human-in-the-loop#no-worker) instead of failing.
 - When a worker stops responding, its runs are marked failed after 5 minutes. See [Worker Health](./workers/#health-monitoring).
 - When a coordinator is down, runs on workers keep going for up to 5 minutes. See [Coordinator Outages](./workers/#coordinator-outages).
 
-## Local or Distributed
+## Which Runs Go to a Worker {#local-or-distributed}
 
-Each run goes through these rules in order, and the first match decides:
+The first condition that holds decides where a run executes:
 
 | Order | Condition | Runs |
 | --- | --- | --- |
@@ -111,9 +113,9 @@ The same rules apply to every way a run starts: the UI and API, retries, `dagu e
 
 An enqueued run enters the server's queue first. The queue applies `max_concurrency`, and the rules above decide only when the run leaves the queue. Distributed runs therefore count against queue limits too.
 
-### Sub-DAG Dispatch
+### Sub-DAGs {#sub-dag-dispatch}
 
-Each sub-DAG decides for itself. A local parent can send a child to a worker, and a parent on a worker can run a child locally with `worker_selector: local`. This holds for `action: dag.run` and `action: dag.enqueue`, except that a parent on a worker cannot use `dag.enqueue`: a worker has no queue to put the child in.
+The rules apply to each sub-DAG on its own. A local parent can send a child to a worker, and a parent on a worker can run a child locally with `worker_selector: local`. This holds for `action: dag.run` and `action: dag.enqueue`, except that a parent on a worker cannot use `dag.enqueue`: a worker has no queue to put the child in.
 
 A step can set the child's selector:
 
@@ -138,23 +140,16 @@ default_execution_mode: distributed
 `DAGU_DEFAULT_EXECUTION_MODE=distributed` does the same.
 
 ::: warning Build workflows run locally
-`type: build` needs local file fencing and is rejected on workers. With a distributed default, set `worker_selector: local` on each build workflow. See [Build Workflows](/writing-workflows/incremental-workflows).
+A workflow with `type: build` runs only on the server, and is rejected when it would go to a worker. With a distributed default, set `worker_selector: local` on each build workflow. See [Build Workflows](/writing-workflows/incremental-workflows).
 :::
 
 ### Force Local Execution
 
-`worker_selector: local` keeps a DAG on the server, whatever the default and any labels:
-
-```yaml
-worker_selector: local
-
-steps:
-  - run: curl -fsS http://localhost:8080/api/v1/health
-```
+`worker_selector: local` keeps a DAG on the server, whatever the default and any inherited labels say. See [Keep a DAG on the Server](./worker-labels#worker-selector-local).
 
 ### Human Tasks
 
-A root DAG with [`action: human.task`](/writing-workflows/human-tasks) follows the same rules. When a worker reaches the task, it saves the `waiting` state and releases the run. Once the form is completed, the scheduler queues the same run again, so the scheduler must keep running. Sub-DAGs cannot contain human tasks.
+A DAG with a step that a person completes, [`action: human.task`](/writing-workflows/human-tasks), follows the same rules. When a worker reaches the task, it saves the run as `waiting` and no longer holds it. Once the form is completed, the scheduler queues the same run again, so the scheduler must keep running. Sub-DAGs cannot contain human tasks.
 
 ## Security
 

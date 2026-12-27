@@ -72,7 +72,14 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 - A user with access to selected workspaces only cannot use remote nodes, because local workspace grants do not map to the remote node's workspaces.
 - Never forwarded: login, setup, and password changes; metrics; webhook triggers; worker invites and worker removal; node inventories; OAuth apps; and connections, including notification connections.
 - With `auth.mode: none` or `basic`, no roles apply, but `permissions.run_dags` and `permissions.write_dags` still apply to forwarded requests.
-- A remote DAG's `env` values, including those its base config adds, are masked in the parsed DAG for a local role below `developer`, as they are on the local server. This covers the DAG's details, spec, and validation responses, and its live updates. The raw YAML in the spec response is not masked, there or on the local server, so a value written literally in the file stays visible to anyone who can read the DAG; keep credentials in [secrets](/writing-workflows/secrets). A remote answer that cannot be masked returns `502`, or ends the event stream, instead of reaching the caller.
+
+### Who Sees the `env` Values of a Remote DAG
+
+For a local role below `developer`, Dagu masks the `env` values of a remote DAG, including those that its base config adds. It does the same for DAGs of the local server.
+
+- **Masked:** the `env` values in the DAG's details, in the parsed DAG of its spec and validation responses, and in its live updates.
+- **Not masked:** the YAML text of the DAG. A value that is written in the file stays visible to anyone who can read the DAG, on a remote node and on the local server. Keep credentials in [secrets](/writing-workflows/secrets).
+- **When Dagu cannot mask an answer** of the remote node, it does not pass the answer on. The request returns `502`, or the live updates end.
 
 ## TLS
 

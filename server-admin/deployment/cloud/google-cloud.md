@@ -4,7 +4,7 @@ description: Run Dagu on a Google Compute Engine VM with private Tailscale HTTPS
 
 # Google Cloud
 
-Run Dagu on a Compute Engine VM that only your tailnet can reach. A startup script installs everything, so the VM needs no inbound port and you need no SSH session.
+Run Dagu on a Compute Engine VM that you reach only over your [private Tailscale network](./tailscale-vm). A startup script installs everything, so the VM needs no inbound port and you need no SSH session.
 
 ## Prerequisites
 

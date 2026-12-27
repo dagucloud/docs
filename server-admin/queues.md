@@ -4,7 +4,7 @@ description: Define named queues in config.yaml to cap how many runs execute at 
 
 # Queues
 
-A queue caps how many runs execute at once across the DAGs that share it. Define queues in the server's `config.yaml`, and add DAGs to one with `queue:`, as [Queue Assignment](/writing-workflows/queues) describes.
+A queue caps how many runs execute at once across the DAGs that share it. Use one to keep heavy workflows from running at the same time, or to protect a database that they all use. Define queues in the server's `config.yaml`, and add DAGs to one with `queue:`, as [Queue Assignment](/writing-workflows/queues) describes.
 
 ## Define a Queue
 
@@ -18,7 +18,7 @@ queues:
       max_concurrency: 3
 ```
 
-Every DAG with `queue: batch` now shares two slots. A third run waits in `queued` until one of the two finishes, and runs leave the queue oldest first. Restart the scheduler after you edit `config.yaml`.
+Two runs of the DAGs with `queue: batch` can now execute at once: the queue has two **slots**. A third run waits in `queued` until one of the two finishes, and runs leave the queue oldest first. Restart the scheduler after you edit `config.yaml`.
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ See the [Configuration Reference](/server-admin/reference#queues) for the queue 
 
 A queue defined in `config.yaml` is a **global queue**. Scheduled, catch-up, and enqueued runs of its DAGs, and their automatic retries, wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait).
 
-A DAG without `queue:`, or with a name that `config.yaml` does not define, gets a **local queue** of its own. It admits one run at a time, and its scheduled runs start directly instead of waiting in it.
+A DAG without `queue:`, or with a name that `config.yaml` does not define, gets a **local queue** of its own. It admits one run at a time. Scheduled runs on the server start directly instead of waiting in it. Scheduled runs for [workers](/server-admin/distributed/) wait in it.
 
 [Backfill](/writing-workflows/backfill) runs wait behind every other run of the queue.
 
@@ -52,7 +52,7 @@ Each queued run ends with a line such as:
 
 > **Cannot start**: The DAG-run cannot start because the queue active-run concurrency limit has been reached. Reason: Max Concurrency Reached Checked Dec 21, 10:09:03
 
-**Max Concurrency Reached** means every slot is in use, and the run starts when one frees up. Any other reason points to a problem, such as no worker that matches the run. Look it up in [Queued Runtime Conditions](#queued-runtime-conditions).
+**Max Concurrency Reached** means every slot is in use, and the run starts when one frees up. **Assignment Pending** means the run is being assigned to a worker. Any other reason points to a problem, such as no worker that matches the run. Look it up in [Reasons a Run Stays Queued](#queued-runtime-conditions).
 
 ### Dequeue Runs
 
@@ -72,6 +72,42 @@ dagu dequeue batch
 
 `--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` without `--dag-run` removes the run next in line. In the UI, **Start** on a workflow page enqueues the run by default. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
 
+## Reasons a Run Stays Queued {#queued-runtime-conditions}
+
+The queue's page and the **Run details** of the run show the reason in words, such as **No Matching Worker** for `NoMatchingWorker`:
+
+| Reason | Meaning |
+| --- | --- |
+| `MaxConcurrencyReached` | Every slot of the queue is in use. The queue still accepts more runs. |
+| `AssignmentPending` | The run is being assigned to a worker. |
+| `AssignmentUnavailable` | The scheduler cannot tell whether worker assignment can go ahead. |
+| `WorkerDispatchUnavailable` | Handing the run to a worker failed for now. The server log has the error. |
+| `NoMatchingWorker` | No healthy worker matches the run's `worker_selector`, or none of the matching workers runs the [chat steps](/writing-workflows/chat-steps#chat-steps-on-workers) of the run. |
+| `NoAvailableWorker` | No healthy worker is available. |
+| `AttemptIdentityMissing` | The stored record of the run lacks the IDs that worker assignment needs. |
+| `DAGSnapshotUnavailable` | The copy of the DAG that was stored with the run cannot be read. |
+| `LaunchFailed` | Starting the run on the server failed before the run reported that it started. |
+| `ExecutableMissing` | The `dagu` program that starts runs on the server is gone, for example because it was deleted while the scheduler kept running. These runs stay queued until it exists again, usually after a scheduler restart. Runs for workers in the same queue still start. |
+| `StartupNotObserved` | The run was started, but showed no sign of life in time: no heartbeat, no report from a worker, and no status change. |
+| `RunLivenessUnavailable` | The scheduler could not check whether the run started. |
+| `QueueStateUnavailable` | The scheduler could not read the queue. |
+
+::: details The `conditions` field of the API
+The API returns the reason in the `conditions` of a queued run. Each condition has a `type`, a `status`, a `reason`, a `message`, and a `checkedAt` time. The condition `Runnable` says whether the run can start, and a second condition with the same reason names what blocks it:
+
+| Reason | Type | Status |
+| --- | --- | --- |
+| `MaxConcurrencyReached` | `ConcurrencyReady` | `False` |
+| `AssignmentPending`, `AssignmentUnavailable`, `WorkerDispatchUnavailable` | `WorkerAssignmentReady` | `Unknown` |
+| `NoMatchingWorker`, `NoAvailableWorker` | `WorkerReady` | `False` |
+| `AttemptIdentityMissing`, `DAGSnapshotUnavailable` | `RunRecordReady` | `False` |
+| `LaunchFailed`, `ExecutableMissing`, `StartupNotObserved` | `StartObserved` | `False` |
+| `RunLivenessUnavailable` | `StartObserved` | `Unknown` |
+| `QueueStateUnavailable` | `QueueReady` | `Unknown` |
+
+`RunLivenessUnavailable` comes without a `Runnable` condition.
+:::
+
 ## How Slots Are Counted
 
 The scheduler checks a queue when its items change or a run ends, and every 30 seconds otherwise. It starts runs while this stays above zero:
@@ -80,33 +116,13 @@ The scheduler checks a queue when its items change or a run ends, and every 30 s
 free slots = max_concurrency - running local runs - running distributed runs - runs being started
 ```
 
-- **Running local runs** have a fresh process heartbeat. A crashed run stops sending one, so it does not hold a slot.
-- **Running distributed runs** hold a fresh lease from a worker.
-- **Runs being started** are launches and worker dispatches that have not reported back yet.
+- **Running local runs** execute on the server and report regularly that they are alive. A crashed run stops reporting, so it does not hold a slot.
+- **Running distributed runs** execute on a worker that still reports them.
+- **Runs being started** were launched or given to a worker, and have not reported back yet.
 
-## Queues Disabled
+## Turn Queues Off {#queues-disabled}
 
 With `queues.enabled: false`, scheduled runs start directly, `dagu enqueue` and `action: dag.enqueue` fail, and [catch-up](/writing-workflows/scheduling#catchup-missed-run-replay) does not run.
-
-## Queued Runtime Conditions
-
-While a run stays `queued`, the scheduler records why in the run's `conditions` field, which the queue's page and the run's **Run details** show. Each condition has a `type`, a `status`, a `reason`, a `message`, and a `checkedAt` time.
-
-| Reason | Blocking condition | Meaning |
-| --- | --- | --- |
-| `MaxConcurrencyReached` | `ConcurrencyReady`, `False` | Every slot of the queue is in use. The queue still accepts more runs. |
-| `AssignmentPending` | `WorkerAssignmentReady`, `Unknown` | The run is being assigned to a worker. |
-| `AssignmentUnavailable` | `WorkerAssignmentReady`, `Unknown` | The scheduler cannot tell whether worker assignment can go ahead. |
-| `WorkerDispatchUnavailable` | `WorkerAssignmentReady`, `Unknown` | Dispatch to a worker failed for now. The server log has the error. |
-| `NoMatchingWorker` | `WorkerReady`, `False` | No healthy worker matches the run's `worker_selector`, or none of the matching workers runs the [chat steps](/writing-workflows/chat-steps#chat-steps-on-workers) of the run. |
-| `NoAvailableWorker` | `WorkerReady`, `False` | No healthy worker is available. |
-| `AttemptIdentityMissing` | `RunRecordReady`, `False` | The queued attempt lacks the identity that worker assignment needs. |
-| `DAGSnapshotUnavailable` | `RunRecordReady`, `False` | The run's stored DAG snapshot cannot be read. |
-| `LaunchFailed` | `StartObserved`, `False` | A local launch failed before the run reported that it started. |
-| `ExecutableMissing` | `StartObserved`, `False` | The `dagu` executable that launches local runs is gone, for example because the binary was deleted while the scheduler kept running. Local runs stay queued until it exists again, usually after a scheduler restart. Distributed runs in the same queue still start. |
-| `StartupNotObserved` | `StartObserved`, `False` | The run started, but no heartbeat, lease, or status change arrived in time. |
-| `RunLivenessUnavailable` | `StartObserved`, `Unknown` | The scheduler could not check liveness during startup. No `Runnable` condition is written. |
-| `QueueStateUnavailable` | `QueueReady`, `Unknown` | The scheduler could not read the queue state. |
 
 ## Related
 

@@ -4,7 +4,7 @@ description: Choose where Dagu runs, as a native service, a container, a Helm re
 
 # Deployment
 
-Most installations run one `dagu start-all` process. It serves the UI and REST API, runs the scheduler, and executes steps, and it keeps all state in files under `DAGU_HOME`. Choose where that process runs first, then add workers or a standby scheduler only when you need them.
+Most installations run one `dagu start-all` process. It serves the UI and REST API, runs the scheduler, and executes steps, and it keeps all state in files under one directory, `DAGU_HOME`. Choose where that process runs first, then add workers or a standby scheduler only when you need them.
 
 ## Choose a Guide
 
@@ -41,7 +41,7 @@ Every guide above produces the same shape: one process on one machine, with loca
   <img src="/deployment-models/distributed-workers.svg" width="720" height="450" alt="Distributed workers: workers on your hosts poll the coordinator in the Dagu server over outbound gRPC, so they need no inbound port; the server writes status, logs, and artifacts to Dagu data." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-[Deployment Models](/overview/deployment-models) compares single-server, worker, and temporary-worker topologies.
+[Deployment Models](/overview/deployment-models) compares a single server, temporary workers, and distributed workers.
 
 ## Before Production
 

@@ -17,7 +17,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | How are passwords stored? | Hashed with bcrypt. |
 | What is the minimum password length? | 8 characters. |
 | Are sign-in attempts limited? | Yes. Five failures from one IP address within 15 minutes are limited. |
-| How long does a session last? | Set by `auth.builtin.token.ttl`. The default is 24 hours and the maximum is one year. ⟨Set to ○ hours here⟩ |
+| How long does a session last? | Set by `auth.builtin.token.ttl`. The default is 24 hours and the maximum is one year. ⟨Set to N hours here⟩ |
 | How are API keys stored? | Hashed with bcrypt. A key is shown in full once, when it is created. |
 
 ## Access Control
@@ -34,7 +34,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Question | Sample answer |
 | --- | --- |
 | Are user actions logged? | Yes. Sign-ins, changes to users, API keys, webhooks, DAGs, secrets, and workspaces, and terminal activity are recorded with who did them and when. A license is required. |
-| How long are logs kept? | 7 days by default, changed with `audit.retention_days`. `0` keeps them without limit. ⟨Set to ○ days here⟩ |
+| How long are logs kept? | 7 days by default, changed with `audit.retention_days`. `0` keeps them without limit. ⟨Set to N days here⟩ |
 | Can logs be sent to an external log platform? | Yes. Audit logs are daily JSON Lines files (`logs/admin/audit/YYYY-MM-DD.jsonl`), which a log shipper such as Fluent Bit forwards to a SIEM. |
 | How are logs protected from tampering? | By forwarding them to the log platform, which holds the protected copy. |
 

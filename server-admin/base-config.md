@@ -16,7 +16,7 @@ flowchart LR
     style P stroke:#f59e0b,stroke-width:1.6px
 ```
 
-Each layer overrides the one before it. The workspace layer applies only to DAGs labeled `workspace=<name>`. A field that no layer sets takes its built-in default.
+Each layer overrides the one before it. The second file is optional: a [workspace](#workspace-defaults) is a named group of DAGs, and its `base.yaml` applies only to DAGs labeled `workspace=<name>`. A field that no layer sets takes its built-in default.
 
 ## Minimal Example
 
@@ -41,19 +41,6 @@ steps:
 
 `etl-daily` runs with both `TZ` and `TARGET`, stops after one hour, and runs the failure handler when a step fails. Edits to `base.yaml` apply at the next DAG load, with no restart.
 
-## File Location
-
-| File | Path | Applies to |
-| --- | --- | --- |
-| Global | `{DAGU_HOME}/base.yaml`, or `~/.config/dagu/base.yaml` in XDG mode. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | Every DAG |
-| Workspace | `{paths.dags_dir}/workspaces/<workspace>/base.yaml` | DAGs labeled `workspace=<workspace>` |
-
-`dagu config` prints the resolved global path on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how the home directory is chosen.
-
-When the global file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
-
-The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
-
 ## Edit in the UI {#edit-in-the-web-ui}
 
 ![Base Configuration editor](/base-config-editor.png)
@@ -61,6 +48,19 @@ The file accepts DAG fields only. A server key such as `auth` makes every DAG fa
 Open **Base Config** under **Configure** in the sidebar. With a workspace selected, the **Global** and **Workspace** tabs switch between the two files. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
 
 Saving the global file needs the developer role or above. Saving a workspace file needs a role that can write in that workspace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
+
+## File Location
+
+| File | Path | Applies to |
+| --- | --- | --- |
+| Global | `base.yaml` in the config directory, such as `$DAGU_HOME/base.yaml` or `~/.config/dagu/base.yaml`. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | Every DAG |
+| Workspace | `{paths.dags_dir}/workspaces/<workspace>/base.yaml` | DAGs labeled `workspace=<workspace>` |
+
+`dagu config` prints the path of the global file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how Dagu finds its config directory.
+
+When the global file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+
+The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
 ## Workspace Defaults
 
@@ -72,7 +72,7 @@ A DAG whose labels include `workspace=<name>` also inherits `{paths.dags_dir}/wo
 
 See [Workspaces](/web-ui/workspaces) for what else a workspace scopes.
 
-## How Inheritance Works {#how-inheritance-works}
+## What a DAG File Overrides {#how-inheritance-works}
 
 A field that the DAG sets replaces the inherited value. A field that the DAG leaves out is inherited. These fields follow their own rules:
 
@@ -91,17 +91,17 @@ A field that the DAG sets replaces the inherited value. A field that the DAG lea
 | `harnesses` | Merged per name. `<name>: null` removes an inherited definition. |
 | `actions` | A name defined in both files fails the load as a duplicate. |
 
-Three cases skip part of the base file:
+In three cases, a part of the base file does not apply:
 
 - **`restart_policy`** cannot be set in `base.yaml`. A DAG that sets it in its own file is a [service](/writing-workflows/services) and drops the inherited schedules, DAG-level `retry_policy`, and `hist_retention_days`.
 - **Sub-DAG runs** skip the base `handler_on`, so a parent and its child do not both alert. See [Sub-DAG Handler Isolation](/writing-workflows/lifecycle-handlers#sub-dag-handler-isolation).
 - **Run parameters** from the CLI, API, or UI override `params` from every file.
 
-### Saved Runs
+### Retries Keep the Settings of Their Run {#saved-runs}
 
-A run stores the base settings it started with. Retries and restarts reuse them, except `smtp`, which they reload from the current global and workspace files before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
+A run stores the base settings it started with. Its retries and restarts reuse them, except `smtp`, which they reload from the current global and workspace files before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
 
-See [Run Snapshots and Retries](/writing-workflows/email-notifications#run-snapshots-and-retries) for credential storage.
+See [Which Settings a Retry Uses](/writing-workflows/email-notifications#run-snapshots-and-retries) for credential storage.
 
 ## Common Defaults
 

@@ -100,14 +100,14 @@ Invalid JSON, duplicate keys, unknown grant fields, or trailing input in the map
 
 ### Trusted Proxy Addresses
 
-`/proxy-login` reads the identity headers only when the direct TCP peer is trusted:
+The *peer* is the host that opens the TCP connection to Dagu. `/proxy-login` reads the identity headers only when the peer is trusted:
 
 - With `ip_access.trusted_proxies` set, the peer must match one of its addresses or CIDR ranges. Loopback is trusted only when listed.
 - With the list empty, only loopback (`127.0.0.0/8` and `::1`) is trusted.
 
 `X-Forwarded-For` and `X-Real-IP` do not change the peer for this check. Any other peer gets `403 access denied`, and Dagu logs `Proxy login denied` with `reason=untrusted_source` and the peer address, which shows what to list.
 
-The peer is whatever opens the connection to Dagu, which is not always the authentication service:
+The peer is not always the authentication service:
 
 | Deployment | Peer Dagu sees | Configuration |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ ip_access:
 
 The environment form is `DAGU_IP_ACCESS_TRUSTED_PROXIES=10.42.0.0/16`, with commas between entries. The same list decides which peers may supply forwarded client addresses for [`ip_access.allowed_ips`](/server-admin/server#ip-access-allowlist).
 
-## Identity Header Contract
+## What the Proxy Must Send {#identity-header-contract}
 
 For every request to Dagu, the proxy must:
 
@@ -241,6 +241,8 @@ Before you expose Dagu, check that:
 - With `require_mapping` on, an unmatched identity is rejected.
 - A disabled Dagu user cannot sign in.
 - The local recovery administrator works through its restricted path.
+
+## Troubleshoot a Login {#troubleshooting}
 
 | `/proxy-login` result | Meaning |
 | --- | --- |

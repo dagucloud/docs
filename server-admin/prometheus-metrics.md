@@ -4,7 +4,7 @@ description: Scrape Dagu's Prometheus endpoint. Every metric with its type and l
 
 # Prometheus Metrics
 
-The server exposes Prometheus metrics at `/api/v1/metrics`: run counts and durations, queue depth, scheduler and worker health, and Go runtime metrics. `dagu server` and `dagu start-all` serve the endpoint; workers report through their heartbeats, so their metrics come from the server too.
+The server exposes Prometheus metrics at `/api/v1/metrics`: run counts and durations, queue depth, scheduler and worker health, and Go runtime metrics. `dagu server` and `dagu start-all` serve the endpoint. Metrics of workers come from the server too, so you scrape only the server.
 
 ## Setup
 
@@ -103,8 +103,8 @@ These come from [distributed worker](/server-admin/distributed/) heartbeats.
 | `dagu_workers_registered` | gauge | Workers with a heartbeat record |
 | `dagu_worker_info` | gauge | One series per worker label, value `1`. Labels: `worker_id`, `label_name`, `label_value` |
 | `dagu_worker_heartbeat_timestamp_seconds` | gauge | Unix time of the last heartbeat. Labels: `worker_id` |
-| `dagu_worker_health_status` | gauge | One-hot: `healthy` (heartbeat under 5 s old), `warning` (under 15 s), `unhealthy`. Labels: `worker_id`, `status` |
-| `dagu_worker_pollers` | gauge | Poller slots: `total`, `busy`, `idle`. Labels: `worker_id`, `state` |
+| `dagu_worker_health_status` | gauge | `1` for the current status of the worker, `0` for the others: `healthy` (heartbeat under 5 s old), `warning` (under 15 s), or `unhealthy`. Labels: `worker_id`, `status` |
+| `dagu_worker_pollers` | gauge | Runs that the worker can take at once (`total`), has now (`busy`), and can still take (`idle`). Labels: `worker_id`, `state` |
 | `dagu_worker_running_tasks` | gauge | Tasks running on the worker. Labels: `worker_id` |
 | `dagu_worker_oldest_running_task_age_seconds` | gauge | Age of the oldest running task. Labels: `worker_id` |
 
@@ -178,7 +178,7 @@ Worker utilization by `pool` label, in percent:
     * on (worker_id) group_left(label_value) dagu_worker_info{label_name="pool"})
 ```
 
-Runs are queued but no worker has a free poller:
+Runs are queued, but no worker can take another run:
 
 ```promql
 dagu_dag_runs_queued_total > 0 and on () sum(dagu_worker_pollers{state="idle"}) == 0

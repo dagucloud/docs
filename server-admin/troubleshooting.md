@@ -4,7 +4,7 @@ description: Symptom, cause, and fix tables for common Dagu server problems with
 
 # Troubleshooting
 
-Find the symptom in the tables below. Each row gives the usual cause and the fix. Log messages are quoted as Dagu writes them, so you can search for them in your logs.
+Find the symptom in the tables below. Each row gives the usual cause and the fix. Log messages are quoted as Dagu writes them, so you can search for them in your logs. For a worker that does not connect, see [Troubleshoot Worker Connections](/server-admin/distributed/troubleshooting).
 
 ## First Checks
 
@@ -55,7 +55,7 @@ Set `debug: true` (or `DAGU_DEBUG=true`) for `DEBUG` messages while you diagnose
 | A run shows running, but its process is gone | The process was killed, or its host crashed. | The scheduler [marks it failed](/writing-workflows/scheduling#zombie-detection) within about 4 minutes and logs `Confirmed zombie DAG run, updated to failed status`. Opening the run in the UI or with `dagu status` repairs it sooner. |
 | Runs were marked failed after a host crashed | Runs on a failed host are not resumed. | Set a DAG-level [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy) to start them again. |
 | Runs stop when the service restarts | The service manager ends every process of the service. | Set `KillMode=process`. See [Keep Runs Across Restarts](/server-admin/upgrades#keep-runs-across-restarts). |
-| Runs stay queued | The queue is full, no scheduler is active, or no worker matches. | Open the run: **Run details** show why it waits. See [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions). |
+| Runs stay queued | The queue is full, no scheduler is active, or no worker matches. | Open the run: **Run details** show why it waits. See [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). |
 
 ## Scheduler Lock Messages {#scheduler-lock-messages}
 
@@ -76,7 +76,7 @@ These messages come from `dagu scheduler` and `dagu start-all` when schedulers s
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `stale file handle` or other I/O errors on NFS | The mount is `soft`, or the storage server had an outage. | Mount with `hard`, and check the storage server. |
-| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, set [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) to also remove the history of DAGs that no longer run, or remove old history with `dagu rm --history`. See [Log Cleanup](/server-admin/operations#log-cleanup). |
+| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, set [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) to also remove the history of DAGs that no longer run, or remove old history with `dagu rm --history`. See [Delete Old Runs](/server-admin/operations#log-cleanup). |
 
 ## Sign-In and Secrets
 

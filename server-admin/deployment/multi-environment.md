@@ -96,7 +96,7 @@ steps:
 - A DAG with no default runtime profile ignores profile-scoped entries.
 - An entry without `profile` is active in every deployment that syncs the file.
 
-See [Profile-Scoped Schedules](/writing-workflows/scheduling#profile-scoped-schedules).
+See [Different Schedules per Environment](/writing-workflows/scheduling#profile-scoped-schedules).
 
 ## Workers
 
@@ -122,11 +122,8 @@ remote_nodes:
 
 Use one [API key](/server-admin/authentication/api-keys) per connection, with the lowest role that works. To watch health, runs, and alerts of every deployment together, connect each to [Dagu Console](/overview/console-monitoring).
 
-## Before Production
+## Protect Production {#before-production}
 
-- Production has its own storage and credentials.
-- Git Sync tracks the production branch with `push_enabled: false`.
-- Profiles and secrets exist on production, and scheduled DAGs have the intended default profile.
-- Worker labels, network access, and credentials belong to production only.
-- [Authentication](/server-admin/authentication/) and [TLS](/server-admin/authentication/tls) protect the production URL.
-- [Backups](/server-admin/backup-restore) cover production run data and DAG state.
+- Require [sign-in](/server-admin/authentication/) and [TLS](/server-admin/authentication/tls) at the production URL.
+- [Back up](/server-admin/backup-restore) its run data and DAG state.
+- Check that every scheduled DAG has the intended default profile, since [profile-scoped schedules](#schedule-per-environment) depend on it.

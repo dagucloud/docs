@@ -4,7 +4,9 @@ description: Prepare Tailscale once so a Dagu VM on Google Cloud, AWS, Azure, or
 
 # Private HTTPS for VMs
 
-The Google Cloud, AWS, Azure, and DigitalOcean guides keep Dagu on `localhost` and publish it to your tailnet with Tailscale Serve. Only members of your tailnet whom the policy allows can open it, and the VM needs no inbound port or SSH session. Both processes run on the VM. Complete this page once, then follow the guide for your provider.
+[Tailscale](https://tailscale.com) joins your devices and servers in a private network, called a tailnet. The Google Cloud, AWS, Azure, and DigitalOcean guides keep Dagu on `localhost` of the VM, and use Tailscale Serve on the same VM to publish it to your tailnet over HTTPS. Only members of the tailnet whom its policy allows can open Dagu, and the VM needs no inbound port or SSH session.
+
+Complete this page once, then follow the guide for your provider.
 
 ```mermaid
 flowchart LR

@@ -59,7 +59,7 @@ For containers, set `signal_handling.drain_timeout`. A stopping Dagu then starts
 
 ## Active and Standby Pair
 
-Upgrade the standby first. The upgraded instance then takes over once, and an older version never takes over from a newer one.
+In a [high availability](/server-admin/deployment/high-availability) setup, two hosts share a data directory. The scheduler of one host is active, and the other waits as a standby. Upgrade the standby first. The upgraded instance then takes over once, and an older version never takes over from a newer one.
 
 ```mermaid
 sequenceDiagram
@@ -112,6 +112,8 @@ helm show chart dagu/dagu | grep -E '^(version|appVersion):'
 ## Workers
 
 Upgrade the binary or image on each worker host as well. The **Workers** section of **System Status** ([Workers](/server-admin/distributed/workers/#web-ui-workers-page)) marks each worker that is older or newer than the server.
+
+Workers that still mount the data directory of the server must connect to the coordinator instead. See [Migrating Shared-Filesystem Workers](/server-admin/distributed/workers/shared-filesystem).
 
 ## Verify
 
