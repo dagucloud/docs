@@ -21,7 +21,7 @@ There is no daemon to install, no image to build, and no volume to declare. It w
 
 In the UI, choose **In a sandbox** in the [form of the step](./quickstart#form), start the run, and open a terminal in the same sandbox:
 
-![The page of the sandbox dev in the Dagu UI with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
+![The page of the sandbox dev in the Dagu UI, with its image, CPUs, memory, disk, and size, and an open terminal in it](/sandbox/ui-terminal.png)
 
 ::: warning Beta
 The `sandbox` field, the `dagu sandbox` commands, and the REST API can still change.

@@ -72,11 +72,11 @@ The details list both under **Refused destinations**. Select **stderr** in the l
 
 Go back to **Resources > Sandboxes**. The sandbox `dev` is there, with everything that a step installed in it.
 
-![The Sandboxes page with the sandbox dev, its state, image, size, and last use](/sandbox/ui-list.png)
+![The Sandboxes page with the memory, CPUs, and disk in use, and the sandbox dev with its state, image, size, and last use](/sandbox/ui-list.png)
 
 Select `dev`, then **Open terminal**:
 
-![The page of the sandbox dev with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
+![The page of the sandbox dev, with its image, CPUs, memory, disk, and size, and an open terminal in it](/sandbox/ui-terminal.png)
 
 The terminal is for admins, and needs no setting. It needs the [built-in sign-in](/server-admin/authentication/), which is the default. With another sign-in, the page shows a command to run on the host instead.
 

@@ -10,7 +10,7 @@ description: List, open, stop, and delete named sandboxes, and change the settin
 
 Select **Resources > Sandboxes**. The page lists the named sandboxes of the server's host, and of the hosts of its [workers](./workers), with the steps that use each now. It also shows the [settings of each host](#settings).
 
-![The Sandboxes page with the sandbox dev, its state, image, size, and last use](/sandbox/ui-list.png)
+![The Sandboxes page with the memory, CPUs, and disk in use, and the sandbox dev with its state, image, size, and last use](/sandbox/ui-list.png)
 
 When a host cannot run a sandbox, the page says what is missing and gives the commands to copy.
 
@@ -22,7 +22,7 @@ A step makes the sandbox that it names, so you rarely need this. Create one your
 2. Enter a name. Leave **Image** empty for the [default image of the host](./resources#defaults). With workers, also choose the host.
 3. Select **Create**. Dagu makes the sandbox with the default CPUs, memory, and disk of the host, and opens a terminal in it.
 
-![The New sandbox dialog with the fields Name and Image](/sandbox/ui-new.png)
+![The New sandbox dialog with the fields Name and Image, and the default CPUs, memory, and disk of the host](/sandbox/ui-new.png)
 
 Then use it from a workflow: pick its name in the [form of a step](./quickstart#form), or copy the YAML from the page of the sandbox, under **Use it in a DAG**.
 
@@ -30,7 +30,7 @@ Then use it from a workflow: pick its name in the [form of a step](./quickstart#
 
 Select a sandbox to open its page. It shows the CPUs, memory, and disk that the sandbox has, its image, and the YAML that uses it.
 
-![The page of the sandbox dev with an open terminal in it, its image and size, and the YAML that uses it](/sandbox/ui-terminal.png)
+![The page of the sandbox dev, with its image, CPUs, memory, disk, and size, and an open terminal in it](/sandbox/ui-terminal.png)
 
 | Action | What it does | Needs |
 | --- | --- | --- |
