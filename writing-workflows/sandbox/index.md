@@ -1,25 +1,29 @@
 ---
-description: Give a coding agent or a script a full Linux to work in, while the host shows it only the step's working directory. What a sandbox is, what it guarantees, and where it ends.
+description: Run a command or a coding agent in a small Linux system of its own, so that it can change its working directory but not the rest of your machine. What it can access, how the isolation works, and where its limits are.
 ---
 
 # Sandbox (Beta)
 
-A coding agent is most useful when it can run any command without asking. On your machine, that means any command with your rights: it can read `~/.ssh`, delete a neighboring project, or run the install script of a package that nobody reviewed.
+A sandbox runs the command of a step in a small, separate Linux system on your machine, the host. The command can change the files in its working directory. It cannot read your other files, and by default it cannot reach your private network.
 
-A sandbox removes that trade-off. Add one field to a step, and its command gets a Linux of its own, in which it may do anything. Of your host it sees the step's working directory and the folders of its run, and nothing else.
+Use a sandbox for commands that you would not trust with your own account:
+
+- a coding agent that works without asking for permission
+- a build or a package install that runs code from the Internet
+- the tests of a pull request from someone else
+
+This step runs its command in a sandbox with the name `dev`:
 
 ```yaml
 working_dir: ~/src/shop
 
 steps:
   - id: test
-    sandbox: { name: dev }   # the only line that changes
+    sandbox: { name: dev }
     run: npm ci && npm test
 ```
 
-There is no daemon to install, no image to build, and no volume to declare. It works the same on a Linux server and on a Mac.
-
-In the UI, choose **In a sandbox** in the [form of the step](./quickstart#form), start the run, and open a terminal in the same sandbox:
+In the Web UI, choose **In a sandbox** when you [edit a step](./quickstart#form). The [Sandboxes page](./manage#web-ui) lists the sandboxes with a name and opens a terminal in them:
 
 ![The page of the sandbox dev in the Dagu UI, with its image, CPUs, memory, disk, and size, and an open terminal in it](/sandbox/ui-terminal.png)
 
@@ -27,79 +31,90 @@ In the UI, choose **In a sandbox** in the [form of the step](./quickstart#form),
 The `sandbox` field, the `dagu sandbox` commands, and the REST API can still change.
 :::
 
-## What the Command Can Reach
+## What a Command Can Access
 
-<picture>
-  <source media="(max-width: 640px)" srcset="/sandbox/sandbox-boundary-portrait.svg" width="400" height="760">
-  <img src="/sandbox/sandbox-boundary.svg" width="720" height="500" alt="The working directory is shared between the host and the sandbox, at the same path. The home folder and keys, Dagu itself, and other projects are not visible. The sandbox has its own files, processes, and users. Its TCP connections are each checked by Dagu before they reach the Internet." style="width: 100%; height: auto; margin: 16px 0 24px;">
-</picture>
+Without further settings, a command in a sandbox has this access:
 
-| | In the sandbox | On the host |
-| --- | --- | --- |
-| **Working directory** | Read and write, at the same path | The same files. Nothing is copied |
-| **Every other file** | Not there | Unchanged |
-| **Installed tools** | Stay in the sandbox, also for the next run | Nothing is installed |
-| **Variables and secrets** | Those that the DAG gives the step | Dagu's own never leave it |
-| **Network** | Public addresses, or only those that you list | The host and private networks are refused |
-| **Root** | Yes, so it can install packages | No rights beyond the user that runs Dagu |
+| Resource | Access |
+| --- | --- |
+| [Files of the host](./files) | It reads and writes its working directory and the folders of its run. It sees no other files. |
+| [Programs](./images) | It uses the programs of a container image, not those of the host. It is root in the sandbox and can install more. |
+| Environment variables | It gets those of the image and those that the workflow sets. It does not get the variables of Dagu itself. |
+| [Network](./network) | It connects to public addresses. It cannot connect to the host, to private networks, or to the service where a cloud machine gets its credentials. |
+| [CPU, memory, and disk](./resources) | It uses them up to the limits of the sandbox. |
 
-## Why It Holds
+You can change the image and the limits. You can also give a sandbox a list of allowed hosts, and Dagu then refuses every other connection.
 
-A container shares the kernel of the host: one flaw in that kernel, and a command is out. A sandboxed command never makes a system call to the kernel of the host. Another kernel answers it.
+## How the Isolation Works
+
+### A Separate Kernel
+
+A program asks the kernel, the core of the operating system, for every file, process, and connection. These requests are system calls. In a container, they go to the kernel of the host, so a flaw in it can expose the whole machine. In a sandbox, a different kernel answers them:
 
 <picture>
   <source media="(max-width: 640px)" srcset="/sandbox/sandbox-layers-portrait.svg" width="400" height="832">
   <img src="/sandbox/sandbox-layers.svg" width="720" height="456" alt="In a container, system calls of the command reach the kernel of the host. In a sandbox on Linux, the gVisor kernel answers them, and a system call filter limits gVisor itself. In a sandbox on macOS, a Linux kernel in a virtual machine answers them." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-- **On Linux**, it is [gVisor](https://gvisor.dev), a kernel that runs as an ordinary program. It needs neither root nor `/dev/kvm`, so it also works on a cloud VM.
-- **On a Mac** with Apple silicon, it is a small Linux virtual machine on Apple's Virtualization framework. It has no network card at all.
-- **On both**, a connection leaves only through Dagu, which checks the address that it is about to dial.
-- **It fails closed.** When a host cannot start a sandbox, the step fails and says what is missing. Dagu never runs it on the host instead.
+- **On Linux,** it is [gVisor](https://gvisor.dev), a kernel that runs as an ordinary process without root.
+- **On macOS,** it is a Linux kernel in a virtual machine, which uses Apple's Virtualization framework.
 
-[Architecture](./architecture) shows the parts and how they work together. [Security Model](./security) states each guarantee, what enforces it, and how to check it yourself.
+### Connections Through Dagu
 
-## What It Does Not Protect
+A sandbox is not attached to a network. For each connection, it asks a Dagu process outside the sandbox. That process checks the destination and opens the connection. Programs in the sandbox cannot go around this check, because there is no other way out.
 
-A boundary is only useful when you know where it ends:
+### When a Sandbox Cannot Start
 
-- **The working directory is the agent's.** It can change or delete every file in it, `.git` included. Commit what you must not lose.
-- **Later steps on the host can be tricked.** A `Makefile`, a script, or a git hook that the agent wrote runs with your rights when a host step runs it. Run such steps in a sandbox too.
-- **The Internet is open unless you close it.** The agent can send the working directory and its secrets anywhere. List the destinations in [`network`](./network) to limit this.
-- **Steps that share a sandbox trust each other.** Give a step that must stay apart a sandbox of its own.
+If the host cannot start a sandbox, the step fails. Dagu never runs the command on the host instead.
 
-The [full list](./security#limits) has the rest, with what to do about each.
+[Architecture](./architecture) describes the parts in detail.
 
-## Choose Where a Step Runs
+## What a Sandbox Does Not Protect
 
-| | Host | [`container`](/writing-workflows/container) | `sandbox` |
-| --- | --- | --- | --- |
-| Boundary | None | Namespaces on the host's kernel | A kernel of its own |
-| Needs | Nothing | Docker or Podman | Linux, or a Mac with Apple silicon |
-| Project files | All of the host | You declare `volumes` | The working directory, at the same path |
-| Tools that a step installs | On the host | Lost with the container, unless you manage one | Kept, with a `name` |
-| Limits on the network | None | The runtime's networks | A list of destinations |
-| Agent CLIs | You install them | In an image that you build | Claude Code, Codex, Copilot, goose, and OpenCode are added for you |
-| When Dagu itself runs in a container | Works | Works, with access to a daemon | [Not supported](./compatibility#hosts) |
+- **The working directory.** The command can change or delete everything in it, including the Git history. Push the work that you want to keep.
+- **Data that the command can read.** It can send its files and the secrets of its step to every host that it can connect to. A short list of allowed hosts limits this.
+- **Later steps on the host.** The command can change a script or a Git hook. If a step on the host runs that file later, the changed code has all the rights of Dagu. Run such a step in a sandbox too.
+- **Steps in the same sandbox.** They can read and change each other's files and processes. Use separate sandboxes for steps that must not affect each other.
+- **Flaws in the isolation itself.** Through a flaw in gVisor or in Apple's virtualization, an attacker could act on the host as the user that runs Dagu. Do not rely on sandboxes to separate customers on one machine.
 
-Use a sandbox for an agent that works without asking, and for code that you did not write: dependencies, build scripts, pull requests. Use a container when a step needs a service image, a GPU, or your existing images and volumes.
+The [Security Model](./security) explains each guarantee and how to protect a host further.
 
-## Where to Go Next
+## How Long a Sandbox Lives
 
-| | Page | Read it to |
-| --- | --- | --- |
-| **Start** | [Quickstart](./quickstart) | Run a first workflow from the UI, and let it try to break out |
-| **Use** | [Agents in a Sandbox](./agents) | Run Claude Code or Codex without permission prompts |
-| | [Git](./git) | Commit under your name, run several agents at once, and push safely |
-| | [Images](./images) | Choose the image, also from a private registry |
-| | [Install Tools](./tools) | Add what the image lacks, once |
-| | [Share and Reuse](./reuse) | Keep installed tools between steps, runs, and DAGs |
-| | [Files](./files) | Know what is shared, and keep the host safe from the results |
-| | [Network](./network) | Limit where a command can connect |
-| | [CPU, Memory, and Disk](./resources) | Set how much of a host sandboxes may take and what a new one gets, size one, and act when a step reaches a limit |
-| **Understand** | [Architecture](./architecture) | See the parts, and follow a step through them |
-| | [Security Model](./security) | Judge the boundary: guarantees, attacks, and limits |
-| | [Platforms and Compatibility](./compatibility) | Check your host, your install, and your programs |
-| **Operate** | [Sandboxes on Workers](./workers) | Send sandboxed steps to another machine |
-| | [Manage Sandboxes](./manage) | Create, open, stop, and delete them in the UI, and change the settings of a host |
-| | [Reference](./reference) | Look up a key, a rule, or an error |
+Dagu starts a sandbox when a step needs it, and stops it soon after the last command ends. What happens to its files depends on the name:
+
+- **With a name,** the sandbox keeps its files, such as installed tools. Later runs and other workflows on the same machine can use it again.
+- **Without a name,** the sandbox belongs to one run. Dagu deletes it when the run ends.
+
+Save results in the working directory, which is a folder of the host. A sandbox can lose its latest changes when the machine loses power or Dagu is killed. See [Share and Reuse](./reuse).
+
+## Performance
+
+- **Start:** A running sandbox takes the next command at once. A stopped one starts in about a second or less. The first use of an image takes longer, because Dagu downloads it.
+- **Speed:** Commands that start many processes or use many small files are slower than on the host, in the worst case several times. Measure a large build before you move it.
+- **Shared limits:** All sandboxes of a machine share a limit for memory and disk. When there is not enough memory for another one, its step waits. A stopped sandbox uses only disk.
+
+## Where Sandboxes Work
+
+Sandboxes work on Linux and on Macs with Apple silicon. They need no Docker, no background service, and no root. To test a machine, run `dagu sandbox check`.
+
+They do not work on Windows, on Macs with an Intel processor, or when Dagu itself runs in a container. In these cases, a [worker](./workers) on another machine can run the sandboxed steps.
+
+Commands in a sandbox cannot use Docker, virtual machines, GPUs, or UDP connections. See [Platforms and Compatibility](./compatibility).
+
+## Sandbox, Container, or Host
+
+- **Host,** the default: for commands that you trust and that use the tools of the machine.
+- **[Container](/writing-workflows/container):** for commands that need a GPU, a service image, or your existing images and volumes. It needs Docker or Podman, and also works when Dagu itself runs in a container.
+- **Sandbox:** for commands that must be isolated from the rest of the machine. Dagu adds coding agents such as Claude Code and Codex to it, so the image does not need them.
+
+## Next Steps
+
+| You want to | Read |
+| --- | --- |
+| Run a first sandbox and check its isolation | [Quickstart](./quickstart) |
+| Run a coding agent and sign it in | [Agents in a Sandbox](./agents) |
+| Let agents commit, and push their work safely | [Git](./git) |
+| Add tools that the image lacks | [Install Tools](./tools) |
+| Stop or delete sandboxes, and change the settings of a machine | [Manage Sandboxes](./manage) |
+| Look up a setting or an error | [Reference](./reference) |
