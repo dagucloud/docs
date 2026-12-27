@@ -1,5 +1,5 @@
 ---
-description: How Dagu is built. One binary whose services share file-based state, how a run executes, where its files live, and how workers and Dagu Cloud connect.
+description: How Dagu is built. One binary whose services share file-based state, how a run executes, how steps are isolated, where files live, and how workers and Dagu Cloud connect.
 ---
 
 # Architecture
@@ -41,10 +41,37 @@ flowchart LR
 
 1. **Load.** The DAG file is parsed and validated, and `base.yaml` defaults are merged in.
 2. **Admit.** The run starts now or waits in its [queue](/server-admin/queues). The scheduler starts queued runs as the queue has capacity.
-3. **Execute.** A `dagu start` process runs each step whose dependencies are done. Steps without a dependency between them run in parallel. Retries, timeouts, and handlers apply per step.
+3. **Execute.** A `dagu start` process runs each step whose dependencies are done. Steps without a dependency between them run in parallel. Their commands run on the host, in a container, or in a [sandbox](#step-isolation). Retries, timeouts, and handlers apply per step.
 4. **Record.** Each status change is appended to the run's `status.jsonl`, and each step's stdout and stderr go to their own log files.
 
 While a run is active, its process writes a heartbeat file and listens on a local control socket. The server asks that socket for live status and sends stop requests through it. Finished runs are read from their files.
+
+## Step Isolation {#step-isolation}
+
+By default, the command of a step runs as a host process, with the permissions of the user that runs Dagu. To isolate it, set [`container`](/writing-workflows/container) or [`sandbox`](/writing-workflows/sandbox/) (beta) on a step or a whole workflow.
+
+| Setting | Runs in | Kernel | Requirements |
+| --- | --- | --- | --- |
+| None | Host process | Host | None |
+| `container` | Docker or Podman container | Container host | Docker or Podman |
+| `sandbox` (beta) | gVisor on Linux, a Linux VM on macOS | Separate | [Linux, or a Mac with Apple silicon](/writing-workflows/sandbox/compatibility#hosts) |
+
+In a sandbox, the system calls of a command never reach the kernel of the host. On Linux, gVisor answers them. On macOS, a Linux VM on Apple's Virtualization framework does. A sandbox needs no Docker, no daemon, and no root.
+
+<picture>
+  <source media="(max-width: 640px)" srcset="/sandbox/sandbox-layers-portrait.svg" width="400" height="832">
+  <img src="/sandbox/sandbox-layers.svg" width="720" height="456" alt="In a container, system calls of the command reach the kernel of the host. In a sandbox on Linux, the gVisor kernel answers them, and a system call filter limits gVisor itself. In a sandbox on macOS, a Linux kernel in a virtual machine answers them." style="width: 100%; height: auto; margin: 16px 0 24px;">
+</picture>
+
+Only the command runs in the sandbox. Scheduling, retries, logs, and outputs stay in the process that runs the DAG. A run on a worker uses the sandboxes of the worker's host.
+
+- **Files.** The working directory is mounted read-write at the same path. The home folder, other projects, and the Docker socket are not mounted.
+- **Network.** The sandbox is not attached to the host's network. Dagu checks each destination and opens the TCP connection itself. Public addresses are allowed by default, and the host, private networks, and cloud metadata are refused. A [`network`](/writing-workflows/sandbox/network) list restricts the sandbox to the hosts that it names, and `network: []` refuses every connection.
+- **Resources.** `cpus`, `memory`, and `disk` limit each sandbox. `max_cpus`, `max_memory`, and `max_disk` limit all sandboxes of a host together. When memory or CPUs run short, Dagu stops idle sandboxes, and a step whose sandbox still does not fit waits for its turn. See [CPU, Memory, and Disk](/writing-workflows/sandbox/resources).
+- **Lifetime.** The first step that uses a named sandbox starts it. Other steps, runs, and workflows can share it, and it stops one minute after the last command. Installed tools are still there at the next start.
+- **Performance.** A running sandbox takes the next command without a wait, and a stopped one starts in about a second or less. Commands that start many processes or touch many small files run slower than on the host, several times in the worst case. See [Performance](/writing-workflows/sandbox/compatibility#performance).
+
+[Sandbox Architecture](/writing-workflows/sandbox/architecture) describes the parts of a sandbox, and the [security model](/writing-workflows/sandbox/security) what it guarantees and where it ends.
 
 ## Where Data Lives
 
