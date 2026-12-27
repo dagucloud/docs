@@ -72,7 +72,7 @@ Every route moves under the base path: the UI at `/dagu/`, the REST API at `/dag
 location /dagu/ {
     proxy_pass http://127.0.0.1:8080;          # keeps the /dagu prefix
     proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $remote_addr;    # drops what the client sent
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;    # web terminal
     proxy_set_header Connection "upgrade";
@@ -95,7 +95,7 @@ Three checks run before sign-in. Use them together with [authentication](#authen
 
 ### IP Access Allowlist
 
-Limit the whole HTTP server to known addresses or networks:
+`ip_access.allowed_ips` limits the server to clients at the listed addresses. It covers every route: UI, API, health, metrics, webhooks, live updates, terminal, and MCP. An empty list, the default, allows every address.
 
 ```yaml
 ip_access:
@@ -103,17 +103,37 @@ ip_access:
     - 203.0.113.10
     - 10.0.0.0/8
     - 2001:db8:1234::/48
-  trusted_proxies:      # DAGU_IP_ACCESS_TRUSTED_PROXIES
-    - 10.42.0.0/16
 ```
 
-- An empty `allowed_ips` turns the check off. When set, it covers every route: UI, API, health, metrics, webhooks, SSE, terminal, and MCP.
-- The list also covers the [Tailscale tunnel](/server-admin/tunnel#limit-access), by the address of each client, unless `tunnel.allowed_ips` is set.
-- Behind a proxy, list the proxy in `trusted_proxies`. Dagu reads `X-Forwarded-For` and `X-Real-IP` only from a trusted peer, and walks `X-Forwarded-For` from the right past every trusted address. List every proxy that appends to the header.
-- With an empty `trusted_proxies`, the list checks the address that connects to Dagu, whatever a header says. So `allowed_ips: [127.0.0.1]` admits only a proxy on the same host.
-- The [limit on failed sign-ins](/server-admin/authentication/builtin) and the audit log find the client in the same way, and also trust a proxy on the same host that is not in `trusted_proxies`.
-- A malformed forwarding header from a trusted proxy is rejected. Configure the proxy to drop client-supplied forwarding headers.
-- [Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses) also reads `trusted_proxies`. With an empty list, it accepts identity headers from loopback only.
+Clients of the [Tailscale tunnel](/server-admin/tunnel#limit-access) are checked too. If `tunnel.allowed_ips` is set, that list replaces this one for them.
+
+#### Behind a Reverse Proxy {#trusted-proxies}
+
+Behind a proxy, every connection comes from the address of the proxy. List the proxy in `trusted_proxies`, so that Dagu checks the client address that the proxy sends in `X-Forwarded-For` or `X-Real-IP`:
+
+```yaml
+ip_access:
+  allowed_ips:
+    - 203.0.113.10
+  trusted_proxies:      # DAGU_IP_ACCESS_TRUSTED_PROXIES
+    - 10.0.0.5
+```
+
+Dagu believes these headers on every request from an address in `trusted_proxies`. A client that can write them can claim an allowed address, so set up the list and the proxies as follows:
+
+- **List only proxies.** Use a range only if every address in it belongs to a proxy. A client with a listed address can claim any other address.
+- **Drop what the client sent.** The proxy that clients connect to must set `X-Forwarded-For` to the client address and discard the value that the client sent. In nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`. A proxy that does not set the header can pass on the one from the client.
+- **List every proxy in a chain.** Each proxy after the first must append the address that it received the request from to `X-Forwarded-For`. Dagu takes the last address in the header that is not in `trusted_proxies`.
+- **`X-Real-IP` instead:** a proxy that sends the client address only in `X-Real-IP` must set that header itself. It must also remove `X-Forwarded-For`, because Dagu reads that header first.
+
+With `allowed_ips` set, Dagu refuses a request when the address in the header is not valid. If a trusted proxy sends neither header, Dagu checks the address of the proxy. If `allowed_ips` includes that address, every client of the proxy is admitted.
+
+Without `trusted_proxies`, Dagu ignores the headers and checks the address that connects to it. With a proxy on the same host, `allowed_ips: [127.0.0.1]` then admits every client of that proxy. To check those clients, list `127.0.0.1` in `trusted_proxies`, and have the proxy set the header as described above. Any program on that host can then claim any address.
+
+`trusted_proxies` also affects:
+
+- **The [limit on failed sign-ins](/server-admin/authentication/builtin) and the audit log.** They use the same client address. For them, a proxy on the same host is trusted even when it is not listed.
+- **[Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses).** The list decides which proxies may send identity headers.
 
 ### Allowed Host Names
 
@@ -187,17 +207,23 @@ Roles from builtin auth apply on top of these switches. See [Roles](/server-admi
 
 ## Timezone
 
-`tz` (`DAGU_TZ`) sets the timezone for schedules and for times shown in the UI. Dagu also exports it to every step as `TZ`, replacing any `TZ` in its own environment, so programs that steps start, including services they restart, inherit it.
+`tz` (`DAGU_TZ`) sets the timezone for schedules and for times shown in the UI. It takes an IANA name:
 
 ```yaml
 tz: Europe/Berlin
 ```
 
-Without `tz`, Dagu uses the host's local time and adds no `TZ` to steps. A `TZ` already in Dagu's environment still reaches them. On Linux and macOS, the local time is UTC when `TZ` is unset and `/etc/localtime` is missing.
+Every step gets the same timezone in the variable `TZ`, in place of any `TZ` in Dagu's own environment.
 
-`tz` takes an IANA name. Dagu carries its own timezone database, so it accepts names the host cannot resolve; programs that use the host's C library then run in UTC. Check a host with `TZ=Europe/Berlin date`: output in UTC, or an abbreviation such as `Europe` instead of `CET`, means the host lacks the zone.
+Without `tz`, Dagu uses the host's local time, and steps get only a `TZ` that is already in Dagu's environment. On Linux and macOS, the local time is UTC when `TZ` is unset and `/etc/localtime` is missing.
 
-On such a host, remove `tz`, or clear `TZ` in the steps that need the host default:
+To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
+
+### Hosts Without Timezone Data
+
+Dagu has its own timezone data, but most programs that steps start use the data of the host. If the host lacks the zone, these programs run in UTC. To check, run `TZ=Europe/Berlin date` on the host. It must print `CET` or `CEST`, not `UTC` or `Europe`.
+
+On such a host, remove `tz`, or unset `TZ` for the programs that need the default of the host:
 
 ```yaml
 steps:
@@ -205,7 +231,7 @@ steps:
     run: env -u TZ /usr/local/bin/restart-service
 ```
 
-`TZ: ""` in a DAG's `env` leaves `TZ` set but empty, which most programs treat as UTC. To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
+`TZ: ""` in the `env` of a DAG does not help, because most programs treat an empty `TZ` as UTC.
 
 ## UI {#web-ui}
 

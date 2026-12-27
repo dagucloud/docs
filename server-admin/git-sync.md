@@ -93,12 +93,16 @@ The **Missing** section can delete or stop tracking all its files at once.
 
 ### What a Renamed DAG Keeps {#renamed-dags}
 
-A renamed DAG stays suspended if it was, and keeps its default profile, notification settings, incident policy, pin, and webhook. Past runs stay under the old name, unless the file sets `name`.
+A renamed DAG keeps its default profile, notification settings, incident policy, and pin. If it was suspended, it stays suspended. Its past runs stay under the old name, unless the file sets `name`.
 
-- **Rename found by a pull:** the webhook stays with the old name, since matching content only suggests a rename. The result names it. Create a webhook for the new DAG, give senders its URL, and delete the old one.
-- **Another DAG has the new file name**, also in another folder: settings and webhook stay under the old name. If the other DAG is in the DAGs directory and is not suspended, the renamed DAG is not suspended either, and the result says so. Give it another file name to suspend it alone.
-- **The other DAG is only in a search path or the library:** the renamed DAG hides it and stays suspended. Queued runs and retries of the hidden DAG wait too.
-- **Renamed and edited in one pull:** the file counts as a new DAG. It starts active, without the old settings.
+The webhook moves only when you rename the DAG in Dagu. When a pull finds the rename, the webhook stays with the old name, and the result of the pull says so. Create a webhook for the new DAG, give its URL to the senders, and delete the old one.
+
+A renamed DAG can also lose its settings:
+
+- **The file was renamed and edited before the pull.** Dagu recognizes a rename by the unchanged content, so it treats the file as a new DAG. The DAG starts active.
+- **Several renamed DAGs have the same content.** Dagu cannot tell which of them got which new name, so the settings and the webhooks stay under the old names. If one of the DAGs was suspended, all the renamed ones are suspended.
+- **Another DAG has the old file name,** in another folder. The settings and the webhook stay with that name.
+- **Another DAG already has the new file name,** in any folder or in another directory that Dagu searches, such as [`paths.alt_dags_dir`](/server-admin/configuration#paths). The settings and the webhook stay under the old name. The two DAGs also share one suspension, so a suspended DAG can become active, or queued runs and retries of the other DAG can be held back. The result of the pull or rename says when this happens. Choose an unused file name to avoid it.
 
 ## Read-Only Servers {#read-only-servers}
 
@@ -209,16 +213,15 @@ Each server names its own file, so staging and production run the same workflows
 dagu nodes export > inventories/production.json
 ```
 
-After every pull, Dagu makes the inventories match the file:
+After every pull, Dagu makes the inventories on the server match the file:
 
-- An inventory in the file replaces the one with the same name, compared without case, and keeps its ID. A new name creates an inventory.
+- An inventory in the file is created, or replaces the one with the same name. Upper and lower case do not matter.
 - An inventory that is not in the file is deleted.
-- The whole file is checked first, as `dagu nodes import` checks it. If the file is invalid or missing, the pull fails and no inventory changes.
-- The check runs even when the repository has not changed, so the next pull undoes edits made on the **Nodes** page or with `dagu nodes`. Edit the file instead.
-- Dagu never writes the file, and it is not a sync item.
-- Trusted host keys are not part of an inventory. Pin each node's key with `host_key` in the file. A node that keeps its name keeps any key already trusted for it.
+- An edit made on the **Nodes** page or with `dagu nodes` is undone, even when the repository has not changed. Edit the file instead. Dagu never writes it.
 
-`dagu sync pull` prints `Node inventories updated` when a pull changed them. Without an inventory file, Git Sync leaves the inventories alone.
+Dagu first checks the whole file, as `dagu nodes import` does. If the file is missing or invalid, the pull fails and no inventory changes. When a pull changed the inventories, `dagu sync pull` prints `Node inventories updated`. Without an inventory file, Git Sync leaves the inventories alone.
+
+The file does not contain the host keys that you trusted on the server. To keep the key of a node in the repository, set its `host_key` in the file. See [Node Inventory](/writing-workflows/node-inventory).
 
 ## Set Up in `config.yaml` {#set-up-in-config-yaml}
 
@@ -278,9 +281,15 @@ git_sync:
 
 Set `ssh_passphrase_file` only for a key that has a passphrase. For an SSH user other than `git`, put it in the URL: `deploy@git.example.com:acme/automation.git`.
 
-To keep the private key off disk, set `ssh_key_path` to the `.pub` file of a key in ssh-agent. An encrypted key without a passphrase also signs through the agent when the agent holds it; this needs a key in OpenSSH format, and for an older PEM key, point `ssh_key_path` at its `.pub` file. The server uses the agent that `SSH_AUTH_SOCK` names in its environment, or on Windows, the OpenSSH Authentication Agent service. See [Keys in ssh-agent](/step-types/ssh#keys-in-ssh-agent) for running the server with an agent. A key pasted in the dialog never signs through the agent.
-
 `token_file` and `ssh_passphrase_file` read the secret from a file, such as a mounted Docker or Kubernetes secret. Do not set both forms of one secret. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
+
+### Keys in ssh-agent {#ssh-agent}
+
+An SSH key can stay in ssh-agent, so that Git Sync needs neither the private key file nor its passphrase. Set `ssh_key_path` to the `.pub` file of the key.
+
+The server finds the agent through `SSH_AUTH_SOCK` in its own environment. On Windows, the default is the OpenSSH Authentication Agent service. See [Keys in ssh-agent](/step-types/ssh#keys-in-ssh-agent) for how to run the server with an agent.
+
+`ssh_key_path` can also name an encrypted private key in OpenSSH format. Without a passphrase in the configuration, the agent signs if it holds the key. An older PEM key works only through its `.pub` file. A key pasted in the **Set up Git sync** dialog never uses the agent.
 
 ### SSH Host Keys {#ssh-host-keys}
 
@@ -307,7 +316,7 @@ Every key has an environment variable: `git_sync.auto_sync.interval` is `DAGU_GI
 | `auth.type` | `token` | `token` or `ssh`. |
 | `auth.token`, `auth.token_file` | none | Access token, or a file that holds it. |
 | `auth.ssh_key_path` | none | SSH private key, or the `.pub` file of a key in ssh-agent. |
-| `auth.ssh_passphrase`, `auth.ssh_passphrase_file` | none | Passphrase of the key, or a file that holds it. Without one, ssh-agent signs an encrypted key in OpenSSH format that it holds. |
+| `auth.ssh_passphrase`, `auth.ssh_passphrase_file` | none | Passphrase of the key, or a file that holds it. Not needed for a key in [ssh-agent](#ssh-agent). |
 | `auto_sync.enabled` | `false` | Pull in the background while the server runs. |
 | `auto_sync.on_startup` | `true` | With auto-sync, pull when the server starts. |
 | `auto_sync.interval` | `300` | Seconds between background pulls. `0` pulls only at startup. |

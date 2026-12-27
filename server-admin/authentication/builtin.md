@@ -74,7 +74,7 @@ After 5 failed logins from one client address within 15 minutes, `POST /api/v1/a
 
 Behind a reverse proxy, Dagu needs the address of the client from it:
 
-- The proxy must append the client address to `X-Forwarded-For`, or set the header to it, as Caddy and Traefik do by default. For nginx, use `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`.
+- The proxy must set `X-Forwarded-For` to the client address and drop the value that the client sent, as Caddy and Traefik do by default. For nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`.
 - A proxy on another host must be in [`ip_access.trusted_proxies`](/server-admin/server#ip-access-allowlist). Without that, all its clients count as one. A proxy on the same host need not be.
 - A proxy on the same host that forwards no client address leaves sign-ins unlimited.
 

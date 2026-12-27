@@ -16,15 +16,6 @@ To add one, see [Add and Remove Workers](./add-and-remove). To run workers in Do
 - **Results:** status, logs, artifacts, and DAG state go back to the coordinator over the same connection.
 - **Stopping:** on `SIGINT` or `SIGTERM`, it starts no new runs and waits up to `worker.shutdown_timeout`, `60s` by default, for running ones before it cancels them.
 
-## Chat Steps {#chat-steps}
-
-A worker runs [chat steps](/writing-workflows/chat-steps) and reports in its polls and heartbeats that it does. A run with a chat, ask_user, or conversation step goes only to such a worker; a worker of an older release never claims one. While no matching worker runs chat steps, the run waits with the reason `NoMatchingWorker`, or its dispatch fails with `no worker runs chat steps: upgrade the matching workers`.
-
-- The conversation of an `agent.run` or `harness.run` step stays with the root run on the coordinator's host. Each turn downloads its files from the coordinator and uploads what the turn added, at most `conversations.max_size` of the coordinator. A worker that dies during a turn removes the files from the CLI's folder when it starts again.
-- The worker needs a writable data directory, where it records the files of each turn. A worker in a container that keeps the CLI's folder in a volume also needs a fixed host name. See [Files of an Interrupted Turn](/writing-workflows/chat-steps#interrupted-turn).
-- A waiting chat step holds no worker slot: the run ends its process on the worker, and the next turn runs on whichever matching worker claims the resumed run. While none is up, a reply is stored and the run waits for one, without a time limit. A worker that stopped no longer counts as up after 5 seconds. See [When No Worker Is Up](/writing-workflows/chat-steps#no-worker).
-- A turn on another worker does not see edits that an earlier turn made to the working directory of another worker.
-
 ## Worker ID
 
 The ID defaults to `hostname@PID`. Set a stable one to recognize the worker across restarts:
@@ -39,31 +30,41 @@ A worker whose ID is a valid node name is also a [worker node](/writing-workflow
 
 ## Health Monitoring {#health-monitoring}
 
-The coordinator rates each worker by the age of its last heartbeat:
+The coordinator rates each worker by the time since its last heartbeat:
 
 ```mermaid
 flowchart LR
   H["Healthy"] -->|5s| W["Warning"] -->|15s| U["Unhealthy"] -->|30s| S["Stale"]
 ```
 
-The times count from the last heartbeat, and a new heartbeat makes the worker Healthy again. A stale worker leaves the list. Its runs fail once the coordinator has had no report of them for 5 minutes, at the coordinator's next check, every 45 seconds by default (`scheduler.zombie_detection_interval`). The error reads `distributed run lease expired: worker <id> accepted the task claim but stopped reporting to the owner coordinator`. To run them again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution).
+A new heartbeat makes the worker Healthy again. A Stale worker leaves the list.
 
-Each worker also serves HTTP on `worker.health_port`, `8092` by default:
+### When a Worker Stops Responding
+
+The coordinator marks a run failed when it has had no report of it for 5 minutes. The error reads:
+
+```text
+distributed run lease expired: worker <id> accepted the task claim but stopped reporting to the owner coordinator
+```
+
+To run such a DAG again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution).
+
+### Health Endpoints
+
+Each worker serves HTTP on `worker.health_port`, `8092` by default:
 
 - `GET /health` answers while the process runs.
 - `GET /ready` answers `503` until the first successful heartbeat, then `200`. Use it as a readiness probe.
 
 ## Coordinator Outages {#coordinator-outages}
 
-A worker reports each run to the coordinator that dispatched it. While that coordinator is down or unreachable, the run keeps going:
+When a coordinator is down or unreachable, the runs that it dispatched to workers go on for up to 5 minutes, counted from the last contact:
 
-- The worker keeps the run's status and logs, and sends them when the coordinator is back. See [Logs During Outages](./shared-nothing#logs-during-outages).
-- After 5 minutes without that coordinator, counted from their last contact, the worker cancels the run. The coordinator fails a run it has not heard from for as long, so a retry never runs beside the original.
-- A coordinator that starts waits 5 minutes before it fails a running run, so workers can reach it first.
-- A parent run waiting for a child on a worker waits as long, then fails with `no coordinator reported the status of child workflow run <id> for 5m0s, so it may still be running`.
-- Workers retry the connection at least every 10 seconds, and waiting parents poll at least every 16 seconds, so an outage shorter than about 4 minutes 40 seconds fails no run.
+- **The coordinator returns in time.** The worker sends the status and the logs that it kept in the meantime. See [Logs During Outages](./shared-nothing#logs-during-outages).
+- **The coordinator stays away for longer.** The worker cancels the run. The coordinator marks a run failed after 5 minutes without a report, and starts to count again when it restarts. A retry therefore never runs beside the original.
+- **A parent run waits for a child run on a worker.** It fails after the same 5 minutes, with `no coordinator reported the status of child workflow run <id> for 5m0s, so it may still be running`.
 
-The 5 minutes are fixed. A worker does not move a run to another coordinator replica, so the run fails when the coordinator that dispatched it stays down for longer, even with replicas.
+You cannot change the 5 minutes. No other coordinator replica takes over the run. Workers need some seconds to reconnect, so keep a planned outage below four and a half minutes.
 
 ## Workers on System Status {#web-ui-workers-page}
 
@@ -164,7 +165,16 @@ Workers that run PostgreSQL steps share one connection pool; see [PostgreSQL Con
 | Heartbeat backoff after failures | 1 second, growing 1.5 times, up to 15 seconds |
 | Poll backoff after failures | 1 second, growing 2 times, up to 1 minute |
 | Stale threshold | 30 seconds |
-| Stale check interval | 45 seconds (`scheduler.zombie_detection_interval`) |
+| Check for runs without reports | Every 45 seconds (`scheduler.zombie_detection_interval`) |
 | Run kept without its coordinator | 5 minutes |
 | Reconnect backoff to a coordinator | up to 10 seconds |
 :::
+
+## Chat Steps {#chat-steps}
+
+A worker can also run [chat steps](/writing-workflows/chat-steps), in which a person talks with an agent. While the step waits for the person, it holds no worker slot. The worker needs:
+
+- **A release that supports them.** A run with a chat, ask_user, or conversation step never goes to an older worker. If no other worker matches, a queued run waits with the reason `NoMatchingWorker`. A run that starts directly fails after `coordinator.worker_wait_timeout`, 2 minutes by default.
+- **A writable data directory,** for the chat and `conversation` steps of a coding agent. If the worker is a container that keeps the folder of the agent's CLI in a volume, it also needs a fixed host name. See [Files of an Interrupted Turn](/writing-workflows/chat-steps#interrupted-turn).
+
+[Chat Steps on Workers](/writing-workflows/chat-steps#chat-steps-on-workers) describes how a chat goes on at another worker.

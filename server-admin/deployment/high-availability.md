@@ -41,29 +41,22 @@ Schedulers that share a data directory compete for one lock. The holder is **act
 | The standby fails | Scheduled work is unaffected. Restart the standby to restore protection. |
 | A host restarts and finds the lock its crash left behind | It becomes active after 30 seconds, because it must first see the lock go unrenewed. |
 
-The 40 seconds is `scheduler.lock_stale_threshold + 2 × scheduler.lock_retry_interval`. The 23 seconds is the stale threshold minus the renewal interval, which is the smaller of 7 seconds and a quarter of the threshold.
+You can change these times in the [settings](#settings).
 
-## What Is Guaranteed
+## Guarantees {#what-is-guaranteed}
 
-These hold when the [requirements](#requirements) are met.
+When the [requirements](#requirements) are met:
 
-**Guaranteed**
+- **Takeover:** a standby becomes active within the times above.
+- **No duplicate runs:** each slot of a recurring schedule has at most one run, also around a failover.
+- **Missed slots:** a standby that replaces a failed scheduler runs the recurring slots that were missed in between, up to `scheduler.failover_recovery_window` back. It runs older slots only if the DAG's own `catchup_window` includes them. These runs follow the DAG's `overlap_policy`, which also decides what happens when an earlier run of the DAG still counts as running.
+- **Runs in progress:** a run goes on when the scheduler that started it stops or fails, if the process manager leaves it running. See [`KillMode`](#set-up-with-systemd). With `signal_handling.enable_propagation`, a stopping scheduler also stops the runs that it started.
 
-- A standby becomes active within the bound above after the active scheduler dies.
-- Each slot of a recurring schedule has at most one run, including around a failover. Each slot has one run ID, shared by a live run and a replay of that slot.
-- A run keeps going when the scheduler that started it stops or fails, as long as the process manager leaves it running. See [`KillMode`](#set-up-with-systemd). `signal_handling.enable_propagation` is the exception: with it, a stopping scheduler stops the runs it started.
-- A scheduler that loses the lock exits with a non-zero status.
+## Limits
 
-**Missed slots**
-
-- A scheduler that takes over a stale lock replays slots of recurring schedules missed since the failed scheduler's last tick, as far back as `scheduler.failover_recovery_window`. Older slots are replayed only if the DAG's own `catchup_window` reaches them. Nothing is replayed when queues are disabled.
-- A replayed run follows the DAG's `overlap_policy`. If a DAG still counts as running at takeover, that policy decides whether the replay runs.
-
-**Runs, storage, and sites**
-
-- Runs on a failed host are [marked failed](/writing-workflows/scheduling#zombie-detection). To run a scheduled DAG again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution). A retry starts each interrupted step from the beginning, so make side effects safe to repeat.
-- Scheduling follows the shared storage. While it is unavailable, no scheduler can hold the lock, and scheduling resumes when it returns.
-- Failover covers the hosts that share one storage system. For several sites, run a server at each and watch them together in [Dagu Console](/overview/console-monitoring).
+- **Runs on a failed host are [marked failed](/writing-workflows/scheduling#zombie-detection).** To run a scheduled DAG again automatically, set a DAG-level [`retry_policy`](/writing-workflows/durable-execution). A retry starts each interrupted step from the beginning, so the step must be safe to repeat.
+- **Scheduling needs the shared storage.** While the storage is unavailable, no scheduler is active. Scheduling resumes when it returns.
+- **Failover works within one storage system.** For several sites, run a server at each, and watch them together in [Dagu Console](/overview/console-monitoring).
 
 ## Requirements
 
@@ -182,7 +175,7 @@ groups:
 | `scheduler.failover_recovery_window` | `DAGU_SCHEDULER_FAILOVER_RECOVERY_WINDOW` | `2m` | How far back a takeover replays missed slots; `0s` disables it |
 | `scheduler.port` | `DAGU_SCHEDULER_PORT` | `8090` | Port of the health endpoint; `0` disables it |
 
-A lower stale threshold shortens failover, but it also makes a brief storage stall more likely to end the active scheduler.
+After a failure, a standby takes over within `scheduler.lock_stale_threshold` plus twice `scheduler.lock_retry_interval`, 40 seconds by default, plus startup. A lower stale threshold shortens this time, but it also makes a brief storage stall more likely to end the active scheduler.
 
 ## Kubernetes
 
