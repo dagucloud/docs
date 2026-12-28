@@ -72,7 +72,8 @@ Each synced file is an item with an ID and a kind. The web UI, `dagu sync`, and 
 
 DAG, calendar, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. Other IDs keep the full path.
 
-- **DAGs:** `.yaml` and `.yml` files, except `base.yaml`, which is never synced.
+- **DAGs:** `.yaml` and `.yml` files, except `base.yaml` at the top of the path.
+- **Base config:** `base.yaml` at the top of the path is the [base config](/server-admin/base-config) of the namespace, with the kind `base-config` and the ID `base`. The default namespace reads its base config from `paths.base_config`, so its Git Sync leaves `base.yaml` out.
 - **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files.
 - **Wiki:** Markdown files under `wiki/`. A repository that has `docs/` and no `wiki/` keeps using `docs/`. A repository with both fails to pull.
 - **Supporting files:** every other regular file, such as scripts, SQL, templates, certificates, and binaries. The executable bit is kept.
@@ -122,7 +123,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull, which needs the role in [Permissions](#permissions). It takes new commits through auto-sync and through a pull, from the web UI, the API, or `dagu sync pull` on the server host. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The server then refuses every change to DAGs and calendars from the web UI and API, and every Git Sync action there except pull, which needs the role in [Permissions](#permissions). A namespace other than the default one, whose Git Sync has publishing turned off, also refuses changes to its base config. The server takes new commits through auto-sync and through a pull, from the web UI, the API, or `dagu sync pull` on the server host. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Supporting Files in Workflows
 
@@ -236,7 +237,7 @@ Treat the repository as code that runs on the server. Review changes before they
 
 | Action | Requires, when authentication is on |
 | --- | --- |
-| View status, diffs, and settings | A role in the namespace it syncs |
+| View status, diffs, and settings | A role in the namespace it syncs. The diff of `base.yaml` needs the developer role or higher |
 | Pull | The above, the developer role or higher, and `permissions.write_dags` |
 | Publish, discard, move, delete, forget, clean up | The above, the developer role or higher, `permissions.write_dags`, and `push_enabled: true` |
 | Change settings or test the connection | Admin role |

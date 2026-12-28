@@ -61,6 +61,8 @@ Open **Base Config** under **Configure** in the sidebar. It edits the selected n
 
 Saving needs the developer role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
 
+The [Git Sync](/server-admin/git-sync) of a namespace other than the default one keeps its `base.yaml` in the repository. When publishing is turned off there, a save is refused, and the file changes only with a pull.
+
 ## Namespaces
 
 A DAG inherits only its own namespace's base config. No server-wide file applies to other namespaces, and a namespace without a `base.yaml` has no base config. A child started with `dag.run`, a [library](/web-ui/namespaces#library) DAG included, gets its caller's namespace's base config.
