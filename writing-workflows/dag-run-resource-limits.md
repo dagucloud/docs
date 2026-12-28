@@ -17,30 +17,24 @@ steps:
     run: python process.py
 ```
 
-The run's local processes get at most half a CPU and 1 GiB of memory between them. Where the platform cannot enforce a limit, Dagu logs a warning and runs without it. Invalid values still fail validation.
+The run's processes on the host get at most half a CPU and 1 GiB of memory together.
 
 ## How Limits Apply
 
-```mermaid
-flowchart LR
-    L[resources.limits] --> P[Local processes]
-    L --> C[New containers]
-    P -- Linux --> CG[One cgroup v2 for the run]
-    P -- Windows --> J[One Job Object for the run]
-    C --> D[Docker CPU and memory limit on each container]
-```
-
-| Runtime target | Enforcement | Budget |
+| Where the step runs | What enforces the limit | What the limit covers |
 |----------------|-------------|--------|
-| Linux local processes | cgroup v2 | Shared by all processes of the run |
-| Windows local processes | Job Objects | Shared by all processes of the run |
-| New Docker containers | Docker CPU and memory limits | Each container gets the full limit |
-| Existing Docker containers (exec mode) | Not enforced; warning | |
-| macOS and other systems | Not enforced; warning | |
+| Linux host | cgroup v2 | All processes of the run together |
+| Windows host | Job Objects | All processes of the run together |
+| New Docker container | Docker CPU and memory limits | Each container on its own, so every container can use the full limit |
 
-New containers include a DAG-level [`container`](/writing-workflows/container) in image mode and [`docker.run`](/step-types/docker) steps that create a container. Docker cannot change the limits of a running container, so exec mode only logs a warning.
+New containers are those of a [`container`](/writing-workflows/container) with an `image`, and of [`docker.run`](/step-types/docker) steps that create a container.
 
-**Linux requirements.** The Dagu process must be able to create a child cgroup under its own cgroup and write `cpu.max`, `memory.max`, and `cgroup.procs`. Without cgroup v2 or those permissions, the run continues without native limits.
+In these places Dagu logs a warning and runs the steps without limits:
+
+- on a macOS host, or another system that is not in the table. New Docker containers still get their limits there.
+- in a [container that already runs](/writing-workflows/container#exec-mode-use-existing-container)
+
+**Linux requirements.** The Dagu process must be able to create a child cgroup under its own cgroup and write `cpu.max`, `memory.max`, and `cgroup.procs`. Without cgroup v2 or those permissions, Dagu logs a warning, and the run continues without limits for its processes on the host.
 
 **Windows.** The CPU limit becomes a Job Object CPU rate, computed from the requested cores and the host's logical CPU count.
 
@@ -81,7 +75,7 @@ Decimal suffixes (`k`, `M`, `G`, `T`, `P`, `E`, optionally with `B`) use powers 
 
 ## Validation
 
-Limits are checked when the DAG loads. These values are rejected:
+Limits are checked when the DAG loads, on every system. These values are rejected:
 
 - empty strings
 - zero or negative values

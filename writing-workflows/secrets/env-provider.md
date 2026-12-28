@@ -46,25 +46,7 @@ The value is returned unchanged, without trimming. A variable set to an empty st
 
 ## Read a Dotenv Value
 
-```dotenv
-# .env
-PROD_API_TOKEN=token-from-dotenv
-```
-
-```yaml
-dotenv: .env
-
-secrets:
-  - name: API_TOKEN
-    provider: env
-    key: PROD_API_TOKEN
-
-steps:
-  - id: deploy
-    run: ./deploy.sh
-```
-
-Steps get `API_TOKEN` as a secret. `PROD_API_TOKEN` stays an ordinary variable of the DAG.
+A variable from a `.env` file can be the `key` too. See [Read a Dotenv Value as a Secret](/writing-workflows/secrets/dotenv#read-a-dotenv-value-as-a-secret) for an example.
 
 ## Troubleshooting
 

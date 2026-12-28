@@ -57,7 +57,7 @@ flowchart LR
     P -->|no task open| F[Run ends]
 ```
 
-Each step becomes a tool named after the step, and its `description` is all the model reads about it. The model can run several independent actions in one turn, then settles `checked` with the built-in `set_task_status` tool. Steps take no `depends`. The run's **Agent** tab shows the order the model chose. See [The Loop](/writing-workflows/agent#the-loop).
+Each step becomes a tool named after the step, and its `description` is all the model reads about it. The model can run several independent actions in one turn, then settles `checked` with the built-in `set_task_status` tool. Steps take no `depends`. The run's **Agent** tab shows the order the model chose. See [How the Agent Works](/writing-workflows/agent#the-loop).
 
 ## Triage and Write a Summary {#judgment-and-reporting}
 
@@ -106,7 +106,7 @@ tasks:
       written. Inspect processes only if disk or load looks unhealthy.
 ```
 
-Every action that already finished counts as upstream of the next one, so `summarize` reads `${DISK}` and `${LOAD}` once those checks ran. `summarize` uses the DAG's `llm` block because its `with` sets only `prompt`. Steps the model never chose, such as `processes` on a healthy machine, end `skipped`. See [What the Agent Sees](/writing-workflows/agent#what-the-agent-sees).
+An action can read the outputs of every action that finished in an earlier turn, so `summarize` can use `${DISK}` and `${LOAD}` after those checks ran. `summarize` uses the DAG's `llm` block because its `with` sets only `prompt`. Steps the model never chose, such as `processes` on a healthy machine, end `skipped`. See [What the Agent Sees](/writing-workflows/agent#what-the-agent-sees).
 
 ## Recover From a Failed Check {#failure-is-an-observation}
 
@@ -188,7 +188,7 @@ tasks:
       Ask which environment to clean; do not guess.
 ```
 
-The agent calls the built-in `ask_user` tool, and the run ends in `waiting` with the agent's question. No process runs while it waits. Answer in the Web UI, or from the CLI:
+The agent calls the built-in `ask_user` tool, and the run ends in `waiting` with the agent's question. No process runs while it waits. Answer in the UI, or from the CLI:
 
 ```bash
 dagu human-task complete <dag-name> --run-id <run-id> --step ask_user --input answer=staging
@@ -238,7 +238,7 @@ steps:
     run: echo "deploying ${params.version} to ${params.env}"
 ```
 
-The `deploy` step sets neither `env` nor `version`, so both become arguments of the `deploy` tool. The agent calls it twice, `env=staging` first, then `env=production`, and each call is a child run with its own logs. A parameter the step sets in `with.params` is not offered to the model. See [Actions and Arguments](/writing-workflows/agent#actions-and-arguments).
+The `deploy` step sets neither `env` nor `version`, so both become arguments of the `deploy` tool. The agent calls it twice, `env=staging` first, then `env=production`, and each call is a child run with its own logs. A parameter the step sets in `with.params` is not offered to the model. See [Let the Model Choose Parameters](/writing-workflows/agent#actions-and-arguments).
 
 ## When to Reach for an Agent DAG {#when-to-reach-for-an-agent-dag}
 

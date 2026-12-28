@@ -115,7 +115,7 @@ DAG discovery skips every `*.test.yaml` and `*.test.yml` file, so the DAG list a
 | A DAG file, such as `release.yaml` | The test files beside it. |
 | A DAG name, such as `release` | The test files beside that DAG in the DAGs directory. |
 | A directory | Every test file under it, and a load check of every DAG in it. |
-| Nothing | The DAGs directory, as a directory argument. |
+| Nothing | The DAGs directory of the [namespace](/web-ui/namespaces#choose-a-namespace), as a directory argument. |
 
 ```bash
 dagu test workflows/release.test.yaml         # one test file
@@ -459,7 +459,7 @@ FAIL   workflows/release.test.yaml: a wrong tag reaches the deploy  0.20s
 
 | Field | Holds |
 | --- | --- |
-| `run` | The resolved command or script. `${...}` references take their values, and `$NAME` stays for the shell. A string must match exactly; a map takes `contains` or `matches`. |
+| `run` | The resolved command or script. References such as `${params.X}` and `${env.X}` take their values, and `$NAME` stays for a POSIX shell on the host or in a sandbox. A string must match exactly; a map takes `contains` or `matches`. |
 | `with` | The resolved inputs of an `action` step, such as `http.request` headers. Only listed inputs and keys are checked. |
 | `env` | The variables the step receives, by name. A secret shows as `<secret:NAME>` when no step runs for real. |
 
@@ -473,9 +473,9 @@ Assert only the part of a value the case is about, so a new flag in a command do
 - `body: { total: 200 }` under `with` checks one field of a JSON request body.
 - Compare the whole value when all of it matters: `contains: prod` also matches `./deploy.sh preprod`.
 
-## The Fail-Closed Rule {#the-fail-closed-rule}
+## When a Case Is Invalid {#the-fail-closed-rule}
 
-A case is invalid, and nothing runs, while the DAG has something that would run a command or reach a real system and the case does not handle it. The rule checks every step and handler, reached or not, so the result does not depend on the branch a case takes.
+Tests are **fail-closed**: a case is invalid, and nothing runs, while the DAG has something that would run a command or reach a real system and the case does not handle it. This covers every step and handler, reached or not, so the result does not depend on the branch a case takes.
 
 | The DAG has | Handle it with |
 | --- | --- |
@@ -513,8 +513,8 @@ Paste the lines under `Add this to the case:` into the case, then edit the neutr
 
 Under test, no secret provider is read: no vault, registry, file, or environment variable.
 
-- Without a real step, each DAG secret resolves to the placeholder `<secret:NAME>`, masked in logs like a real secret.
-- With a real step, the test file's `secrets` needs a value for every DAG secret and SSH credential ref, since Dagu cannot tell which one the real step reads.
+- Without a real step, each DAG secret resolves to the placeholder `<secret:NAME>`, masked in logs and reports like a real secret.
+- With a real step, the test file's `secrets` needs a value for every DAG secret and every `{ secret: <ref> }` of SSH and `registry_auths`, since Dagu cannot tell which one the real step reads.
 
 ```yaml
 # workflows/publish.test.yaml

@@ -4,7 +4,7 @@ description: Store the credential one Dagu server uses to reach another, and see
 
 # Remote Nodes Authentication
 
-A [remote node](/server-admin/remote-nodes) lets one Dagu server show and control another from its own Web UI. The local server calls the remote server's REST API with a stored credential, after it checks the signed-in user's own role.
+A [remote node](/server-admin/remote-nodes) lets one Dagu server show and control another from its own UI. The local server calls the remote server's REST API with a stored credential, after it checks the signed-in user's own role.
 
 ```mermaid
 sequenceDiagram
@@ -30,11 +30,11 @@ When the remote server uses [builtin authentication](./builtin), give the local 
 
 ![Remote Nodes settings listing two nodes with their API URL, auth type, and source](/auth-remote-nodes.png)
 
-The local server stores a token or password entered in the Web UI encrypted in its data directory. Managing nodes is admin-only.
+The local server stores a token or password entered in the UI encrypted in its data directory. Managing nodes is admin-only.
 
 ## Authentication Types
 
-| `auth_type` | Web UI choice | The local server sends | Use for |
+| `auth_type` | UI choice | The local server sends | Use for |
 | --- | --- | --- | --- |
 | `token` | **Bearer Token** | `Authorization: Bearer <auth_token>` | An API key on a builtin-mode server |
 | `basic` | **Basic Auth** | `Authorization: Basic` with the username and password | A [basic-mode](./basic) server |
@@ -73,11 +73,19 @@ Dagu checks the signed-in user's local role before it forwards a request to a re
 - Never forwarded: login, setup, and password changes; metrics; webhook triggers; worker invites and worker removal; node inventories; OAuth apps; and connections, including notification connections.
 - With `auth.mode: none` or `basic`, no roles apply, but `permissions.run_dags` and `permissions.write_dags` still apply to forwarded requests.
 
+### Who Sees the `env` Values of a Remote DAG
+
+For a local role below `developer`, Dagu masks the `env` values of a remote DAG, including those that its base config adds. It does the same for DAGs of the local server.
+
+- **Masked:** the `env` values in the DAG's details, in the parsed DAG of its spec and validation responses, and in its live updates.
+- **Not masked:** the YAML text of the DAG. A value that is written in the file stays visible to anyone who can read the DAG, on a remote node and on the local server. Keep credentials in [secrets](/writing-workflows/secrets).
+- **When Dagu cannot mask an answer** of the remote node, it does not pass the answer on. The request returns `502`, or the live updates end.
+
 ## TLS
 
 Use an `https://` URL for every node outside a trusted network. The local server verifies the remote certificate against the system trust store.
 
-`skip_tls_verify: true` (**Skip TLS verification** in the Web UI) turns that check off. Keep it off in production; for a remote server with a private CA, add the CA to the local system's trust store instead.
+`skip_tls_verify: true` (**Skip TLS verification** in the UI) turns that check off. Keep it off in production; for a remote server with a private CA, add the CA to the local system's trust store instead.
 
 ## Configuration Reference
 

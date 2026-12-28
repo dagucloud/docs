@@ -4,7 +4,7 @@ description: Run Dagu in production. Service setup, graceful shutdown, resource 
 
 # Operations
 
-This page covers the day-to-day running of a production server: how it starts and stops, what to monitor, where logs go and how long history is kept, how to get alerted, and which environment variables reach your steps.
+This page covers the day-to-day running of a production server: how it starts and stops, what to monitor, how to get alerted, where logs go, when old runs are deleted, and which environment variables reach your steps.
 
 ## Running as a Service
 
@@ -21,7 +21,7 @@ Whether runs in progress survive a restart depends on the service manager. See [
 
 ## Graceful Shutdown
 
-`dagu start-all`, `dagu server`, `dagu scheduler`, and `dagu worker` shut down on `SIGTERM` or `SIGINT`. Two settings decide what happens to the runs they started:
+`dagu start-all`, `dagu server`, `dagu scheduler`, and `dagu worker` shut down on `SIGTERM` or `SIGINT`. By default, the first three then exit, and the runs that they started keep going unless the service manager ends them. Two settings change what happens to those runs:
 
 ```mermaid
 flowchart LR
@@ -40,8 +40,10 @@ signal_handling:
   enable_propagation: true   # DAGU_SIGNAL_PROPAGATION, default false
 ```
 
-- **`drain_timeout`** lets runs finish before Dagu stops. Use it in containers, where stopping the container ends every run inside it. A worker also bounds the wait for its tasks with `worker.shutdown_timeout` (default `60s`).
+- **`drain_timeout`** lets runs finish before Dagu stops. Use it in containers, where stopping the container ends every run inside it.
 - **`enable_propagation`** stops the remaining runs cleanly. Each run stops its steps within its [cleanup time](/writing-workflows/execution-control#cleanup-timeout), runs its `abort` and `exit` handlers, and records its final status. Runs that start after the signal arrives are not included.
+
+**`dagu worker` always stops its runs** in this clean way, once `drain_timeout` has passed. It waits up to `worker.shutdown_timeout` (default `60s`) for them to end, then cancels them.
 
 While Dagu waits, a repeated `SIGTERM` is ignored, because container runtimes and service managers can send it more than once. A second `SIGINT`, such as pressing Ctrl+C again, exits immediately.
 
@@ -60,7 +62,7 @@ Give the service manager more time than the drain plus the slowest cleanup: rais
 | --- | --- |
 | Failures, missed deadlines, and server health across many servers, with alerts | [Dagu Console Monitoring](#monitoring-across-servers) |
 | CPU, memory, disk, and load of one server | [Resource Monitoring](#resource-monitoring) |
-| Metrics for Prometheus and Grafana | [Prometheus Metrics](/server-admin/prometheus-metrics) |
+| Metrics for Prometheus and Grafana | `/api/v1/metrics` on the server. See [Prometheus Metrics](/server-admin/prometheus-metrics). |
 | Traces of runs and steps | [OpenTelemetry](/server-admin/opentelemetry) |
 | Liveness probes | `GET /api/v1/health` on the server, `GET /health` on port `8090` of `dagu scheduler` |
 
@@ -90,20 +92,27 @@ curl -H "Authorization: Bearer $DAGU_API_TOKEN" \
 
 `duration` defaults to `1h` and is capped at `retention`. The endpoint needs the developer, manager, or admin role.
 
-### Prometheus Metrics
+## Alerting
 
-The server exposes metrics at `/api/v1/metrics`. See [Prometheus Metrics](/server-admin/prometheus-metrics) for every metric, scrape settings, and example queries.
+| Want | Use |
+| --- | --- |
+| Slack, Teams, Google Chat, email, Telegram, webhook, or command alerts managed in the UI | [Notifications](/web-ui/notifications) |
+| PagerDuty or SolarWinds incidents that open on failure and resolve on recovery | [Incident Routing](/web-ui/incidents) |
+| Email from a DAG definition | [Email Notifications](/writing-workflows/email-notifications) |
+| Any call from a DAG on failure or success | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| Alerts from Prometheus | [Alerting Rules](/server-admin/prometheus-metrics#alerting-rules) |
+| Alerts across servers | [Dagu Console alerts](/overview/console-monitoring-alerts) |
 
 ## Logging
 
-Dagu writes application logs (server, scheduler, worker, and run activity) to standard error, where the service manager collects them, plus optional HTTP access logs from the web server. Run logs and step output go to files under `paths.log_dir`.
+Dagu writes application logs (server, scheduler, worker, and run activity) to standard error, where the service manager collects them, plus optional HTTP access logs from the web server. Run logs and step output go to files in the state directory of the run's [namespace](/web-ui/namespaces), or under `paths.log_dir` when you set it.
 
 | Setting | Env | Default | Effect |
 | --- | --- | --- | --- |
 | `log_format` | `DAGU_LOG_FORMAT` | `text` | `text` or `json` |
 | `debug` | `DAGU_DEBUG` | `false` | Adds `DEBUG` messages with source locations, and request headers in access logs |
 | `access_log_mode` | `DAGU_ACCESS_LOG_MODE` | `none` | Which HTTP requests are logged; see below |
-| `paths.log_dir` | `DAGU_LOG_DIR` | `$DAGU_HOME/logs` | Where run logs and step output are written |
+| `paths.log_dir` | `DAGU_LOG_DIR` | `logs` in the state directory of each namespace | Where run logs and step output are written |
 
 Request headers make each access log entry much larger, so turn `debug` on only while you diagnose a problem. Restart the server after changing these settings.
 
@@ -117,20 +126,43 @@ Request headers make each access log entry much larger, so turn `debug` on only 
 
 When a reverse proxy already records HTTP requests, keep `none` to avoid duplicate logs.
 
-### Log Cleanup
+## Delete Old Runs {#log-cleanup}
 
-Each DAG keeps its run history for `hist_retention_days` days, 30 by default. Set it in a DAG, or in `base.yaml` for every DAG:
+Dagu deletes old runs by itself. Deleting a run removes its status, log, step output, sub-DAG logs, artifact directory, and work directory.
+
+### Set How Long a DAG Keeps Runs {#history-retention}
+
+Each DAG keeps its runs for `hist_retention_days` days, 30 by default. Set it in a DAG, or in [`base.yaml`](/server-admin/base-config) for every DAG of a namespace:
 
 ```yaml
 hist_retention_days: 7
 ```
 
-- Old runs are removed when the DAG starts its next run. A DAG that no longer runs keeps its history until you remove it or set a [server-wide retention](#server-wide-retention).
-- Removal deletes the run's log, step output, status files, sub-DAG logs, and artifact directory.
+- Old runs are deleted when the DAG starts its next run. A DAG that no longer runs keeps its history until you delete it or set a [server-wide retention](#server-wide-retention).
 - To keep a number of runs instead of days, set `hist_retention_runs`. A DAG cannot set both.
 - `0` means the default of 30 days. A negative value is rejected.
 
-To remove history by hand, use [`dagu rm --history`](/getting-started/cli#rm):
+### Limit the History of the Whole Server {#server-wide-retention}
+
+`dag_runs.retention_days` in `config.yaml` limits the history of every DAG on the server, including DAGs that no longer run or whose file was deleted:
+
+```yaml
+dag_runs:
+  retention_days: 90   # DAGU_DAG_RUNS_RETENTION_DAYS, default 0 (off)
+```
+
+Dagu then keeps each finished run for `retention_days` or for the `hist_retention_days` of its DAG, whichever is longer. The time counts from the last update of the run or its sub-runs. A run with an unfinished sub-run stays. The setting also covers runs on workers. A negative value is rejected.
+
+The scheduler deletes older runs once a day. The first deletion starts 5 minutes after the scheduler starts and can be large. Scheduling goes on meanwhile.
+
+Some runs stay longer:
+
+- **DAGs that keep a number of runs:** the setting does not apply to a DAG with `hist_retention_runs`, or to a [service](/writing-workflows/services#history) without its own `hist_retention_days`. If a service sets `hist_retention_days`, the daily deletion keeps its 10 newest runs.
+- **DAGs without a file:** if the file is missing or does not load, Dagu uses the retention recorded with the newest run. If there is no such record, the history stays until you delete it with `dagu rm --history`.
+
+### Delete Runs by Hand {#delete-runs-by-hand}
+
+Use [`dagu rm --history`](/getting-started/cli#rm):
 
 ```bash
 dagu rm -H --dry-run my-workflow          # preview
@@ -138,45 +170,15 @@ dagu rm -H --older-than 30d my-workflow   # remove runs older than 30 days
 dagu rm -H -d my-workflow                 # remove history and the DAG file
 ```
 
-The command keeps active runs, and asks before it deletes unless `--force` is set. Use [`dagu history`](/getting-started/cli#history) to review runs first, or `dagu history --format json` to export them.
+The command keeps active runs, and asks before it deletes unless `--force` is set. It ignores `dag_runs.retention_days`. Use [`dagu history`](/getting-started/cli#history) to review runs first, or `dagu history --format json` to export them.
 
-### Server-Wide Retention {#server-wide-retention}
+## Environment Variables That Reach Steps {#environment-variable-filtering}
 
-`dag_runs.retention_days` applies a retention to the run history of every DAG, including a DAG that no longer runs, whose file was deleted, or that ran on a worker:
-
-```yaml
-dag_runs:
-  retention_days: 90   # DAGU_DAG_RUNS_RETENTION_DAYS, default 0 (off)
-```
-
-- A finished run is kept for `retention_days` or for its DAG's `hist_retention_days`, whichever is longer. The cleanup when a run starts uses the same rule.
-- The scheduler removes the runs past retention 5 minutes after it starts and then every 24 hours, with their logs, artifacts, and work directories. With several schedulers, the one that holds the leader lock does it.
-- A run is removed only when it and its sub-runs are finished and none of them was updated within the retention.
-- A DAG that keeps a number of runs, with `hist_retention_runs` or as a [service](/writing-workflows/services#history) left at its default, is not affected. The scheduler keeps the 10 newest runs of a service that sets `hist_retention_days` in its file, which record whether it was stopped.
-- A DAG whose file is missing or fails to load keeps the retention recorded with its newest run. A history without such a record is left alone.
-- The first sweep removes the whole backlog. Scheduling and run starts continue meanwhile.
-- `0` turns it off, and a negative value is rejected. `dagu rm --history` removes what it is given, regardless of this setting.
-
-## Alerting
-
-| Want | Use |
-| --- | --- |
-| Slack, Teams, Google Chat, email, Telegram, webhook, or command alerts managed in the web UI | [Notifications](/web-ui/notifications) |
-| PagerDuty or SolarWinds incidents that open on failure and resolve on recovery | [Incident Routing](/web-ui/incidents) |
-| Email from a DAG definition | [Email Notifications](/writing-workflows/email-notifications) |
-| Any call from a DAG on failure or success | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
-| Alerts from Prometheus | [Alerting Rules](/server-admin/prometheus-metrics#alerting-rules) |
-| Alerts across servers | [Dagu Console alerts](/overview/console-monitoring-alerts) |
-
-## Security
-
-### Environment Variable Filtering
-
-Steps and sub-DAG runs do not inherit the whole environment of the Dagu process. Dagu passes an allowlist, and never passes its own credentials.
+<a id="security"></a>Steps and sub-DAG runs do not inherit the whole environment of the Dagu process. From it, Dagu passes only the variables in this table and those that you add to the configuration. It never passes its own credentials.
 
 | Passed to steps | Names |
 | --- | --- |
-| Unix and macOS | `PATH`, `HOME`, `USER`, `SHELL`, `TMPDIR`, `TERM`, `EDITOR`, `VISUAL`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TZ`, `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`, `DOCKER_API_VERSION` |
+| Unix and macOS | `PATH`, `HOME`, `USER`, `SHELL`, `TMPDIR`, `TERM`, `EDITOR`, `VISUAL`, `LANG`, `LC_ALL`, `LC_CTYPE`, `TZ`, `LD_LIBRARY_PATH`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`, `XDG_RUNTIME_DIR`, `DISPLAY`, `XAUTHORITY`, `DBUS_SESSION_BUS_ADDRESS`, `SSH_AUTH_SOCK`, `DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`, `DOCKER_API_VERSION` |
 | Windows | `USERPROFILE`, `SYSTEMROOT`, `WINDIR`, `SYSTEMDRIVE`, `COMSPEC`, `PATHEXT`, `TEMP`, `TMP`, `PATH`, `PSMODULEPATH`, `HOME`, `TZ`, `APPDATA`, `LOCALAPPDATA`, `USERNAME`, `USERDOMAIN`, `PROGRAMFILES`, `PROGRAMFILES(X86)`, `PROGRAMDATA`, `SSH_AUTH_SOCK`, `SSH_AGENT_PID`, `DOCKER_HOST`, `DOCKER_TLS_VERIFY`, `DOCKER_CERT_PATH`, `DOCKER_API_VERSION` |
 | All platforms, by prefix | `DAGU_`, `DAG_`, `LC_`, `KUBERNETES_` |
 
@@ -197,16 +199,16 @@ Every variable is still available for `${VAR}` expansion while Dagu parses the D
 - `DAGU_AUTH_BASIC_PASSWORD`, `DAGU_AUTH_OIDC_CLIENT_SECRET`, `DAGU_AUTH_TOKEN_SECRET`, `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`
 - `DAGU_ENCRYPTION_KEY`, `DAGU_SECRETS_VAULT_TOKEN`, `DAGU_LICENSE`, `DAGU_LICENSE_KEY`, `DAGU_CLOUD_RUN_KEY`
 - `DAGU_PEER_TOKEN`, `DAGU_WORKER_INVITE`, `DAGU_TUNNEL_TAILSCALE_AUTH_KEY`
-- `DAGU_GITSYNC_AUTH_TOKEN`, `DAGU_GITSYNC_AUTH_SSH_PASSPHRASE`, `DAGU_XLSX_PASSWORD`
+- `DAGU_GITSYNC_AUTH_TOKEN`, `DAGU_GITSYNC_AUTH_SSH_PASSPHRASE`, `DAGU_XLSX_PASSWORD`, `DAGU_MCP_API_KEY`
 - The `_FILE` forms that name a file holding one of these, such as `DAGU_AUTH_BASIC_PASSWORD_FILE`. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
-Dagu's own processes, such as the `dagu start` process that runs a DAG, still receive them. To give a step one of these values, declare it as a secret, which also masks it in logs:
+Dagu's own processes, such as the `dagu start` process that runs a DAG, still receive them. A secret with `provider: env` cannot read them either, and the run fails. To give a step such a value, set it in Dagu's environment under another name too, and declare that name as a secret, which also masks the value in logs:
 
 ```yaml
 secrets:
   - name: VAULT_TOKEN
     provider: env
-    key: DAGU_SECRETS_VAULT_TOKEN
+    key: WORKFLOW_VAULT_TOKEN
 
 steps:
   - id: read_config

@@ -20,9 +20,9 @@ sequenceDiagram
 
 - **No server**: the machine takes no license and none of your plan's servers. A run key only writes runs; it reads nothing.
 - **One run per process**: `dagu start`, `dagu exec`, `dagu retry`, and `dagu restart` report their top-level run. A sub-DAG reports as a step of its parent. A run on a [distributed worker](/server-admin/distributed/) is reported by its server, not with the key.
-- **Never in the way**: reporting never changes the run's status, exit code, or start time, and adds at most about 10 seconds to the process's exit.
+- **No effect on the run**: reporting never changes the run's status, exit code, or start time, and adds at most about 10 seconds to the process's exit.
 
-Job runs need Dagu v2.28 or later. Console counts them as **monitored runs**.
+Console counts job runs as **monitored runs**.
 
 ## Set It Up
 
@@ -128,8 +128,8 @@ Logs, outputs, parameters, and the DAG file are never sent.
 A job run reports at the `runs` level unless `cloud.report` says otherwise, so by default it sends no error messages.
 
 - **To send them**, set `cloud.report: errors` or `DAGU_CLOUD_REPORT=errors` on the machine. A failed run then carries the error messages of up to 5 failed steps, each up to 2 KB from its end, as a server does at [`errors`](/overview/console-monitoring#error-messages). A machine that is gone leaves them nowhere else.
-- **Masking**: known secret values and common token formats are replaced. Messages can still contain hosts, paths, or data a step printed.
-- **Keep none**: a workspace can discard them on arrival, under **What to keep from Dagu servers** in Console's **Settings**.
+- **Masking**: only the values of declared secrets are replaced. Messages can still contain hosts, paths, or data a step printed.
+- **To discard them for a whole workspace** when they arrive, use the setting under **What to keep from Dagu servers** in Console's **Settings**.
 - **Report nothing**: with `cloud.report` set to `off` or `health`, a job run does not report.
 
 ## Limits

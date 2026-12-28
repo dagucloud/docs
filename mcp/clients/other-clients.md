@@ -1,22 +1,24 @@
 ---
-description: Connect ChatGPT and any other MCP client to Dagu, including clients that cannot send headers or only launch local stdio servers.
+description: Connect an MCP client without a page of its own to Dagu, including ChatGPT, clients that cannot send headers, and clients that only start local servers.
 ---
 
 # Other Clients
 
-Any MCP client that speaks Streamable HTTP can use Dagu without a page of its own. This page covers the generic setup, ChatGPT, and clients that cannot send headers or only start local stdio servers.
+Any MCP client that supports Streamable HTTP can use Dagu. If your client has no page under [Clients](/mcp/clients/), start here.
 
-## Generic Setup
+The quickest way is to let your server write the setup. In the UI, the **AI agents** dialog lists more clients than these pages do, and **Other MCP client** gives you instructions to paste into a coding agent. See [Generate the Setup](./#generate-the-setup).
 
-Add a remote Streamable HTTP server with these values:
+## Add the Server by Hand {#generic-setup}
 
-| Field | Dagu Cloud | Your server |
+Add a remote server with the Streamable HTTP transport and these values:
+
+| Field | Your server | Dagu Cloud |
 | --- | --- | --- |
 | Name | `dagu` | `dagu` |
-| URL | `https://console.dagu.sh/mcp` | `https://dagu.example.com/mcp` |
-| Authentication | OAuth sign-in in the browser | Header `Authorization: Bearer dagu_...` |
+| URL | `https://dagu.example.com/mcp` | `https://console.dagu.sh/mcp` |
+| Authentication | Header `Authorization: Bearer dagu_...`, with an [API key](/mcp/authentication#create-a-key) | OAuth sign-in in the browser |
 
-Most clients take one of these JSON shapes. Some need `"type": "http"`, others infer the transport from `url`, and a few use another key for the URL. The [configuration shapes](./#configuration-shapes) table lists them.
+Many clients take this JSON:
 
 ```json
 {
@@ -30,30 +32,25 @@ Most clients take one of these JSON shapes. Some need `"type": "http"`, others i
 }
 ```
 
+Some clients need `"type": "http"`, others work it out from `url`, and a few use another name for the URL. [Write an Entry by Hand](./#configuration-shapes) lists the names for each client.
+
 ## ChatGPT
 
-ChatGPT adds servers that use OAuth or no authentication, and cannot send an API key header. Connect it through Dagu Cloud:
-
-1. Open [Plugins](https://chatgpt.com/plugins), select **+**, then **Add custom MCP server**.
-2. Enter a name, and under **Connection**, the URL `https://console.dagu.sh/mcp`.
-3. Choose **OAuth**, check **I understand and want to continue**, and select **Create as a plugin**.
-4. Install the plugin and sign in to Dagu Cloud.
-
-Full MCP needs ChatGPT Business, Enterprise, or Edu, on the web. On Business, only admins and owners add servers.
+ChatGPT connects to servers that use OAuth or no authentication. It cannot send an API key, so connect it through Dagu Cloud. See [Add Dagu Cloud to ChatGPT](/mcp/dagu-cloud-clients#chatgpt).
 
 ## Clients That Cannot Send Headers
 
-Dagu reads a `token` query parameter as a bearer token when the request has no `Authorization` header:
+Put the key in the URL:
 
 ```text
 https://dagu.example.com/mcp?token=dagu_...
 ```
 
-Web server logs, proxy logs, and client history record query strings. Use a key that accepts only the `mcp` surface, with the narrowest role that fits, and rotate it.
+Logs and client history record full URLs, so read [Send the Key](/mcp/authentication#send-the-key) before you use this.
 
-## Stdio-Only Clients
+## Clients That Only Start Local Servers {#stdio-only-clients}
 
-A client that only starts local stdio servers can reach Dagu through `mcp-remote`, which runs locally and forwards to the HTTP endpoint:
+Some clients cannot open a URL. They only start an MCP server as a local program and talk to it over stdio, its standard input and output. For these, `mcp-remote` runs as the local program and passes each call to your server. It needs Node.js 18 or later.
 
 ```json
 {
@@ -73,8 +70,8 @@ A client that only starts local stdio servers can reach Dagu through `mcp-remote
 
 | Flag | Use |
 | --- | --- |
-| `--transport http-only` | Use Streamable HTTP only. Dagu does not serve SSE. |
-| `--header "Name:${VAR}"` | Send a header. Writing it without a space and passing the value through `env` avoids clients that split arguments at spaces. |
+| `--transport http-only` | Use Streamable HTTP only. Dagu does not serve the older SSE transport. |
+| `--header "Name:${VAR}"` | Send a header. Some clients split arguments at spaces, so write it without a space and pass the value through `env`. |
 | `--allow-http` | Allow a plain `http://` URL, for a trusted private network |
 
-`mcp-remote` needs Node.js 18 or later. Reference: [mcp-remote](https://github.com/geelen/mcp-remote)
+Reference: [mcp-remote](https://github.com/geelen/mcp-remote)

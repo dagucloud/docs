@@ -60,6 +60,8 @@ function validationEnvironment(homeDir) {
   return {
     ...process.env,
     DAGU_AUTH_MODE: "none",
+    // Off by default on main until the release that ships workload identity.
+    DAGU_EXPERIMENTAL_WORKLOAD_IDENTITY: "true",
     DAGU_HOME: homeDir,
     DAGU_SKIP_EXAMPLES: "true",
   };

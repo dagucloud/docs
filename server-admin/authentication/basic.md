@@ -1,5 +1,5 @@
 ---
-description: Protect a small private Dagu server with one shared username and password that every Web UI and API request must carry.
+description: Protect a small private Dagu server with one shared username and password that every UI and API request must carry.
 ---
 
 # Basic Authentication
@@ -35,7 +35,7 @@ Basic credentials travel with every request, so serve the server over [HTTPS](./
 
 ## Sign In
 
-The Web UI loads, and the browser asks for the username and password with its own sign-in dialog, then sends them with every request.
+The UI loads, and the browser asks for the username and password with its own sign-in dialog, then sends them with every request.
 
 Scripts send the same credentials:
 

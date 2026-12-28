@@ -15,7 +15,7 @@ This page is the procedure for upgrading a production server. [Self-Upgrade](/se
 ## Single Server
 
 ```bash
-dagu upgrade      # latest stable release; --version v2.x.y picks one
+dagu upgrade      # latest stable release; --version v3.x.y picks one
 dagu version
 ```
 
@@ -23,7 +23,8 @@ dagu version
 
 Other ways to install the new version:
 
-- **Web UI:** with `allow_web_upgrade: true`, an administrator selects **Update now** in the update notice. See [Upgrade From the Web UI](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+- **UI:** with `allow_web_upgrade: true`, an administrator selects **Update now** in the update notice. See [Upgrade From the UI](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+- **MCP:** with the same setting, an administrator's MCP client calls `dagu_execute` with `action: "upgrade"`. See [Upgrade Through MCP](/server-admin/self-upgrade#upgrade-through-mcp).
 - **Package manager or container:** use `brew upgrade dagu`, `snap refresh dagu`, or pull the new image.
 - **No internet access:** replace the binary by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install).
 
@@ -58,7 +59,7 @@ For containers, set `signal_handling.drain_timeout`. A stopping Dagu then starts
 
 ## Active and Standby Pair
 
-Upgrade the standby first. The upgraded instance then takes over once, and an older version never takes over from a newer one.
+In a [high availability](/server-admin/deployment/high-availability) setup, two hosts share a data directory. The scheduler of one host is active, and the other waits as a standby. Upgrade the standby first. The upgraded instance then takes over once, and an older version never takes over from a newer one.
 
 ```mermaid
 sequenceDiagram
@@ -110,7 +111,9 @@ helm show chart dagu/dagu | grep -E '^(version|appVersion):'
 
 ## Workers
 
-Upgrade the binary or image on each worker host as well. The **Workers** section of **System Status** ([Workers](/server-admin/distributed/workers/#web-ui-workers-page)) shows each worker's version and marks one that is older or newer than the server.
+Upgrade the binary or image on each worker host as well. The **Workers** section of **System Status** ([Workers](/server-admin/distributed/workers/#web-ui-workers-page)) marks each worker that is older or newer than the server.
+
+Workers that still mount the data directory of the server must connect to the coordinator instead. See [Migrating Shared-Filesystem Workers](/server-admin/distributed/workers/shared-filesystem).
 
 ## Verify
 
@@ -124,11 +127,46 @@ Upgrade the binary or image on each worker host as well. The **Workers** section
 
 v3.0 replaces workspaces with namespaces. Its first start migrates the install, moving the runs, logs, and settings of every DAG into its namespace, and a v2 binary cannot read the result. Follow [Upgrade to v3.0](/server-admin/upgrade-to-v3) instead of the steps above: it previews the migration, stops every v2 server, scheduler, and coordinator before the first start, and explains the report.
 
+### Upgrading From 2.31.1 or Earlier {#upgrading-from-2-31-1-or-earlier}
+
+Later releases add [chat steps](/writing-workflows/chat-steps) with coding agents. The new step keys are `ask_user`, `conversation`, and `chat` on `agent.run` and `harness.run`.
+
+#### Upgrade Order
+
+1. Upgrade the coordinator, the server, and the scheduler first. An older scheduler does not resume a run that waits for a worker.
+2. Upgrade the workers next. Until then:
+   - An older worker does not take a run with a chat, ask_user, or conversation step. In a queue, the run waits with the reason `NoMatchingWorker`. Outside a queue, it fails after two minutes, the default of `coordinator.worker_wait_timeout`.
+   - A sub DAG that an older worker runs together with its parent fails when it has to wait for a person, for example at an approval.
+3. Use the new keys in a DAG only when every host that runs it is upgraded. An older release rejects the DAG, or the step fails when it runs.
+
+#### Prepare the Hosts
+
+- **Workers for chat steps:** 2.31.1 ran the chat steps of `chat.completion` on the server's host in every execution mode. In distributed mode, they now run on a worker, and their DAG can set `worker_selector`. Keep an upgraded worker available for them.
+- **Data directory:** a host that runs `agent.run` or `harness.run` steps with the new keys needs a writable data directory. This includes workers.
+- **Containers:** when a volume holds the folder of the agent's CLI, such as `~/.claude`, give the container a fixed host name. See [Files of an Interrupted Turn](/writing-workflows/chat-steps#interrupted-turn).
+- **Disk space:** the run history also holds the conversations of `agent.run` and `harness.run` steps with the new keys, until retention deletes the run. One conversation can take up to 256 MiB, the default of `conversations.max_size`.
+
+#### Changed Behavior
+
+- An approval, a completed human task, or a chat message no longer runs failed steps of other branches again. [Retry them](/web-ui/fix-a-failed-run#retry-step) by hand.
+- A [push-back](/writing-workflows/human-in-the-loop#push-back) of a step that calls a child run starts a new child run, even when the parameters are the same.
+- Claude Code steps get their prompt on stdin. If a `harness.run` step sets `with.stdin` or `--input-format`, check it against [Input as JSON Messages](/step-types/harness/claude#input-format).
+
+#### Before a Downgrade
+
+This list is for a downgrade between 2.x releases. From v3.0, [roll back](#roll-back) instead.
+
+- End every waiting ask_user step. An older release cannot answer it, and lets a person approve it although its question was never answered.
+- End every waiting chat step of `agent.run` and `harness.run`. 2.31.1 accepts a message for such a chat but does not continue the conversation.
+- Before a downgrade to a release older than 2.31.1, also end every waiting chat step of `chat.completion`.
+- Release every [step on hold](/web-ui/hold-a-step). An older release cannot release it, and can end the run without it.
+- Remove the new keys from your DAGs. Releases before 2.31.1 also reject `chat` on `chat.completion`.
+
 ### Upgrading From 2.28.1 or Earlier {#upgrading-from-2-28-1-or-earlier}
 
-A worker keeps a run for 5 minutes without the coordinator that dispatched it, where it kept it for 90 seconds, and a coordinator fails a silent run after 5 minutes too. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
+Upgrade coordinators before workers. Otherwise a new worker can keep a run that an older coordinator has already failed, and a retry of that run can start beside it.
 
-Upgrade coordinators before workers. A new worker under an older coordinator can keep a run that the coordinator has already failed, and a retry of that run can start beside it.
+A worker now keeps a run for 5 minutes without the coordinator that dispatched it, instead of 90 seconds. The coordinator also waits 5 minutes before it fails a silent run. See [Coordinator Outages](/server-admin/distributed/workers/#coordinator-outages).
 
 ### Upgrading From 2.27.0 or Earlier {#upgrading-from-2-27-0-or-earlier}
 
@@ -178,6 +216,6 @@ An older version may not read state that a newer one wrote, so roll back by rest
 
 1. Stop Dagu on every host.
 2. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade.
-3. Install the previous binary, for example with `dagu upgrade --version v2.x.y --force`, and start Dagu.
+3. Install the previous binary, for example with `dagu upgrade --version v3.x.y --force`, and start Dagu.
 
 Runs made since the backup are lost from the history.

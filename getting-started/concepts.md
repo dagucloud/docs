@@ -21,7 +21,7 @@ flowchart LR
 | **Run** | One execution of a DAG, with a run ID, a status, a log per step, and outputs. Also called a DAG run. |
 | **Attempt** | One try of a run. `dagu retry` adds an attempt under the same run ID. |
 | **Schedule** | Cron expressions in `schedule:` that start runs automatically. |
-| **Queue** | Holds runs that wait for a free slot before they start. |
+| **Queue** | Limits how many runs execute at once. The others wait in it for their turn. |
 
 ## DAGs and Steps
 
@@ -77,7 +77,7 @@ A run starts in one of these ways, and each one records its trigger:
 | Trigger | How it starts a run |
 | --- | --- |
 | CLI | `dagu start etl-daily.yaml` runs it in the foreground. `dagu enqueue` adds it to a queue. |
-| Web UI and REST API | The **Start** button, or `POST /api/v1/dags/{name}/start` |
+| UI and REST API | The **Start** button, or `POST /api/v1/dags/{name}/start` |
 | Schedule | A `schedule:` cron expression, while the scheduler runs |
 | Webhook | An HTTP request to the DAG's [webhook](/server-admin/authentication/webhooks) |
 | Watched folder | A file arriving in a [watched folder](/writing-workflows/watched-folders) |
@@ -103,16 +103,16 @@ stateDiagram-v2
 | Status | Meaning |
 | --- | --- |
 | `not_started` | The DAG has no run yet. |
-| `queued` | The run waits in a queue for a free slot. |
+| `queued` | The run waits in a queue for its turn. |
 | `running` | Steps are executing. |
-| `waiting` | A step waits for a person to approve it or complete a [human task](/writing-workflows/human-tasks). |
+| `waiting` | Nothing else can run until a person acts: a step needs an approval, a [human task](/writing-workflows/human-tasks), or a message, or is [on hold](/web-ui/hold-a-step). |
 | `succeeded` | Every step finished successfully. |
 | `partially_succeeded` | A step failed, `continue_on` let the run go on, and the rest finished. |
 | `failed` | A step failed and stopped the run. |
 | `aborted` | Someone stopped the run, for example with `dagu stop` or the **Stop** button. |
 | `rejected` | A person rejected a waiting step. |
 
-`succeeded`, `partially_succeeded`, `failed`, `aborted`, and `rejected` are final. `dagu retry` reruns a finished run under the same run ID as a new attempt, and `dagu restart` starts a running DAG again with a new run ID. See the [CLI Reference](/getting-started/cli#retry).
+`succeeded`, `partially_succeeded`, `failed`, `aborted`, and `rejected` are final. `dagu retry` reruns a finished run under the same run ID as a new attempt, and `dagu restart` starts a running DAG again with a new run ID. See the [CLI Reference](/getting-started/cli#retry). In the UI, you can also [retry a failed step](/web-ui/fix-a-failed-run) or [hold a step](/web-ui/hold-a-step) while the run goes on.
 
 ## Step Lifecycle
 
@@ -130,6 +130,8 @@ stateDiagram-v2
   running --> waiting: approval
   waiting --> succeeded
   waiting --> rejected
+  not_started --> on_hold: held
+  on_hold --> not_started: released
   running --> succeeded
   running --> partially_succeeded
   running --> failed
@@ -141,6 +143,7 @@ stateDiagram-v2
 | `running` | The command or action is executing. |
 | `retrying` | The step failed and waits for its next `retry_policy` attempt. |
 | `waiting` | The step waits for a person's approval or input. |
+| `on_hold` | The run reached a step that a person [holds](/web-ui/hold-a-step). It starts once released. |
 | `succeeded` | The step finished with exit code 0, or the action succeeded. |
 | `partially_succeeded` | Some of the step's own work failed, such as some items of a loop or some runs of a sub-DAG. |
 | `failed` | The command exited non-zero or the action failed. |
@@ -148,18 +151,29 @@ stateDiagram-v2
 | `skipped` | A [precondition](/writing-workflows/control-flow) was not met, so the step did not run. |
 | `rejected` | A person rejected the step. |
 
-In the Web UI, each step's color shows its status. In this run, `render` failed, so `send` never ran and shows as aborted; `archive` was skipped by its precondition; `cleanup` succeeded; and the `onFailure` handler ran:
+In the UI, each step's color shows its status. In this run, `render` failed, so `send` never ran and shows as aborted; `archive` was skipped by its precondition; `cleanup` succeeded; and the `onFailure` handler ran:
 
-![Run graph in the Web UI with succeeded, failed, aborted, and skipped steps, and a failure handler](/concepts-step-statuses.png)
+![Run graph in the UI with succeeded, failed, aborted, and skipped steps, and a failure handler](/concepts-step-statuses.png)
 
 ## Processes
 
-One `dagu` binary provides every process. A run started from the CLI executes in the `dagu start` process itself, and the server and the scheduler start each run as its own `dagu start` process. In distributed mode they hand runs to the coordinator instead, which passes them to workers and records what the workers report. Every process keeps state in files under `DAGU_HOME`; there is no database or message broker.
+On one machine, `dagu start-all` is all you need. It runs the server, the scheduler, and the coordinator in one process. Every process comes from the same `dagu` binary and keeps its state in files under `DAGU_HOME`; there is no database or message broker.
+
+| Process | Command | Role |
+| --- | --- | --- |
+| Server | `dagu server` | Serves the UI, the REST API, and the [MCP](/mcp/) endpoint for AI clients on port 8080. |
+| Scheduler | `dagu scheduler` | Starts runs at their scheduled times, and starts queued runs when it is their turn. |
+| Coordinator | `dagu coordinator` | Hands runs to workers, over gRPC on port 50055. |
+| Worker | `dagu worker` | Takes runs from the coordinator, executes them on its machine, and reports status and logs back. |
+
+A run executes in a `dagu start` process of its own. From the CLI, that is the command you typed. The server and the scheduler start one for each run.
+
+To spread runs across machines, add [workers](/server-admin/distributed/) and choose which workflows run on them. The server and the scheduler hand those runs to the coordinator, which passes them to workers and records what the workers report. See [Deployment Models](/overview/deployment-models) and [Architecture](/overview/architecture). Without workers, you can leave the coordinator out with `DAGU_COORDINATOR_ENABLED=false`.
 
 ```mermaid
 flowchart LR
   cli["CLI<br/>dagu start"] --> local["Run on<br/>this machine"]
-  server["Server<br/>Web UI, REST API"] --> local
+  server["Server<br/>UI, REST API"] --> local
   scheduler["Scheduler<br/>cron, queues"] --> local
   server -. distributed .-> coord["Coordinator"]
   scheduler -. distributed .-> coord
@@ -168,18 +182,9 @@ flowchart LR
   coord --> files
 ```
 
-| Process | Command | Role |
-| --- | --- | --- |
-| Server | `dagu server` | Serves the Web UI, the REST API, and the MCP endpoint on port 8080. |
-| Scheduler | `dagu scheduler` | Starts runs when schedules fire, and starts queued runs as slots free up. |
-| Coordinator | `dagu coordinator` | gRPC service on port 50055 that hands runs to workers. |
-| Worker | `dagu worker` | Polls the coordinator, executes runs on its machine, and reports status and logs back. |
-
-`dagu start-all` runs the server, the scheduler, and the coordinator in one process. Set `DAGU_COORDINATOR_ENABLED=false` to leave the coordinator out. A single machine needs nothing else. To spread runs across machines, see [Deployment Models](/overview/deployment-models) and [Architecture](/overview/architecture).
-
 ## Related
 
 - [Quickstart](/getting-started/quickstart): run a first workflow end to end
-- [Writing Workflows](/writing-workflows/): the full YAML surface
+- [Writing Workflows](/writing-workflows/): what a workflow file can do
 - [CLI Reference](/getting-started/cli): every command and flag
 - [Deployment Models](/overview/deployment-models): one server, temporary workers, or distributed workers

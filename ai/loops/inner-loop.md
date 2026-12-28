@@ -7,17 +7,12 @@ description: Run a coding agent until a command passes. Each failure goes back t
 
 An inner loop runs a coding agent until a command says the work is right. The agent makes an attempt, a check such as the test suite runs, and a failure goes back to the agent with the check's output. A machine [closes](./closed-loop) the loop, so it runs while nobody watches and ends on evidence instead of on the agent's claim that it has finished.
 
+Use it when a command can tell good work from bad. When that takes judgment, [a reviewer agent](#when-the-check-needs-judgment) can give the verdict. One turn takes seconds to minutes.
+
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-inner-portrait.svg" width="480" height="452">
   <img src="/loops/loops-inner.svg" width="720" height="272" alt="A harness.run step makes an attempt, then its repeat_policy condition runs a check. A failing check writes its output to a feedback file and the step runs again with the next repeat_index, reading that file. A passing check lets dependent steps run. When the limit is reached first, the workflow fails or hands the work to a person." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
-
-## At a Glance
-
-- **Closed by:** a command, such as `make test`, or a reviewer agent's validated verdict.
-- **Built with:** `repeat_policy` on a `harness.run` step, or on a `dag.run` step when one attempt is several steps.
-- **Each turn:** seconds to minutes, with no person involved.
-- **Use it when:** a command can tell good work from bad.
 
 ## Run Until a Check Passes
 
@@ -31,7 +26,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
     repeat_policy:
@@ -43,7 +38,7 @@ steps:
 
 What happens:
 
-1. Codex makes an attempt. `sandbox: workspace-write` lets it edit the repository and run commands, including `make test`.
+1. Codex makes an attempt. `--sandbox workspace-write` lets it edit the repository and run commands, including `make test`.
 2. Dagu runs the condition. A condition without `expected` is a command, and exit code `0` means met. `repeat: until` stops at the first met check.
 3. When the check fails, Dagu keeps the end of its output, at most 64 KiB with secrets masked, in a file beside the step's logs. The next attempt's prompt ends with a block that names the file:
 
@@ -69,7 +64,11 @@ Without `on_limit: fail`, the step keeps the result of its last attempt: `Succee
 
 Write the condition as a plain command. A pipeline exits with the status of its last command, so `make test | tail` always passes, and Dagu keeps the output anyway.
 
-The condition runs outside the agent's sandbox, so a sandbox cannot change the verdict. It can stop the agent from running the check itself, though. Codex's `workspace-write` sandbox blocks writes outside the working directory and the temp directories, so `go test` fails with `operation not permitted` on Go's build cache. Point the cache at a temp directory with `env` on the step, such as `GOCACHE: /tmp/go-cache`.
+## Where the Check Runs {#where-the-check-runs}
+
+Dagu runs the condition on the host, also when the step has a [`sandbox`](/writing-workflows/sandbox/agents). Code that the agent changed, such as a test, then runs there with the rights of Dagu. To keep the check in the sandbox too, make it a step of a [child workflow](#a-loop-body-with-several-steps) whose steps have a `sandbox`. The sandbox does not see the folders of the parent run, so let the check write its output to a file in the working directory that Git ignores.
+
+Codex also has a sandbox of its own, `workspace-write` in the example above. The condition runs outside it, so this sandbox cannot change the verdict. It can stop the agent from running the check itself, though: it blocks writes outside the working directory and the temp directories, so `go test` fails with `operation not permitted` on Go's build cache. Point the cache at a temp directory with `env` on the step, such as `GOCACHE: /tmp/go-cache`.
 
 ## What Each Attempt Sees
 
@@ -126,7 +125,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     repeat_policy:
       repeat: until
@@ -141,7 +140,7 @@ steps:
 
 `git diff --exit-code` fails when anything under `tests/` differs from where the run started, committed or not. Stronger options, in order of effort:
 
-- Run the agent in a [container sandbox](/step-types/harness/sandbox/) that mounts the test directory read-only.
+- Run the agent in a [container](/step-types/harness/container/), and mount the test directory read-only.
 - Keep acceptance tests outside the repository the agent works in, and run them only in the step after the loop.
 
 ## A Loop Body with Several Steps
@@ -182,7 +181,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Implement the change described in TASK.md. This is round ${params.round}.
         The work is done only when `make lint test` passes.
@@ -244,7 +243,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: |
         Implement TASK.md. This is round ${params.round}.
         The work is done only when `make test` passes.
@@ -262,16 +261,13 @@ steps:
     with:
       provider: claude
       model: opus
-      disallowed_tools: "Edit Write"
-      add_dir: ${params.state}
+      args: ["--disallowed-tools", "Edit Write", "--add-dir", "${params.state}"]
       prompt: |
         Review the uncommitted changes against TASK.md. The tests pass, and
         any change that `make test` requires is in scope.
         If ${params.state}/review.json exists, it holds your last review.
         Do not reverse it.
         List only issues that must be fixed before merge.
-        Return only one JSON object, with no Markdown fences:
-        {"approved": true|false, "issues": ["..."]}
     stdout: ${params.state}/review-${params.round}.json
     output_schema:
       type: object
@@ -289,7 +285,7 @@ steps:
 
 - **Tests run before the review.** A command is cheaper and more reliable than a reviewer, so the reviewer sees only work that already passes.
 - **A failed test goes back too.** `test` leaves its output in `test.log` and removes the file on success, so the next round sees only a failure that still stands.
-- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/#supported-providers) work. `disallowed_tools: "Edit Write"` is a Claude Code flag that keeps it a reviewer.
+- **The reviewer uses a different provider and cannot edit.** Models favour output from their own model, so Codex writes and Claude Code reviews here; any two [supported providers](/step-types/harness/reference#supported-providers) work. `--disallowed-tools "Edit Write"` is a Claude Code option that keeps it a reviewer.
 - **The verdict is validated.** `output_schema` rejects anything but the declared JSON, so `verdict` reads a real boolean.
 - **Only blocking issues count.** A reviewer asked for every possible improvement never approves.
 - **The reviewer sees its last verdict, and what the tests require.** Each round starts a new reviewer with no memory. Without `review.json`, one can order back what the last one asked for. Told only to compare against TASK.md, it can order the removal of a change the tests need, and the two agents undo each other until the limit runs out.
@@ -304,11 +300,11 @@ A reviewer agent is still a model judging work, and it can be wrong. Keep tests 
 | Attempts | `repeat_policy.limit` | 3 to 5 is a sound default. Most of the gain comes in the first few rounds |
 | Outcome at the limit | `repeat_policy.on_limit` | `fail` fails a step whose check still fails. The default keeps the last attempt's result |
 | Time per attempt | `timeout_sec` on the step | A timed-out attempt ends the loop and fails the step |
-| Spend per attempt | Provider flags, such as Claude Code's `max_budget_usd` | Worst case for the loop is the limit times the per-attempt cap |
+| Spend per attempt | Provider flags, such as Claude Code's `--max-budget-usd` | Worst case for the loop is the limit times the per-attempt cap |
 | Pause between attempts | `repeat_policy.interval_sec`, `backoff` | Spreads attempts out under rate limits |
-| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/#fallbacks) |
+| Provider outages | `with.fallback` | Moves the attempt to another provider; see [Fallbacks](/step-types/harness/retries#fallbacks) |
 
-Built-in CLI providers do not report token usage to Dagu, so the step records them under `notReported` in [model usage](/step-types/llm/#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
+The step records the tokens of every attempt when the agent uses a model connection, or when Claude Code or Codex runs on the host with its own login. See [Model Usage](/step-types/llm/reference#model-usage). Cap spend with the provider's own flags, and keep `limit` small.
 
 ## Choosing a Form
 
@@ -323,5 +319,5 @@ Built-in CLI providers do not report token usage to Dagu, so the step records th
 
 - [Outer Loops](./outer-loop): send passing work to a person, and let them push it back.
 - [Repetition](/writing-workflows/control-flow#repetition): every `repeat_policy` field.
-- [Harness](/step-types/harness/): providers, flags, structured output, and fallbacks.
+- [Coding agents](/step-types/harness/): providers, flags, structured output, and fallbacks.
 - [Sub-DAGs](/writing-workflows/sub-dags): parameters, working directories, and child results.

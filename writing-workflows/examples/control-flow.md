@@ -66,7 +66,7 @@ steps:
 
 ![Run graph: route sends orders.csv to load_csv, and load_json is skipped](/examples-router-graph.png)
 
-Targets of routes that do not match are skipped. When no route matches, every target is skipped and the run still succeeds. See [Router](/step-types/router).
+Targets of routes that do not match are skipped, and so are the steps that follow only them. When no route matches, every target is skipped and the run still succeeds. See [Router](/step-types/router).
 
 ## Check Every Region {#check-every-region}
 
@@ -141,7 +141,7 @@ steps:
     run: ./load.sh '${params.FILE}'
 ```
 
-`import` fails if any child run fails. Use `foreach` instead when the per-item work does not need its own run. See [Running Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel).
+`import` fails if any child run fails. Use `foreach` instead when the per-item work does not need its own run. See [Run Children in Parallel](/writing-workflows/sub-dags#running-children-in-parallel).
 
 ## Wait for an Export to Finish {#repeat-until-condition}
 

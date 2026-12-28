@@ -13,18 +13,9 @@ flowchart LR
   S -.-x|gpu=false| C["Worker C: gpu=false"]
 ```
 
-## Matching
-
-- **Every selector entry must match.** The worker needs each key with the same value. Keys and values compare without case, so `gpu: "True"` matches `gpu=true`.
-- **Extra labels are fine.** A worker with `gpu=true,region=eu` matches a selector of `gpu: "true"`.
-- **An empty value** such as `gpu: ""` matches a worker without that key, or with the key and no value.
-- **An empty selector**, or none, matches any worker. Whether such a DAG goes to a worker at all depends on [`default_execution_mode`](./#local-or-distributed).
-
-When no healthy worker matches, the coordinator holds the run as **Queued** for up to `coordinator.worker_wait_timeout`, then fails it. See [How a Run Reaches a Worker](./#how-a-run-reaches-a-worker).
-
 ## Label a Worker
 
-Pass labels as comma-separated `key=value` pairs, or `key` for a label with no value:
+When you [add a worker in the UI](./workers/add-and-remove#from-system-status), enter its labels in the **Add worker** dialog. On the command line, pass them as comma-separated `key=value` pairs, or `key` for a label with no value:
 
 ```bash
 dagu worker \
@@ -48,9 +39,9 @@ worker:
 
 Labels follow the [DAG label rules](/writing-workflows/labels#label-format), and keys and values are lowercased. A worker with an invalid label, or two keys that differ only in case, does not start, and the error names the labels.
 
-## DAG-Level `worker_selector`
+## Send a DAG to a Worker {#dag-level-worker-selector}
 
-Set it at the top of a DAG file to send the whole run to a matching worker:
+Set `worker_selector` at the top of the DAG file to send the whole run to a matching worker:
 
 ```yaml
 worker_selector:
@@ -64,9 +55,18 @@ steps:
 
 Files beside the DAG, such as `train.py`, reach the worker as [file dependencies](/writing-workflows/file-dependencies).
 
-## Step-Level `worker_selector`
+## How Labels Match {#matching}
 
-On a `dag.run` or `dag.enqueue` step, `worker_selector` sends the child run to a matching worker, apart from where the parent runs:
+- **Every selector entry must match.** The worker needs each key with the same value. Keys and values compare without case, so `gpu: "True"` matches `gpu=true`.
+- **Extra labels are fine.** A worker with `gpu=true,region=eu` matches a selector of `gpu: "true"`.
+- **An empty value** such as `gpu: ""` matches a worker without that key, or with the key and no value.
+- **An empty selector**, or none, matches any worker. Whether such a DAG goes to a worker at all depends on [`default_execution_mode`](./#local-or-distributed).
+
+When no healthy worker matches, the run waits as **Queued**. A run that was neither enqueued nor scheduled fails after `coordinator.worker_wait_timeout`. See [How a Run Reaches a Worker](./#how-a-run-reaches-a-worker).
+
+## Send a Sub-DAG to a Worker {#step-level-worker-selector}
+
+On a `dag.run` or `dag.enqueue` step, `worker_selector` sends the child run to a matching worker, wherever the parent runs:
 
 ```yaml
 steps:
@@ -83,11 +83,11 @@ steps:
       cpu-optimized: "true"
 ```
 
-Any other step with `worker_selector`, an inline `run:` step included, fails validation. Parent and child decide independently; see [Sub-DAG Dispatch](./#sub-dag-dispatch).
+Any other step with `worker_selector`, an inline `run:` step included, fails validation. Parent and child decide independently; see [Sub-DAGs](./#sub-dag-dispatch).
 
 ### One Worker per Parallel Item
 
-On a [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel) step, the selector resolves once per item, with the item as `${ITEM}`. This pins each item to its own worker:
+On a [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel) step, Dagu reads the selector once for each item, with the item as `${ITEM}`. This sends each item to its own worker:
 
 ```yaml
 steps:
@@ -105,9 +105,9 @@ steps:
 
 Each item becomes its own child run, even when the items differ only in the selector.
 
-## `worker_selector: local`
+## Keep a DAG on the Server {#worker-selector-local}
 
-The string `local`, in any case, keeps the DAG on the server, whatever `default_execution_mode` and any labels say:
+`worker_selector: local` keeps the DAG on the server, whatever [`default_execution_mode`](./#default-execution-mode) and any labels inherited from `base.yaml` say:
 
 ```yaml
 worker_selector: local
@@ -116,7 +116,7 @@ steps:
   - run: curl -fsS http://localhost:8080/api/v1/health
 ```
 
-`local` is the only string value allowed. Any other string fails validation.
+`local` is the only string that `worker_selector` accepts, in any mix of upper and lower case. Any other string fails validation.
 
 ## Example: Desktop Workers
 

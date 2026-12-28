@@ -19,7 +19,7 @@ Dagu accepts code, documentation, examples, bug reports, reviews, and answers to
 
 - **Documentation**: Markdown files in [dagucloud/docs](https://github.com/dagucloud/docs). Preview with `pnpm install && pnpm dev`, and check workflow examples with `pnpm validate:examples`.
 - **Example DAGs**: `examples/`. Check with `dagu validate <file>`.
-- **Web UI**: `ui/`. Check with `cd ui && pnpm test`.
+- **UI**: `ui/`. Check with `cd ui && pnpm test`.
 - **An action**: `internal/runtime/builtin/<name>`. Check with `make test TEST_TARGET=./internal/runtime/builtin/<name>`.
 - **REST API**: `api/v1/api.yaml` and `internal/service/frontend/api/v1`. Check with `make test TEST_TARGET=./internal/service/frontend/api/v1`.
 - **CLI**: `internal/cmd`. Check with `make test TEST_TARGET=./internal/cmd`.
@@ -28,7 +28,7 @@ The repository map in [AGENTS.md](https://github.com/dagucloud/dagu/blob/main/AG
 
 ## Prerequisites
 
-- **Go** 1.27.4 or newer, the version in `go.mod`, for backend changes. The UI development loop also needs Go, because it builds the server.
+- **Go**, the version in `go.mod` or newer, for backend changes. The UI development loop also needs Go, because it builds the server.
 - **Node.js** 20 or newer and [pnpm](https://pnpm.io/installation) for UI and documentation changes.
 - Documentation-only changes do not need Go.
 
@@ -108,6 +108,10 @@ Write commit messages following the [Go commit message guidelines](https://go.de
 - **Draft pull requests** run no checks. Marking one ready for review starts them.
 
 [Maintainers](https://github.com/dagucloud/dagu/graphs/contributors) review every pull request. Reviews from other community members are welcome.
+
+### Credit
+
+When a maintainer builds on your pull request, patch, or idea, the commit names you in a `Co-authored-by` line, and the release notes credit you. People who shipped a feature or helped over time are listed on the [Credits](/overview/credits) page.
 
 ## Issues
 

@@ -1,15 +1,16 @@
 ---
-description: Install Dagu on macOS with Homebrew, the guided script installer, npm, or a release archive, and run it as a background service.
+description: Install Dagu on macOS with Homebrew, the guided script installer, npm, a release archive, or the Dagu Desktop app (beta), and run it as a background service.
 ---
 
 # Install on macOS
 
-Install Dagu with Homebrew, or with the script installer if you also want it to run in the background and create the first admin account for you.
+Install Dagu with [Homebrew](#homebrew), or with the [script installer](#script-installer) if you also want it to run in the background and create the first admin account for you. To run Dagu without a terminal, install the [desktop app](#desktop-app) (beta).
 
 ## Requirements
 
 - macOS on Apple silicon (arm64) or Intel (amd64)
 - For the script installer: `bash` and `curl` or `wget`
+- For the desktop app: macOS 13 or later
 
 ## Install
 
@@ -58,6 +59,16 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 The service starts with the `PATH` of the shell you ran the installer in, so workflow steps find the same tools (`node`, `docker`, `python3`). If you install new tools later, rerun the installer or use absolute paths in steps. All flags are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
+## Desktop App (Beta) {#desktop-app}
+
+Dagu Desktop runs Dagu in the background for your user account, with its own window and a menu bar icon.
+
+1. Download the [DMG](https://dagu.sh/api/desktop-download/macos) and open it. It runs on Apple silicon and Intel.
+2. Drag **Dagu Desktop** to **Applications**.
+3. Open Dagu Desktop. It starts Dagu and opens the UI signed in.
+
+The app updates itself. To use `dagu` in a terminal, choose **Install CLI…** in **Settings > Developer tools**. See [Dagu Desktop](/getting-started/installation/desktop) for the first start, settings, and updates.
+
 ## Verify
 
 ```bash
@@ -65,10 +76,10 @@ dagu version
 ```
 
 ```text
-2.28.1
+3.0.0
 ```
 
-If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The Web UI is at <http://localhost:8080>.
+If the script installer set up the service, check it with `launchctl print gui/$(id -u)/local.dagu.server`. The UI is at <http://localhost:8080>.
 
 ## Next Step
 

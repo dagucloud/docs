@@ -1,5 +1,5 @@
 ---
-description: Upgrade a binary install with dagu upgrade or from the web UI. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
+description: Upgrade a binary install with dagu upgrade, from the UI, or through MCP. What it checks, how it restarts the service, update notices, and which installs use a package manager instead.
 ---
 
 # Self-Upgrade
@@ -25,8 +25,8 @@ dagu upgrade             # upgrade to the latest release
 
 ```text
 $ dagu upgrade --check
-Current version: v2.28.0
-Latest version: v2.28.1
+Current version: v3.0.0
+Latest version: v3.0.1
 
 An update is available. Run 'dagu upgrade' to update.
 ```
@@ -37,23 +37,27 @@ An update is available. Run 'dagu upgrade' to update.
 | --- | --- |
 | `--check` | Report the latest release and change nothing |
 | `--dry-run` | Show the archive, its size, and the binary path, and change nothing |
-| `-v`, `--version v2.x.y` | Install this release instead of the latest |
+| `-v`, `--version v3.x.y` | Install this release instead of the latest |
 | `--pre-release` | Include pre-releases when looking for the latest |
 | `-f`, `--force` | Allow installing an older release, or the same one again |
 | `--backup` | Keep the old binary next to the new one, with `.bak` added to its name |
-| `-y`, `--yes` | Ask nothing, and print the restart command instead of restarting |
+| `-y`, `--yes` | Ask nothing, and print the restart command instead of restarting. Needs `--version` for a new major version |
+
+A new major version, such as v3 on a v2 server, can convert the data so that the old version cannot read it. `dagu upgrade` then says what to do first, and `--yes` alone does not install it. The UI and MCP refuse it and show the command to run on the host. See [Upgrade to v3.0](/server-admin/upgrade-to-v3).
 
 ## Install Methods
 
 `dagu upgrade` works only on a binary install, such as one from the script installer, the Windows installer, or a release archive. It detects the other install methods and stops with the command to use instead:
 
-| Install | Detected by | Upgrade with |
+| Install | Upgrade with | How Dagu recognizes it |
 | --- | --- | --- |
-| Binary | None of the below | `dagu upgrade` |
-| Homebrew | Binary path contains `/Cellar/` or `/homebrew/` | `brew upgrade dagu` |
-| Snap | Binary path starts with `/snap/`, or `SNAP` is set | `snap refresh dagu` |
-| Container | `/.dockerenv` or `/run/.containerenv` exists, or `KUBERNETES_SERVICE_HOST` is set | Pull the new image |
-| `go install` | Binary is in `$GOBIN` or `$GOPATH/bin` | `go install github.com/dagucloud/dagu/v3/cmd@latest` |
+| Binary | `dagu upgrade` | None of the below applies |
+| apt or dnf package | `sudo apt upgrade` or `sudo dnf upgrade` | An `install-owner` file is beside the binary |
+| [Dagu Desktop](/getting-started/installation/desktop) | Dagu Desktop updates itself; the `dagu-desktop` package updates with `apt` or `dnf` | An `install-owner` file is beside the binary |
+| Homebrew | `brew upgrade dagu` | The binary path contains `/Cellar/` or `/homebrew/` |
+| Snap | `snap refresh dagu` | The binary path starts with `/snap/`, or `SNAP` is set |
+| Container | Pull the new image | `/.dockerenv` or `/run/.containerenv` exists, or `KUBERNETES_SERVICE_HOST` is set |
+| `go install` | `go install github.com/dagucloud/dagu/v3/cmd@latest` | The binary is in `$GOBIN` or `$GOPATH/bin` |
 
 Release archives exist for macOS (amd64, arm64), Linux (386, amd64, arm64, armv6, armv7, ppc64le, s390x), and Windows (386, amd64, arm64).
 
@@ -70,18 +74,18 @@ On Linux, a systemd service with the default `KillMode` ends runs in progress wh
 
 With `--yes`, or without a terminal, it prints the restart command instead:
 
-| Service | Detected by | Restart command |
+| Service | Restart command | Recognized by this file |
 | --- | --- | --- |
-| macOS launchd agent | `~/Library/LaunchAgents/local.dagu.server.plist` | `launchctl kickstart -k gui/$(id -u)/local.dagu.server` |
-| systemd system service | `/etc/systemd/system/dagu.service` | `sudo systemctl restart dagu` |
-| systemd user service | `~/.config/systemd/user/dagu.service` | `systemctl --user restart dagu` |
-| Windows service | `dagu-service.xml` next to the binary | `Restart-Service Dagu` |
+| macOS launchd agent | `launchctl kickstart -k gui/$(id -u)/local.dagu.server` | `~/Library/LaunchAgents/local.dagu.server.plist` |
+| systemd system service | `sudo systemctl restart dagu` | `/etc/systemd/system/dagu.service` |
+| systemd user service | `systemctl --user restart dagu` | `~/.config/systemd/user/dagu.service` |
+| Windows service | `Restart-Service Dagu` | `dagu-service.xml` next to the binary |
 
 Without one of these services, it prints `Restart any running Dagu processes to use the new version.`
 
-## Upgrade From the Web UI {#upgrade-from-the-web-ui}
+## Upgrade From the UI {#upgrade-from-the-web-ui}
 
-Administrators can upgrade from the update notice in the web UI. It is off by default:
+Administrators can upgrade from the update notice in the UI. It is off by default:
 
 ```yaml
 # config.yaml
@@ -96,17 +100,37 @@ The notice then shows **Update now** when all of these hold:
 
 **Update now** asks for confirmation, and says whether the restart keeps runs in progress. Dagu then installs the latest stable release the same way as `dagu upgrade`, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and reloads the page when the new version answers. After two minutes without an answer, it says to check the service on the server.
 
-If the upgrade fails, the binary stays as it was, and the notice shows the error with **Try again**. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) offers the same action.
+If the upgrade fails, the previous binary stays in place, and the notice shows the error with **Try again**. Only a failed restore of the previous binary leaves it for repair on the host, and the error then says so. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) offer the same action.
+
+When a server cannot upgrade itself, the [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) say why and what to do instead:
+
+| Cause | Reason in the answer |
+| --- | --- |
+| apt, dnf, Homebrew, Snap, `go install`, container, or Dagu Desktop | The [install method](#install-methods) and its update command, such as `Installed with apt. Update with apt.` |
+| Development build | `Dagu dev is not a release build, so it cannot upgrade itself.` |
+| Not run by the installer's service, or the service does not start Dagu again | `Dagu does not run under the installer's service, which restarts it after an upgrade. Run 'dagu upgrade' on the host, then restart Dagu.` |
+| `allow_web_upgrade` off | `Upgrading from the UI and MCP is off. Set allow_web_upgrade: true (DAGU_ALLOW_WEB_UPGRADE=true) and restart Dagu.` |
+| Binary not writable | `Dagu cannot replace its binary: <error>. Run 'dagu upgrade' on the host, then restart Dagu.` |
+
+## Upgrade Through MCP {#upgrade-through-mcp}
+
+An admin's MCP client can start the same upgrade, under the same conditions, with the [`upgrade` action](/mcp/tools#upgrading-dagu):
+
+1. `dagu_read` with `target: "upgrade"` returns the running and latest versions, the reason when the server cannot upgrade itself, and `restartStopsRuns`, which is `true` when the restart also ends runs in progress.
+2. `dagu_execute` with `action: "upgrade"` starts the upgrade. Dagu exits once the new binary is installed, which ends the MCP session.
+3. Once Dagu answers again, `dagu_read` with `target: "upgrade"` shows the new version as `currentVersion`.
+
+Calls that come through [Dagu Cloud](/overview/cloud-remote-access) are refused. Each call is recorded in the audit log, and a started upgrade also as `self_upgrade`.
 
 ## Update Notifications {#update-notifications}
 
 The server checks GitHub for a new release when it starts and every 24 hours after. When one is out, it logs:
 
 ```text
-level=INFO msg="Update available" version=2.28.0 latest-version=v2.28.1 command="dagu upgrade"
+level=INFO msg="Update available" version=3.0.0 latest-version=v3.0.1 command="dagu upgrade"
 ```
 
-Administrators also see a notice in the web UI with the upgrade command for the install method, such as `dagu upgrade` or `brew upgrade dagu`. A container install is told to update its image. A dismissed notice stays hidden in that browser until the next minor release.
+Administrators also see a notice in the UI with the upgrade command for the install method, such as `dagu upgrade` or `brew upgrade dagu`. A container install is told to update its image. A dismissed notice stays hidden in that browser until the next minor release.
 
 When the binary of a running server is replaced, by `dagu upgrade` or a package manager, the notice changes to a restart notice with the [restart command](#restarting-after-an-upgrade).
 

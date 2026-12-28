@@ -4,9 +4,9 @@ description: Pause a run after a step succeeds so a person can review its output
 
 # Approval Gates
 
-Add `approval` to an executable step to pause the run after the step succeeds. A person reviews the step's output, then approves it, pushes it back to run again, or rejects the run.
+An approval gate pauses a run after a step has succeeded, so that a person can check the result before later steps start. The person approves the step, sends it back to run again, or rejects the run. To add a gate, set `approval` on the step.
 
-To pause without running a command first, or to collect typed values, use a [human task](/writing-workflows/human-tasks). [Human-in-the-Loop](/writing-workflows/human-in-the-loop) compares the two and covers the waiting and resume behavior they share.
+To pause without running a command first, or to collect typed values, use a [human task](/writing-workflows/human-tasks). [Human-in-the-Loop](/writing-workflows/human-in-the-loop) explains how to notify reviewers and what a waiting run does.
 
 ## Quick Start
 
@@ -35,16 +35,16 @@ A step that fails does not wait for approval. It fails like any other step.
 | `prompt` | string | Message shown to the reviewer. |
 | `input` | string[] | Names of values the reviewer can provide. |
 | `required` | string[] | Values that must be non-empty when approving. Each must also be in `input`. |
-| `rewind_to` | string | Step ID or name that a push-back restarts from: this step or one of its upstream dependencies. Defaults to this step. |
+| `rewind_to` | string | ID or name of the step that runs again first after a push-back: this step, or an earlier step that it depends on. Defaults to this step. |
 
 All fields are optional. `approval: {}` pauses with no prompt and no inputs.
 
 ## Reviewing a Step
 
-| Action | Web UI button | Result |
+| Action | UI button | Result |
 |--------|---------------|--------|
-| Approve | **Approve** | The step succeeds and its dependents can run. |
-| Push back | **Retry** | The restart point and its dependents run again with feedback, then the step waits again. |
+| Approve | **Approve** | The step succeeds, and the steps that depend on it can run. |
+| Push back | **Retry** | The step runs again with feedback, then waits again. With `rewind_to`, an earlier step runs again first. |
 | Reject | **Reject**, on the step card or the run's action bar | The step becomes `Rejected` and the run ends `Rejected`. |
 
 The run records who acted on each step. Acting requires permission to run DAGs.
@@ -67,11 +67,11 @@ steps:
     run: ./migrate.sh --approver "${env.APPROVED_BY}" --window "${env.MAINTENANCE_WINDOW}"
 ```
 
-The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. In the Web UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
+The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. In the UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
 
 ### Push Back
 
-Push-back resets the waiting step to `Not Started` and runs it again with the reviewer's feedback. With `rewind_to`, the earlier step and every step that depends on it run again instead. The step then waits again for another decision, and its iteration count goes up by one.
+A push-back sends the work back with the reviewer's feedback. The waiting step goes back to `Not Started` and runs again. With `rewind_to`, the earlier step and every step that depends on it run again instead. The step then waits for another decision, and its iteration, the number of push-backs, goes up by one.
 
 ```yaml
 steps:
@@ -95,20 +95,22 @@ Pushing back `draft_report` resets `prepare_report`, `draft_report`, and `publis
 
 The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per feedback key, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
 
-- **Feedback keys**: **Retry** in the Web UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
+- **Feedback keys**: **Retry** in the UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
 - **Visible keys**: a step that declares `approval.input` sees only those keys from an approval push-back. A step without it sees every key.
 
 ### Reject
 
-**Reject** asks for an optional reason. The step becomes `Rejected`, the run ends `Rejected`, and steps that depend on it never run. The step records `rejectedAt`, `rejectedBy`, `rejectedById`, and `rejectionReason`; the user fields are set when authentication is on.
+**Reject** asks for an optional reason. The step becomes `Rejected`, and the steps that depend on it never run. If other steps are still running, they and the steps after them finish first. Then the run ends `Rejected`.
 
 ## Resuming After Approval
 
-The run resumes once an approval lets a step run. It starts directly, or through the queue when the DAG belongs to an enabled [global queue](/server-admin/queues). A [sub-DAG](/writing-workflows/sub-dags) run resumes only after every waiting step inside it is resolved.
+After an approval, the run goes on with the steps that depend on the gate. Steps that have finished do not run again. [How the Run Goes On](/writing-workflows/human-in-the-loop#resuming) has the details, and says when a scheduler must be running.
+
+If the UI shows **Approval saved; resume failed.**, do not approve again. Select **Retry resume**. See [If a Run Does Not Resume](/writing-workflows/human-in-the-loop#interrupted-resume).
 
 ### Parallel Approvals
 
-In a root run, approving one step resumes the run while other approvals keep waiting. The resumed attempt runs the ready branch and returns to `Waiting` for the rest.
+Each gate is decided on its own. An approval continues its branch while the other gates keep waiting:
 
 ```yaml
 type: graph
@@ -132,23 +134,13 @@ steps:
     run: ./deploy-api.sh
 ```
 
-Approving `build_web` runs `deploy_web` while `build_api` keeps waiting. [Resuming](/writing-workflows/human-in-the-loop#resuming) lists the cases in which the run waits until every approval is resolved.
-
-### Recovering a Failed Resume
-
-The approval is stored before the run resumes. If the resume fails, the run shows **Approval saved; resume failed.** with a **Retry resume** button, and the REST API returns `503` with `approvalStored: true` and `resumePending: true` in `details`. Do not approve again. Select **Retry resume**, or call:
-
-```bash
-curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/resume"
-```
-
-A retry while the run is already queued or running does not start another execution.
+Approving `build_web` runs `deploy_web`. `build_api` keeps waiting, and the run then shows `Waiting` again.
 
 ## Examples
 
 ### Gating a Sub-DAG
 
-Attach `approval` to a `dag.run` step to review a whole child workflow at one point. The child runs to completion, then the step waits:
+Attach `approval` to a `dag.run` step to review a whole child workflow at one point. The child runs to completion, then the step waits. A push-back runs the whole child again:
 
 ```yaml
 steps:
@@ -230,16 +222,21 @@ curl -X POST "http://localhost:8080/api/v1/dag-runs/{name}/{dagRunId}/steps/{ste
   -d '{"reason": "Blocked by a pending security review"}'
 ```
 
-Run responses record who acted in `approvedBy`/`approvedById`, `rejectedBy`/`rejectedById`, and each `pushBackHistory` entry's `by`/`byId`. See [Approval Endpoints](/web-ui/api#approval-endpoints). MCP clients use [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, or `reject`.
+The run details name who decided a step, and a rejected step also has `rejectedAt` and `rejectionReason`. See [Approval Endpoints](/web-ui/api#approval-endpoints) for the response fields and errors. MCP clients use [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `approve`, `push_back`, or `reject`.
+
+## On a Chat Step
+
+A [chat step](/writing-workflows/chat-steps) can have `approval:`. The step then waits for approval when the chat ends, not after each reply. See [The Approval Gate](/writing-workflows/chat-steps#the-approval-gate).
 
 ## Limitations
 
-- A DAG with approval steps cannot set `worker_selector`, and a `dag.run` step with a worker selector cannot run it as a child.
+- A DAG with approval steps cannot select [workers](/server-admin/distributed/workers/) with `worker_selector`. The value `local` is allowed. A `dag.run` step that selects workers cannot call such a DAG either.
 - There is no CLI command for approvals. [Request it](https://github.com/dagucloud/dagu/issues) if you need one.
 
 ## Related
 
-- [Human-in-the-Loop](/writing-workflows/human-in-the-loop): lifecycle, resume rules, and notifications
+- [Human-in-the-Loop](/writing-workflows/human-in-the-loop): notify reviewers, and how a waiting run goes on
 - [Human Tasks](/writing-workflows/human-tasks): typed input without running a command
+- [Chat Steps](/writing-workflows/chat-steps): talk with an agent before the gate opens
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): run a handler when the run enters `Waiting`
 - [Email Notifications](/writing-workflows/email-notifications): email when the run enters `Waiting`

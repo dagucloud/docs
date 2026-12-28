@@ -108,7 +108,7 @@ steps:
     run: ./record-invoice.sh "$NUMBER" "$TOTAL"
 ```
 
-The PDF's text goes to the model with the prompt. The answer is checked against `output_schema`, and each property becomes a step output. Passing them through `env` keeps model text out of the command line. `working_dir: .` resolves the invoice path and the script from the DAG file's folder. See [Structured Output](/step-types/llm/#structured-output) and [Files](/step-types/llm/#files).
+The PDF's text goes to the model with the prompt. The answer is checked against `output_schema`, and each property becomes a step output. Passing them through `env` keeps model text out of the command line. `working_dir: .` resolves the invoice path and the script from the DAG file's folder. See [Structured Output](/step-types/llm/output) and [Files](/step-types/llm/files).
 
 ## Continue a Conversation {#multi-turn-session}
 
@@ -131,7 +131,7 @@ steps:
       prompt: Shorten those notes to one sentence for a chat message.
 ```
 
-A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Sessions](/step-types/llm/#sessions).
+A chat step continues the conversation of the chat steps in its `depends`, so "those notes" refers to the draft. See [Continue a Conversation in a Later Step](/step-types/llm/messages#sessions).
 
 ## Reason Before Answering {#extended-thinking}
 
@@ -186,7 +186,9 @@ steps:
     output: PRODUCT
 ```
 
-The DAG's `description` and `params` become the tool's description and argument schema. Each call is a child run, and its `PRODUCT` output goes back to the model. The tool reads its inputs as quoted shell variables; Dagu refuses a tool DAG that writes them as `${params.a}` in a command. Setting `dags` replaces the DAG-level `llm` block, so the step names its own `provider` and `model`. See [Tool Calling](/features/chat/tool-calling).
+The DAG's `description` and `params` become the tool's description and argument schema. Each call is a child run, and its `PRODUCT` output goes back to the model. Setting `dags` replaces the DAG-level `llm` block, so the step names its own `provider` and `model`. See [Tool Calling](/features/chat/tool-calling).
+
+In a command that a POSIX shell runs on the host or in a sandbox, [read each input as a quoted shell variable](/features/chat/tool-calling#keep-model-text-out-of-commands), as `"$a"` here. Dagu does not stop a shell from running the model's text as code. For SSH, containers, and other interpreters, see [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands).
 
 ## Fall Back to Another Model {#model-fallback}
 
@@ -205,7 +207,7 @@ steps:
       prompt: Summarize the benefits of nightly backups in two sentences.
 ```
 
-Each entry is tried after the previous one fails its own retries. The step fails only when every entry has failed. An entry can name another provider, whose key must also be reachable. See [Model Fallback](/step-types/llm/reliability#model-fallback).
+Each entry is tried after the previous one fails its own retries. The step fails only when every entry has failed. An entry can name another provider, whose key must also be reachable. See [Try Another Model](/step-types/llm/reliability#model-fallback).
 
 ## Route on a Typed Decision {#route-on-a-typed-decision}
 

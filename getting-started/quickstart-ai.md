@@ -4,7 +4,7 @@ description: Use AI with Dagu in four ways. Teach a coding tool to write workflo
 
 # AI Quickstart
 
-AI works with Dagu in two directions: a coding tool or AI client can write and operate workflows, and a workflow step can call a model or run a coding agent. This page tries each one. Only the two steps marked **Needs an API key** call a model from Dagu; one OpenRouter key covers both.
+AI works with Dagu in two directions: a coding tool or AI client can write and operate workflows, and a workflow step can call a model or run a coding agent. This page tries each one. Only the parts marked **Needs an API key** call a model from Dagu; one OpenRouter key covers them.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
 | Step | What it does | Needs |
 | --- | --- | --- |
 | [1. Teach Your Coding Tool](#_1-teach-your-coding-tool) | Your coding tool writes and validates workflow YAML | The GitHub CLI |
-| [2. Run a Coding Agent](#_2-run-a-coding-agent) | `harness.run` runs an agent CLI as a workflow step | An API key, or an agent CLI you already use |
+| [2. Run a Coding Agent](#_2-run-a-coding-agent) | `harness.run` runs an agent CLI as a workflow step | An agent CLI you already use, or an API key |
 | [3. Let a Model Pick the Next Step](#_3-let-a-model-pick-the-next-step) | `type: agent` lets a model choose which step runs next | An API key |
 | [4. Connect an MCP Client](#_4-connect-an-mcp-client) | An AI client reads runs and starts workflows on a server | A running server |
 
@@ -32,19 +32,47 @@ The `dagu` skill teaches an AI coding tool the workflow syntax and the commands 
 gh skill install dagucloud/dagu dagu
 ```
 
-Then ask your tool for a workflow, for example "write a Dagu workflow that backs up `./data` to a dated tar file every night". The skill tells it to look up fields with `dagu schema` and check the file with `dagu validate` instead of guessing. See [Skills](/ai/skills) for scopes and updates.
+Then ask your tool for a workflow, for example "write a Dagu workflow that backs up `./data` to a dated tar file every night". The skill tells it to look up fields with `dagu schema` and check the file with `dagu validate` instead of guessing. See [Skill for Coding Tools](/ai/skills) for scopes and updates.
 
 ## 2. Run a Coding Agent
 
+If Claude Code is installed and signed in under your account, save this as `review.yaml` in a Git repository:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: claude
+      prompt: |
+        Review the most recent commit in this repository.
+        Do not modify any files.
+        Return short Markdown with: summary, risks, and verdict.
+    stdout:
+      artifact: ai/repository-review.md
+```
+
+```bash
+dagu start review.yaml
+```
+
+Dagu runs `claude -p` in the repository, with the prompt on stdin, and saves the reply as a Markdown artifact. To read it, start the UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
+
+To use another agent you already have, set `provider` to `codex`, `copilot`, `gemini`, `cursor`, `pi`, or another [supported CLI](/step-types/harness/reference#supported-providers). `harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. See [Harness Run Examples](/writing-workflows/examples/harness-run).
+
+### Without an Agent CLI
+
 ::: info Needs an API key
-This step calls a model through [OpenRouter](https://openrouter.ai). Create a key under **Keys** and export it:
+This version calls a model through [OpenRouter](https://openrouter.ai). Create a key under **Keys** and export it:
 
 ```bash
 export OPENROUTER_API_KEY=sk-or-...
 ```
 :::
 
-Save this as `review.yaml` in a Git repository. It installs a pinned OpenCode CLI for the run, asks it to review the latest commit without changing files, and saves the reply as a Markdown artifact:
+It installs a pinned OpenCode CLI for the run, so nothing else needs to be installed:
 
 ```yaml
 working_dir: .
@@ -62,6 +90,7 @@ steps:
     action: harness.run
     with:
       provider: opencode
+      managed: false
       model: openrouter/deepseek/deepseek-v4-flash
       prompt: |
         Review the most recent commit in this repository.
@@ -71,13 +100,7 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-```bash
-dagu start review.yaml
-```
-
-The first run downloads the pinned OpenCode release. To read the result, start the Web UI with `dagu start-all --dags .`, open **Workflows**, then **review**, and select **Artifacts** in the tab row under **Activity**.
-
-`harness.run` is an ordinary step, so it works with `depends`, retries, approvals, and artifacts. If you already use an agent CLI that is installed and signed in, drop the `tools` and `secrets` blocks and set `provider` to `claude`, `codex`, `copilot`, `gemini`, `cursor`, `pi`, or `opencode`; that needs no OpenRouter key. See [Harness Run Examples](/writing-workflows/examples/harness-run).
+The first run downloads the pinned OpenCode release. `managed: false` makes the step run that CLI. Without it, a run started from the UI goes to the [managed OpenCode server](/step-types/harness/opencode#managed-sessions), which reads neither `tools` nor `secrets`.
 
 ## 3. Let a Model Pick the Next Step
 
@@ -85,7 +108,7 @@ The first run downloads the pinned OpenCode release. To read the result, start t
 This step uses the same `OPENROUTER_API_KEY`.
 :::
 
-In an Agent DAG, the steps are a catalog with no `depends`. A task states the goal, and the model chooses which step runs next. Save this as `triage.yaml`:
+With `type: agent` at the top, a workflow becomes an [agent DAG](/writing-workflows/agent). You list the steps the model may use, without `depends`, and state the goal as a task. The model chooses which step runs next until it closes the task. Save this as `triage.yaml`:
 
 ```yaml
 type: agent
@@ -134,7 +157,7 @@ tasks:
 dagu start triage.yaml
 ```
 
-On a healthy machine, the model checks disk and load, skips the process list, runs `summarize`, and closes the task with a reason. Under load it may inspect processes first, so two runs can take different paths to the same goal. In the Web UI, the **Agent** tab of the run shows each decision, and the **Chat** tab holds the full transcript.
+On a healthy machine, the model checks disk and load, skips the process list, runs `summarize`, and closes the task with a reason. Under load it may inspect processes first, so two runs can take different paths to the same goal. In the UI, the **Agent** tab of the run shows each decision, and the **Chat** tab holds the full transcript.
 
 | | `harness.run` | `type: agent` |
 | --- | --- | --- |
@@ -144,20 +167,20 @@ On a healthy machine, the model checks disk and load, skips the process list, ru
 
 ## 4. Connect an MCP Client
 
-MCP works the other way around: an AI client connects to a running server and operates it through the same permissions as the REST API. Start a server and point the client at its `/mcp` endpoint:
+The Model Context Protocol (MCP) is how AI clients use other programs. Here an AI client connects to a running Dagu server and operates it, with the same permissions as over the REST API. Start a server:
 
 ```bash
 dagu start-all
 ```
 
-In the client, add an HTTP (Streamable HTTP) MCP server named `dagu` with the URL `http://localhost:8080/mcp`. The client then gets three tools: `dagu_read` for workflows and run state, `dagu_change` for edits, and `dagu_execute` to start, stop, and retry runs.
+In the client, add an HTTP (Streamable HTTP) MCP server named `dagu` with the URL `http://localhost:8080/mcp`. The client then gets [tools](/mcp/tools) to read workflows and runs, change workflows, and start, stop, and retry runs.
 
 The server uses built-in authentication by default, so create an [API key](/server-admin/authentication/api-keys) and send it as a bearer token. Give the key the smallest role that fits: `viewer` to inspect, `operator` to also start and stop runs. The [MCP Quickstart](/mcp/quickstart) covers remote URLs and authentication, and [Clients](/mcp/clients/) has the setup for each client.
 
 ## Next Steps
 
 - [AI](/ai/): every AI feature on one page, including approval gates and sandboxing
-- [Harness](/step-types/harness/): providers, configuration, fallbacks, and sandboxed runs
+- [Coding agents](/step-types/harness/): providers, configuration, fallbacks, and sandboxed runs
 - [Agent DAG Examples](/writing-workflows/examples/agent): failure recovery, asking a person, and sub-workflows
 - [LLM Steps](/step-types/llm/): `chat.completion`, local models, and providers
 - [MCP Tools](/mcp/tools): what a connected client can read and change

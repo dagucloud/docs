@@ -4,7 +4,7 @@ description: Declare secrets in a DAG, read them from the Dagu secret registry o
 
 # Secrets
 
-`secrets:` declares environment variables whose values Dagu reads from a secret store when a run starts. The DAG file holds only a reference, and Dagu replaces each value with `*******` in logs and stored run status.
+Use `secrets:` for passwords, tokens, and keys. The DAG file holds only the name of the secret and where it is stored. When a run starts, Dagu reads the value and gives it to the steps as an environment variable. In logs and in the stored run, Dagu shows `*******` in place of the value.
 
 ```yaml
 secrets:
@@ -25,32 +25,9 @@ When a step prints a secret, the log shows the mask:
 
 For a set of variables and secrets chosen when a run starts, such as staging or production, see [Runtime Profiles](/writing-workflows/runtime-profiles).
 
-## How a Run Resolves Secrets {#resolution-time}
+## Use a Secret Stored in Dagu {#registry-refs}
 
-```mermaid
-flowchart LR
-    S["secrets: in the DAG"] --> R{"Run starts:<br/>resolve every secret"}
-    R -- one fails --> F["Run fails,<br/>no step runs"]
-    R -- all resolve --> E["Step environment"]
-    E --> M["Logs and run status<br/>show *******"]
-```
-
-1. Dagu loads `dotenv` files into the DAG environment.
-2. It resolves every entry in `secrets:`, once per run.
-3. Each value becomes an environment variable of the steps.
-4. Steps start only when every secret resolved. A secret that fails stops the run before the first step, with an error naming the secret and the provider.
-
-| Command | Contacts the secret store |
-|---|---|
-| `dagu start`, scheduled and API runs | Yes. A failure fails the run |
-| `dagu dry` | Yes, but a failure is only a warning |
-| `dagu validate` | No. It checks the YAML shape, not whether a secret exists |
-
-A rotated value reaches new runs. A running step keeps the value it started with.
-
-## Registry Refs {#registry-refs}
-
-`ref` reads a Dagu-managed secret, created on the **Profiles & Secrets** page. See [DAG Secret Refs](/web-ui/secrets) to create, rotate, and disable one.
+Create the secret on the **Profiles & Secrets** page, then name it with `ref`. See [Secrets Stored in Dagu](/web-ui/secrets) to create, rotate, and disable one.
 
 ```yaml
 secrets:
@@ -61,13 +38,9 @@ secrets:
 - A DAG looks up `prod/db-password` in its [namespace](/web-ui/namespaces) only, never in another namespace or a server-wide store. Do not put the namespace in `ref`.
 - A disabled secret fails the run.
 
-### SSH Credentials
+## Use a Secret from Another Store {#direct-provider-refs}
 
-An SSH or SFTP `key`, `password`, or `passphrase` can read a registry ref with `{ secret: <ref> }`. The value resolves at run start with `secrets:` and is masked the same way, but it is not an environment variable. See [Credentials from Secrets](/step-types/ssh#credentials-from-secrets).
-
-## Direct Provider Refs {#direct-provider-refs}
-
-`provider` and `key` read a secret straight from an external store, from where the run executes.
+`provider` and `key` read a secret from an external store. The host that runs the DAG reads it, so this host needs access to the store.
 
 | `provider` | Reads |
 |---|---|
@@ -102,16 +75,16 @@ Each entry has `name` and exactly one of `ref`, or `provider` with `key`.
 | Field | Required | Meaning |
 | --- | --- | --- |
 | `name` | Yes | Environment variable the steps receive |
-| `ref` | For registry refs | Registry ref, such as `prod/db-password` |
-| `provider` | For direct refs | Provider name from the table above |
-| `key` | For direct refs | What to read; the format depends on the provider |
+| `ref` | For a secret stored in Dagu | Its name there, such as `prod/db-password` |
+| `provider` | For another store | Provider name from the table above |
+| `key` | For another store | What to read; the format depends on the provider |
 | `options` | No | Provider-specific strings. Not allowed with `ref` |
 
 `dagu validate` rejects an entry when:
 
 - `name` is not a valid variable name (`[A-Za-z_][A-Za-z0-9_]*`), repeats another entry's name, starts with `DAGU_`, or is a Dagu run variable such as `DAG_NAME` or `DAG_RUN_ID`.
 - `ref` is not lowercase segments separated by `/`, each a letter or digit followed by letters, digits, or `-`.
-- `ref` is combined with `provider`, `key`, or `options`, or a direct ref lacks `provider` or `key`.
+- `ref` is combined with `provider`, `key`, or `options`, or an entry without `ref` lacks `provider` or `key`.
 
 An unknown provider passes validation and fails the run with `unknown secret provider: <name>`.
 
@@ -202,56 +175,120 @@ steps:
 ```
 
 - `test` lists no secret, so the code the agent wrote cannot read `GIT_TOKEN`.
-- `test` still runs as the Dagu process user, with that user's files and network. Dagu does not isolate it. To keep the agent's code away from them, run the checks inside a sandboxed `agent.run` step, described below, or in a separate run.
+- `test` still runs as the Dagu process user, with that user's files and network. Dagu does not isolate it.
 
-An `agent.run` step gets no secret of the run in any DAG, and no `DAGU_` variable except `DAGU_OUTPUT_FILE`. Listing `secrets` on it fails validation. A variable whose value holds a secret value, such as an earlier step's output, does not reach the agent CLI.
+## Secrets That No Step Gets {#dagu-only}
 
-`with.sandbox: true` on an `agent.run` step runs the agent CLI as a restricted Linux user. That user cannot read Dagu's secrets, certificates, or configuration, or change `.git`. The step needs a host with a [`sandbox` block](/server-admin/reference#sandbox), or it fails before the CLI starts. Without `with.sandbox`, the CLI runs as the Dagu process user.
+Some credentials are for Dagu alone. These fields read a secret stored in Dagu with `{ secret: <ref> }`, without an entry in `secrets:`:
 
-## Variable Precedence
+| Field | Credential |
+|---|---|
+| `key`, `password`, `passphrase` of [SSH and SFTP](/step-types/ssh#credentials-from-secrets) | The login to the host |
+| `password`, `auth` in [`registry_auths`](/step-types/docker#registry-authentication) | The login to a container registry |
 
-A secret overrides a DAG `env:` or dotenv variable with the same name. A step's own `env:` overrides the secret for that step. From highest to lowest:
+```yaml
+registry_auths:
+  ghcr.io:
+    username: my-user
+    password: { secret: ci/ghcr-token }
+```
 
-1. Step `env:`
-2. Output variables of earlier steps
-3. Secrets
-4. DAG `env:`, dotenv values, and params
-5. The Dagu process environment
+Dagu reads the value when the run starts and masks it like any secret, but it is never an environment variable.
+
+## When Dagu Reads Secrets {#resolution-time}
+
+```mermaid
+flowchart LR
+    S["secrets: in the DAG"] --> R{"Run starts:<br/>read every secret"}
+    R -- one fails --> F["Run fails,<br/>no step runs"]
+    R -- all found --> E["Step environment"]
+    E --> M["Logs and run status<br/>show *******"]
+```
+
+1. Dagu loads `dotenv` files into the DAG environment.
+2. It reads every entry in `secrets:`, once per run.
+3. Each value becomes an environment variable of the steps. Containers and SSH hosts do not get it. [Secrets in `run`](/writing-workflows/quoting-and-escaping#secrets-in-run) shows how to use a secret there, and how to keep its value out of a script.
+4. Steps start only when Dagu could read every secret. Otherwise the run fails before the first step, with an error that names the secret and the provider.
+
+| Command | Contacts the secret store |
+|---|---|
+| `dagu start`, scheduled and API runs | Yes. A failure fails the run |
+| `dagu dry` | Yes, but a failure is only a warning |
+| `dagu validate` | No. It checks the YAML shape, not whether a secret exists |
+
+When you change a secret in its store, new runs get the new value. A running step keeps the value it started with.
+
+## Same Name as Another Variable {#variable-precedence}
+
+A secret replaces a parameter, a DAG `env:` variable, or a dotenv variable with the same name. An [output variable](/writing-workflows/outputs#capturing-stdout) of an earlier step replaces the secret, and the `env:` of a step replaces both for that step. [Variable Precedence](/writing-workflows/template-variables#variable-precedence) has the order of all sources.
 
 ## Distributed Runs
 
-| Reference | Resolved by | The worker needs |
+| Secret | Read by | The worker needs |
 |---|---|---|
-| Registry ref | The coordinator, which sends the value over gRPC | Nothing else |
-| Direct provider ref | The worker | The provider's credentials, files, and network access |
+| Stored in Dagu (`ref`) | The coordinator, which sends the value over gRPC | Nothing else |
+| From another store (`provider`) | The worker | The provider's credentials, files, and network access |
 
-The coordinator answers only the refs the DAG declares or uses for SSH credentials, and resolves every ref, a child DAG's included, in the run's namespace. When steps list their secrets, the worker checks each registry secret at run start and fetches its value when a step that lists it starts. Outside an isolated network, protect coordinator traffic with [TLS or mTLS](/server-admin/distributed/transport-security).
+- The coordinator sends only the secrets that the DAG declares or uses for SSH credentials. It looks up every ref, also those of a child DAG, in the namespace of the run.
+- When steps [list their secrets](#step-secrets), the worker gets the value of a secret stored in Dagu only when a step that lists it starts. At run start, it only checks that the secret can be read, and the run fails when it cannot.
+- Outside an isolated network, protect the traffic of the coordinator with [TLS or mTLS](/server-admin/distributed/transport-security).
 
 ## Masking {#masking}
 
 Dagu replaces each non-empty secret value with `*******` in:
 
 - Step stdout and stderr logs, and their redirect files
+- The run log, such as the error of a failed attempt before a retry
 - `outputs.json`, and stored run status: errors, output variables, published outputs (including `DAGU_OUTPUT_FILE`), and step configuration
 - Chat step messages, before they reach the model provider
 
-Values are also masked inside JSON text, in their escaped form, such as a provider's error body. SSH credentials read from the registry are masked too. Variables from `env:` or `dotenv:` are masked only when a `secrets:` entry reads them.
+It also masks a value in its escaped form inside JSON text, such as the error body of a provider. SSH credentials stored in Dagu are masked too.
 
-::: warning Masking is not isolation
-The step process receives the real value. It can write it to a file, a database, an API, or an output variable that later steps read.
-:::
+A child run masks its own secrets and those that it inherits from its parent. When a child run fails, the error that it returns to the parent shows no secret of the child.
 
-A later step of the same run reads an output that holds a secret intact. A run that reuses a stored result instead, such as a retry, or resume after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), sees the masked value. A step that reads such an output fails:
+### What Masking Does Not Cover
+
+Masking changes what Dagu shows and stores. The process of a step gets the real value, and can write it to a file, a database, or an API.
+
+Dagu looks for the whole value. It does not find a part of a secret, or a value that a program has changed, for example to Base64.
+
+Dagu shows or stores these values in plain text:
+
+| Not masked | Use instead |
+| --- | --- |
+| A variable from `env:` or `dotenv:` that no `secrets:` entry reads | An entry in `secrets:` |
+| An `env` entry built from a variable of Dagu's environment, such as `URL: postgres://app:${DB_PW}@db`. It is not masked even when a secret named `DB_PASSWORD` reads `DB_PW`. | The secret in the command of the step, such as `psql "postgres://app:${DB_PASSWORD}@db"` |
+| A param of a [sub-DAG](/writing-workflows/sub-dags) that holds a secret. The child run stores its params as they are. | A `secrets:` entry in the child DAG |
+| One field of a JSON secret, such as `${DB.password}` when `DB` holds `{"user": "app", "password": "..."}`. | An entry for each sensitive field, as in the example below |
+
+The AWS, Google Cloud, Azure, and Alibaba providers read one field of a JSON secret with `options.field`:
+
+```yaml
+secrets:
+  - name: DB_PASSWORD
+    provider: aws
+    key: production/database
+    options:
+      field: password
+```
+
+The Vault and Kubernetes providers always read one field. For the other providers, store the field as a secret of its own.
+
+### Secrets in Step Outputs
+
+A later step of the same run reads an output that holds a secret with its real value. Only the stored copy is masked.
+
+A run works with the stored copy when it does not run the earlier step again, for example after a retry, or when it resumes after an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks). A step that refers to such an output then fails with this error:
 
 ```text
 reads output "TOKEN" of step "login", which was stored masked because it holds a secret; step "login" has to run again, together with the steps after it, to produce it
 ```
 
-A step after an approval or a human task should read the secret itself, not through an earlier step's output.
+In a step after an approval or a human task, read the secret itself, not the output of an earlier step.
 
 ## Related
 
-- [DAG Secret Refs](/web-ui/secrets): create, rotate, and store Dagu-managed secrets
+- [Secrets Stored in Dagu](/web-ui/secrets): create, rotate, and store Dagu-managed secrets
 - [Runtime Profiles](/writing-workflows/runtime-profiles): secrets chosen at run start
 - [Backup and Restore](/server-admin/backup-restore): the encryption key for stored secrets
 - [Worker Deployment](/server-admin/distributed/workers/shared-nothing)

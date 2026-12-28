@@ -21,7 +21,7 @@ description: Dagu の代表的な構成である単一ノード、アクティ�
 ```mermaid
 flowchart LR
   subgraph H["ホスト"]
-    S["dagu start-all<br/>Web UI + スケジューラ"] --> D[("ローカルディスク")]
+    S["dagu start-all<br/>UI + スケジューラー"] --> D[("ローカルディスク")]
   end
 ```
 
@@ -53,11 +53,11 @@ flowchart LR
 
 | 項目 | 内容 |
 | --- | --- |
-| 必要なもの | ホスト 2 台、冗長化した共有ストレージ、時刻同期、スーパーバイザー (systemd など)。1 つのアドレスで Web UI を提供する場合はロードバランサー |
+| 必要なもの | ホスト 2 台、冗長化した共有ストレージ、時刻同期、スーパーバイザー (systemd など)。1 つのアドレスで UI を提供する場合はロードバランサー |
 | ライセンス | データディレクトリを共有する 2 台で 1 サーバー分 |
-| ホスト障害時の影響 | 既定の設定で 40 秒 + 起動時間以内にスタンバイが引き継ぎます。障害が起きたホストで実行中だったジョブは失敗としてマークされ、DAG 単位の `retry_policy` で自動的に再実行できます。 |
+| ホスト障害時の影響 | 既定の設定で 40 秒 + 起動時間以内にスタンバイが引き継ぎます。障害が起きたホストで実行中だったジョブは、失敗としてマークされます。DAG 単位の `retry_policy` を設定すると、自動でリトライします。 |
 | 共有ストレージと拠点の障害への備え | 共有ストレージを冗長化します。拠点の障害には、拠点ごとのサーバーと別拠点へのバックアップで備え、[Dagu Console](/overview/console-monitoring) でまとめて監視します。 |
-| 手順 | [スケジューラの高可用性](/ja/server-admin/deployment/high-availability) |
+| 手順 | [スケジューラーの高可用性](/ja/server-admin/deployment/high-availability) |
 
 ## 分散ワーカー {#distributed-workers}
 
@@ -67,11 +67,11 @@ flowchart LR
   W2["dagu worker<br/>labels: B"] -->|"gRPC (TLS)"| C
 ```
 
-ワーカーはコーディネーターへ外向きに接続します。コーディネーターからワーカーへは接続しないため、ワーカー側で受信ポートを開ける必要はありません。
+接続は、ワーカーからコーディネーター (サーバー側の受付) に向けて開始します。コーディネーターからワーカーへは接続しないため、ワーカー側で受信ポートを開ける必要はありません。
 
 | 項目 | 内容 |
 | --- | --- |
-| 必要なもの | サーバー 1 台以上とワーカー。ワーカーは招待 (invite) で参加し、自身の証明書で TLS 接続します (Dagu 2.28.0 以降)。独自の証明書も使えます。 |
+| 必要なもの | サーバー 1 台以上とワーカー。ワーカーは招待 (invite) で参加し、自身の証明書で TLS 接続します。独自の証明書も使えます。 |
 | ライセンス | Dagu サーバーの台数分。ワーカーは数えません。 |
 | ワーカー障害時の影響 | そのワーカーで実行中のジョブが影響を受けます。[Dagu Console](/overview/console-monitoring-alerts#too-few-workers-alerts) は、稼働中のワーカーが不足するとアラートを出します。 |
 | 手順 | [Distributed Execution](/server-admin/distributed/) (英語)。Kubernetes では [Helm チャートの分散モード](/server-admin/deployment/kubernetes#distributed-mode) (英語) |

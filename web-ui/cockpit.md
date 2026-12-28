@@ -4,7 +4,7 @@ description: Cockpit is a day-by-day board of workflow runs by status. Open runs
 
 # Cockpit
 
-Cockpit is a board of workflow runs, one row per day and one column per status. Open it from the **Cockpit** tab of **Overview**, or at `/cockpit`.
+Cockpit is a board of workflow runs, one row per day and one column per status. Use it to see what runs now, what waits for a person, and what failed. Open it from the **Cockpit** tab of **Overview**, or at `/cockpit`.
 
 ![Cockpit board with Queued, Running, Review, Done, and Failed columns for each day](/cockpit.png)
 
@@ -16,21 +16,13 @@ To see runs, failures, and alerts across several servers, connect them to [Dagu 
 | --- | --- |
 | **Queued** | Queued, not started |
 | **Running** | Running |
-| **Review** | Waiting for a person: an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks). Open the run to decide it. |
+| **Review** | Waiting for a person: an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks), or a step [on hold](/web-ui/hold-a-step). Open the run to decide it. |
 | **Done** | Succeeded, partially succeeded |
 | **Failed** | Failed, aborted, rejected |
 
 A card shows the workflow name, status, duration, the scheduled time of a scheduled run, and the first 60 characters of its parameters. A card with artifacts has a **View artifacts** button.
 
 Today's and yesterday's rows update live. Scroll down, or select **Load older day**, to load earlier days.
-
-## Namespaces
-
-The board shows the runs of the namespace selected at the top of the navigation. See [Select a Namespace](/web-ui/namespaces#select-a-namespace).
-
-## Service DAGs
-
-[Service DAGs](/writing-workflows/services) restart without end, so their runs stay off the board, except in **Review**. A **Service DAGs** strip above the board has one card per service, with its state, its next restart, and why it keeps failing.
 
 ## Open a Run
 
@@ -66,8 +58,16 @@ Users with write access can add boards of their own. Select **New view** on **Ov
 
 Each view opens as its own tab on **Overview**. A view's board includes service DAG runs.
 
+## Namespaces
+
+The board shows the runs of the namespace selected at the top of the navigation. See [Select a Namespace](/web-ui/namespaces#select-a-namespace).
+
+## Service DAGs
+
+A [service DAG](/writing-workflows/services) is a workflow that Dagu keeps running: a new run starts after each one ends. Its runs stay off the board, except in **Review**. A **Service DAGs** strip above the board has one card per service, with its state, its next restart, and why it keeps failing.
+
 ## Related
 
-- [Web UI Overview](/overview/web-ui)
+- [UI Overview](/overview/web-ui)
 - [Namespaces](/web-ui/namespaces)
 - [Workflow Page](/overview/web-ui#workflow-page)

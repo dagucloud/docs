@@ -87,9 +87,9 @@ steps:
         WHERE created_at >= CURRENT_DATE;
 ```
 
-- The name is hashed to a 64-bit key for `pg_advisory_lock`.
-- The wait counts against `timeout`. A step that times out while waiting fails without running its SQL.
+- The wait counts toward `timeout`. A step that times out while waiting fails without running its SQL.
 - If the Dagu process dies, PostgreSQL drops the lock when the session closes.
+- Dagu turns the name into a 64-bit key for `pg_advisory_lock`.
 
 ## Upsert on Import
 

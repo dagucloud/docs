@@ -1,10 +1,10 @@
 ---
-description: Declare workflow inputs with params, give them types and defaults, override them from the CLI, Web UI, or API, and read them in steps.
+description: Declare workflow inputs with params, give them types and defaults, override them from the CLI, UI, or API, and read them in steps.
 ---
 
 # Parameters
 
-`params` declares the inputs of a workflow. Each parameter has a default, and the caller can override it when starting a run from the CLI, the Web UI, the REST API, or a parent DAG. Steps read the value as `${params.name}`.
+`params` declares the inputs of a workflow. Each parameter can have a default, and the caller can override it when starting a run from the CLI, the UI, the REST API, or a parent DAG. Steps read the value as `${params.name}`.
 
 ```mermaid
 flowchart LR
@@ -37,13 +37,17 @@ Steps can read a parameter three ways:
 
 | Form | Where | Notes |
 | --- | --- | --- |
-| `${params.environment}` | Any YAML field that resolves values: `run`, `with`, `env`, `working_dir`, and more | Replaced before the step starts. Dagu does not shell-quote the value. |
-| `$environment` | Inside the shell command or script | Named parameters are set as environment variables. |
-| `${params}` or `$DAG_PARAMS_JSON` | Anywhere | All parameters as one JSON object. |
+| `${params.environment}` | [YAML fields that can hold references](/writing-workflows/template-variables#fields-that-resolve-references): `run`, `with`, `env`, `working_dir`, and more | Dagu puts the value into the text before the step starts. It adds no quotes for the shell. |
+| `$environment` | In the shell command or script | Every named parameter is also an environment variable. |
+| `${params}` or `$DAG_PARAMS_JSON` | The first in YAML fields, the second in scripts | All parameters as [one JSON object](/writing-workflows/runtime-variables#parameter-payload-dag-params-json). |
+
+In a command, read a value that you do not control as `"$environment"`. `${params.environment}` becomes a part of the command, so the shell can run code in the value. [Untrusted Values in Commands](/writing-workflows/quoting-and-escaping#quoting-does-not-sanitize-inserted-values) also shows how to do this in containers, over SSH, and in other shells.
 
 Parameter names start with a letter and use letters, digits, and `_`. Values reach commands as strings, whatever their declared type.
 
 ## Override at Start
+
+In the UI, **Start** opens the **Start workflow** dialog with one field per parameter. On the command line, pass the values after `--`:
 
 ::: code-group
 
@@ -65,15 +69,15 @@ echo "environment=prod" | dagu start --params-stdin deploy.yaml
 
 :::
 
-Arguments after `--` win over `--params`, which wins over `--params-stdin`. A parameter you do not pass keeps its default, and a name the DAG does not declare is rejected. `dagu enqueue` accepts the same forms.
+A parameter that you do not pass keeps its default, and a name that the DAG does not declare is rejected. Dagu takes the values as plain text: it does not replace `$VAR` or `${...}` in them, and runs no command in backticks.
 
-In the Web UI, **Start** opens the **Start workflow** dialog with one field per parameter. The REST API takes the same values as a JSON string in the `params` field of `POST /api/v1/dags/{fileName}/start`. A parent DAG passes them with `dag.run` (see [Sub-DAGs](/writing-workflows/sub-dags#passing-parameters)).
-
-Override values are always literal. Dagu does not evaluate `$VAR`, `${...}`, or backticks in values supplied at start.
+- `dagu enqueue` accepts the same forms. When you use several at once, arguments after `--` win over `--params`, which wins over `--params-stdin`.
+- The REST API takes the values as a JSON string in the `params` field of `POST /api/v1/dags/{fileName}/start`.
+- A parent DAG passes them with `dag.run`. See [Sub-DAGs](/writing-workflows/sub-dags#passing-parameters).
 
 ## Typed Parameters
 
-Add `type`, `description`, and validation rules to a parameter. Dagu validates and converts the values before the run starts, and the Web UI renders a matching form control for each one.
+Add `type`, `description`, and validation rules to a parameter. Dagu validates and converts the values before the run starts, and the UI renders a matching form control for each one.
 
 ```yaml
 params:
@@ -113,7 +117,7 @@ steps:
 | `type` | `string` (default), `integer`, `number`, or `boolean`. Supplied strings are converted: `"3"` becomes `3`, `"true"` becomes `true`. |
 | `default` | Literal value used when the caller supplies none. Never evaluated. |
 | `eval` | Expression that computes the default when the run starts. See [Computed Defaults](#dynamic-defaults-with-eval). |
-| `title` | Label shown in the Web UI instead of the name. |
+| `title` | Label shown in the UI instead of the name. |
 | `description` | Help text shown under the label. |
 | `required` | The run is rejected without a value. A `default` satisfies it. |
 | `enum` | Allowed values. |
@@ -123,7 +127,7 @@ steps:
 
 ## Computed Defaults {#dynamic-defaults-with-eval}
 
-`eval` computes a default when the run starts. It resolves `${...}` references and runs backtick command substitution:
+`eval` computes a default when the run starts. Dagu replaces the `${...}` references in it, and runs the commands in backticks or `$(...)`:
 
 ```yaml
 consts:
@@ -147,9 +151,9 @@ steps:
 - If `eval` fails, the parameter falls back to `default`. Without a `default`, the run fails before any step starts.
 - Parameters evaluate top to bottom, so `output_dir` can use `today`.
 - `eval` sees the process environment, `consts`, earlier parameters, [`${dates.NAME}`](/writing-workflows/schedule-dates), and run metadata such as `${context.run.id}`. It does not see root `env`, which is evaluated after parameters and can reference them.
-- The Web UI cannot know a computed value in advance. The field stays empty with the hint `Computed when the run starts`, and a value typed there replaces `eval`.
+- The UI cannot know a computed value in advance. The field stays empty with the hint `Computed when the run starts`, and a value typed there replaces `eval`.
 
-## Lock Parameters in the Web UI
+## Lock Parameters in the UI {#lock-parameters-in-the-web-ui}
 
 `run_config` controls what a user may change in the **Start workflow** dialog:
 
@@ -227,21 +231,25 @@ steps:
   - run: ./deploy.sh "${params.environment}"
 ```
 
-With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and so are names outside `properties`, unless `additionalProperties` or a `patternProperties` entry admits them. A schema that declares its properties through `$ref` or `allOf` at the root decides names itself: add `unevaluatedProperties: false` to reject other names. The Web UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
+With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and so are names outside `properties`, unless `additionalProperties` or a `patternProperties` entry admits them. A schema that declares its properties through `$ref` or `allOf` at the root decides names itself: add `unevaluatedProperties: false` to reject other names. The UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
 
 ::: details How Dagu decides that params is a schema
 - `type: object` together with `properties` makes a top-level schema. `properties` alone is a plain map of parameters.
-- `schema` with `values` is always schema mode.
-- `schema` without `values` is schema mode only when it is an inline object, or a string that looks like a path or URL (`./params.json`, `https://...`). `params: { schema: prod }` is a parameter named `schema`.
+- `schema` with `values` is always a schema.
+- `schema` without `values` is a schema only when it is an inline object, or a string that looks like a path or URL (`./params.json`, `https://...`). `params: { schema: prod }` is a parameter named `schema`.
 - A boolean `schema: true` needs `values`.
 - A relative schema path is looked up in the Dagu process's working directory, then the DAG's `working_dir`, then next to the DAG file.
 :::
 
-## Details
+## How Numbers Are Passed {#details}
 
-- **Numbers keep their text.** A value for a property with no scalar type reaches the run as written, so `version=1.10` stays `1.10` and long IDs keep every digit. A typed `number` is normalized: `1.10` becomes `1.1`. In `values`, quote `"1.10"` so YAML does not read it as a number.
-- **Base config.** Declare `params` in each DAG that uses them. `params` in the [base config](/server-admin/base-config) produce a warning. Share fixed values through `consts` instead.
-- **`DAG_PARAMS_JSON`.** The payload is an object of string values, such as `{"replicas":"3"}`. A run started with a raw JSON payload keeps that payload as supplied.
+- With `type: number`, Dagu shortens the value: `1.10` becomes `1.1`.
+- In a JSON Schema, a property whose type is not `string`, `integer`, `number`, or `boolean` gets the text as written, also when it has no type. `version=1.10` stays `1.10`, and long IDs keep every digit.
+- In the YAML, under `values`, write `"1.10"` in quotes. Otherwise YAML reads a number.
+
+## Parameters for Every DAG
+
+`params` in the [base config](/server-admin/base-config) only produce a warning. Declare them in each DAG that uses them. To share fixed values between DAGs, use [`consts`](/writing-workflows/template-variables#constants) in the base config.
 
 ## Related
 

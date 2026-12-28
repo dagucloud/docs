@@ -6,7 +6,7 @@ description: Set up builtin authentication, the default mode, with user accounts
 
 Builtin authentication is the default mode. Each person signs in with their own account, gets a [role](./index#roles), and receives a session token. [API keys](./api-keys), [webhooks](./webhooks), [OIDC](./oidc), and [proxy authentication](./proxy) all build on it.
 
-The first administrator and password login need no license. Creating more users and more than two API keys needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
+Builtin authentication and user management need no license, and a server can have any number of users. Without a Team or Pro license, every user you add is an admin. Other roles (RBAC) need the license; see [Plans and Licenses](/overview/self-host-license).
 
 ## Quick Start
 
@@ -40,7 +40,7 @@ Dagu needs one administrator before anyone can sign in. There are two ways to cr
 
 **At startup.** Set `initial_admin.username` and `initial_admin.password` together. Dagu creates the account only while the user store is empty, and ignores the settings once any user exists. It refuses to start if only one of the two is set, the password is shorter than 8 characters, or the user store cannot be written.
 
-**On the setup page.** Without `initial_admin`, the Web UI opens `/setup`. Enter a username (at least 3 characters) and a password (at least 8), then click **Create account**. Dagu signs the new administrator in.
+**On the setup page.** Without `initial_admin`, the UI opens `/setup`. Enter a username (at least 3 characters) and a password (at least 8), then click **Create account**. Dagu signs the new administrator in.
 
 ![Setup page asking for the first administrator's username and password](/auth-setup.png)
 
@@ -70,7 +70,15 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/dags
 
 The login response also holds `expiresAt` and the signed-in `user`. For long-running automation, use an [API key](./api-keys) instead of a password.
 
-After 5 failed logins from one client address within 15 minutes, `POST /api/v1/auth/login` answers `429 Too Many Requests` with a `Retry-After` header. Requests from loopback are not counted, so a reverse proxy on the same host must forward the client address in `X-Forwarded-For` or `X-Real-IP`.
+### Failed Login Limit
+
+After 5 failed logins from one client address within 15 minutes, `POST /api/v1/auth/login` answers `429 Too Many Requests` with a `Retry-After` header. Requests from loopback are not counted.
+
+Behind a reverse proxy, Dagu needs the address of the client from it:
+
+- The proxy must set `X-Forwarded-For` to the client address and drop the value that the client sent, as Caddy and Traefik do by default. For nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`.
+- A proxy on another host must be in [`ip_access.trusted_proxies`](/server-admin/server#ip-access-allowlist). Without that, all its clients count as one. A proxy on the same host need not be.
+- A proxy on the same host that forwards no client address leaves sign-ins unlimited.
 
 ## Sessions
 
@@ -138,6 +146,7 @@ See [Secrets From Files](/server-admin/configuration#secrets-from-files) for how
 | `auth.builtin.initial_admin.username` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` | | First administrator, created while no user exists |
 | `auth.builtin.initial_admin.password` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | | Its password, at least 8 characters |
 | `auth.builtin.initial_admin.password_file` | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD_FILE` | | File holding the password |
+| `auth.builtin.service_accounts` | | | Service accounts kept as the list declares. See [Declare Accounts in the Configuration](./service-accounts#declare-accounts-in-the-configuration) |
 
 ## Related
 

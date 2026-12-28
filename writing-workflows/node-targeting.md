@@ -4,11 +4,9 @@ description: Run a step on every node a label selector matches, run a whole work
 
 # Node Targeting
 
-A step with `nodes` runs once on every node its label selector matches. A DAG with `node: required` runs bound to one node, so a whole workflow can run node by node. Nodes come from the [node inventory](/writing-workflows/node-inventory): SSH hosts, and workers that set an ID.
+A step with `nodes` runs once on every machine whose labels match, for example on all web servers in production. A **node** is such a machine: an SSH host in the [node inventory](/writing-workflows/node-inventory), or a worker that sets an ID. To run a whole workflow node by node, give its DAG `node: required` and start it from a `dag.run` step with `nodes`.
 
-::: info
-Node targeting requires Dagu 2.28.0 or later.
-:::
+Dagu starts a run for each node, and that run is **bound** to the node: its commands run on the node, and its fields can read the name and labels of the node.
 
 ```mermaid
 flowchart LR
@@ -28,11 +26,11 @@ steps:
     nodes: web,env=prod
 ```
 
-When the step starts, after its dependencies and preconditions, Dagu matches the selector against the nodes. Each enabled matched node gets its own child run, bound to that node, and the `run` command runs on the node over SSH. The run's **Nodes** tab shows one row per node; see [View Node Runs](#view-node-runs).
+When the step starts, after its dependencies and preconditions, Dagu matches the selector against the nodes. Each matched node that is not disabled gets a child run, and the `run` command runs on the node over SSH. The run's **Nodes** tab shows one row per node; see [View Node Runs](#view-node-runs).
 
 ## Selectors
 
-A selector is the [label filter](/writing-workflows/labels#filter-syntax) that `dagu history --labels` takes. Terms are separated by commas, and a node must match all of them.
+A selector is a list of terms, separated by commas. A node must match all of them. The [syntax](/writing-workflows/labels#filter-syntax) is that of `dagu history --labels`.
 
 | Term | Matches |
 | --- | --- |
@@ -72,11 +70,25 @@ steps:
 Quote a selector that starts with `!`, since YAML reads a leading `!` as a tag.
 
 - **References**: a selector can hold references, such as `env=${params.env}`. Each referenced part must resolve to one label key or value, so `prod` works and `prod,!canary` fails. Such a selector is checked when the step starts; every other selector is checked by `dagu validate`.
-- **Order and limits**: matched nodes run in name order. A step fails before any node starts when it matches no nodes (`selector matched no nodes`), only [disabled nodes](/writing-workflows/node-inventory#disabled-nodes), or more than 1,000.
+- **Limits**: a step fails before any node starts when it matches no nodes (`selector matched no nodes`), only [disabled nodes](/writing-workflows/node-inventory#disabled-nodes), or more than 1,000.
 
-## Steps That Take Nodes
+## Steps That Can Run on Nodes
 
-`nodes` is allowed on `dag.run` steps and on command steps: `run`, `command`, or `script` with no `action`, `ssh.run`, `sftp.upload`, and `sftp.download`. A DAG-level `ssh` or `container` does not apply to a step with `nodes`.
+`nodes` works on these steps:
+
+| Step | What happens for each node |
+| --- | --- |
+| `run`, `command`, or `script` without an `action`, and `ssh.run` | The command runs on the node |
+| `sftp.upload`, `sftp.download` | Files are copied to or from the node |
+| `dag.run` | A child workflow runs. See [Run a Workflow on Each Node](#run-a-workflow-on-each-node) |
+
+Commands and file transfers read the params, env, and outputs of earlier steps, as they do without `nodes`. The other settings of the step apply as follows:
+
+- `timeout_sec` and `retry_policy` apply to each node separately. On a `dag.run` step, they apply to the step as a whole.
+- `depends`, `preconditions`, `continue_on`, and `output` apply to the step as a whole.
+- A DAG-level `ssh` or `container` does not apply to a step with `nodes`.
+
+A download needs a different destination for each node, so use `${node.name}` in the path:
 
 ```yaml
 steps:
@@ -88,34 +100,20 @@ steps:
     nodes: web
 ```
 
-`dagu validate` fails, naming the field, when:
+## Concurrency and Failures
 
-- `nodes` is on any other step, or on a step that also sets `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`
-- an `ssh.run` or `sftp.*` step with `nodes` sets `with.host` or `with.ip`, since each node gives the host
-- a step with `nodes` sets `with.shell_packages`
-- an `sftp.download` step with `nodes` has a `with.destination` without `${node.name}`, since every node would write the same path
-- a DAG with a `workspace` label has a step with `nodes` or sets `node: required`
+Nodes start in name order, one at a time unless you set `max_concurrent`. When a node fails, `keep_going` decides what happens to the others:
 
-### Command Steps
-
-On a command step, each node's child run runs the step alone, in a `node: required` DAG with the parent DAG's settings. The step reads the parent run's params, env, and the outputs of earlier steps, as it would without `nodes`.
-
-- `timeout_sec` and `retry_policy` apply to each node's run of the step.
-- `depends`, `preconditions`, `continue_on`, and `output` apply to the step as a whole.
-
-### Concurrency and Failures
-
-Nodes start in name order, at most `max_concurrent` at a time.
-
-- **`keep_going: false`**: after a node fails, the running nodes finish and the rest do not start.
+- **`keep_going: false`**, the default: the nodes that are running finish, and the rest do not start.
 - **`keep_going: true`**: every node runs.
-- Either way, the step fails when a node failed, and `continue_on` decides whether later steps run. Aborting the step stops the nodes not started and aborts the running child runs.
 
-### Aggregate Output
+In both cases, the step fails when a node failed, and `continue_on` decides whether later steps run. When you abort the step, Dagu aborts the child runs that are running and starts no others.
 
-The step writes an aggregate to stdout, as [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel) does, with one entry per matched node in name order. Each entry adds `node`. A node that did not run has the status `not_started`, `disabled`, or `removed`, and counts in `summary.total` only. When the aggregate would exceed `max_output_size`, entries leave out their outputs; each child run keeps its own.
+## Results of All Nodes {#aggregate-output}
 
-::: details Example aggregate
+The step writes one JSON object with the results of all nodes to stdout, in the format of [`parallel`](/writing-workflows/sub-dags#running-children-in-parallel). It has one entry per matched node, in name order, and each entry names its node in `node`. A node that did not run has the status `not_started`, `disabled`, or `removed`, and counts in `summary.total` only. When the object would exceed `max_output_size`, the entries leave out their outputs; each child run keeps its own.
+
+::: details Example
 
 ```json
 {
@@ -171,26 +169,20 @@ steps:
 
 - The child DAG must declare `node: required`, or the step fails before any child starts. `required` is the only value.
 - The child reads only the params passed under `with.params`.
-- A `node: required` DAG cannot set `ssh`, `container`, or `worker_selector` (`local` included), and cannot have a step with `nodes`.
 
 To run one step on every node before the next step starts, set `nodes` on each command step instead.
 
-## Bound Runs
+### Start the Workflow on One Node
 
-A run bound to an SSH node reaches the node as a run with DAG-level [`ssh`](/step-types/ssh) reaches its host.
+You can also start a `node: required` DAG on its own, on exactly one node. The run is bound to that node. In the UI, choose the node in the **Node** field of the run dialog, which suggests enabled nodes and online workers. On the command line, use `--node`:
 
-- **What connects**: steps with no action, `ssh.run`, and `sftp.*` connect to the node through its bastion, including handlers and `foreach` bodies. Other actions, such as `http.request`, run where the run runs.
-- **Overrides**: fields under the `with` of an `ssh.run` or `sftp.*` step override the node's. A key or password under `with` replaces all of the node's credentials, and `with.host` or `with.ip` connects to that host instead.
-- **Rejected**: `with.known_host_file`, `with.strict_host_key`, and `with.bastion`. The inventory decides host keys and bastions.
-- **Credentials** resolve once, before the first step, when any step connects to the node, and join the run's [masking](/writing-workflows/secrets#masking).
-- **Host keys**: each hop accepts only its node's `host_key` or trusted key, unless the node sets `strict_host_key: false`. A refused key fails the step, naming the hop, before any credential is sent.
-- **Placement**: a child bound to an SSH node runs on the host that runs its parent, even when the default execution mode is distributed.
-
-A bound run fails before any step starts when its node is not in the inventory or is disabled.
+```bash
+dagu start --node tokyo-web01 deploy-one
+```
 
 ## Node References
 
-Every value-resolved field of a bound run can read its node:
+In a bound run, every field that takes references can read the node:
 
 | Reference | Value |
 | --- | --- |
@@ -215,78 +207,23 @@ steps:
 - A run with a variable named `node`, such as a step output, reads `${node.<path>}` as a JSON path into that variable instead.
 - Values are inserted into `run:` as shell text. Quote them, as in `"${node.labels.site}"`.
 
-## Narrow a Run to Listed Nodes
-
-A run can carry a list of node names. In every step with `nodes` of the run and its child runs, a node runs only when the selector matches it and the list names it.
-
-| Surface | List |
-| --- | --- |
-| `dagu start`, `dagu enqueue` | `--node`, repeatable |
-| API start, start-sync, and enqueue, for a DAG file or an inline spec | `targetNodes` |
-| MCP `dagu_execute` start and enqueue | `targetNodes` |
-| Web UI run dialog | **Node** field, for a `node: required` DAG only |
-
-```bash
-dagu start --node web01 --node web03 deploy
-```
-
-The list is checked before the run exists, and a mistake fails the request:
-
-- Each name must be a node, compared without case: `node "web1" is not a node of the project`.
-- A DAG takes a list only when a step, a `foreach` body, or a handler sets `nodes` or runs a child DAG, or when it is `node: required`.
-- A start of selected steps (`--only`) takes no list.
-
-A list only removes nodes. A step whose matched nodes are all unlisted is `skipped`, and the skip does not block later steps. The run fails with `no listed node was selected` when every step with matched nodes, `foreach` bodies and `dag.run` children included, is left without a listed one. A step that matched no node, such as one a precondition skipped, does not count.
-
-::: details Where the list is kept
-The run keeps the list in its status as `targetNodes`, and the run header shows it unless it names only the bound node. Queued runs, retries, edit-and-retry runs, and `dagu restart` keep it. `dagu start --from-run-id` and the reschedule request keep it and check it again, so `--from-run-id` takes no `--node`. Child runs started by `dag.run` or `dag.enqueue` keep it, on a worker too. A `dag.run` child runs where its parent runs, so in a narrowed run, a child DAG that selects workers fails the step that starts it.
-:::
-
-### Start a Bound DAG Directly
-
-A `node: required` DAG started on its own takes exactly one node, an inventory node or a worker node, and the run is bound to it:
-
-```bash
-dagu start --node tokyo-web01 deploy-one
-```
-
-In the Web UI, the run dialog of such a DAG has a **Node** field that suggests enabled nodes and online worker nodes. The start and enqueue requests refuse it without exactly one node, and `dagu start` and `dagu enqueue` record a run that fails before any step. A worker selector given at start is refused, since the bound node decides where it runs.
-
-## Worker Nodes
-
-A step with `nodes` matches [worker nodes](/writing-workflows/node-inventory#workers-as-nodes) as it matches SSH nodes. A child bound to a worker node runs on that worker, dispatched by its ID, and every step of it runs there.
-
-- The node has no SSH connection. An `ssh.run` or `sftp.*` step without `with.host` or `with.ip` fails the run before any step.
-- A worker that is offline at dispatch fails its node at once: `worker node "tokyo-gw" is offline`. A worker lost during the run fails its node.
-
-A `node: required` DAG started with `--node` or `targetNodes` naming a worker node runs on that worker and nowhere else. This holds for start, enqueue, retry, restart, edit-and-retry, the resume of a waiting run, and queued runs, whatever the default execution mode.
-
-- The run reaches the worker through a coordinator. With `coordinator.enabled: false`, it fails before it starts, and a request gets `503`.
-- The run records the worker as `boundWorker`, and retries, restarts, and resumes keep it.
-- An offline worker fails the run at once, and a request gets `409`.
-- When the name no longer names that worker, because it was forgotten or an inventory node took the name, the run fails rather than run elsewhere.
-
-### Runs on Workers
-
-A step with `nodes` and a bound run behave on a worker as on the Dagu host. The worker reads matched nodes, bastions, and trusted host keys from the coordinator, resolves secret refs through it, and checks host keys locally. A run never trusts a key. A worker that cannot reach the coordinator fails the step or the run.
-
 ## Retry Failed Nodes
 
-A retry of a run, with `dagu retry` or the retry request, with or without `--step`, runs a step with nodes again only on the nodes that did not succeed:
+After a failure, you can run a step again only on the nodes that did not succeed. In the UI, choose **Retry failed nodes** on the step. It shows the number of its nodes that failed, were aborted, or did not start. On the command line, retry the run:
 
 ```bash
 dagu retry --run-id 20260115_020000 deploy
 ```
 
-- The step keeps the nodes it last recorded and does not match its selector again, so new inventory nodes are not added.
-- Nodes whose child run succeeded or partially succeeded keep their result. Other nodes run again, or start, with the connection settings and credentials the inventory holds now.
-- A node disabled now does not run and keeps its child run for a later retry.
-- A node that left the inventory without succeeding is `removed`. It does not run and does not fail the step, but the step fails when every node it keeps is removed or disabled and none kept a result.
-- This also applies after the run's process died during the step.
+The retry request of the API works the same way, and so does a retry of a single step with `--step`.
 
-A step whose previous attempt left no readable node records, or that the run reused from another run (`--reuse-from`, edit-and-retry), matches its selector again, with a warning in the run log.
+- The step keeps the nodes that it recorded and does not match its selector again, so it does not run on nodes that you added since.
+- Nodes that succeeded or partially succeeded keep their result. The others run with the connection settings and credentials that the inventory holds now.
+- A node that is disabled now does not run. A later retry can still run it.
+- A node that did not succeed and is no longer in the inventory is `removed`. It does not run and does not fail the step.
+- The step fails when all its nodes are removed or disabled and none kept a result.
 
-In the Web UI, a step with nodes offers **Retry failed nodes**, with the number of its nodes that failed, were aborted, or did not start.
+This also works when the Dagu process died during the step. When the earlier attempt left no readable record of its nodes, or when the run took the step from another run (`--reuse-from`, edit-and-retry), the step matches its selector again and writes a warning to the run log.
 
 ## View Node Runs
 
@@ -294,11 +231,89 @@ A run or sub-run with node runs has a **Nodes** tab: one row per node, with its 
 
 Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows, and `failedOnly=true` keeps the failed ones. Run details carry each step's counts as `nodeRuns`, and a bound run's node as `boundNode`. See [Node Endpoints](/web-ui/api#node-endpoints).
 
-## Limits
+## Narrow a Run to Listed Nodes
 
-- A step runs on at most 1,000 nodes.
-- A DAG with a `workspace` label cannot use `nodes` or `node: required`.
-- A child DAG whose name holds a reference, such as `dag: deploy-${params.app}`, cannot read nodes or registry secrets when it runs on a worker with its parent. Use a literal child name, or run the parent on the Dagu host. A child dispatched to a worker, by `worker_selector` or a worker node binding, is not affected.
+To run on only some of the matched nodes, start the run with a list of node names:
+
+```bash
+dagu start --node web01 --node web03 deploy
+```
+
+Each step with `nodes` then runs only on the matched nodes that are in the list. This includes the steps of child runs.
+
+| Start the run with | List the nodes in |
+| --- | --- |
+| `dagu start`, `dagu enqueue` | `--node`, repeatable |
+| API start, start-sync, and enqueue, for a DAG file or an inline spec | `targetNodes` |
+| MCP `dagu_execute` start and enqueue | `targetNodes` |
+
+The run dialog of the UI takes a node only for a [`node: required` DAG](#start-the-workflow-on-one-node).
+
+A step whose matched nodes are all missing from the list is `skipped`, and later steps still run. The run fails with `no listed node was selected` when its steps matched nodes, child runs included, but none of these nodes is in the list.
+
+The run keeps the list:
+
+- Queued runs, retries, edit-and-retry runs, and `dagu restart` use the same list. So do a reschedule and `dagu start --from-run-id`, which check the names again. `--from-run-id` cannot be combined with `--node`.
+- Child runs that `dag.run` or `dag.enqueue` starts use the list too, also on a worker. A `dag.run` step fails when its child DAG selects workers, because in a narrowed run the child has to run where its parent runs.
+- The run header shows the list, unless it names only the node that the run is bound to.
+
+## How Commands Reach an SSH Node
+
+Dagu does not run on an SSH node. A child run stays on the machine that runs its parent, even when the default execution mode is distributed. Its commands connect from there to the node, through the bastion that the inventory sets, as with a DAG-level [`ssh`](/step-types/ssh).
+
+- **What runs on the node**: steps without an action, `ssh.run`, and `sftp.*`, also in handlers and `foreach` bodies. Other actions, such as `http.request`, run on the machine of the run.
+- **Connection settings**: they come from the inventory. An `ssh.run` or `sftp.*` step can override them under `with`. A key or password there replaces all credentials of the node, and `with.host` or `with.ip` connects to that host instead. The inventory alone decides host keys and bastions, so a step fails when it sets `with.known_host_file`, `with.strict_host_key`, or `with.bastion`.
+- **Credentials**: Dagu reads them once, before the first step, when a step connects to the node. It [masks](/writing-workflows/secrets#masking) them in the logs.
+- **Host keys**: the node and its bastion must each show the `host_key` of the inventory or a key that is already trusted, unless the node sets `strict_host_key: false`. Otherwise the step fails before Dagu sends a credential, and the error names the host. A run never trusts a new key.
+
+## Worker Nodes
+
+A step with `nodes` matches [worker nodes](/writing-workflows/node-inventory#workers-as-nodes) in the same way as SSH nodes. A run that is bound to a worker node runs on that worker, with all its steps. This is also true for a `node: required` DAG that you start on a worker node, whatever the default execution mode is.
+
+- A worker node has no SSH connection. An `ssh.run` or `sftp.*` step in the run must set `with.host` or `with.ip`, or the run fails before any step.
+- A worker that is offline when its run should start fails its node at once, with `worker node "tokyo-gw" is offline`. A worker that is lost during the run fails its node too.
+
+A step with `nodes` can also run on a worker itself, for example in a distributed run. It behaves as on the Dagu host. The worker reads the nodes, host keys, and secrets from the coordinator, and the step or the run fails when the worker cannot reach the coordinator.
+
+### Runs Started on a Worker Node
+
+A run that you start on a worker node records the worker as `boundWorker`. Queued runs, retries, restarts, edit-and-retry runs, and the resume of a waiting run go to the same worker. The run fails before it starts in these cases:
+
+| Cause | API status |
+| --- | --- |
+| The worker is offline | `409` |
+| The name no longer means this worker: it was forgotten, or an inventory node took its name | `409` |
+| The worker lacks something that the run needs, often because its version is too old | `409` |
+| `coordinator.enabled` is `false`, so the run cannot reach the worker | `503` |
+
+## Rules and Errors
+
+### Validation Errors
+
+`dagu validate` rejects a step with `nodes` when:
+
+- it is not one of the [steps that can run on nodes](#steps-that-can-run-on-nodes)
+- it also sets `parallel`, `foreach`, `worker_selector`, `container`, or `repeat_policy`
+- it sets `with.shell_packages`
+- it is an `ssh.run` or `sftp.*` step with `with.host` or `with.ip`, because each node gives the host
+- it is an `sftp.download` step whose `with.destination` does not contain `${node.name}`, because every node would write the same file
+- it is in `foreach.steps` and is not a `dag.run` step
+- it is a handler and a step with `nodes` has the same name, such as a step named `onSuccess` beside a `success` handler
+
+It rejects a `node: required` DAG that sets `ssh`, `container`, or `worker_selector` (`local` included), or that has a step with `nodes`.
+
+
+### Start Errors
+
+- **Names in a node list**: each name must be a node, compared without case. Otherwise the run is not created, with an error such as `node "web1" is not a node of the namespace`.
+- **A list without a use**: a DAG takes a list only when it is `node: required`, or when a step, a `foreach` body, or a handler sets `nodes` or starts a child DAG. A start of selected steps (`--only`) takes no list.
+- **A `node: required` DAG without exactly one node**: the API refuses the request. `dagu start` and `dagu enqueue` record a run that fails before any step.
+- **A worker selector for a `node: required` DAG**: it is refused, because the node decides where the run runs.
+- **A bound run whose node is disabled or not in the inventory**: it fails before any step.
+
+### Child DAG Names With a Reference
+
+A child DAG whose name contains a reference, such as `dag: deploy-${params.app}`, cannot use nodes, registry secrets, or [connections](/features/connections/) when it runs on a worker together with its parent. Write the child's name without a reference, or run the parent on the Dagu host. A child that is sent to a worker, by `worker_selector` or because it is bound to a worker node, can use them.
 
 ## Related
 

@@ -6,19 +6,9 @@ description: Create runtime profiles and namespace defaults on the Profiles tab,
 
 The **Profiles** tab of **Profiles & Secrets** manages runtime profiles: named sets of variables and secrets, such as `dev` or `prod`, that a run receives when it starts. The same DAG then runs against different services without changing its YAML. Each [namespace](/web-ui/namespaces) has its own profiles, and the tab shows the selected namespace's.
 
-![Profiles tab with the Global environment default layer, and dev and prod profiles with their variable and secret entries](/runtime-profiles-management.png)
+![Profiles tab of the Billing namespace with the Namespace defaults layer, and dev and prod profiles with their variable and secret entries](/runtime-profiles-management.png)
 
-How layers combine and how a run gets its profile are on [Runtime Profiles](/writing-workflows/runtime-profiles). Profiles change the values a run receives, not where it runs. For isolated environments, run [separate deployments](/server-admin/deployment/multi-environment).
-
-## Who Can Do What
-
-| Task | Role |
-| --- | --- |
-| Create and edit profiles | `manager` or higher in the namespace |
-| Edit the default namespace's defaults | `admin` |
-| Edit another namespace's defaults | `developer` or higher in that namespace |
-
-A **Protected** profile is visible only to admins, and only an admin can pick it at start or set it as a default. A run that gets it as the workflow's or namespace's default, or keeps it on retry, uses it whoever starts that run. The full table is in [Protected Profiles](/writing-workflows/runtime-profiles#protected-profiles).
+Profiles change the values a run receives, not where it runs. For isolated environments, run [separate deployments](/server-admin/deployment/multi-environment). [Runtime Profiles](/writing-workflows/runtime-profiles) explains how values from several places combine.
 
 ## Create a Profile
 
@@ -27,7 +17,9 @@ A **Protected** profile is visible only to admins, and only an admin can pick it
 3. Add a **Description**, and turn on **Protected** if only admins may pick it.
 4. Select **Save**.
 
-The profile's actions menu has **Edit**, **Disable** or **Enable**, and **Delete**. A disabled profile cannot start new runs.
+The profile's actions menu has **Edit**, **Copy profile**, **Disable** or **Enable**, and **Delete**. A disabled profile cannot start new runs.
+
+**Copy profile** creates a profile under a new name with the same variables, status, and protection. Secret entries are not copied: add them to the new profile.
 
 ## Add Entries
 
@@ -38,18 +30,7 @@ Select **Variable** or **Secret** on the profile's row, and enter a **Key** and 
 | **Variable** | Plain values such as `LOG_LEVEL` or `API_BASE_URL` | Shown and editable |
 | **Secret** | Credentials such as `API_TOKEN` | Write-only, masked in logs |
 
-Keys are environment variable names and cannot start with `DAGU_`. A changed value applies from the next attempt that starts. Steps already running keep the values they started with.
-
-## Default Layer
-
-The **Default Layer** table above the profiles holds the namespace's defaults, which apply without being picked. Only users who can edit the defaults see it.
-
-| Row | Holds |
-| --- | --- |
-| `_defaults` | Variables and secrets that every run of the namespace receives |
-| **Default profile** | The profile a run gets when neither the run nor its workflow picks one |
-
-Add secrets to the defaults here, not on **Secret refs**.
+Keys are environment variable names and cannot start with `DAGU_`. A changed value applies from the next attempt that starts, such as a new run or a retry. Steps already running keep the values they started with.
 
 ## Pick a Profile for a Run
 
@@ -69,12 +50,33 @@ On a workflow's page, the **Overview** tab of the **Workflow** panel has a **Run
 
 A profile picked at start wins over the workflow's default, which wins over the namespace's. See [How a Run Gets Its Profile](/writing-workflows/runtime-profiles#how-a-run-gets-its-profile).
 
-## Webhooks
+## Set Defaults for Every Run {#default-layers}
 
-A webhook can pick a profile too. On the workflow's **Webhook** launcher, list the allowed profiles under **Runtime profile selection**, or issue one of the **Profile tokens** per caller. See [Select a Runtime Profile](/server-admin/authentication/webhooks#select-a-runtime-profile) and [Profile Tokens](/server-admin/authentication/webhooks#profile-tokens).
+The **Default Layer** table above the profiles holds what the runs of the selected namespace receive without anyone picking a profile. Only users who can edit the defaults see it.
+
+| Row | Holds |
+| --- | --- |
+| **Namespace defaults** (`_defaults`) | Variables and secrets that every run of the namespace receives |
+| **Default profile** | The profile a run gets when neither the run nor its workflow picks one |
+
+Add secrets to the defaults here, not on **Secret refs**.
+
+## Pick a Profile from a Webhook {#webhooks}
+
+A webhook starts a run from an HTTP request, and the request can pick the profile. On the workflow's **Webhook** launcher, list the allowed profiles under **Runtime profile selection**, or issue one of the **Profile tokens** per caller. See [Select a Runtime Profile](/server-admin/authentication/webhooks#select-a-runtime-profile) and [Profile Tokens](/server-admin/authentication/webhooks#profile-tokens).
+
+## Who Can Do What
+
+| Task | Role |
+| --- | --- |
+| Create and edit profiles | `manager` or higher in the namespace |
+| Edit the default namespace's defaults | `admin` |
+| Edit another namespace's defaults | `developer` or higher in that namespace |
+
+A **Protected** profile is visible only to admins, and only an admin can pick it at start or set it as a default. A run that gets it as the workflow's or namespace's default, or keeps it on retry, uses it whoever starts that run. The full table is in [Protected Profiles](/writing-workflows/runtime-profiles#protected-profiles).
 
 ## Related
 
 - [Runtime Profiles](/writing-workflows/runtime-profiles)
-- [DAG Secret Refs](/web-ui/secrets)
+- [Secrets Stored in Dagu](/web-ui/secrets)
 - [Namespaces](/web-ui/namespaces)

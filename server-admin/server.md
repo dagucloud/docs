@@ -4,20 +4,9 @@ description: Configure the Dagu web server, including listen address, public URL
 
 # Server Configuration
 
-These settings control the web server that `dagu server` and `dagu start-all` run: where it listens, how a reverse proxy reaches it, which requests it accepts, and the admin features of the Web UI.
+These settings control the web server that `dagu server` and `dagu start-all` run: where it listens, how a reverse proxy reaches it, which requests it accepts, and the admin features of the UI.
 
 How `config.yaml`, `DAGU_*` variables, and flags combine is explained in [Configuration](/server-admin/configuration). Every key with its variable and default is in the [Configuration Reference](/server-admin/reference).
-
-Each request passes these checks in order and stops at the first one it fails. The first three are described in [Restrict Network Access](#restrict-network-access):
-
-```mermaid
-flowchart LR
-    R["Request"] --> N["Network checks<br/>IP, host name, origin"] --> U["User checks<br/>sign-in, role, permissions"] --> UI["UI and API"]
-
-    style N stroke:#f59e0b,stroke-width:1.6px
-    style U stroke:#3b82f6,stroke-width:1.6px
-    style UI stroke:#22c55e,stroke-width:1.6px
-```
 
 ## Minimal Example
 
@@ -72,12 +61,14 @@ Every route moves under the base path: the UI at `/dagu/`, the REST API at `/dag
 location /dagu/ {
     proxy_pass http://127.0.0.1:8080;          # keeps the /dagu prefix
     proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-For $remote_addr;    # drops what the client sent
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;    # web terminal
     proxy_set_header Connection "upgrade";
 }
 ```
+
+`/dagu/mcp` needs a location of its own that sends `Host: localhost`. With the one above, MCP calls fail with `403`. See [Run Behind a Reverse Proxy](/mcp/architecture#reverse-proxy).
 
 Live updates use server-sent events. Dagu sends `X-Accel-Buffering: no`, so nginx does not buffer them.
 
@@ -85,7 +76,16 @@ Live updates use server-sent events. Dagu sends `X-Accel-Buffering: no`, so ngin
 
 ## Restrict Network Access {#restrict-network-access}
 
-Three checks run before sign-in. Use them together with [authentication](#authentication):
+Three network checks run before sign-in. Use them together with [authentication](#authentication). A request stops at the first check it fails:
+
+```mermaid
+flowchart LR
+    R["Request"] --> N["Network checks<br/>IP, host name, origin"] --> U["User checks<br/>sign-in, role, permissions"] --> UI["UI and API"]
+
+    style N stroke:#f59e0b,stroke-width:1.6px
+    style U stroke:#3b82f6,stroke-width:1.6px
+    style UI stroke:#22c55e,stroke-width:1.6px
+```
 
 | Check | Key | Rejects with |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Three checks run before sign-in. Use them together with [authentication](#authen
 
 ### IP Access Allowlist
 
-Limit the whole HTTP server to known addresses or networks:
+`ip_access.allowed_ips` limits the server to clients at the listed addresses. It covers every route: UI, API, health, metrics, webhooks, live updates, terminal, and MCP. An empty list, the default, allows every address.
 
 ```yaml
 ip_access:
@@ -103,14 +103,43 @@ ip_access:
     - 203.0.113.10
     - 10.0.0.0/8
     - 2001:db8:1234::/48
-  trusted_proxies:      # DAGU_IP_ACCESS_TRUSTED_PROXIES
-    - 10.42.0.0/16
 ```
 
-- An empty `allowed_ips` turns the check off. When set, it covers every route: UI, API, health, metrics, webhooks, SSE, terminal, and MCP.
-- Behind a proxy, list the proxy in `trusted_proxies`. Dagu reads `X-Forwarded-For` and `X-Real-IP` only from a trusted peer, and walks `X-Forwarded-For` from the right past every trusted address. List every proxy that appends to the header.
-- A malformed forwarding header from a trusted proxy is rejected. Configure the proxy to drop client-supplied forwarding headers.
-- [Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses) also reads `trusted_proxies`. With an empty list, it accepts identity headers from loopback only.
+Clients of the [Tailscale tunnel](/server-admin/tunnel#limit-access) are checked too. If `tunnel.allowed_ips` is set, that list replaces this one for them.
+
+#### Behind a Reverse Proxy {#trusted-proxies}
+
+Behind a proxy, every connection comes from the address of the proxy. List the proxy in `trusted_proxies`, so that Dagu checks the client address that the proxy sends in `X-Forwarded-For` or `X-Real-IP`:
+
+```yaml
+ip_access:
+  allowed_ips:
+    - 203.0.113.10
+  trusted_proxies:      # DAGU_IP_ACCESS_TRUSTED_PROXIES
+    - 10.0.0.5
+```
+
+Dagu believes these headers on every request from an address in `trusted_proxies`. A client that can write them can claim an allowed address, so set up the list and the proxies as follows:
+
+- **List only proxies.** Use a range only if every address in it belongs to a proxy. A client with a listed address can claim any other address.
+- **Drop what the client sent.** The proxy that clients connect to must set `X-Forwarded-For` to the client address and discard the value that the client sent. In nginx, use `proxy_set_header X-Forwarded-For $remote_addr;`. A proxy that does not set the header can pass on the one from the client.
+- **List every proxy in a chain.** Each proxy after the first must append the address that it received the request from to `X-Forwarded-For`. Dagu takes the last address in the header that is not in `trusted_proxies`.
+- **`X-Real-IP` instead:** a proxy that sends the client address only in `X-Real-IP` must set that header itself. It must also remove `X-Forwarded-For`, because Dagu reads that header first.
+
+With `allowed_ips` set, the address that Dagu checks depends on who sends the request:
+
+| Request | What Dagu checks |
+| --- | --- |
+| From an address in `trusted_proxies`, with a client address in the header | That client address. If it is not a valid address, Dagu refuses the request. |
+| From an address in `trusted_proxies`, with neither header | The address of the proxy. If `allowed_ips` includes it, every client of the proxy is admitted. |
+| From any other address | The address that connects. Dagu ignores the headers. |
+
+**A proxy on the same host** connects from `127.0.0.1`. Unless it is in `trusted_proxies`, `allowed_ips: [127.0.0.1]` admits every client of that proxy. To check those clients, list `127.0.0.1` in `trusted_proxies`, and have the proxy set the header as described above. Any program on that host can then claim any address.
+
+`trusted_proxies` also affects:
+
+- **The [limit on failed sign-ins](/server-admin/authentication/builtin) and the audit log.** They use the same client address. For them, a proxy on the same host is trusted even when it is not listed.
+- **[Proxy authentication](/server-admin/authentication/proxy#trusted-proxy-addresses).** The list decides which proxies may send identity headers.
 
 ### Allowed Host Names
 
@@ -178,23 +207,29 @@ permissions:
   run_dags: true      # starting, retrying, stopping, and approving runs
 ```
 
-Both default to `true` and have no environment variable. When a switch is off, the Web UI hides the matching controls and the API answers `403 Permission denied`. Notification channels that run a command need both switches on.
+Both default to `true` and have no environment variable. When a switch is off, the UI hides the matching controls and the API answers `403 Permission denied`. Notification channels that run a command need both switches on.
 
 Roles from builtin auth apply on top of these switches. See [Roles](/server-admin/authentication/#roles).
 
 ## Timezone
 
-`tz` (`DAGU_TZ`) sets the timezone for schedules and for times shown in the UI. Dagu also exports it to every step as `TZ`, replacing any `TZ` in its own environment, so programs that steps start, including services they restart, inherit it.
+`tz` (`DAGU_TZ`) sets the timezone for schedules and for times shown in the UI. It takes an IANA name:
 
 ```yaml
 tz: Europe/Berlin
 ```
 
-Without `tz`, Dagu uses the host's local time and adds no `TZ` to steps. A `TZ` already in Dagu's environment still reaches them. On Linux and macOS, the local time is UTC when `TZ` is unset and `/etc/localtime` is missing.
+Every step gets the same timezone in the variable `TZ`, in place of any `TZ` in Dagu's own environment.
 
-`tz` takes an IANA name. Dagu carries its own timezone database, so it accepts names the host cannot resolve; programs that use the host's C library then run in UTC. Check a host with `TZ=Europe/Berlin date`: output in UTC, or an abbreviation such as `Europe` instead of `CET`, means the host lacks the zone.
+Without `tz`, Dagu uses the host's local time, and steps get only a `TZ` that is already in Dagu's environment. On Linux and macOS, the local time is UTC when `TZ` is unset and `/etc/localtime` is missing.
 
-On such a host, remove `tz`, or clear `TZ` in the steps that need the host default:
+To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
+
+### Hosts Without Timezone Data
+
+Dagu has its own timezone data, but most programs that steps start use the data of the host. If the host lacks the zone, these programs run in UTC. To check, run `TZ=Europe/Berlin date` on the host. It must print `CET` or `CEST`, not `UTC` or `Europe`.
+
+On such a host, remove `tz`, or unset `TZ` for the programs that need the default of the host:
 
 ```yaml
 steps:
@@ -202,9 +237,9 @@ steps:
     run: env -u TZ /usr/local/bin/restart-service
 ```
 
-`TZ: ""` in a DAG's `env` leaves `TZ` set but empty, which most programs treat as UTC. To set a zone for one schedule only, use [`CRON_TZ`](/writing-workflows/scheduling#timezone-support).
+`TZ: ""` in the `env` of a DAG does not help, because most programs treat an empty `TZ` as UTC.
 
-## Web UI
+## UI {#web-ui}
 
 | Key | Variable | Default | Effect |
 | --- | --- | --- | --- |
@@ -213,7 +248,7 @@ steps:
 | `ui.dags.sort_field` | `DAGU_UI_DAGS_SORT_FIELD` | `name` | Default sort of the Workflows list: `name`, `nextRun`, `status`, or `lastRun` |
 | `ui.dags.sort_order` | `DAGU_UI_DAGS_SORT_ORDER` | `asc` | `asc` or `desc` |
 | `ui.max_dashboard_page_limit` | `DAGU_UI_MAX_DASHBOARD_PAGE_LIMIT` | `100` | Most items the dashboard requests per page |
-| `headless` | `DAGU_HEADLESS` | `false` | Serve the API without the Web UI |
+| `headless` | `DAGU_HEADLESS` | `false` | Serve the API without the UI |
 
 A distinct title and color per environment help users tell servers apart:
 
@@ -259,7 +294,7 @@ Behind nginx, forward the WebSocket upgrade headers, as in the [base path exampl
 
 ## Audit Logging
 
-The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, namespaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and terminal commands. Managers and admins read it at **Audit Logs** in the Web UI. It requires a [self-host license](/overview/self-host-license) that includes audit logs.
+The audit log records who did what: sign-ins, changes to users, API keys, webhooks, DAGs, secrets, namespaces, remote nodes, Git Sync, Wiki pages, notifications and incidents, MCP and agent actions, and the start and end of terminal sessions, without what was typed. Managers and admins read it on the **Audit Logs** tab of **Events** in the UI. See [Events and Audit Logs](/web-ui/events#audit-logs). It requires a [self-host license](/overview/self-host-license) that includes audit logs.
 
 ```yaml
 audit:
@@ -276,7 +311,7 @@ To keep a copy off the server, set `cloud.audit` to send entries to Dagu Console
 
 ## Event Store
 
-The event store keeps operational events, such as run outcomes and LLM usage, for the **Events** page and `/api/v1/event-logs`. It is on by default.
+The event store keeps the status changes of every run for the **Events** page and `/api/v1/event-logs`. It is on by default. To read them in the UI, see [Events and Audit Logs](/web-ui/events).
 
 ```yaml
 event_store:
@@ -323,7 +358,7 @@ Before other people or networks can reach the server:
 - **Network checks.** Set `public_url`, list extra names in `allowed_hosts`, and limit `ip_access.allowed_ips` where clients are known.
 - **Metrics.** Keep `metrics: private`.
 - **Write access.** Set `permissions.write_dags: false` on servers where DAGs change only through Git Sync or deployment.
-- **Terminal.** Keep `terminal.enabled: false` unless admins need a shell.
+- **Terminal.** Keep `terminal.enabled: false` unless admins need a shell on the server's host. A terminal in a [sandbox](/writing-workflows/sandbox/manage#sandbox-page) does not need it.
 - **Workers.** Secure coordinator and worker traffic with TLS. See [Transport Security](/server-admin/distributed/transport-security).
 - **Step privileges.** Treat a mounted Docker socket, a root container, or a host bind mount as administrative access to the host.
 

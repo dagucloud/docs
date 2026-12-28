@@ -124,12 +124,12 @@ steps:
 ```
 
 - The value must be exactly one reference, such as `${params.template}` or `${steps.fetch.outputs.body}`. Mixed text is rejected.
-- The reference resolves once. `${env.OTHER}` inside the loaded text stays literal.
+- References inside the loaded text, such as `${env.OTHER}`, stay as plain text.
 - The loaded text is parsed when the step runs, so its syntax errors fail the step instead of validation.
 
 ## Optional Keys and Defaults
 
-Templates run with `missingkey=error`: a key that is not in `data` fails the step with `map has no entry for key`. `default` cannot help, because `{{ .name }}` fails before `default` runs. Read optional keys with `get`:
+A key that is not in `data` fails the step with `map has no entry for key`. `default` alone cannot help, because `{{ .name }}` fails before `default` runs. Read an optional key with `get`:
 
 ```yaml
 steps:

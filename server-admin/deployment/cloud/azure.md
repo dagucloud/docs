@@ -4,7 +4,7 @@ description: Run Dagu on an Azure VM with private Tailscale HTTPS, using custom 
 
 # Azure
 
-Run Dagu on an Azure VM that only your tailnet can reach. A custom data script installs everything, so the VM needs no inbound port and you need no SSH session.
+Run Dagu on an Azure VM that you reach only over your [private Tailscale network](./tailscale-vm). A custom data script installs everything, so the VM needs no inbound port and you need no SSH session.
 
 ## Prerequisites
 

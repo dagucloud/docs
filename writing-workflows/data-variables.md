@@ -8,7 +8,7 @@ A step can get a value from several places: the workflow file, the caller, the e
 
 ```mermaid
 flowchart LR
-    P["consts, params"] --> R["Run scope"]
+    P["consts, params"] --> R["Values that<br/>every step can read"]
     E["env, dotenv"] --> R
     S["secrets, profile"] --> R
     R --> A["Step A"]
@@ -28,6 +28,7 @@ Constants, parameters, environment values, and secrets are fixed before the firs
 | A password, token, or key | `secrets` | `$NAME` in the script | [Secrets](/writing-workflows/secrets) |
 | Settings that differ for `dev` and `prod`, picked at launch | Runtime profile | `${env.NAME}` | [Runtime Profiles](/writing-workflows/runtime-profiles) |
 | A value one step computes for another | `outputs` | `${steps.ID.outputs.NAME}` | [Step Outputs](#step-references) |
+| A value a child DAG returns | Root `outputs` in the child | `${steps.ID.outputs.NAME}` | [Read Child Results](/writing-workflows/sub-dags#reading-child-results) |
 | The run ID, log path, or trigger | Built in | `${context.run.id}` | [Runtime Variables](/writing-workflows/runtime-variables) |
 | Megabytes of data | A file or artifact | A path | [Data Flow](/writing-workflows/data-flow), [Artifacts](/writing-workflows/artifacts) |
 
@@ -72,7 +73,7 @@ steps:
 
 ## Parameters {#params}
 
-Parameters are the inputs a caller can change for each run, from the CLI, the API, the Web UI, or a parent DAG. The string form gives positional values, read as `$1`, `$2`:
+Parameters are the inputs a caller can change for each run, from the CLI, the API, the UI, or a parent DAG. The string form gives positional values, read as `$1`, `$2`:
 
 ```yaml
 params: "input.csv 100"
@@ -84,7 +85,7 @@ steps:
 
 ### Named Parameters {#named-params}
 
-Named parameters can carry a type, a default, and validation, and the Web UI renders them as a form:
+Named parameters can carry a type, a default, and validation, and the UI renders them as a form:
 
 ```yaml
 params:
@@ -167,7 +168,7 @@ steps:
 
 ### Output Size Limit {#output-limits}
 
-`max_output_size` caps how much stdout one step can capture, in bytes. The default is 1 MiB, and a step that captures more fails. The same limit bounds the lines that `continue_on` and precondition output patterns scan.
+`max_output_size` limits how much stdout a step can capture, and how large its `$DAGU_OUTPUT_FILE` can be, in bytes. The default is 1 MiB, and a step that captures or writes more fails. The limit also applies to each line that an output pattern of `continue_on` or a precondition checks.
 
 ```yaml
 max_output_size: 5242880 # 5 MiB
@@ -182,7 +183,7 @@ For larger data, write a file and pass its path, or store it as an [artifact](/w
 
 ## Legacy Forms
 
-Older workflows may read values as unscoped `${FOO}`, as step properties like `${step.output}`, or through short context aliases like `${run.id}`. They still work. New workflows should use scoped references, such as `${env.NAME}`, `${steps.ID.outputs.NAME}`, and `${context.run.id}`, which let `dagu validate` check names, dependencies, and context fields.
+Older workflows may read values without a prefix, as in `${FOO}`, or with short forms such as `${build.output}` and `${run.id}`. They still work. In new workflows, use references with a prefix, such as `${env.NAME}`, `${steps.ID.outputs.NAME}`, and `${context.run.id}`, because `dagu validate` can check them.
 
 ## Related Pages
 

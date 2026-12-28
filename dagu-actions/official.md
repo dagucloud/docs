@@ -32,13 +32,13 @@ For data transforms that need no modules, files, or network, use the built-in [`
 
 ## Versions
 
-`@v1` follows the `v1` tag of the repository, so a run picks up a moved tag at its next start. To freeze an action, replace the tag with a full 40-character commit SHA, such as `duckdb@<sha>`. See [References](/dagu-actions/execution-model#references).
+`@v1` follows the `v1` tag of the repository, so a run picks up a moved tag at its next start. To freeze an action, replace the tag with a full 40-character commit SHA, such as `duckdb@<sha>`. See [Name an Action and Its Version](/dagu-actions/execution-model#references).
 
-## What to Expect
+## How Official Actions Run {#what-to-expect}
 
 - **First run on a host is slower.** Dagu clones the action from GitHub and downloads its runtime through the [managed tools](/writing-workflows/tools) runtime. Later runs use the caches, and a cached version keeps working when GitHub is unreachable. See [Offline Runs](/dagu-actions/execution-model#offline-runs).
 - **The runtime belongs to the action.** Your workflow's `tools` are not passed to it, and it does not change your `PATH`.
-- **Outputs appear only on success.** A failed action fails the step and publishes no outputs. Its details are in the step's sub-run. See [Failures](/dagu-actions/execution-model#failures).
+- **Outputs appear only on success.** A failed action fails the step and publishes no outputs. The error is in the log of the child run, listed under **Sub-runs** in the step details. See [Failures](/dagu-actions/execution-model#failures).
 - **Actions are not sandboxes.** An action runs with the same permissions, files, network, and environment as any step on that host.
 
 Each repository is public. Report problems and send improvements there.

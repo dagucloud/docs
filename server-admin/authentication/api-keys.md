@@ -8,10 +8,8 @@ An API key lets a program call this server without a password. Typical callers a
 
 - scripts and CI (continuous integration) jobs
 - [MCP](/mcp/) clients, the AI tools that operate Dagu
-- [A2A](/ai/a2a-agents) callers, other AI agents that run published workflows
+- [A2A](/ai/a2a/) callers, other AI agents that run published workflows
 - other Dagu servers
-
-Service accounts, key expiry, and Rotate require Dagu v2.29.0 or later.
 
 ## Who a Key Acts As
 
@@ -29,9 +27,9 @@ A key never changes its kind of owner. A service account key stays with its acco
 API keys need [builtin authentication](./builtin).
 
 - **Admins** see every key on **Administration** > **API Keys**.
-- **Namespace managers**, users with the `manager` role in a namespace, find **API Keys** under **Configure** in the sidebar. They manage keys whose access is only on namespaces they manage. For a user owned key, they must also own it.
+- **Namespace managers**, users with the `manager` role in a namespace, open **API Keys** under **Configure** in the sidebar. They manage keys whose access is only on namespaces they manage. For a user owned key, they must also own it.
 
-The page lists each key with its owner, surfaces, last use, and expiry.
+The page lists each key with its owner, its [surfaces](#accepted-surfaces) (the interfaces that accept it), its last use, and its expiry.
 
 ![API Keys page listing a service account key that accepts A2A and a user owned key that accepts REST](/auth-api-keys.png)
 
@@ -85,7 +83,7 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 | --- | --- | --- |
 | **REST API** | `rest_api` | The REST API, CLI remote contexts, and remote nodes |
 | **MCP** | `mcp` | The [MCP server](/mcp/) |
-| **A2A** | `a2a` | [DAGs published as A2A agents](/ai/a2a-agents) |
+| **A2A** | `a2a` | [DAGs published as A2A agents](/ai/a2a/) |
 
 - On REST and MCP, a key used on a surface it does not accept gets `403 Forbidden`.
 - On A2A, it gets `401 Unauthorized`.
@@ -94,9 +92,9 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 
 ## User Owned Keys
 
-A user owned key has its own access: a **Server-wide role**, **Namespace roles**, or both. They work as for users; see [User Management](./user-management#namespace-access). The **Role** column shows **Namespace roles only** for a key with no server-wide role.
+A user owned key has its own access: a **Server-wide role**, **Namespace roles**, or both. They work as for users; see [Namespace Access](./user-management#namespace-access). The **Role** column shows **Namespace roles only** for a key without a server-wide role.
 
-An admin sets the owner in **Owner User ID**, and can later move the key to another user. A namespace manager owns the keys they create, gives them roles only in namespaces they manage, and cannot give a server-wide role.
+An admin sets the owner in **Owner User ID**. An admin can later move a user owned key to another user. A namespace manager owns the keys they create, and gives them roles only in namespaces they manage, never a server-wide role.
 
 ### The Owner Caps the Key
 
@@ -126,14 +124,7 @@ Over the API, `expiresAt` sets the expiry:
 
 ## Key Limit
 
-Without an active Team or Pro license, creating a key is refused once the server holds 2 API keys.
-
-- The limit counts users' and service accounts' keys together.
-- Expired keys count until you delete them.
-- A refused create returns `403 Forbidden`. Existing keys keep working.
-- A server can hold more than 2 keys after a license ends. Creating keys stays refused until fewer than 2 remain.
-
-See [Plans and Licenses](/overview/self-host-license). A service account holds at most 10 keys on any plan.
+A server holds any number of keys, with or without a license. A service account holds at most 10 keys.
 
 ## Change or Revoke a Key
 
@@ -144,6 +135,8 @@ Open a key's menu on the API Keys page:
 - **Revoke** deletes the key. It fails at its next request.
 
 To change a service account key's access, [edit its account](./service-accounts#edit-disable-or-delete). Click the account's name in the **Identity** column to open it.
+
+A key marked **Managed by Config** has no menu. Its account is [declared in the configuration](./service-accounts#declare-accounts-in-the-configuration), so change the configuration and restart instead.
 
 ## Examples
 

@@ -4,7 +4,7 @@ description: How YAML, Dagu, and the shell each read quotes, dollar signs, and b
 
 # Quoting and Escaping
 
-A `$` in workflow YAML can be read by three layers in turn, and each one treats quotes differently. This page owns how quoting and escaping work across those layers. The reference forms themselves are listed on [Variables Reference](/writing-workflows/template-variables).
+In a workflow, three programs read a `$` one after the other: the YAML parser, Dagu, and the shell. Each one treats quotes in its own way. This page shows how to pass values to commands safely, and which quotes to use when a value does not arrive as you expect. For the references that you can write, see [Variables Reference](/writing-workflows/template-variables).
 
 ```mermaid
 flowchart LR
@@ -12,109 +12,77 @@ flowchart LR
     D --> S["3. Shell or program<br/>expands $X, $(cmd)"]
 ```
 
-1. The YAML parser reads the file and strips the quotes that delimit a scalar.
-2. Dagu resolves its own references, such as `${env.FOO}` or `${params.name}`, in fields that support them.
-3. The shell, interpreter, or action that receives the text interprets what is left.
+1. The YAML parser reads the file and removes the quotes around a whole value.
+2. Dagu replaces its own references, such as `${env.FOO}` or `${params.name}`, with their values, in fields that support them.
+3. The shell, interpreter, or action that gets the text reads what is left.
 
-## Quick Reference
+## Untrusted Values in Commands {#quoting-does-not-sanitize-inserted-values}
 
-Assuming `FOO=bar`:
+Dagu writes the value of a reference such as `${params.message}` into the command as it is. It does not escape the value for a shell, for JSON, or for a URL. Shell quotes around the reference do not make the value safe, because a quote in the value can end the quoted text, and the rest can run as code.
 
-| Authored YAML | Who resolves the reference | Output |
+To pass a value as data, put it in an environment variable and let the shell expand it inside double quotes:
+
+```yaml
+params:
+  - name: message
+    default: hello
+
+steps:
+  - id: print_message
+    env:
+      - MESSAGE: ${params.message}
+    run: printf '%s\n' "$MESSAGE"
+```
+
+This form is for a POSIX shell, such as `bash` or `sh`, or a Nix shell, on the host or in a sandbox. [Model Output in Shell Commands](#model-output-in-shell-commands) lists the forms for containers, SSH, and other shells.
+
+For an action that takes separate arguments, such as `action: exec` with `with.args`, pass the value as an argument of its own.
+
+## References in `run` {#quotes-that-reach-dagu}
+
+How a reference in `run` is written decides whether Dagu or the shell fills it in. The table is for a POSIX shell, such as `bash` or `sh`, on the host. A Nix shell and a command in a [sandbox](/writing-workflows/sandbox/) work the same way. `FOO` is set to `bar` in the workflow's `env`:
+
+| Written in `run` | Filled in by | Result |
 | --- | --- | --- |
-| `run: 'printf "%s\n" "${FOO}"'` | The shell. YAML removed the outer quotes. | `bar` |
-| `run: printf '%s\n' '${FOO}'` | Nobody. Shell single quotes keep it. | `${FOO}` |
-| `run: printf '%s\n' '${env.FOO}'` | Dagu, before the shell runs | `bar` |
-| `run: printf '%s\n' '\${env.FOO}'` | Nobody. The backslash stops Dagu, and the quotes stop the shell. | `${env.FOO}` |
-| `js.run` with `script: 'return "${env.FOO}";'` | Nobody. Dagu does not resolve `js.run` scripts. | `${env.FOO}` |
+| `"${FOO}"` | The shell | `bar` |
+| `'${FOO}'` | Nobody, because the shell expands nothing in single quotes | `${FOO}` |
+| `'{"name":"${FOO}"}'` | Dagu | `{"name":"bar"}` |
+| `'${env.FOO}'` | Dagu | `bar` |
+| `'\${env.FOO}'` | Nobody. The backslash stops Dagu, and the single quotes stop the shell. | `${env.FOO}` |
 
-The rule behind every row: **shell quotes never stop Dagu-owned references.** `${env.FOO}`, `${params.name}`, `${steps.build.outputs.image}`, and `${context.run.id}` resolve wherever they appear in a value-resolved field. Only a backslash stops them.
+- **References with a prefix**, such as `${env.FOO}`, `${params.name}`, `${steps.build.outputs.image}`, and `${context.run.id}`: Dagu fills them in before the shell starts, also in single quotes. Only a [backslash](#escaping-a-dagu-reference) stops it.
+- **Plain names**, `$FOO` and `${FOO}`: Dagu leaves them to the shell, and the quoting rules of the shell apply.
+- **Plain names in a JSON body**: inside single quotes or a here-document, Dagu fills in a name that has its own double quotes, `"${FOO}"`. It escapes the value, so the JSON stays valid. This works for variables that the workflow sets, not for those that exist only on the host. Text such as `"id-${FOO}"` stays as written. In a here-document, quote the delimiter, as in `<<'EOF'`. Without the quotes, the shell also reads the inserted value, and `$(...)` in it runs as code.
 
-## YAML Quotes Are Removed
+### Containers, SSH, and Other Shells
 
-YAML parses the workflow before Dagu sees it, so quotes that delimit a scalar are not part of the value.
+In a container, over SSH, or with any other `shell`, such as PowerShell, `fish`, or `python3`, Dagu also fills in plain names:
 
-```yaml
-env:
-  - FOO: bar
-  - COPY: '${FOO}'
-```
+- Dagu fills in the variables that the workflow sets, secrets included. Any other name, such as `$HOME`, stays as written.
+- Single quotes keep a name such as `'$FOO'` as written, but Dagu still fills in `"${FOO}"` in a JSON body.
+- In a container without a `shell`, single quotes do not keep a name. Write `\$FOO` there.
 
-Dagu receives `${FOO}` without the quotes. Root `env` expands unqualified variables, so `COPY` becomes `bar`.
+A script that starts with a `#!` line and sets no `shell` follows the rules of the [default shell](/step-types/shell#configure-the-shell). When that is a POSIX shell, `$FOO` stays as text in the script, so read the variable in the language of the script.
 
-```yaml
-steps:
-  - id: yaml_quotes
-    run: 'printf "%s\n" "${FOO}"'
-```
+### Secrets in `run` {#secrets-in-run}
 
-Here too the outer single quotes are YAML syntax. The shell receives `printf "%s\n" "${FOO}"` and expands `FOO`.
+A step on the host or in a sandbox gets its secrets as environment variables. Let the shell or the program read the variable. When Dagu fills in the name instead, the value becomes a part of the script.
 
-## Quotes That Reach Dagu
+`${env.TOKEN}` always puts the value into the script. For `$TOKEN` and `${TOKEN}`, it depends on where the command runs:
 
-A reference counts as single-quoted only when the quote characters are still in the text after YAML parsing. Unqualified `$NAME` and `${NAME}` inside such quotes are left alone.
+| The command runs in | Does Dagu write the value into the script? | Read the secret with |
+| --- | --- | --- |
+| A POSIX or Nix shell, on the host or in a sandbox | No, also not in a JSON body | `"$TOKEN"` |
+| PowerShell, the default on Windows | Yes | `$env:TOKEN` |
+| Another shell or interpreter, such as `shell: python3` | Yes | The language of the script, such as `os.environ["TOKEN"]`. In `fish`, use `"$(printenv TOKEN)"`. |
+| A container | Yes | The program itself, or `"$(printenv TOKEN)"` in a POSIX `shell`. [Pass the secret to the container](#secrets-in-a-container) first. |
+| A remote host, over SSH | Yes | No variable, because Dagu passes none to the host. Store the secret in a file on the host and read it there, for example with `"$(cat ~/.config/app/token)"`. |
 
-`log.write` is a non-shell action whose `message` expands unqualified variables:
+Other users of the host can see the arguments of a running program. When a program can read the secret from its environment or from stdin, do not pass it as an argument.
 
-```yaml
-env:
-  - FOO: bar
+#### Secrets in a JSON Body
 
-steps:
-  - id: retained_quotes
-    action: log.write
-    with:
-      message: "literal '${FOO}'"
-```
-
-YAML removes the outer double quotes but keeps the inner single quotes, so Dagu leaves `${FOO}` alone and the step writes `literal '${FOO}'`.
-
-In `run`, Dagu already leaves unqualified variables to the shell, and the shell's own quoting decides:
-
-```yaml
-steps:
-  - id: shell_quotes
-    run: printf '%s\n' '${FOO}'
-```
-
-The shell prints the literal text `${FOO}`. A Dagu-owned reference behaves differently, because Dagu resolves it before the shell sees the quotes:
-
-```yaml
-env:
-  - FOO: bar
-
-steps:
-  - id: dagu_reference
-    run: printf '%s\n' '${env.FOO}'
-```
-
-The shell receives `printf '%s\n' 'bar'` and prints `bar`.
-
-## Escaping a Dagu Reference
-
-Put a backslash before the `$` to keep Dagu from resolving a reference. Dagu removes the backslash and passes the rest on.
-
-```yaml
-steps:
-  - id: literal_reference
-    run: printf '%s\n' '\${env.FOO}'
-```
-
-The shell receives `printf '%s\n' '${env.FOO}'`, and its single quotes keep the text literal, so the step prints `${env.FOO}`.
-
-- **Non-shell fields**: `\${params.name}` is enough to produce the text `${params.name}`.
-- **Shell-backed fields**: escape the reference for Dagu, and also quote or escape it for the shell.
-- **YAML double-quoted scalars**: write `\\${params.name}` so that Dagu receives `\${params.name}`. Plain, single-quoted, and block scalars keep the backslash as written.
-
-An even number of backslashes is not an escape: Dagu resolves the reference and removes no backslash.
-
-## Single-Quoted Text in Shell Commands
-
-In a local `run` command for a POSIX or Nix shell, Dagu handles a bare `"${NAME}"` by where it sits:
-
-- **Unquoted or in double quotes**: the shell expands it from the step environment. Dagu leaves it as written.
-- **Inside single quotes or a here-document body**, where the shell would never expand it: Dagu fills in the value and escapes any apostrophe, so a JSON body stays valid.
-- **Secrets** are never written into the command text. To put one in a single-quoted body, close the quotes around it so the shell expands it.
+In a POSIX shell, close the single quotes around the name of the secret, so that the shell expands it:
 
 ```yaml
 env:
@@ -128,40 +96,25 @@ secrets:
 steps:
   - id: post
     run: |
-      curl -d '{"name":"${NAME}","token":"'"${TOKEN}"'"}' https://api.example.com/items
+      printf '%s' '{"name":"${NAME}","token":"'"${TOKEN}"'"}' |
+        curl -d @- https://api.example.com/items
 ```
 
-Dagu fills in `NAME` inside the JSON body. The shell expands `TOKEN` between the closed and reopened single quotes.
+Dagu fills in `NAME`, and the shell expands `TOKEN`. `printf` is a part of the shell and `curl` reads the body from stdin, so the value is not an argument of a program.
 
-## Inserted Values Are Not Escaped {#quoting-does-not-sanitize-inserted-values}
+#### Secrets in a Container
 
-Dagu inserts a resolved value as written. It does not shell-escape, JSON-escape, or URL-escape it, and wrapping the reference in shell quotes does not make arbitrary text safe: a value that contains a matching quote ends the quoted span.
+A container does not get the secrets or the `env` of the workflow. Set the variable for the container:
 
-When a value must be treated strictly as data, put it in the environment and let the shell expand it inside double quotes:
+| Container | Where to set it |
+| --- | --- |
+| A step with its own `container` | `TOKEN: ${env.TOKEN}` in the `env` of the step |
+| A DAG-level `container` that steps share | `TOKEN: ${env.TOKEN}` in the `env` of the container |
+| [`docker.run`](/step-types/docker) | `TOKEN=${env.TOKEN}` in the list `with.container.Env` |
 
-```yaml
-env:
-  - MESSAGE: ${MESSAGE}
+## Model Output in Shell Commands
 
-steps:
-  - id: print_message
-    run: printf '%s\n' "$MESSAGE"
-```
-
-For actions that take separate arguments, such as `action: exec` with `with.args`, pass the value as its own argument.
-
-### Model Output in Shell Commands
-
-A model's reply can contain whatever text the model read, such as a bug report or a web page, so treat it as untrusted. No way of writing it into `run` is safe:
-
-| Written in `run` as | An apostrophe | A quote that closes the span | `$(...)` or backticks |
-| --- | --- | --- | --- |
-| `'${triage.output.summary}'` | Breaks the step | Runs as code | Stays text |
-| `"${triage.output.summary}"` | Stays text | Stays text | Runs as code |
-| `"Summary: ${triage.output.summary}"` | Stays text | Runs as code | Runs as code |
-| `${triage.output.summary}` | Breaks the step | Runs as code | Runs as code |
-
-Pass it through `env` and read it from the environment:
+A model's reply can contain text that the model read, such as a bug report or a web page, so treat it as untrusted. Pass it through `env`:
 
 ```yaml
 steps:
@@ -183,18 +136,87 @@ steps:
     run: ./page.sh "$SUMMARY"
 ```
 
-How to read the variable safely depends on what runs the command:
+The form `"$SUMMARY"` is for a POSIX or Nix shell on the host or in a sandbox. Elsewhere, Dagu writes the value of `$SUMMARY` into the command, where a shell or an interpreter can run it as code. Use these forms there:
 
-| The command runs in | Read it with | Because |
+| The command runs in | Read the variable with | Reason |
 | --- | --- | --- |
-| A POSIX or Nix shell on the local host | `"$SUMMARY"` | The shell expands it after parsing the command. |
-| A container with a shell | `"$(printenv SUMMARY)"` | Dagu writes `$SUMMARY` into the command before the shell parses it, so `"$SUMMARY"` can run as code. |
-| A container without a shell | `"$SUMMARY"` | No shell parses the command, so the value reaches the program as one argument. |
-| Another shell or interpreter, such as `fish` or `shell: python3` | The language's API, such as `os.environ["SUMMARY"]` | Dagu writes `$SUMMARY` into the source before it runs. |
+| PowerShell | `$env:SUMMARY` | PowerShell reads the variable while the script runs. |
+| `cmd` | No form is safe for free text. Use PowerShell. | `cmd` replaces `%SUMMARY%` before it reads the command. |
+| `fish` | `"$(printenv SUMMARY)"` | `printenv` reads the variable while the script runs. |
+| Another interpreter, such as `shell: python3` | The language of the script, such as `os.environ["SUMMARY"]` | The program reads the variable while it runs. |
+| A step with its own `container` and a POSIX `shell` | `"$(printenv SUMMARY)"` | The container gets the `env` of the step. |
+| `docker.run` with a POSIX `shell` | `"$(printenv SUMMARY)"`, with `SUMMARY=${env.SUMMARY}` in `with.container.Env` | The container gets only the variables in `with.container.Env`. |
+| A DAG-level `container` with a `shell` | No form is safe for free text. Give the step its own `container`. | The shared container does not get the `env` of a step. |
+| Any container without a `shell` | `"$SUMMARY"` | No shell reads the command. The value is one argument of the program. |
+| A remote host, over SSH | No form is safe for free text. Write the text to a file and copy it with [`sftp.upload`](/step-types/sftp), or use only a field that `output_schema` limits, such as with `enum`. | Dagu passes no variables to the host. |
 
-An environment variable cannot hold a NUL byte, so a value containing one fails the step. Pass such data in a file.
+An environment variable cannot hold a NUL byte, so a value that contains one fails the step. Pass such data in a file.
+
+Do not write the reply into `run` with a reference. It can fail the step or run as code:
+
+| Written in `run` | What goes wrong |
+| --- | --- |
+| `'${triage.output.summary}'` | An apostrophe ends the quotes. The step fails, or the text after the apostrophe runs as code. |
+| `"${triage.output.summary}"` | `$(...)` and backticks run as code. |
+| `"Summary: ${triage.output.summary}"` | A double quote ends the quotes, and the text after it can run as code. `$(...)` and backticks run as code too. |
+| `${triage.output.summary}` | The shell reads the whole reply as code. An apostrophe alone fails the step. |
 
 `dagu validate` warns when the output of a `harness.run`, `chat.completion`, or agent step is written into a shell command. It does not warn for a field that `output_schema` declares as `boolean`, `integer`, or `number`, or limits with `enum`.
+
+## YAML Quotes Are Removed
+
+YAML reads the workflow before Dagu does. Quotes around a whole value belong to YAML, and are not a part of the value.
+
+```yaml
+env:
+  - FOO: bar
+  - COPY: '${FOO}'
+```
+
+Dagu receives `${FOO}` without the quotes. In root `env`, Dagu fills in plain names, so `COPY` becomes `bar`.
+
+```yaml
+steps:
+  - id: yaml_quotes
+    run: 'printf "%s\n" "${FOO}"'
+```
+
+Here too the outer single quotes are YAML syntax. The shell receives `printf "%s\n" "${FOO}"` and expands `FOO`.
+
+## Quotes in Fields Without a Shell
+
+Some fields, such as the `message` of `log.write`, are not read by a shell. Dagu fills in plain names there itself, except inside single quotes that are still in the text after YAML parsing:
+
+```yaml
+env:
+  - FOO: bar
+
+steps:
+  - id: retained_quotes
+    action: log.write
+    with:
+      message: "literal '${FOO}'"
+```
+
+YAML removes the outer double quotes and keeps the inner single quotes, so the step writes `literal '${FOO}'`. As in `run`, a name with its own double quotes, `"${FOO}"`, is filled in even there.
+
+## Escaping a Dagu Reference
+
+Put a backslash before the `$` to keep Dagu from resolving a reference. Dagu removes the backslash and passes the rest on.
+
+```yaml
+steps:
+  - id: literal_reference
+    run: printf '%s\n' '\${env.FOO}'
+```
+
+The shell receives `printf '%s\n' '${env.FOO}'`, and its single quotes keep the text literal, so the step prints `${env.FOO}`.
+
+- **In a field that no shell reads**, `\${params.name}` is enough to get the text `${params.name}`.
+- **In `run`** and other fields that a shell reads, the backslash stops only Dagu. Also quote or escape the text for the shell, as in the example.
+- **Inside YAML double quotes**, write `\\${params.name}`, because YAML turns `\\` into one backslash. All other YAML forms keep the backslash as written.
+
+An even number of backslashes is not an escape: Dagu replaces the reference and removes no backslash.
 
 ## Scripts That Need No Escaping
 
@@ -271,4 +293,4 @@ Workflow fields: `dotenv` entries, root and step `working_dir`, step `stdin`, `s
 
 - [Variables Reference](/writing-workflows/template-variables): reference forms, timing, and precedence
 - [Environment Variables](/writing-workflows/environment-variables): defining and importing variables
-- [Secrets](/writing-workflows/secrets): values Dagu masks and never writes into commands
+- [Secrets](/writing-workflows/secrets): values that Dagu masks

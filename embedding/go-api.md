@@ -85,7 +85,7 @@ embedded-hello finished with succeeded
 
 ## Run a Workflow File
 
-`RunFile` takes a file path or a DAG name. A name resolves to `<DAGsDir>/<name>.yaml`.
+`RunFile` takes a file path or a DAG name. A name stands for the file `<DAGsDir>/<name>.yaml`.
 
 ```go
 run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml",
@@ -102,9 +102,9 @@ A local run executes under the context passed to `RunFile` or `RunYAML`. Canceli
 
 | Call | Result |
 | --- | --- |
-| `run.Wait(ctx)` | Blocks until the run is terminal. Returns `nil` error for `succeeded` and `partially_succeeded`; any other final status returns the status and an error. If `ctx` ends first, returns the latest status and `ctx.Err()` without stopping the run. |
+| `run.Wait(ctx)` | Blocks until the run ends. Returns `nil` error for `succeeded` and `partially_succeeded`; any other final status returns the status and an error. If `ctx` ends first, returns the latest status and `ctx.Err()` without stopping the run. |
 | `run.Status(ctx)` | Current status snapshot. For a distributed run it is read from the coordinator. |
-| `run.Outputs(ctx)` | Collected step outputs as `map[string]string`, read from the local run store. |
+| `run.Outputs(ctx)` | The [outputs of the run](/writing-workflows/outputs#return-values) as `map[string]string`, read from the local run store. |
 | `run.Stop(ctx)` | Requests cancellation. |
 | `run.Ref()`, `run.ID()`, `run.Name()` | The run reference, run ID, and DAG name. |
 
@@ -226,7 +226,7 @@ A coordinator connection needs TLS settings. Provide `ClientCAFile`, and `CertFi
 TLS: dagu.TLSOptions{Insecure: true} // local development only
 ```
 
-The embedded client sends no [peer token](/server-admin/distributed/transport-security#peer-token). Leave `coordinator.require_token` at its default, `false`, on the coordinators it calls. Coordinator TLS setup is covered in [Distributed Transport Security](/server-admin/distributed/transport-security).
+The embedded client sends no [peer token](/server-admin/distributed/transport-security#peer-token). Leave `coordinator.require_token` at its default, `false`, on the coordinators it calls. Coordinator TLS setup is covered in [Transport Security](/server-admin/distributed/transport-security).
 
 ### Run an Embedded Worker
 
@@ -272,7 +272,7 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 
 | Function or method | Description |
 | --- | --- |
-| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. The engine has no namespaces: it keeps its runs and settings in the v2 layout of its own data directory, and resolves secrets and profiles in its own settings, never by a DAG's `workspace` label. [Connections](/features/connections/) resolve as on v2, in the engine's data directory: a DAG without a `workspace` label uses the `global` connections, and a labelled DAG uses its workspace's own, with no fallback to `global`. It fails on a data directory that a Dagu 3.0 server or CLI has migrated, and the error asks to set `Options.DataDir` to a directory of the engine's own. |
+| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails on a data directory that a Dagu server or CLI has migrated to [namespaces](#data-directory). |
 | `RunFile(ctx, path, ...RunOption) (*Run, error)` | Loads a DAG file or name and starts it. |
 | `RunYAML(ctx, yaml, ...RunOption) (*Run, error)` | Loads a DAG from bytes and starts it. |
 | `Status`, `Outputs`, `Stop` `(ctx, RunRef)` | Operate on a local run by reference. |
@@ -293,6 +293,15 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 | `Logger` | quiet logger | `*slog.Logger` for engine logs |
 | `DefaultMode` | `ExecutionModeLocal` | Mode for runs that do not pass `WithMode` |
 | `Distributed` | `nil` | `*DistributedOptions` for distributed mode |
+
+### Data Directory {#data-directory}
+
+The engine has no [namespaces](/web-ui/namespaces). It keeps its runs and settings in a data directory of its own, which no Dagu v3 server or CLI may share. When `New` refuses the directory, set `DataDir` to another one.
+
+A DAG finds its settings there:
+
+- **Secrets and profiles** come from the engine's own settings. A `workspace` label on the DAG changes nothing.
+- **[Connections](/features/connections/)** depend on that label. A DAG without one uses the `global` connections. A DAG with `workspace=<name>` uses only the connections of that workspace.
 
 ### DistributedOptions and TLSOptions
 

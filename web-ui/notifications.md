@@ -4,26 +4,13 @@ description: Send run events to Slack, Microsoft Teams, email, Telegram, webhook
 
 # Notifications
 
-Notifications send run events, such as a failed run or a step waiting for approval, to Slack, Microsoft Teams, email, Telegram, a webhook, or a local command. You set them up once in the Web UI instead of in every DAG file. Open **Notifications** under **Monitor**.
+Notifications send run events, such as a failed run or a step waiting for approval, to Slack, Microsoft Teams, email, Telegram, a webhook, or a local command. You set them up once in the UI instead of in every DAG file. Open **Notifications** under **Monitor**.
 
 For PagerDuty or SolarWinds Incident Response, which open and resolve incidents, use [Incident Routing](/web-ui/incidents). To alert on several servers from one place, connect them to [Dagu Cloud](/overview/console-monitoring-alerts).
 
 ![Notification rules of the Billing namespace: Platform Slack notified on Failed, Aborted, Rejected, and Waiting, and On-call email on Failed](/notification-rules-light.png)
 
-## How Routing Works
-
-A **channel** is a destination, such as a Slack webhook or an email list. Channels belong to the server. A **rule** sends chosen events to one channel. Rules belong to a [namespace](/web-ui/namespaces), and a DAG can override them:
-
-```mermaid
-flowchart LR
-  ev["Run event"] --> dag{"DAG override<br/>on?"}
-  dag -->|yes| dagr["DAG rules"]
-  dag -->|no| pr["Namespace rules"]
-  dagr --> ch["Matching channels"]
-  pr --> ch
-```
-
-A DAG override with no rules sends nothing. It does not fall back to the namespace's rules.
+A **channel** is a destination, such as a Slack webhook or an email list. A **rule** sends chosen events to one channel. Channels belong to the server, and rules belong to a [namespace](/web-ui/namespaces).
 
 ## Set It Up
 
@@ -43,13 +30,39 @@ Adding a channel sends nothing until a rule uses it.
 | **Failed** | Fails. With DAG-level auto retry left, only the last failed attempt notifies. |
 | **Aborted** | Is stopped |
 | **Rejected** | Has a step whose [approval](/writing-workflows/approval) was rejected |
-| **Waiting** | Waits for a person: an approval or a [human task](/writing-workflows/human-tasks) |
+| **Waiting** | Waits for a person: an approval, a [human task](/writing-workflows/human-tasks), or a step [on hold](/web-ui/hold-a-step) |
 | **Partially succeeded** | Finishes with some steps failed but allowed to fail |
 | **Succeeded** | Succeeds |
 
 A new rule starts with **Failed**, **Aborted**, **Rejected**, and **Waiting** ticked.
 
-With [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**. See [Badge and Notifications](/features/connections/#badge-and-notifications).
+With [connections](/features/connections/) turned on, rules also offer **Connection needs attention** and **Connection restored**. See [Get Notified](/features/connections/#badge-and-notifications).
+
+## Rules {#rules}
+
+A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**. You can set rules at two levels:
+
+| Level | Where | Choices |
+| --- | --- | --- |
+| Namespace | **Rules** tab, for the selected namespace | Used by every DAG of the namespace without its own rules |
+| DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
+
+Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its namespace.
+
+### Which Rules Apply to a Run {#how-routing-works}
+
+Only one level applies to a run. A DAG override replaces the namespace's rules:
+
+```mermaid
+flowchart LR
+  ev["Run event"] --> dag{"DAG override<br/>on?"}
+  dag -->|yes| dagr["DAG rules"]
+  dag -->|no| nsr["Namespace rules"]
+  dagr --> ch["Matching channels"]
+  nsr --> ch
+```
+
+A DAG override with no rules sends nothing. It does not fall back to the namespace's rules.
 
 ## Channels
 
@@ -76,9 +89,9 @@ A local command is not a secret. Every admin can read it, so keep credentials ou
 
 The default message ends with <code v-pre>{{run.link}}</code>, which needs [`public_url`](#dag-run-links) to hold a link.
 
-### Webhook Safety
+### Send to an Internal Webhook {#webhook-safety}
 
-A **Generic Webhook** URL must use HTTPS and must not point at a loopback or private address. Turn on **Allow HTTP** or **Allow private network** on the channel to send to an internal receiver.
+A **Generic Webhook** URL must use HTTPS and must not point at the host that Dagu runs on (a loopback address) or at a private address. To send to an internal receiver, turn on **Allow HTTP** or **Allow private network** on the channel.
 
 ### Email Delivery {#email-delivery}
 
@@ -88,7 +101,7 @@ A **Generic Webhook** URL must use HTTPS and must not point at a loopback or pri
 | --- | --- |
 | **Password** | **SMTP host**, **Port**, **Username**, **Password**, and **Default sender** |
 | **OAuth 2.0** | **OAuth provider**, **Sender mailbox**, the provider's credentials, and **Default sender** |
-| **Notification connection** | Experimental, with [connections](/features/connections/#turn-connections-on) on. SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in and Dagu refreshes its token. |
+| **Notification connection** | SMTP host, port, username, and sender. A [notification connection](/features/connections/mail#notification-smtp-settings) signs in, and Dagu refreshes its token. Shown while [connections](/features/connections/) are on, which is the default. |
 
 | OAuth provider | Credentials |
 | --- | --- |
@@ -105,7 +118,7 @@ For personal Gmail, **Password** with a Google app password is the shortest path
 A **Local command** channel runs a shell command on the Dagu server for each event, such as a desktop notifier or a script.
 
 - Only admins can create, edit, or test one. Developers and managers can add an existing one to rules.
-- The server must keep `permissions.write_dags` and `permissions.run_dags` on, as by default, and so must a scheduler that runs as its own process, which may deliver notifications. Otherwise Dagu hides the type and fails deliveries.
+- The server, and a scheduler that runs as its own process, must keep `permissions.write_dags` and `permissions.run_dags` on, as by default. Otherwise Dagu hides the type and fails deliveries.
 
 The command runs with `sh -c` on Unix and PowerShell (`pwsh`, else `powershell`) on Windows. Template tokens are not replaced; run values arrive as environment variables:
 
@@ -130,23 +143,12 @@ Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShel
 | Rule | Behavior |
 | --- | --- |
 | Host | The Dagu server or scheduler that delivers notifications, not a worker |
-| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering). |
+| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
 | Result | A non-zero exit fails the delivery and shows the start of stderr. Stdout is discarded. |
 | Timeout | 30 seconds. Processes the command left behind are stopped too. |
 | Retries | Failed deliveries retry. A command cut off by the timeout or a shutdown can run again, so make it safe to repeat. |
 
 **Test** runs the command once with a sample failed run of a DAG named `channel-test`.
-
-## Rules {#rules}
-
-The **Rules** tab holds the rules of the selected namespace. A rule has one channel under **Send to**, the events under **Notify on**, and an **Enabled** switch. Changes apply after **Save changes**.
-
-| Level | Where | Choices |
-| --- | --- | --- |
-| Namespace | The **Rules** tab | Used by every DAG of the namespace without its own rules |
-| DAG | The **Notifications** tab of a workflow's **Workflow** panel | Override off to inherit, or on with its own channels and events |
-
-Keep most DAGs inheriting. Override a DAG only when it needs a different destination or event set than its namespace.
 
 ## Message Templates
 
@@ -159,7 +161,7 @@ Each channel except **Local command** has a message template, and email channels
 | <code v-pre>{{run.status}}</code> | Run status |
 | <code v-pre>{{run.error}}</code> | Run error, or each failed step's error as `step: message`, one per line |
 | <code v-pre>{{run.failed_steps}}</code>, <code v-pre>{{run.partially_succeeded_steps}}</code>, <code v-pre>{{run.aborted_steps}}</code>, <code v-pre>{{run.succeeded_steps}}</code> | Comma-separated steps with that status, or empty |
-| <code v-pre>{{run.path}}</code> | Relative Web UI path of the run |
+| <code v-pre>{{run.path}}</code> | Relative UI path of the run |
 | <code v-pre>{{run.url}}</code>, <code v-pre>{{run.link}}</code> | Absolute run URL, and a `Run: ...` line, when [`public_url`](#dag-run-links) is set |
 | <code v-pre>{{run.startedAt}}</code>, <code v-pre>{{run.finishedAt}}</code> | Run start and finish times |
 | <code v-pre>{{namespace.name}}</code>, <code v-pre>{{namespace.displayName}}</code> | The run's [namespace](/web-ui/namespaces) and its display name |
@@ -187,15 +189,15 @@ Namespaces share the server's channels, so a notification of a run in a namespac
 
 The default namespace's notifications name no namespace. A changed display name applies to the next notification, without a restart.
 
-## DAG Run Links {#dag-run-links}
+## Link to the Run in Messages {#dag-run-links}
 
-Set `public_url` to the Web UI address recipients open, including any reverse-proxy subpath:
+A message can link to its run once Dagu knows the address of its UI. Set `public_url` to the UI address recipients open, including any reverse-proxy subpath:
 
 ```yaml
 public_url: "https://dagu.example.com"
 ```
 
-The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. A scheduler that runs as its own process, as with `dagu scheduler` or the Helm chart, may deliver notifications too, so give it the same `public_url`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. Each run path and link names the run's namespace with `?namespace=`.
+The environment variable is `DAGU_PUBLIC_URL`, and the Helm value is `config.publicUrl`. Without it, <code v-pre>{{run.url}}</code> and <code v-pre>{{run.link}}</code> are empty, and <code v-pre>{{run.path}}</code> still works. Each run path and link names the run's namespace with `?namespace=`. A scheduler that runs as its own process, as `dagu scheduler` or in the Helm chart, reads `public_url` from its own configuration, so set it there too.
 
 ## Generic Webhook Payload
 
@@ -240,7 +242,7 @@ The template takes every [message token](#message-templates), plus <code v-pre>{
 - Every body in a batch must render as valid JSON before the first is sent. Invalid JSON fails the delivery without retrying.
 - Headers and HMAC signing still apply.
 
-### Backfill Summaries {#backfill-summaries}
+## Backfill Summaries {#backfill-summaries}
 
 A [backfill](/writing-workflows/backfill#summary-notification) that ends succeeded or failed sends one summary instead of one notification per run. It goes to the channels a run of that DAG with the same outcome would notify, except local commands.
 

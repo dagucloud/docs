@@ -6,7 +6,7 @@ description: Pause a run until a person acknowledges a prompt or fills in a type
 
 A human task is a step that waits for a person. It runs no command: the person acknowledges a prompt or fills in a typed form, and the submitted values become outputs for later steps.
 
-Use it for release parameters, incident decisions, maintenance confirmations, and reviews of results that earlier steps produced. To review one command's output or to be able to reject the run, use an [approval gate](/writing-workflows/approval). [Human-in-the-Loop](/writing-workflows/human-in-the-loop) compares the two.
+Use it for release parameters, incident decisions, maintenance confirmations, and reviews of results that earlier steps produced. To review one command's output or to be able to reject the run, use an [approval gate](/writing-workflows/approval).
 
 ## Quick Start
 
@@ -43,13 +43,13 @@ steps:
 | `with.prompt` | Yes | Instructions shown to the person. See [Prompt](#prompt). |
 | `with.form` | No | Typed input form. Omit it for an acknowledgement. See [Form](#form). |
 | `with.artifacts` | No | Artifact files shown as review context. See [Artifacts](#artifacts). |
-| `with.push_back` | No | Lets the person send the work back to an upstream step. See [Requesting Changes](#requesting-changes). |
+| `with.push_back` | No | Lets the person send the work back, so that an earlier step runs again. See [Requesting Changes](#requesting-changes). |
 
 A human task can also use `name`, `description`, `depends`, `working_dir`, `env`, `preconditions`, and `continue_on`. When preconditions are not met, the step is skipped and never waits. Fields that run or configure a process are rejected; see [Restrictions](#restrictions).
 
 ## Form
 
-`with.form` is a flat JSON Schema object. The Web UI renders it as a form, and the CLI and REST API validate input against it.
+`with.form` is a flat JSON Schema object. The UI renders it as a form, and the CLI and REST API validate input against it.
 
 ```yaml
 steps:
@@ -154,7 +154,7 @@ steps:
 
 ## Prompt
 
-`with.prompt` must not be empty. It is resolved when the task opens, so it can use parameters, environment values, context values, and outputs of completed dependencies:
+`with.prompt` must not be empty. Dagu fills in its references when the task opens, so it can use parameters, environment values, context values, and outputs of the steps that the task depends on:
 
 ```yaml
 params:
@@ -174,7 +174,7 @@ steps:
       prompt: Deploy ${steps.prepare.outputs.version} to ${params.environment}?
 ```
 
-The resolved prompt is stored with the run, so the Web UI, the REST API, and `dagu status` show the text the person saw even after the YAML changes. The Web UI renders it as Markdown.
+This text is stored with the run, so the UI, the REST API, and `dagu status` show what the person saw even after the YAML changes. The UI renders it as Markdown.
 
 ## Artifacts
 
@@ -196,8 +196,8 @@ steps:
         - reports/test-report.html
 ```
 
-- Paths are relative to the artifact directory. Absolute paths, `~`, and `..` are rejected, also after value resolution. An unsafe resolved path fails the step.
-- Entries are resolved like the prompt, so `plans/${params.environment}.md` works. Entries that resolve to the same path show once.
+- Paths are relative to the artifact directory. Absolute paths, `~`, and `..` are rejected.
+- A path can use references, as the prompt can, such as `plans/${params.environment}.md`. If the path breaks the rules above once they are filled in, the step fails. Two entries that then have the same path show once.
 - Listing a path does not create the file. Another step writes it, with `stdout.artifact` or an [`artifact.*` action](/writing-workflows/artifacts).
 - A missing artifact does not block completion.
 
@@ -205,7 +205,7 @@ steps:
 
 Input is validated against the form stored with the run. A valid completion marks the step `Succeeded` and publishes its outputs in one change. It requires permission to run DAGs in the task's namespace.
 
-**Web UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**. While the run is queued or running, open tasks are read-only.
+**UI**: open the waiting run from **Cockpit**, the workflow's run history, or **Review** under **Needs attention** in **Overview**. Select **Open actions**, fill in the form, and select **Complete task**.
 
 ::: code-group
 
@@ -232,7 +232,7 @@ curl -X POST \
 Completed human task review; DAG-run queued for resume.
 ```
 
-- **CLI**: `--input` values are converted to the form's types, so `notify=true` becomes a boolean. `--inputs-json '{"environment":"production"}'` passes one typed object instead. Omit both for an acknowledgement. The command works against the local run store; the run itself may have executed on a distributed worker. See the [CLI reference](/getting-started/cli#human-task-complete).
+- **CLI**: `--input` values are converted to the form's types, so `notify=true` becomes a boolean. `--inputs-json '{"environment":"production"}'` passes one typed object instead. Omit both for an acknowledgement. Use the command on the host that stores the runs, also for a run on a worker. See the [CLI reference](/getting-started/cli#human-task-complete).
 - **REST API**: the body is the form values as one object; send `{}` for an acknowledgement. See [Human Task Endpoints](/web-ui/api#human-task-endpoints).
 - **MCP**: read the run with `dagu_read` `target=run`, then call [`dagu_execute`](/mcp/tools#deciding-waiting-steps) `action=approve` with the step as `stepName`, the values as `inputs`, and the run's `attemptId`.
 
@@ -240,11 +240,11 @@ Repeating a completion with the same input succeeds and changes nothing. Complet
 
 ## Resuming the Run
 
-A completion queues the run when it lets another step run, or when no manual step is left waiting. Otherwise the input is stored and the run stays `Waiting`. The scheduler starts the queued run, so keep it running. Shared resume rules are in [Resuming](/writing-workflows/human-in-the-loop#resuming).
+After a completion, the run goes on with the steps that depend on the task. If no step can run yet, because another task still waits, the run stays `Waiting`.
 
-While a resumed attempt is queued or running, other open tasks cannot be completed: the CLI and REST API return a conflict. They become actionable when the run returns to `Waiting`. If the attempt fails or is aborted first, retry the DAG run to open them again; completed input is kept.
+A human task resumes a waiting run through the queue, so keep a scheduler running. If the UI shows **Tasks saved; resume failed.**, select **Retry queue** on the **Actions** tab. [How the Run Goes On](/writing-workflows/human-in-the-loop#resuming) explains what runs again, and what to do when a run does not go on.
 
-**Failed queueing.** Input is stored before the run is queued. If queueing fails, the REST API returns `503` and the run stays `Waiting` with its resume pending. Select **Retry queue** in the Web UI, call the [resume endpoint](/web-ui/api#retry-human-task-resume-queue), or repeat the identical CLI command. None of them asks for the values again.
+While the run is queued, its other open tasks are read-only in the UI, and the CLI and the REST API return a conflict. Try again when the run has started. If the run fails or is stopped before that, [retry it](/web-ui/fix-a-failed-run) to open the tasks again. Tasks that were completed keep their input.
 
 ## Requesting Changes
 
@@ -284,10 +284,10 @@ steps:
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `rewind_to` | Yes | ID or name of the step that runs again first. The task must depend on it, directly or transitively. |
+| `rewind_to` | Yes | ID or name of the step that runs again first. The task must depend on it, directly or through other steps. |
 | `form` | No | Feedback form, with the [form](#form) rules; `additionalProperties` must stay `false`. Omit it to send work back without feedback. |
 
-In the Web UI, select **Request changes**, fill in the feedback, and submit. From the CLI:
+In the UI, select **Request changes**, fill in the feedback, and submit. From the CLI:
 
 ```bash
 dagu human-task push-back \
@@ -298,12 +298,17 @@ dagu human-task push-back \
   release-workflow
 ```
 
-A push-back resets `rewind_to` and every step that depends on it to `Not Started`, discarding their results, then queues the run. Here `implement` reruns with the feedback added to its prompt, `test` runs again, and `review` opens with the new results and the iteration shown. Every rerun step gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable.
+A push-back discards the results of the `rewind_to` step and of every step that depends on it, and runs them again. In this example, `implement` runs again with the feedback added to its prompt, then `test` runs, and `review` opens again. The task shows the new results and its iteration, a number that goes up with each push-back.
 
-- **Iteration check**: `--expected-iteration` names the iteration you reviewed (`0` for the first). A late or repeated push-back for an iteration that already reopened fails with a conflict. The Web UI sends it automatically.
-- **Other open tasks**: when another manual step still waits, the run is queued only if the rewind target can run now. Otherwise the push-back is stored until no manual step is waiting.
-- **Build DAGs**: in a `type: build` DAG, a step that consumes a declared output path of a reset step is reset too.
-- **Failed queueing**: recover as for a completion. Until the task reopens, an identical repeat only retries the queue, and different feedback fails with a conflict.
+If another task still waits, a waiting run goes on only when the `rewind_to` step can run now. Otherwise Dagu keeps the push-back until no step waits for a person.
+
+Every step that runs again gets the [push-back context](/writing-workflows/human-in-the-loop#push-back-context), including each feedback property as an environment variable. In a `type: build` DAG, a step that uses an output file of a reset step runs again too.
+
+### When a Push-back Is Refused
+
+- **The task was sent back after you reviewed it.** With `--expected-iteration`, you name the iteration that you reviewed, `0` for the first one. When the task has a newer iteration, the command fails with a conflict and changes nothing. Without the flag, Dagu does not check this. `complete` takes the flag too, and the UI always sends it.
+- **A step that would run again is still running.** Send the work back when that step has finished.
+- **The task has not opened again since the last push-back.** Different feedback fails with a conflict. The same feedback is accepted: it queues the run if Dagu could not queue it before, and otherwise changes nothing.
 
 ## Examples
 
@@ -323,7 +328,7 @@ steps:
 
 ### Sequential Decisions
 
-Each task is its own checkpoint. Completing `select_target` resumes the run until `confirm_release` opens.
+When a person completes `select_target`, the run goes on until `confirm_release` opens.
 
 ```yaml
 steps:
@@ -384,11 +389,11 @@ When a step depends on only one of several open tasks, completing that task resu
 
 ## Distributed Execution
 
-A root DAG with human tasks runs locally or on a distributed worker under the normal DAG-level routing (`worker_selector`, `worker_selector: local`, or `default_execution_mode: distributed`). At the task, the worker stores the `Waiting` status and releases its slot. The resumed attempt is dispatched under the same rules, so a different matching worker can run it.
+A DAG with human tasks can run on a [worker](/server-admin/distributed/workers/), through its `worker_selector` or the server's `default_execution_mode`. While the run waits, it uses no slot of the worker. After a completion, another matching worker can continue the run.
 
 ## Restrictions
 
-- Only root DAGs run human tasks. A DAG with a human task fails when started as a child through `dag.run`, `dag.enqueue`, or `parallel`.
+- A human task does not work in a [sub-DAG](/writing-workflows/sub-dags). A step that starts a DAG with a human task through `dag.run`, `dag.enqueue`, or `parallel` fails. Put the task into the DAG that calls it instead.
 - Not allowed inside `foreach.steps` or lifecycle handlers.
 - Rejected fields: `run` and other execution fields, `approval`, `container`, step-level `worker_selector`, `foreach`, `parallel`, retry, repeat, signal, and timeout settings, `stdout`, `stderr`, `log_output`, `output`, `output_schema`, `outputs`, and `mail_on_error`.
 - `with.push_back` is not allowed in `type: agent` DAGs.
@@ -396,8 +401,8 @@ A root DAG with human tasks runs locally or on a distributed worker under the no
 
 ## Related
 
-- [Human-in-the-Loop](/writing-workflows/human-in-the-loop): lifecycle, resume rules, and notifications
-- [Approval Gates](/writing-workflows/approval): review the output of an executable step
+- [Human-in-the-Loop](/writing-workflows/human-in-the-loop): notify reviewers, and how a waiting run goes on
+- [Approval Gates](/writing-workflows/approval): review the output of a step
 - [Outputs](/writing-workflows/outputs): referencing values in later steps
 - [Human Task Endpoints](/web-ui/api#human-task-endpoints): REST completion, push-back, and queue recovery
 - [YAML Specification](/writing-workflows/yaml-specification#human-task): field reference

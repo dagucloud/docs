@@ -8,11 +8,6 @@ Run a pinned rclone command to copy, sync, check, or list files across local dis
 
 Source: [`dagucloud/rclone`](https://github.com/dagucloud/rclone)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads rclone v1.74.1 and Node.js v22.21.1. Later runs use the cache.
-- Remotes such as `backup:` must be configured on the host that runs the action: in rclone's default config file for the user that runs Dagu, in a file passed as `configPath`, or through `RCLONE_CONFIG_*` variables in `env`.
-
 ## Example
 
 ```yaml
@@ -41,6 +36,11 @@ steps:
 ```
 
 The first step runs `rclone --checksum --transfers 4 copy /data/reports backup:reports`. `copy` adds and updates files and never deletes from the destination. rclone's output appears in the sub-run's log.
+
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads rclone and Node.js. Later runs use the cache. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- Remotes such as `backup:` must be configured on the host that runs the action: in rclone's default config file for the user that runs Dagu, in a file passed as `configPath`, or through `RCLONE_CONFIG_*` variables in `env`.
 
 ## Destructive Commands
 

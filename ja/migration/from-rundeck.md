@@ -1,10 +1,10 @@
 ---
-description: Rundeck のジョブ、ノード、ノードフィルタ、Key Storage を、Dagu の DAG、ノードインベントリ、ラベルセレクタ、シークレットに移します。数個のジョブずつ移行します。
+description: Rundeck のジョブ、ノード、ノードフィルタ、Key Storage を、Dagu の DAG、ノードインベントリ、ラベルセレクタ、シークレットに移す手順です。ジョブを少しずつ移行します。
 ---
 
 # Rundeck からの移行 {#migrating-from-rundeck}
 
-Rundeck のジョブは、Dagu では DAG になります。DAG は 1 つの YAML ファイルで、Git で管理できます。リソースモデルはノードインベントリに、ノードフィルタはノード上で動くステップのラベルセレクタに、Key Storage のエントリはシークレットに対応します。数個のジョブずつ移し、結果が一致するまで Rundeck のジョブと並行して動かします。
+Rundeck のジョブは、Dagu では DAG になります。DAG は 1 つの YAML ファイルで、Git で管理できます。リソースモデルはノードインベントリに、Key Storage のエントリはシークレットに対応します。ノードフィルタは、ノードで動かすステップに書くラベルセレクタに対応します。ジョブを数個ずつ移し、結果が一致するまで Rundeck のジョブと並行して動かします。
 
 ```mermaid
 flowchart LR
@@ -30,8 +30,8 @@ Rundeck のジョブ定義を変換するツールや、お使いの Rundeck の
 | エラーハンドラ | `handler_on.failure`、またはステップの `retry_policy` と `continue_on` |
 | ジョブのリトライとタイムアウト | DAG レベルの `retry_policy` と `timeout_sec` |
 | スケジュール | [`schedule`](/writing-workflows/scheduling)。タイムゾーンは `CRON_TZ=` で指定 |
-| ジョブの通知 | [メール](/writing-workflows/email-notifications)、Web UI の [Notifications](/web-ui/notifications)、または [Dagu Console のアラート](#monitoring-and-alerts) |
-| アクティビティと実行ログ | [Web UI](/overview/web-ui) の実行履歴とステップごとのログ |
+| ジョブの通知 | [メール](/writing-workflows/email-notifications)、UI の [Notifications](/web-ui/notifications)、または [Dagu Console のアラート](#monitoring-and-alerts) |
+| アクティビティと実行ログ | [UI](/overview/web-ui) の実行履歴とステップごとのログ |
 | ノードとリソースモデル | `dagu nodes import` で取り込む[ノードインベントリ](/writing-workflows/node-inventory) |
 | ノードフィルタ | ステップの [`nodes`](/writing-workflows/node-targeting) に書くラベルセレクタ |
 | SSH によるノードへのディスパッチ | `nodes` を指定したステップ。一致したノードごとに 1 回実行 |
@@ -85,15 +85,17 @@ handler_on:
     run: /opt/ops/page-oncall.sh
 ```
 
-すべてのステップが SSH 経由で `app01` 上で動きます。`calendar: weekdays` で、スケジュールを月曜から金曜に限定します。Dagu は `${params.*}` をエスケープせずにシェルのテキストとして `run:` に埋め込みます。自由入力のパラメータは `enum` または `pattern` で値を制限してください。
+すべてのステップが、SSH 経由で `app01` で動きます。`calendar: weekdays` を指定すると、スケジュールが月曜から金曜だけになります。Dagu は、`${params.*}` の値をエスケープせず、そのままシェルのコマンドとして `run:` に埋め込みます。自由に入力できるパラメータは、`enum` または `pattern` で値を制限してください。
 
 ## 多数のノードでの実行 {#run-a-job-on-many-nodes}
 
-ノードを[ノードインベントリ](/writing-workflows/node-inventory)に定義し、[`nodes`](/writing-workflows/node-targeting) でラベルを指定して選びます。Dagu はインベントリのノードに SSH で接続します。
+ノードを[ノードインベントリ](/writing-workflows/node-inventory)に登録します。ノードインベントリとは、ラベルを付けたホストの一覧です。ステップの [`nodes`](/writing-workflows/node-targeting) にラベルを書いて、動かすノードを選びます。
 
-### ノード {#nodes}
+Dagu は、インベントリのノードに SSH で接続します。ラベルが一致したノードのうち、無効にしていないノードごとに、子実行を 1 つ開始します。子実行はそのノードに割り当てられ、コマンドはそのノードで動きます。ステップからノードの名前とラベルを参照することもできます。
 
-リソースモデルは、`dagu nodes import` が読み込む JSON 配列のインベントリとして書きます。
+### ノードを取り込む {#nodes}
+
+リソースモデルを、インベントリの JSON 配列に書き換えます。この JSON を `dagu nodes import` で読み込みます。
 
 | Rundeck のノード | インベントリのノード |
 | --- | --- |
@@ -133,10 +135,10 @@ dagu nodes list --labels 'web,!canary'
 ```
 
 - ラベルのキーと値は小文字に変換されます。空白など、ラベルに使えない文字を含む属性値は書き換えてください (例: `osName: Mac OS X` は `osname=mac-os-x`)。
-- インベントリが保持するのはシークレットの参照で、値は保持しません。`password` や `passphrase` を文字列で指定するとエラーになります。
+- インベントリが持つのはシークレットの参照だけで、値は持ちません。`password` や `passphrase` を文字列で指定するとエラーになります。
 - 元のデータからインベントリを更新するには、JSON を書き直して `dagu nodes import --replace` を実行します。名前が変わらないノードは、信頼済みのホスト鍵を保持します。
 
-### ノードフィルタ {#node-filters}
+### ノードフィルタをセレクタに書き換える {#node-filters}
 
 | Rundeck のノードフィルタ | Dagu のセレクタ |
 | --- | --- |
@@ -147,11 +149,11 @@ dagu nodes list --labels 'web,!canary'
 
 - Dagu のセレクタではカンマは AND を意味します。Rundeck のタグフィルタでは OR です。
 - キーと値には、`region=us-*` のように `*` と `?` のグロブを使えます。
-- セレクタはラベルに一致します。名前を指定したノードで 1 回だけ実行するには、`dagu start --node` で実行対象を絞り込みます。
+- セレクタが見るのはラベルだけです。1 回の実行だけ、名前で指定したノードで動かすには、`dagu start --node` で対象を絞り込みます。
 
-### ディスパッチ {#dispatch}
+### ノードとステップの順序を選ぶ {#dispatch}
 
-Rundeck のノード優先 (node-first) とステップ優先 (step-first) は、どちらも `nodes` で表現します。
+Rundeck のノード優先 (node-first) とステップ優先 (step-first) は、どちらも `nodes` で実現できます。
 
 ```mermaid
 flowchart LR
@@ -165,8 +167,8 @@ flowchart LR
 | `nodefilters.dispatch.keepgoing` | `nodes.keep_going`。既定値は `false` で、いずれかのノードが失敗すると以降のノードは開始しない |
 | `sequence.strategy: node-first` | `nodes` を指定した `dag.run` から起動する、`node: required` の DAG |
 | `sequence.strategy: step-first` | 各コマンドステップに指定した `nodes` |
-| `rankAttribute`、`rankOrder` | ノードは名前順に開始 |
-| `successOnEmptyNodeFilter` | セレクタに一致するノードがないステップは `selector matched no nodes` で失敗 |
+| `rankAttribute`、`rankOrder` | 対応する設定なし。ノードは名前順に開始 |
+| `successOnEmptyNodeFilter` | 対応する設定なし。セレクタに一致するノードがないステップは `selector matched no nodes` で失敗 |
 
 ノード優先では、1 つのノードですべてのステップを実行してから、次のノードを開始します。
 
@@ -217,11 +219,16 @@ steps:
       max_concurrent: 5
 ```
 
-SSH ノードに割り当てられた実行では、アクションのないステップ、`ssh.run`、`sftp.*` がノード上で動きます。`http.request` などその他のアクションは、実行が動いているホストで処理されます。ワーカーノードに割り当てられた実行では、すべてのステップがそのワーカー上で動きます。
+ノードで何が動くかは、ノードの種類によって変わります。
 
-### ノードの参照 {#node-references}
+- **SSH ノード:** `run:` など `action` のないステップと、`ssh.run`、`sftp.*` のステップが、ノードで動きます。`http.request` などのほかのアクションは、DAG を実行しているマシンで動きます。
+- **[ワーカーノード](/writing-workflows/node-inventory#workers-as-nodes):** すべてのステップが、そのワーカーで動きます。`worker.id` を設定したワーカーがワーカーノードになり、ワーカーのラベルを持ちます。ノードごとに実行を分けずに、指定したラベルを持ついずれかのワーカーで DAG 全体を動かすには、代わりに `worker_selector` を使います。
 
-| Rundeck | Dagu (ノードに割り当てられた実行) |
+### ノードの名前とラベルを参照する {#node-references}
+
+ノードに割り当てられた実行では、次の参照を使えます。
+
+| Rundeck | Dagu |
 | --- | --- |
 | `${node.name}` | `${node.name}` |
 | `${node.hostname}` | `${node.host}`。ポートは `${node.port}` |
@@ -231,39 +238,37 @@ SSH ノードに割り当てられた実行では、アクションのないス�
 | `${node.tags}` | `${node.labels}`。すべてのラベルを並べ替え、カンマで区切った値 |
 | スクリプト内の `@node.<attr>@`、`$RD_NODE_*` 変数 | 同じ `${node.*}` の参照を、`run:` のコマンドやスクリプトで使う |
 
-### 実行と再試行 {#running-and-retrying}
+### ノードを選んで実行、再実行する {#running-and-retrying}
 
 | Rundeck | Dagu |
 | --- | --- |
 | ジョブ実行時の対象ノードの変更 | `dagu start --node web01 --node web03 deploy`、または API の `targetNodes` |
 | 実行のノードごとの出力 | 実行の **Nodes** タブ |
-| 失敗したノードの再試行 | `dagu retry`、または Web UI の **Retry failed nodes**。成功したノードは結果を保持 |
-| ローカルでの実行 | `nodes` のないステップ。実行が動いているホストで処理 |
-
-`worker.id` を設定したワーカーもノードとして扱われ、ワーカーのラベルを持ちます。`nodes` を指定したステップがこのワーカーに一致すると、子実行はそのワーカー上で動きます。ノードごとに実行を分けずに、指定したラベルを持つ任意のワーカーへ DAG 全体を送るには、`worker_selector` を使います。
+| 失敗したノードの再実行 (Retry failed nodes) | `dagu retry`、または UI の **Retry failed nodes**。成功したノードは結果を保持 |
+| ローカルでの実行 (Execute locally) | `nodes` のないステップ。DAG を実行しているマシンで動く |
 
 ## アクセス制御と可用性 {#access-and-availability}
 
-- **グループへのジョブの委任。** 対象のジョブを専用の[名前空間](/web-ui/namespaces) (英語) に置き、その名前空間でグループに `operator` ロールを付与します。operator はジョブの実行と停止ができ、定義は編集できません。ID プロバイダーのグループは `namespace_mappings` で名前空間のロールに対応付けます。[アクセス](/web-ui/namespaces#access) (英語) を参照してください。
+- **グループへのジョブの委任。** 対象のジョブを専用の[名前空間](/web-ui/namespaces) (英語) に置き、その名前空間でグループに `operator` ロールを付与します。`operator` は、ジョブの実行と停止はできますが、定義の編集はできません。ID プロバイダのグループは、[OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access) (英語) で名前空間のロールに対応付けます。
 - **プラグイン。** 組み込みの[ステップタイプ](/step-types/shell)、公式アクションや[カスタムアクション](/dagu-actions/custom)を使うか、コマンドから同じツールを呼び出します。
-- **高可用性。** [共有ストレージ上のスタンバイスケジューラ](/ja/server-admin/deployment/high-availability)が、アクティブなスケジューラの停止時に引き継ぎます。
+- **高可用性。** アクティブなスケジューラーが止まると、[共有ストレージを使うスタンバイのスケジューラー](/ja/server-admin/deployment/high-availability)が引き継ぎます。
 
 SSO、ロールによるアクセス制御、監査ログには[ライセンス](/ja/overview/self-host-license)が必要です。
 
 ## 監視とアラート {#monitoring-and-alerts}
 
-[Dagu Console](/overview/console-monitoring) で、すべてのサーバーの実行と失敗を 1 か所で確認できます。実行の失敗、スケジュールどおりに開始しない実行、期限に間に合わないワークフロー、通常より大幅に長い実行を、メール、Slack、Microsoft Teams、Google Chat、Discord、PagerDuty、Webhook に通知します。スケジュール未開始、期限、長時間実行のアラートには、Team または Pro プラン、もしくはトライアルが必要です。[Alerts and Email](/overview/console-monitoring-alerts) (英語) を参照してください。
+[Dagu Console](/overview/console-monitoring) で、すべてのサーバーの実行と失敗を 1 か所で確認できます。実行の失敗、スケジュールどおりに開始しない実行、期限に間に合わないワークフロー、通常より大幅に長い実行を、メール、Slack、Microsoft Teams、Google Chat、Discord、PagerDuty、Webhook に通知します。スケジュール未開始、期限超過、長時間実行のアラートには、Team または Pro プラン、もしくはトライアルが必要です。[Alerts and Email](/overview/console-monitoring-alerts) (英語) を参照してください。
 
-[リモートアクセス](/overview/cloud-remote-access)を有効にすると、メンバーは Dagu Console から実行の再試行と停止ができます。[MCP](/mcp/) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
+[Remote MCP](/overview/cloud-remote-access) を有効にすると、メンバーは Dagu Console から実行の再実行と停止ができます。[MCP](/mcp/dagu-cloud) で Dagu Cloud に接続した AI クライアントは、ログを読み、実行を操作できます。
 
-## 数個のジョブずつの移行手順 {#move-jobs-step-by-step}
+## 移行の手順 {#move-jobs-step-by-step}
 
-1. 実行頻度と、そのジョブに依存している関係者の観点でジョブを一覧にします。リスクの低いジョブから始めます。
+1. ジョブの一覧を作り、実行頻度と、そのジョブに依存している人やチームを書き出します。リスクの低いジョブから始めます。
 2. Rundeck の Web コンソールまたは API から、ジョブ定義を YAML としてエクスポートします。
-3. スクリプトでエクスポートを DAG ファイルに変換します。[MCP で接続した AI クライアント](/ai/#write-workflows-with-an-ai-tool)に任せると、各 DAG を書き、保存前にサーバーで検証します。
+3. エクスポートした定義を、スクリプトで DAG ファイルに変換します。[MCP で接続した AI クライアント](/ai/#write-workflows-with-an-ai-tool)に任せることもできます。AI クライアントは DAG を書き、保存する前にサーバーで検証します。
 4. CI で、すべてのファイルに `dagu validate` を実行します。
 5. シークレットを Key Storage から移します。
 6. リソースモデルをインベントリとして書き、`dagu nodes import` と `dagu nodes test` を実行します。
-7. テスト対象に対して、または Rundeck ジョブの副作用を無効にした状態で、新しい DAG を Rundeck ジョブと並行して実行し、結果を比較します。
-8. Rundeck のスケジュールを無効にし、Dagu のスケジュールに引き継ぎます。
+7. 新しい DAG を Rundeck のジョブと並行して動かし、結果を比べます。このとき、テスト用の環境を対象にするか、Rundeck のジョブが外部に影響を与えないようにします。
+8. Rundeck のスケジュールを無効にし、Dagu のスケジュールに切り替えます。
 9. Rundeck を廃止する前に、[バックアップ](/ja/server-admin/backup-restore)と[アラート](/overview/console-monitoring-alerts) (英語) を設定します。

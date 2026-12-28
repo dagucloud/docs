@@ -4,9 +4,9 @@ description: Start, monitor, approve, and stop DAG runs over HTTP. Covers authen
 
 # REST API
 
-The REST API under `/api/v1` is the API the Web UI itself calls: list DAGs, start and stop runs, read logs, and decide steps that wait for a person. Requests and responses are JSON, apart from log downloads and event streams.
+The REST API under `/api/v1` is the API the UI itself calls: list DAGs, start and stop runs, read logs, and decide steps that wait for a person. Requests and responses are JSON, apart from log downloads and event streams.
 
-This page covers the basics, the common tasks with `curl`, and an [index of every endpoint](#endpoint-index). For full request and response schemas, open the [interactive reference](#interactive-reference) in the Web UI or fetch `GET /api/v1/openapi.json` from your server.
+This page covers the basics, the common tasks with `curl`, and an [index of every endpoint](#endpoint-index). For full request and response schemas, open the [interactive reference](#interactive-reference) in the UI or fetch `GET /api/v1/openapi.json` from your server.
 
 ```mermaid
 stateDiagram-v2
@@ -41,7 +41,7 @@ curl -s "$DAGU_URL/dag-runs/etl-daily/0358h6ZJSI2SotSjSrtesc" -H "$AUTH" \
 # succeeded
 ```
 
-The run appears in the Web UI like a run started there. Every example below reuses `DAGU_URL` and `AUTH` ([Authentication](#authentication) lists the header for each method) and uses `jq` to pick fields.
+The run appears in the UI like a run started there. Every example below reuses `DAGU_URL` and `AUTH` ([Authentication](#authentication) lists the header for each method) and uses `jq` to pick fields.
 
 ## Basics
 
@@ -57,13 +57,12 @@ Send credentials in the `Authorization` header. Which methods work depends on th
 
 | Method | Header | Use it for |
 | --- | --- | --- |
-| API key | `Bearer dagu_…` | Scripts, CI, and other servers. Needs `builtin` mode and a key that accepts the `rest_api` surface. See [API Keys](/server-admin/authentication/api-keys). |
+| API key | `Bearer dagu_…` | Scripts, CI, and other servers. Needs `builtin` mode and a key that is allowed on the REST API (surface `rest_api`). See [API Keys](/server-admin/authentication/api-keys). |
 | Session token | `Bearer <token>` | Acting as a user. Get one from [`POST /auth/login`](#sign-in-for-a-token). Needs `builtin` mode. |
 | Basic | `Basic <base64 of user:password>` | Servers with `auth.mode: basic`. The account has the admin role. |
 | Webhook token | `Bearer dagu_wh_…` | Only the webhook trigger, with or without an HMAC signature. See [Trigger a Webhook](#trigger-a-webhook). |
-| None | | Servers with `auth.mode: none`. |
 
-`GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
+A server with `auth.mode: none` needs no header. On every server, `GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
 
 A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management), server-wide or in the namespace, does not allow the call get `403`, and credentials with no role in the namespace get `404`.
 
@@ -91,6 +90,7 @@ Some errors add a `details` object, such as the [resume errors](#retry-human-tas
 | `429` | `rate_limited` | Too many sign-in attempts |
 | `502` | `bad_gateway` | A remote node or Dagu Console could not be reached |
 | `503` | `internal_error`, `human_task_resume_failed` | A decision was saved, but the run could not resume |
+| `504` | `timeout` | A running run has not answered a [change to one of its steps](/web-ui/fix-a-failed-run#workers) within seven seconds. It can still apply it, so read the run before you try again |
 
 ### Pagination
 
@@ -107,7 +107,7 @@ List endpoints page their results in one of two ways:
 
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
-| `namespace` | Endpoints for DAGs, runs, queues, secrets, profiles, connections, notification routes, incident policies, base config, Wiki pages, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
+| `namespace` | Endpoints for DAGs, runs, backfills, queues, webhooks, secrets, profiles, connections, notification routes, incident policies, base config, saved views, Wiki pages, skills, nodes, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
 | `library` | DAG and run endpoints that list it | `true` addresses the [library](/web-ui/namespaces#library) DAG of the name, and the runs of library DAGs in the namespace. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`, and a start gets `409` when the namespace has a DAG of the same name. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 
@@ -128,7 +128,8 @@ Runs and steps report a numeric `status` and a `statusLabel`:
 | `6` | `partially_succeeded` | `partially_succeeded` |
 | `7` | `waiting` | `waiting` |
 | `8` | `rejected` | `rejected` |
-| `9` | | `retrying` |
+
+Steps have two more: `9` is `retrying`, and `10` is `on_hold`.
 
 The `status` filter of `/dag-runs` takes the number; repeat it to match several, as in `status=1&status=5`. Run and step times are RFC 3339 timestamps in UTC with milliseconds, such as `2026-12-04T06:16:54.093Z`.
 
@@ -219,10 +220,10 @@ curl -s -X POST "$DAGU_URL/dags/etl-daily/start" -H "$AUTH" \
 | `workerSelector` | Worker labels this run requires, replacing the DAG's `worker_selector` |
 | `targetNodes` | Nodes to [narrow the run to](/writing-workflows/node-targeting#narrow-a-run-to-listed-nodes) |
 | `noReuse` | Run [build steps](/writing-workflows/incremental-workflows) without reusing earlier results |
-| `steps` | Run only these steps, by name or ID; the rest are recorded as skipped. See [Running One Step](/writing-workflows/outputs#running-one-step) |
+| `steps` | Run only these steps, by name or ID; the rest are recorded as skipped. See [Run One Step with Earlier Outputs](/writing-workflows/outputs#running-one-step) |
 | `outputsFromRunId`, `outputsFromRuns`, `outputs`, `outputsSources` | Where the skipped steps' outputs come from. Need `steps` |
 | `allowChangedSteps` | Carried steps to reuse although they changed since their source run. Needs `steps` |
-| `reuseFrom` | Rerun only the steps that changed since this finished run. See [Rerunning Changed Steps](/writing-workflows/outputs#rerunning-changed-steps). Not combined with `steps` |
+| `reuseFrom` | Rerun only the steps that changed since this finished run. See [Run Only the Steps That Changed](/writing-workflows/outputs#rerunning-changed-steps). Not combined with `steps` |
 | `ephemeral` | Run the selected steps in a run that leaves no trace. Needs `steps` |
 
 With `scheduleTime`, the response also carries the slot as an RFC 3339 `scheduleTime`, and `warnings` when the time is not a fire time of the schedule. A slot in the future returns `400`.
@@ -301,7 +302,7 @@ done
 echo "$status"
 ```
 
-A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Queued Runtime Conditions](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs).
+A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
 
 To find runs, `GET /dag-runs` lists runs of every DAG, newest first, filtered by `name`, `status`, `labels`, `fromDate` and `toDate` (Unix seconds), and `dagRunId`, with up to `limit` (default 100, at most 500) per page.
 
@@ -354,17 +355,78 @@ curl -s -X POST "$DAGU_URL/dag-runs/etl-daily/$RUN/retry" -H "$AUTH" \
   -d "{\"dagRunId\": \"$RUN\", \"stepName\": \"load\"}"
 ```
 
-Stop and retry return `200` with an empty body.
+#### Stop
 
-- **Stop** also ends a root run that waits for an approval or a human task, as `aborted` and without running its remaining steps, and cancels a failed run that waits for a DAG-level automatic retry. It also ends, as `aborted`, a queued run of a DAG that runs on [workers](/server-admin/distributed/) that no worker has taken yet. Any other run that is not running returns `400` with code `not_running`; remove a queued run with `dequeue` instead. A waiting sub DAG run cannot be stopped alone: stop its root run.
-- **Retry** needs `dagRunId` in the body, equal to the one in the path. `stepName` resets only that step, `includeDownstream: true` also resets every step downstream of it, and `bypassPreconditions: true` skips the preconditions of the reset steps. A run that is still active or waiting returns `409`.
-- **Reschedule** returns `{"dagRunId": "...", "queued": true}`. It takes an optional `dagRunId`, `dagName`, `scheduleTime`, `useCurrentDagFile: true` to use the DAG file as it is now instead of the YAML the run stored, and `dryRun: true` to check the request without creating the run.
+What a stop does depends on the state of the run:
+
+| The run | Result |
+| --- | --- |
+| Is running | It ends `aborted`. |
+| Waits for an approval or a human task | It ends `aborted`, and its remaining steps do not run. A waiting sub DAG run cannot be stopped alone: stop its root run. |
+| Failed, and waits for an automatic retry of the DAG | The retry is cancelled. |
+| Is queued, and its DAG runs on [workers](/server-admin/distributed/) | It ends `aborted`, as long as no worker has taken it. |
+| Is queued in any other way | Use [`dequeue`](#enqueue-a-run) instead. |
+| Failed, and waits for no automatic retry | `400` with code `bad_request` |
+| Has ended in any other way | `400` with code `not_running` |
+
+A successful stop returns `200` with an empty body.
+
+#### Retry
+
+| Field | Effect |
+| --- | --- |
+| `dagRunId` | Required. The same run ID as in the path |
+| `stepName` | Retry only this step |
+| `includeDownstream` | With `stepName`: `true` also retries every step after it |
+| `bypassPreconditions` | With `stepName`: `true` skips the preconditions of the retried steps |
+| `subDAGRunId` | With `stepName`: the sub DAG run that has the step. The path and `dagRunId` stay those of the root run |
+| `failureId` | With `stepName`: the failure to retry, from the run details. A repeated request then runs the step only once |
+
+You can retry a failed step while the run is still going. Send its `stepName`, and the run retries this step and then the steps that its failure blocked.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | The run accepted the retry. The body is empty. |
+| `409` | The step cannot be retried now, and `message` says why. A run that waits for a person also returns `409`. |
+| `504` | The run has not answered yet, and may still retry the step. Read the run before you try again. |
+
+#### Reschedule
+
+The body is optional:
+
+| Field | Effect |
+| --- | --- |
+| `dagRunId` | ID of the new run |
+| `dagName` | Another DAG name for the new run |
+| `scheduleTime` | Schedule slot of the new run |
+| `useCurrentDagFile` | `true` uses the DAG file as it is now, instead of the YAML that the earlier run stored |
+| `dryRun` | `true` checks the request and creates no run |
+
+The response is `{"dagRunId": "...", "queued": true}`.
+
+#### Edit and Retry
 
 To fix a definition and run again, `POST /dag-runs/{name}/{dagRunId}/edit-retry` starts a new run from edited YAML in `spec`, with `skipSteps` keeping the earlier outputs of the steps it skips. `…/edit-retry/preview` reports which steps would be skipped and run.
 
+### Set a Step's Status {#set-step-status}
+
+Set a failed step that you completed yourself to succeeded, so that the steps after it can run. `outputs` gives them the values that they read:
+
+```bash
+curl -X PATCH "$DAGU_URL/dag-runs/etl/$RUN/steps/upload/status" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{"status": 4, "failureId": "<failureId>", "outputs": {"FILE_URL": "s3://bucket/day.csv"}}'
+```
+
+- While the run is going, `failureId` from the run details is required, and only a failed step can be set: to succeeded (`4`), skipped (`5`), or partially succeeded (`6`). The steps that its failure blocked then run.
+- `outputs` needs succeeded. The values are stored as given, so do not put secrets in them.
+- `GET …/steps/{stepName}/settable-outputs` lists the names that `outputs` accepts, with the stored value of each and the steps that read it (`readBy`).
+- `409` means that a later step already used the failed result, that `failureId` is not the latest failure of the step, or that the step [cannot be set](/web-ui/fix-a-failed-run#set-status) while the run is going.
+- Once the run has ended, any step but a human task can be set, and `failureId` is optional. Retry the run to run the steps after it.
+
 ### Approve or Reject a Waiting Step {#approval-endpoints}
 
-A step with [`approval`](/writing-workflows/approval) puts the run in `waiting` after it succeeds. Find the waiting step in the run details (its `statusLabel` is `waiting`), then decide it by step name:
+A step with [`approval`](/writing-workflows/approval) waits after it succeeds, and the run is `waiting` once nothing else can run. Find the waiting step in the run details (its `statusLabel` is `waiting`), then decide it by step name:
 
 ```bash
 STEP=$DAGU_URL/dag-runs/deploy-approval/$RUN/steps/approve
@@ -379,20 +441,32 @@ curl -s -X POST "$STEP/reject" -H "$AUTH" -H "Content-Type: application/json" \
 
 | Call | Body | Result |
 | --- | --- | --- |
-| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds and the run resumes. `resumed: true` means the resume was accepted, not that it started. |
-| `…/steps/{stepName}/reject` | Optional `reason` | The step and the run end `rejected`. The steps after it do not run. |
-| `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step, or its `approval.rewind_to` step and everything after it, runs again and then waits again. Returns `approvalIteration`. |
-| `/dag-runs/{name}/{dagRunId}/resume` | None | Retry the resume of an approval that was saved. |
+| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds, and the run goes on. |
+| `…/steps/{stepName}/reject` | Optional `reason` | The step ends `rejected`, and the steps after it do not run. Other running steps finish, and then the run ends `rejected`. |
+| `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step runs again and then waits again. With `approval.rewind_to`, everything from that step on runs again. The response has the new `approvalIteration`. |
+| `/dag-runs/{name}/{dagRunId}/resume` | None | A run whose approval is saved resumes. See [When the Run Cannot Resume](#when-the-run-cannot-resume). |
 
-Approving without a value listed in `approval.required`, or deciding a step that is not waiting, returns `400`. The step records who decided in `approvedBy` and `approvedById`, `rejectedBy` and `rejectedById`, or each `pushBackHistory` entry's `by` and `byId`. They can be absent when authentication is off.
+In the response to an approval, `resumed: true` means that the run was running or that Dagu accepted its resume. The next step may not have started yet.
 
-An approval is saved before the run resumes. If the resume fails, approve returns `503` with `approvalStored: true` and `resumePending: true` in `details`, or `409` if the run changed first. Do not approve again: call `resume`, which is safe to repeat.
+These requests are refused:
 
-For a step inside a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`. The sub DAG run resumes once none of its steps wait, and its approve returns `resumed: false` instead of `503` when the resume fails. Steps with `action: human.task` use the [human task endpoints](#human-task-endpoints) instead.
+- Approving without a value that `approval.required` lists, or deciding a step that is not waiting, returns `400`.
+- A push-back is refused while a step that would run again is still running.
+- With the query parameter `expectedIteration`, a decision on an outdated result returns `409`, and nothing changes. Pass the step's `approvalIteration` from the run details, or `0` when it is absent. The UI always sends it.
+
+The run details show who decided: `approvedBy` and `approvedById`, `rejectedBy` and `rejectedById`, or `by` and `byId` in each entry of `pushBackHistory`. They can be absent when authentication is off.
+
+#### When the Run Cannot Resume
+
+Dagu saves an approval before it resumes a waiting run. If the resume fails, approve returns `503` with `approvalStored: true` and `resumePending: true` in `details`. If the run changed in the meantime, it returns `409`. Do not approve again. Call `resume`, which is safe to repeat.
+
+#### Sub DAG Runs
+
+For a step inside a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`. The sub DAG run goes on when a step can start, also while its root run runs other steps, and its approve returns `resumed: false` instead of `503` when the resume fails. Steps with `action: human.task` use the [human task endpoints](#human-task-endpoints) instead.
 
 ### Trigger a Webhook
 
-A webhook lets an outside system queue a run of one DAG with a token that can do nothing else. Create it in the Web UI or with `POST /dags/{fileName}/webhook`, then call:
+A webhook lets an outside system queue a run of one DAG with a token that can do nothing else. Create it in the UI or with `POST /dags/{fileName}/webhook`, then call:
 
 ```bash
 curl -s -X POST "$DAGU_URL/webhooks/deploy-app" \
@@ -426,7 +500,7 @@ curl -s -X POST "$DAGU_URL/dag-runs" -H "$AUTH" \
 
 Inline YAML has no source directory, so it cannot carry [file dependencies](/writing-workflows/file-dependencies). A distributed run of inline YAML that declares `dependencies` is refused before dispatch; save the workflow as a DAG file and start that instead.
 
-To check YAML without running it, use `POST /dags/validate`.
+To check YAML without running it, use `POST /dags/validate`. It needs permission to write DAGs in the namespace, since loading YAML reads the files and environment variables it names.
 
 ### Suspend Scheduling {#suspend-resume-dag-scheduling}
 
@@ -437,7 +511,7 @@ curl -s -X POST "$DAGU_URL/dags/etl-daily/suspend" -H "$AUTH" \
   -H "Content-Type: application/json" -d '{"suspend": true}'
 ```
 
-Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at once, an admin sends `{"paused": true, "reason": "database migration"}` to `POST /services/scheduler/pause`. Manual, webhook, and sub DAG runs keep working while paused. See [Pausing the Scheduler](/writing-workflows/scheduling#pausing-the-scheduler).
+Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at once, an admin sends `{"paused": true, "reason": "database migration"}` to `POST /services/scheduler/pause`. Manual, webhook, and sub DAG runs keep working while paused. See [Pause All Schedules](/writing-workflows/scheduling#pausing-the-scheduler).
 
 ## Endpoint Details
 
@@ -451,26 +525,40 @@ These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks
 | `POST …/human-tasks/{stepId}/push-back` | The feedback values as one object | Reset the task's `with.push_back` target and everything after it, with the feedback |
 | `POST …/human-tasks/resume` | None | Queue the resume again after a `503` |
 
-The body is the values themselves, not wrapped in `inputs`, and is limited to 16 MiB. Push-back feedback is limited to 16 KiB. Push-back takes an optional `expectedIteration` query parameter, the iteration the caller reviewed (`0` before the first push-back), and returns `409` when the task has moved on.
+The body is the values themselves, not wrapped in `inputs`, and is limited to 16 MiB. Push-back feedback is limited to 16 KiB. Complete and push-back take an optional `expectedIteration` query parameter, the iteration the caller reviewed (`0` before the first push-back), and return `409` when the task has moved on.
 
-A decision is stored first, then the run is queued, never started directly. A completion queues the run when it lets a step run or when no manual step is left waiting; otherwise it returns `queued: false` and the run keeps waiting. Repeating an identical request is safe. Different values for a task already decided return `409`.
+What happens after a decision depends on the state of the run:
+
+| The run | What happens | `queued` | `resumeRequested` |
+| --- | --- | --- | --- |
+| Still runs other steps | It takes the decision and goes on. | `false` | `true` |
+| Waits, and a step can run now or no manual step is left | Dagu stores the decision and queues the run. | `true` | `true` |
+| Waits for other manual steps, and no step can run | Dagu stores the decision, and the run keeps waiting. | `false` | `false` |
+
+It is safe to repeat an identical request. Different values for a task that is already decided return `409`.
 
 | Response field | Meaning |
 | --- | --- |
 | `dagName`, `dagRunId`, `stepId` | The run and the task |
 | `queued` | This request added the run to the queue |
-| `resumeRequested` | The run was ready to resume, whether this request or a concurrent one queued it |
+| `resumeRequested` | The run goes on. When another request queued it first, `queued` is `false` |
 | `alreadyCompleted`, `alreadyPushedBack` | Identical values had already decided the task |
 | `remainingWaitingSteps` | Complete only: manual steps still waiting |
 | `rewindTo`, `iteration` | Push-back only: the step that runs first, and the push-back iteration |
 
-| Status | Complete or push-back | Resume |
-| --- | --- | --- |
-| `400` | The body is not an object or fails the form; push-back without `with.push_back` | |
-| `404` | The run or task does not exist or is not visible | The run does not exist |
-| `409` | The task is not open, the run changed, or other values decided it | Manual steps wait and none can run, or nothing is stored to resume |
-| `413` | The body is over 16 MiB | |
-| `503` | Stored, but the run could not be queued | Queueing failed again |
+| Status of complete and push-back | Meaning |
+| --- | --- |
+| `400` | The body is not an object or fails the form; push-back without `with.push_back` |
+| `404` | The run or task does not exist or is not visible |
+| `409` | The task is not open, the run changed, or other values decided it |
+| `413` | The body is over 16 MiB |
+| `503` | Stored, but the run could not be queued |
+
+| Status of resume | Meaning |
+| --- | --- |
+| `404` | The run does not exist |
+| `409` | Manual steps wait and none can run, or nothing is stored to resume |
+| `503` | Queueing failed again |
 
 #### Retry the Resume Queue {#retry-human-task-resume-queue}
 
@@ -485,6 +573,44 @@ curl -s -X POST "$DAGU_URL/dag-runs/release-workflow/$RUN/human-tasks/resume" -H
 ```
 
 `queued` is `false` when the resume was already queued or the run already resumed. The call is safe to repeat.
+
+### Chat Steps {#chat-step-endpoints}
+
+These endpoints talk with a waiting [chat step](/writing-workflows/chat-steps) or [ask_user step](/writing-workflows/chat-steps#let-the-agent-ask). `…` stands for `/dag-runs/{name}/{dagRunId}/steps/{stepName}`.
+
+| Call | Body | Does |
+| --- | --- | --- |
+| `POST …/messages` | `{"message": "<text>"}` | Give the run the message, whose turn answers it. A waiting run resumes |
+| `POST …/end-chat` | None | End the chat. The step succeeds, or waits for its approval gate |
+| `GET …/messages` | None | Read the step's messages |
+
+```bash
+STEP=$DAGU_URL/dag-runs/plan/$RUN/steps/plan
+
+curl -s -X POST "$STEP/messages" -H "$AUTH" -H "Content-Type: application/json" \
+  -d '{"message": "Take plan B."}'
+# {"dagRunId":"0358h8yQH2XNcagQeahnpW","resumed":true,"stepName":"plan"}
+```
+
+Sending a message or ending a chat needs permission to run the DAG. For a step of a sub DAG run, it also needs permission to run the root run.
+
+| Status | Meaning |
+| --- | --- |
+| `200` | The action is stored. `resumed` says whether the run goes on. |
+| `200` with `workerWait` | The action is stored, but no matching worker is up. The run goes on when one is, so do not send the message again. |
+| `400` | The step is not a chat step, or the message is empty or longer than 65,536 bytes. |
+| `404` | The run or the step does not exist. |
+| `409` | The step does not wait for a message: a turn is pending or running, or the chat or the run has ended. Also when no matching worker is up and the DAG is in the library directory, `paths.alt_dags_dir`. |
+| `503` | The run would wait for a worker or in a queue, but no scheduler runs. Nothing is stored. |
+| `504` | The run has not answered yet, and may still take the action. |
+
+`workerWait` is the `WorkerReady` condition of the run, and its `workerSelector` has the labels that the run waits for. After an approval or a push-back, the same condition is in the run's `conditions`. See [When No Worker Is Up](/writing-workflows/human-in-the-loop#no-worker).
+
+`GET …/messages` returns the turns that Dagu kept, with secrets masked. For an `agent.run` or `harness.run` step, each turn has a `user` message with the prompt and an `assistant` message with the reply. `metadata.step` names the step that ran the turn. The files of the conversation are not available through the API.
+
+The audit log records each message as `dag_step_chat_message`, without its text, and each end of a chat as `dag_step_chat_end`. For a sub DAG run, these names start with `sub_`.
+
+For a step of a sub DAG run, use the same calls under `/dag-runs/{name}/{dagRunId}/sub-dag-runs/{subDAGRunId}/steps/{stepName}/`.
 
 ### Build Execution Data {#build-execution-data}
 
@@ -543,6 +669,24 @@ curl -N -X POST "$DAGU_URL/node-connection-tests" -H "$AUTH" \
 
 The node runs of a run are read with `GET /dag-runs/{name}/{dagRunId}/node-runs`: one row per node, with failed, aborted, and rejected rows first. `failedOnly=true` keeps only those. Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
 
+### Workers {#worker-endpoints}
+
+These endpoints [add and remove workers](/server-admin/distributed/workers/add-and-remove). Listing workers needs developer, manager, or admin. The others need admin, API keys included.
+
+| Call | Does |
+| --- | --- |
+| `GET /workers` | Lists workers with `connection`, and `certificateId` and `inviteId` for those that joined with an invite. Removed workers are left out. |
+| `GET /workers/join-readiness` | Whether each coordinator is ready for workers, and the last address used for an invite |
+| `POST /workers/invites` | Creates an invite. The optional body is `{"reusable": false, "expiresIn": "24h", "address": "192.168.1.20:50055"}`. Returns `201` with `id`, `invite`, and `expiresAt`. No other response contains the invite. |
+| `GET /workers/invites` | Lists invites |
+| `DELETE /workers/invites/{inviteId}` | Deletes an invite: `204`, or `404` when none has the ID |
+| `POST /workers/removals` | Removes a worker. The body is `{"workerId": "<worker ID>", "certificateId": "<certificate ID>", "runs": "finish"}`, with `finish` or `stop`. Returns `{"state": "removing"}` or `{"state": "removed"}`. |
+
+- `address` follows [the address format](/server-admin/distributed/workers/add-and-remove#the-address-rule), and also takes a loopback address for a worker that connects through a tunnel. The call does not check whether the coordinator listens on localhost only.
+- `409` reports a conflict or an older coordinator, and `503` an unavailable coordinator or a refused credential. Both carry `details.reason`, such as `own_certificates`, `peer_token_mismatch`, `require_tls`, or `no_coordinator`.
+- The server does not forward these calls to a remote node.
+- The audit log has `worker_invite_create`, `worker_invite_delete`, and `worker_remove`. No entry holds an invite.
+
 ### Public URLs {#public-url-endpoints}
 
 A webhook can get a [public URL](/server-admin/authentication/public-webhook-urls) through Dagu Cloud, so services on the internet can reach a server without a public address. A public URL needs the server connected to Dagu Cloud. Reading needs developer, manager, or admin; changes need admin.
@@ -562,31 +706,31 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 
 ### Git Sync {#git-sync-endpoints}
 
-[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, and supporting files. DAG, Wiki page, and calendar IDs omit `.yaml`, `.yml`, and `.md`; supporting file IDs keep their full path and extension. URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
+[Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Item IDs](/server-admin/git-sync#item-ids). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 | Call | Body | Response |
 | --- | --- | --- |
-| `GET /sync/status` | | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
-| `POST /sync/pull` | | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors` |
+| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
+| `POST /sync/pull` | None | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
 | `POST /sync/publish-all` | `message`, `itemIds` (omit to publish every change) | Sync result |
 | `POST /sync/items/{itemId}/publish` | `message`, `force` | Sync result, or `409` with `remoteCommit`, `remoteAuthor`, and `remoteMessage` |
-| `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, or `409` like publish |
+| `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, which also says when a DAG is not suspended under its new name, or `409` like publish |
 | `POST /sync/items/{itemId}/delete` | `message`, `force` | `message` |
 | `POST /sync/delete-batch` | `itemIds`, `message`, `force` | `deleted`, `message` |
 | `POST /sync/delete-missing` | `message` | `deleted`, `message` |
-| `GET /sync/items/{itemId}/diff` | | `localContent` and `remoteContent`, or sizes for a binary file |
+| `GET /sync/items/{itemId}/diff` | None | `localContent` and `remoteContent`, or sizes for a binary file |
 
 `discard`, `forget`, and `cleanup` take no body. Reading needs a role in the namespace. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
 
 ### Self-Upgrade {#upgrade-from-the-web-ui}
 
-`POST /system/upgrade` starts upgrading Dagu to the latest stable release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`.
+`POST /system/upgrade` starts upgrading Dagu to the latest stable release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`, and its `message` says why.
 
-The state carries `available`, `state`, and, once known, `targetVersion`, `downloadedBytes`, and `totalBytes`. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why and the binary is unchanged. After `restarting`, poll `GET /health` until `version` changes. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+The state carries `available`, `currentVersion`, `state`, and, once known, `latestVersion` from the last update check, `targetVersion`, `downloadedBytes`, and `totalBytes`. When `available` is `false`, `unavailableReason` says why and how to update the install instead. When it is `true`, `restartStopsRuns` says whether the restart also ends runs in progress. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why, and the previous binary stays in place unless `error` says restoring it failed. After `restarting`, poll `GET /health` until `version` changes. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui).
 
 ## Interactive Reference
 
-Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The Web UI renders it under **Configure > API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
+Every server serves its own OpenAPI 3 document at `/openapi.json` under the base URL, behind the same authentication as the rest of the API. The UI renders it under **Integrations** > **API Reference**, with each endpoint's parameters, request and response schemas, and code samples. With `builtin` auth, it fills in your session token. **Raw JSON** opens the document itself.
 
 ![The API Reference page lists endpoints by tag next to the server URL and authentication](/rest-api-reference.png)
 
@@ -607,7 +751,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `/services/coordinator` | Status of the coordinator instances |
 | `GET` | `/services/tunnel` | Status of the Tailscale tunnel |
 | `GET` | `/services/resources/history` | Resource usage history of the server |
-| `GET` | `/system/upgrade` | State of an upgrade started from the Web UI. See [Self-Upgrade](#upgrade-from-the-web-ui) |
+| `GET` | `/system/upgrade` | State of an upgrade started from the UI or MCP. See [Self-Upgrade](#upgrade-from-the-web-ui) |
 | `POST` | `/system/upgrade` | Upgrade to the latest release |
 
 ### Sign-In, Users, Service Accounts, and API Keys {#sign-in-users-and-api-keys}
@@ -649,7 +793,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `DELETE` | `/dags/{fileName}` | Delete a DAG file |
 | `GET` | `/dags/{fileName}/spec` | Read the DAG's YAML |
 | `PUT` | `/dags/{fileName}/spec` | Replace the DAG's YAML |
-| `POST` | `/dags/{fileName}/rename` | Rename the DAG file |
+| `POST` | `/dags/{fileName}/rename` | Rename the DAG file. The DAG keeps its settings, webhook, pin, and suspension. `409` when another DAG, or the webhook of a deleted one, has the new name |
 | `POST` | `/dags/{fileName}/suspend` | Suspend or resume scheduling. See [Suspend Scheduling](#suspend-resume-dag-scheduling) |
 | `PUT` | `/dags/{fileName}/pin` | Pin the DAG to the top of the DAG list |
 | `DELETE` | `/dags/{fileName}/pin` | Remove the pin |
@@ -696,6 +840,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `POST` | `…/stop` | Stop a run. See [Stop, Retry, and Reschedule](#stop-or-cancel-dag-run) |
 | `POST` | `/dags/{fileName}/stop-all` | Stop every running run of a DAG |
 | `POST` | `…/retry` | Retry a run, or one step, under the same run ID |
+| `PUT` | `…/steps/{stepName}/hold` | [Hold or release](/web-ui/hold-a-step) a step with `{"hold": true}` or `false` |
 | `POST` | `…/reschedule` | Create a new run with the parameters of an earlier one |
 | `POST` | `…/edit-retry/preview` | Check an edited definition against an earlier run |
 | `POST` | `…/edit-retry` | Start a new run from an edited definition, skipping chosen steps |
@@ -730,7 +875,8 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `…/outputs` | Outputs of one step |
-| `PATCH` | `…/status` | Set a step's status by hand |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
+| `GET` | `…/settable-outputs` | Outputs that a status update can set |
 | `POST` | `…/approve` | Approve a waiting step. See [Approve or Reject](#approval-endpoints) |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
@@ -738,7 +884,9 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/foreach/{item}` | One `foreach` item and its body steps |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log` | Log of a body step of a `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log/download` | Download that log |
-| `GET` | `…/messages` | Chat messages of an LLM step |
+| `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
+| `POST` | `…/messages` | Send a message to a waiting chat step. See [Chat Steps](#chat-step-endpoints) |
+| `POST` | `…/end-chat` | End the chat of a waiting chat step |
 | `POST` | `…/agent-interactions/{interactionId}/respond` | Answer a managed agent's question |
 | `POST` | `…/agent-session/restart` | Restart a managed agent's session |
 | `GET` | `…/samples` | Executions of a continuous step in time buckets |
@@ -784,8 +932,11 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | `GET` | `…/foreach/{item}` | One `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log` | Log of a body step of a `foreach` item |
 | `GET` | `…/foreach/{item}/steps/{bodyStepName}/log/download` | Download that log |
-| `GET` | `…/messages` | Chat messages of an LLM step |
-| `PATCH` | `…/status` | Set a step's status by hand |
+| `GET` | `…/messages` | Chat messages of an LLM step, or the turns of an agent chat step |
+| `POST` | `…/messages` | Send a message to a waiting chat step |
+| `POST` | `…/end-chat` | End the chat of a waiting chat step |
+| `PATCH` | `…/status` | Set a step's status by hand. See [Set a Step's Status](#set-step-status) |
+| `GET` | `…/settable-outputs` | Outputs that a status update can set |
 | `POST` | `…/approve` | Approve a waiting step |
 | `POST` | `…/reject` | Reject a waiting step |
 | `POST` | `…/push-back` | Send a waiting step back with feedback |
@@ -830,7 +981,7 @@ The trigger endpoints take a webhook token, not an API key. See [Webhooks](/serv
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/webhooks/{fileName}` | Queue a run of the DAG. See [Trigger a Webhook](#trigger-a-webhook) |
-| `POST` | `/webhooks/{namespace}/{fileName}` | Queue a run of a namespace's DAG. Answers `404` while namespaces are off |
+| `POST` | `/webhooks/{namespace}/{fileName}` | Queue a run of a [namespace's](/web-ui/namespaces) DAG |
 | `GET` | `/webhooks` | List the webhooks of every DAG |
 | `GET` | `/dags/{fileName}/webhook` | Read a DAG's webhook |
 | `POST` | `/dags/{fileName}/webhook` | Create a webhook. The response holds the token once |
@@ -998,7 +1149,7 @@ Secret values are never returned. See [Profiles](/web-ui/profiles).
 
 ### Connections
 
-Connections are experimental. These endpoints answer `404` until [connections are turned on](/features/connections/#turn-connections-on).
+These endpoints answer `404` while [connections](/features/connections/) are turned off with `experimental_connections: false`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -1119,10 +1270,11 @@ See [Namespaces](/web-ui/namespaces). Every endpoint but the list is for admins.
 | `GET` | `/views/{viewId}` | Read a saved view |
 | `PUT` | `/views/{viewId}` | Update a saved view |
 | `DELETE` | `/views/{viewId}` | Delete a saved view |
-| `GET` | `/skills` | Skills in the DAGs directory |
+| `GET` | `/skills` | Skills in the namespace's DAG directory |
 | `GET` | `/skills/{name}` | A skill's SKILL.md, files, and errors |
 | `PUT` | `/skills/{name}` | Create or replace SKILL.md |
 | `DELETE` | `/skills/{name}` | Delete a skill |
+| `POST` | `/skills/{name}/import` | Create or replace a skill from a set of files. `dryRun=true` only checks them |
 | `GET` | `/skills/{name}/files` | Download one file of a skill |
 | `PUT` | `/skills/{name}/files` | Create or replace one file of a skill |
 | `DELETE` | `/skills/{name}/files` | Delete one file of a skill |

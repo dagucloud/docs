@@ -4,7 +4,7 @@ description: Copyable workflows for retrying transient failures, alerting and cl
 
 # Reliability Examples
 
-Complete workflows that recover from transient failures and report the ones they cannot fix. [Error Handling](/writing-workflows/error-handling) and [Durable Execution](/writing-workflows/durable-execution) explain the fields. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
+Complete workflows that recover from transient failures and report the ones they cannot fix. [Error Handling](/writing-workflows/error-handling) and [Automatic Retries](/writing-workflows/durable-execution) explain the fields. Examples that run a script such as `./load.sh` set `working_dir: .`, so the script sits beside the DAG file; without it, steps start in an empty [per-run directory](/writing-workflows/basics#working-directory).
 
 | Example | Field |
 | --- | --- |
@@ -117,4 +117,4 @@ steps:
     run: ./load-warehouse.sh
 ```
 
-After a failed attempt, the scheduler starts a new attempt of the same run about 5, 10, then 20 minutes later. The failure handler runs only on the last allowed attempt. This needs a running scheduler. See [Root `retry_policy`](/writing-workflows/durable-execution#root-retry-policy).
+After a failed attempt, the scheduler starts a new attempt of the same run about 5, 10, then 20 minutes later. The failure handler runs only on the last allowed attempt. This needs a running scheduler. See [Top-Level `retry_policy`](/writing-workflows/durable-execution#root-retry-policy).

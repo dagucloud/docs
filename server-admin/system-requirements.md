@@ -36,7 +36,7 @@ All ports are configurable, and all are inbound to the Dagu host.
 
 | Port | Used by | Needed when |
 | --- | --- | --- |
-| 8080 | Web UI and REST API | Always, for `dagu server` and `dagu start-all` |
+| 8080 | UI and REST API | Always, for `dagu server` and `dagu start-all` |
 | 8090 | Scheduler health endpoint | Probing a separate `dagu scheduler` |
 | 50055 | Coordinator | [Distributed workers](/server-admin/distributed/) are used |
 
@@ -67,4 +67,4 @@ Estimate from these:
 - **CPU:** Dagu itself is rarely the limit. Size for your steps.
 - **Disk:** your step output for as long as `hist_retention_days` keeps it, plus artifacts, plus about 7 files for each run kept.
 
-To limit concurrency, use [queues](/server-admin/queues). To keep history from growing, see [Log Cleanup](/server-admin/operations#log-cleanup).
+To limit concurrency, use [queues](/server-admin/queues). To keep history from growing, see [Delete Old Runs](/server-admin/operations#log-cleanup).

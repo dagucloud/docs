@@ -4,9 +4,9 @@ description: What to copy from DAGU_HOME, how to take a consistent backup, and h
 
 # Backup and Restore
 
-Dagu keeps all of its state in files under `DAGU_HOME`. A backup is a copy of that directory without the directories that describe running processes. No database dump is needed.
+Dagu keeps all of its state in files under `DAGU_HOME`. To back it up, copy that directory while Dagu is stopped, without the directories that describe running processes. No database dump is needed.
 
-## What Lives Where {#what-to-back-up}
+## What to Back Up {#what-to-back-up}
 
 ```text
 $DAGU_HOME/
@@ -30,9 +30,17 @@ $DAGU_HOME/
 └── logs/                 admin logs; audit logs in logs/admin/audit/
 ```
 
-Back up everything except the directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/` only when [Git Sync](/server-admin/git-sync) holds every file in it.
+Back up everything except the directories marked `LEAVE OUT`. They describe processes that will not exist after a restore. Skip `dags/`, or the directory of a namespace in `namespaces/`, only when [Git Sync](/server-admin/git-sync) holds every file in it.
 
-To find `DAGU_HOME`, run `dagu config` with the same configuration and environment as the service. It prints the main paths in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir`, `paths.namespaces_dir`, `paths.alt_dags_dir`, or `paths.log_dir`, as well.
+::: danger Keep the encryption key
+Secrets and other values Dagu encrypts can be read only with the key in `data/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY` when that is set. If the key is missing at startup, Dagu generates a new one and the old values cannot be read. Store the backup as carefully as the secrets it protects.
+:::
+
+`data/license/` holds the server's ID. Without it, the restored server registers as a new server and takes another license slot. See [Keep the server's identity](/overview/console-servers-manage#keep-the-server-s-identity).
+
+### Find `DAGU_HOME` {#find-dagu-home}
+
+Run `dagu config` with the same configuration and environment as the service. It prints the main paths in use. Back up any path that the configuration moves outside `DAGU_HOME`, such as `paths.dags_dir`, `paths.namespaces_dir`, `paths.alt_dags_dir`, or `paths.log_dir`, as well.
 
 | Install | Default `DAGU_HOME` |
 | --- | --- |
@@ -41,23 +49,8 @@ To find `DAGU_HOME`, run `dagu config` with the same configuration and environme
 | Windows installer, service | `%ProgramData%\Dagu` |
 | Docker image | `/var/lib/dagu` |
 | Helm chart | `/data` |
-| No `DAGU_HOME` set | `~/.dagu` if it exists, otherwise split as shown below |
 
-Without `DAGU_HOME` and `~/.dagu`, the configuration, `dags/`, and `calendars/` are in `~/.config/dagu` on every OS, and `data/` and `logs/` are in the OS data directory:
-
-| OS | `data/` and `logs/` |
-| --- | --- |
-| Linux | `~/.local/share/dagu` |
-| macOS | `~/Library/Application Support/dagu` |
-| Windows | `%LOCALAPPDATA%\dagu` |
-
-When `XDG_DATA_HOME` is set, `data/` and `logs/` are in `$XDG_DATA_HOME/dagu` instead, on every OS.
-
-::: danger Keep the encryption key
-Secrets and other values Dagu encrypts can be read only with the key in `data/auth/encryption_key`, or `DAGU_ENCRYPTION_KEY` when that is set. If the key is missing at startup, Dagu generates a new one and the old values cannot be read. Store the backup as carefully as the secrets it protects.
-:::
-
-`data/license/` holds the server's ID. Without it, the restored server registers as a new server and takes another license slot. See [Keep the server's identity](/overview/self-host-license#keep-the-server-s-identity).
+When `DAGU_HOME` is not set, it is `~/.dagu` if that directory exists. Otherwise the files are in two directories: the configuration, `dags/`, `namespaces/`, and `calendars/` in `~/.config/dagu`, and `data/` and `logs/` in the data directory of the OS. Back up both. See [File Locations](/server-admin/configuration#file-locations) for the path on each OS.
 
 ## Back Up
 
@@ -107,7 +100,7 @@ To back up without stopping, take an atomic snapshot of the volume with LVM, ZFS
 
    Run one DAG that uses a secret. If it succeeds, the encryption key was restored.
 
-A run that was in progress when the backup was taken shows as running. Dagu finds that its process is gone and marks it failed the next time the run is read, for example in the DAG list or with `dagu status`. See [Zombie Detection](/writing-workflows/scheduling#zombie-detection).
+A run that was in progress when the backup was taken shows as running. Dagu finds that its process is gone and marks it failed the next time the run is read, for example in the DAG list or with `dagu status`. See [Runs Whose Process Died](/writing-workflows/scheduling#zombie-detection).
 
 ## Test Your Backups
 

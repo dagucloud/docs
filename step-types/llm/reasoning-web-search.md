@@ -4,7 +4,9 @@ description: Turn on model reasoning with thinking and provider web search with 
 
 # Reasoning & Web Search
 
-`thinking` asks the model to reason before it answers, and `web_search` lets it search the web through the provider. Both are fields of `chat.completion` and of the DAG-level `llm` block. Each provider maps them to its own API, as the tables below show.
+`thinking` lets the model reason before it answers, which helps with hard tasks such as plans and analysis. `web_search` lets it search the web, for questions about current facts. Both are fields of `chat.completion` and of the `llm` block of the DAG. Not every provider supports every option, as the tables below show.
+
+The examples need the provider's API key in the step. See [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable).
 
 ## Reasoning
 
@@ -23,14 +25,14 @@ steps:
         for a 2 TB orders database. List the steps in order.
 ```
 
-Reasoning tokens count as output tokens in [model usage](/step-types/llm/#model-usage), so a higher effort costs more.
+Reasoning tokens count as output tokens in [model usage](/step-types/llm/reference#model-usage), so a higher effort costs more.
 
 | Field | Default | Description |
 |-------|---------|-------------|
 | `enabled` | `false` | Turn reasoning on. The other fields apply only when it is `true`. |
 | `effort` | `medium` | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. |
 | `budget_tokens` | - | Fixed reasoning token budget. Replaces `effort` for Anthropic and Gemini. |
-| `include_in_output` | `false` | Accepted, but no provider applies it yet. |
+| `include_in_output` | `false` | Accepted, but has no effect. |
 
 ### Provider Mapping
 
@@ -59,7 +61,7 @@ A provider without the requested level uses the nearest one it has, so one `effo
 
 - Gemini models that accept only some levels use the nearest one. Gemini 3 Pro, for example, takes only `low` and `high`.
 - Gemini raises `maxOutputTokens` to the thinking budget plus 4096 when it is not already higher, so reasoning leaves room for the answer.
-- Claude models refuse a forced tool call while reasoning. For a step with [`output_schema`](/step-types/llm/#structured-output), Dagu offers the `respond` tool without forcing it, for `anthropic` and for Claude models through `openrouter`.
+- Dagu usually forces a model to answer an [`output_schema`](/step-types/llm/output) through a tool. Claude models refuse this while they reason, and Claude 5 models always refuse it. For these models, through `anthropic` or `openrouter`, Dagu offers the tool without forcing it, and relies on the check of the answer.
 
 ## Web Search
 
@@ -103,6 +105,6 @@ Anthropic accepts `allowed_domains` or `blocked_domains`, not both.
 
 ## Related
 
-- [LLM Completion](/step-types/llm/)
+- [LLM Steps](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Reliability](/step-types/llm/reliability)

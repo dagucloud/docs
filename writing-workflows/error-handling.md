@@ -4,7 +4,7 @@ description: What happens when a step fails, and how retry_policy, continue_on, 
 
 # Error Handling
 
-When a step fails, Dagu retries it if it has a `retry_policy`, then decides with `continue_on` whether its dependents run, sets the run status, and runs the lifecycle handler for that status. This page shows how those settings fit together. Each one has its own reference page.
+By default, a failed step stops the steps that depend on it, and the run fails. You can change this: retry the step, let the run go on, clean up, or tell somebody. This page shows how these settings work together. Each one has its own page with the details.
 
 ```mermaid
 flowchart TD
@@ -19,22 +19,22 @@ flowchart TD
 
 - Steps that do not depend on the failed step keep running.
 - When the run ends, `handler_on.failure` runs for a failed run and `handler_on.success` for a succeeded or partially succeeded one. `handler_on.exit` runs last.
-- `partially_succeeded` also needs at least one step that succeeded. A run whose only finished step failed ends `failed`.
-- A failed run with a root `retry_policy` is started again by the scheduler, and `handler_on.failure` waits for the last allowed attempt. See [DAG retry](/writing-workflows/durable-execution#root-retry-policy).
+- When the DAG has a `retry_policy` at its top level, the scheduler starts a failed run again. See [DAG retry](/writing-workflows/durable-execution#root-retry-policy) for when `handler_on.failure` runs then.
 
 ## Choose a Setting
 
 | You want to | Use | Reference |
 | --- | --- | --- |
-| Rerun a step that fails intermittently | `retry_policy` on the step | [Durable Execution](/writing-workflows/durable-execution#step-retry-policy) |
-| Give every step the same retry rule | `defaults.retry_policy` | [Durable Execution](/writing-workflows/durable-execution#defaults-retry-policy) |
-| Start the whole run again after it fails | Root `retry_policy` | [Durable Execution](/writing-workflows/durable-execution#root-retry-policy) |
+| Rerun a step that fails intermittently | `retry_policy` on the step | [Automatic Retries](/writing-workflows/durable-execution#step-retry-policy) |
+| Give every step the same retry rule | `defaults.retry_policy` | [Automatic Retries](/writing-workflows/durable-execution#defaults-retry-policy) |
+| Start the whole run again after it fails | `retry_policy` at the top level | [Automatic Retries](/writing-workflows/durable-execution#root-retry-policy) |
 | Let dependents run after a failure or an expected exit code | `continue_on` | [Continue On](/writing-workflows/continue-on) |
 | Clean up or alert when the run ends | `handler_on` | [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
 | Email the team when the run fails | `mail_on`, `error_mail`, `mail_on_error` | [Email Notifications](/writing-workflows/email-notifications) |
+| Fix a failed step by hand while the run goes on | **Retry step** or **Change status** | [Fix a Failed Run](/web-ui/fix-a-failed-run) |
 | Stop a step or run that takes too long | `timeout_sec` | [Timeout Control](/writing-workflows/execution-control#timeout-control) |
 
-To route failures to Slack, Teams, webhooks, or incident tools without editing YAML, use [Notifications](/web-ui/notifications) in the Web UI.
+To route failures to Slack, Teams, webhooks, or incident tools without editing YAML, use [Notifications](/web-ui/notifications) in the UI.
 
 ## Example
 
@@ -85,20 +85,17 @@ steps:
 | Status | When |
 | --- | --- |
 | `succeeded` | Every step succeeded or was skipped. A step marked with `continue_on.mark_success` counts as succeeded. |
-| `partially_succeeded` | At least one step failed but matched `continue_on`, at least one step succeeded, and no step was left blocked. |
-| `failed` | A step failed without matching `continue_on`, the DAG `timeout_sec` expired, a DAG precondition could not be evaluated, or a lifecycle handler failed after the steps succeeded. |
+| `partially_succeeded` | At least one step failed, `continue_on` covered every failure, at least one step succeeded, and no step ended `aborted`. Also when no step failed, but one ended `partially_succeeded`, such as a `foreach` with some failed items. |
+| `failed` | A step failed and `continue_on` did not cover it, or a step failed and no step succeeded. Also when the DAG `timeout_sec` expired, a DAG precondition could not be evaluated, or a lifecycle handler failed after the steps succeeded. |
 | `aborted` | The run was stopped, its DAG preconditions were not met, or `handler_on.init` failed. |
 | `rejected` | A person rejected an [approval](/writing-workflows/approval). |
 
 [Lifecycle Handlers](/writing-workflows/lifecycle-handlers#which-handler-runs) lists which handler each status runs, and [Email Notifications](/writing-workflows/email-notifications#which-mail-is-sent) which mail it sends.
 
-## Timeouts
-
-A step `timeout_sec` ends the step with exit code 124, and its `retry_policy` does not rerun it. The DAG `timeout_sec` stops every running step as `aborted`, ends the run `failed`, and gives the failure and exit handlers their own time budget. See [Timeout Control](/writing-workflows/execution-control#timeout-control).
-
 ## Related Pages
 
-- [Durable Execution](/writing-workflows/durable-execution)
+- [Automatic Retries](/writing-workflows/durable-execution)
+- [Fix a Failed Run](/web-ui/fix-a-failed-run)
 - [Continue On](/writing-workflows/continue-on)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Email Notifications](/writing-workflows/email-notifications)

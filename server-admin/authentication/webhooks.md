@@ -28,7 +28,7 @@ sequenceDiagram
 
 ![Webhook panel with the endpoint URL, masked token, and Regenerate token button](/auth-webhook-endpoint.png)
 
-The panel shows the **Endpoint** to call. **Regenerate token** replaces the token, and the switch at the top disables the webhook without deleting it. The **Webhooks** page in the sidebar lists every webhook with its auth mode, status, and last trigger.
+The panel shows the **Endpoint** to call. **Regenerate token** replaces the token, and the switch at the top disables the webhook without deleting it. The **Webhooks** page, under **Integrations** in the sidebar, lists every webhook with its auth mode, status, and last trigger.
 
 Users with the `developer`, `manager`, or `admin` role manage webhooks. Choosing which runtime profiles callers may select and creating profile tokens is admin-only.
 
@@ -54,7 +54,9 @@ curl -X POST http://localhost:8080/api/v1/webhooks/deploy-app \
 { "dagRunId": "0196808c-04ff-73bb-a63e-83791b321ac0", "dagName": "deploy-app" }
 ```
 
-Dagu queues the run with trigger type `webhook` and answers at once. Follow the run in the Web UI or with the returned `dagRunId`.
+Dagu queues the run with trigger type `webhook` and answers at once. Follow the run in the UI or with the returned `dagRunId`.
+
+This URL starts a workflow of the default namespace. For another [namespace](/web-ui/namespaces), put its name before the workflow, as in `/api/v1/webhooks/billing/deploy-app`. The **Endpoint** in the panel shows the right URL.
 
 ## Payload Handling
 
@@ -205,6 +207,14 @@ The response holds the updated webhook and the full `token`. The caller sends it
 | Public URL (admin) | See [Public Webhook URLs](./public-webhook-urls#api) |
 
 Through a [remote node](./remote-nodes), managing a webhook needs a local admin. Trigger requests are not forwarded to remote nodes: callers send them to the server that runs the workflow.
+
+## Rename a Workflow
+
+A webhook moves with its workflow when you rename it in the UI, by API or MCP, or with **Move or rename** in Git Sync. The token stays valid, but the URL contains the file name: give senders the new one. A [public URL](./public-webhook-urls) does not change.
+
+A rename in the repository that a [Git Sync pull](/server-admin/git-sync#renamed-dags) finds leaves the webhook with the old name, where requests get `404 Not Found`. Create a webhook for the new name and delete the old one.
+
+If a deleted workflow left a webhook under the new name, a rename in the UI or by API answers `409 Conflict`. Delete that webhook first.
 
 ## Trigger Responses
 

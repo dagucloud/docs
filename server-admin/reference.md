@@ -22,9 +22,9 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Remote Nodes](#remote-nodes) | Other Dagu servers in the UI |
 | [Audit, Events, and Monitoring](#event-store) | Audit log, event store, resource history, live updates |
 | [Git Sync](#git-sync), [Tunnel](#tunnel) | Repository sync, Tailscale |
-| [License and Dagu Console](#license-and-dagu-console) | License, Console reports, remote access |
+| [License and Dagu Console](#license-and-dagu-console) | License, Console reports, Remote MCP |
 | [Secret Providers](#secret-providers) | Defaults for Vault, Kubernetes, AWS, GCP, Azure, Alibaba |
-| [Browser](#browser), [Agent Tools](#agent-tools), [Sandbox](#sandbox), [OpenCode](#opencode) | Step settings of this host |
+| [Browser](#browser), [Sandbox](#sandbox), [Agent Tools](#agent-tools), [AI](#ai), [Conversations](#conversations), [OpenCode](#opencode) | Browsers, sandboxes, models, and agents that steps use on this host |
 | [Environment Variables](#environment-variables) | Variables outside `config.yaml`, legacy names |
 
 ## Configuration File {#configuration-file}
@@ -63,7 +63,7 @@ How to read the tables:
 | `public_url`<br>`DAGU_PUBLIC_URL` | string | none | URL users open, used in generated links and host checks. |
 | `base_path`<br>`DAGU_BASE_PATH` | string | none | Path prefix of every route, such as `/dagu`. See [Serve Under a Base Path](/server-admin/server#serve-under-a-base-path). |
 | `api_base_path`<br>`DAGU_API_BASE_PATH` | string | `/api/v1` | API path inside `base_path`. |
-| `headless`<br>`DAGU_HEADLESS` | bool | `false` | Serve the API without the Web UI. |
+| `headless`<br>`DAGU_HEADLESS` | bool | `false` | Serve the API without the UI. |
 | `tls.cert_file`<br>`DAGU_CERT_FILE` | path | none | TLS certificate. With `tls.key_file`, the server serves HTTPS. |
 | `tls.key_file`<br>`DAGU_KEY_FILE` | path | none | TLS private key. |
 | `tls.ca_file` | path | none | CA certificate that `dagu connection` commands trust when they call this server over HTTPS. |
@@ -71,10 +71,10 @@ How to read the tables:
 | `cache`<br>`DAGU_CACHE` | string | `normal` | In-memory cache size: `low`, `normal`, or `high`. See [Cache](/server-admin/server#cache). |
 | `permissions.write_dags` | bool | `true` | Allow creating, editing, and deleting DAGs. |
 | `permissions.run_dags` | bool | `true` | Allow starting, retrying, stopping, and approving runs. |
-| `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [Publish DAGs as A2A Agents](/ai/a2a-agents). |
+| `a2a.enabled`<br>`DAGU_A2A_ENABLED` | bool | `false` | Serve published DAGs as A2A agents. Requires `public_url`. See [A2A](/ai/a2a/). |
 | `a2a.max_wait`<br>`DAGU_A2A_MAX_WAIT` | duration | `30s` | Longest time an A2A `SendMessage` waits after its run is queued. It returns sooner when the run ends or waits for a person. |
-| `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Web terminal for admins. Requires builtin auth. |
-| `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions. |
+| `terminal.enabled`<br>`DAGU_TERMINAL_ENABLED` | bool | `false` | Shell on the server's host for admins, with the rights of the OS user that runs Dagu. Requires builtin auth. The terminal of a [sandbox](/writing-workflows/sandbox/manage#sandbox-page) does not need it. |
+| `terminal.max_sessions`<br>`DAGU_TERMINAL_MAX_SESSIONS` | int | `5` | Concurrent terminal sessions, those in sandboxes included. |
 | `webhooks.max_payload_size`<br>`DAGU_WEBHOOKS_MAX_PAYLOAD_SIZE` | int | `1048576` | Largest webhook request body, in bytes. |
 
 ## Network Access
@@ -94,7 +94,7 @@ How to read the tables:
 | `log_format`<br>`DAGU_LOG_FORMAT` | string | `text` | `text` or `json`. |
 | `access_log_mode`<br>`DAGU_ACCESS_LOG_MODE` | string | `none` | `all`, `non-public` (skips health, login, and setup), or `none`. See [HTTP Access Logs](/server-admin/operations#http-access-logs). |
 | `check_updates`<br>`DAGU_CHECK_UPDATES` | bool | `true` | Check for new releases and notify admins in the UI. |
-| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI, for installer-managed services. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui). |
+| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI or MCP, for installer-managed services. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui). |
 
 ## Execution
 
@@ -104,7 +104,7 @@ How to read the tables:
 | `default_shell`<br>`DAGU_DEFAULT_SHELL` | string | `$SHELL`, else `sh` | Shell for command steps. On Windows: `pwsh`, `powershell`, `cmd`, then `$SHELL`. |
 | `login_shell_path`<br>`DAGU_LOGIN_SHELL_PATH` | string | `auto` | Give launched runs the `PATH` of the user's login shell: `always`, `never`, or `auto` (when launchd or systemd started Dagu). |
 | `tz`<br>`DAGU_TZ` | string | host time | IANA timezone for schedules and display, exported to steps as `TZ`. See [Timezone](/server-admin/server#timezone). |
-| `env_passthrough`<br>`DAGU_ENV_PASSTHROUGH` | list | none | Extra variable names passed from Dagu's environment to steps. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering). |
+| `env_passthrough`<br>`DAGU_ENV_PASSTHROUGH` | list | none | Extra variable names passed from Dagu's environment to steps. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
 | `env_passthrough_prefixes`<br>`DAGU_ENV_PASSTHROUGH_PREFIXES` | list | none | Extra variable prefixes passed to steps, such as `AWS_`. |
 | `skip_examples`<br>`DAGU_SKIP_EXAMPLES` | bool | `false` | Do not create example DAGs and the default `base.yaml` on first start. |
 
@@ -132,6 +132,7 @@ The container runtime has no key: set `DAGU_CONTAINER_RUNTIME` and `DAGU_PODMAN_
 | `auth.builtin.initial_admin.username`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` | string | none | Admin created at startup when no user exists. Needs the password too. |
 | `auth.builtin.initial_admin.password`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | string | none | Password of that admin, at least 8 characters. |
 | `auth.builtin.initial_admin.password_file`<br>`DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD_FILE` | path | none | File holding that password. |
+| `auth.builtin.service_accounts` | list | none | Service accounts that each start creates, changes, and deletes to match the list, each with the key in its `api_key_file`. No environment variable. See [Declare Accounts in the Configuration](/server-admin/authentication/service-accounts#declare-accounts-in-the-configuration). |
 | `auth.basic.username`<br>`DAGU_AUTH_BASIC_USERNAME` | string | none | Username for `auth.mode: basic`. |
 | `auth.basic.password`<br>`DAGU_AUTH_BASIC_PASSWORD` | string | none | Password for `auth.mode: basic`. |
 | `auth.basic.password_file`<br>`DAGU_AUTH_BASIC_PASSWORD_FILE` | path | none | File holding the basic auth password. |
@@ -182,6 +183,23 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 
+### External Authorization
+
+External authorization verifies a gateway's identity token and asks an AuthZEN policy decision point before each API, live-update, and MCP request, with `auth.mode: none`. Some requests skip the check; see [What the Hook Covers](/server-admin/authentication/external-authorization#what-the-hook-covers). The keys have no environment variables. See [External Authorization](/server-admin/authentication/external-authorization).
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `auth.external.enabled` | bool | `false` | Turn the hook on. |
+| `auth.external.token.header` | string | none | Header that carries the identity token. Required when enabled. |
+| `auth.external.token.issuer` | string | none | Required `iss` claim. Required when enabled. |
+| `auth.external.token.audience` | string | none | Required `aud` value. Required when enabled. |
+| `auth.external.token.max_age` | duration | `60s` | Oldest token accepted, from its `iat` claim. |
+| `auth.external.token.public_keys_file` | path | none | PEM or JWKS file of Ed25519 or P-256 keys. Required when enabled. |
+| `auth.external.authzen.base_url` | string | none | PDP base URL. Required when enabled. |
+| `auth.external.authzen.timeout` | duration | `2s` | Time limit of each PDP request. |
+| `auth.external.authzen.cache_ttl` | duration | `0` | How long to keep a decision. `0` keeps none. |
+| `auth.external.authzen.token_file` | path | none | File holding a bearer token for the PDP. |
+
 ## Paths
 
 A relative path is resolved against the directory Dagu starts in. See [Paths](/server-admin/configuration#paths) for which paths follow `paths.data_dir`.
@@ -191,11 +209,11 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files of the default namespace. Flag `--dags`. |
 | `paths.namespaces_dir`<br>`DAGU_NAMESPACES_DIR` | path | `<config dir>/namespaces` | DAG directories of the other [namespaces](/web-ui/namespaces), one per namespace. Flag `--namespaces-dir`. |
 | `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | The [library](/web-ui/namespaces#library): DAGs that every namespace can call, not listed or scheduled. |
-| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | The default namespace's [A2A publishing files](/ai/a2a-agents#namespaces). Other namespaces keep theirs in `a2a` in their DAG directory. Must differ from `dags_dir` and `alt_dags_dir`. |
+| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | The default namespace's [A2A publishing files](/ai/a2a/reference#namespaces). Other namespaces keep theirs in `a2a` in their DAG directory. Must differ from `dags_dir` and `alt_dags_dir`. |
 | `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | The default namespace's Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
 | `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default namespace's [base configuration](/server-admin/base-config). |
-| `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | Business calendars. |
+| `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | [Business calendars](/writing-workflows/business-calendars). |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
 | `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
 | `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
@@ -222,7 +240,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `dag_discovery.recursive`<br>`DAGU_DAG_DISCOVERY_RECURSIVE` | bool | `false` | Load DAGs from subdirectories. See [Recursive DAG Discovery](/server-admin/configuration#recursive-dag-discovery). |
+| `dag_discovery.recursive`<br>`DAGU_DAG_DISCOVERY_RECURSIVE` | bool | `false` | Load DAGs from subdirectories. See [DAGs in Subdirectories](/server-admin/configuration#recursive-dag-discovery). |
 | `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks. Discovery never follows one out of a namespace's DAG directory or the library. |
 | `dag_discovery.skip_directories`<br>`DAGU_DAG_DISCOVERY_SKIP_DIRECTORIES` | list | none | Top-level directories that recursive discovery skips. |
 
@@ -234,7 +252,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `queues.config[].name` | string | none | Queue name that DAGs set in `queue:`. |
 | `queues.config[].max_concurrency` | int | `1` | Runs of the queue that execute at once. |
 
-See [Queue Configuration](/server-admin/queues).
+Runs that wait in a queue of `config.yaml` are kept in `{data_dir}/server/queues`, and those of any other queue in its namespace's state directory. See [Queues](/server-admin/queues).
 
 ## Scheduler
 
@@ -247,9 +265,9 @@ See [Queue Configuration](/server-admin/queues).
 | `scheduler.zombie_detection_interval`<br>`DAGU_SCHEDULER_ZOMBIE_DETECTION_INTERVAL` | duration | `45s` | How often runs with stale heartbeats are checked. `0` turns off the scheduler's check. |
 | `scheduler.failure_threshold`<br>`DAGU_SCHEDULER_FAILURE_THRESHOLD` | int | `3` | Stale checks in a row before a run counts as dead. |
 | `scheduler.retry_failure_window`<br>`DAGU_SCHEDULER_RETRY_FAILURE_WINDOW` | duration | `24h` | How far back failed runs are scanned for automatic retry, by the run's original date. `0` turns scanning off. |
-| `scheduler.wake_hold`<br>`DAGU_SCHEDULER_WAKE_HOLD` | duration | `0` | Longest hold of ticks after the host wakes from sleep. See [Wake Hold](/writing-workflows/scheduling#wake-hold). |
+| `scheduler.wake_hold`<br>`DAGU_SCHEDULER_WAKE_HOLD` | duration | `0` | Longest hold of ticks after the host wakes from sleep. See [Wait After the Host Wakes From Sleep](/writing-workflows/scheduling#wake-hold). |
 | `scheduler.backfill_max_slots`<br>`DAGU_SCHEDULER_BACKFILL_MAX_SLOTS` | int | `10000` | Most slots one backfill may cover. |
-| `dag_runs.retention_days`<br>`DAGU_DAG_RUNS_RETENTION_DAYS` | int | `0` | Least days a finished run is kept by a DAG that keeps days of runs, including a DAG that no longer runs. The scheduler removes older runs every 24 hours. `0` turns it off. See [Server-Wide Retention](/server-admin/operations#server-wide-retention). |
+| `dag_runs.retention_days`<br>`DAGU_DAG_RUNS_RETENTION_DAYS` | int | `0` | Least days a finished run is kept by a DAG that keeps days of runs, including a DAG that no longer runs. The scheduler removes older runs every 24 hours. `0` turns it off. See [Limit the History of the Whole Server](/server-admin/operations#server-wide-retention). |
 
 ## Process Liveness and Shutdown
 
@@ -269,7 +287,7 @@ See [Queue Configuration](/server-admin/queues).
 | `coordinator.port`<br>`DAGU_COORDINATOR_PORT` | int | `50055` | gRPC port. Flag `--coordinator.port`. |
 | `coordinator.advertise`<br>`DAGU_COORDINATOR_ADVERTISE` | string | hostname | Address workers use to reach it. Flag `--coordinator.advertise`. |
 | `coordinator.health_port`<br>`DAGU_COORDINATOR_HEALTH_PORT` | int | `8091` | Health check port. `0` turns it off. |
-| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, queued, for a matching worker before it fails. `0` fails at once. |
+| `coordinator.worker_wait_timeout`<br>`DAGU_COORDINATOR_WORKER_WAIT_TIMEOUT` | duration | `2m` | How long a run waits, shown as queued, for a matching worker before it fails. `0` fails at once. An enqueued or scheduled run waits without a limit, and so does a run that [resumes after a person acted](/writing-workflows/human-in-the-loop#no-worker). |
 | `coordinator.require_token`<br>`DAGU_COORDINATOR_REQUIRE_TOKEN` | bool | `false` | Reject calls without the peer token or an eligible client certificate. |
 | `coordinator.require_tls`<br>`DAGU_COORDINATOR_REQUIRE_TLS` | bool | `false` | Refuse plaintext calls, except health checks, when serving built-in TLS. |
 
@@ -285,7 +303,7 @@ See [Distributed Execution](/server-admin/distributed/) and [Transport Security]
 | `worker.labels`<br>`DAGU_WORKER_LABELS` | string, list, or map | none | Labels that `worker_selector` matches, such as `gpu=true,region=eu`. |
 | `worker.max_active_runs`<br>`DAGU_WORKER_MAX_ACTIVE_RUNS` | int | `100` | Runs the worker executes at once. |
 | `worker.health_port`<br>`DAGU_WORKER_HEALTH_PORT` | int | `8092` | Health check port. `0` turns it off. |
-| `worker.shutdown_timeout`<br>`DAGU_WORKER_SHUTDOWN_TIMEOUT` | duration | `60s` | How long a stopping worker lets runs finish before it cancels them. `0` waits without a limit. |
+| `worker.shutdown_timeout`<br>`DAGU_WORKER_SHUTDOWN_TIMEOUT` | duration | `60s` | How long a stopping worker waits for its runs to stop before it cancels them. `0` waits without a limit. |
 | `worker.postgres_pool.max_open_conns`<br>`DAGU_WORKER_POSTGRES_POOL_MAX_OPEN_CONNS` | int | `25` | PostgreSQL connections the worker's steps share. |
 | `worker.postgres_pool.max_idle_conns`<br>`DAGU_WORKER_POSTGRES_POOL_MAX_IDLE_CONNS` | int | `5` | Idle PostgreSQL connections kept. |
 | `worker.postgres_pool.conn_max_lifetime`<br>`DAGU_WORKER_POSTGRES_POOL_CONN_MAX_LIFETIME` | int | `300` | Connection lifetime, in seconds. |
@@ -297,7 +315,7 @@ Peer settings secure calls between the coordinator, workers, and the processes t
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext h2c, `false` TLS only. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else h2c. |
+| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext, `false` TLS only. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else plaintext. |
 | `peer.cert_file`<br>`DAGU_PEER_CERT_FILE` | path | none | TLS certificate. |
 | `peer.key_file`<br>`DAGU_PEER_KEY_FILE` | path | none | TLS private key. |
 | `peer.client_ca_file`<br>`DAGU_PEER_CLIENT_CA_FILE` | path | none | CA that verifies the other side, for mutual TLS. |
@@ -324,7 +342,7 @@ Remote nodes are other Dagu servers that this UI can switch to. See [Remote Node
 | `remote_nodes[].auth_token` | string | none | API token for `token`. |
 | `remote_nodes[].auth_token_file` | path | none | File holding that token. |
 | `remote_nodes[].skip_tls_verify` | bool | `false` | Skip certificate verification. |
-| `remote_nodes[].timeout` | int | `0` | Timeout in seconds stored with the node. Requests the Web UI forwards use 30 seconds. |
+| `remote_nodes[].timeout` | int | `0` | Timeout in seconds stored with the node. Requests the UI forwards use 30 seconds. |
 
 ## Audit, Events, and Monitoring {#event-store}
 
@@ -344,31 +362,31 @@ Remote nodes are other Dagu servers that this UI can switch to. See [Remote Node
 
 ## Git Sync
 
-See [Git Sync](/server-admin/git-sync).
+These keys set the Git Sync of the default namespace. The other namespaces set theirs on the **Git Sync** page. See [Git Sync](/server-admin/git-sync).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `git_sync.enabled`<br>`DAGU_GITSYNC_ENABLED` | bool | `false` | Sync DAGs and Wiki pages with a repository. |
-| `git_sync.repository`<br>`DAGU_GITSYNC_REPOSITORY` | string | none | Repository URL. For SSH with a user other than `git`, put it in the URL. |
-| `git_sync.branch`<br>`DAGU_GITSYNC_BRANCH` | string | `main` | Branch. |
-| `git_sync.path`<br>`DAGU_GITSYNC_PATH` | string | none | Repository subdirectory to sync. |
-| `git_sync.inventory_path`<br>`DAGU_GITSYNC_INVENTORY_PATH` | string | none | Node inventory file applied on each pull. See [Node Inventories](/server-admin/git-sync#node-inventories). |
-| `git_sync.push_enabled`<br>`DAGU_GITSYNC_PUSH_ENABLED` | bool | `true` | Allow pushing changes. |
+| `git_sync.enabled`<br>`DAGU_GITSYNC_ENABLED` | bool | `false` | Turn Git Sync on. |
+| `git_sync.repository`<br>`DAGU_GITSYNC_REPOSITORY` | string | none | `github.com/org/repo`; an `https://`, `http://`, `ssh://`, `git://`, or `file://` URL; an SSH address such as `git@host:org/repo.git` or `deploy@host:org/repo.git`; or a path on the server. |
+| `git_sync.branch`<br>`DAGU_GITSYNC_BRANCH` | string | `main` | Branch to pull from and push to. |
+| `git_sync.path`<br>`DAGU_GITSYNC_PATH` | string | repository root | Subdirectory that holds the Dagu files. |
+| `git_sync.inventory_path`<br>`DAGU_GITSYNC_INVENTORY_PATH` | string | none | JSON file of node inventories, from the repository root, applied on each pull. See [Node Inventories](/server-admin/git-sync#node-inventories). |
+| `git_sync.push_enabled`<br>`DAGU_GITSYNC_PUSH_ENABLED` | bool | `true` | Publish edits to the repository. `false` makes the server [read-only](/server-admin/git-sync#read-only-servers). |
 | `git_sync.auth.type`<br>`DAGU_GITSYNC_AUTH_TYPE` | string | `token` | `token` or `ssh`. |
 | `git_sync.auth.token`<br>`DAGU_GITSYNC_AUTH_TOKEN` | string | none | Access token for HTTPS. |
 | `git_sync.auth.token_file`<br>`DAGU_GITSYNC_AUTH_TOKEN_FILE` | path | none | File holding the token. |
-| `git_sync.auth.ssh_key_path`<br>`DAGU_GITSYNC_AUTH_SSH_KEY_PATH` | path | none | SSH private key. |
-| `git_sync.auth.ssh_passphrase`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE` | string | none | SSH key passphrase. |
+| `git_sync.auth.ssh_key_path`<br>`DAGU_GITSYNC_AUTH_SSH_KEY_PATH` | path | none | SSH private key, or the `.pub` file of a key in ssh-agent. |
+| `git_sync.auth.ssh_passphrase`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE` | string | none | SSH key passphrase. Not needed for a key in [ssh-agent](/server-admin/git-sync#ssh-agent). |
 | `git_sync.auth.ssh_passphrase_file`<br>`DAGU_GITSYNC_AUTH_SSH_PASSPHRASE_FILE` | path | none | File holding the passphrase. |
-| `git_sync.auto_sync.enabled`<br>`DAGU_GITSYNC_AUTOSYNC_ENABLED` | bool | `false` | Pull in the background. |
-| `git_sync.auto_sync.on_startup`<br>`DAGU_GITSYNC_AUTOSYNC_ON_STARTUP` | bool | `true` | Pull at startup. |
-| `git_sync.auto_sync.interval`<br>`DAGU_GITSYNC_AUTOSYNC_INTERVAL` | int | `300` | Seconds between pulls. `0` pulls only at startup. |
-| `git_sync.commit.author_name`<br>`DAGU_GITSYNC_COMMIT_AUTHOR_NAME` | string | `Dagu` | Commit author name. |
-| `git_sync.commit.author_email`<br>`DAGU_GITSYNC_COMMIT_AUTHOR_EMAIL` | string | `dagu@localhost` | Commit author email. |
+| `git_sync.auto_sync.enabled`<br>`DAGU_GITSYNC_AUTOSYNC_ENABLED` | bool | `false` | Pull in the background while the server runs. |
+| `git_sync.auto_sync.on_startup`<br>`DAGU_GITSYNC_AUTOSYNC_ON_STARTUP` | bool | `true` | With `auto_sync.enabled`, pull when the server starts. |
+| `git_sync.auto_sync.interval`<br>`DAGU_GITSYNC_AUTOSYNC_INTERVAL` | int | `300` | Seconds between background pulls. `0` pulls only at startup. |
+| `git_sync.commit.author_name`<br>`DAGU_GITSYNC_COMMIT_AUTHOR_NAME` | string | `Dagu` | Author of published commits. |
+| `git_sync.commit.author_email`<br>`DAGU_GITSYNC_COMMIT_AUTHOR_EMAIL` | string | `dagu@localhost` | Author email of published commits. |
 
 ## Tunnel
 
-Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel).
+Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tunnel (Tailscale)](/server-admin/tunnel). For the access settings, see [Limit Access Through the Tunnel](/server-admin/tunnel#limit-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -378,12 +396,12 @@ Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tun
 | `tunnel.tailscale.funnel`<br>`DAGU_TUNNEL_TAILSCALE_FUNNEL` | bool | `false` | Expose to the internet with Funnel. |
 | `tunnel.tailscale.https`<br>`DAGU_TUNNEL_TAILSCALE_HTTPS` | bool | `false` | HTTPS inside the tailnet. |
 | `tunnel.tailscale.state_dir`<br>`DAGU_TUNNEL_TAILSCALE_STATE_DIR` | path | `{data_dir}/tailscale` | Tailscale state. |
-| `tunnel.allow_terminal`<br>`DAGU_TUNNEL_ALLOW_TERMINAL` | bool | `false` | No effect on access. Changes only the startup banner. |
-| `tunnel.allowed_ips`<br>`DAGU_TUNNEL_ALLOWED_IPS` | list | none | No effect. |
-| `tunnel.rate_limiting.enabled`<br>`DAGU_TUNNEL_RATE_LIMITING_ENABLED` | bool | `false` | No effect. |
-| `tunnel.rate_limiting.login_attempts`<br>`DAGU_TUNNEL_RATE_LIMITING_LOGIN_ATTEMPTS` | int | `5` | No effect. |
-| `tunnel.rate_limiting.window_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_WINDOW_SECONDS` | int | `300` | No effect. |
-| `tunnel.rate_limiting.block_duration_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_BLOCK_DURATION_SECONDS` | int | `900` | No effect. |
+| `tunnel.allow_terminal`<br>`DAGU_TUNNEL_ALLOW_TERMINAL` | bool | `false` | Let an administrator open a shell on the server's host through the tunnel. Needs `terminal.enabled` too. |
+| `tunnel.allowed_ips`<br>`DAGU_TUNNEL_ALLOWED_IPS` | list | none | Addresses and CIDR ranges that may connect through the tunnel. Empty: `ip_access.allowed_ips` applies. |
+| `tunnel.rate_limiting.enabled`<br>`DAGU_TUNNEL_RATE_LIMITING_ENABLED` | bool | `false` | Limit the failed sign-ins of each client of the tunnel. Needs `auth.mode: builtin`. |
+| `tunnel.rate_limiting.login_attempts`<br>`DAGU_TUNNEL_RATE_LIMITING_LOGIN_ATTEMPTS` | int | `5` | Failed sign-ins that block a client. |
+| `tunnel.rate_limiting.window_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_WINDOW_SECONDS` | int | `300` | Seconds over which failures count. |
+| `tunnel.rate_limiting.block_duration_seconds`<br>`DAGU_TUNNEL_RATE_LIMITING_BLOCK_DURATION_SECONDS` | int | `900` | Seconds a client stays blocked, at least. |
 
 ## License and Dagu Console
 
@@ -395,8 +413,8 @@ Read by `dagu server` only: `dagu start-all` does not start the tunnel. See [Tun
 | `cloud.report`<br>`DAGU_CLOUD_REPORT` | string | unset | What the server reports: `off`, `health`, `runs`, or `errors`. Unset leaves the choice to admins in the UI. See [Monitoring](/overview/console-monitoring). |
 | `cloud.audit`<br>`DAGU_CLOUD_AUDIT` | string | `off` | Audit entries sent to Dagu Console: `off`, `changes`, or `all`. See [Audit Logs in Dagu Console](/overview/console-audit-logs). |
 | `cloud.audit_drain_timeout`<br>`DAGU_CLOUD_AUDIT_DRAIN_TIMEOUT` | duration | `25s` | Time a stopping server spends sending remaining audit entries. `0` stops at once; other values are at least `5s`. |
-| `cloud.remote_access`<br>`DAGU_CLOUD_REMOTE_ACCESS` | string | unset | Highest role of Dagu Cloud users on this server: `off`, `viewer`, `operator`, or `developer`. Unset leaves the choice to the UI. See [Remote Access](/overview/cloud-remote-access). |
-| `cloud.remote_approvals`<br>`DAGU_CLOUD_REMOTE_APPROVALS` | bool | unset | Whether those users may approve, reject, or push back waiting steps. |
+| `cloud.remote_access`<br>`DAGU_CLOUD_REMOTE_ACCESS` | string | unset | Highest role of Dagu Cloud users on this server: `off`, `viewer`, `operator`, or `developer`. Unset leaves the choice to the UI. See [Remote MCP](/overview/cloud-remote-access). |
+| `cloud.remote_approvals`<br>`DAGU_CLOUD_REMOTE_APPROVALS` | bool | unset | Whether those users may approve, reject, or push back waiting steps, release held steps, and set the status of a step. |
 | `cloud.run_key`<br>`DAGU_CLOUD_RUN_KEY` | string | none | Run key (`drk_...`) that makes top-level CLI runs report as job runs. See [Job Runs](/overview/console-job-runs). |
 
 ## Secret Providers
@@ -428,11 +446,11 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `browser.sandbox`<br>`DAGU_BROWSER_SANDBOX` | bool | `true` | Chromium sandbox. Set `false` only where it cannot start; see [Requirements](/step-types/browser#requirements). |
-| `browser.max_open`<br>`DAGU_BROWSER_MAX_OPEN` | int | `0` | Most browsers open at once; `0` means no limit. See [Limiting Open Browsers](/step-types/browser#limiting-open-browsers). |
+| `browser.sandbox`<br>`DAGU_BROWSER_SANDBOX` | bool | `true` | Chromium sandbox. Set `false` only where it cannot start; see [Requirements](/step-types/browser-reference#chrome-sandbox). |
+| `browser.max_open`<br>`DAGU_BROWSER_MAX_OPEN` | int | `0` | Most browsers open at once; `0` means no limit. See [Limiting Open Browsers](/step-types/browser-reference#limiting-open-browsers). |
 | `browser.slots_dir`<br>`DAGU_BROWSER_SLOTS_DIR` | path | `<user cache dir>/dagu/browser-slots` | Where browsers are counted toward `max_open`. Processes sharing it share the limit. |
 | `browser.write_gate`<br>`DAGU_BROWSER_WRITE_GATE` | string | `off` | Least strict [write gate](/step-types/browser#write-gate): `off`, `record`, `ask`, or `rehearse`. |
-| `browser.write_policy`<br>`DAGU_BROWSER_WRITE_POLICY` | path | none | [Write policy](/step-types/browser#write-policy) file. |
+| `browser.write_policy`<br>`DAGU_BROWSER_WRITE_POLICY` | path | none | [Write policy](/step-types/browser-reference#write-policy) file. |
 | `browser.guard_client_certificates`<br>`DAGU_BROWSER_GUARD_CLIENT_CERTIFICATES` | bool | `true` with client certificates | Keep the browser from prompting for a client certificate. |
 | `browser.client_certificates[].hosts` | list | none | Hosts the certificate is presented to: a name, `*.example.com`, or `*`. |
 | `browser.client_certificates[].pfx_file` | path | none | PKCS#12 file with certificate and key. |
@@ -446,7 +464,7 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 
 ### Browser Certificate Trust
 
-`browser.trusted_cas` adds private CAs for named sites, on each machine that runs browsers. Trust is only added: the system CAs and every `client_certificates[].ca_file` stay trusted. Hosts listed in `trusted_cas` always go through Dagu's certificate proxy. For an HTTPS upstream proxy with a private CA, add an entry for the proxy's host name. See [Trusted Certificate Authorities](/step-types/browser#trusted-certificate-authorities).
+`browser.trusted_cas` adds private CAs for named sites, on each machine that runs browsers. Trust is only added: the system CAs and every `client_certificates[].ca_file` stay trusted. Hosts listed in `trusted_cas` always go through Dagu's certificate proxy. For an HTTPS upstream proxy with a private CA, add an entry for the proxy's host name. See [Trusted Certificate Authorities](/step-types/browser-reference#trusted-certificate-authorities).
 
 `browser.guard_client_certificates` keeps Chrome from asking the user to pick a client certificate. Dagu checks each other HTTPS site once with its own TLS handshake:
 
@@ -455,6 +473,22 @@ Settings for every browser that [browser steps](/step-types/browser) start on th
 - Under TLS 1.3 a certificate request is encrypted, so a site that asks Chrome but did not ask during the check can still reach Chrome's certificate prompt.
 
 The guard also trusts the `client_certificates[].ca_file` CAs for other hosts. Use `trusted_cas` to limit a CA to named hosts.
+
+## Sandbox
+
+Settings of the [sandboxes](/writing-workflows/sandbox/) (beta) on this host. Each host has its own, also the host of each worker. The **Sandboxes** page sets all but `deny_network` for each host, without a restart. A variable or this file wins over the page. A size is a whole number with `MiB` or `GiB`. See [CPU, Memory, and Disk](/writing-workflows/sandbox/resources#host).
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `sandbox.max_memory`<br>`DAGU_SANDBOX_MAX_MEMORY` | size | half of the host's memory, rounded to the nearest GiB, at least `512MiB` | Memory of all sandboxes that run at once, as the sum of their `memory`. |
+| `sandbox.max_cpus`<br>`DAGU_SANDBOX_MAX_CPUS` | int | no limit | CPUs of all sandboxes that run at once, as the sum of their `cpus`. `0` means no limit. |
+| `sandbox.max_disk`<br>`DAGU_SANDBOX_MAX_DISK` | size | `60GiB` | Space for all images, downloaded agent CLIs, and sandboxes together. |
+| `sandbox.keep_unused`<br>`DAGU_SANDBOX_KEEP_UNUSED` | duration | never | Delete a named sandbox that no step and no shell used for this long, such as `30d`. `0` means never. |
+| `sandbox.default_image`<br>`DAGU_SANDBOX_DEFAULT_IMAGE` | string | `node:26` | Image of a new sandbox whose workflow sets no `image`. |
+| `sandbox.default_cpus`<br>`DAGU_SANDBOX_DEFAULT_CPUS` | int | `2` | CPUs of a new sandbox whose workflow sets no `cpus`, never more than `max_cpus`. |
+| `sandbox.default_memory`<br>`DAGU_SANDBOX_DEFAULT_MEMORY` | size | `4GiB` | Memory of a new sandbox whose workflow sets no `memory`, never more than `max_memory`. |
+| `sandbox.default_disk`<br>`DAGU_SANDBOX_DEFAULT_DISK` | size | `20GiB` | Disk of a new sandbox whose workflow sets no `disk`. |
+| `sandbox.deny_network`<br>`DAGU_SANDBOX_DENY_NETWORK` | list | none | Destinations that no sandbox reaches. See [Destinations That No Sandbox Reaches](/writing-workflows/sandbox/manage#deny-network). |
 
 ## Agent Tools
 
@@ -465,25 +499,23 @@ File only: setting `DAGU_AGENT_TOOLS` stops startup, and so does an unknown key 
 | `agent_tools.max_tools` | int | `64` | Most tools in a step's catalog. A larger catalog fails the step. |
 | `agent_tools.tool_result_max_bytes` | int | `524288` | Largest tool result sent to the model. `0` means no limit. |
 
-## Sandbox
+## AI
 
-The restricted Linux users that run [`agent.run` steps with `with.sandbox: true`](/writing-workflows/secrets#agent-written-code). Without the block, the host has no sandbox, and such a step fails before its CLI starts. File only: setting `DAGU_SANDBOX` stops startup.
-
-```yaml
-sandbox:
-  mode: user
-  uid: 61000
-```
+The model lists of [model connections](/features/connections/models), and whether model steps must use one. File only: no environment variable sets the block. A wrong type or a value out of range stops startup, and an unknown key in the block is logged as a warning and ignored.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `sandbox.mode` | string | none | `user`, the only mode. Required in the block. |
-| `sandbox.uid` | int | `61000` | First user ID of the range of restricted users, 1 to 4294967294. The range holds no user or group ID of the process. Each user's group ID is its user ID. |
-| `sandbox.size` | int | `128` | Number of restricted users in the range, 1 to 1024. Each sandboxed step runs as a free one. |
+| `ai.models_refresh_hours` | int | `24` | Age of a model list after which a reader starts a new read in the background, `0` to `720`. `0` reads a list only on a create, a change, or a Reload. |
+| `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, `1` to `300`. A value above `20` can make `dagu connection test` exceed its 30-second timeout. |
+| `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
 
-- A value of the wrong type or out of range, `uid` or `size` without `mode`, or an unknown key stops startup.
-- The users need no `/etc/passwd` entry. Reserve the range: no account or group of the host may use an ID in it.
-- `dagu sandbox check` prints the range and checks that this process can use it.
+## Conversations
+
+The conversations of [chat steps](/writing-workflows/chat-steps#where-conversations-are-stored). On distributed workers, the coordinator's host applies it.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `conversations.max_size`<br>`DAGU_CONVERSATIONS_MAX_SIZE` | int | `268435456` | Largest size of the files of one agent conversation, in bytes (256 MiB). A turn that would pass it keeps nothing and fails. Must be above `0`. |
 
 ## OpenCode
 
@@ -557,16 +589,3 @@ Old names still load. The current name wins when both are set.
 | Windows | `windows-1250` to `windows-1258` (`cp1250` to `cp1258`; `ansi` is `windows-1252`) |
 | DOS | `ibm437`, `ibm850`, `ibm852`, `ibm855`, `ibm858`, `ibm860`, `ibm862`, `ibm863`, `ibm865`, `ibm866` (`cp437` and so on) |
 | Other | `koi8-r`, `koi8-u`, `macintosh` (`macroman`) |
-
-## Suspend Flag Upgrades
-
-Suspended DAGs are recorded as flag files in `paths.suspend_flags_dir`, which defaults to `{data_dir}/suspend` so that every process sharing the data directory shares suspension state. A path outside `data_dir` logs a warning.
-
-::: details Upgrading from the old default location
-With the default path, Dagu also reads flags from the previous default: `suspend/` under the Dagu home, or `$XDG_DATA_HOME/dagu/suspend` in the XDG layout. The leading scheduler copies them into the new directory before it processes runs, and keeps the originals. Suspending a DAG writes the new flag before it removes the legacy one; resuming removes both. An explicit `paths.suspend_flags_dir` turns this off.
-
-- Make the same legacy flags available to every server and scheduler, and reconcile per-host flag directories first.
-- Upgrade every process before changing suspension state. Older processes that write legacy flags must not run beside upgraded ones.
-- Keep the legacy directory in backups until the scheduler has copied it.
-- To roll back, configure the older version to use the new suspend directory.
-:::

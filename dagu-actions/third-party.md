@@ -32,7 +32,7 @@ steps:
       path: /backups/db.dump
 ```
 
-The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [References](/dagu-actions/execution-model#references).
+The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](/dagu-actions/execution-model#references).
 
 ## Build a Package
 
@@ -95,19 +95,11 @@ The package below backs the `acme/file-checksum` call above.
 
 ## Package Rules
 
-| Rule | Details |
-| --- | --- |
-| Manifest keys | Only `apiVersion` (must be `v1alpha1`), `name`, `dag`, `inputs`, `outputs`. |
-| No `working_dir` | The workflow runs in a copy of the package, so relative paths point into it. |
-| Tools | Declare CLIs in the workflow's [`tools`](/writing-workflows/tools). The caller's `tools` are not passed in. |
-| Size | Up to 64 MiB compressed, 256 MiB uncompressed, and 8192 files. No symlinks. `.git` is left out. |
-| Outputs | Publish with `stdout.outputs`, `outputs.write`, or object-form `output:`. The result must match `outputs`. |
+[Action Package Execution](/dagu-actions/execution-model) has the rules that a package must follow:
 
-[Action Package Execution](/dagu-actions/execution-model) explains each rule, how inputs arrive, and how failures surface.
-
-## Related
-
-- [Action Package Execution](/dagu-actions/execution-model)
-- [Outputs Action](/step-types/outputs)
-- [Custom Actions](/dagu-actions/custom)
-- [Shared-Nothing Workers](/server-admin/distributed/workers/shared-nothing)
+- [Manifest](/dagu-actions/execution-model#package-layout): the keys that `dagu-action.yaml` takes.
+- [Inputs](/dagu-actions/execution-model#inputs): how the workflow reads what the caller passes in `with:`.
+- [Working directory and size](/dagu-actions/execution-model#workspace): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.
+- [Tools](/dagu-actions/execution-model#tools): the CLIs that the package brings.
+- [Outputs](/dagu-actions/execution-model#outputs): the ways to return values to the caller.
+- [Failures](/dagu-actions/execution-model#failures): what the caller sees when the package fails.

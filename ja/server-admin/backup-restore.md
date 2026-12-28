@@ -4,14 +4,14 @@ description: DAGU_HOME のどこをコピーするか、整合性のあるバッ
 
 # バックアップとリストア {#backup-and-restore}
 
-Dagu はすべての状態を `DAGU_HOME` の下のファイルに保存します。バックアップは、実行中のプロセスを表すディレクトリを除いた、このディレクトリのコピーです。データベースのダンプは必要ありません。
+Dagu は、すべての状態を `DAGU_HOME` の下のファイルに保存します。バックアップするには、Dagu を停止してこのディレクトリをコピーします。ただし、動作中のプロセスの情報を持つディレクトリは除きます。データベースのダンプは必要ありません。
 
-## 保存場所 {#what-to-back-up}
+## バックアップの対象 {#what-to-back-up}
 
 ```text
 $DAGU_HOME/
 ├── config.yaml           サーバーの設定
-├── base.yaml             デフォルト名前空間の DAG の共通デフォルト
+├── base.yaml             デフォルト名前空間の DAG の共通の既定値
 ├── calendars/            ビジネスカレンダー
 ├── dags/                 デフォルト名前空間の DAG ファイル。Wiki は dags/wiki/
 ├── namespaces/           その他の名前空間の DAG ファイル、ベース設定、Wiki
@@ -21,7 +21,7 @@ $DAGU_HOME/
 │   ├── users/  apikeys/  namespaces.json
 │   ├── scheduler/
 │   │   └── locks/        除外
-│   ├── namespaces/<name>/  各名前空間の実行履歴、ログ、アーティファクト、シークレット、設定
+│   ├── namespaces/<name>/  各名前空間の実行履歴、ログ、成果物、シークレット、設定
 │   │   ├── state/proc/          除外
 │   │   └── library/state/proc/  除外
 │   ├── service-registry/ 除外
@@ -30,42 +30,35 @@ $DAGU_HOME/
 └── logs/                 管理ログ。監査ログは logs/admin/audit/
 ```
 
-`除外` と記したディレクトリ以外をすべてバックアップします。これらはリストア後には存在しないプロセスの情報です。`dags/` を省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
-
-`DAGU_HOME` の場所は、サービスと同じ設定と環境で `dagu config` を実行すると確認できます。使用中の主なパスが表示されます。`paths.dags_dir`、`paths.namespaces_dir`、`paths.alt_dags_dir`、`paths.log_dir` などで `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
-
-| インストール方法 | デフォルトの `DAGU_HOME` |
-| --- | --- |
-| スクリプトインストーラー、Linux のシステムサービス | `/var/lib/dagu` |
-| スクリプトインストーラー、ユーザーサービスまたは macOS | `~/.dagu` |
-| Windows インストーラー、サービス | `%ProgramData%\Dagu` |
-| Docker イメージ | `/var/lib/dagu` |
-| Helm チャート | `/data` |
-| `DAGU_HOME` が未設定 | `~/.dagu` があればそこ。なければ下のように分かれます |
-
-`DAGU_HOME` も `~/.dagu` もない場合、設定、`dags/`、`calendars/` はどの OS でも `~/.config/dagu` にあり、`data/` と `logs/` は OS のデータディレクトリにあります。
-
-| OS | `data/` と `logs/` |
-| --- | --- |
-| Linux | `~/.local/share/dagu` |
-| macOS | `~/Library/Application Support/dagu` |
-| Windows | `%LOCALAPPDATA%\dagu` |
-
-`XDG_DATA_HOME` を設定している場合は、どの OS でも `data/` と `logs/` は `$XDG_DATA_HOME/dagu` にあります。
+`除外` と記したディレクトリ以外を、すべてバックアップします。除外するディレクトリにあるのは、リストアした後には存在しないプロセスの情報です。`dags/` や、`namespaces/` の中の名前空間のディレクトリを省いてよいのは、[Git Sync](/server-admin/git-sync) がその中のすべてのファイルを保持している場合だけです。
 
 ::: danger 暗号鍵を保管してください
-シークレットなど Dagu が暗号化する値は、`data/auth/encryption_key` の鍵、または `DAGU_ENCRYPTION_KEY` を設定している場合はその鍵でのみ読み取れます。起動時に鍵がないと Dagu は新しい鍵を生成し、古い値は読み取れなくなります。バックアップは、保護対象のシークレットと同じ水準で保管してください。
+シークレットなど、Dagu が暗号化した値を読めるのは、`data/auth/encryption_key` の鍵だけです。`DAGU_ENCRYPTION_KEY` を設定している場合は、その鍵だけです。起動時に鍵がないと、Dagu は新しい鍵を生成し、それまでの値は読めなくなります。バックアップは、中のシークレットと同じ厳しさで保管してください。
 :::
 
-`data/license/` にはサーバーの ID があります。これがないと、リストアしたサーバーは新しいサーバーとして登録され、ライセンス枠をもう 1 つ使います。[サーバーの識別情報の維持](/ja/overview/self-host-license#keep-the-server-s-identity)を参照してください。
+`data/license/` にはサーバーの ID があります。これがないと、リストアしたサーバーは新しいサーバーとして登録され、サーバー枠をもう 1 つ使います。[サーバーの識別情報の維持](/ja/overview/console-servers-manage#keep-the-server-s-identity)を参照してください。
+
+### `DAGU_HOME` の場所を調べる {#find-dagu-home}
+
+サービスと同じ設定と環境で `dagu config` を実行します。使われている主なパスが表示されます。`paths.dags_dir`、`paths.namespaces_dir`、`paths.alt_dags_dir`、`paths.log_dir` などの設定で `DAGU_HOME` の外に移したパスがあれば、それもバックアップします。
+
+| インストール方法 | 既定の `DAGU_HOME` |
+| --- | --- |
+| スクリプトインストーラ、Linux のシステムサービス | `/var/lib/dagu` |
+| スクリプトインストーラ、ユーザーサービスまたは macOS | `~/.dagu` |
+| Windows インストーラ、サービス | `%ProgramData%\Dagu` |
+| Docker イメージ | `/var/lib/dagu` |
+| Helm チャート | `/data` |
+
+`DAGU_HOME` を設定していない場合、`~/.dagu` があれば、それが `DAGU_HOME` になります。なければ、ファイルは 2 つのディレクトリに分かれます。設定、`dags/`、`namespaces/`、`calendars/` は `~/.config/dagu` に、`data/` と `logs/` は OS のデータディレクトリにあります。両方をバックアップしてください。OS ごとのパスは [File Locations](/server-admin/configuration#file-locations) (英語) を参照してください。
 
 ## バックアップの手順 {#back-up}
 
 1. コピー中にファイルが変わらないよう、Dagu を停止します。アクティブ/スタンバイのペアでは、両方のホストで停止します。
-2. それらのディレクトリを除いて `DAGU_HOME` をコピーします。
+2. `除外` のディレクトリを除いて `DAGU_HOME` をコピーします。
 3. Dagu を起動します。
 
-スクリプトインストーラーのシステムサービス (`DAGU_HOME=/var/lib/dagu`) の例です。
+次は、スクリプトインストーラのシステムサービス (`DAGU_HOME=/var/lib/dagu`) の例です。
 
 ```bash
 sudo systemctl stop dagu
@@ -81,40 +74,40 @@ sudo tar -C /var/lib -czf /backup/dagu-$(date +%F).tar.gz \
 sudo systemctl start dagu
 ```
 
-[高可用性](/ja/server-admin/deployment/high-availability)のペアでは、代わりに両方のホストで `dagu-scheduler dagu-server` を停止、起動します。
+[高可用性](/ja/server-admin/deployment/high-availability)のペアでは、代わりに両方のホストで `dagu-scheduler dagu-server` を停止し、起動します。
 
-停止せずにバックアップするには、LVM、ZFS、または NFS ファイラーでボリュームのアトミックなスナップショットを取得します。稼働中のシステムをファイル単位でコピーすると、あるファイルは変更前、関連するファイルは変更後の状態で取得されることがあります。
+停止せずにバックアップするには、LVM、ZFS、または NFS ストレージの機能で、ある一時点のボリューム全体のスナップショットを取得します。動作中にファイルを 1 つずつコピーすると、あるファイルは変更前、関連する別のファイルは変更後の内容になることがあります。
 
 ## リストアの手順 {#restore}
 
 1. すべてのホストで Dagu を停止します。
-2. ファイルを同じ絶対パスにリストアします。データディレクトリのパスは各スケジュールスロットの実行 ID の一部です。そのため、別のパスにリストアすると、キャッチアップで実行済みのスロットが再度実行される場合があります。
+2. ファイルを同じ絶対パスにリストアします。スケジュールによる実行の ID には、データディレクトリのパスが含まれます。そのため、別のパスにリストアすると、実行済みの予定時刻の分が、手順 3 で説明する動作でもう一度実行されることがあります。
 
    ```bash
    sudo tar -C /var/lib -xzf /backup/dagu-2026-11-09.tar.gz
    sudo chown -R dagu:dagu /var/lib/dagu
    ```
 
-3. リプレイしてよいものを決めます。`catchup_window` を設定した DAG は、スケジューラの起動時に、バックアップ以降に実行されなかったスロットをウィンドウの範囲でリプレイします。これを防ぐには、先に `dagu server` だけを起動して対象の DAG を[一時停止 (suspend)](/web-ui/api#suspend-resume-dag-scheduling) します。何もリプレイしない場合は[スケジューラを一時停止](/writing-workflows/scheduling#pausing-the-scheduler)します。
-4. スケジューラ、またはサービス全体を起動します。
+3. さかのぼって実行してよい DAG を決めます。`catchup_window` を設定した DAG は、スケジューラーの起動時に、バックアップの後に過ぎた予定時刻の分を、`catchup_window` の範囲でさかのぼって実行します。これを防ぐには、先に `dagu server` だけを起動し、対象の DAG を[一時停止 (suspend)](/web-ui/api#suspend-resume-dag-scheduling) します。どの DAG もさかのぼって実行しない場合は、[スケジューラーを一時停止](/writing-workflows/scheduling#pausing-the-scheduler)します。
+4. スケジューラー、またはサービス全体を起動します。
 5. 結果を確認します。
 
    ```bash
    dagu history --limit 5
-   # Scheduler health, served by `dagu scheduler` (not start-all)
+   # スケジューラーの状態。`dagu scheduler` だけが提供する (start-all は提供しない)
    curl -s http://localhost:8090/health
    ```
 
-   シークレットを使う DAG を 1 つ実行します。成功すれば、暗号鍵はリストアされています。
+   シークレットを使う DAG を 1 つ実行します。成功すれば、暗号鍵もリストアできています。
 
-バックアップの取得時に進行中だった実行は、実行中と表示されます。Dagu はそのプロセスがないことを検出し、次にその実行が読み取られたとき (DAG 一覧や `dagu status` など) に失敗としてマークします。[Zombie Detection](/writing-workflows/scheduling#zombie-detection) (英語) を参照してください。
+バックアップの取得時に進行中だった実行は、実行中と表示されます。DAG の一覧や `dagu status` などでその実行が次に読み取られると、Dagu はプロセスがないことに気付き、失敗としてマークします。[Runs Whose Process Died](/writing-workflows/scheduling#zombie-detection) (英語) を参照してください。
 
 ## バックアップのテスト {#test-your-backups}
 
-定期的に別のホストへリストアし、シークレットを使うワークフローを 1 つ実行してください。リストアしたことのないバックアップは、検証されていません。
+定期的に別のホストへリストアし、シークレットを使うワークフローを 1 つ実行してください。一度もリストアしていないバックアップは、使えるかどうかわかりません。
 
 ## 関連ページ {#related}
 
-- [アップグレード](/ja/server-admin/upgrades): アップグレードの前にバックアップを取得し、そこからロールバックします
-- [スケジューラの高可用性](/ja/server-admin/deployment/high-availability)
+- [アップグレード](/ja/server-admin/upgrades): 事前にバックアップを取得します。ロールバックするときは、そのバックアップをリストアします
+- [スケジューラーの高可用性](/ja/server-admin/deployment/high-availability)
 - [トラブルシューティング](/ja/server-admin/troubleshooting#sign-in-and-secrets)

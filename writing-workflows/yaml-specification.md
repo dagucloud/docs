@@ -4,7 +4,7 @@ description: Every field a Dagu workflow file accepts, at the top level and on s
 
 # YAML Specification
 
-This page lists every field a workflow file accepts, with its type, default, and a link to the page that explains it. Feature pages own the behavior; this page is the index of names. Unknown fields are rejected.
+Look up here which fields a workflow file accepts, with their types and defaults. Each entry links to the page that explains the feature. To learn how to write a workflow, start with [Workflow Basics](/writing-workflows/basics). Unknown fields are rejected.
 
 The same schema ships with the binary:
 
@@ -95,7 +95,7 @@ handler_on:
 | [`container`](#container) | Shared container for the run |
 | [`dates`](#scheduling) | Dates derived from the schedule slot |
 | [`defaults`](#defaults) | Default step settings |
-| [`delay_sec`](#execution-control) | Wait before the first step |
+| [`delay_sec`](#execution-control) | Wait between the starts of steps |
 | [`description`](#metadata) | What the DAG does |
 | [`dotenv`](#data-environment-and-files) | `.env` files to load |
 | [`env`](#data-environment-and-files) | Environment for every step |
@@ -133,6 +133,7 @@ handler_on:
 | [`retry_policy`](#dag-retry-policy) | Retry the whole run |
 | [`run_config`](#execution-control) | Lock fields in the start dialog |
 | [`s3`](#s3) | Defaults for `s3.*` actions |
+| [`sandbox`](#sandbox) | Run the steps in a Linux sandbox (beta) |
 | [`schedule`](#scheduling) | When the DAG runs |
 | [`secrets`](#data-environment-and-files) | Secrets exposed as environment variables |
 | [`shell`](#data-environment-and-files) | Default shell for `run` |
@@ -182,6 +183,7 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`repeat_policy`](#retry-and-repeat) | Run the step repeatedly |
 | [`retry_policy`](#retry-and-repeat) | Retry a failed step |
 | [`run`](#execution) | Shell command or script |
+| [`sandbox`](#sandbox) | Run the step in a Linux sandbox (beta) |
 | [`secrets`](#execution) | Secrets this step receives |
 | [`signal_on_stop`](#execution) | Signal sent when stopped |
 | [`stderr`](#output) | Write stderr to a file or artifact |
@@ -228,7 +230,7 @@ steps:
 | `calendar` | string | | [Business calendar](/writing-workflows/business-calendars) for start entries that name none: `weekdays`, a calendar file, or `none`. |
 | `dates` | map | | Dates derived from the schedule slot, read as `${dates.NAME}`. See [Schedule Dates](/writing-workflows/schedule-dates). |
 | `skip_if_successful` | boolean | `false` | Skip a scheduled run when the DAG already succeeded since the previous scheduled time. Manual runs always run. |
-| `catchup_window` | duration | | How far back to replay missed runs after scheduler downtime, such as `6h` or `2d12h`. Omit to replay none. |
+| `catchup_window` | duration | | How far back to replay missed runs after scheduler downtime, such as `6h` or `2d12h`. `""` replays none. |
 | `overlap_policy` | string | `skip` | A catch-up run while the DAG is running: `skip`, `all`, or `latest`. |
 | `restart_policy` | string | `no` | `always` or `unless-stopped` keeps a run alive like a service. Not with `schedule` or a DAG `retry_policy`. See [Services](/writing-workflows/services). |
 | `restart_wait_sec` | integer | `0` | With `restart_policy`, seconds between one run's end and the next start, at least `1`. |
@@ -254,10 +256,10 @@ schedule:
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `queue` | string | DAG name | Queue from the server configuration. See [Queues](/server-admin/queues). |
+| `queue` | string | DAG name | Queue from the server configuration; see [Queues](/server-admin/queues). Can read `${params.*}` and `${env.*}`; see [Queue Names from Params](/writing-workflows/queues#queue-names-from-params). |
 | `max_active_steps` | integer | `0` | Steps running at once in one run. `0` or less is unlimited; `-1` clears a base-config value. |
 | `timeout_sec` | integer | `0` | Time limit for the whole run. `0` is none. |
-| `delay_sec` | integer | `0` | Seconds to wait before the first step. |
+| `delay_sec` | integer | `0` | Seconds to wait after the start of each step before the next one starts. |
 | `max_clean_up_time_sec` | integer | `5` | Seconds to stop steps and finish logs before processes are killed. |
 | `preconditions` | string or list | | Checks before any step. See [Conditions and Continuation](#conditions-and-continuation). |
 | `retry_policy` | map | | Retries the whole run. See [DAG Retry Policy](#dag-retry-policy). |
@@ -278,7 +280,7 @@ Top-level `resources` limits the run on its host. Kubernetes pod resources go un
 
 #### DAG Retry Policy {#dag-retry-policy}
 
-Root `retry_policy` makes the scheduler start the whole run again after a failure. Step-level [`retry_policy`](#retry-and-repeat) is separate.
+A `retry_policy` at the top level makes the scheduler start the whole run again after a failure. Step-level [`retry_policy`](#retry-and-repeat) is separate.
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -318,7 +320,7 @@ Root `retry_policy` makes the scheduler start the whole run again after a failur
 
 #### DAG Outputs
 
-Root `outputs` names the results of a DAG. Each value is exactly one declared output of a top-level step. Results are read from a run that succeeded or partially succeeded, for example by an [A2A](/step-types/a2a) caller.
+`outputs` at the top level names the results that a run of the DAG returns. Each value is exactly one declared output of a top-level step.
 
 ```yaml
 outputs:
@@ -331,7 +333,18 @@ steps:
       - name: summary
 ```
 
-Root `outputs` is not resolved at run time and does not change when steps run. A result is left out when its step published nothing or the value was masked as a secret.
+| Reader | Where the results are |
+| --- | --- |
+| Parent DAG | `${steps.<id>.outputs.summary}` on the step that runs this DAG. See [Read Child Results](/writing-workflows/sub-dags#reading-child-results). |
+| Web UI | The run's **Outputs** tab. See [View Outputs in the UI](/writing-workflows/outputs#view-outputs-in-the-web-ui). |
+| REST API | `GET /api/v1/dag-runs/{name}/{dagRunId}/outputs` |
+| MCP client | `outputs` of a finished run. See [MCP Tools](/mcp/tools). |
+| A2A client | The `outputs` artifact of the task. See [Publish a Workflow](/ai/a2a/publish). |
+
+- Only a run that succeeded or partially succeeded has results.
+- A result is left out when its step published nothing or the value was masked as a secret.
+- A result replaces a value that a step publishes under the same name, for example with `outputs.write`.
+- Top-level `outputs` does not change when steps run.
 
 ### Parameters
 
@@ -387,13 +400,13 @@ A step's `action` can name a built-in, a custom action from this file or the bas
 | Field | Type | Description |
 | --- | --- | --- |
 | `container` | string or map | Shared container for the run. See [Container](#container). |
-| `registry_auths` | string or map | Credentials for private registries, as a `DOCKER_AUTH_CONFIG` JSON string or a map by registry host. See [Private Registries](/writing-workflows/container#private-registries). |
+| `registry_auths` | string or map | Credentials for private registries, as a `DOCKER_AUTH_CONFIG` JSON string or a map by registry host. `password` and `auth` take `{ secret: <ref> }`. See [Private Registries](/writing-workflows/container#private-registries). |
 | `ssh` | map | Runs every `run` step on a remote host, and is the default connection of `ssh.run` and `sftp.*`. See [SSH](#ssh). |
 | `s3` | map | Defaults for `s3.*` actions. See [S3](#s3). |
 | `llm` | map | Defaults for `chat.completion`, or the model of an agent DAG. See [LLM](#llm). |
 | `redis` | map | Defaults for `redis.*` actions. See [Redis](#redis). |
 | `kubernetes` | map | Defaults for `kubernetes.run`. See [Kubernetes](#kubernetes). |
-| `harness` | map | Defaults for `harness.run`: `provider`, `model`, `fallback`, and other provider options. See [Harness](/step-types/harness/). |
+| `harness` | map | Defaults for `harness.run`: `provider`, `model`, `args`, `fallback`, and other keys of `harness.run`. See [Coding agents](/step-types/harness/). |
 | `harnesses` | map | Custom coding-agent CLIs that `harness.run` names in `with.provider`. |
 | `mail_accounts` | map | Mailboxes keyed by address, used by `mail.search`, `mail.organize`, and `mail.send`. See [Mail Accounts](/step-types/mailbox#mail-accounts). |
 | `otel` | map | Tracing: `enabled`, `endpoint`, `headers`, `insecure`, `timeout`, and `resource`. See [OpenTelemetry](/server-admin/opentelemetry). |
@@ -428,6 +441,18 @@ container:
 
 Not with a DAG-level `ssh`. See [Container](/writing-workflows/container) for behavior and step-level containers.
 
+#### Sandbox
+
+A DAG-level `sandbox` runs every `run` and `harness.run` step in a Linux sandbox on the host, without a container runtime. In beta.
+
+```yaml
+sandbox:
+  name: dev
+  image: node:22
+```
+
+It takes an object, or `true` for the defaults. The keys are `image`, `name`, `exclude`, `network`, `cpus`, `memory`, and `disk`. A step's `sandbox` replaces it whole, and also takes the name of a sandbox described in the file, or `false` to run on the host. Not with `container`, and not in a base config. See [Sandbox Reference](/writing-workflows/sandbox/reference).
+
 #### SSH
 
 ```yaml
@@ -441,7 +466,7 @@ steps:
     run: systemctl status myapp
 ```
 
-`status` runs on `app.example.com`. Fields: `host`, `user`, `port` (default `22`), `key`, `password`, `passphrase`, `known_host_file`, `strict_host_key` (default `true`), `timeout` (default `30s`), `shell`, and `bastion`. `key`, `password`, and `passphrase` also accept `{secret: <ref>}`. An `ssh.run` step that sets connection fields in `with` replaces this block. See [SSH](/step-types/ssh).
+`status` runs on `app.example.com`. Fields: `host` (a host name, an IP address, or `vsock/<CID>`), `user`, `port` (default `22`), `key`, `password`, `passphrase`, `known_host_file`, `strict_host_key` (default `true`), `timeout` (default `30s`), `shell`, and `bastion`. `key`, `password`, and `passphrase` also accept `{secret: <ref>}`. An `ssh.run` step that sets connection fields in `with` replaces this block. See [SSH](/step-types/ssh).
 
 #### S3
 
@@ -564,6 +589,7 @@ steps:
 | Actions | Purpose |
 | --- | --- |
 | `a2a.send`, `a2a.get_task` | Call a remote [A2A](/step-types/a2a) agent |
+| `agent.run` | Coding agent with only the tools the step names. See [Limit What the Agent Can Do](/step-types/harness/agent-run). |
 | `archive.create`, `archive.extract`, `archive.list` | [Archives](/step-types/archive) |
 | `artifact.list`, `artifact.read`, `artifact.write` | [Run artifacts](/step-types/artifact) |
 | `browser.run`, `browser.extract` | [Browser](/step-types/browser) automation |
@@ -659,7 +685,7 @@ steps:
 
 ### Human Task
 
-`action: human.task` waits, without running a process, until a person completes it in the Web UI, API, or CLI.
+`action: human.task` waits, without running a process, until a person completes it in the UI, API, or CLI.
 
 ```yaml
 steps:
@@ -688,7 +714,7 @@ steps:
 | `with.push_back.rewind_to` | With `push_back` | Upstream step to run again when the person sends the task back. |
 | `with.push_back.form` | No | Feedback form passed to the rewound steps. |
 
-Only root DAGs can have a human task, and not in `foreach` or a handler. See [Human Tasks](/writing-workflows/human-tasks).
+A human task does not work in a sub-DAG, in `foreach`, or in a handler. See [Human Tasks](/writing-workflows/human-tasks).
 
 ### Nodes
 
@@ -736,7 +762,7 @@ Body steps read the item as `${foreach.item}`, or under the `as` name, with `${f
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. See [Outputs](/writing-workflows/outputs). |
+| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. A string output can add `display: link`. See [Outputs](/writing-workflows/outputs). |
 | `output` | string or map | A string captures stdout into a variable. A map publishes structured outputs; see [Object-Form `output`](/writing-workflows/outputs#object-form). |
 | `output_schema` | map | Inline JSON Schema that stdout JSON must match. On `chat.completion`, the shape the model answers in. |
 | `inputs` | list | Build inputs, each with `name` and `path`. See [Build Workflows](/writing-workflows/incremental-workflows). |
@@ -822,7 +848,7 @@ steps:
       limit: 20
 ```
 
-Each execution reads its index as `${context.step.repeat_index}`. See [Durable Execution](/writing-workflows/durable-execution) and [Control Flow](/writing-workflows/control-flow).
+Each execution reads its index as `${context.step.repeat_index}`. See [Automatic Retries](/writing-workflows/durable-execution) and [Control Flow](/writing-workflows/control-flow).
 
 ### Approval
 
@@ -874,12 +900,3 @@ These fields still load, but new workflows should use the replacement.
 | `tags` | `labels` |
 | `step_types` | `actions` |
 | `max_active_runs` | `queue`, with concurrency set on a server queue. Ignored for local queues. |
-
-## Common Mistakes
-
-- Step IDs cannot contain hyphens.
-- `run` and `action` cannot be used together.
-- `mail.send` takes `message`, not `body`.
-- `output_schema` is an inline schema, not a file path.
-- Listing `dotenv` files does not stop `.env` from loading. `dotenv: []` does.
-- `max_active_steps: 0` means no limit.

@@ -6,7 +6,7 @@ description: Read, write, copy, move, delete, list, and inspect local files with
 
 The `file.*` actions read, write, copy, move, delete, and list files on the host that runs the step. They work the same on every platform and print a JSON result to stdout.
 
-Use them instead of `cp`, `mv`, `rm`, and `mkdir` in `run:` steps. Use [Artifact](/step-types/artifact) for files that belong to the run and should be previewed or downloaded in the Web UI.
+Use them instead of `cp`, `mv`, `rm`, and `mkdir` in `run:` steps. Use [Artifact](/step-types/artifact) for files that belong to the run and should be previewed or downloaded in the UI.
 
 | Action | Does | Required fields |
 | --- | --- | --- |
@@ -216,7 +216,7 @@ steps:
 | `include_dirs` | `list` | No | `false` | Include directory entries. |
 | `dry_run` | `write`, `copy`, `move`, `delete`, `mkdir` | No | `false` | Report the result without changing anything. |
 
-Every field accepts references such as `${params.name}` and `${steps.id.outputs.name}`.
+`path`, `source`, `destination`, `content`, and `pattern` accept references such as `${params.name}` and `${steps.id.outputs.name}`. Write the other fields as literal values; a reference there fails validation.
 
 ## Output
 

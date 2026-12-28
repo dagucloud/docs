@@ -80,7 +80,7 @@ steps:
     run: ./sync-crm.sh
 ```
 
-A scheduled run is skipped when the DAG already succeeded since the previous scheduled time. Manual runs always run. See [Skip Redundant Runs](/writing-workflows/scheduling#skip-redundant-runs).
+A scheduled run is skipped when the DAG already succeeded since the previous scheduled time. Manual runs always run. See [Skip a Run After a Success](/writing-workflows/scheduling#skip-redundant-runs).
 
 ## Replay Every Missed Hour {#replay-every-missed-hour}
 
@@ -154,7 +154,7 @@ steps:
     run: ./load-warehouse.sh
 ```
 
-Scheduled runs, catch-up runs, retries, and runs added with `dagu enqueue` wait for a free slot. A DAG without `queue` runs one instance at a time. See [Queue Assignment](/writing-workflows/queues) and [Queue Configuration](/server-admin/queues).
+Scheduled runs, catch-up runs, retries, and runs added with `dagu enqueue` wait for a free slot. A DAG without `queue` runs one instance at a time. See [Queue Assignment](/writing-workflows/queues) and [Queues](/server-admin/queues).
 
 ## Run Only During Business Hours {#start-stop-restart-windows}
 
@@ -226,4 +226,4 @@ steps:
     run: ./backup-db.sh
 ```
 
-Put `smtp` and `error_mail` in the [base configuration](/server-admin/base-config) to share them across DAGs. To route alerts to Slack, Teams, or webhooks from the Web UI, use [Notifications](/web-ui/notifications). See [Email Notifications](/writing-workflows/email-notifications).
+Put `smtp` and `error_mail` in the [base configuration](/server-admin/base-config) to share them across DAGs. To route alerts to Slack, Teams, or webhooks from the UI, use [Notifications](/web-ui/notifications). See [Email Notifications](/writing-workflows/email-notifications).

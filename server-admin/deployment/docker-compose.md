@@ -49,7 +49,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
 
 4. Open `http://localhost:8080` and create the first admin account.
 
-The image's entrypoint keeps Tini as PID 1 and applies `PUID` and `PGID`. To run another command, change only `command:`; see [Entrypoint and Process Reaping](./docker-images#entrypoint-and-process-reaping).
+The image's entrypoint keeps Tini as PID 1 and applies `PUID` and `PGID`. To run another command, change only `command:`; see [How the Container Starts](./docker-images#entrypoint-and-process-reaping).
 
 ## Verify
 

@@ -77,15 +77,15 @@ A value built from a `${...}` reference is stored as a string: `{"last_id": "10"
 | `state.list` | Lists entries, optionally under a key prefix | none |
 | `state.delete` | Deletes one value. A missing key is not an error. | `key` |
 
-Every action also takes `scope` and `namespace`; see [Scopes and Namespaces](#scopes-and-namespaces).
+Every action also takes `scope` and `store`; see [Scopes and Stores](#scopes-and-stores).
 
 ### `state.get`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key` | | State key. `/` separates levels, such as `cursors/orders`. |
-| `default` | | Value returned when the key is missing. |
-| `required` | `false` | Fail the step when the key is missing. |
+| Field | Description |
+| --- | --- |
+| `key` | State key. `/` separates levels, such as `cursors/orders`. |
+| `default` | Value returned when the key is missing. |
+| `required` | Fail the step when the key is missing. Default: `false`. |
 
 The result reports `found`, and when found, `value`, `version`, and `hash`. When the key is missing, `found` is `false` and `value` holds `default` if one is set.
 
@@ -94,6 +94,7 @@ The result reports `found`, and when found, `value`, `version`, and `hash`. When
 {
   "operation": "get",
   "scope": "dag",
+  "store": "orders-sync",
   "namespace": "orders-sync",
   "key": "cursors/orders",
   "found": true,
@@ -106,12 +107,12 @@ The result reports `found`, and when found, `value`, `version`, and `hash`. When
 
 ### `state.set`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key` | | State key. |
-| `value` | | Any JSON value: object, array, string, number, boolean, or `null`. |
-| `expected_version` | | Write only when the stored version equals this. `0` means the key must not exist. See [Concurrent Updates](#concurrent-updates). |
-| `create_only` | `false` | Fail when the key already exists. |
+| Field | Description |
+| --- | --- |
+| `key` | State key. |
+| `value` | Any JSON value: object, array, string, number, boolean, or `null`. |
+| `expected_version` | Write only when the stored version equals this. `0` means the key must not exist. See [Concurrent Updates](#concurrent-updates). |
+| `create_only` | Fail when the key already exists. Default: `false`. |
 
 The result reports the new `version`, `hash`, and `created`, which is `true` when this write created the key.
 
@@ -142,21 +143,21 @@ steps:
         expected: "true"
 ```
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `key`, `value` | | The entry to compare. |
-| `update` | `true` | Store `value` when it changed. Set `false` to compare without writing. |
-| `expected_version` | | Same as for `state.set`. |
+| Field | Description |
+| --- | --- |
+| `key`, `value` | The entry to compare. |
+| `update` | Store `value` when it changed. Set `false` to compare without writing. Default: `true`. |
+| `expected_version` | Same as for `state.set`. |
 
 The result reports `changed` (also `true` when no entry existed), `foundPrevious`, `current`, and `previous` when an entry existed, with the version and hash of the stored entry.
 
 ### `state.list`
 
-| Field | Default | Description |
-| --- | --- | --- |
-| `prefix` | | List only keys starting with this, such as `cursors/`. |
-| `limit` | `0` | Maximum entries. `0` means no limit. |
-| `include_values` | `false` | Include each entry's `value`. |
+| Field | Description |
+| --- | --- |
+| `prefix` | List only keys starting with this, such as `cursors/`. |
+| `limit` | Maximum entries. Default: `0`, which means no limit. |
+| `include_values` | Include each entry's `value`. Default: `false`. |
 
 Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 
@@ -164,16 +165,18 @@ Each entry reports `key`, `version`, `hash`, `createdAt`, and `updatedAt`.
 
 Takes `key`. The result reports `deleted`, which is `false` when the key did not exist.
 
-## Scopes and Namespaces
+<a id="scopes-and-namespaces"></a>
 
-Every entry is identified by `scope`, `namespace`, and `key`. `scope` defaults to `dag`.
+## Scopes and Stores
 
-| Scope | Default namespace | Use for |
+Every entry is identified by `scope`, `store`, and `key`. `scope` defaults to `dag`.
+
+| Scope | Default store | Use for |
 | --- | --- | --- |
 | `dag` | The current DAG's name | State private to one DAG. A sub-DAG gets its own. |
 | `root_dag` | The root run's DAG name | State shared by a DAG and every sub-DAG it calls |
-| `global` | `_` | State shared across every DAG |
-| `custom` | None: `namespace` is required | A named contract shared by several DAGs |
+| `global` | `_` | State shared across every DAG of the [namespace](/web-ui/namespaces) |
+| `custom` | None: `store` is required | A named contract shared by several DAGs |
 
 For state that several DAGs share on purpose, prefer `custom` with a versioned name:
 
@@ -183,15 +186,17 @@ steps:
     action: state.set
     with:
       scope: custom
-      namespace: orders-pipeline-v1
+      store: orders-pipeline-v1
       key: cursors/source-a
       value:
         last_id: 1042
 ```
 
-`scope: dag` with another DAG's name as `namespace` reads that DAG's private state. It works, but it couples the two DAGs to a file name; `custom` survives renames.
+`scope: dag` with another DAG's name as `store` reads that DAG's private state. It works, but it couples the two DAGs to a file name; `custom` survives renames.
 
-Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `namespace` must not contain `/` or `\`.
+Keys may contain `/`, but must not start or end with it, contain empty segments, `.` or `..` segments, or backslashes. A `store` must not contain `/` or `\`.
+
+`namespace` is the deprecated name of `store` and addresses the same store. A step that sets it still runs, and `dagu validate` warns about it; setting both is an error. Each result also repeats `store` as `namespace`.
 
 ## Concurrent Updates
 
@@ -241,7 +246,7 @@ State lives in the state directory of the run's [namespace](/web-ui/namespaces),
 
 The file store is safe for concurrent processes on the same host. File names are encoded so that hierarchical keys, characters Windows rejects, and keys differing only in case do not collide. See [Configuration](/server-admin/configuration#persistent-state-directory).
 
-**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it in the run's namespace under its own `paths.data_dir`. Requests for one scope and namespace always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
+**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it in the run's namespace under its own `paths.data_dir`. Requests for one scope and store always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
 
 ## Related Pages
 

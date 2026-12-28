@@ -30,8 +30,8 @@ If you want a converter for Rundeck job definitions, or a counterpart for a Rund
 | Error handler | `handler_on.failure`, or a step's `retry_policy` and `continue_on` |
 | Job retry and timeout | DAG-level `retry_policy` and `timeout_sec` |
 | Schedule | [`schedule`](/writing-workflows/scheduling), with `CRON_TZ=` for the time zone |
-| Job notifications | [Email](/writing-workflows/email-notifications), Web UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitoring-and-alerts) |
-| Activity and execution logs | Run history and per-step logs in the [Web UI](/overview/web-ui) |
+| Job notifications | [Email](/writing-workflows/email-notifications), UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitoring-and-alerts) |
+| Activity and execution logs | Run history and per-step logs in the [UI](/overview/web-ui) |
 | Nodes and the resource model | [Node inventory](/writing-workflows/node-inventory), imported with `dagu nodes import` |
 | Node filter | Label selector in a step's [`nodes`](/writing-workflows/node-targeting) |
 | Node dispatch over SSH | A step with `nodes`: one run per matched node |
@@ -87,11 +87,11 @@ Every step runs on `app01` over SSH. `calendar: weekdays` keeps the schedule to 
 
 ## Run a Job on Many Nodes
 
-Put the nodes in a [node inventory](/writing-workflows/node-inventory) and select them by label with [`nodes`](/writing-workflows/node-targeting). Dagu connects to inventory nodes over SSH.
+Put the nodes in a [node inventory](/writing-workflows/node-inventory), a list of hosts with labels, and select them by label with [`nodes`](/writing-workflows/node-targeting) on a step. Dagu connects to inventory nodes over SSH, and starts one child run for each matched node that is not disabled. That run is bound to the node: its commands run there, and its steps can read the node's name and labels.
 
-### Nodes
+### Import the Nodes {#nodes}
 
-Write the resource model as inventories: a JSON array that `dagu nodes import` reads.
+Write the resource model as a JSON array of inventories, which `dagu nodes import` reads:
 
 | Rundeck node | Inventory node |
 | --- | --- |
@@ -134,7 +134,7 @@ dagu nodes list --labels 'web,!canary'
 - An inventory holds secret refs, never secret values. A `password` or `passphrase` given as text is an error.
 - To refresh an inventory from its source, write the JSON again and run `dagu nodes import --replace`. A node that keeps its name keeps its trusted host key.
 
-### Node Filters
+### Rewrite Node Filters as Selectors {#node-filters}
 
 | Rundeck node filter | Dagu selector |
 | --- | --- |
@@ -147,7 +147,7 @@ dagu nodes list --labels 'web,!canary'
 - Keys and values take the globs `*` and `?`, as in `region=us-*`.
 - Selectors match labels. To run on named nodes once, narrow the run with `dagu start --node`.
 
-### Dispatch
+### Choose the Order of Nodes and Steps {#dispatch}
 
 Rundeck's node-first and step-first strategies both map to `nodes`:
 
@@ -163,8 +163,8 @@ flowchart LR
 | `nodefilters.dispatch.keepgoing` | `nodes.keep_going`. Default `false`: no node starts after one fails |
 | `sequence.strategy: node-first` | A `node: required` DAG started by `dag.run` with `nodes` |
 | `sequence.strategy: step-first` | `nodes` on each command step |
-| `rankAttribute`, `rankOrder` | Nodes start in name order |
-| `successOnEmptyNodeFilter` | A step whose selector matches no nodes fails with `selector matched no nodes` |
+| `rankAttribute`, `rankOrder` | No setting: nodes start in name order |
+| `successOnEmptyNodeFilter` | No setting: a step whose selector matches no nodes fails with `selector matched no nodes` |
 
 Node-first: every step runs on one node before the next node starts.
 
@@ -215,11 +215,16 @@ steps:
       max_concurrent: 5
 ```
 
-In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run on the node. Other actions, such as `http.request`, run where the run runs. In a run bound to a worker node, every step runs on that worker.
+What runs on the node depends on its kind:
 
-### Node References
+- **SSH node:** steps without an `action`, such as `run:`, and `ssh.run` and `sftp.*` steps run on the node. Other actions, such as `http.request`, run on the machine that runs the DAG.
+- **[Worker node](/writing-workflows/node-inventory#workers-as-nodes):** every step runs on that worker. A worker that sets `worker.id` is such a node, with the worker's labels. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector` instead.
 
-| Rundeck | Dagu, in a bound run |
+### Read the Node's Name and Labels {#node-references}
+
+These references work in a run that is bound to a node:
+
+| Rundeck | Dagu |
 | --- | --- |
 | `${node.name}` | `${node.name}` |
 | `${node.hostname}` | `${node.host}`, with the port in `${node.port}` |
@@ -229,20 +234,18 @@ In a run bound to an SSH node, steps with no action, `ssh.run`, and `sftp.*` run
 | `${node.tags}` | `${node.labels}`: every label, sorted, comma-separated |
 | `@node.<attr>@` in a script, `$RD_NODE_*` variables | The same `${node.*}` references, in `run:` commands and scripts |
 
-### Running and Retrying
+### Run and Retry on Selected Nodes {#running-and-retrying}
 
 | Rundeck | Dagu |
 | --- | --- |
 | Changing the target nodes when running a job | `dagu start --node web01 --node web03 deploy`, or `targetNodes` in the API |
 | Per-node output of an execution | The run's **Nodes** tab |
-| Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the Web UI. Nodes that succeeded keep their results |
-| Execute locally | A step without `nodes`. It runs where the run runs |
-
-A worker that sets `worker.id` is a node too, with the worker's labels. A step with `nodes` that matches it runs its child run on that worker. To send a whole DAG to any worker with given labels, without one run per node, use `worker_selector`.
+| Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the UI. Nodes that succeeded keep their results |
+| Execute locally | A step without `nodes`. It runs on the machine that runs the DAG |
 
 ## Access and Availability
 
-- **Delegate jobs to a group.** Put the jobs in their own [namespace](/web-ui/namespaces) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to namespace roles with `namespace_mappings`; see [Access](/web-ui/namespaces#access).
+- **Delegate jobs to a group.** Put the jobs in their own [namespace](/web-ui/namespaces) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to namespace roles with [OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access).
 - **Plugins.** Use a built-in [step type](/step-types/shell), an official or [custom action](/dagu-actions/custom), or call the same tool from a command.
 - **High availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over when the active one stops.
 
@@ -252,7 +255,7 @@ SSO, role-based access, and audit logs need a [self-host license](/overview/self
 
 [Dagu Console](/overview/console-monitoring) shows every server's runs and failures in one place. It alerts when a run fails, a scheduled run does not start, a workflow misses its deadline, or a run takes far longer than usual, by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook. Missed-schedule, deadline, and running-too-long alerts need a Team or Pro plan, or a trial. See [Alerts and Email](/overview/console-monitoring-alerts).
 
-With [remote access](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/) read logs and act on runs.
+With [Remote MCP](/overview/cloud-remote-access) on, members retry and stop runs from Console, and AI clients connected to Dagu Cloud over [MCP](/mcp/dagu-cloud) read logs and act on runs.
 
 ## Move Jobs Step by Step
 

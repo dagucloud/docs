@@ -95,7 +95,7 @@ Override the defaults when you start the run:
 dagu start backfill.yaml -- start_date=2026-11-01 days=7
 ```
 
-`eval` computes the default when the run starts, and a value passed at start wins over it. The Web UI shows a form with the same fields. See [Parameters](/writing-workflows/parameters).
+`eval` computes the default when the run starts, and a value passed at start wins over it. The UI shows a form with the same fields. See [Parameters](/writing-workflows/parameters).
 
 ## Pass Values to Later Steps {#output-variables}
 
@@ -200,7 +200,7 @@ steps:
     run: ./plot-orders.sh --out "${context.paths.artifacts_dir}/charts/orders.png"
 ```
 
-Markdown, images, and text files preview in the Web UI. See [Artifacts](/writing-workflows/artifacts).
+Markdown, images, and text files preview in the UI. See [Artifacts](/writing-workflows/artifacts).
 
 ## Name Files After the Run {#runtime-context}
 

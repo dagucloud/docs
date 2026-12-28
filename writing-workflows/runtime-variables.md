@@ -43,10 +43,10 @@ Each reference is a string. A reference that is not available in the current sco
 | `${context.run.id}`<br>`DAG_RUN_ID` | Run ID, such as `034rZkt36lnWMsDqnxAuLV` |
 | `${context.run.status}`<br>`DAG_RUN_STATUS` | Run status, such as `failed`. Lifecycle handlers only. |
 | `${context.run.root_name}`, `${context.run.root_id}` | Name and ID of the root run. Sub-DAG runs only; see [Root Run](#root-run). |
-| `${context.attempt.id}` | Attempt ID. Each retry is a new attempt. |
+| `${context.attempt.id}` | Attempt ID. Each retry of the run is a new attempt. |
 | `${context.attempt.started_at}` | Start of the attempt, UTC RFC 3339 |
-| `${context.trigger.type}` | `scheduler`, `manual`, `webhook`, `subdag`, `retry`, `catchup`, `restart`, `file`, or `backfill`. A retry of a backfill run stays `backfill`. |
-| `${context.trigger.actor}` | Username of whoever started the run. Runs started by a signed-in user only. |
+| `${context.trigger.type}` | How the run started: `scheduler`, `manual`, `webhook`, `subdag`, `retry`, `catchup`, `restart`, `file`, `backfill`, or `a2a`. It is `unknown` when Dagu did not record it. A retry of a backfill run stays `backfill`. |
+| `${context.trigger.actor}` | Username of whoever started the run, or `apikey:<name>` for a request with an API key. Scheduled runs and other runs that no signed-in user started have none. |
 | `${context.profile.name}` | Selected [runtime profile](/writing-workflows/runtime-profiles). Runs with a profile only. |
 | `${context.profile.resolved_at}` | When that profile was resolved, UTC RFC 3339 |
 
@@ -94,7 +94,8 @@ These variables have no `${context.*}` reference, because they hold JSON or belo
 | --- | --- | --- |
 | `DAG_PARAMS_JSON` | Every step, when the run has parameters | All resolved parameters as JSON. See [Parameter Payload](#parameter-payload-dag-params-json). |
 | `PWD` | Every step | Working directory of the step |
-| `DAG_WAITING_STEPS` | `wait` handler | Comma-separated names of steps waiting for a person |
+| `DAG_WAITING_STEPS` | `wait` handler | Comma-separated names of steps waiting for a person or [on hold](/web-ui/hold-a-step) |
+| `DAG_FAILED_STEPS` | `success`, `failure`, `abort`, and `exit` handlers | Comma-separated names of steps that ended `failed`, empty when none did |
 | `DAG_PUSHBACK` | Steps rerun after a push-back | Push-back history as JSON. See [Push-Back Context](#push-back-context-dag-pushback). |
 | `WEBHOOK_PAYLOAD`, `WEBHOOK_PAYLOAD_FILE`, `WEBHOOK_HEADERS` | Webhook-triggered runs | Request body and allowlisted headers. See [Webhook Payload](#webhook-payload). |
 | `WATCH_FILE`, `WATCH_NAME` | Runs started by a [watched folder](/writing-workflows/watched-folders) | Path and name of the file that arrived. The name comes from whoever wrote the file, so quote it. |
@@ -105,7 +106,7 @@ Dagu-managed names such as `DAG_RUN_ID` are protected: a DAG `env` entry, dotenv
 
 ## Schedule Window
 
-A run started for a schedule slot covers the time from the previous fire of the DAG's schedule up to its own fire, `[interval_start, interval_end)`. Use it to load exactly the data that arrived since the last run.
+A scheduled run can load exactly the data that arrived since the previous time of its schedule. Dagu gives it a window of time: it starts at the previous time of the schedule (`interval_start`, included), and ends at the scheduled time of this run (`interval_end`, not included).
 
 ```mermaid
 flowchart LR
@@ -126,27 +127,35 @@ steps:
 
 | Reference | Value |
 | --- | --- |
-| `${context.run.scheduled_at}` | Slot time, UTC RFC 3339 |
-| `${context.run.interval_start}` | Previous fire of the schedule |
-| `${context.run.interval_end}` | Same instant as `scheduled_at` |
-| `${context.run.next_scheduled_at}` | Next fire of the schedule |
-| `${context.run.timezone}` | Zone the slot's schedule is evaluated in, such as `Asia/Tokyo` |
+| `${context.run.scheduled_at}` | The scheduled time of the run, UTC RFC 3339. It can be earlier than the real start. |
+| `${context.run.interval_start}` | The previous time of the schedule |
+| `${context.run.interval_end}` | Same time as `scheduled_at` |
+| `${context.run.next_scheduled_at}` | The next time of the schedule |
+| `${context.run.timezone}` | Timezone of the schedule, such as `Asia/Tokyo` |
 
-None of these has an environment variable. A run has a slot when it is a scheduled, catch-up, one-off, or [backfill](/writing-workflows/backfill) run, when it was started with `--scheduled-at`, or when its DAG has [`dates`](/writing-workflows/schedule-dates) and the run takes the default slot. Reruns and sub-DAG runs of such a run keep the slot.
+None of these has an environment variable. These runs have a scheduled time:
 
-- The window comes from the schedule, not from earlier runs, and is recorded when the run is created. A retry, `dagu restart`, or `dagu start --from-run-id` processes the same window even after the schedule changes, unless `--scheduled-at` names another slot.
+- scheduled, catch-up, one-off, and [backfill](/writing-workflows/backfill) runs
+- runs started with `--scheduled-at`
+- runs that the [`restart_policy`](/writing-workflows/services) starts, with the time of that start
+- runs of a DAG with [`dates`](/writing-workflows/schedule-dates) and a recurring schedule. When such a run has no other scheduled time, it gets the last time of the schedule before the run was created.
+- reruns and sub-DAG runs of all these runs, which keep the scheduled time
+
+Details of the window:
+
+- The window comes from the schedule, not from earlier runs, and is recorded when the run is created. A retry, `dagu restart`, or `dagu start --from-run-id` processes the same window even after the schedule changes, unless `--scheduled-at` names another time.
 - Bounds are UTC RFC 3339 timestamps. `timezone` is the schedule's `CRON_TZ` or `TZ` zone, else the server zone, or a `UTC±HH:MM` offset when the zone has no name. `@every` schedules use `UTC`.
-- Only recurring start schedules for the run's profile count. One-off `at` entries never bound a window, and a fire skipped by a [business calendar](/writing-workflows/business-calendars) is not a fire: Monday's window starts at Friday's fire.
+- Only recurring start schedules for the run's profile count. One-off `at` entries do not start or end a window, and neither does a time that a [business calendar](/writing-workflows/business-calendars) skips. When the calendar skips the weekend, Monday's window starts at the scheduled time on Friday.
 - A DAG with no recurring schedule has no `interval_start` or `next_scheduled_at`.
-- A sub-DAG run uses its parent's slot, window, and timezone. See [Schedule Slot](/writing-workflows/sub-dags#schedule-slot).
+- A sub-DAG run uses the scheduled time, window, and timezone of its parent. See [Scheduled Time](/writing-workflows/sub-dags#schedule-slot).
 
-For a date such as the day before the slot, declare it in [`dates`](/writing-workflows/schedule-dates) and read `${dates.NAME}`.
+For a date such as the day before the scheduled time, declare it in [`dates`](/writing-workflows/schedule-dates) and read `${dates.NAME}`.
 
 ## Root Run
 
-A sub-DAG run is stored under the root run at the top of its chain, and the CLI, REST API, and Web UI address it by the root's name and ID plus its own run ID. `${context.run.root_name}` and `${context.run.root_id}` name that root at any depth, while `${context.run.id}` stays the sub-DAG run's own ID.
+A sub-DAG run is stored under the root run at the top of its chain, and the CLI, REST API, and UI address it by the root's name and ID plus its own run ID. `${context.run.root_name}` and `${context.run.root_id}` name that root at any depth, while `${context.run.id}` stays the sub-DAG run's own ID.
 
-Neither root reference has an environment variable, and in a root run both are unavailable. See [Root Run Identity](/writing-workflows/sub-dags#root-run-identity) for building a Web UI link to a sub-DAG run.
+Neither root reference has an environment variable, and in a root run both are unavailable. See [Root Run Identity](/writing-workflows/sub-dags#root-run-identity) for building a UI link to a sub-DAG run.
 
 ## Per-Run Work Directory (`DAG_RUN_WORK_DIR`)
 
@@ -218,17 +227,15 @@ steps:
 
 ## Artifacts Directory {#artifacts-directory}
 
-`${context.paths.artifacts_dir}` and `DAG_RUN_ARTIFACTS_DIR` are set when artifact storage is on. Storage turns on with `artifacts.enabled: true`, or automatically when the DAG references `${context.paths.artifacts_dir}`, uses an `artifact.*` action, or writes `stdout.artifact` or `stderr.artifact`. `artifacts.enabled: false` turns it off and makes those uses invalid.
+`${context.paths.artifacts_dir}` and `DAG_RUN_ARTIFACTS_DIR` point to the directory for files that the run keeps for people, such as reports. They are set when [artifact storage is on](/writing-workflows/artifacts#turn-storage-on-or-off).
 
 ```yaml
 steps:
   - id: write_report
-    run: ./generate-report --format markdown
-    stdout:
-      artifact: reports/summary.md
+    run: ./generate-report --format markdown > "${context.paths.artifacts_dir}/summary.md"
 ```
 
-The directory is `<base>/<dag>/dag-run_<YYYYMMDD_HHMMSSZ>_<run-id>/`, where `<base>` is `artifacts.dir`, else `paths.artifact_dir`, else `{paths.data_dir}/artifacts`. A distributed worker writes to a local staging directory and uploads it to the coordinator when the attempt ends. See [Artifacts](/writing-workflows/artifacts).
+See [Storage Location](/writing-workflows/artifacts#storage-location) for the path of the directory.
 
 ## Parameter Payload (`DAG_PARAMS_JSON`)
 

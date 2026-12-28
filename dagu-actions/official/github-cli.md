@@ -8,11 +8,6 @@ Run a pinned GitHub CLI (`gh`) command to automate repositories, issues, pull re
 
 Source: [`dagucloud/github-cli`](https://github.com/dagucloud/github-cli)
 
-## Requirements
-
-- On first use on a host, Dagu fetches the action from GitHub and downloads gh v2.92.0 and Node.js v22.21.1. Later runs use the cache.
-- Private data and every write operation need a token. Pass it through `with.env`, which reaches gh in local and distributed runs.
-
 ## Example
 
 ```yaml
@@ -41,9 +36,14 @@ The action runs `gh api repos/{owner}/{repo}/releases/latest --jq .tag_name` wit
 
 `args` is a list passed to `gh` as is, without a shell. Leave out the `gh` name. The action sets `GH_PROMPT_DISABLED=1`, so gh never waits for input.
 
+## Requirements
+
+- On first use on a host, Dagu fetches the action from GitHub and downloads gh and Node.js. Later runs use the cache. The versions are listed in [Official Actions](/dagu-actions/official#available-actions).
+- Private data and every write operation need a [token](#tokens).
+
 ## Tokens
 
-gh reads `GH_TOKEN` or `GITHUB_TOKEN` for github.com, and `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` for GitHub Enterprise Server. Declare the token in [`secrets`](/writing-workflows/secrets), then hand it to the action in `with.env` as shown above. The secret is masked in logs.
+gh reads `GH_TOKEN` or `GITHUB_TOKEN` for github.com, and `GH_ENTERPRISE_TOKEN` or `GITHUB_ENTERPRISE_TOKEN` for GitHub Enterprise Server. Declare the token in [`secrets`](/writing-workflows/secrets), then pass it to the action in `with.env` as shown above, which works in local and distributed runs. The secret is masked in logs.
 
 For GitHub Enterprise Server, also set `host`, or put the host in `repo` as `HOST/OWNER/REPO`.
 

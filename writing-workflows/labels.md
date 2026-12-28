@@ -1,10 +1,10 @@
 ---
-description: Attach labels like env=prod or critical to workflows, then filter workflows and runs by them in the Web UI, the CLI, and the REST API.
+description: Attach labels like env=prod or critical to workflows, then filter workflows and runs by them in the UI, the CLI, and the REST API.
 ---
 
 # Labels
 
-Labels are short `key=value` or `key` markers on a workflow, such as `env=prod`, `team=data`, or `critical`. Use them to find and filter workflows and their runs in the Web UI, `dagu history`, and the REST API.
+Labels are short `key=value` or `key` markers on a workflow, such as `env=prod`, `team=data`, or `critical`. Use them to find and filter workflows and their runs in the UI, `dagu history`, and the REST API.
 
 ```yaml
 labels: [etl, team=data, env=prod]
@@ -13,7 +13,7 @@ steps:
   - run: ./load.sh
 ```
 
-The Web UI shows labels under each workflow name. Click a label to filter the list by it, or pick labels in the filter box. Here the list is filtered by `etl`:
+The UI shows labels under each workflow name. Click a label to filter the list by it, or pick labels in the filter box. Here the list is filtered by `etl`:
 
 ![Workflow list filtered by the etl label, showing etl-daily and orders-etl with their label chips](/labels-dag-list-filter.png)
 
@@ -82,7 +82,7 @@ GET /api/v1/dag-runs?labels=env=prod
 
 :::
 
-In the Web UI, pick or type labels in the label filter on the **Workflows** and **Executions** pages.
+In the UI, pick or type labels in the label filter on the **Workflows** and **Executions** pages.
 
 ## Labels on a Run
 

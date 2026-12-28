@@ -1,14 +1,10 @@
 ---
-description: Connect any remote MCP server that follows the MCP authorization spec by its URL. Dagu discovers its authorization server and picks or registers the client. Experimental.
+description: Connect a remote MCP server by its URL, with a sign-in, a token, or headers. Covers the UI and the CLI, rejected credentials, and which OAuth client Dagu uses.
 ---
 
 # Connect Any MCP Server
 
-::: warning Experimental
-Connections are experimental and off by default. Turn them on with `experimental_connections: true` in `config.yaml`, or `DAGU_EXPERIMENTAL_CONNECTIONS=true`. See [Turn Connections On](/features/connections/#turn-connections-on).
-:::
-
-The `mcp` provider connects a remote MCP server that follows the [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization). You give its URL. Dagu discovers its authorization server, picks or registers an OAuth client, and signs in. `mcp.call` then calls the server with `connection` alone:
+Connect a remote MCP server to call its tools from a workflow. You give the URL of the server and sign in, or you enter a token. After a sign-in, an `mcp.call` step needs only the name of the connection:
 
 ```yaml
 steps:
@@ -20,84 +16,153 @@ steps:
       arguments: { state: open }
 ```
 
-For a server that takes a static API key or token instead of OAuth, keep using [`mcp.call` with `headers`](/step-types/mcp#credentials).
+What a step can use depends on the credential:
 
-## Requirements
-
-- The MCP server's URL is HTTPS, without a user name, password, fragment, or credential in its query. Dagu stores it in canonical form, with a lowercase host and without the default port.
-- The server publishes protected resource metadata (RFC 9728), named in its `WWW-Authenticate` challenge or at the well-known path.
-- Its authorization server publishes metadata (RFC 8414) and supports PKCE with `S256`.
-- The authorization server takes one of the clients in [How Dagu Picks the Client](#how-dagu-picks-the-client).
-
-A server or authorization server that lacks either metadata, or PKCE `S256`, is refused when the connection is created.
-
-## How Dagu Connects
-
-When the connection is created, before it is stored, Dagu runs discovery once:
-
-```mermaid
-sequenceDiagram
-    participant D as Server
-    participant M as MCP server
-    participant A as Auth server
-    D->>M: call without a token
-    M-->>D: 401 and resource metadata URL
-    D->>M: fetch resource metadata
-    D->>A: fetch auth server metadata
-    Note over D: check issuer, pick a client
-    D->>A: sign-in with PKCE and resource
-```
-
-1. It calls the MCP server without a token, and reads the protected resource metadata.
-2. It fetches the authorization server's metadata, and accepts it only when its `issuer` matches the URL it came from.
-3. It picks a client, as below.
-4. You sign in, as [Sign In](/features/connections/#sign-in) describes. The request carries PKCE and the server's URL as `resource` (RFC 8707), and so does every refresh.
-
-The connection's resource is the server's canonical URL. It never changes. To point at another URL, add another connection.
-
-An `mcp` connection has no bound hosts to set: its token goes only to its MCP server's host, over HTTPS.
-
-When the authorization server's metadata says it sends `iss` in its redirect (RFC 9207), a redirect whose `iss` is missing or names another issuer fails the sign-in before the code is exchanged.
-
-### How Dagu Picks the Client
-
-```mermaid
-flowchart LR
-    N{"App named?"} -->|yes| APP["Admin's MCP app"]
-    N -->|no| Q1{"CIMD offered?"}
-    Q1 -->|yes| Q2{"Public HTTPS URL?"}
-    Q2 -->|yes| C1["CIMD client"]
-    Q1 -->|no| Q3{"Registration endpoint?"}
-    Q2 -->|no| Q3
-    Q3 -->|yes| C2["DCR client"]
-    Q3 -->|no| F["Create fails"]
-
-    style C1 stroke:#22c55e,stroke-width:1.6px
-    style C2 stroke:#22c55e,stroke-width:1.6px
-    style APP stroke:#3b82f6,stroke-width:1.6px
-    style F stroke:#f59e0b,stroke-width:1.6px
-```
-
-| Client | Picked when | Who can use it |
+| Credential | Use it when | Steps that can use it |
 | --- | --- | --- |
-| Client ID Metadata Document (CIMD) | The authorization server's metadata advertises CIMD, and this server has a public HTTPS URL | A manager |
-| Dynamic client registration (DCR) | Otherwise, when the metadata names a registration endpoint (RFC 7591) | A manager |
-| An MCP app an admin added | Only when you name it | A manager names it. An admin adds it |
+| **Sign in** | The server supports the [MCP authorization spec](https://modelcontextprotocol.io/specification/latest/basic/authorization) | `mcp.call`, and `mcp_servers` of a [`chat.completion`](/features/chat/tool-calling#call-mcp-tools) or [`harness.run`](/step-types/harness/claude#mcp-servers) step |
+| **Token**, **Headers**, or **None** | The server takes a fixed key, or no credential. See [Static Token or Headers](#static-token-or-headers) | `mcp_servers` only. For `mcp.call`, set [`headers` in the step](/step-types/mcp#credentials) instead |
 
-Unless you choose, Dagu takes the first the authorization server advertises: CIMD, then DCR. It picks by the metadata, not by what works, and does not fall back: when the authorization server later fails to fetch the CIMD document at consent, the sign-in fails, and you add the connection again with DCR. When the metadata advertises neither, the create fails and asks for an admin's app.
+## From the UI {#from-the-web-ui}
 
-**CIMD.** The client ID is the URL of this server's client metadata document, `<public URL>/oauth/client-metadata.json`, a public route that describes Dagu as a public client whose redirect URI is the server callback. The authorization server fetches it, so:
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
+2. Pick **Any MCP server**.
+3. Enter the name and the **MCP server URL**. Leave **Credential** at **Sign in**.
+4. Click **Create and sign in**, allow the access in the popup, and [confirm the account](/features/connections/#sign-in).
 
-- `public_url` in `config.yaml`, or the [tunnel](/server-admin/tunnel) URL, must be HTTPS.
-- The authorization server must reach that URL from the internet. A server on a private network, or behind a VPN, does not work. Choose DCR there.
+Dagu finds the sign-in page of the server and an OAuth client by itself. To choose them yourself, open **Advanced settings**:
 
-One CIMD client serves every `mcp` connection to the same authorization server, and holds no secret.
+- **OAuth client:** **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. See [How Dagu Picks the Client](#how-dagu-picks-the-client).
+- **Scopes:** Set them if the server needs other scopes than it names. See [Scopes](#scopes).
 
-**DCR.** Dagu registers a client for this connection alone. It is a public client with PKCE and no secret, unless the authorization server takes no public client. Its redirect URI is the server callback when the server has a usable public URL, and the paste redirect otherwise. Removing the connection deletes its client in Dagu, as a best effort. The client stays registered at the authorization server.
+The URL of a connection that signs in never changes. For another URL, add another connection.
 
-**An MCP app an admin added.** For an authorization server that takes neither, an admin registers a client there and adds it to Dagu as an `mcp` app. A connection on that app skips discovery, so give the scopes the server needs. When discovery finds no client it can use, the error names the redirect URI and endpoints to register. A `web` app signs in only on a server with a usable public URL. Without one, the error names the paste URI, `http://127.0.0.1:1/oauth/callback`, which needs a `desktop` app.
+To check the connection, open a tool on its page and click [**Try it**](/features/connections/authoring#try-it-and-copy-as-step).
 
-An admin adds an `mcp` app through the REST API:
+## From the CLI
+
+```bash
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp
+```
+
+| Flag | Meaning |
+| --- | --- |
+| `--url` | The HTTPS URL of the MCP server. Required |
+| `--client` | `cimd` or `dcr`, instead of the automatic choice. See [How Dagu Picks the Client](#how-dagu-picks-the-client) |
+| `--app` | The ID or name of an [MCP app](#add-an-mcp-app) that an admin added. Set `--scopes` too |
+| `--scopes` | Scopes, separated by commas or spaces. Repeat it for more |
+| `--no-browser` | Print the sign-in URL instead of opening a browser |
+
+Then list the tools of the server, and call one to check the connection:
+
+```bash
+dagu connection tools tracker --namespace ops
+dagu connection call tracker --namespace ops --tool list_issues --args '{"state": "open"}'
+```
+
+## Static Token or Headers
+
+A static connection holds a fixed token, fixed headers, or no credential. Only `mcp_servers` can use it. A run fails before its first step when `mcp.call`, `http.request`, or another field names one.
+
+### Add a Static Connection
+
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
+2. Pick **Any MCP server**, and enter the name and the **MCP server URL**.
+3. Under **Credential**, pick **Token**, **Headers**, or **None**.
+4. Enter the token, or a name and a value for each header, then click **Create**.
+
+The CLI cannot add a static connection. The REST API can:
+
+```bash
+curl -X POST "https://dagu.example.com/api/v1/connections?namespace=ops" \
+  -H "Authorization: Bearer $DAGU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "docs",
+    "provider": "mcp",
+    "grant": "static",
+    "resource": "https://docs.example.com/mcp",
+    "headers": { "x-api-key": "<the value>" }
+  }'
+```
+
+- **URL:** It must be HTTPS, without a user name, password, or fragment. It can have a query. Dagu treats the path and query as a secret: it stores them encrypted, and shows only the host.
+- **Token:** Dagu sends it as `Authorization: Bearer <token>`. You cannot set a token and an `authorization` header together.
+- **Headers:** You can set up to 16. A name has up to 64 letters, digits, and hyphens, and starts with a letter. Case does not matter, so two names cannot differ only by case. A value has 1 to 8,192 bytes, and no control characters. You cannot set `host`, `content-length`, `content-type`, `accept`, `accept-encoding`, `content-encoding`, `mcp-session-id`, `mcp-protocol-version`, or hop-by-hop headers such as `connection`.
+- **Requests:** Dagu sends the values only to this URL. It follows no redirect and uses no proxy. It removes the values, and the URL after the host, from everything that the server returns. It does not find a value that the server returns in another form, such as base64.
+- **Display:** The page shows the names of the headers and whether a token is set, but no value.
+- **Workers:** A `localhost` URL means the Dagu host. A run on a worker cannot use such a connection.
+
+### Status {#static-status}
+
+Dagu checks the credential when you create the connection, when you replace the credential, and when you click **Test**. Each check lists the tools of the server.
+
+| Status in the UI | Cause | What to do |
+| --- | --- | --- |
+| **Connected** | The server listed its tools | Nothing |
+| **Not connected** | The tools could not be listed after you created the connection or replaced its credential, for example because the server answered 401. The page shows the reason | Fix the cause and click **Test**, or replace the credential |
+| **Credential rejected** | The server answered 401 to a credential that worked before | [Replace the credential](#rotate-credentials). **Test** fails without a request to the server |
+
+If a **Test** of a **Connected** connection fails for another reason than a 401, the connection stays **Connected**.
+
+A step fails with `reconnect_required` unless the connection is **Connected**. When the server rejects a credential that worked before, Dagu does not repeat the request, and sends the notification [**Connection needs attention**](/features/connections/#badge-and-notifications) once.
+
+### Rotate Credentials
+
+Click **Rotate credentials** on the page of the connection. Enter all values again, because the new set replaces the old one. A header that you leave out is deleted.
+
+You can change the URL in the same dialog. It also needs all values again, so that nobody can send a stored value to another server.
+
+### Use the Tools
+
+The page of a static connection also lists tools and has [**Try it**](/features/connections/authoring#try-it-and-copy-as-step). `dagu connection tools` and `dagu connection call` work too. Do not use **Copy as step**: it makes an `mcp.call` step, which cannot use a static connection. Name the tool in [`mcp_servers`](/features/chat/tool-calling#call-mcp-tools) instead.
+
+## Requirements for a Sign-In {#requirements}
+
+The URL of the MCP server must be HTTPS. It has no user name, password, or fragment, and no credential in its query.
+
+Before Dagu creates the connection, it also checks the server. It refuses a server that does not meet these requirements:
+
+- The MCP server publishes protected resource metadata (RFC 9728).
+- Its authorization server publishes metadata (RFC 8414) under its own issuer URL, and supports PKCE with `S256`.
+- One of the [clients](#how-dagu-picks-the-client) works with the authorization server.
+
+Dagu does not make these checks for a connection on an [MCP app](#add-an-mcp-app).
+
+If the authorization server announces the `iss` parameter (RFC 9207), its redirect must contain it with the right issuer. Otherwise, the sign-in fails.
+
+Dagu sends the token of the connection only to the host of the MCP server, and you cannot add other hosts. [What Connections Protect](/features/connections/security#what-connections-protect) lists the exceptions.
+
+## How Dagu Picks the Client
+
+An OAuth client identifies Dagu to the authorization server. With **Automatic**, Dagu uses the first of these that works:
+
+| Client | Dagu uses it when |
+| --- | --- |
+| Client ID Metadata Document (CIMD) | The authorization server accepts CIMD, and the Dagu server has an HTTPS `public_url` or [tunnel](/server-admin/tunnel) URL. The authorization server reads a description of Dagu from this URL |
+| Dynamic client registration (DCR) | CIMD is not possible, and the authorization server offers registration |
+
+If neither is possible, Dagu does not create the connection. An admin must then [add an MCP app](#add-an-mcp-app), and a manager picks it.
+
+- **Shared client:** With CIMD, all connections to the same authorization server use one client. With DCR, each connection has its own.
+- **Sign-in with DCR:** If the Dagu server has no [public URL](/features/connections/oauth2#redirect-uris), you sign in as with a `desktop` client.
+- **After a remove:** A DCR client stays registered at the authorization server.
+
+### When CIMD Fails
+
+Dagu checks only whether the authorization server accepts CIMD, not whether it can reach your public URL. It cannot if the Dagu server is on a private network or behind a VPN. The sign-in then fails, and Dagu does not switch to DCR by itself.
+
+- **In the UI, after a failed sign-in:** Click **Add again with DCR**. This removes the connection that never signed in, and creates it again.
+- **In the UI, if you picked CIMD and Dagu did not create the connection:** Click **Try again with DCR**. The dialog offers it when the authorization server does not accept CIMD, or when the Dagu server has no HTTPS public URL.
+- **In the CLI:** Remove the connection if it exists, and add it with `--client dcr`:
+
+```bash
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp --client dcr
+```
+
+### Add an MCP App
+
+An admin registers a client at the authorization server, then adds it to Dagu through the REST API. If Dagu found no client, its error names the redirect URI to register and the endpoints. Use the client type `web` if the Dagu server has a [public URL](/features/connections/oauth2#redirect-uris). Otherwise, use `desktop` with the redirect URI `http://127.0.0.1:1/oauth/callback`.
 
 ```bash
 curl -X POST "https://dagu.example.com/api/v1/oauth-apps" \
@@ -115,68 +180,31 @@ curl -X POST "https://dagu.example.com/api/v1/oauth-apps" \
   }'
 ```
 
-### Scopes
-
-Without an app, the scopes default to those the server's challenge names, else those its protected resource metadata lists, with `offline_access` when the authorization server offers it. Name your own scopes to replace them. With an app, name the scopes yourself.
-
-### Network Limits
-
-Discovery and registration fetch only HTTPS URLs:
-
-- The first call to the MCP server, without a token, follows no redirect, and reads at most 64 KiB of the answer.
-- The metadata fetches follow at most five redirects, each to HTTPS. Registration and token requests follow none.
-- Each request takes at most 10 seconds, and a whole discovery at most 30. The metadata and the registration response are read up to 1 MiB.
-- Unless every address of the MCP server's host is internal, no discovery or registration request reaches an internal address, and the token and revocation endpoints may not resolve to one when discovery checks them. Later token requests are not checked again. Internal means loopback, private, shared (`100.64.0.0/10`), link-local, multicast, or unspecified, or an IPv6 transition address that carries one of these.
-- With a proxy configured, only the dial to the proxy skips that check, and the proxy resolves and reaches the target on its own, so the check does not cover requests through it. An internal MCP server is reached directly, never through the proxy.
-
-## From the Web UI
-
-1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
-2. Pick **Any MCP server**.
-3. Enter the name and the **MCP server URL**.
-4. Optionally, open **Advanced settings** and choose the **OAuth client**: **Automatic**, **Client ID Metadata Document (CIMD)**, **Dynamic client registration (DCR)**, or **An MCP app an admin added**. Add scopes if the server needs others than it names.
-5. Create the connection, consent in the popup, and confirm the account.
-
-When you chose CIMD and the create is refused, because the authorization server does not take CIMD or this server has no public HTTPS URL, the dialog offers **Try again with DCR**. A failed discovery offers no retry. When the authorization server refuses the CIMD client at sign-in, under any choice, the dialog offers **Add again with DCR**, which removes the connection that never signed in and adds it again with a DCR client.
-
-The connection page shows the server URL, the client kind, the scopes, and the granted scopes.
-
-## From the CLI
-
-```bash
-dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp
-```
-
-| Flag | Meaning |
-| --- | --- |
-| `--url` | The MCP server's HTTPS URL. Required |
-| `--client` | `cimd` or `dcr`, in place of the automatic choice |
-| `--app` | An `mcp` app an admin added, by ID or name. Skips discovery |
-| `--scopes` | Scopes, separated by commas or spaces. Repeat it for more |
-| `--no-browser` | Print the sign-in URL instead of opening a browser |
-
-For a public URL the authorization server cannot reach:
-
-```bash
-dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp --client dcr
-```
-
-For an authorization server that takes neither CIMD nor DCR:
+Name the scopes when you use the app:
 
 ```bash
 dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp \
   --app tracker-client --scopes read,offline_access
 ```
 
-Then list the server's tools, and call one to check the connection:
+### Scopes
 
-```bash
-dagu connection tools tracker --namespace ops
-dagu connection call tracker --namespace ops --tool list_issues --args '{"state": "open"}'
-```
+Without an MCP app, Dagu requests the scopes that the MCP server names, and `offline_access` if the authorization server offers it. Scopes that you set replace all of them. With an MCP app, Dagu does not look up scopes, so set them yourself.
 
-## Related
+### Network Limits
 
-- [Use Connections in Steps](/features/connections/steps): `mcp.call` with `connection` and its errors.
-- [Author DAGs With Connections](/features/connections/authoring): the Tools panel and the [starter DAG](/features/connections/authoring#starter-dag), which calls one tool of the connection.
-- [MCP Call](/step-types/mcp): every `mcp.call` field, including static `headers` credentials.
+These limits apply while Dagu looks up the server and registers a client. All URLs must be HTTPS.
+
+- **Redirects:** Dagu follows up to five redirects for metadata. It follows none for the first request to the MCP server, for registration, and for tokens.
+- **Time:** One request can take 10 seconds. The lookup and the registration can take 30 seconds each.
+- **Size:** A metadata document or the answer to a registration can have up to 1 MiB.
+- **Internal addresses:** If the MCP server is public, Dagu refuses an authorization server on an internal address. Internal means a loopback, private, shared (`100.64.0.0/10`), link-local, multicast, or unspecified address. An MCP server is internal only if all its addresses are. Dagu checks the addresses only at this time, and does not check them again for later token requests.
+- **Internal MCP server:** Its authorization server can be internal too. Dagu connects to the MCP server directly, even if you configured a proxy.
+- **Proxy:** Dagu cannot check the addresses of requests that go through a proxy, because the proxy resolves them. Block internal addresses on the proxy if you need this check.
+
+## Related Pages
+
+- [Call MCP Tools](/features/chat/tool-calling#call-mcp-tools): `mcp_servers` on `chat.completion`
+- [Use Connections in Steps](/features/connections/steps): `mcp.call` with a connection, and its errors
+- [Author DAGs With Connections](/features/connections/authoring): **Try it**, **Copy as step**, and the starter DAG
+- [MCP Call](/step-types/mcp): every field of `mcp.call`

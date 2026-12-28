@@ -6,7 +6,7 @@ import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
 const siteDescription =
-  "Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a Web UI. No external database, no framework.";
+  "Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a built-in UI. No external database, no framework.";
 
 function canonicalUrl(pageData) {
   let relativePath = pageData.relativePath;
@@ -27,16 +27,24 @@ function socialTitle(pageData) {
 
 const llmItems = [
   { text: "Overview", link: "/step-types/llm/" },
+  { text: "Messages and Sessions", link: "/step-types/llm/messages" },
+  { text: "Structured Output", link: "/step-types/llm/output" },
+  { text: "Files", link: "/step-types/llm/files" },
+  { text: "Tool Calling", link: "/features/chat/tool-calling" },
   { text: "Providers & Endpoints", link: "/step-types/llm/providers" },
   { text: "Local Models", link: "/step-types/llm/local-models" },
-  { text: "Reliability", link: "/step-types/llm/reliability" },
-  { text: "Agent DAGs & Completions", link: "/step-types/llm/agent-completions" },
   { text: "Reasoning & Web Search", link: "/step-types/llm/reasoning-web-search" },
-  { text: "Tool Calling", link: "/features/chat/tool-calling" },
+  { text: "Reliability", link: "/step-types/llm/reliability" },
+  { text: "Reference", link: "/step-types/llm/reference" },
 ];
 
 const harnessItems = [
   { text: "Overview", link: "/step-types/harness/" },
+  { text: "Prompts and Options", link: "/step-types/harness/options" },
+  { text: "Use the Reply", link: "/step-types/harness/output" },
+  { text: "Fallbacks and Loops", link: "/step-types/harness/retries" },
+  { text: "Model Connections", link: "/step-types/harness/connections" },
+  { text: "Skills", link: "/step-types/harness/skills" },
   {
     text: "Agents",
     collapsed: true,
@@ -48,76 +56,69 @@ const harnessItems = [
       { text: "OpenCode", link: "/step-types/harness/opencode" },
       { text: "Pi", link: "/step-types/harness/pi" },
       { text: "ACP Agents", link: "/step-types/harness/acp" },
-      { text: "Custom Harness", link: "/step-types/harness/#custom-harness-definitions" },
+      { text: "Custom Harness", link: "/step-types/harness/custom" },
     ],
   },
+  { text: "Limit the Agent", link: "/step-types/harness/agent-run" },
+  { text: "Run in a Sandbox", link: "/writing-workflows/sandbox/agents" },
   {
-    text: "Sandboxed Execution",
-    link: "/step-types/harness/sandbox/",
+    text: "Run in a Container",
+    link: "/step-types/harness/container/",
     collapsed: true,
     items: [
-      { text: "Overview", link: "/step-types/harness/sandbox/" },
-      { text: "Docker", link: "/step-types/harness/sandbox/docker" },
-      { text: "Podman", link: "/step-types/harness/sandbox/podman" },
-      { text: "Docker Sandboxes (sbx)", link: "/step-types/harness/sandbox/sbx" },
-      { text: "Runner Images", link: "/step-types/harness/sandbox/images" },
-      { text: "Credentials", link: "/step-types/harness/sandbox/credentials" },
-      { text: "Codex", link: "/step-types/harness/sandbox/codex" },
-      { text: "Claude Code", link: "/step-types/harness/sandbox/claude-code" },
-      { text: "OpenCode", link: "/step-types/harness/sandbox/opencode" },
-      { text: "Custom Provider", link: "/step-types/harness/sandbox/custom-provider" },
+      { text: "Overview", link: "/step-types/harness/container/" },
+      { text: "Images", link: "/step-types/harness/container/images" },
+      { text: "Credentials", link: "/step-types/harness/container/credentials" },
     ],
   },
+  { text: "Docker Sandboxes (sbx)", link: "/step-types/harness/docker-sandboxes" },
+  { text: "Reference", link: "/step-types/harness/reference" },
 ];
 
 const mcpItems = [
   { text: "Overview", link: "/mcp/" },
   {
-    text: "Getting Started",
-    collapsed: true,
+    text: "Your Server",
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
-      { text: "Skills", link: "/ai/skills" },
-    ],
-  },
-  {
-    text: "Clients",
-    link: "/mcp/clients/",
-    collapsed: true,
-    items: [
-      { text: "Overview", link: "/mcp/clients/" },
-      { text: "Claude Code", link: "/mcp/clients/claude-code" },
-      { text: "Codex", link: "/mcp/clients/codex" },
-      { text: "Cursor", link: "/mcp/clients/cursor" },
-      { text: "VS Code", link: "/mcp/clients/vscode" },
-      { text: "Gemini CLI", link: "/mcp/clients/gemini-cli" },
-      { text: "OpenCode", link: "/mcp/clients/opencode" },
-      { text: "Zed", link: "/mcp/clients/zed" },
-      { text: "Cline", link: "/mcp/clients/cline" },
-      { text: "Windsurf", link: "/mcp/clients/windsurf" },
-      { text: "Claude Desktop & Web", link: "/mcp/clients/claude-apps" },
-      { text: "Other Clients", link: "/mcp/clients/other-clients" },
-      { text: "Team Setup", link: "/mcp/clients/team-setup" },
-    ],
-  },
-  {
-    text: "Server & Security",
-    collapsed: true,
-    items: [
-      { text: "Remote Access from Dagu Cloud", link: "/overview/cloud-remote-access" },
+      {
+        text: "Clients",
+        link: "/mcp/clients/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/mcp/clients/" },
+          { text: "Claude Code", link: "/mcp/clients/claude-code" },
+          { text: "Codex", link: "/mcp/clients/codex" },
+          { text: "Cursor", link: "/mcp/clients/cursor" },
+          { text: "VS Code", link: "/mcp/clients/vscode" },
+          { text: "Gemini CLI", link: "/mcp/clients/gemini-cli" },
+          { text: "OpenCode", link: "/mcp/clients/opencode" },
+          { text: "Zed", link: "/mcp/clients/zed" },
+          { text: "Cline", link: "/mcp/clients/cline" },
+          { text: "Windsurf (Devin Desktop)", link: "/mcp/clients/windsurf" },
+          { text: "Claude Desktop & Web", link: "/mcp/clients/claude-apps" },
+          { text: "Other Clients", link: "/mcp/clients/other-clients" },
+          { text: "Team Setup", link: "/mcp/clients/team-setup" },
+        ],
+      },
       { text: "Authentication", link: "/mcp/authentication" },
-      { text: "Auditability", link: "/mcp/auditability" },
-    ],
-  },
-  {
-    text: "Reference",
-    collapsed: true,
-    items: [
-      { text: "Architecture", link: "/mcp/architecture" },
       { text: "Tools", link: "/mcp/tools" },
       { text: "Resources", link: "/mcp/resources" },
+      { text: "Audit Log", link: "/mcp/auditability" },
+      { text: "Architecture", link: "/mcp/architecture" },
     ],
   },
+  {
+    text: "Remote MCP",
+    items: [
+      { text: "Overview", link: "/mcp/dagu-cloud" },
+      { text: "Turn It On", link: "/overview/cloud-remote-access" },
+      { text: "Connect a Client", link: "/mcp/dagu-cloud-clients" },
+      { text: "Access and Security", link: "/mcp/dagu-cloud-access" },
+      { text: "Tools", link: "/mcp/dagu-cloud-tools" },
+    ],
+  },
+  { text: "Skill for Coding Tools", link: "/ai/skills" },
 ];
 
 // Define the complete sidebar structure
@@ -184,12 +185,13 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/getting-started/installation/" },
+          { text: "Desktop (Beta)", link: "/getting-started/installation/desktop" },
           { text: "macOS", link: "/getting-started/installation/macos" },
           { text: "Linux", link: "/getting-started/installation/linux" },
-          { text: "npm", link: "/getting-started/installation/npm" },
           { text: "Windows", link: "/getting-started/installation/windows" },
           { text: "Docker", link: "/getting-started/installation/docker" },
           { text: "Kubernetes", link: "/getting-started/installation/kubernetes" },
+          { text: "npm", link: "/getting-started/installation/npm" },
           { text: "GitHub Actions", link: "/getting-started/installation/github-actions" },
           { text: "Build from source", link: "/getting-started/installation/source" },
           { text: "Uninstall", link: "/getting-started/installation/uninstall" },
@@ -208,26 +210,38 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Web UI",
+    text: "UI",
     items: [
       { text: "Overview", link: "/overview/web-ui" },
       {
-        text: "Core Tools",
-        collapsed: true,
+        text: "Runs",
+        collapsed: false,
         items: [
+          { text: "Executions", link: "/web-ui/executions" },
           { text: "Cockpit", link: "/web-ui/cockpit" },
-          { text: "Wiki", link: "/web-ui/wiki" },
-          { text: "Namespaces", link: "/web-ui/namespaces" },
-          { text: "Profiles", link: "/web-ui/profiles" },
-          { text: "DAG Secret Refs", link: "/web-ui/secrets" },
+          { text: "Fix a Failed Run", link: "/web-ui/fix-a-failed-run" },
+          { text: "Hold a Step", link: "/web-ui/hold-a-step" },
+          { text: "Backfill", link: "/writing-workflows/backfill" },
         ],
       },
       {
-        text: "Automation",
+        text: "Shared Resources",
+        collapsed: true,
+        items: [
+          { text: "Wiki", link: "/web-ui/wiki" },
+          { text: "Skills", link: "/features/skills/manage" },
+          { text: "Namespaces", link: "/web-ui/namespaces" },
+          { text: "Profiles", link: "/web-ui/profiles" },
+          { text: "Secrets", link: "/web-ui/secrets" },
+        ],
+      },
+      {
+        text: "Alerts and Audit",
         collapsed: true,
         items: [
           { text: "Notifications", link: "/web-ui/notifications" },
           { text: "Incident Routing", link: "/web-ui/incidents" },
+          { text: "Events and Audit Logs", link: "/web-ui/events" },
         ],
       },
       { text: "REST API", link: "/web-ui/api" },
@@ -321,7 +335,6 @@ const fullSidebar = [
           { text: "Control Flow", link: "/writing-workflows/control-flow" },
           { text: "Scheduling", link: "/writing-workflows/scheduling" },
           { text: "Schedule Dates", link: "/writing-workflows/schedule-dates" },
-          { text: "Backfill", link: "/writing-workflows/backfill" },
           { text: "Services", link: "/writing-workflows/services" },
           { text: "Business Calendars", link: "/writing-workflows/business-calendars" },
           { text: "Watched Folders", link: "/writing-workflows/watched-folders" },
@@ -345,6 +358,7 @@ const fullSidebar = [
           { text: "Overview", link: "/writing-workflows/human-in-the-loop" },
           { text: "Human Tasks", link: "/writing-workflows/human-tasks" },
           { text: "Approval Gates", link: "/writing-workflows/approval" },
+          { text: "Chat Steps", link: "/writing-workflows/chat-steps" },
         ],
       },
       {
@@ -353,7 +367,7 @@ const fullSidebar = [
         items: [
           { text: "Error Handling", link: "/writing-workflows/error-handling" },
           { text: "Continue On", link: "/writing-workflows/continue-on" },
-          { text: "Durable Execution", link: "/writing-workflows/durable-execution" },
+          { text: "Automatic Retries", link: "/writing-workflows/durable-execution" },
           { text: "Lifecycle Handlers", link: "/writing-workflows/lifecycle-handlers" },
           { text: "Email Notifications", link: "/writing-workflows/email-notifications" },
         ],
@@ -366,6 +380,7 @@ const fullSidebar = [
           { text: "Resource Limits", link: "/writing-workflows/resource-limits" },
           { text: "DAG Run Resource Limits", link: "/writing-workflows/dag-run-resource-limits" },
           { text: "Container", link: "/writing-workflows/container" },
+          { text: "Docker and Podman", link: "/writing-workflows/container-runtime" },
         ],
       },
       {
@@ -394,13 +409,14 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Connections (Experimental)",
+        text: "Connections",
         link: "/features/connections/",
         collapsed: true,
         items: [
           { text: "Overview", link: "/features/connections/" },
           { text: "OAuth 2.0 Servers", link: "/features/connections/oauth2" },
           { text: "MCP Servers", link: "/features/connections/mcp-servers" },
+          { text: "Model Connections", link: "/features/connections/models" },
           { text: "Use in Steps", link: "/features/connections/steps" },
           { text: "Mail and Notifications", link: "/features/connections/mail" },
           { text: "Move From oauth Blocks", link: "/features/connections/import" },
@@ -472,8 +488,24 @@ const fullSidebar = [
             ],
           },
           { text: "LLM", link: "/step-types/llm/" },
-          { text: "Browser", link: "/step-types/browser" },
-          { text: "Computer", link: "/step-types/computer" },
+          {
+            text: "Browser",
+            link: "/step-types/browser",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/step-types/browser" },
+              { text: "Reference", link: "/step-types/browser-reference" },
+            ],
+          },
+          {
+            text: "Computer",
+            link: "/step-types/computer",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/step-types/computer" },
+              { text: "Reference", link: "/step-types/computer-reference" },
+            ],
+          },
           {
             text: "SQL",
             link: "/step-types/sql/",
@@ -486,7 +518,7 @@ const fullSidebar = [
               { text: "ClickHouse", link: "/step-types/sql/clickhouse" },
             ],
           },
-          { text: "Harness", link: "/step-types/harness/" },
+          { text: "Coding Agents", link: "/step-types/harness/" },
         ],
       },
       {
@@ -512,7 +544,7 @@ const fullSidebar = [
           },
           { text: "Third-Party Actions", link: "/dagu-actions/third-party" },
           { text: "Custom Actions", link: "/dagu-actions/custom" },
-          { text: "Execution Model", link: "/dagu-actions/execution-model" },
+          { text: "Action Package Execution", link: "/dagu-actions/execution-model" },
         ],
       },
     ],
@@ -528,7 +560,7 @@ const fullSidebar = [
           { text: "Configuration", link: "/server-admin/configuration" },
           { text: "Server Configuration", link: "/server-admin/server" },
           { text: "Configuration Reference", link: "/server-admin/reference" },
-          { text: "Queue Configuration", link: "/server-admin/queues" },
+          { text: "Queues", link: "/server-admin/queues" },
         ],
       },
       {
@@ -544,17 +576,25 @@ const fullSidebar = [
           { text: "Webhooks", link: "/server-admin/authentication/webhooks" },
           { text: "Public Webhook URLs", link: "/server-admin/authentication/public-webhook-urls" },
           { text: "Basic Auth", link: "/server-admin/authentication/basic" },
-          { text: "OIDC", link: "/server-admin/authentication/oidc" },
+          {
+            text: "OIDC",
+            link: "/server-admin/authentication/oidc",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/server-admin/authentication/oidc" },
+              { text: "Google", link: "/server-admin/authentication/oidc-google" },
+              { text: "Auth0", link: "/server-admin/authentication/oidc-auth0" },
+              { text: "Okta", link: "/server-admin/authentication/oidc-okta" },
+              { text: "Entra ID", link: "/server-admin/authentication/oidc-entra" },
+              { text: "Keycloak", link: "/server-admin/authentication/oidc-keycloak" },
+              { text: "Namespace Access", link: "/server-admin/authentication/oidc-workspace-access" },
+              { text: "Test Namespace Access with Keycloak", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
+            ],
+          },
           { text: "Proxy Authentication", link: "/server-admin/authentication/proxy" },
-          { text: "OIDC Namespace Access", link: "/server-admin/authentication/oidc-workspace-access" },
-          { text: "OIDC Namespace Access Test (Keycloak)", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
-          { text: "OIDC - Google", link: "/server-admin/authentication/oidc-google" },
-          { text: "OIDC - Auth0", link: "/server-admin/authentication/oidc-auth0" },
-          { text: "OIDC - Okta", link: "/server-admin/authentication/oidc-okta" },
-          { text: "OIDC - Entra ID", link: "/server-admin/authentication/oidc-entra" },
-          { text: "OIDC - Keycloak", link: "/server-admin/authentication/oidc-keycloak" },
+          { text: "External Authorization", link: "/server-admin/authentication/external-authorization" },
           { text: "TLS/HTTPS", link: "/server-admin/authentication/tls" },
-          { text: "Remote Nodes", link: "/server-admin/authentication/remote-nodes" },
+          { text: "Remote Node Authentication", link: "/server-admin/authentication/remote-nodes" },
         ],
       },
       {
@@ -563,18 +603,26 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/server-admin/distributed/" },
-          { text: "Networking", link: "/server-admin/distributed/networking" },
-          { text: "Transport Security", link: "/server-admin/distributed/transport-security" },
           {
             text: "Workers",
-            link: "/server-admin/distributed/workers/",
             collapsed: true,
             items: [
-              { text: "Overview", link: "/server-admin/distributed/workers/" },
-              { text: "Deployment", link: "/server-admin/distributed/workers/shared-nothing" },
+              { text: "Network Setup", link: "/server-admin/distributed/networking" },
+              { text: "Add and Remove", link: "/server-admin/distributed/workers/add-and-remove" },
+              { text: "Labels", link: "/server-admin/distributed/worker-labels" },
+              { text: "Health and Settings", link: "/server-admin/distributed/workers/" },
+              { text: "Docker and Kubernetes", link: "/server-admin/distributed/workers/shared-nothing" },
             ],
           },
-          { text: "Worker Labels", link: "/server-admin/distributed/worker-labels" },
+          {
+            text: "Security",
+            collapsed: true,
+            items: [
+              { text: "Overview", link: "/server-admin/distributed/transport-security" },
+              { text: "Certificates", link: "/server-admin/distributed/certificates" },
+            ],
+          },
+          { text: "Troubleshooting", link: "/server-admin/distributed/troubleshooting" },
         ],
       },
       {
@@ -595,6 +643,7 @@ const fullSidebar = [
           { text: "Backup and Restore", link: "/server-admin/backup-restore" },
           { text: "Upgrades", link: "/server-admin/upgrades" },
           { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
+          { text: "Self-Upgrade", link: "/server-admin/self-upgrade" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
           { text: "Verify Releases", link: "/server-admin/verify-releases" },
           { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
@@ -602,7 +651,6 @@ const fullSidebar = [
           { text: "Git Sync", link: "/server-admin/git-sync" },
           { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
           { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
-          { text: "Self-Upgrade", link: "/server-admin/self-upgrade" },
         ],
       },
     ],
@@ -611,18 +659,88 @@ const fullSidebar = [
     text: "AI",
     items: [
       { text: "Overview", link: "/ai/" },
-      { text: "AI Quickstart", link: "/getting-started/quickstart-ai" },
-      { text: "LLM Steps", link: "/step-types/llm/" },
-      { text: "Decision Steps", link: "/step-types/decision" },
-      { text: "Agent DAGs", link: "/writing-workflows/agent" },
-      { text: "Harness", link: "/step-types/harness/" },
-      { text: "Publish as A2A Agents", link: "/ai/a2a-agents" },
+      { text: "Quickstart", link: "/getting-started/quickstart-ai" },
       {
-        text: "Agent Loops",
+        text: "Coding Agents",
+        link: "/step-types/harness/",
+        collapsed: true,
+        items: harnessItems,
+      },
+      {
+        text: "LLM Steps",
+        link: "/step-types/llm/",
+        collapsed: true,
+        items: llmItems,
+      },
+      {
+        text: "Sandbox",
+        link: "/writing-workflows/sandbox/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/writing-workflows/sandbox/" },
+          { text: "Quickstart", link: "/writing-workflows/sandbox/quickstart" },
+          {
+            text: "Use",
+            items: [
+              { text: "Agents in a Sandbox", link: "/writing-workflows/sandbox/agents" },
+              { text: "Git", link: "/writing-workflows/sandbox/git" },
+              { text: "Images", link: "/writing-workflows/sandbox/images" },
+              { text: "Install Tools", link: "/writing-workflows/sandbox/tools" },
+              { text: "Share and Reuse", link: "/writing-workflows/sandbox/reuse" },
+              { text: "Files", link: "/writing-workflows/sandbox/files" },
+              { text: "Network", link: "/writing-workflows/sandbox/network" },
+              { text: "CPU, Memory, and Disk", link: "/writing-workflows/sandbox/resources" },
+            ],
+          },
+          {
+            text: "Understand",
+            items: [
+              { text: "Architecture", link: "/writing-workflows/sandbox/architecture" },
+              { text: "Security Model", link: "/writing-workflows/sandbox/security" },
+              { text: "Platforms and Compatibility", link: "/writing-workflows/sandbox/compatibility" },
+            ],
+          },
+          {
+            text: "Operate",
+            items: [
+              { text: "Sandboxes on Workers", link: "/writing-workflows/sandbox/workers" },
+              { text: "Manage Sandboxes", link: "/writing-workflows/sandbox/manage" },
+            ],
+          },
+          { text: "Reference", link: "/writing-workflows/sandbox/reference" },
+        ],
+      },
+      {
+        text: "Skills",
+        link: "/features/skills/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/features/skills/" },
+          { text: "Write a Skill", link: "/features/skills/write" },
+          { text: "Add and Manage", link: "/features/skills/manage" },
+          { text: "Use in Steps", link: "/features/skills/use" },
+          { text: "Reference", link: "/features/skills/reference" },
+        ],
+      },
+      {
+        text: "A2A",
+        link: "/ai/a2a/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/ai/a2a/" },
+          { text: "Publish a Workflow", link: "/ai/a2a/publish" },
+          { text: "Messages and Tasks", link: "/ai/a2a/tasks" },
+          { text: "Call From Another Server", link: "/ai/a2a/call" },
+          { text: "Manage Agents", link: "/ai/a2a/manage" },
+          { text: "Reference", link: "/ai/a2a/reference" },
+        ],
+      },
+      {
+        text: "Design Patterns",
         link: "/ai/loops/",
         collapsed: false,
         items: [
-          { text: "Overview", link: "/ai/loops/" },
+          { text: "Agent Loops", link: "/ai/loops/" },
           { text: "Open Loops", link: "/ai/loops/open-loop" },
           { text: "Closed Loops", link: "/ai/loops/closed-loop" },
           { text: "Inner Loops", link: "/ai/loops/inner-loop" },
@@ -630,13 +748,22 @@ const fullSidebar = [
           { text: "Background Loops", link: "/ai/loops/background-loop" },
         ],
       },
-      { text: "Skills", link: "/ai/skills" },
     ],
   },
   {
     text: "Dagu Cloud",
     items: [
       { text: "Overview", link: "/overview/dagu-cloud" },
+      {
+        text: "Servers",
+        link: "/overview/console-servers",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/overview/console-servers" },
+          { text: "Connect", link: "/overview/console-connect" },
+          { text: "Manage", link: "/overview/console-servers-manage" },
+        ],
+      },
       {
         text: "Monitoring",
         link: "/overview/console-monitoring",
@@ -648,8 +775,45 @@ const fullSidebar = [
           { text: "Job Runs", link: "/overview/console-job-runs" },
         ],
       },
-      { text: "MCP", link: "/mcp/" },
-      { text: "Act on Runs and Remote Access", link: "/overview/cloud-remote-access" },
+      { text: "Remote MCP", link: "/mcp/dagu-cloud" },
+      { text: "Manage Runs", link: "/overview/console-manage-runs" },
+      {
+        text: "Workload Identity (Beta)",
+        link: "/features/identity/",
+        collapsed: true,
+        items: [
+          {
+            text: "Get Started",
+            items: [
+              { text: "Overview", link: "/features/identity/" },
+              { text: "Web UI", link: "/features/identity/web-ui" },
+              { text: "AWS", link: "/features/identity/aws" },
+              { text: "Google Cloud", link: "/features/identity/google-cloud" },
+              { text: "Azure", link: "/features/identity/azure" },
+              { text: "HashiCorp Vault", link: "/features/identity/vault" },
+              { text: "Other OIDC Services", link: "/features/identity/oidc" },
+              { text: "Replace Access Keys", link: "/features/identity/access-keys" },
+            ],
+          },
+          {
+            text: "Approve",
+            items: [
+              { text: "Security Model", link: "/features/identity/security" },
+              { text: "Architecture", link: "/features/identity/architecture" },
+              { text: "Trust Policies", link: "/features/identity/trust-policies" },
+              { text: "Verify a Token", link: "/features/identity/verify" },
+            ],
+          },
+          {
+            text: "Operate",
+            items: [
+              { text: "Runbooks", link: "/features/identity/operate" },
+              { text: "Troubleshooting", link: "/features/identity/troubleshooting" },
+            ],
+          },
+          { text: "Reference", link: "/features/identity/reference" },
+        ],
+      },
       { text: "Members", link: "/overview/console-members" },
       { text: "Audit Logs", link: "/overview/console-audit-logs" },
       { text: "Account", link: "/overview/console-account" },
@@ -668,6 +832,7 @@ const fullSidebar = [
     text: "Community",
     items: [
       { text: "Contributing", link: "/overview/contributing" },
+      { text: "Credits", link: "/overview/credits" },
       { text: "Changelog", link: "/overview/changelog" },
     ],
   },
@@ -789,6 +954,16 @@ const jaSidebar = [
       { text: "セキュリティとデータの流れ", link: "/ja/overview/security" },
       { text: "リリースの検証", link: "/ja/server-admin/verify-releases" },
       { text: "プランとライセンス", link: "/ja/overview/self-host-license" },
+      {
+        text: "サーバー",
+        link: "/ja/overview/console-servers",
+        collapsed: true,
+        items: [
+          { text: "概要", link: "/ja/overview/console-servers" },
+          { text: "接続", link: "/ja/overview/console-connect" },
+          { text: "管理", link: "/ja/overview/console-servers-manage" },
+        ],
+      },
       { text: "ライセンス FAQ", link: "/ja/overview/licensing-faq" },
     ],
   },
@@ -942,14 +1117,14 @@ export default withMermaid(
       },
 
       nav: [
-        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|changelog)|getting-started/|migration/|ai/?$)" },
-        { text: "Web UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/)" },
-        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$))" },
-        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$))|features/)" },
+        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
+        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/|writing-workflows/backfill$)" },
+        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$)|overview/cloud-remote-access)" },
+        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$)|backfill$)|features/(?!identity(?:/|$)))" },
         { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
         { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
         { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },
-        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/overview/(dagu-cloud|console-|cloud-remote-access|self-host-license)" },
+        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|self-host-license)|features/identity(?:/|$))" },
         { text: "llms.txt", link: "https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt" },
       ],
 
@@ -1009,6 +1184,25 @@ export default withMermaid(
         // Add issue links plugin
         md.use(issueLinksPlugin);
         md.use(themedImagesPlugin);
+
+        // Commands and plain output are copied or skimmed, not read by line,
+        // so they get no line numbers. A block can opt back in with
+        // `:line-numbers`.
+        const unnumberedLangs =
+          /^(bash|sh|shell|zsh|console|powershell|pwsh|ps1|cmd|bat|text|txt|plaintext)?(\s|$)/;
+        md.core.ruler.push("unnumbered_fences", (state) => {
+          for (const token of state.tokens) {
+            if (
+              token.type === "fence" &&
+              unnumberedLangs.test(token.info) &&
+              !/:(no-)?line-numbers/.test(token.info)
+            ) {
+              token.info = token.info.trim()
+                ? token.info.replace(/^(\S+)/, "$1:no-line-numbers")
+                : "txt:no-line-numbers";
+            }
+          }
+        });
 
         // Add custom link renderer to open external links in new tab
         const defaultLinkRender =

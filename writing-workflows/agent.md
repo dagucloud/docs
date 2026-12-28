@@ -4,7 +4,9 @@ description: Let an LLM choose which steps to run with type agent. Steps become 
 
 # Agent DAGs
 
-An Agent DAG (`type: agent`) lists steps as a catalog of actions and `tasks` as goals. Each turn an LLM picks one or more actions, reads what happened, and picks again until every task is settled. Use it when the order depends on what earlier steps reveal; if you can draw the graph, use `type: graph`, which is cheaper and reproducible.
+An Agent DAG (`type: agent`) is a workflow in which an LLM decides which step runs next. You list the steps that it can run, which are its **actions**, and the goals that it has to reach, which are its **tasks**. In each turn, the model picks one or more actions and reads what happened. The run ends when the model has decided the outcome of every task.
+
+Use an Agent DAG when the order of the steps depends on what earlier steps find. When you know the order in advance, use an ordinary workflow with `depends`: it runs the same way every time and costs no tokens for the choice.
 
 ```mermaid
 sequenceDiagram
@@ -50,7 +52,7 @@ tasks:
 dagu start hello-agent
 ```
 
-The model runs both steps, in the order it prefers, and settles the task. The run's **Agent** tab shows the decisions:
+The model runs both steps, in the order it prefers, and then marks the task as completed. The run's **Agent** tab shows the decisions:
 
 ```text
 1  ▶ report_time   succeeded
@@ -58,86 +60,39 @@ The model runs both steps, in the order it prefers, and settles the task. The ru
 3  ✓ reported      task complete
 ```
 
-- **Credentials.** A run takes only `DAGU_*`, `DAG_*`, `LC_*`, `KUBERNETES_*`, and a few system variables from your shell, so bind the provider key with `secrets`.
+- **API key.** A run gets only [a few variables](/writing-workflows/environment-variables#host-variables) from your shell, so name the key of the provider under `secrets`.
 - **Providers.** `llm.provider` takes `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `opencode`, or `local`. `base_url` points a provider at a proxy or an OpenAI-compatible server, and `api_key_name` reads the key from another variable. See [Providers & Endpoints](/step-types/llm/providers) and [Local Models](/step-types/llm/local-models).
 
-### Model Fallback {#model-fallback}
+## How the Agent Works {#the-loop}
 
-An array in `llm.model` is an ordered fallback chain:
+Each step is a tool that the model can call. The model sees the `id` or `name` of the step and its `description`, and never the command. So write a `description` that says what the step does and when to use it. A `dag.run` step without one uses the description of the workflow that it calls.
 
-```yaml
-llm:
-  model:
-    - provider: openrouter
-      name: deepseek/deepseek-v4-flash
-    - provider: anthropic
-      name: claude-sonnet-4-5
-```
+Dagu adds two tools of its own: `set_task_status` records the outcome of a task with a reason, and `ask_user` [asks a person](#asking-a-person).
 
-When a model's request fails after its retries, the next entry answers. Failed requests do not use a turn, and each provider needs its own credential. See [Decision Calls](/writing-workflows/agent-internals#decision-calls) for the retry and fallback rules.
-
-## The Loop {#the-loop}
-
-- **Steps are tools.** Each step becomes one tool named after its `id` or `name`. Its `description` is all the model reads when it decides; a `dag.run` step without one uses the target workflow's description.
-- **Two built-in tools.** `set_task_status` settles a task with a reason. `ask_user` puts a question to a person.
-- **Batches.** A turn can call one action or several distinct, independent actions. A batch runs concurrently up to `max_active_steps` (`1` makes it serial), and the reports come back in the order the model called them.
-- **Control calls stand alone.** `set_task_status` and `ask_user` must be the only call of a turn. A batch that mixes them in, repeats an action, or has an invalid call is rejected whole, and nothing starts.
-- **No edges.** `depends` and `router` are not allowed. Every finished action counts as upstream of the next, so its outputs are in scope. Steps the agent never chose end `skipped`.
-
-Actions in one batch resolve their variables before any of them starts, so they see outputs of earlier turns only. A failed member does not cancel its siblings.
+- **Order.** The agent chooses the order, so `depends` and `router.route` are not allowed.
+- **Outputs.** An action can read the outputs of every action that finished in an earlier turn.
+- **Several actions in one turn.** The model can run different actions at the same time when none needs the result of another. `max_active_steps` limits how many run at once; `1` runs them one after another. When one fails, the others go on. The reports come back in the order in which the model called the actions.
+- **Rejected turns.** `set_task_status` and `ask_user` must be the only call of their turn. When a turn mixes them with actions, repeats an action, or has an invalid call, Dagu rejects the whole turn, and nothing starts.
+- **Unused steps.** A step that the agent never ran ends `skipped`.
 
 ## Tasks
 
-`tasks` is the goal list and the stop condition. Each task needs a unique `name` and a `description`. Write the description as a completion test: "Finished when the PR URL has been produced" gives the model something to check; "open a PR" does not.
+`tasks` lists the goals. The run goes on until no task is open. Each task needs a unique `name` and a `description`. Write the description as a test that the model can check, such as "Finished when the PR URL has been produced", and not as an order, such as "open a PR".
 
-| Status | When | Run outcome |
+The model gives each task one of these statuses:
+
+| Status | When | Effect on the run |
 | --- | --- | --- |
-| `completed` | The criteria are met | |
-| `skipped` | There turned out to be nothing to do | Still succeeds |
-| `failed` | It cannot be achieved | Fails, naming the task |
-| `open` | Later work invalidated an earlier decision | Back into the loop |
+| `completed` | The goal is reached | The run can succeed |
+| `skipped` | There turned out to be nothing to do | The run can succeed |
+| `failed` | The goal cannot be reached | The run fails, and its error names the task |
+| `open` | Later work undid an earlier decision | The agent goes on with the task |
 
-`skipped` lets the agent settle a moot task honestly. A description such as "Finished when leftover scratch files were deleted. Skip if the check shows there are none." lets it end the run successfully without running the delete.
+Say in the description when a task can be skipped, such as "Finished when leftover scratch files were deleted. Skip if the check shows there are none." The run then succeeds without the delete.
 
-## Parameterising the Instructions {#parameterising-the-instructions}
+## Let the Model Choose Parameters {#actions-and-arguments}
 
-`llm.system` and each task `description` resolve variables, so one Agent DAG can take different work per run:
-
-```yaml
-type: agent
-
-params:
-  - TARGET: staging
-
-secrets:
-  - name: OPENROUTER_API_KEY
-    provider: env
-    key: OPENROUTER_API_KEY
-
-llm:
-  provider: openrouter
-  model: deepseek/deepseek-v4-flash
-  system: |
-    Deploy to ${params.TARGET}. Never touch any other environment.
-
-steps:
-  - name: deploy
-    description: Deploy to the target environment.
-    run: echo "deploying to ${TARGET}"
-
-tasks:
-  - name: deployed
-    description: Finished when the deploy to ${params.TARGET} succeeded.
-```
-
-```bash
-dagu start release                      # deploys to staging
-dagu start release -- TARGET=production # deploys to production
-```
-
-## Actions and Arguments {#actions-and-arguments}
-
-A command step is a tool without arguments: the model chooses when it runs, never what it runs. A `dag.run` step advertises each parameter of the child that the step leaves open as a tool argument. A parameter the step sets in `params` is not advertised, so the model cannot change it.
+The model decides when a command step runs, but it cannot change the command. With a `dag.run` step, it can also choose values: it fills in each parameter of the child DAG that the step does not set in `params`. It never sees a parameter that the step sets, and cannot change it.
 
 ```yaml
 type: agent
@@ -183,23 +138,62 @@ params:
 
 steps:
   - id: grade
-    run: echo "grading ${params.aspect} at depth ${params.depth}"
+    run: echo "grading $aspect at depth $depth"
 ```
 
-Fix every value the model should not decide. A guessed or empty value starts a child run that does the wrong work and still succeeds. Each call is a real child run with its own run ID, logs, and history. The [catalog example](/writing-workflows/examples/agent#a-catalog-of-workflows) shows an agent calling one deploy tool twice with different arguments.
+- Set every parameter that the model should not decide. A guessed or empty value starts a child run that does the wrong work and still succeeds.
+- In the child, read a value that the model chose from a quoted variable, such as `"$depth"`. With `${params.depth}` in `run`, the value becomes a part of the command, so the model could run code with it.
+
+Each call is a real child run with its own run ID, logs, and history. The [catalog example](/writing-workflows/examples/agent#a-catalog-of-workflows) shows an agent calling one deploy tool twice with different arguments.
+
+## Use Parameters in the Instructions {#parameterising-the-instructions}
+
+`llm.system`, which holds your instructions for the model, and the `description` of a task can contain references. So one Agent DAG can do different work in each run:
+
+```yaml
+type: agent
+
+params:
+  - TARGET: staging
+
+secrets:
+  - name: OPENROUTER_API_KEY
+    provider: env
+    key: OPENROUTER_API_KEY
+
+llm:
+  provider: openrouter
+  model: deepseek/deepseek-v4-flash
+  system: |
+    Deploy to ${params.TARGET}. Never touch any other environment.
+
+steps:
+  - name: deploy
+    description: Deploy to the target environment.
+    run: echo "deploying to ${TARGET}"
+
+tasks:
+  - name: deployed
+    description: Finished when the deploy to ${params.TARGET} succeeded.
+```
+
+```bash
+dagu start release                      # deploys to staging
+dagu start release -- TARGET=production # deploys to production
+```
 
 ## What the Agent Sees {#what-the-agent-sees}
 
-After an action runs, the agent reads a short report and nothing else: never the step's command, its environment, or other steps' state. A report has the step's status, then whichever of these apply:
+After an action runs, the agent gets a short report. It does not see the command of the step, its environment, or the state of other steps. The report starts with the status of the step. These lines follow when they apply:
 
 | Line | When |
 | --- | --- |
 | `error:` | The step failed |
-| `answer:` / `submitted:` | A human task was completed |
-| `outputs:` | The step published outputs explicitly |
-| `output:` | Nothing was published, but the step set `output:` |
-| `child run:` | The step ran a sub-workflow |
-| `log:` / `stderr:` | Otherwise: the last 40 lines of each |
+| `answer:` / `submitted:`, `answered by:` | A person answered a question or completed a human task |
+| `outputs:` | The step published [outputs](/writing-workflows/outputs) |
+| `output:` | The step published nothing, but it has the key `output:` |
+| `child run:` | The step ran another workflow |
+| `log:` / `stderr:` | The step did not run another workflow. Each shows the last 40 lines. |
 
 ```text
 status: succeeded
@@ -211,7 +205,7 @@ Every report is sent again on later turns, so small reports keep a run cheap. [A
 
 ### Reporting from a Sub-Workflow {#reporting-from-a-sub-workflow}
 
-A `dag.run` action is reported from the child run, not from the step's stdout. By default the report lists every output variable the child's steps set, including ones the child uses only internally. End the child with `outputs.write` to choose what crosses the boundary:
+The report of a `dag.run` action comes from the child run, not from the stdout of the step. By default, it lists every output variable that a step of the child sets, also those that only the child needs. To choose what the agent gets, end the child with `outputs.write`, or name declared step outputs in the child's [root `outputs`](/writing-workflows/yaml-specification#dag-outputs):
 
 ```yaml
 # check.yaml
@@ -235,17 +229,17 @@ steps:
         verdict: ${FINDINGS}
 ```
 
-Failed steps in the child are reported either way. See [Read Child Results](/writing-workflows/sub-dags#reading-child-results) for the same mechanism in ordinary workflows.
+The report always names the failed steps of the child. See [Read Child Results](/writing-workflows/sub-dags#reading-child-results) for the same mechanism in ordinary workflows.
 
 ## Failure and Repetition {#failure-and-repetition}
 
-A failed action does not abort the run. The failure is a report, and the agent can retry the action, try another, or settle a task as `failed`. An action can run again after it already ran, up to 5 times per run, which is what makes a review-and-redo cycle work.
+A failed action does not end the run. The agent reads the error, and can then run the action again, try another one, or mark a task as `failed`. Each action can run up to 5 times in a run, also after it succeeded, so the agent can redo work after a review.
 
-The final status follows the steps as they ended. A failed action that later passed leaves the run `succeeded`; an action left failed while every task completed leaves it `partially succeeded`. The [recovery example](/writing-workflows/examples/agent#failure-is-an-observation) plays out a failed check, a fix, and a passing re-run.
+For the status of the run, only the last run of each action counts. When an action failed first and passed later, the run can still end `succeeded`. When an action ended failed although every task was completed, the run ends `partially_succeeded`. The [recovery example](/writing-workflows/examples/agent#failure-is-an-observation) plays out a failed check, a fix, and a passing re-run.
 
 ## Waiting for a Person {#waiting-for-a-person}
 
-When the agent runs an `action: human.task` step, the run reports `waiting` and the process exits, releasing its slot. Completing the task resumes the same run, and the answer is the agent's next report.
+When the agent runs an `action: human.task` step, the run gets the status `waiting` and its process ends, so it does not occupy a worker. When a person completes the task, the same run goes on, and the agent gets the answer as its next report.
 
 ```yaml
 type: agent
@@ -289,29 +283,29 @@ tasks:
       the notes were published.
 ```
 
-Answer in the Web UI or with the CLI; a running scheduler resumes the run:
+Answer in the UI or with the CLI; a running scheduler resumes the run:
 
 ```bash
 dagu human-task complete release-notes --run-id <id> --step approve \
   --inputs-json '{"approved":true,"feedback":"ship it"}'
 ```
 
-Human tasks are allowed only in the root run, so declare them on the Agent DAG, not in a child workflow.
+Put human tasks in the Agent DAG itself. A workflow that another one calls cannot contain them.
 
 ## Asking a Person {#asking-a-person}
 
-For a question nobody wrote down in advance, the agent calls `ask_user` with its own wording. The run waits as for a human task, and the reply is the next report:
+The agent can also ask a question of its own, with the tool `ask_user`. The run waits as for a human task, and the agent gets the reply as its next report:
 
 ```bash
 dagu human-task complete <dag-name> --run-id <run-id> --step ask_user \
   --input answer="staging only, never production"
 ```
 
-The answers so far are restated every turn, an exact repeat gets the earlier answer back, and a run may ask at most 5 questions. An agent running as a child cannot ask. The [asking example](/writing-workflows/examples/agent#asking-a-person) runs the whole cycle.
+The agent sees all earlier answers in every turn, and gets the earlier answer when it repeats a question word for word. It can ask at most 5 questions in a run. An Agent DAG that another workflow calls cannot ask. The [asking example](/writing-workflows/examples/agent#asking-a-person) runs the whole cycle.
 
 ## Driving a Coding Agent {#driving-a-coding-agent}
 
-An [`action: harness.run`](/step-types/harness/) step runs a coding agent CLI. Declared directly on the Agent DAG, it takes no arguments, so its prompt stays what the author wrote. To let the model write the instruction, put the harness in a child workflow and expose the prompt as a parameter:
+An [`action: harness.run`](/step-types/harness/) step runs a coding agent CLI. In the Agent DAG itself, its prompt stays as you wrote it. To let the model write the prompt, put the `harness.run` step in a child workflow that takes the prompt as a parameter:
 
 ```yaml
 type: agent
@@ -375,10 +369,25 @@ steps:
         slogan: ${RESULT}
 ```
 
-- A rejected review resumes the run, and the agent calls `write_slogan` again with an instruction written against the feedback.
-- `publish` keeps the report to one line; a coding agent writes a lot to stdout.
-- Five rejections exhaust `write_slogan`, the per-action limit. Split the work across steps when a longer cycle is expected.
-- The child needs its harness CLI installed. `harness.provider` also takes `codex`, `copilot`, `opencode`, and the other [harness providers](/step-types/harness/).
+- When the reviewer does not approve, the run goes on, and the agent calls `write_slogan` again with an instruction that takes the feedback into account.
+- `publish` keeps the report to one line, because a coding agent can print a lot.
+- `write_slogan` can run 5 times, like every action. When you expect more rounds, split the work across several steps.
+- The coding agent CLI must be installed where the child runs. `harness.provider` also takes `codex`, `copilot`, `opencode`, and the other [harness providers](/step-types/harness/).
+
+## Fallback Models {#model-fallback}
+
+`llm.model` can be a list. When the first model fails, the next one takes over:
+
+```yaml
+llm:
+  model:
+    - provider: openrouter
+      name: deepseek/deepseek-v4-flash
+    - provider: anthropic
+      name: claude-sonnet-4-5
+```
+
+Dagu first retries the request. A failed request does not count as a turn. Each provider needs its own API key. See [When a Model Request Fails](/writing-workflows/agent-internals#decision-calls) for the retry and fallback rules.
 
 ## Watching a Run {#watching-a-run}
 
@@ -390,12 +399,7 @@ The **Tasks** tab shows each goal, its status, and the agent's reason. The **Cha
 
 ## Limits
 
-| Field | Default | When hit |
-| --- | --- | --- |
-| `llm.max_tool_iterations` | 50 decisions | The run fails, naming the open tasks |
-| `max_active_steps` | Unlimited | Extra actions of a batch wait for a slot |
-
-Runs per action (5) and questions per run (5) are fixed. A model that answers without a tool call while tasks are open gets one reminder; a second such turn fails the run. [Agent DAG Internals](/writing-workflows/agent-internals#limits) lists every limit, including observation size and context aging.
+A run has at most 50 turns by default. When a task is still open after the last one, the run fails and names the open tasks. Change the limit with `llm.max_tool_iterations`. [Agent DAG Internals](/writing-workflows/agent-internals#limits) lists every other limit.
 
 ## Related {#when-to-reach-for-an-agent-dag}
 

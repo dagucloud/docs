@@ -12,14 +12,7 @@ In an open loop, a coding agent runs and its result is used as it is. Nothing th
   <img src="/loops/loops-open-closed.svg" width="720" height="384" alt="In an open loop, a prompt goes to a coding agent and its result is used as it is: nothing goes back to the agent. In a closed loop, the result goes to a check; a failure goes back to the agent for another attempt, and a pass lets the next step run." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-## At a Glance
-
-- **Closed by:** nothing. The result is used as it is.
-- **Built with:** `harness.run`, `stdout.artifact`, and optionally `output_schema` or a `human.task` gate.
-- **Each turn:** one run.
-- **Use it when:** a person reads the result anyway, a bad result costs little, or fixing it by hand is cheaper than explaining the fix.
-
-Open does not mean careless. An open loop still has a schedule, retries, logs, an artifact a person can open, and optionally a gate that stops bad results from moving on. What it lacks is a path for the agent to learn what was wrong.
+An open loop can still have a schedule, retries, logs, an artifact a person can open, and a gate that stops bad results from moving on. It has no path for the agent to learn what was wrong.
 
 ## A Scheduled Report
 
@@ -34,7 +27,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: read-only
+      args: ["--sandbox", "read-only"]
       prompt: |
         Summarize the commits merged in the last 24 hours.
         Use three sections: what changed, risks, follow-ups.
@@ -47,15 +40,15 @@ steps:
       interval_sec: 60
 ```
 
-- `sandbox: read-only` is a Codex flag: the agent can read the repository but not change it.
-- `stdout.artifact` stores the reply as `digest.md` on the run's **Artifacts** tab, so every morning's digest stays one click away.
+- `--sandbox read-only` is a Codex option: the agent can read the repository but not change it.
+- `stdout.artifact` stores the reply as `digest.md` on the run's **Artifacts** tab.
 - `timeout_sec` bounds the attempt, and `retry_policy` reruns it if the agent process fails, for example on a network error.
 
 Send the digest on with a [notification rule](/web-ui/notifications) or a [mail step](/step-types/mail).
 
 ## Validate the Shape
 
-When a later step consumes the result, check its structure with `output_schema`. The step fails unless stdout is exactly one JSON object that matches the schema.
+When a later step consumes the result, check its structure with `output_schema`. Dagu gives the agent the schema, and has it rewrite a reply that does not match once. The step fails when that reply does not match either.
 
 ```yaml
 type: graph
@@ -74,8 +67,6 @@ steps:
       model: sonnet
       prompt: |
         Triage this bug report: ${params.issue}
-        Return only one JSON object, with no Markdown fences:
-        {"severity": "low|high", "area": "...", "summary": "..."}
     output_schema:
       type: object
       additionalProperties: false
@@ -111,7 +102,7 @@ steps:
 
 Pass model output to commands through `env`, never by writing `${triage.output.summary}` into `run`. Dagu substitutes the text into the command before the shell reads it, so an apostrophe breaks the command, and text that came from a bug report can run as shell code. In a container or another interpreter, read it differently; see [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands).
 
-`output_schema` is a gate, not a loop. A malformed reply fails the step, and the retry runs the agent again with the same prompt; the agent never learns what was malformed. When that happens often, close the loop: [run a validator in the condition](./closed-loop#any-command-can-close-it) and send its message back.
+`output_schema` is a gate, not a loop. The agent gets one try to fix the form of its reply, but not to redo the work. After that the step fails, and `retry_policy` runs the agent again with the same prompt. To send back what a check found, close the loop: [run a validator in the condition](./closed-loop#any-command-can-close-it) and send its message back.
 
 ## Gate What Ships
 
@@ -173,6 +164,6 @@ Close an open loop when:
 ## Related
 
 - [Closed Loops](./closed-loop): what a loop needs to send results back.
-- [Harness](/step-types/harness/): providers, flags, and structured output.
+- [Coding agents](/step-types/harness/): providers, flags, and structured output.
 - [Human Tasks](/writing-workflows/human-tasks): forms, artifacts, and completion.
 - [Model Output in Shell Commands](/writing-workflows/quoting-and-escaping#model-output-in-shell-commands): passing agent output to commands safely.

@@ -4,7 +4,7 @@ description: Run Dagu as one Docker container with a named volume for its data, 
 
 # Docker
 
-Run Dagu as one container on a host you control. The container runs the Web UI, scheduler, and executor, and a named volume keeps its data across restarts and upgrades. To keep the settings in a file, use [Docker Compose](./docker-compose) instead.
+Run Dagu as one container on a host you control. The container runs the UI, scheduler, and executor, and a named volume keeps its data across restarts and upgrades. To keep the settings in a file, use [Docker Compose](./docker-compose) instead.
 
 ## Prerequisites
 

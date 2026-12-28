@@ -1,14 +1,30 @@
 ---
-description: Run commands on a remote host over SSH with ssh.run or a DAG-level ssh block, with keys from secrets, bastion hosts, and host key checks.
+description: Run commands on remote hosts over SSH with ssh.run or a DAG-level ssh block, using keys from the secret registry, ssh-agent, or a bastion host.
 ---
 
-# SSH
+# SSH (`ssh.run`)
 
-`ssh.run` runs commands on a remote host over SSH. A DAG-level `ssh` block makes every `run:` step of the DAG run on that host instead.
+`ssh.run` runs a command on a remote host over SSH and streams its output into the step's log. Nothing is installed on the host.
 
-To copy files to or from the host, use [SFTP](/step-types/sftp). To run a step on every host that matches a label, use [Node Targeting](/writing-workflows/node-targeting).
+```mermaid
+flowchart LR
+  S["ssh.run step"] -->|"key from secrets,<br/>host key verified"| H["Remote host"]
+  H -->|"output,<br/>exit status"| L["Step log"]
+```
 
-## Basic Usage
+## Quick Start
+
+1. **Store the private key.** In **Profiles & Secrets**, select **Secret refs**, create `ssh/deploy-key`, and choose **Multi-line or file** so the key keeps its line breaks.
+2. **Trust the host.** As the account that runs Dagu:
+
+   ```bash
+   ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts
+   ```
+
+3. **Add the step.** Select the **+** under a step, search for `ssh`, pick **SSH run**, and set the connection in its **YAML** tab.
+
+   ![The Add a step panel with ssh typed in the search box and SSH run selected. A new SSH run step appears under the disk_usage step, and the panel shows the step it adds: action ssh.run, with command echo "TODO".](/ssh-add-step.png)
+4. **Run it.** Select **Start**, then double-click the step. **Log** shows the remote output.
 
 ```yaml
 steps:
@@ -18,253 +34,224 @@ steps:
       user: deploy
       host: app.example.com
       key: { secret: ssh/deploy-key }
-      command: df -h /var/log
+      command: df -h /
 ```
 
-Dagu connects, checks the host key against `~/.ssh/known_hosts`, and sends the command to the remote `/bin/sh` as one script on standard input. The remote stdout and stderr stream into the step log, and a non-zero remote exit status fails the step. Commands start in the remote user's home directory; set an absolute `working_dir` on the step to start elsewhere.
+The command runs in the remote user's home directory, in `/bin/sh` with `set -e`. A non-zero exit status fails the step.
 
-## Run Every Step on One Host
+## Run Several Steps on One Host
 
-A DAG-level `ssh` block holds the connection once. Each `run:` step of the DAG then runs on that host:
+Put the connection in a DAG-level `ssh` block, and every `run:` step runs on that host:
 
 ```yaml
 ssh:
   user: deploy
   host: app.example.com
   key: { secret: ssh/deploy-key }
-
-steps:
-  - id: health_check
-    run: curl -f http://localhost:8080/health
-
-  - id: restart_app
-    depends: health_check
-    run: sudo systemctl restart myapp
-```
-
-A step that sets any `with` field other than `command` inherits nothing from DAG-level `ssh`: its `with` must hold the whole connection. Steps with another action, such as `http.request`, still run on the Dagu host.
-
-## Run Several Commands
-
-A list in `command` runs in one SSH session, as one script:
-
-```yaml
-steps:
-  - id: remote_checks
-    action: ssh.run
-    with:
-      user: deploy
-      host: app.example.com
-      key: { secret: ssh/deploy-key }
-      command:
-        - systemctl status nginx
-        - systemctl status myapp
-        - df -h /var/log
-```
-
-- A directory change or exported variable carries over to later commands.
-- The script runs with `set -e`, so the first failing command stops the rest and fails the step.
-
-## Connect Through a Bastion
-
-`bastion` connects through a jump host. Dagu signs in to the bastion, opens a tunnel from it to the target, and signs in to the target through that tunnel:
-
-```mermaid
-sequenceDiagram
-    participant D as Dagu
-    participant B as Bastion
-    participant T as Target
-    D->>B: SSH sign-in (bastion user and key)
-    D->>B: Open a tunnel to target:22
-    B->>T: TCP connection
-    D->>T: SSH sign-in through the tunnel (target user and key)
-    D->>T: Script on stdin
-    T-->>D: stdout, stderr, exit code
-```
-
-```yaml
-steps:
-  - id: private_host
-    action: ssh.run
-    with:
-      user: deploy
-      host: db-1.internal
-      key: { secret: ssh/deploy-key }
-      bastion:
-        host: bastion.example.com
-        user: jump
-        key: { secret: ssh/bastion-key }
-      command: hostname
-```
-
-Both host keys are checked against the same known hosts file. A bastion with neither `key` nor `password` tries the default keys.
-
-## Credentials from Secrets
-
-`key`, `password`, and `passphrase` can read their values from Dagu's [secret registry](/web-ui/secrets), so the private key lives neither on the Dagu host nor in the DAG file:
-
-```yaml
-ssh:
-  user: deploy
-  host: app.example.com
-  key: { secret: ssh/deploy-key }
-  passphrase: { secret: ssh/deploy-passphrase }
-  bastion:
-    host: jump.example.com
-    user: jump
-    password: { secret: ssh/jump-password }
-
-steps:
-  - id: show_host
-    run: hostname
-```
-
-The same forms work in DAG-level `ssh`, under `with` for `ssh.run`, `sftp.upload`, and `sftp.download`, and in each `bastion`:
-
-| Field | Forms |
-| --- | --- |
-| `key` | A path, `{ file: <path> }`, or `{ secret: <ref> }` |
-| `password` | A string or `{ secret: <ref> }` |
-| `passphrase` | A string or `{ secret: <ref> }` |
-
-`<ref>` names a Dagu-managed secret, such as `ssh/deploy-key`. It resolves in the DAG's namespace, as [`secrets[].ref`](/writing-workflows/secrets#registry-refs) does. The ref is literal: Dagu does not resolve `${...}` inside it.
-
-### Authentication Method
-
-Each hop, the target and its bastion, signs in with one method:
-
-1. A set `key`, unlocked with `passphrase` when the key is encrypted.
-2. Otherwise a set `password`.
-3. Otherwise the first default key that exists: `~/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, then `id_dsa`, unlocked with `passphrase` when encrypted.
-
-### Storing a Private Key
-
-A private key must keep its line breaks. In the Web UI, select **Multi-line or file** when you create or rotate the secret, then paste the key or choose the key file. See [Create A Secret](/web-ui/secrets#create-a-secret).
-
-When a key read from a secret does not parse, the error names the ref and never includes the value. A key that lost its line breaks is reported as not a private key.
-
-### Resolution and Masking
-
-- Each ref that a sign-in method uses resolves once when the run starts, together with `secrets:`. A ref no method uses, such as a password next to a key, is not resolved.
-- A ref that fails to resolve fails the run before any step starts. The error names the field and the ref.
-- Resolved values are [masked](/writing-workflows/secrets#masking) like `secrets:` values. They are not exported as environment variables, so step processes cannot read them.
-- On a [distributed worker](/server-admin/distributed/workers/shared-nothing), the coordinator resolves the refs. It answers only refs that the DAG declares in `secrets:` or uses for SSH.
-- `dagu validate` rejects a credential object with an unknown field, with both `secret` and `file`, or with an invalid `secret`. The error names the field, such as `steps.deploy.with.key.secret`.
-
-### Inheritance
-
-A credential set in a DAG's `ssh`, or in a workspace `base.yaml`, replaces the one inherited from a [base config](/server-admin/base-config#ssh-configuration), whatever the form of either. Setting `key` also drops the inherited `passphrase`. Setting `password` replaces only the password.
-
-## Host Keys
-
-`strict_host_key` is `true` by default: Dagu refuses a host whose key is not in `known_host_file` (`~/.ssh/known_hosts`), which stops a man-in-the-middle from receiving your credentials. Add a host's key before the first run:
-
-```bash
-ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts
-```
-
-`strict_host_key: false` accepts any host key. Use it only against a test host. Hosts in a [node inventory](/writing-workflows/node-inventory#host-keys) check their keys against the inventory instead.
-
-## Shell and Variables
-
-Without `shell`, the remote `/bin/sh` runs the script. Set `shell` to use another interpreter or add flags, such as Bash with `pipefail`:
-
-```yaml
-ssh:
-  user: deploy
-  host: app.example.com
-  key: { secret: ssh/deploy-key }
-  shell: ["/bin/bash", "-o", "pipefail"]
-
-steps:
-  - id: app_status
-    run: systemctl status myapp | head -n 20
-```
-
-The shell comes from the first of: `with.shell` on the step (a string), DAG-level `ssh.shell` (a string or list), the step's own `shell` field, then `/bin/sh`.
-
-Dagu resolves DAG values, such as `${env.NAME}`, `${params.NAME}`, secrets, and step outputs, before sending the script. Other variables, such as `$HOME` or `$FILE`, pass through for the remote shell:
-
-```yaml
-env:
-  - DEPLOY_BRANCH: main
 
 steps:
   - id: deploy
-    action: ssh.run
-    with:
-      user: deploy
-      host: app.example.com
-      key: { secret: ssh/deploy-key }
-      command: |
-        cd $HOME/app
-        git checkout ${env.DEPLOY_BRANCH}
-        for FILE in *.log; do echo "$FILE"; done
+    run: |
+      cd /srv/myapp
+      git pull
+      sudo -n systemctl restart myapp
+
+  - id: health_check
+    depends: deploy
+    run: curl -fsS http://localhost:8080/health
 ```
 
-- A local OS variable is not expanded either. Import it in `env:` first, such as `- LOCAL_HOME: ${HOME}`, and read `${env.LOCAL_HOME}`. The same applies to `with` fields such as `key`.
-- Write `\$` for a literal `$`. With `shell` set, the remote shell handles the escape; without it, Dagu removes the backslash before sending.
+Each step is a new session, so a `cd` does not carry over. Steps with another action, such as `http.request`, still run on the Dagu host. `sudo -n` fails instead of waiting for a password that no one can type, so give the user a passwordless rule for the command.
 
-## Run on Several Hosts
-
-`foreach` runs the same command on each host in a list:
+## Connect Through a Bastion
 
 ```yaml
 steps:
-  - id: uptime_all
+  - id: db_disk
+    action: ssh.run
+    with:
+      user: deploy
+      host: db.internal
+      key: { secret: ssh/deploy-key }
+      bastion:
+        user: jump
+        host: bastion.example.com
+        key: { secret: ssh/bastion-key }
+      command: df -h /var/lib/postgresql
+```
+
+The bastion must allow TCP forwarding. Both host keys must be known; the Dagu host usually cannot reach the target, so scan it from the bastion:
+
+```bash
+ssh-keyscan -H bastion.example.com >> ~/.ssh/known_hosts
+ssh jump@bastion.example.com \
+  ssh-keyscan -H db.internal >> ~/.ssh/known_hosts
+```
+
+## Run on Several Hosts
+
+`foreach` runs the step once for each host:
+
+```yaml
+steps:
+  - id: disk_usage
     foreach:
-      items:
-        - web-1.example.com
-        - web-2.example.com
+      items: [web-1.example.com, web-2.example.com]
       as: host
-      max_concurrent: 2
       steps:
-        - id: uptime
+        - id: df
           action: ssh.run
           with:
             user: deploy
             host: ${foreach.host}
             key: { secret: ssh/deploy-key }
-            command: uptime
+            command: df -h /
 ```
 
-To keep hosts in one place and select them by label, add them to a [node inventory](/writing-workflows/node-inventory) and set [`nodes`](/writing-workflows/node-targeting) on the step instead.
+For a fleet, define the hosts once in a [node inventory](/writing-workflows/node-inventory) and select them by label with [`nodes`](/writing-workflows/node-targeting).
 
-## Configuration
+## Pass Values In and Out
 
-`ssh.run` takes these `with` fields. DAG-level `ssh` takes the same fields except `command`, `ip`, and `shell_args`, and its `shell` also accepts a list.
+Names the DAG defines, such as `env:` variables, parameters, secrets, and step outputs, are filled in before the script is sent. Other variables, such as `$HOME`, are expanded on the remote host. To use the remote output in a later step, capture it with `output:`:
 
-| Field | Required | Default | Description |
-| --- | --- | --- | --- |
-| `command` | Yes | | Command, multi-line script, or list of commands to run in one session. |
-| `host` | Yes | | Host name or IP address. |
-| `ip` | No | | Alias for `host`. |
-| `user` | Yes | | SSH user. |
-| `port` | No | `22` | SSH port. |
-| `key` | No | Default keys | Private key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. |
-| `password` | No | | Password: a string or `{ secret: <ref> }`. Used only when no `key` is set. |
-| `passphrase` | No | | Passphrase of an encrypted key: a string or `{ secret: <ref> }`. |
-| `strict_host_key` | No | `true` | Check the host key against `known_host_file`. |
-| `known_host_file` | No | `~/.ssh/known_hosts` | Known hosts file. |
-| `shell` | No | `/bin/sh` | Remote shell with flags, as a string such as `"/bin/bash -e"`. |
-| `shell_args` | No | | Extra shell arguments, after those in `shell`. |
-| `timeout` | No | `30s` | Time to connect and sign in, such as `1m`. |
-| `bastion` | No | | Jump host. See below. |
+```yaml
+params:
+  - APP_DIR: /srv/myapp
 
-`bastion` fields:
+steps:
+  - id: current_release
+    action: ssh.run
+    with:
+      user: deploy
+      host: app.example.com
+      key: { secret: ssh/deploy-key }
+      command: cat "$APP_DIR/RELEASE"
+    output: RELEASE
 
-| Field | Required | Default | Description |
-| --- | --- | --- | --- |
-| `host` | Yes | | Bastion host name. |
-| `user` | Yes | | Bastion user. |
-| `port` | No | `22` | Bastion SSH port. |
-| `key` | No | Default keys | Private key: a path, `{ file: <path> }`, or `{ secret: <ref> }`. |
-| `password` | No | | Password: a string or `{ secret: <ref> }`. Used only when no `key` is set. |
-| `passphrase` | No | | Passphrase of the encrypted key: a string or `{ secret: <ref> }`. |
+  - id: report
+    depends: current_release
+    run: echo "app.example.com runs $RELEASE"
+```
 
-## Errors and Limits
+::: warning
+A value is written into the script as code. Restrict a parameter that users set at run time with `pattern` or `enum`; see [Parameters](/writing-workflows/parameters).
+:::
 
-- Missing `command` fails validation. `dagu validate` does not contact the host or need the key file to exist.
-- `timeout` bounds only connecting and signing in. The step's `timeout_sec` covers the whole operation, including the remote command. On a timeout or a stop, Dagu closes the SSH connection so the step ends promptly.
-- `no SSH key specified and no default keys found` means no `key`, no `password`, and none of the default key files exists.
-- A host key missing from the known hosts file fails the connection. Add it with `ssh-keyscan`.
+## Authentication
+
+Use a key from the secret registry. The other choices for `key`:
+
+| `key` | Uses |
+| --- | --- |
+| `{ secret: ssh/deploy-key }` | A key in the secret registry. Recommended. |
+| `/etc/dagu/ssh/deploy_ed25519` | A key file on the Dagu host. |
+| `~/.ssh/deploy_ed25519.pub` | The matching key in ssh-agent. |
+| Not set | `~/.ssh/id_*`, then every key in ssh-agent. |
+
+For an encrypted key, also set `passphrase`. To sign in with a password instead, set `password: { secret: <ref> }`.
+
+### Credentials from Secrets
+
+`key`, `password`, and `passphrase` accept `{ secret: <ref> }`, in `ssh.run`, the DAG-level block, the SFTP actions, and `bastion`. The DAG holds only the ref, the name of the secret. When the run starts, Dagu looks for it in the [namespace](/web-ui/secrets#namespaces) of the run. The value is masked in logs.
+
+### Storing a Private Key
+
+Create the secret with **Multi-line or file** and paste the key or choose the file. See [Create A Secret](/web-ui/secrets#create-a-secret). A key pasted on one line fails with `the value is not a private key`.
+
+### Keys in ssh-agent
+
+Dagu uses the agent that `SSH_AUTH_SOCK` names in its own environment, so this suits Dagu on a workstation or Dagu Desktop. Point `key` at the public key so only that key is offered. The agent is never forwarded to the remote host.
+
+::: details Agent setup notes
+- A service started by systemd has no `SSH_AUTH_SOCK` unless the service sets it.
+- `IdentityAgent` in `~/.ssh/config` is not read. For 1Password or Secretive, set `SSH_AUTH_SOCK` to the agent's socket.
+- An encrypted private key also works without `passphrase` when the agent holds it. It must be in OpenSSH format, the `ssh-keygen` default.
+- On Windows, Dagu uses the OpenSSH Authentication Agent service when `SSH_AUTH_SOCK` is not set.
+:::
+
+## Host Keys
+
+Dagu refuses a host whose key is not in the known hosts file of the account that runs Dagu. The Linux package runs Dagu as `dagu`:
+
+```bash
+sudo -u dagu -H sh -c 'mkdir -p ~/.ssh &&
+  ssh-keyscan -H app.example.com >> ~/.ssh/known_hosts'
+```
+
+In Docker, keep the file on the data volume and set `known_host_file` to it. Each distributed worker reads its own file.
+
+::: warning
+`strict_host_key: false` accepts any host, so an attacker on the network can receive your password and commands. Use it only for disposable test hosts.
+:::
+
+## Connect to a VM over vsock
+
+A virtual machine without a network interface can be reached over vsock, the socket between a Linux host and its guests. Write the host as `vsock/<CID>`, where the CID is the number the hypervisor gives the guest, such as `guest-cid=3` in QEMU:
+
+```yaml
+steps:
+  - id: guest_disk
+    action: ssh.run
+    with:
+      user: deploy
+      host: vsock/3
+      key: { secret: ssh/deploy-key }
+      command: df -h /
+```
+
+- **SSH server**: the guest's SSH server must listen on vsock, at `port` (default `22`).
+- **Linux only**: the Dagu host, or the worker that runs the step, must be a Linux host that can reach the guest over vsock. Docker's default seccomp profile blocks vsock, so Dagu in a container needs a profile that allows it.
+- **No bastion**: a vsock host cannot be reached through a `bastion`, but it can be the bastion for a TCP host.
+- **Host key**: read the public key inside the guest, usually from `/etc/ssh/ssh_host_ed25519_key.pub`, and add it to the known hosts file as `vsock/3`, or `[vsock/3]:2222` for a port other than 22:
+
+  ```text
+  vsock/3 ssh-ed25519 AAAA…
+  ```
+
+## Troubleshooting
+
+| Error contains | Fix |
+| --- | --- |
+| `knownhosts: key is unknown` | Add the host. See [Host Keys](#host-keys). |
+| `knownhosts: key mismatch` | The host's key changed, or the file holds only another key type. Confirm the key with the host's owner, run `ssh-keygen -R <host>`, and scan again. |
+| `unable to authenticate` | Check `user`, and that the key is in that user's `authorized_keys`. |
+| `the value is not a private key` | Recreate the secret with **Multi-line or file**. |
+| `the key is encrypted and no passphrase is set` | Set `passphrase`. |
+| `Too many authentication failures` | Point `key` at the right key. The agent offered too many. |
+| `a vsock host connects directly` | Remove the `bastion`, including one inherited from the base config. |
+| `vsock hosts are supported on Linux only` | Run the step on a Linux Dagu host or worker. |
+| `sudo: a password is required` | No terminal is attached. Use `sudo -n` with a passwordless rule. |
+
+## Reference
+
+### Fields {#configuration}
+
+`ssh.run` takes these fields under `with`. The DAG-level `ssh` block takes the same fields except `command`.
+
+| Field | Default | Description |
+| --- | --- | --- |
+| `user` | | Remote user. Required. |
+| `host` | | Host name, IP address, or [`vsock/<CID>`](#connect-to-a-vm-over-vsock). Required. `ip` is an alias. |
+| `command` | | Command, multi-line script, or list of commands. Required. |
+| `port` | `22` | SSH port. |
+| `key` | `~/.ssh/id_*`, then ssh-agent | See [Authentication](#authentication). |
+| `password` | | Used only when `key` is not set. |
+| `passphrase` | | Passphrase of an encrypted key. |
+| `bastion` | | Jump host, with its own `user`, `host`, `port`, `key`, `password`, and `passphrase`. |
+| `known_host_file` | `~/.ssh/known_hosts` | Known hosts file. |
+| `strict_host_key` | `true` | Verify the host key. |
+| `shell` | `/bin/sh` | Remote shell, such as `"/bin/bash -o pipefail"`. Must accept POSIX syntax. Extra arguments go in `shell_args`. |
+| `timeout` | `30s` | Time to open the connection. Set the step's `timeout_sec` to bound the rest. |
+
+### Limits of a Remote Session {#behavior}
+
+- No terminal is attached, and standard input is empty.
+- Stopping the step closes the connection but does not signal the remote process. A command that prints nothing keeps running; bound long jobs with `timeout` on the host.
+- `~/.ssh/config` is not read.
+- One bastion per connection.
+
+## Related
+
+- [SFTP](/step-types/sftp): copy files with the same connection settings.
+- [Node Targeting](/writing-workflows/node-targeting): run a step on every host with a label.
+- [Secrets](/writing-workflows/secrets): where keys and passwords are stored.

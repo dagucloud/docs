@@ -4,7 +4,7 @@ description: Map of the Operation section for installing, configuring, securing,
 
 # Operation
 
-This section is for the person who runs the server: install it, configure it, secure it, scale it out, watch it, and keep it healthy. Each table below links to the page that owns the topic.
+This section is for the person who runs the server. Find your task below.
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,7 @@ flowchart LR
     style M stroke:#22c55e,stroke-width:1.6px
 ```
 
-One `dagu start-all` process runs the Web UI, the scheduler, and the coordinator, and keeps all state in files. The Scale pages add workers and a standby scheduler.
+One `dagu start-all` process is a complete server and keeps all state in files. It runs the UI, the scheduler, which starts workflows at their time, and the coordinator, which hands runs to other machines when you add some.
 
 ## Install
 
@@ -38,8 +38,8 @@ One `dagu start-all` process runs the Web UI, the scheduler, and the coordinator
 | Learn where settings come from: `config.yaml`, `DAGU_*` variables, flags, `DAGU_HOME` | [Configuration](/server-admin/configuration) |
 | Set the listen address, public URL, reverse-proxy path, timezone, and UI | [Server Configuration](/server-admin/server) |
 | Look up any key, its environment variable, and its default | [Configuration Reference](/server-admin/reference) |
-| Share defaults such as `env`, handlers, and SMTP across all workflows | [Base Configuration](/server-admin/base-config) |
-| Limit how many runs execute at once | [Queue Configuration](/server-admin/queues) |
+| Share defaults such as `env`, handlers, and SMTP across the workflows of a namespace | [Base Configuration](/server-admin/base-config) |
+| Limit how many runs execute at once | [Queues](/server-admin/queues) |
 | Keep workflows in a Git repository | [Git Sync](/server-admin/git-sync) |
 
 ## Secure

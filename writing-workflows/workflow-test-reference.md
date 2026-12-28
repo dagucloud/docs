@@ -30,7 +30,7 @@ test file
 | `dag` | No | Path of the tested DAG file. A relative path resolves from the directory that holds the test file. Defaults to the DAG beside the test file. |
 | `params` | No | Run parameters for every case, by name. |
 | `env` | No | DAG-level `env` entries for every case, by name. |
-| `secrets` | No | Values for DAG `secrets` entries, by `name`, and for SSH credential refs, by ref. Needed only in a case with a real step. |
+| `secrets` | No | Values for DAG `secrets` entries, by `name`, and for the `{ secret: <ref> }` of SSH and `registry_auths`, by ref. Needed only in a case with a real step. |
 | `mocks` | No | Mocks for every case, by step key. |
 | `default_mock` | No | A mock for every step and handler that needs one and that `mocks` and `real` do not name. |
 | `real` | No | Step keys of the steps that run their real action in every case. |
@@ -178,11 +178,28 @@ A step has known outputs when its output names are known before the run: the nam
 | `with` | The resolved inputs of a step written with `action`, by name. |
 | `env` | The variables the step's action receives, by name. |
 
-- The last execution is the latest execution of the step's action in every run attempt. A step with no execution, such as a skipped step or a handler that never ran, fails `called_with` once, whatever it lists.
-- `run` is the script of a multi-line `run`, the command of a one-line `run` without leading and trailing whitespace, or the commands of a list-form `run`, one per line, each resolved as in a real run. Dagu-owned references such as `${steps.<id>.outputs.<name>}`, `${params.<name>}`, and `${env.<name>}` take their values. `$NAME` and `${NAME}` stay as written for the shell, except where Dagu resolves them, such as inside a [single-quoted span](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
-- `with` holds the inputs as the step writes them, each resolved as the action resolves it. For a custom action, they are the inputs the step passes, not the fields of its definition. Only the listed inputs are checked. A string matches an input whose text equals it, and any other value matches by the JSON rule of outputs, against the input's text read as JSON: listed keys only, recursively. An input the step does not set does not match.
-- `env` holds every variable the action receives: the host variables that Dagu [passes to steps](/server-admin/operations#environment-variable-filtering), which are its fixed allowlist, such as `PATH` and `HOME`, and the names `env_passthrough` and `env_passthrough_prefixes` add, the DAG's and the step's `env`, and secrets. A host variable that Dagu does not pass, such as an `AWS_SECRET_ACCESS_KEY` that `env_passthrough` does not name, is not set. Only the listed names are checked, each against its exact text. A variable that is not set does not match.
-- A secret compares as the step saw it: its placeholder `<secret:NAME>` in a case without a real step, and its value under `secrets` in a case with one. The report masks it as `*******`.
+The last execution is the latest one in all run attempts. A step that was never executed, such as a skipped step or a handler that did not run, fails `called_with` once, whatever it lists.
+
+#### Commands in `run`
+
+- The text to match depends on how the step writes `run`: the whole script for a multi-line `run`, the command without leading and trailing whitespace for a one-line `run`, and one command per line for a list.
+- References with a prefix, such as `${steps.<id>.outputs.<name>}`, `${params.<name>}`, and `${env.<name>}`, have their values.
+- `$NAME` and `${NAME}` stay as written when a POSIX or Nix shell on the host or in a sandbox fills them in. Where Dagu fills them in, such as in a container, over SSH, or in a quoted JSON body, the variables that the workflow sets have their values. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
+
+#### Inputs in `with`
+
+- Each input has its resolved value. For a custom action, these are the inputs that the step passes, not the fields of the action's definition.
+- Only the listed inputs are checked. An input that the step does not set does not match.
+- A string matches an input with the same text. Any other value matches by the JSON rule of the [matching rules](#matching-rules), with the text of the input read as JSON.
+
+#### Variables in `env`
+
+- The action receives the `env` of the DAG and the step, the secrets, and the [host variables that Dagu passes to steps](/server-admin/operations#environment-variable-filtering).
+- The host variables are a fixed list, such as `PATH` and `HOME`, and those that `env_passthrough` and `env_passthrough_prefixes` add. Any other host variable, such as `AWS_SECRET_ACCESS_KEY`, is not set.
+- Only the listed names are checked, each against its exact text. A variable that is not set does not match.
+- A secret has the value that the step saw. In a case without a real step, that is the placeholder `<secret:NAME>`. In a case with one, it is the value under `secrets`. The report shows it as `*******`.
+
+#### Invalid `called_with`
 
 These make the case invalid, each with an error under its field:
 
@@ -207,7 +224,7 @@ A case is invalid, and none of its steps runs, while the DAG has a source in thi
 |--------|------------|------------|
 | A `params[].eval` with command substitution | `Param "<name>" is computed by a command.` | A value under `params` |
 | A DAG `secrets` entry, in a case with a real step | `Secret "<name>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
-| An SSH credential ref, in a case with a real step | `SSH credential "<ref>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
+| A `{ secret: <ref> }`, in a case with a real step | `Credential "<ref>" needs a test value because a step runs for real.` | A value under the test file's `secrets` |
 | A DAG-level precondition with a command check or a substituting `eval` | `The DAG has a precondition that runs a command.` | The case's `precondition` |
 | A step action with side effects | `Step "<step>" runs <action> but has no mock.` | A mock, `{}` and the default mock included, or the step under `real` |
 | A step precondition with a command check or a substituting `eval` | `Step "<step>" has a precondition that runs a command.` | `precondition` in the step's mock or in `default_mock`, or the step under `real` |
@@ -235,7 +252,7 @@ An invalid case ends with `Add this to the case:` and the case fields that handl
 | A step precondition | `precondition: met` in the step's mock |
 | A command-check repeat condition | A `condition` that stops the step, `not_met` for `while` and `met` for `until`, in each result |
 | A wait that needs values | `review` with `decision: approve` and a value for each required name |
-| A secret or SSH credential ref | Its name under `secrets` with `""` |
+| A secret or credential ref | Its name under `secrets` with `""` |
 | A DAG-level precondition | The case's `precondition: met` |
 | A substituting `params[].eval` | The param's `default`, else its first `enum` value, else `""` |
 
@@ -248,7 +265,7 @@ A case is also invalid when:
 - a mock sets `outputs` that [Mocked outputs](#mocked-outputs) rejects, or the default mock sets `outputs`;
 - a mock sets `precondition`, `condition`, or `review` on a step that has no such source;
 - `real` lists a `foreach` step;
-- a `secrets` key names neither a DAG `secrets` entry nor an SSH credential ref of the DAG;
+- a `secrets` key names neither a DAG `secrets` entry nor a credential ref of the DAG;
 - `trigger`, `scheduled_at`, `precondition`, `condition`, or `decision` has a value this page does not list;
 - `expect` breaks a rule of [Assertions](#assertions) or [Called With](#called-with), or a `notifications` item has an unknown `kind` or sets `step` without `mail_on_error`.
 
@@ -279,7 +296,7 @@ The other test files still run.
 | OpenTelemetry export | Off. |
 | `stdout` and `stderr` redirect files | Written inside the case directory, for every step that is not real. |
 | The DAG's `working_dir`, DAG-level `container` and `ssh`, `tools`, and native resource limits | Set up only when the case has a real step. |
-| Secrets | Resolved by no provider. A placeholder `<secret:NAME>` without a real step, the test file's value otherwise. Both are masked. |
+| Secrets | Resolved by no provider. A placeholder `<secret:NAME>` without a real step, the test file's value otherwise. Logs and reports mask both. |
 | `queue` and `worker_selector` | Ignored. The case runs in the `dagu test` process. |
 
 A case runs beside the live runs of the same DAG. Neither sees the other, and the case's run does not appear in the DAG's history. An interrupted `dagu test` stops the running case, starts no other, and exits with a non-zero status.
@@ -299,7 +316,7 @@ A case runs beside the live runs of the same DAG. Neither sees the other, and th
   - a number that YAML cannot write exactly, such as an integer above 18446744073709551615.
 - Only the changed text is rewritten. Comments, quotes, and the other cases stay. A flow-style map or list that gains an entry is rewritten in block style.
 - Each rewrite is read back before it is kept, so the file never gets invalid YAML or a value other than the run's.
-- A value that holds a host value is not written, by value and as best effort. See [Values From the Host](#values-from-the-host).
+- A value that contains the value of a host variable is not written. Dagu does not find a changed form of one. See [Values From the Host](#values-from-the-host).
 - A test file is written once its selected cases have run, and only when an `expect` changed, through a temporary file renamed over it. It keeps its mode.
 
 The last line under each case says what happened to its `expect`, whether or not the case passes:
@@ -323,29 +340,37 @@ A test file edited while its cases ran is not written. The other test files stil
 
 ### Values From the Host
 
-A case's run reads the host environment as a run of `dagu start` does. A host value is the value of a variable the run takes from the host:
+A case's run reads the environment of the host, as `dagu start` does. A **host value** is the value of a host variable that the run uses. The run uses a variable in one of two ways:
 
-- a variable that resolving the DAG and its steps reads, such as `HOST_TOKEN` in a DAG `env` entry `TOKEN: ${HOST_TOKEN}`, in `${env.HOST_TOKEN}`, or in a JSON path such as `${HOST_JSON.token}`;
-- a variable that `env_passthrough` or `env_passthrough_prefixes` passes to steps.
+- The DAG or a step refers to it, such as `HOST_TOKEN` in the `env` entry `TOKEN: ${HOST_TOKEN}`, in `${env.HOST_TOKEN}`, or in a JSON path such as `${HOST_JSON.token}`.
+- `env_passthrough` or `env_passthrough_prefixes` passes it to steps.
 
-Which values count:
+A test file usually goes into a repository, and a host value can be a password. So `--update` does not write a value that contains one. The assertion stays as written and fails, and the report names the variable to set:
 
-- Each string and number inside a JSON host value is a host value too. A number counts in every form it takes, so `7.36491e5` also counts as `736491`.
-- A host value, or a part of one, shorter than four characters, such as `us`, counts only where a value equals it, not inside text such as `us-east-1`.
-- Booleans, empty values, and the variables Dagu passes to every step are not host values: its fixed allowlist, such as `PATH` and `HOME`, and the names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`.
+```text
+Step "sync" variable "TOKEN" kept as written because it holds the value of host variable SYNC_TOKEN; set TOKEN under env.
+```
 
-How `--update` treats them:
+Set each variable that the line names under the `env` of the case. The run then takes the value from the case. An entry that is built from another one, such as `AUTH: Bearer ${TOKEN}`, needs its own value, because it gets its value while the DAG loads.
 
-- `--update` writes no value that holds a host value: an output, a `called_with` `run`, a `with` input, or a variable stays as written, and so does a `notifications` list when a recipient of the sent ones holds one. A `called_with` variable that the step takes straight from the host, with no DAG, step, or case `env` entry in its place, stays as written too, `HOME` included. In an object assertion, each listed key decides on its own, so the other changed keys are written.
-- Each kept value still fails. The text and JSON reports mask host values as `*******` in the values of a failed output or `called_with` assertion. Notification recipients are written as the run resolved them.
-- Before the case's last line, one line per kept value reads `<label> kept as written because it holds the value of host variable <names>; set <variables> under env.`, with `the values of host variables` for more than one. `<label>` names the assertion: `Step "<key>" output "<name>"`, `Step "<key>" command`, `Step "<key>" input "<name>"`, `Step "<key>" variable "<name>"`, or `Notifications`. `; set <variables> under env` is left out when no variable of the step's call holds the value, and always for `notifications`.
-- In JSON, the case's `update_kept` lists the same, each with `step` for a step assertion, `field`, `variables`, the host variables, and `env`, the variables to set, when there are any.
-- A case that sets an entry under `env` takes no host value for it. A DAG `env` entry built from another, such as `AUTH: Bearer ${TOKEN}`, keeps the value it took while the DAG loaded, so set each entry the line names.
-- The match is by value and best effort. A value derived from a host value in another form, such as the part `${HOST_TOKEN#Bearer }` takes, or a re-encoding, is not matched. Keep credentials in DAG `secrets` and pin other values under the case's `env`.
+#### Which Assertions Stay as Written
+
+- An output, a `called_with` command, an input, or a variable that contains a host value. In an object, only the keys that contain one stay as written, and the other changed keys are updated.
+- The whole `notifications` list, when a recipient of a sent notification contains a host value.
+- A `called_with` variable that the step takes directly from the host, `HOME` included, because no `env` entry of the DAG, the step, or the case sets it.
+
+#### Which Values Count
+
+- **JSON**: when a host value is JSON, each string and number in it counts too. A number counts in every form that it takes, so `7.36491e5` also counts as `736491`.
+- **Short values**: a host value, or a part of a JSON one, that has fewer than four characters counts only when it is the whole value. With `us`, for example, the text `us-east-1` does not count.
+- **Not host values**: booleans, empty values, and the variables that Dagu passes to every step. These are its fixed list, such as `PATH` and `HOME`, and the names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`.
+- **Changed values**: Dagu does not recognize a host value in another form, such as a part of it (`${HOST_TOKEN#Bearer }`) or an encoded copy, so `--update` can write it to the file. Keep credentials in the DAG's `secrets`, and set other values under the `env` of the case.
 
 ## Report
 
 The report goes to stdout. A test file appears by its path relative to the current directory when it is under it, and by its absolute path otherwise.
+
+The text, JSON, and JUnit reports show the values of secrets as `*******`. In failed `outputs` and `called_with` assertions, they also hide [host values](#values-from-the-host). A host value in the recipient of a notification stays readable.
 
 ### Text Report
 
@@ -369,6 +394,10 @@ DAGs: 1 does not load, 1 has no tests
 - An invalid test file has the one line `ERROR  <file>: test file is invalid`, and its cases do not appear. A [DAG without tests](/writing-workflows/workflow-tests#dags-without-tests) that fails to load has the line `ERROR  <file>: DAG does not load`, after every test file. One that loads has no line.
 - The lines under a case or file are indented to align with `<file>`. Each is a sentence.
 - Under a case that ran, in this order: one line per failed assertion; with `-v`, `Default mock: <steps>.`, `Approved automatically: <steps>.`, and one `Would send <kind> to <recipients>.` line per notification; `Kept the case directory "<path>".` with `--keep`; and, with `--update`, the [update outcome](#updating-expectations).
+- With `--update`, one line for each assertion that stays as written because of a [host value](#values-from-the-host) comes before the update outcome: `<label> kept as written because it holds the value of host variable <names>; set <variables> under env.`
+  - `<label>` is `Step "<key>" output "<name>"`, `Step "<key>" command`, `Step "<key>" input "<name>"`, `Step "<key>" variable "<name>"`, or `Notifications`.
+  - For more than one host variable, the line says `the values of host variables`.
+  - The part after the semicolon is missing when no variable of the step contains the value, and always for `Notifications`.
 - Under an invalid case or file: one line per error, then the fix of an invalid case.
 - A blank line and the summary end the report: `Cases: <passed> passed`, with `, <failed> failed` and `, <errors> errors` when there are any; `Test files: <n> are invalid` when a test file is invalid; and `DAGs: <n> do not load, <n> have no tests` for the DAGs without tests, each part only when its count is not zero.
 - `PASS` is green, and `FAIL` and `ERROR` are red, only on a terminal, or when `FORCE_COLOR` or `CLICOLOR_FORCE` is set. `NO_COLOR` turns color off. Color changes no text.
@@ -382,7 +411,7 @@ A failed `called_with` part reads:
 - `Step "<key>": input "<name>" is <value>, expected <value>.`, and `variable "<name>"` for a variable, with `is not set` when the call lacks it;
 - `Step "<key>": expected a call, got none.`, for a step with no execution.
 
-Values other than a command are written as JSON, with secrets and [host values](#values-from-the-host) masked as `*******`, such as `Step "notify": input "headers" is {"Authorization":"Bearer *******"}, expected {"Authorization":"Bearer other"}.`
+Values other than a command are written as JSON, such as `Step "notify": input "headers" is {"Authorization":"Bearer *******"}, expected {"Authorization":"Bearer other"}.`
 
 ### JSON Report
 
@@ -409,14 +438,14 @@ Values other than a command are written as JSON, with secrets and [host values](
 | `notifications` | When the run would have sent one | Objects with `kind`, `to`, and, for `mail_on_error`, `step`. |
 | `case_dir` | With `--keep`, when the case ran | Absolute path of the kept case directory. |
 | `update` | With `--update` | `updated`, `unchanged`, or `kept`. See [Updating expectations](#updating-expectations). |
-| `update_kept` | With `--update`, when a value stays as written because it holds a host value | Objects with `step`, `field`, `variables`, and `env`. See [Values From the Host](#values-from-the-host). |
+| `update_kept` | With `--update`, when a value stays as written because it holds a host value | Objects with `field`, `variables` (the host variables), `step` for a step assertion, and `env` (the variables to set) when there are any. See [Values From the Host](#values-from-the-host). |
 
 | Failure field | Meaning |
 |---------------|---------|
 | `step` | The step key, for a step assertion, or the step label, for `limit`. |
 | `field` | `status`, `attempts`, `outputs.<name>`, `stdout.contains`, `stdout.matches`, `stderr.contains`, `stderr.matches`, `called_with`, `called_with.run`, `called_with.run.contains`, `called_with.run.matches`, `called_with.with.<name>`, `called_with.env.<name>`, `notifications`, `timeout`, `limit`, or `error`. |
-| `expected` | The expected value, with secrets and host values masked. For `timeout`, the limit in milliseconds. Absent for `called_with` on a step with no execution. |
-| `actual` | The actual value, with secrets and host values masked, when there is one. Absent for a `called_with` input or variable the call lacks. |
+| `expected` | The expected value. For `timeout`, the limit in milliseconds. Absent for `called_with` on a step with no execution. |
+| `actual` | The actual value, when there is one. Absent for a `called_with` input or variable the call lacks. |
 
 ### JUnit Report
 

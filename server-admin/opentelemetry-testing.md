@@ -74,7 +74,7 @@ To test OTLP over HTTP instead, set `endpoint: http://localhost:4318/v1/traces` 
 | The run log has `Failed to initialize OpenTelemetry tracer` | `endpoint` is empty, or a URL has a scheme other than `http` or `https`. | Fix `endpoint`. The run itself is unaffected. |
 | No trace, and Jaeger is running | The exporter uses TLS, and the collector listens without it. | Set `insecure: true`, or use an `http://` URL. |
 | No trace with an HTTP endpoint | The endpoint does not end with `/v1/traces`, so Dagu sends gRPC to the HTTP port. | Add `/v1/traces`. |
-| The sub-DAG run is missing from the trace | The sub-DAG does not enable `otel`. | Enable it in the sub-DAG, or in `base.yaml` for every DAG. |
+| The sub-DAG run is missing from the trace | The sub-DAG does not enable `otel`. | Enable it in the sub-DAG, or in `base.yaml` for every DAG of a namespace. |
 | The service name is not `dagu` | `resource` sets `service.name`. | Choose that name in Jaeger. |
 
 The `DAG:` span is exported when the run ends, so the complete trace appears only after the run finishes.

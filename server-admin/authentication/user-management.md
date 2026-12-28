@@ -6,7 +6,9 @@ description: Add teammates, assign server-wide and namespace roles, and reset, d
 
 Administrators manage accounts on **Administration** > **Users**. Each account has a server-wide role, which applies in every namespace, roles in namespaces you choose, or both.
 
-User management needs [builtin authentication](./builtin). Creating, editing, disabling, and deleting users needs a Team or Pro license ([Plans and Licenses](/overview/self-host-license)); password reset works on every plan.
+User management needs [builtin authentication](./builtin). It works on every plan, with any number of users.
+
+Without a Team or Pro license, every user you add is an admin of every namespace. Other roles and namespace roles are role-based access control (RBAC), which needs the license; see [Plans and Licenses](/overview/self-host-license). A user who got another role under an earlier license keeps it.
 
 ![Users page listing accounts with their role, sign-in method, and status](/auth-users.png)
 
@@ -37,7 +39,7 @@ In each namespace, the account has the higher of the two. For example, `bob` has
 | --- | --- |
 | DAGs in namespace `ops` | `developer` |
 | DAGs in namespace `prod` | `operator` |
-| Any other namespace, the default namespace included | No access. The namespace does not appear for him. |
+| Any other namespace, the default namespace included | No access. The namespace does not appear for `bob`. |
 
 Rules for namespace roles:
 
@@ -47,7 +49,7 @@ Rules for namespace roles:
 
 Namespace access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run separate servers.
 
-## Manage Accounts in the Web UI
+## Manage Accounts in the UI {#manage-accounts-in-the-web-ui}
 
 ### Add a User
 
@@ -57,6 +59,8 @@ Namespace access narrows what each person sees and changes inside one server. To
 4. Under **Namespace roles**, check each namespace the person works in and choose a role for it.
 5. Click **Create**.
 
+Without a license, the form has no role or namespace choices. It shows the role `admin`, and the new user is an admin of every namespace.
+
 Share the password with the person over a secure channel. They can change it with **Change Password** in the user menu.
 
 ### Change an Account
@@ -65,12 +69,14 @@ Open the **⋯** menu on the user's row:
 
 | Action | What it does |
 | --- | --- |
-| **Edit** | Change the username, server-wide role, or namespace roles. |
+| **Edit** | Change the username, server-wide role, or namespace roles. Without a license, change the username; the roles stay as they are. |
 | **Reset password** | Set a new password for a local user. Their existing sessions end. |
 | **Disable** / **Enable** | Block or restore sign-in. A disabled user's sessions stop working at their next request. History and ownership stay. |
 | **Delete** | Remove the account. |
 
 You cannot disable or delete your own account.
+
+At least one enabled admin always remains. Dagu refuses to delete, disable, or demote the last one. If single sign-on leaves no enabled admin, Dagu refuses every delete until someone is an admin again.
 
 ### Accounts From Single Sign-On
 
@@ -80,7 +86,16 @@ Deleting an SSO user does not block them: with sign-up on, their next login crea
 
 ## API
 
-All user endpoints need an admin session or admin API key. Create, update, and delete also need the license.
+All user endpoints need an admin session or admin API key.
+
+Without a license, a create or update must make the user an admin of every namespace, or leave access as it is:
+
+- **Create**: send `"role": "admin"` without `namespaceGrants`.
+- **Update**: leave out `role`, `clearRole`, and `namespaceGrants` to keep access as it is, or send the same values as a create.
+
+Any other role or namespace role returns `403`.
+
+A change that would leave no enabled admin returns `403` with `At least one enabled admin must remain`.
 
 | Action | Endpoint |
 | --- | --- |
@@ -92,7 +107,7 @@ All user endpoints need an admin session or admin API key. Create, update, and d
 | Reset a local user's password | `POST /api/v1/users/{userId}/reset-password` |
 | Change your own password | `POST /api/v1/auth/change-password` |
 
-Create a user with roles in two namespaces only:
+With a license, create a user with roles in two namespaces only:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/users \

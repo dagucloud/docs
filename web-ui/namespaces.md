@@ -16,7 +16,7 @@ Every namespace shares the server's scheduler, workers, queues defined in `confi
 
 ## Select a Namespace
 
-The namespace selector at the top of the navigation lists the namespaces you have a role in, by display name. It appears when you can see more than one. Every page shows the selected namespace, and the browser remembers it. A link with `?namespace=<name>` selects that namespace.
+The namespace selector at the top of the navigation lists the namespaces you have a role in, by display name. It appears when you can see more than one, and always for admins, with **New namespace** and **Manage namespaces**. Every page shows the selected namespace, and the browser remembers it. A link with `?namespace=<name>` selects that namespace.
 
 The address of a page of one resource, such as a workflow and its runs, a queue, a Wiki page, or a connection, names its namespace with `?namespace=`, so a copied link opens the same resource for anyone with a role there. Switching namespaces updates it.
 
@@ -146,7 +146,7 @@ cd /tmp && dagu start cleanup                                 # default
 ```
 
 - A name matches without regard to case. A name that no namespace has fails the command, and the error says whether `--namespace` or `DAGU_NAMESPACE` named it.
-- [`sync`](/getting-started/cli#global-flags) always addresses the default namespace, and a remote context its server's default namespace. [`ps`](/getting-started/cli#ps) lists every namespace's runs unless `--namespace` or `DAGU_NAMESPACE` names one.
+- [`sync`](/getting-started/cli#sync) works on the default namespace only, and fails when the command addresses another one. [`ps`](/getting-started/cli#ps) lists every namespace's runs unless `--namespace` or `DAGU_NAMESPACE` names one.
 - A DAG name that the addressed namespace lacks fails the command. When another namespace or the library has a DAG of that name, the error names it and the `--namespace` to pass, or the library DAG's file.
 - A DAG file given by path must be in the addressed namespace, in the library, or outside every namespace. A file of another namespace is refused, and the error names its namespace.
 - Every step that runs on the server gets `DAGU_NAMESPACE` set to its run's namespace, so a `dagu` command in the step addresses that namespace. A step on a worker does not.
@@ -155,7 +155,7 @@ cd /tmp && dagu start cleanup                                 # default
 
 ### API and MCP
 
-API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, or git sync, and MCP targets that address DAGs, runs, or Wiki pages, take a `namespace` parameter. Without it, a request addresses the default namespace, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every namespace the caller can see. A request for a namespace the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG the namespace lacks names the namespaces the caller can see that have one. See [REST API](/web-ui/api#namespaces) and [MCP](/mcp/).
+API paths that address DAGs, runs, queues, secrets, profiles, notification routes, incident policies, base config, Wiki pages, skills, or git sync, and the [MCP tools](/mcp/tools), take a `namespace` parameter. Without it, a request addresses the default namespace, except that `/search/dags`, `/search/wiki`, and MCP `dag_search` and `wiki_search` cover every namespace the caller can see. A request for a namespace the caller cannot see gets `404`, as for one that does not exist, and a `404` for a DAG the namespace lacks names the namespaces the caller can see that have one. See [REST API](/web-ui/api#namespaces) and [MCP](/mcp/).
 
 ## Delete a Namespace
 
@@ -190,4 +190,4 @@ Besides each namespace, **Administration** > **Namespaces** shows admins:
 | Delete a namespace (admin) | `DELETE /api/v1/namespaces/{namespaceName}` |
 | Read the migration report (admin) | `GET /api/v1/namespaces/migration-report` |
 
-Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
+Full request and response schemas are in the UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.

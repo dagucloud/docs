@@ -57,7 +57,7 @@ steps:
 | `run` | Shell command or script. See [Scripts and Shells](#scripts). |
 | `action` + `with` | Built-in action and its inputs, such as `http.request`, `docker.run`, or `dag.run`. See [Built-in Actions](/writing-workflows/#built-in-actions). |
 | `depends` | Step IDs that must succeed first. A string or a list. |
-| `description` | Text shown in the Web UI. |
+| `description` | Text shown in the UI. |
 
 A step without `id` gets a generated name from its kind and position, such as `cmd_1`, `script_2`, or `http_3`. Other steps cannot reliably refer to a generated name, so set `id` on every step you reference.
 
@@ -111,13 +111,13 @@ steps:
     run: echo "done"
 ```
 
-This is the graph at the top of the page. In the Web UI, the run shows each step's state as it happens: `extract` has succeeded, `transform` and `validate` are running side by side, and `load` and `notify` have not started.
+This is the graph at the top of the page. In the UI, the run shows each step's state as it happens: `extract` has succeeded, `transform` and `validate` are running side by side, and `load` and `notify` have not started.
 
 ![A running workflow: extract succeeded, transform and validate running in parallel, load and notify waiting](/workflow-basics-running.png)
 
-There is no separate parallelism setting. Parallelism follows from the graph. To cap how many steps run at once, set `max_active_steps` at the top level (see [Maximum Active Steps](/writing-workflows/execution-control#maximum-active-steps)).
+Parallel steps need no setting of their own. To cap how many steps run at once, set `max_active_steps` at the top level (see [Maximum Active Steps](/writing-workflows/execution-control#maximum-active-steps)).
 
-A step that reads another step's output, such as `${steps.extract.outputs.count}`, waits for that step even without `depends`. Dagu infers the dependency, and `dagu validate -v` lists each inferred edge.
+A step that reads another step's output, such as `${steps.extract.outputs.count}`, waits for that step even without `depends`. `dagu validate -v` lists each dependency that Dagu adds this way.
 
 ### Run Every Step in Listed Order {#shell-commands}
 
@@ -153,13 +153,13 @@ flowchart LR
 
 | Run status | Meaning |
 | --- | --- |
-| `queued` | Accepted and waiting for a free slot in its queue. |
+| `queued` | Accepted, but not started yet, for example because its [queue](/writing-workflows/queues) is full. |
 | `running` | At least one step is running or ready to run. |
 | `waiting` | Paused at an approval or human task. The run resumes in place when a person responds. |
 | `succeeded` | Every step succeeded or was skipped. |
 | `partially_succeeded` | Some steps failed but were allowed to continue with `continue_on`, and the rest finished. |
-| `failed` | A step failed and was not allowed to continue. |
-| `aborted` | Stopped by a user, the workflow timeout, or a cancel request. |
+| `failed` | A step failed and was not allowed to continue, or the workflow ran into its `timeout_sec`. |
+| `aborted` | Stopped by a user or a cancel request, or the [preconditions of the workflow](/writing-workflows/control-flow#dag-level-conditions) were not met. |
 | `rejected` | A person rejected an approval step. |
 
 ### When a Step Fails
@@ -259,7 +259,7 @@ steps:
 
 A step-level `with.shell` turns off the automatic `-e`, so add it to `with.shell_args` when you want it. See [Shell](/step-types/shell#configure-the-shell) for platform details.
 
-`run` is shell text. Dagu replaces `${params.X}`, `${env.X}`, and `${steps.X.outputs.Y}` before the command starts and leaves `$VAR`, `$(...)`, and backticks for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping).
+`run` is shell text. Dagu replaces `${params.X}`, `${env.X}`, and `${steps.X.outputs.Y}` before the command starts and leaves `$(...)` and backticks for the shell. It also leaves `$VAR` to a POSIX shell on the host or in a sandbox. In a container, over SSH, or with another shell, Dagu fills in the variables that the workflow sets. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
 
 ## Working Directory {#working-directory}
 
@@ -316,7 +316,7 @@ steps:
 
 ## Organize Workflows
 
-Top-level metadata controls how a workflow appears in the Web UI and CLI:
+Top-level metadata controls how a workflow appears in the UI and CLI:
 
 ```yaml
 description: Extract orders and load the warehouse

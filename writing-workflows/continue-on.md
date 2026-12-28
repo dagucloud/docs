@@ -125,7 +125,7 @@ steps:
         - "re:^NOTICE: .* will be created$"
 ```
 
-A pattern that is not a valid regular expression is rejected when the DAG loads. So is the `num:` prefix, which works only in [preconditions](/writing-workflows/control-flow#numeric-comparison); to match text that starts with `num:`, write `re:num:`.
+A pattern that is not a valid regular expression is rejected when the DAG loads. So is the [`num:` prefix](/writing-workflows/control-flow#numeric-comparison), which `continue_on` does not support; to match text that starts with `num:`, write `re:num:`.
 
 ### `skipped`
 
@@ -185,6 +185,6 @@ steps:
 ## Related Pages
 
 - [Error Handling](/writing-workflows/error-handling)
-- [Durable Execution](/writing-workflows/durable-execution)
+- [Automatic Retries](/writing-workflows/durable-execution)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Control Flow](/writing-workflows/control-flow)

@@ -1,5 +1,5 @@
 ---
-description: Remove Dagu installed by a script installer, the Windows installer, Homebrew, npm, Scoop, Docker, or Helm, and decide whether to keep its data.
+description: Remove Dagu installed by a script installer, the Windows installer, apt, dnf, Homebrew, npm, Scoop, Docker, Helm, or Dagu Desktop, and decide whether to keep its data.
 ---
 
 # Uninstall
@@ -8,7 +8,7 @@ Remove Dagu the same way you installed it. Every method below keeps your workflo
 
 ## Script Installers
 
-The script installers also uninstall. In interactive mode, the installer first asks whether to install or uninstall. To uninstall directly, pass `--uninstall`:
+The script installers also uninstall. In interactive mode, answer no to **Install or repair Dagu now?**, then yes to **Uninstall Dagu instead?**. To uninstall directly, pass `--uninstall`:
 
 ::: code-group
 
@@ -30,21 +30,21 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 :::
 
-| Removed | Kept unless you ask |
-| --- | --- |
-| The `dagu` binary | The service data directory: `~/.dagu`, `/var/lib/dagu`, `%LOCALAPPDATA%\Dagu`, or `C:\ProgramData\Dagu` |
-| The background service (systemd unit, LaunchAgent, or Windows service) | The Dagu AI skill in your AI coding tools |
-| The `PATH` changes the installer made | |
+This removes the `dagu` binary, the background service, and the `PATH` changes that the installer made. It keeps the following unless you ask:
 
-Add these flags to remove more:
+- The service data directory, with your workflows and run history: `~/.dagu`, `/var/lib/dagu`, `%LOCALAPPDATA%\Dagu`, or `C:\ProgramData\Dagu`
+- The Dagu AI skill in your AI coding tools
+
+These flags change what is removed:
 
 | `installer.sh` | `installer.ps1` / `installer.cmd` | Effect |
 | --- | --- | --- |
 | `--purge-data` | `-PurgeData` | Also delete the service data directory, including workflows and run history |
 | `--remove-skill` | `-RemoveSkill` | Also remove the Dagu AI skill |
-| `--service-scope user\|system` | | Linux: remove only that service and its default install |
 | `--install-dir <path>` | `-InstallDir <path>` | Choose which install to remove when more than one exists |
 | `--dry-run` | `-DryRun` | Show what would be removed |
+
+On Linux, `--service-scope user|system` removes only that service and its default install.
 
 Without a terminal, the uninstaller asks nothing, keeps data, and stops if it finds more than one `dagu` binary until you pass `--install-dir`. On Windows it asks to elevate when it needs Administrator rights.
 
@@ -59,6 +59,22 @@ Uninstall Dagu from **Settings > Apps**, or silently:
 ```
 
 This removes the binary, the Windows service, and the `PATH` entry the installer added. It keeps `C:\ProgramData\Dagu`; delete that directory to remove the data too.
+
+## apt and dnf
+
+::: code-group
+
+```bash [apt]
+sudo apt remove dagu
+```
+
+```bash [dnf]
+sudo dnf remove dagu
+```
+
+:::
+
+Removal stops the service and removes the binary and the unit. The `dagu` account and `/var/lib/dagu` stay; delete them yourself to remove the data too.
 
 ## Package Managers
 
@@ -113,3 +129,7 @@ kubectl --namespace dagu delete pvc <pvc-name>
 ```
 
 Use your release name and namespace if they differ from `dagu`. A claim set with `persistence.existingClaim` is managed outside the chart; the chart never deletes it.
+
+## Dagu Desktop
+
+On macOS and with the AppImage, remove it in its **Settings > Maintenance**. On Windows, use **Settings > Apps**. Remove a package with apt or dnf. Your workflows and run history stay. See [Uninstall Dagu Desktop](/getting-started/installation/desktop#uninstall).

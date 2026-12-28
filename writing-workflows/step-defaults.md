@@ -4,7 +4,7 @@ description: Set retry, timeout, environment, preconditions, and other step sett
 
 # Step Defaults
 
-`defaults` sets step configuration once at the DAG level. Every step, handler, and `foreach` body step inherits it, and a step overrides a value by setting the field itself.
+`defaults` holds settings that every step of a DAG gets, so that you write a retry rule or a timeout only once. Lifecycle handlers and the steps inside a `foreach` get them too. A step that needs another value sets the field itself.
 
 ```yaml
 defaults:
@@ -24,36 +24,20 @@ steps:
 
 Both steps retry up to 3 times and time out after 600 seconds.
 
-```mermaid
-flowchart LR
-    P[Namespace base.yaml] --> D[DAG defaults]
-    D --> S[Step]
-```
-
-Each level replaces the fields it sets and keeps the rest. A step value always wins over `defaults`, except for `env` and `preconditions`, which add up. See [Base Configuration Layering](#base-configuration-layering).
-
 ## Supported Fields
 
-| Field | Type | When the step also sets it |
-|-------|------|----------------------------|
-| `retry_policy` | object | Step value replaces the default |
-| `continue_on` | string or object | Step value replaces the default |
-| `repeat_policy` | object | Step value replaces the default |
-| `timeout_sec` | integer | Step value replaces the default |
-| `mail_on_error` | boolean | Step value replaces the default |
-| `signal_on_stop` | string | Step value replaces the default |
-| `env` | array or object | Default entries come first, then the step's |
-| `preconditions` | string or array | Default entries come first; all must pass |
-| `max_concurrent` | integer | `parallel.max_concurrent` or `foreach.max_concurrent` replaces the default |
+| Field | When the step also sets it |
+|-------|----------------------------|
+| `retry_policy`, `continue_on`, `repeat_policy`, `timeout_sec`, `mail_on_error`, `signal_on_stop` | The value of the step replaces the default as a whole. This also holds for `0` and `false`, and the fields of an object are not merged. |
+| `env`, `preconditions` | Both apply. The default entries come first, then those of the step. All preconditions must hold. |
+| `max_concurrent` | `parallel.max_concurrent` or `foreach.max_concurrent` of the step replaces the default. |
 
-Unknown keys fail validation. `secrets` is set on each step, not in `defaults`. Field formats are in the [YAML Specification](/writing-workflows/yaml-specification#defaults), and retry behavior is in [Durable Execution](/writing-workflows/durable-execution).
+Any other key fails validation. For example, `secrets` is set on each step. The [YAML Specification](/writing-workflows/yaml-specification#defaults) has the format of each field, and [Automatic Retries](/writing-workflows/durable-execution) explains retries.
 
-## Merge Rules
+<a id="merge-rules"></a>
 
-- **Override fields** (`retry_policy`, `continue_on`, `repeat_policy`, `timeout_sec`, `mail_on_error`, `signal_on_stop`): the default applies only when the step omits the field. A step that sets it, even to `0` or `false`, uses its own value entirely; objects are not merged field by field.
-- **Additive fields** (`env`, `preconditions`): default entries are prepended to the step's entries. Both sets apply.
-- **Fan-out limit** (`max_concurrent`): applies only to steps that already have `parallel` or `foreach`, and never adds either. It must be an integer from `1` to `1000`; fractions and `${...}` references are rejected. Without a default, such a step runs up to `10` items at a time.
-- **Human tasks** inherit `continue_on`, `env`, and `preconditions` only. Process settings such as retry and timeout do not apply to them.
+- **`max_concurrent`** has an effect only on steps with `parallel` or `foreach`. It is an integer from `1` to `1000`, without fractions and `${...}` references. Without a default, such a step runs up to `10` items at a time.
+- **Human tasks** take only `continue_on`, `env`, and `preconditions` from `defaults`, because they run no process to retry or time out.
 
 ## Examples
 
@@ -109,7 +93,7 @@ steps:
 
 `deploy` sees `LOG_LEVEL`, `REGION`, and `SERVICE`, and runs only when `ENVIRONMENT` is `production` and the branch is `main`.
 
-### Limit Fan-out
+### Limit Parallel Items {#limit-fan-out}
 
 ```yaml
 defaults:
@@ -158,16 +142,22 @@ handler_on:
     # timeout_sec: 300 (inherited)
 ```
 
-## Base Configuration Layering
+## Defaults for Every DAG {#base-configuration-layering}
 
-`defaults` can also be set in [base configuration](/server-admin/base-config). Dagu merges the base config of the DAG's [namespace](/web-ui/namespaces), then the DAG, field by field:
+`defaults` can also stand in the [base configuration](/server-admin/base-config) of a [namespace](/web-ui/namespaces), for all DAGs of that namespace. Dagu reads the levels in this order:
 
-- A field set at a later level replaces the earlier value. A field a level omits keeps the earlier value, so a DAG that sets only `timeout_sec` still inherits `max_concurrent` from `base.yaml`.
+```mermaid
+flowchart LR
+    B[Namespace base.yaml] --> D[DAG defaults]
+    D --> S[Step]
+```
+
+- A field set at a later level replaces the earlier value. A field that a level leaves out keeps the earlier value, so a DAG that sets only `timeout_sec` still inherits `max_concurrent` from `base.yaml`.
 - `env` and `preconditions` add to the earlier entries. Set them to an empty list (`env: []`) to drop the inherited entries.
 
 ## Related
 
 - [Error Handling](/writing-workflows/error-handling): `retry_policy` and `continue_on`
-- [Durable Execution](/writing-workflows/durable-execution): step retry versus DAG run retry
-- [Base Configuration](/server-admin/base-config): shared settings for every DAG
+- [Automatic Retries](/writing-workflows/durable-execution): step retry versus DAG run retry
+- [Base Configuration](/server-admin/base-config): shared settings for every DAG of a namespace
 - [YAML Specification](/writing-workflows/yaml-specification#defaults): field reference

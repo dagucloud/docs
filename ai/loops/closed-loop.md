@@ -5,27 +5,22 @@ description: Close the loop around a coding agent with a check outside the agent
 
 # Closed Loops
 
-In a closed loop, something outside a coding agent checks each result, and what it found goes back to the agent for another attempt. The agent no longer decides on its own that the work is done. It keeps working from evidence until the check passes or the attempts run out.
+In a closed loop, something outside a coding agent checks each result, and what it finds goes back to the agent for another attempt. The check can be a command, another agent, or a person. The loop ends when the check passes or the attempts run out.
 
-The term comes from control engineering. A heater on a timer runs open loop: it never learns the temperature of the room. A thermostat measures the room and corrects, so it runs closed. Closed does not mean unattended: the check can be a person, and for work that ships, one of the checks usually should be.
+Use one when something can tell good work from bad, and the agent can act on what it found. One turn takes minutes with a command, and hours to days with a person.
 
 <picture>
   <source media="(max-width: 640px)" srcset="/loops/loops-closed-portrait.svg" width="480" height="600">
   <img src="/loops/loops-closed.svg" width="720" height="410" alt="A coding agent in a harness.run step produces a result. A signal from outside the agent measures it: a command in repeat_policy, a reviewer agent with output_schema, or a person in a human.task step. A failure takes the route back to the agent with what the check found. A pass lets the next step run. When the limit is reached, the workflow fails or hands the work over." style="width: 100%; height: auto; margin: 16px 0 24px;">
 </picture>
 
-## At a Glance
+## The Three Parts {#at-a-glance}
 
-- **Closed by:** a command, a reviewer agent, or a person.
-- **Built with:** three parts: a signal from outside the agent, a route back to the agent, and a limit.
-- **Each turn:** minutes for a command, hours to days for a person.
-- **Use it when:** something can tell good work from bad, and the agent can act on what it found.
-
-Take one part away and what remains is the agent grading itself, a plain retry, or a loop with no end:
+Every closed loop needs these three:
 
 1. **A signal from outside the agent.** A command's exit code, a reviewer's verdict, or a person's decision. The agent's own report does not count: models that review their own work without outside feedback do not reliably improve it, and often make it worse ([Huang et al.](https://arxiv.org/abs/2310.01798)).
-2. **A route back to the agent.** The exit code decides whether there is another attempt. The check's output tells that attempt what to fix.
-3. **A limit.** Running out is an outcome the workflow handles: the run fails, or a person takes over.
+2. **A route back to the agent.** The exit code decides whether there is another attempt. The check's output tells that attempt what to fix. Without it, the next attempt is only a retry.
+3. **A limit.** Without one, the loop can go on forever. Running out is an outcome the workflow handles: the run fails, or a person takes over.
 
 ## Close an Open Loop
 
@@ -39,7 +34,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
 ```
@@ -54,7 +49,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass. Do not edit files under tests/.
     timeout_sec: 1200
     repeat_policy:
@@ -126,7 +121,7 @@ steps:
 | A reviewer agent | A verdict that `output_schema` validates | A `review.json` that the next round reads | `repeat_policy.limit` on a `dag.run` step | [When the Check Needs Judgment](./inner-loop#when-the-check-needs-judgment) |
 | A person | Completing or pushing back a `human.task` | `with.push_back` appends the feedback to the prompt | The person completes the task or stops the run | [Outer Loops](./outer-loop) |
 
-Use the cheapest one that can decide, and when a run needs more than one, stack them in this order. A command costs little and cannot be talked round. A reviewer agent spends tokens and can be wrong. A person's attention is the scarcest of the three. Run in this order, each one sees only work that the one before it passed.
+Use the cheapest one that can decide, and when a run needs more than one, stack them in this order. A command costs little, and the agent cannot persuade it. A reviewer agent spends tokens and can be wrong. A person's attention is the scarcest of the three. Run in this order, each one sees only work that the one before it passed.
 
 ## Any Command Can Close It
 
@@ -152,7 +147,7 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: read-only
+      args: ["--sandbox", "read-only"]
       prompt: |
         Triage the bug report in REPORT.md. Return only one JSON object:
         {"severity": "low|high", "area": "...", "summary": "..."}
@@ -175,38 +170,20 @@ Schema validation errors were encountered.
   /…/triage.json::$.severity: 'critical' is not one of ['low', 'high']
 ```
 
-[`output_schema`](./open-loop#validate-the-shape) checks the same thing as a gate: it fails the step, and a retry sends the same prompt again. The difference between the two is the route back.
+[`output_schema`](./open-loop#validate-the-shape) checks the same thing as a gate: the agent gets one try to rewrite its reply, then the step fails, and a retry sends the same prompt again. The difference between the two is the route back.
 
-## Loops That Only Look Closed
+## Common Mistakes
 
-These are easy to build by accident, and most of them finish green.
-
-| Looks closed | What is missing | To close it |
+| Mistake | What happens | Do this instead |
 |---|---|---|
-| The prompt says "run the tests until they pass" | **Signal.** The agent decides when to stop, and reports its own result | Make the tests the `repeat_policy` condition |
-| The agent reviews its own work | **Signal.** A model is judging its own output | Use a command, or a [reviewer from another provider](./inner-loop#when-the-check-needs-judgment) |
-| The agent can edit what the check runs | **Signal.** The agent can change the answer | [Keep the check honest](./inner-loop#keep-the-check-honest) |
-| `condition: make test \| tail` | **Signal.** A pipeline exits with the status of its last command, so the check always passes | Write the plain command. Dagu keeps its output |
-| `repeat_policy` on a `dag.run` step, and a child prompt that names no output | **Route back.** The child's agent gets no `## Repeat Context`, so it is not told what failed | Write the check's output to a file, and [say in the prompt that the check decides](./inner-loop#say-that-the-check-decides) |
-| `retry_policy` or `with.fallback` | **Route back.** The next attempt gets the same prompt | Keep them for crashes and outages, and add `repeat_policy` for the work itself |
-| A test step after the agent | **Route back.** It is a gate: it can fail the run, but it cannot send anything back | Make the test the condition |
-| `output_schema` | **Route back.** It is a gate: the step fails, and the agent never learns why | [Run a validator in the condition](#any-command-can-close-it) |
-| `human.task` without `with.push_back` | **Route back.** It is a gate: the person can complete the task or stop the run | [Add `with.push_back`](#close-a-gate) |
-| A nightly schedule | **Route back.** Nothing about last night's result reaches tonight's run | Keep results where the next run reads them, and close a loop inside each run |
-| `repeat_policy` without `limit` | **Limit.** The step repeats until the condition is met or the run stops | Set `limit` |
-| `limit` without `on_limit: fail` | **Limit.** Running out keeps the last attempt's result, often `Succeeded`, and the run carries on with failing work | Set `on_limit: fail`, or [hand the work to a person](./outer-loop#hand-over-when-the-agent-gives-up) |
+| The prompt says "run the tests until they pass", and nothing else runs them | The agent decides when to stop, and reports its own result | Make the tests the `repeat_policy` condition |
+| The agent can edit the tests | The agent can make the check pass without fixing the code | [Keep the check honest](./inner-loop#keep-the-check-honest) |
+| `condition: make test \| tail` | The check always passes, because a pipeline exits with the status of its last command | Write the plain command. Dagu keeps its output |
+| A `dag.run` step repeats, and the prompt in the child DAG does not name the output of the check | The agent does not learn what failed | Write the output to a file, and [name it in the prompt](./inner-loop#say-that-the-check-decides) |
+| `repeat_policy` has no `limit` | The step repeats until the condition is met or the run stops | Set `limit` |
+| `repeat_policy` has a `limit` without `on_limit: fail` | After the last attempt, the step can end `Succeeded` with failing work, and the run continues | Set `on_limit: fail`, or [hand the work to a person](./outer-loop#hand-over-when-the-agent-gives-up) |
 
-Three questions tell whether a loop is closed:
-
-1. Could the agent change the check's answer?
-2. What does the next attempt know that this one did not?
-3. What happens when the attempts run out?
-
-Good answers are no, what the check found, and something the workflow handles.
-
-## Closed Loops Nest
-
-One run usually holds several closed loops at different speeds. A command closes the fastest, around each attempt. A person closes a slower one around that, and each push-back starts the fast one again. A schedule or an event starts the slowest, a [background loop](./background-loop), where what ships changes what the next run finds.
+`retry_policy` and `with.fallback` do not close a loop, because the next attempt gets the same prompt. Use them for [crashes and outages](./open-loop#retries-and-fallbacks-are-not-feedback).
 
 ## Related
 

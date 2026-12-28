@@ -4,7 +4,7 @@ description: Call reusable units of work from a step with action and with. Choos
 
 # Reusable Actions
 
-A reusable action is a unit of work that a step calls by name with `action:` and configures with `with:`. The step reads its results from `${steps.<id>.outputs.*}`, the same way as any other step.
+A reusable action is a unit of work that a step calls by name with `action:` and configures with `with:`. Later steps read its results from `${steps.<id>.outputs.*}`, as they do for any other step.
 
 ```yaml
 steps:
@@ -44,18 +44,11 @@ flowchart LR
 
 | Kind | Call | Defined in | Runs as |
 | --- | --- | --- | --- |
-| [Built-in action](/step-types/shell) | `action: http.request` | The binary | A step in the same run |
-| [Official action](/dagu-actions/official) | `action: python-script@v1` | A `github.com/dagucloud/*` repository | A child run of the package's workflow |
+| [Built-in action](/step-types/shell) | `action: http.request` | Dagu itself | A step in the same run |
+| [Official action](/dagu-actions/official) | `action: python-script@v1` | A `github.com/dagucloud/*` repository | A child run, a separate run of the package's workflow |
 | [Third-party action](/dagu-actions/third-party) | `action: acme/notify@v1.2.0` | Any Git repository with a `dagu-action.yaml` | A child run of the package's workflow |
-| [Custom action](/dagu-actions/custom) | `action: release.announce` | `actions:` in the DAG file or base config | One built-in step, expanded when the DAG loads |
+| [Custom action](/dagu-actions/custom) | `action: release.announce` | `actions:` in the DAG file, or in the [base config](/server-admin/base-config) that the DAGs of a namespace share | One built-in step in the same run |
 
-Official and third-party actions are action packages: versioned Git repositories that carry their own workflow, scripts, and tools. [Action Package Execution](/dagu-actions/execution-model) explains how a reference resolves, runs, and works offline.
+Official actions cover Node.js and Python scripts, dbt, DuckDB, FFmpeg, the GitHub CLI, and file transfer with rclone.
 
-## In This Section
-
-| Page | Read it to |
-| --- | --- |
-| [Official Actions](/dagu-actions/official) | Find a maintained action for scripts, dbt, DuckDB, FFmpeg, GitHub, or file transfer |
-| [Third-Party Actions](/dagu-actions/third-party) | Call a package from another repository, or publish your own |
-| [Custom Actions](/dagu-actions/custom) | Wrap a built-in step in a typed, reusable call in YAML |
-| [Action Package Execution](/dagu-actions/execution-model) | Understand resolution, caching, inputs, outputs, and failures |
+Official and third-party actions are action packages: versioned Git repositories that carry their own workflow, scripts, and tools. [Action Package Execution](/dagu-actions/execution-model) explains how Dagu finds the version, runs the package, and returns its outputs, also offline.

@@ -53,10 +53,10 @@ Each handler is a single step: `run`, `action` with `with`, `env`, `timeout_sec`
 | `success` | The run ended `succeeded` or `partially_succeeded` | `succeeded`, `partially_succeeded` |
 | `failure` | The run ended `failed` or `rejected`, including a DAG `timeout_sec` | `failed`, `rejected` |
 | `abort` | The run was stopped, its DAG preconditions were not met, or `init` failed | `aborted` |
-| `wait` | The run paused for a [human task](/writing-workflows/human-tasks) or [approval](/writing-workflows/approval) | `waiting` |
+| `wait` | The run paused for a [human task](/writing-workflows/human-tasks), an [approval](/writing-workflows/approval), or a [step on hold](/web-ui/hold-a-step) | `waiting` |
 | `exit` | Last, after the status handler, whatever the outcome except a pause | The final status |
 
-With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), a failed attempt skips `failure` while DAG retries remain; it runs on the last allowed attempt. `exit` runs on every attempt.
+With a top-level [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), a failed attempt skips `failure` while DAG retries remain; it runs on the last allowed attempt. `exit` runs on every attempt.
 
 ## Execution Rules
 
@@ -65,6 +65,7 @@ With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-pol
 - A handler that fails turns a `succeeded` run into `failed`.
 - When the DAG `timeout_sec` ends a run, the handlers still run, each limited only by its own `timeout_sec`.
 - `defaults.retry_policy` applies to handlers that have no `retry_policy` of their own.
+- When a person rejects an [approval](/writing-workflows/approval) while the run is `Waiting`, the run ends at once and no handler runs. When other steps still run at that moment, `failure` and `exit` run after they finish.
 - Handler logs appear with the step logs of the run.
 
 ## Read Run Information
@@ -72,8 +73,14 @@ With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-pol
 | Value | In YAML fields | In the script environment |
 | --- | --- | --- |
 | Final status | `${context.run.status}` | `$DAG_RUN_STATUS` |
-| Steps waiting for a person (`wait` only) | | `$DAG_WAITING_STEPS`, comma-separated step names |
 | Run ID, DAG name, log file | `${context.run.id}`, `${context.dag.name}`, `${context.paths.log_file}` | `$DAG_RUN_ID`, `$DAG_NAME`, `$DAG_RUN_LOG_FILE` |
+
+Two more values are only in the script environment, as step names with commas between them:
+
+- `$DAG_WAITING_STEPS`, in `wait`: the steps that wait for a person or are on hold.
+- `$DAG_FAILED_STEPS`, in `success`, `failure`, `abort`, and `exit`: the steps that failed. It is empty when none failed.
+
+`$DAG_FAILED_STEPS` includes steps that continued under `continue_on: failed`, so a `success` handler can see them too. A step cut off by a stop or the DAG `timeout_sec` ends `aborted` and is not listed.
 
 Handlers cannot read step outputs. `dagu validate` warns that `${steps.<id>.outputs.<name>}` in a handler is left unchanged, and the shell then fails with `bad substitution`. To pass a value from a step, write it to a file in the run's work directory, where the handler can read it:
 
@@ -91,7 +98,7 @@ See [Runtime Variables](/writing-workflows/runtime-variables) for every run valu
 
 ## Sub-DAG Handler Isolation {#sub-dag-handler-isolation}
 
-A sub-DAG started with `dag.run` or `dag.enqueue` does not inherit `handler_on` from the [base configuration](/server-admin/base-config). Without this, a failure alert defined in `base.yaml` would fire once for the parent and again for every child. A child that needs handlers defines them itself:
+A sub-DAG started with `dag.run` or `dag.enqueue` does not inherit `handler_on` from the [base configuration](/server-admin/base-config). Otherwise, a failure alert in `base.yaml` would go out once for the parent and again for every child. A child that needs handlers defines them itself:
 
 ```yaml
 handler_on:
@@ -145,5 +152,5 @@ handler_on:
 
 - [Error Handling](/writing-workflows/error-handling)
 - [Email Notifications](/writing-workflows/email-notifications)
-- [Durable Execution](/writing-workflows/durable-execution)
+- [Automatic Retries](/writing-workflows/durable-execution)
 - [YAML Specification](/writing-workflows/yaml-specification#lifecycle-handlers)

@@ -188,7 +188,7 @@ steps:
       artifact: ai/repository-review.md
 ```
 
-`tools` installs the pinned OpenCode release before the run, so the host needs nothing preinstalled. `managed: false` runs that release in the step instead of a managed OpenCode session, which does not read `tools` or `secrets`. Other providers include `codex`, `claude`, `copilot`, and `pi`. See [Harness](/step-types/harness/) and [Tools](/writing-workflows/tools).
+`tools` installs the pinned OpenCode release before the run, so the host needs nothing preinstalled. `managed: false` runs that release in the step instead of a managed OpenCode session, which does not read `tools` or `secrets`. Other providers include `codex`, `claude`, `copilot`, and `pi`. See [Coding agents](/step-types/harness/) and [Tools](/writing-workflows/tools).
 
 ## Collect Input From a Person {#collect-human-input-and-create-an-artifact}
 
@@ -231,7 +231,7 @@ steps:
       artifact: release-handoff.md
 ```
 
-The run waits until someone submits the form in the Web UI or with `dagu human-task complete`. Each form field becomes an output of `handoff`. To approve or reject work instead, use an [approval gate](/writing-workflows/approval). See [Human Tasks](/writing-workflows/human-tasks).
+The run waits until someone submits the form in the UI or with `dagu human-task complete`. Each form field becomes an output of `handoff`. To approve or reject work instead, use an [approval gate](/writing-workflows/approval). See [Human Tasks](/writing-workflows/human-tasks).
 
 ## Call a Reusable Sub-Workflow {#compose-reusable-workflows}
 

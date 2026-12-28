@@ -4,7 +4,7 @@ description: Email a DAG's run status with mail_on, error_mail, info_mail, and w
 
 # Email Notifications
 
-A DAG can email its own status: when a run fails, succeeds, or waits for a person, and when a chosen step fails. These settings live in the DAG file or in `base.yaml`, so they travel with the workflow. To manage email, Slack, Teams, Telegram, and webhook routing from the Web UI instead, use [Notifications](/web-ui/notifications); for PagerDuty or SolarWinds incidents, use [Incident Routing](/web-ui/incidents).
+A DAG can email its own status: when a run fails, succeeds, or waits for a person, and when a chosen step fails. These settings live in the DAG file or in `base.yaml`, so they travel with the workflow. To manage email, Slack, Teams, Telegram, and webhook routing from the UI instead, use [Notifications](/web-ui/notifications); for PagerDuty or SolarWinds incidents, use [Incident Routing](/web-ui/incidents).
 
 ```mermaid
 flowchart LR
@@ -63,7 +63,7 @@ Saved as `orders-sync.yaml`, a failed run sends `oncall@example.com` a mail titl
 - An event whose mail block is missing sends nothing. `mail_on.success` without `info_mail` sends no mail.
 - `mail_on_error` works without `mail_on`, but needs `error_mail`.
 - The run mail goes out after the [lifecycle handlers](/writing-workflows/lifecycle-handlers) finish.
-- With a root [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), every failed attempt sends failure mail.
+- With a DAG-level [`retry_policy`](/writing-workflows/durable-execution#root-retry-policy), which runs the whole DAG again after a failure, every failed attempt sends failure mail.
 - The runs of a [backfill](/writing-workflows/backfill#summary-notification) send only wait mail. To get the backfill summary by email, use an [email channel](/web-ui/notifications#email-delivery).
 
 ## Mail Settings
@@ -115,17 +115,17 @@ steps:
 | `username` | Account to sign in as. Required for OAuth. |
 | `password` | Password or app password. |
 | `oauth` | OAuth 2.0 credentials, in place of `password`; see [OAuth 2.0](#oauth-2-0). |
-| `connection` | A [connection](/features/connections/mail#a-dag-s-smtp) whose token signs in. Needs `experimental_connections: true`. |
+| `connection` | A [connection](/features/connections/mail#a-dag-s-smtp) whose token signs in. |
 
 Dagu opens a plain connection and upgrades it with STARTTLS when the server offers it. Implicit TLS on port `465` is not supported for `password` or `oauth`. The same `smtp` block sends `mail_on` notifications and [`mail.send`](/step-types/mail) steps.
 
-### Base Configuration
+### Share SMTP Settings Between DAGs {#base-configuration}
 
-An `smtp` block in a namespace's [`base.yaml`](/server-admin/base-config) applies to every DAG of that namespace, and a DAG's own `smtp` overrides it. `error_mail`, `info_mail`, `wait_mail`, and `mail_on` can be set there too.
+An `smtp` block in a namespace's [base configuration](/server-admin/base-config), `base.yaml`, applies to every DAG of that namespace, and a DAG's own `smtp` overrides it. `error_mail`, `info_mail`, `wait_mail`, and `mail_on` can be set there too.
 
 ### Credentials From Environment or Secrets
 
-`smtp` and the mail blocks are DAG and base-config fields; they do not read server `DAGU_*` environment variables. Import credentials into the DAG's scope with `env:` or [`secrets:`](/writing-workflows/secrets) and reference them, as in the [Quick Start](#quick-start). Keep passwords, client secrets, refresh tokens, and service-account JSON out of the DAG file.
+Pass credentials to the DAG with `env:` or [`secrets:`](/writing-workflows/secrets), and reference them in `smtp`, as in the [Quick Start](#quick-start). There are no `DAGU_*` environment variables for `smtp` and the mail blocks. Keep passwords, client secrets, refresh tokens, and service-account JSON out of the DAG file.
 
 ### OAuth 2.0
 
@@ -138,18 +138,18 @@ An `smtp` block in a namespace's [`base.yaml`](/server-admin/base-config) applie
 - `smtp.username` is required. It is the mailbox Dagu signs in as and, for a service account, the delegated user.
 - The endpoint is fixed. Omit `host` and `port`, or set them to the endpoint above.
 - `oauth` cannot be combined with `password`. Dagu requires STARTTLS, signs in with XOAUTH2 only when the server offers it, and never falls back to a password.
-- An `smtp` block that uses OAuth is replaced as a whole. When a base configuration uses OAuth and a DAG sets any `smtp` field, or a DAG switches a password-based base configuration to OAuth, the DAG's block replaces the inherited one. Repeat the full identity and credentials.
+- When the `smtp` block of the base configuration or of the DAG uses OAuth or a `connection`, Dagu does not combine the two. If the DAG sets any `smtp` field, only its own block counts, so it must contain the full `smtp` settings.
 
 See [SMTP Providers](#smtp-providers) for setup per provider.
 
-## Run Snapshots and Retries
+## Which Settings a Retry Uses {#run-snapshots-and-retries}
 
-`smtp` inherited from `base.yaml` is not stored with a run. A retry, restart, or queued run uses the current base `smtp` together with any `smtp` in the original DAG YAML, locally and on [distributed workers](/server-admin/distributed/), which receive the base configuration with the task. Other saved settings, such as `env`, recipients, and `mail_on`, stay as they were when the run started. See [Saved Runs](/server-admin/base-config#saved-runs).
+When you change `smtp` in `base.yaml`, the change also applies to retries, restarts, and queued runs, because Dagu does not store this block with a run. It combines the current one with any `smtp` in the original DAG YAML, also on [distributed workers](/server-admin/distributed/). Other saved settings, such as `env`, recipients, and `mail_on`, stay as they were when the run started. See [Retries Keep the Settings of Their Run](/server-admin/base-config#saved-runs).
 
 When neither provides `smtp`, notifications are skipped and the run still runs. A `mail.send` step fails instead.
 
 ::: warning
-The original DAG YAML stays in the run's history, including any SMTP credentials written directly in it. Values stored in `env`, distributed task payloads, and file-dependency bundles can also keep credentials. Import credentials as shown in [Credentials From Environment or Secrets](#credentials-from-environment-or-secrets).
+The original DAG YAML stays in the run's history, including any SMTP credentials written directly in it. Stored `env` values, the data sent to distributed workers, and bundles of [file dependencies](/writing-workflows/file-dependencies) can also keep credentials. Pass credentials as shown in [Credentials From Environment or Secrets](#credentials-from-environment-or-secrets).
 :::
 
 ## Send Custom Mail From a Step

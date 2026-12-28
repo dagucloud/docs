@@ -1,3 +1,5 @@
+import { withByteRange } from "./byte-range.js";
+
 const CANONICAL_HOST = "docs.dagu.sh";
 const LEGACY_HOSTS = new Set(["docs.daguit.dev", "docs.dagu.cloud"]);
 const PUBLIC_HOSTS = new Set([CANONICAL_HOST, ...LEGACY_HOSTS]);
@@ -31,7 +33,10 @@ export default {
       return Response.redirect(redirectUrl, 308);
     }
 
-    const response = await env.ASSETS.fetch(request);
+    const response = await withByteRange(
+      request,
+      await env.ASSETS.fetch(request),
+    );
     const headers = new Headers(response.headers);
     headers.set("Strict-Transport-Security", "max-age=31536000");
     if (url.pathname === SOCIAL_IMAGE_PATH) {

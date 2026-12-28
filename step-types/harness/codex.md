@@ -10,13 +10,13 @@ description: Run OpenAI Codex as a workflow step with harness.run, choose its mo
 codex exec "<prompt>" [flags]
 ```
 
-Dagu adds `--skip-git-repo-check` by default so the step also runs outside a Git repository. Set `skip_git_repo_check: false` to turn it off. The shared step contract, fallbacks, and output handling are on the [Harness](./) page.
+[Coding agents](./) describes what all agents share, such as fallbacks and output handling.
 
 ## Setup
 
 1. Install Codex on the host that runs the step. See the [Codex CLI docs](https://developers.openai.com/codex/cli).
-2. Authenticate the account that runs Dagu with `codex login`, or give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets).
-3. To run it in a container instead, see [Run Codex in a Container](./sandbox/codex).
+2. Authenticate the account that runs Dagu with `codex login`, give the step `CODEX_API_KEY` through [secrets](/writing-workflows/secrets), or name a [model connection](#use-a-model-connection).
+3. To keep it away from the host, run it in a [sandbox](/writing-workflows/sandbox/agents) (beta), where Dagu adds the CLI itself, or in a [container](./container/) of your own image.
 
 ## Basic Usage
 
@@ -39,14 +39,16 @@ codex exec "Review the current branch for bugs and missing tests." --model gpt-5
 
 The final reply is the step's stdout and is saved as `REVIEW`.
 
+A `harness.run` step of Codex cannot be a [chat step](/writing-workflows/chat-steps); `agent.run` holds a Codex conversation.
+
 ## Let the Agent Edit Files
 
-Codex runs model-generated commands inside its own sandbox. Choose the mode with `sandbox`:
+Codex runs model-generated commands inside its own sandbox. Choose the mode with `--sandbox` in `args`:
 
-| `sandbox` value | Effect |
+| `--sandbox` value | Effect |
 |-----------------|--------|
 | `read-only` | Reads files; cannot write |
-| `workspace-write` | Writes inside the working directory and any `add_dir` directories |
+| `workspace-write` | Writes inside the working directory and any `--add-dir` directories |
 | `danger-full-access` | No sandbox restrictions |
 
 ```yaml
@@ -57,16 +59,16 @@ steps:
     action: harness.run
     with:
       provider: codex
-      sandbox: workspace-write
+      args: ["--sandbox", "workspace-write"]
       prompt: Make `make test` pass without editing the tests.
 ```
 
 ```text
-codex exec "Make `make test` pass without editing the tests." --sandbox workspace-write --skip-git-repo-check
+codex exec "Make `make test` pass without editing the tests." --skip-git-repo-check --sandbox workspace-write
 ```
 
 ::: warning
-`dangerously_bypass_approvals_and_sandbox: true` turns off approvals and the sandbox. Use it only when the step itself runs in an isolated [sandbox](./sandbox/).
+`--dangerously-bypass-approvals-and-sandbox` turns off approvals and the sandbox. Do not use it on the host. Give the step a [`sandbox`](/writing-workflows/sandbox/agents) instead: Dagu then [adds the option](/writing-workflows/sandbox/agents#permissions) itself.
 :::
 
 ## Isolate Its Configuration
@@ -86,24 +88,50 @@ steps:
       prompt: Review the current branch.
 ```
 
-`ignore_user_config: true` skips `config.toml` but keeps the login in `CODEX_HOME`.
+`--ignore-user-config` in `args` skips `config.toml` but keeps the login in `CODEX_HOME`.
+
+## Use a Model Connection
+
+With `connection`, Codex uses a key that Dagu holds instead of its own login. The connection must serve the OpenAI Responses API. See [Model Connections for Coding Agents](./connections).
+
+```yaml
+working_dir: /srv/repos/app
+
+steps:
+  - id: review
+    action: harness.run
+    with:
+      provider: codex
+      connection: openai-team
+      model: gpt-5.5
+      effort: high
+      args: ["--sandbox", "read-only"]
+      prompt: Review the current branch for correctness risks.
+```
+
+- `effort` becomes the `model_reasoning_effort` setting.
+- Each attempt runs with a new `CODEX_HOME` that holds only a `config.toml` that Dagu writes. It points Codex at the relay and turns off Codex's own retries. No stored login and no `config.toml` of the account loads, and a `CODEX_HOME` in the step's `env` does not apply. Dagu removes every `OPENAI_` and `CODEX_` variable from its environment.
+- `--config`, `--profile`, `--oss`, `--local-provider`, `--remote`, `--remote-auth-token-env`, and `--cloud` fail validation with `option_conflict`, and so does any short option in `args`, such as `-c` for `--config`.
+- The attempt fails before Codex starts while the host has a Codex configuration, hooks, or command rules of the system, such as `/etc/codex/config.toml`, `/etc/codex/hooks.json`, or `/etc/codex/rules/*.rules`, which would rank above the settings of the attempt. See [Host Configuration](./connections#host-configuration).
 
 ## Common Options
 
-| `with` key | Flag | Description |
-|------------|------|-------------|
-| `model` | `--model` | Model name, such as `gpt-5.5` |
-| `sandbox` | `--sandbox` | `read-only`, `workspace-write`, or `danger-full-access` |
-| `config` | `--config` | `key=value` override of `config.toml`; a list repeats the flag |
-| `profile` | `--profile` | Configuration profile from `CODEX_HOME` |
-| `add_dir` | `--add-dir` | More writable directories; a list repeats the flag |
-| `ephemeral` | `--ephemeral` | Do not save the session |
-| `ignore_user_config` | `--ignore-user-config` | Skip `config.toml` |
-| `skip_git_repo_check` | `--skip-git-repo-check` | On by default; set `false` to require a Git repository |
+`model` passes as `--model`, such as `gpt-5.5`. Pass other options in [`args`](./options#with-to-flag-mapping):
 
-Every other `with` key becomes a flag in the same way; run `codex exec --help` for the full list.
+| Option | Description |
+|--------|-------------|
+| `--sandbox` | `read-only`, `workspace-write`, or `danger-full-access` |
+| `--config` | `key=value` override of `config.toml`; repeat it for each override |
+| `--profile` | Configuration profile from `CODEX_HOME` |
+| `--add-dir` | More writable directories |
+| `--ephemeral` | Do not save the session |
+| `--ignore-user-config` | Skip `config.toml` |
 
-Reasoning settings go through `config`:
+Run `codex exec --help` for the full list.
+
+Dagu adds `--skip-git-repo-check` by default, so the step also runs outside a Git repository. `args` cannot turn it off; `skip_git_repo_check: false` in the [deprecated form](./reference#options-as-keys) does.
+
+Reasoning settings go through `--config`:
 
 ```yaml
 working_dir: /srv/repos/app
@@ -114,16 +142,17 @@ steps:
     with:
       provider: codex
       model: gpt-5.5
-      config:
-        - model_reasoning_effort=high
+      args: ["--config", "model_reasoning_effort=high"]
       prompt: Review the current branch for correctness risks.
 ```
 
-Keep the default text output when a later step reads the reply. `json: true` prints a stream of JSON events instead. For a reply in your own JSON shape, ask for it in the prompt and validate it with [`output_schema`](./#structured-json-output).
+On a [model connection](#use-a-model-connection), set `effort` instead, since `--config` is not allowed there.
+
+Keep the default text output when a later step reads the reply. `--json` prints a stream of JSON events instead. For a reply in your own JSON shape, use [`output_schema`](./output#structured-json-output).
 
 ## Related
 
-- [Harness](./): providers, fallbacks, defaults, push-back
-- [Run Codex in a Container](./sandbox/codex)
+- [Coding Agents](./): providers, fallbacks, defaults, push-back
+- [Agents in a Sandbox](/writing-workflows/sandbox/agents) (beta), and [Run Agents in a Container](./container/)
 - [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
 - [Codex non-interactive mode](https://developers.openai.com/codex/noninteractive)

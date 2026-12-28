@@ -4,13 +4,22 @@
 /quickstart /getting-started/quickstart 301
 /quickstart/ /getting-started/quickstart 301
 /mcp/clients /mcp/clients/ 301
-/mcp/security /mcp/ 301
+/mcp/security /mcp/dagu-cloud 301
+/writing-workflows/change-a-running-run /web-ui/fix-a-failed-run 301
+/writing-workflows/change-a-running-run/ /web-ui/fix-a-failed-run 301
 /overview/api /web-ui/api 301
 /overview/api/ /web-ui/api 301
 /step-types/sql/mysql /step-types/sql/ 301
 /step-types/sql/mysql/ /step-types/sql/ 301
 
+/writing-workflows/sandbox/access /writing-workflows/sandbox/files 301
+/writing-workflows/sandbox/access/ /writing-workflows/sandbox/files 301
+
 # Chat and action documentation reorganizations
+/features/chat /ai/ 301
+/features/chat/ /ai/ 301
+/step-types/llm/agent-completions /writing-workflows/agent 301
+/step-types/llm/agent-completions/ /writing-workflows/agent 301
 /features/chat/basics /step-types/llm/ 301
 /features/chat/basics/ /step-types/llm/ 301
 /features/chat/local-ai /step-types/llm/local-models 301
@@ -235,6 +244,35 @@
 /tutorial/ /getting-started/quickstart 301
 /step-types/github-actions /dagu-actions/ 301
 /step-types/github-actions/ /dagu-actions/ 301
+/ai/a2a-agents /ai/a2a/ 301
+/ai/a2a-agents/ /ai/a2a/ 301
+
+# agent.run is a page of Coding Agents
+/step-types/agent-run /step-types/harness/agent-run 301
+/step-types/agent-run/ /step-types/harness/agent-run 301
+
+# Agents in a container
+/step-types/harness/sandbox /step-types/harness/container/ 301
+/step-types/harness/sandbox/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/images /step-types/harness/container/images 301
+/step-types/harness/sandbox/images/ /step-types/harness/container/images 301
+/step-types/harness/sandbox/credentials /step-types/harness/container/credentials 301
+/step-types/harness/sandbox/credentials/ /step-types/harness/container/credentials 301
+/step-types/harness/sandbox/docker /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/docker/ /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/podman /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/podman/ /writing-workflows/container-runtime 301
+/step-types/harness/sandbox/sbx /step-types/harness/docker-sandboxes 301
+/step-types/harness/sandbox/sbx/ /step-types/harness/docker-sandboxes 301
+/step-types/harness/sandbox/claude-code /step-types/harness/container/ 301
+/step-types/harness/sandbox/claude-code/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/codex /step-types/harness/container/ 301
+/step-types/harness/sandbox/codex/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/opencode /step-types/harness/container/ 301
+/step-types/harness/sandbox/opencode/ /step-types/harness/container/ 301
+/step-types/harness/sandbox/custom-provider /step-types/harness/container/images 301
+/step-types/harness/sandbox/custom-provider/ /step-types/harness/container/images 301
+/step-types/harness/container /step-types/harness/container/ 301
 
 # Dynamic catch-all redirects must follow every exact rule.
 /features/executors/* /step-types/:splat 301

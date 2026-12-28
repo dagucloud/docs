@@ -9,8 +9,8 @@ A step's `dependencies` field lists files stored beside the DAG, such as scripts
 ```mermaid
 flowchart LR
     A["DAG directory"] -->|"declared files"| B["bundle"]
-    B -->|"local run"| C["work directory on the host"]
-    B -->|"distributed run"| D["work directory on the worker"]
+    B -->|"run on this host"| C["work directory on the host"]
+    B -->|"run on a worker"| D["work directory on the worker"]
     style A stroke:#60a5fa,stroke-width:1.6px
     style B stroke:#a78bfa,stroke-width:1.6px
     style C stroke:#34d399,stroke-width:1.6px
@@ -46,7 +46,7 @@ steps:
       - templates/**
 ```
 
-Before the run starts, Dagu resolves each declaration relative to the directory of `report.yaml`, packs the matching files with the DAG definition into a bundle, and extracts it into the run's work directory with the same relative paths. Files not declared are left out, so a missing declaration shows up on a local run too, not only on a worker.
+Before the run starts, Dagu looks for the files in the directory of `report.yaml`, packs them with the DAG into one archive, the **bundle**, and unpacks it into the run's work directory with the same relative paths. A file that you did not declare is missing there, also when the run stays on the same host. So you notice a forgotten file before you use a worker.
 
 ## `depends` vs. `dependencies`
 
@@ -85,7 +85,18 @@ steps:
 
 Globs support `*`, `?`, character classes, and `**`. Overlapping declarations include each file once. Every declaration must match at least one file when the run starts.
 
-Declarations are relative to the DAG's `working_dir`, or to the DAG file's directory when `working_dir` is not set. They must be literal paths: no `${...}` references, absolute paths, `..`, or paths into `.git`. Only regular files and directories are copied; symbolic links and special files are rejected. A `.git` directory inside a selected directory is left out.
+Paths start from the DAG's `working_dir`, or from the DAG file's directory when `working_dir` is not set. They must be literal paths: no `${...}` references, absolute paths, `..`, or paths into `.git`. Only regular files and directories are copied; symbolic links and special files are rejected. A `.git` directory inside a selected directory is left out.
+
+A [`params.schema`](/writing-workflows/parameters) file is a file like any other. When a DAG that declares files runs on a worker, list its schema too:
+
+<!-- dagu-example: no-validate; deploy-params.json must exist beside the DAG -->
+```yaml
+params:
+  schema: ./deploy-params.json
+steps:
+  - run: ./deploy.sh ${params.env}
+    dependencies: [deploy.sh, deploy-params.json]
+```
 
 `dependencies` copies scripts, not the runtimes that execute them. A worker running a PowerShell or Node.js script still needs PowerShell or Node.js installed.
 
@@ -105,22 +116,21 @@ steps:
 
 Treat the work directory as scratch space for one run. A distributed worker deletes its copy when the task ends. Write files that people need after the run to [artifacts](/writing-workflows/artifacts).
 
-## Execution Behavior
+## When Files Are Copied {#execution-behavior}
 
-Declarations from every step, lifecycle handler, `foreach` body step, and inline DAG document in the file go into one bundle before any step runs. A step that is later skipped still contributes its files.
+Dagu copies the files once, before any step runs. The bundle holds the files of every step, lifecycle handler, `foreach` body step, and child DAG in the same YAML file, also those of a step that is skipped later.
 
-| Situation | Behavior |
-| --- | --- |
-| Local run | The bundle is built and extracted on the Dagu host. |
-| Distributed run | The bundle is built right before dispatch, stored by the coordinator, and verified and extracted by the worker. |
-| Step retry from `retry_policy` | Reuses the extracted files. An edit a step made to a copied file is still there. |
-| Retry that starts a new attempt | Builds a new bundle from the files present at that time. |
-| Inline child DAG (another document in the same file) | Reuses the parent's bundle. |
-| Separately stored child DAG | Gets its own bundle from its own directory, never the parent's. When the host starting the child cannot read that directory, the coordinator builds the bundle, and dispatch fails if the stored child changed after it was fetched; reload and retry. |
+- **Run on a worker:** Dagu builds the bundle right before it sends the run to the worker. The coordinator stores the bundle, and the worker verifies and unpacks it.
+- **Step retry from `retry_policy`:** the step finds the files as they are. When a step changed a copied file, the change is still there.
+- **Retry of the run:** Dagu copies the files again, as they are at that time.
 
 The source files on the Dagu host never change.
 
-To give a child DAG the parent's files, define it as another document in the same file:
+## Files of a Child DAG
+
+A child DAG in a file of its own gets the files from its own directory, and never those of its parent. When the host that starts the child cannot read this directory, the coordinator builds the bundle. The child then does not start if its DAG file changed after Dagu read it. Load the DAG again and retry.
+
+To give a child DAG the files of its parent, define it in the same YAML file, after `---`. Both then use the same bundle:
 
 ```yaml
 steps:
@@ -136,16 +146,16 @@ steps:
     run: python scripts/transform.py
 ```
 
-## Inline Definitions {#source-file-required}
+## DAGs Without a File {#source-file-required}
 
-Declarations resolve against the DAG's `working_dir` or the DAG file's directory, so a definition without a file needs a working directory:
+A DAG that you send as YAML text has no directory, so Dagu needs a `working_dir` to find the files:
 
 | How the run starts | With `dependencies` |
 | --- | --- |
 | Saved DAG file, or `RunFile` in the [embedded Go API](/embedding/go-api#distributed-execution) | Works locally and on workers |
 | Inline YAML run locally | Needs `working_dir` |
-| `RunYAML` dispatched to a worker | Needs `working_dir` or `dagu.WithDefaultWorkingDir` |
-| Other inline YAML dispatched to a worker, such as the REST inline-spec endpoint | Rejected before dispatch. Start a saved DAG file instead. |
+| `RunYAML` of the embedded Go API, on a worker | Needs `working_dir` or `dagu.WithDefaultWorkingDir` |
+| Other inline YAML that goes to a worker, such as a start through the REST API with the YAML in the request | Rejected before it reaches the worker. Start a saved DAG file instead. |
 
 ## Limits
 
@@ -159,7 +169,7 @@ The DAG definition counts toward the limits. For large datasets, fetch the data 
 
 ## Troubleshooting
 
-`dagu validate` checks the field shape and rejects `${...}` references. Matching happens later, right before the run starts or is dispatched, because files may change in between.
+`dagu validate` checks the field shape and rejects `${...}` references. Dagu looks for the files later, right before the run starts or goes to a worker, because they may change in between.
 
 | Error contains | Cause and fix |
 | --- | --- |
@@ -169,7 +179,7 @@ The DAG definition counts toward the limits. For large datasets, fetch the data 
 | `does not support .git path` | The declaration points into `.git`. |
 | `does not support symlink`, `does not support special file` | Replace the entry with a regular file or directory. |
 | `exceeds ... limit` | The bundle is too large. Narrow the declarations. |
-| `require a local source workspace` | The definition has no file to resolve paths against. See [Inline Definitions](#source-file-required). |
+| `require a local source workspace` | The definition has no file to resolve paths against. See [DAGs Without a File](#source-file-required). |
 | `download`, `digest`, or `extract workspace bundle` | The worker could not fetch or unpack the bundle. Check coordinator and worker connectivity and logs, then retry. |
 
 ## Related Pages

@@ -1,11 +1,13 @@
 ---
 title: Local-first orchestration that just works
-description: Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a Web UI. No external database, no framework.
+description: Local-first workflow orchestration in declarative YAML. One open-source binary with schedules, retries, human tasks, logs, and a built-in UI. No external database, no framework.
 ---
 
 # Local-first orchestration that just works
 
-Define workflows in declarative YAML over your existing commands and tools. One open-source binary adds schedules, retries, human tasks, logs, and a Web UI, with state in local files. No database, no decorators, no framework. The same engine runs AI coding agents and LLM calls.
+Dagu runs workflows: jobs of several steps that have to run in the right order, often on a schedule. You list the steps in a YAML file, and each step calls a script, a container, or a tool that you already have. Dagu runs the steps, can retry those that fail, keeps their logs, and shows every run in its UI.
+
+Dagu is one open-source binary for Linux, macOS, and Windows. It keeps its state in local files, so there is no database to run, and your code needs no framework. Steps can also run AI coding agents and call LLMs.
 
 <div class="hero-section">
   <div class="hero-actions">
@@ -16,22 +18,18 @@ Define workflows in declarative YAML over your existing commands and tools. One 
   <p>Live demo login: username <code>demouser</code>, password <code>demouser</code>.</p>
 </div>
 
-## Simple declarative orchestration
+## What Dagu adds to your commands {#simple-declarative-orchestration}
 
-Your commands stay the same. One declarative YAML file adds the operational layer around them: schedule, retries, parallel runs, human tasks, and run history. [Monitoring](/overview/console-monitoring) works at the server level: the server reports its health and the status of every run to Dagu Console, which alerts by email, chat, PagerDuty, or webhook when a workflow fails, misses its deadline, or the server stops reporting.
+Your commands stay the same. The YAML file adds what they need around them:
 
 ```mermaid
-flowchart TB
-    subgraph D["Dagu server"]
-        direction LR
-        C["Your command<br/>script · container · SSH"] --> W["One declarative YAML file"]
-        W --> S["Schedule"]
-        W --> R["Retries"]
-        W --> P["Parallel runs"]
-        W --> H["Human tasks"]
-        W --> L["Logs + Web UI"]
-    end
-    D -->|"health · run status"| M["Monitoring"]
+flowchart LR
+    C["Your command<br/>script · container · SSH"] --> W["One YAML file"]
+    W --> S["Schedule"]
+    W --> R["Retries"]
+    W --> P["Parallel runs"]
+    W --> H["Human tasks"]
+    W --> L["Logs + UI"]
 
     style C stroke:lightblue,stroke-width:1.6px,color:#333
     style W stroke:orange,stroke-width:1.6px,color:#333
@@ -40,8 +38,9 @@ flowchart TB
     style P stroke:lime,stroke-width:1.6px,color:#333
     style H stroke:lime,stroke-width:1.6px,color:#333
     style L stroke:lime,stroke-width:1.6px,color:#333
-    style M stroke:violet,stroke-width:1.6px,color:#333
 ```
+
+A **human task** is a step that waits for a person. A workflow is also called a **DAG**, short for directed acyclic graph: its steps point to the steps they depend on, and never form a loop.
 
 <div class="overview-card-grid overview-strengths-grid">
   <div class="overview-card">
@@ -50,23 +49,23 @@ flowchart TB
   </div>
   <div class="overview-card">
     <h3><a href="/writing-workflows/sub-dags">Parallel and reusable Sub-DAGs</a></h3>
-    <p>Call child DAGs with parameters, run them over lists of items with concurrency limits, and inspect every nested run independently.</p>
+    <p>Call one workflow from another with parameters, or run it once for each item of a list, with a limit on how many run at a time. Each of these runs has its own status and logs.</p>
   </div>
   <div class="overview-card">
     <h3><a href="/writing-workflows/scheduling">Scheduling and execution control</a></h3>
-    <p>Use cron schedules, timezones, overlap policies, catch-up windows, queues, retries, timeouts, and human tasks in workflow YAML.</p>
+    <p>Run on a cron schedule in any time zone, and choose what happens to runs that overlap or were missed. Add queues, retries, timeouts, and human tasks.</p>
   </div>
   <div class="overview-card">
     <h3><a href="/web-ui/notifications">Notifications and webhooks</a></h3>
-    <p>Route run events to notification providers and trigger workflows from external systems through per-DAG webhooks, with <a href="/server-admin/authentication/public-webhook-urls">public URLs</a> for GitHub, Stripe, or Slack even on servers with no public address.</p>
+    <p>Send run events to Slack, Teams, email, or webhooks. Start a workflow from another system through a webhook of its own, with a <a href="/server-admin/authentication/public-webhook-urls">public URL</a> for GitHub, Stripe, or Slack even when the server has no public address.</p>
   </div>
   <div class="overview-card">
     <h3><a href="/overview/web-ui">Logs and run history</a></h3>
-    <p>Use the Web UI to inspect live status, read step logs, review history, retry failures, and edit workflow YAML.</p>
+    <p>Use the UI to inspect live status, read step logs, review history, retry failures, and edit workflow YAML.</p>
   </div>
   <div class="overview-card">
     <h3><a href="/getting-started/installation/">One binary, no external database</a></h3>
-    <p>Run Dagu on Linux, macOS, or Windows with local file-backed state. Add queues or distributed workers when needed.</p>
+    <p>Start with one process on one machine. Add workers on other machines when you need them.</p>
   </div>
 </div>
 
@@ -86,7 +85,7 @@ curl -fsSL https://raw.githubusercontent.com/dagucloud/dagu/main/scripts/install
 
 :::
 
-The installers can add Dagu to your `PATH`, set up a background service, and create the first admin account. See [Installation](/getting-started/installation/) for the Windows graphical installer, Docker, Homebrew, npm, and manual options.
+The installers can add Dagu to your `PATH`, set up a background service, and create the first admin account. See [Installation](/getting-started/installation/) for the Windows graphical installer, [Dagu Desktop](/getting-started/installation/desktop), Docker, Homebrew, npm, and manual options.
 
 Save this as `first-workflow.yaml`. Steps run after the steps they depend on; independent steps run in parallel:
 
@@ -121,17 +120,24 @@ flowchart TD
     style P stroke:lightblue,stroke-width:1.6px,color:#333
 ```
 
-Start the scheduler and Web UI in the same directory:
+Start Dagu in the same directory:
 
 ```bash
 dagu start-all --dags .
 ```
 
-Open <http://localhost:8080> and start `first-workflow` from the UI. `test` and `build` run in parallel after `checkout`; `package` waits for both. The dependency graph, per-step logs, and full run history are all there. The [full quickstart](/getting-started/quickstart) covers command-line runs, Docker, parameters, retries, and other fundamentals.
+1. Open <http://localhost:8080>. On the first visit, create the admin account.
+2. Click **Workflows**, open **first-workflow**, and click **Start**.
+
+`test` and `build` run in parallel after `checkout`, and `package` waits for both. The page shows the graph, the log of each step, and the history of runs.
+
+If the installer set up the background service, Dagu already runs at that address. Create the workflow in the UI instead of starting a second server.
+
+The [full quickstart](/getting-started/quickstart) covers command-line runs, Docker, parameters, retries, and other fundamentals.
 
 ### A more realistic workflow
 
-A real job often fans out one step into many runs. This one checks three endpoints in parallel with retries, then reports the result:
+This workflow checks three websites every day and reports how many of them answer. The file holds two workflows. The second, `check-endpoint`, checks one URL and retries up to three times. The first calls it once for each URL, in parallel:
 
 ```yaml
 schedule: "CRON_TZ=UTC 0 9 * * *" # Daily at 09:00 UTC
@@ -191,64 +197,50 @@ flowchart TD
     style S stroke:green,stroke-width:1.6px,color:#333
 ```
 
-The `check_services` step starts three `check-endpoint` child runs in parallel, each with its own status, logs, and retry history. The `summarize` step waits for all three and reports the result.
+Each check is a run of its own, with its own status, logs, and retry history. The `summarize` step waits for all three.
 
 ## See Dagu in Action
 
 <video src="/dagu-film.mp4" poster="/dagu-film-poster.jpg" controls preload="none" playsinline aria-label="Dagu film: your code is the engine, Dagu is the cockpit" style="width: 100%; border-radius: 12px; margin: 8px 0 24px;"></video>
 
-Want to explore without installing anything? Open the [live demo](https://dagu-demo-f5e33d0e.dagu.sh/) and sign in with `demouser` / `demouser`.
+## Why Dagu exists
+
+Most teams that come here already have scripts and containers that work. The scheduler around them is the problem, because it takes more time to operate than it saves.
+
+- **Little to operate.** A large orchestration platform brings its own database, worker fleet, upgrades, and alerts. Dagu is one binary.
+- **Your code stays outside the workflow.** The YAML declares order, retries, schedules, and human tasks. What each step does stays in your script or container, which keeps working with or without Dagu.
+- **Scripts stay small.** A script needs no cron parsing, no retry loop, and no check for whether the last run is still going. Dagu does that for it.
 
 ## Watch every server from one place
 
-Running Dagu on more than one server? Connect them to [Dagu Console](https://console.dagu.sh) and see them together: which servers report, what failed today, open alerts, and run and duration trends for each workflow. You get alerts by email, Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or webhook when a workflow fails, misses its deadline, or runs far past its usual time, and when a server stops reporting or its disk is almost full. With [remote access](/overview/cloud-remote-access) on, you read logs, retry or stop runs, and approve or reject waiting steps from Dagu Console.
+When you run Dagu on several servers, connect them to [Dagu Console](https://console.dagu.sh), a hosted web app. It shows which servers report, what failed today, open alerts, and run and duration trends for each workflow. It is free for up to 3 servers.
 
 ![Dagu Console Overview: two of three servers reporting, failures today, open alerts including a server that stopped reporting, and the 7-day success rate](/monitoring/overview-light.png)
 
-Reporting is opt-in and outbound HTTPS only. It carries metadata, plus failed steps' error messages at the level that names them. Full logs, outputs, parameters, and secrets never leave your servers, and workflows run the same whether or not the console can be reached. See [Monitoring](/overview/console-monitoring); it is free for one server, and Team and Pro cover every licensed server.
+- **Alerts.** You get an email when a workflow fails or a server stops reporting. With a paid plan or a trial, you also hear about missed deadlines, runs far past their usual time, and disks that are almost full, and alerts can go to Slack, Microsoft Teams, Google Chat, Discord, PagerDuty, or a webhook.
+- **Actions.** With a paid plan or a trial, and [Remote MCP](/overview/cloud-remote-access) on, you read logs, retry or stop runs, and approve or reject waiting steps from Dagu Console.
+- **What a server sends.** No reports until you turn reporting on. You then choose what they carry: the server's health alone, also the status of its runs, or also the error messages of failed steps. Reports go out over HTTPS and never carry full logs, outputs, parameters, or secrets.
 
-## Why Dagu exists
-
-Most teams that land here are not looking for a workflow platform. Their scripts and containers already work. The scheduler around them is the problem: it takes more time to operate than it saves.
-
-**Orchestration is not your main work.** A big platform brings its own database, worker fleet, upgrades, and alerts. You wanted to schedule some jobs. Now you operate a second system.
-
-**Workflow structure is not business logic.** The YAML declares order, retries, schedules, and human tasks. What each step actually does stays in the script or container you already have.
-
-**A script should not carry its own schedule.** No cron parsing, no retry loop, no check for whether the last run is still going. That belongs to whatever runs the script, not the script itself.
-
-Dagu keeps workflow structure in one YAML file next to the tools that do the work. Nothing moves into a framework, so your scripts keep working with or without Dagu. The YAML is what adds a dependency graph, retries, per-step logs, history, and a Web UI to every run.
-
-## The Dagu mascot
-
-The degu (*Octodon degus*), a small rodent native to Chile related to chinchillas and porcupines, serves as the Dagu project mascot. It aptly symbolizes Dagu's characteristics, such as simplicity, industry, and self-sufficiency. Degus reflect Dagu's mission to run schedules, retries, and everyday automation efficiently, without external databases or heavyweight frameworks. The name also echoes "DAG," Dagu's core unit of work. The degu crafts a brand identity that reflects the project's core principles.
+Workflows run the same whether or not Dagu Console can be reached. See [Monitoring](/overview/console-monitoring), and [Plans and Licenses](/overview/self-host-license) for prices.
 
 ## Choose your next step
 
 <div class="next-steps">
   <div class="step-card">
-    <h3><a href="/writing-workflows/sub-dags">Parallel Sub-DAGs</a></h3>
-    <p>Compose reusable child workflows and run them over items with concurrency limits.</p>
+    <h3><a href="/getting-started/quickstart">Quickstart</a></h3>
+    <p>Run a workflow from the terminal, read its logs in the UI, and fix a step that fails.</p>
+  </div>
+  <div class="step-card">
+    <h3><a href="/getting-started/concepts">Core Concepts</a></h3>
+    <p>Learn the terms: steps, runs, statuses, and the processes behind them.</p>
   </div>
   <div class="step-card">
     <h3><a href="/step-types/ssh">SSH execution</a></h3>
     <p>Run commands on remote hosts while keeping status and logs in Dagu.</p>
   </div>
   <div class="step-card">
-    <h3><a href="/writing-workflows/scheduling">Scheduling</a></h3>
-    <p>Configure cron expressions, timezones, overlap policies, and catch-up behavior.</p>
-  </div>
-  <div class="step-card">
-    <h3><a href="/web-ui/notifications">Notifications and webhooks</a></h3>
-    <p>Route workflow events and trigger DAGs from external systems.</p>
-  </div>
-  <div class="step-card">
-    <h3><a href="/overview/console-monitoring">Monitoring</a></h3>
-    <p>See every server in one place and get alerts when a workflow fails, misses its deadline, or a server stops reporting.</p>
-  </div>
-  <div class="step-card">
     <h3><a href="/overview/deployment-models">Deployment models</a></h3>
-    <p>Compare a local server, headless execution, and distributed workers.</p>
+    <p>Run Dagu on one server, on temporary workers, or on workers that stay up.</p>
   </div>
 </div>
 
@@ -257,7 +249,7 @@ The degu (*Octodon degus*), a small rodent native to Chile related to chinchilla
 <div class="next-steps">
   <div class="step-card">
     <h3><a href="/ai/">AI overview</a></h3>
-    <p>Compare every surface: model calls, coding agents, LLM-directed runs, and MCP.</p>
+    <p>Compare the ways to use AI: model calls, coding agents, runs that a model directs, and MCP.</p>
   </div>
   <div class="step-card">
     <h3><a href="/getting-started/quickstart-ai">AI quickstart</a></h3>
@@ -279,3 +271,7 @@ The degu (*Octodon degus*), a small rodent native to Chile related to chinchilla
     <span class="icon">Issues</span>
   </a>
 </div>
+
+## The Dagu mascot
+
+The Dagu mascot is a degu (*Octodon degus*), a small rodent native to Chile and related to chinchillas and porcupines. Its name echoes "DAG", and it stands for simplicity, industry, and self-sufficiency.

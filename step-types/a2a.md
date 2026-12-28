@@ -4,33 +4,16 @@ description: Delegate work to a remote A2A agent from a workflow step with a2a.s
 
 # A2A
 
-`a2a.send` hands a message to a remote agent that speaks the [A2A protocol](https://github.com/a2aproject/A2A) and publishes its answer: a Task to check on later, or a direct Message. `a2a.get_task` reads one Task by ID, so a step with `repeat_policy` can poll it until it ends.
+`a2a.send` gives work to a remote agent that speaks the [A2A protocol](https://github.com/a2aproject/A2A) (Agent2Agent). `a2a.get_task` asks how far the work is and gets its result. Neither needs a model.
 
-Use these actions when a separately deployed agent does the work and the workflow only submits, waits, and uses the result. To call a tool on an MCP server, use [MCP Call](/step-types/mcp). To run a coding agent CLI as a step, use [Harness Steps](/step-types/harness/).
+The agent answers `a2a.send` in one of two ways:
 
-To serve your own DAGs as agents that others call, see [Publish DAGs as A2A Agents](/ai/a2a-agents).
+- **A Task**: work that goes on after the answer. Read it with `a2a.get_task` in a step with `repeat_policy` until it ends.
+- **A Message**: a complete answer. There is nothing to wait for.
 
-Requires Dagu v2.28.0 or later, and an agent that serves an A2A 1.0 Agent Card with a JSON-RPC interface over HTTPS.
+Use these actions when a separately deployed agent does the work and the workflow only submits, waits, and uses the result. To call a tool on an MCP server, use [MCP Call](/step-types/mcp). To run a coding agent CLI as a step, use [Coding Agents](/step-types/harness/). To serve your own DAGs as agents that others call, see [Publish a Workflow](/ai/a2a/publish).
 
-## How It Works
-
-```mermaid
-sequenceDiagram
-    participant S as a2a.send
-    participant G as a2a.get_task
-    participant A as Remote agent
-    S->>A: Read Agent Card
-    S->>A: SendMessage
-    A-->>S: Task (task_id, state) or Message
-    Note over G: A new run can start here<br/>with a saved task_id
-    loop repeat_policy until the state ends
-        G->>A: Read Agent Card
-        G->>A: GetTask(task_id)
-        A-->>G: state, artifacts
-    end
-```
-
-Each step execution reads the Agent Card at `<agent_url>/.well-known/agent-card.json`, picks the first interface with `protocolBinding: JSONRPC` and `protocolVersion: 1.0`, sends one JSON-RPC request, and writes the result to stdout as one JSON object. An `agent_url` whose path ends in `.json` is used as the card URL. Each poll therefore makes two requests.
+The agent must offer A2A 1.0 with JSON-RPC over HTTPS.
 
 ## Basic Usage
 
@@ -99,8 +82,9 @@ Text from the agent is data. Pass it to scripts through `env`, as above, never i
 | `completed` | Done. Read `artifacts`. |
 | `failed`, `canceled`, `rejected` | Ended without a result. |
 | `input-required`, `auth-required` | The agent is waiting for someone. |
+| `unspecified` | The agent gave no state, or one that A2A 1.0 does not have. |
 
-The step succeeds whatever the state, so a later step must check for `completed`. Poll until any state other than `submitted` or `working`, as in [Basic Usage](#basic-usage). With `on_limit: fail`, the polling step fails when the repeat limit ends the loop first.
+The step succeeds whatever the state, so a later step must check for `completed`. Poll until the task has ended or the agent is waiting for someone, as in [Basic Usage](#basic-usage). With `on_limit: fail`, the polling step fails when the repeat limit ends the loop first.
 
 ## Direct Messages
 
@@ -144,6 +128,32 @@ steps:
       condition: ${TASK.state}
       expected: "re:^(completed|failed|canceled|rejected|input-required|auth-required)$"
       interval_sec: 10
+```
+
+## How the Steps Reach the Agent {#how-it-works}
+
+An agent describes itself in an Agent Card, a JSON file that also names the URL for requests. Each time one of the steps runs, it:
+
+1. Reads the card at `<agent_url>/.well-known/agent-card.json`. When the path of `agent_url` ends in `.json`, that URL is the card itself.
+2. Sends one request to the first interface in the card that uses JSON-RPC and A2A 1.0.
+3. Writes the result to stdout as one JSON object.
+
+So each poll makes two requests.
+
+```mermaid
+sequenceDiagram
+    participant S as a2a.send
+    participant G as a2a.get_task
+    participant A as Remote agent
+    S->>A: Read Agent Card
+    S->>A: SendMessage
+    A-->>S: Task (task_id, state) or Message
+    Note over G: A new run can start here<br/>with a saved task_id
+    loop repeat_policy until the state ends
+        G->>A: Read Agent Card
+        G->>A: GetTask(task_id)
+        A-->>G: state, artifacts
+    end
 ```
 
 ## Recover a Task in a New Run
@@ -212,7 +222,13 @@ Put credentials in `headers` and read them from [secrets](/writing-workflows/sec
 - Redirects are never followed, and only `https` is used.
 - Set `agent_url` in the DAG, for example in `env`, not from a parameter. Credentials go to whatever origin `agent_url` names, so a parameter would let whoever starts a run send them to their own server.
 
-The step also replaces these values with `***` in its output and error messages: the value of a header whose name contains `auth`, `cookie`, `key`, `token`, `secret`, or `password`, in any case; the part after its first space, such as the token in `Bearer <token>`; and the JSON-escaped form of each. Other header values, such as `X-Region: us`, are left alone. Masking applies to string values, not to object keys.
+An agent can repeat a credential in its answer. The step writes `***` in its place, in its output and in error messages. It masks:
+
+- the value of a header whose name contains `auth`, `cookie`, `key`, `token`, `secret`, or `password`, in any case
+- the part of that value after the first space, such as the token in `Bearer <token>`
+- the JSON-escaped form of each
+
+Other header values, such as `X-Region: us`, are left alone. Masking applies to string values, not to object keys.
 
 ## Configuration
 
@@ -230,7 +246,7 @@ Both actions:
 | --- | --- | --- | --- |
 | `message` | Yes | | Text of the user message. |
 | `context_id` | No | | Context to continue, such as the `context_id` of an earlier answer. |
-| `message_id` | No | Derived ID | `messageId` to send, as written. Must not be empty. The default is a UUIDv5 of the run attempt, step name, repeat index, message, and `foreach` item. |
+| `message_id` | No | Derived ID | `messageId` to send, as written. Must not be empty. The default stays the same for the same run attempt, step, repeat index, `foreach` item, and message. |
 | `return_immediately` | No | `true` | Ask the agent to answer at once. With `false`, it answers when the task ends, so set `timeout_sec` long enough for the whole task. |
 
 `a2a.get_task`:

@@ -4,22 +4,22 @@ description: Run schedules on business days only, or on chosen business days of 
 
 # Business Calendars
 
-A business calendar lists the days a schedule may fire on. Name one on a start schedule to run on business days only, or add `business_days` to run on chosen business days of each month, such as the third or the last. One calendar file holds the holidays for every DAG that names it.
+A business calendar lists the days on which a schedule may start runs. Name one on a start schedule to run on business days only, or add `business_days` to run on chosen business days of each month, such as the third or the last. One calendar holds the holidays for every DAG that names it.
 
 ```mermaid
 flowchart LR
-    cron[Cron fire time] --> bd{Business day?}
+    cron[Cron time] --> bd{Business day?}
     bd -->|yes| nth{Kept by<br/>business_days?}
-    nth -->|yes| fire[Fires]
+    nth -->|yes| fire[Run starts]
     bd -->|no| drop[Dropped]
     nth -->|no| drop
 ```
 
-Without `business_days`, every business day is kept. A dropped fire is never moved to another day.
+Without `business_days`, every business day is kept. A dropped run is never moved to another day.
 
 ## Quick Start {#quick-start}
 
-Create `jp-banking.yaml` in the calendars directory:
+In the UI, open **Calendars** in the **Configure** section of the sidebar, select **New calendar**, and name it `jp-banking`. You can also create the file `jp-banking.yaml` in the [calendars directory](#calendar-files). Enter the holidays:
 
 ```yaml
 description: Japanese bank business days
@@ -45,7 +45,7 @@ steps:
     run: ./close-books.sh
 ```
 
-Check the fires before the scheduler runs them:
+Check when the runs will start. In the UI, the **Cron** launcher on the workflow canvas lists them. On the command line:
 
 ```bash
 dagu calendar fires payroll.yaml --from 2026-12-31T00:00:00+09:00 --count 9
@@ -101,7 +101,7 @@ A date is a business day when it is an extra business day, or when it is not a h
 
 ### Keep Holidays Current {#keep-holidays-current}
 
-`through` records how far ahead the holidays are listed. It does not change evaluation: dates after it count the weekdays alone, plus any holidays still listed for them. From 30 days before `through`, loading a DAG that uses the calendar warns with the calendar's name and date, and the Calendars page marks it **Holidays run out**.
+`through` records how far ahead the holidays are listed, so that Dagu can remind you to add more. It does not limit the calendar: after this date, every one of its `weekdays` is a business day unless you have listed it as a holiday. From 30 days before `through`, loading a DAG that uses the calendar warns with the calendar's name and date, and the Calendars page marks it **Holidays run out**.
 
 ## Schedule Keys {#schedule-keys}
 
@@ -109,10 +109,10 @@ A start schedule entry in object form accepts two more keys:
 
 | Key | Meaning |
 | --- | --- |
-| `calendar` | The calendar whose business days the entry fires on, or `none` |
+| `calendar` | The calendar whose business days the entry runs on, or `none` |
 | `business_days` | Integers from 1 to 23 or -23 to -1: the business days of the month to keep. `1` is the first, `-1` the last. |
 
-A DAG-level `calendar` applies to every start schedule entry that names none, plain strings included. A [base config](/server-admin/base-config) may set it for every DAG.
+A DAG-level `calendar` applies to every start schedule entry that names none, plain strings included. A [base config](/server-admin/base-config) may set it for every DAG of its namespace.
 
 ```yaml
 calendar: weekdays
@@ -130,32 +130,15 @@ steps:
 - `business_days` needs a calendar, and the expression's day-of-month and day-of-week fields must be `*`, so `@every` and `@monthly` cannot use it.
 - One-off (`at`) entries and stop or restart schedules take neither key.
 
-## How Fire Times Are Chosen {#how-fire-times-are-chosen}
-
-- **Zone.** A fire's date is read in the zone of the expression's `TZ=` or `CRON_TZ=` prefix, else in `core.tz`.
-- **Everywhere the same.** The scheduler, catch-up, [backfill](/writing-workflows/backfill), `dagu ls -n`, `dagu calendar fires`, and the upcoming runs in the Web UI follow the same rule.
-- **Calendar edits.** When a calendar file changes, the scheduler reloads the DAGs that use it, so the next fire follows the new holidays.
-- **No fire.** A schedule whose calendar cannot be loaded never fires. A schedule that cannot fire within five years, such as a Saturday expression on `weekdays`, warns when the DAG loads.
-
-## Preview and Check {#preview-and-check}
-
-| Where | What it shows |
-| --- | --- |
-| **Cron** launcher on the workflow canvas | The next runs as you edit, with why each was placed: `business day 3 of the month`, `last business day of the month`, `extra business day`, or the holidays it skipped |
-| `dagu calendar fires <DAG> [--from <time>] [--count <n>]` | The next fires, ten by default, with the same notes. `--from` sets only where the listing starts. |
-| `dagu calendar check [<file>]` | Problems in every calendar of `paths.calendars_dir`, or in one file with the includes beside it, each with its `[line:column]`. Exits non-zero on any problem. |
-| `dagu validate <DAG>` | Whether the DAG's schedules find their calendars |
-| DAG details API | The same upcoming runs as `upcomingRuns` |
-
-## Manage Calendars in the Web UI {#manage-calendars-in-the-web-ui}
+## Manage Calendars in the UI {#manage-calendars-in-the-web-ui}
 
 ![Calendar page: the YAML editor beside a year view with holidays and an extra business day marked in December](/calendars-year-view.png)
 
-Open **Calendars** in the **Configure** section of the sidebar. The list shows each calendar's description, **Holidays through**, and the workflows that use it, directly or through includes. A calendar that does not load is marked **Invalid**, and one near its `through` date **Holidays run out**.
+The list on the **Calendars** page shows each calendar's description, **Holidays through**, and the workflows that use it, directly or through includes. A calendar that does not load is marked **Invalid**, and one near its `through` date **Holidays run out**.
 
-1. Select **New calendar** to start from a template: Monday to Friday, no holidays, through the end of the year.
+1. Select a calendar, or **New calendar** to start from a template: Monday to Friday, no holidays, through the end of the year.
 2. Edit the YAML. The editor completes keys and calendar names under `include`, and marks each problem on its line.
-3. Check the year view beside it. Business days, holidays, and extra business days have their own colors, unsaved changes are ringed, and a summary such as `1 date changes · weekdays +Sat · used by 3 DAGs` shows the effect.
+3. Check the year view beside it. Business days, holidays, and extra business days have their own colors, dates that your edit changes have a ring, and a summary such as `1 date changes · weekdays +Sat · used by 3 DAGs` shows the effect.
 4. Select **Save**. Content with problems is not saved.
 
 The page also lists the workflows that use the calendar and the calendars it includes or is included by.
@@ -163,6 +146,24 @@ The page also lists the workflows that use the calendar and the calendars it inc
 - A calendar cannot be deleted while a start schedule uses it, directly or through an include, or while another calendar includes it.
 - The built-in `weekdays` is read-only.
 - Creating, saving, and deleting need `permissions.write_dags` and, where roles apply, the developer role or above. Calendars serve every namespace, so the user's server-wide role decides.
+
+## Preview and Check {#preview-and-check}
+
+| Where | What it shows |
+| --- | --- |
+| **Cron** launcher on the workflow canvas | The next runs as you edit, with why each was placed: `business day 3 of the month`, `last business day of the month`, `extra business day`, or the holidays it skipped |
+| `dagu calendar fires <DAG> [--from <time>] [--count <n>]` | The next runs, ten by default, with the same notes. `--from` sets only where the list starts. |
+| `dagu calendar check [<file>]` | Problems in every calendar of `paths.calendars_dir`, or in one file with the includes beside it, each with its `[line:column]`. Exits non-zero on any problem. |
+| `dagu validate <DAG>` | Whether the DAG's schedules find their calendars |
+| DAG details API | The same upcoming runs as `upcomingRuns` |
+
+## How Dagu Applies a Calendar {#how-fire-times-are-chosen}
+
+- **Time zone:** The date of a run is read in the time zone of the expression's `TZ=` or `CRON_TZ=` prefix, or else in `core.tz`.
+- **Where it applies:** The scheduler, catch-up, [backfill](/writing-workflows/backfill), `dagu ls -n`, `dagu calendar fires`, and the upcoming runs in the UI all use the calendar in the same way.
+- **After an edit:** When a calendar file changes, the scheduler reloads the DAGs that use it, so the next run follows the new holidays.
+- **If a calendar cannot be loaded:** The scheduler starts no run of a DAG whose schedule uses it, until the calendar is valid again.
+- **If no day matches:** A schedule that cannot start a run within five years, such as a Saturday expression on `weekdays`, warns when the DAG loads.
 
 ## REST API {#rest-api}
 
@@ -175,11 +176,11 @@ The page also lists the workflows that use the calendar and the calendars it inc
 | `DELETE /api/v1/calendars/{name}` | Delete a calendar nothing uses; `409` otherwise |
 | `POST /api/v1/calendars/{name}/preview` | Apply unsaved content to a year and mark the dates that differ |
 
-Writes need the same permissions as in the Web UI. Usage counts and dependents list only DAGs the caller can see.
+Writes need the same permissions as in the UI. Usage counts and dependents list only DAGs in namespaces the caller can see.
 
 ## Git Sync {#git-sync}
 
-[Git Sync](/server-admin/git-sync) syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. With `push_enabled: false`, calendar changes in the Web UI and API are refused, as DAG changes are.
+The [Git Sync](/server-admin/git-sync) of the default namespace syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. The Git Sync of any other namespace brings no calendars. With `push_enabled: false`, calendar changes in the UI and API are refused, as DAG changes are.
 
 ## Errors {#errors}
 

@@ -18,12 +18,11 @@ The sidebar shows the page tree of the selected namespace. Its header buttons ex
 | Rename | **Rename** in the item's actions menu. Save the page first if it has unsaved changes. |
 | Move | Drag the item onto a folder |
 | Delete | **Delete** in the actions menu, or select several items and delete them together |
-| Find a page | Type in **Search Wiki pages...** to match names and content, or **Filter by tags** |
 | Sort | **Sort by** name, newest or oldest, folders or files first |
 
 Dagu adds `.md` to a page name without it. A page and a folder cannot share a path, so `runbook.md` and `runbook/` cannot exist side by side.
 
-A page can start with YAML frontmatter. `title` replaces the file name in the tree, and `tags`, a list or a comma-separated string, feed **Filter by tags**:
+A page can start with a block of settings between `---` lines, called frontmatter. `title` replaces the file name in the tree, and `tags`, a list or a comma-separated string, feed **Filter by tags**:
 
 ```markdown
 ---
@@ -32,6 +31,12 @@ description: What to do when nightly-etl fails
 tags: [etl, on-call]
 ---
 ```
+
+## Find a Page {#search}
+
+- **Search Wiki pages...** in the sidebar filters the tree by name and content.
+- **Filter by tags** in the sidebar shows the pages that have every tag you select.
+- The **Search** box in the navigation returns matching pages with the lines that match, within the selected namespace.
 
 ## Edit a Page
 
@@ -65,10 +70,6 @@ Paste or drop a file into the editor to attach it to the page, up to 10 MiB. Dag
 
 Each [namespace](/web-ui/namespaces) has its own Wiki, and the page shows the selected namespace's. A link resolves in the page's namespace, and **Backlinks** lists only pages of that namespace. Pages cannot move between namespaces.
 
-## Search
-
-The sidebar search filters the tree by name and content. The **Search** box in the navigation also returns matching pages with the lines that match, within the selected namespace.
-
 ## Use Wiki From a Workflow
 
 On a workflow's page, the **Wiki** tab lists the pages in the DAG's folder and the pages that link to it with `[[dag:<name>]]`. **New runbook** creates a page in that folder.
@@ -85,13 +86,13 @@ For a DAG named `operations` in the default namespace, the folder is `<paths.wik
 
 ## Edit Pages From an AI Agent
 
-MCP clients connected to Dagu search, read, create, and edit pages with `dagu_read` and `dagu_change`. They use the same permissions, namespaces, Git Sync write policy, and audit log as the Web UI. See the [MCP Quickstart](/mcp/quickstart) and [Tools](/mcp/tools).
+MCP clients connected to Dagu search, read, create, and edit pages with `dagu_read` and `dagu_change`. They use the same permissions, namespaces, Git Sync write policy, and audit log as the UI. See the [MCP Quickstart](/mcp/quickstart) and [Tools](/mcp/tools).
 
 ## Storage and Git Sync
 
-The default namespace's pages live under `paths.wiki_dir` (`DAGU_WIKI_DIR`), `<paths.dags_dir>/wiki` by default; see [Configuration](/server-admin/configuration#wiki-directory). Every other namespace keeps its pages in `wiki/` in its DAG directory. A namespace made from a v2 workspace reads its old pages until it has a `wiki/`; see [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade).
+The default namespace's pages live under `paths.wiki_dir` (`DAGU_WIKI_DIR`), `<paths.dags_dir>/wiki` by default. See [Configuration](/server-admin/configuration#wiki-directory). Every other namespace keeps its pages in `wiki/` in its DAG directory. A namespace made from a v2 workspace reads its old pages until it has a `wiki/`. See [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade).
 
-[Git Sync](/server-admin/git-sync) pulls pages and attachments from `wiki/` in the repository and publishes Web UI edits back. See its [repository layout](/server-admin/git-sync#repository-layout).
+[Git Sync](/server-admin/git-sync) pulls pages and attachments from `wiki/` in the repository and publishes UI edits back. See its [repository layout](/server-admin/git-sync#repository-layout).
 
 ## Permissions
 
@@ -99,6 +100,6 @@ Anyone with a role in a namespace can read its pages. Creating, saving, renaming
 
 ## Related
 
-- [Web UI Overview](/overview/web-ui)
+- [UI Overview](/overview/web-ui)
 - [Namespaces](/web-ui/namespaces)
 - [Git Sync](/server-admin/git-sync)

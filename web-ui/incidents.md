@@ -69,9 +69,11 @@ Each route under **Send Incidents To** has:
 
 Message and Details take the same tokens as [notification templates](/web-ui/notifications#message-templates).
 
-## Deduplication
+## One Incident per Workflow {#deduplication}
 
-Dagu keys each incident by its provider, the workflow name, and the `workspace` label, and, outside the default namespace, the namespace, so the same workflow name in two namespaces opens two incidents. Repeated failures update the incident with that key, and a success resolves it. Dagu keeps incident state by connection and key, so a recreated route still resolves an incident it did not open, as long as both match.
+A workflow has one open incident per connection. Repeated failures update it, and a success resolves it. Dagu finds the incident by a key, made of the connection, the namespace, the workflow name, and its `workspace` label. So the same workflow name in two namespaces opens two incidents.
+
+When you delete a route and create it again, it still resolves the open incident, as long as the connection and the key are the same.
 
 The `dedupKeyTemplate` field of a route is deprecated and ignored.
 
@@ -81,7 +83,7 @@ The Dagu server opens and resolves incidents from the run events it records, so 
 
 ## Permissions
 
-Managing routing needs the `developer` role or higher in the namespace, and an active license or trial. Without one, the **Incidents** page offers **Start free trial** and **Activate a key**. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type, not its settings.
+Managing routing needs the `developer` role or higher in the namespace. Connections are server-wide: only admins add, edit, delete, or test them, and other users see a connection's name and type, not its settings. Without a license or trial, the **Incidents** page offers **Start free trial** and **Activate a key**.
 
 ## REST API
 
@@ -94,7 +96,7 @@ Managing routing needs the `developer` role or higher in the namespace, and an a
 | Namespace routing | `GET`, `PUT /api/v1/incident-policies/namespace` |
 | Workflow routing | `GET`, `PUT`, `DELETE /api/v1/dags/{fileName}/incidents` |
 
-Full request and response schemas are in the Web UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
+Full request and response schemas are in the UI's [API reference](/web-ui/api#interactive-reference) and `GET /api/v1/openapi.json`.
 
 ## Related
 

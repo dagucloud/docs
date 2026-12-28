@@ -24,7 +24,8 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | `<dags_dir>/workspaces/billing/base.yaml` | Its settings go into `<namespaces_dir>/billing/base.yaml`, over those of the global base config. Nothing reads the old file any more |
 | Wiki pages under `<wiki_dir>/billing/` | Namespace `billing`'s Wiki, read where they are until the namespace has a `wiki/` of its own |
 | Saved views of workspace `billing` | Namespace `billing`'s saved views, shown to the whole namespace. A view of all workspaces, or of the DAGs without one, stays in the default namespace |
-| A2A agents at `/a2a/agents/{id}` | Per-namespace URLs, `/a2a/agents/{namespace}/{id}`. The old URLs keep serving the default namespace's agents. Each other namespace publishes from `a2a` in its DAG directory. See [A2A agents](/ai/a2a-agents#namespaces) |
+| Connections of workspace `billing`, and those of `global`, which DAGs without a `workspace` label use | Moved into namespace `billing`, and into the default namespace. No connection is copied. OAuth apps and the notification connection stay server-wide |
+| A2A agents at `/a2a/agents/{id}` | Per-namespace URLs, `/a2a/agents/{namespace}/{id}`. The old URLs keep serving the default namespace's agents. Each other namespace publishes from `a2a` in its DAG directory. `${context.a2a.context_key}` gets a new value for each conversation, so new runs do not find the state that v2 stored under the old one. See [A2A agents](/ai/a2a/reference#namespaces) |
 | User, service account, or API key with roles in selected workspaces | A role in each of those namespaces, `viewer` in the default namespace, and no server-wide role |
 | `workspace_mappings`, `default_workspace_access` | Read as `namespace_mappings` and `default_namespace_access`, with a warning, until v3.1 |
 | `workspace` label | An ordinary label |
@@ -33,7 +34,7 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | A value that a path takes from a JSON secret, such as `${DATA.host}`, in plain text in logs and outputs | [Masked](/writing-workflows/secrets#masking) as a whole secret is, unless it has fewer than four characters. A parent run that reads it from the output of a child run, a file that `stdout:` writes, and a model get `*******` without an error, as does a shell step in a retry or after an approval or a human task. Use `${DATA.host}` in the step that needs the value, and keep settings that are not secret out of the JSON secret |
 | A child run called from a `foreach` body reads the item, the `env` of the `foreach` step, and output variables when it runs in the parent's process | It reads none of them, as on a worker: `$REGION` is empty in a shell, and `${REGION}` stays as text. On the step that calls the child, pass a variable with `pass_env: [REGION]` and the item with `params`, such as `ITEM: "${foreach.item}"` |
 | `peer.cert_file`, `peer.key_file`, and `peer.client_ca_file` have no effect on calls to a coordinator without `peer.insecure: false` | They select TLS. A call fails when a file does not load or does not fit the coordinator |
-| A client whose TLS fails on the network path uses plaintext for 10 minutes, unless `peer.insecure` is `false` | The call fails. See [When TLS Fails](/server-admin/distributed/transport-security#when-tls-fails) |
+| A client whose TLS fails on the network path uses plaintext for 10 minutes, unless `peer.insecure` is `false` | The call fails. See [When TLS Fails](/server-admin/distributed/troubleshooting#when-tls-fails) |
 | Dagu Cloud report protocol 2 | Protocol 4, which names the namespace of each run. See [Dagu Cloud](#dagu-cloud) |
 | `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each namespace keeps these stores in its state directory, and the queues defined in `config.yaml` are kept in `<paths.data_dir>/server/` |
 
@@ -197,7 +198,7 @@ Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-fir
 2. Start the v3.0 coordinators, servers, and schedulers, and let migration finish.
 3. Upgrade the workers.
 
-A v3.0 coordinator gives a worker older than v3.0 only tasks of the default namespace. Queued runs of other namespaces wait in their queues until a v3.0 worker connects; such a run dispatched without a queue can time out, and one bound to an older worker fails. A v3.0 worker takes no task from a coordinator older than v3.0, and `dagu worker --check` fails against one. Each says why in its log, and the **Workers** section of **System Status** shows each worker's version and marks an older one **gets only default-namespace runs**. See [Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page).
+A v3.0 coordinator gives a worker older than v3.0 only tasks of the default namespace. Queued runs of other namespaces wait in their queues until a v3.0 worker connects; such a run dispatched without a queue can time out, and one bound to an older worker fails. A v3.0 worker takes no task from a coordinator older than v3.0, and `dagu worker --check` fails against one. Each says why in its log, and the **Workers** section of **System Status** marks an older one **Default namespace only**. See [Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page).
 
 ### Kubernetes
 
@@ -259,7 +260,7 @@ A Dagu Cloud that does not accept protocol 4 refuses the report. The server keep
 
 Migration records its report before its first move, so the report describes the install as v2 left it, with the runs it cancelled. When it cannot build the report, it logs `Failed to build the report of the migration to namespaces` and migrates without one. To see the items it would have listed, run the [preview](#preview-the-migration) on a restored copy of the final backup. Read the report in any of these places:
 
-- **Web UI**: admins open **Administration** > **Namespaces**, then **Open report**.
+- **UI**: admins open **Administration** > **Namespaces**, then **Open report**.
 - **Log**: the process that migrated logs one `Made a workspace into a namespace` line for each workspace, and one `Needs attention after the migration to namespaces` warning for each group, with its `kind`, `items`, and `action`.
 - **CLI**: `dagu migrate workspaces` prints the recorded report once the install is migrated.
 - **API**: `GET /api/v1/namespaces/migration-report`, for admins.

@@ -60,7 +60,7 @@ When Dagu itself runs in Docker, the daemon resolves bind sources on the host, n
 
 ## Use a Shell in the Container
 
-`command` is not run through a shell. Dagu splits the string into arguments, so `|`, `&&`, `>`, and `$VAR` reach the program as plain text. Set `shell` to run the command with a shell inside the container:
+`command` is not run through a shell. Dagu splits the string into arguments, so `|`, `&&`, and `>` reach the program as plain text. Dagu fills in `$VAR` when the workflow sets the variable; any other `$VAR` also stays plain text. Set `shell` to run the command with a shell inside the container:
 
 ```yaml
 steps:
@@ -184,10 +184,10 @@ Pull policies:
 ```yaml
 registry_auths:
   ghcr.io:
-    username: ${env.GITHUB_USER}
-    password: ${env.GITHUB_TOKEN}
-  gcr.io:
-    auth: ${env.GCR_AUTH_BASE64} # base64 of username:password
+    username: my-user
+    password: { secret: ci/ghcr-token }     # saved under Profiles & Secrets
+  registry.example.com:
+    auth: { secret: ci/example-login }      # base64 of username:password
 
 steps:
   - id: analyze
@@ -198,30 +198,18 @@ steps:
       auto_remove: true
 ```
 
+- `{ secret: <ref> }` reads a [secret that Dagu manages](/web-ui/secrets) when the run starts. Logs mask its value, and no step gets it as a variable. A missing or disabled secret fails the run before its first step.
+- `username`, `password`, and `auth` also take references such as `${env.NAME}`. Declare the variable in DAG `env` or `secrets` first. Every step then gets it too, unless you [limit the secret](/writing-workflows/secrets#step-secrets).
 - `registry_auths` also accepts a whole Docker config JSON string, as in `~/.docker/config.json`: `registry_auths: ${env.DOCKER_AUTH_CONFIG}`.
 - When `registry_auths` is set but has no entry for an image's registry, Dagu reads `DOCKER_AUTH_CONFIG` from the Dagu process environment.
-- Values resolve DAG references such as `${env.NAME}`. Declare host variables in DAG `env` or `secrets` first.
 
 The same credentials apply to the [`container` field](/writing-workflows/container).
 
 ## Docker Daemon Access
 
-Dagu talks to the Docker Engine API. Containers start on whichever daemon Dagu connects to.
+On a host with Docker, Dagu uses the local socket, and you set nothing. In a distributed setup, every worker that runs container steps needs a daemon.
 
-| Where Dagu runs | Setup |
-| --- | --- |
-| On a Docker host | Nothing. Dagu uses the local Docker socket. |
-| Inside Docker | [Mount the host socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker). Containers start as siblings on the host. |
-| Remote daemon | Set `DOCKER_HOST` and, for TLS, `DOCKER_TLS_VERIFY` and `DOCKER_CERT_PATH` on the Dagu process. |
-| Podman | Set `DAGU_CONTAINER_RUNTIME=podman`. Set `DAGU_PODMAN_HOST` when the socket is not `unix:///run/podman/podman.sock`. |
-
-```bash
-DAGU_CONTAINER_RUNTIME=podman \
-DAGU_PODMAN_HOST=unix:///run/user/1000/podman/podman.sock \
-dagu start-all
-```
-
-These are process settings, not DAG fields. In a distributed setup, every worker that runs container steps needs daemon access. See [Podman sandbox setup](/step-types/harness/sandbox/podman) for socket details.
+[Docker and Podman](/writing-workflows/container-runtime) covers Podman, rootless sockets, remote daemons, and Dagu itself in a container.
 
 ## Errors and Limits
 

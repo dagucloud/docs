@@ -107,7 +107,7 @@ steps:
   - run: echo "building $GIT_COMMIT"
 ```
 
-Inside `run`, Dagu resolves `${env.NAME}` before the command starts and leaves `$NAME` for the shell. See [Quoting & Escaping](/writing-workflows/quoting-and-escaping) for how YAML, Dagu, and the shell each handle `$`.
+Inside `run`, Dagu resolves `${env.NAME}` before the command starts. It leaves `$NAME` to a POSIX shell on the host or in a sandbox. In a container, over SSH, or with another shell, Dagu fills in `$NAME` when the workflow sets `NAME`. See [References in `run`](/writing-workflows/quoting-and-escaping#quotes-that-reach-dagu).
 
 ### Read Host Variables {#referencing-system-variables}
 
@@ -153,7 +153,7 @@ steps:
 
 ## Share Variables Across Workflows
 
-`env` in the [base config](/server-admin/base-config) applies to every DAG. A DAG's own `env` is added after it, so a DAG entry with the same name wins:
+`env` in the [base config](/server-admin/base-config) applies to every DAG of its [namespace](/web-ui/namespaces). A DAG's own `env` is added after it, so a DAG entry with the same name wins:
 
 ```yaml
 # base.yaml
@@ -191,8 +191,8 @@ Dagu forwards only these variables from its own process environment to steps:
 ```text [Linux and macOS]
 PATH HOME USER SHELL TMPDIR TERM EDITOR VISUAL LANG LC_ALL LC_CTYPE TZ
 LD_LIBRARY_PATH XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
-XDG_STATE_HOME DOCKER_HOST DOCKER_TLS_VERIFY DOCKER_CERT_PATH
-DOCKER_API_VERSION
+XDG_STATE_HOME SSH_AUTH_SOCK DOCKER_HOST DOCKER_TLS_VERIFY
+DOCKER_CERT_PATH DOCKER_API_VERSION
 Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 ```
 
@@ -206,7 +206,7 @@ Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 
 :::
 
-- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variable Filtering](/server-admin/operations#environment-variable-filtering).
+- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering).
 - When the server sets `tz` or `DAGU_TZ`, steps receive that value as `TZ`. See [Timezone](/server-admin/server#timezone).
 
 To forward more host variables to every step, add them to the server config. They must already exist in Dagu's environment:
