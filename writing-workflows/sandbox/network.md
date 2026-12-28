@@ -25,10 +25,13 @@ sandbox:
 | --- | --- |
 | `pypi.org` | The host, on port 443 |
 | `db.example.com:5432` | The host, on this port. A host or address named exactly can be a private one |
-| `"*.pythonhosted.org"` | Every name below it, not the name itself. Public addresses only |
+| `"*.pythonhosted.org"` | Every name below it, such as `files.pythonhosted.org` and `a.b.pythonhosted.org`, not the name itself. Public addresses only |
 | `"*"` | Every public address on every port |
 | `host.internal:5432` | A service on the host, at this port of its `localhost` |
 | `[]` | Nothing |
+
+- **A wildcard** stands only at the start of a name. `api.*.com` and `example.*` are errors.
+- **A port** is one number. `example.com:*` and `example.com:8000-9000` are errors, so add an entry for each port.
 
 ### Allow What Was Refused {#allow}
 
