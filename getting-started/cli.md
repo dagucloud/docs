@@ -725,7 +725,7 @@ dagu coordinator [flags]
 | `--peer.cert-file`, `--peer.key-file` | TLS certificate and key |
 | `--peer.client-ca-file` | CA that verifies worker certificates (mutual TLS) |
 | `--peer.ca-cert-file`, `--peer.ca-key-file` | Peer CA for built-in TLS, from [`peer init`](#peer-init) |
-| `--peer.insecure` | How this process calls a coordinator: `true` h2c only, `false` TLS only. Unset tries built-in TLS when its CA is known, else h2c |
+| `--peer.insecure` | How this process calls a coordinator: `true` h2c only, `false` TLS only. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else h2c |
 | `--peer.skip-tls-verify` | Skip certificate verification |
 
 ```bash

@@ -241,7 +241,7 @@ Invites are for workers. Any other process that does not share the coordinator's
      token: "<the generated token>"
    ```
 
-The process logs `Peer transport: built-in TLS (from peer.ca_cert_file)` and verifies every coordinator against that certificate. Add `peer.insecure: false` to keep it on TLS with no [fallback](#fallback-to-h2c).
+The process logs `Peer transport: built-in TLS (from peer.ca_cert_file)` and verifies every coordinator against that certificate. It never uses h2c, also [when TLS fails](#when-tls-fails).
 
 - The certificate must be a CA certificate that may sign certificates, and the key must match it. Only the coordinator reads `peer.ca_key_file`.
 - Processes that share the coordinator's data directory keep working with no setting.
@@ -268,7 +268,6 @@ A refused client logs one line that names the change to make:
 | --- | --- |
 | `peer.insecure: true` | `The coordinator requires TLS. Remove peer.insecure: true.` |
 | No TLS source | `The coordinator requires TLS. Set peer.ca_cert_file to the coordinator's CA certificate.` |
-| A [fallback](#fallback-to-h2c) after TLS failed on the network path | `The coordinator requires TLS. Let the network path to it pass TLS.` |
 
 - With this setting, a coordinator that cannot create or read its generated CA exits at start instead of serving h2c.
 - A coordinator on its own certificates serves no h2c, so the setting changes nothing there.
@@ -306,28 +305,25 @@ The scheduler, the Web UI, workers without a certificate, and CLI commands send 
 | --- | --- | --- |
 | `Plaintext · peer.insecure: true in its config` | The process sets `peer.insecure: true` | Remove it |
 | `Plaintext · no TLS source` | The client has no usable CA for this address | For a worker, restart it with an [invite](#add-workers-with-invites). For another process, set [`peer.ca_cert_file`](#processes-on-another-host). |
-| `Plaintext · TLS failed on the network path` | The handshake failed on the way and the client [fell back](#fallback-to-h2c) | Let the path pass TLS, such as a proxy that passes TCP through |
+| `Plaintext · TLS failed on the network path` | A v2 client fell back to h2c because the handshake failed on the way | Let the path pass TLS, such as a proxy that passes TCP through, before you upgrade the client |
 | `Plaintext · older version` | The call reported no h2c reason | Upgrade the client |
 
-## Fallback to h2c
+## When TLS Fails
 
-A client on built-in TLS with `peer.insecure` unset switches to h2c for a coordinator address when the network path breaks the TLS handshake: the connection closes or resets before the server's first handshake message, or the first bytes are not TLS. A proxy or service mesh sidecar that expects plaintext gRPC causes this.
-
-- The client uses h2c for that address for 10 minutes, then tries TLS again. Processes on one host with the same data directory share the window.
-- The call that failed is retried once over h2c, so the fallback fails no call. A coordinator with [`coordinator.require_tls: true`](#require-tls) refuses that retry.
-- A certificate that does not verify, or a handshake that times out, causes no fallback.
-- `peer.insecure: false` turns the fallback off.
-
-A worker behind such a proxy logs:
+TLS that a setting or the data directory selects never becomes plaintext. A call fails when the coordinator's certificate does not verify, when a certificate file does not load, or when the network path does not pass TLS. A proxy or service mesh sidecar that expects plaintext gRPC causes the last one, and the process logs:
 
 ```text
-Peer transport: built-in TLS (from the coordinator's data directory)
-Built-in TLS failed on the network path; using h2c for 10 minutes
-Peer transport to 127.0.0.1:50055: h2c (from tls failed on the network path)
+The coordinator's address did not answer with TLS. If a proxy on the way passes only plaintext, let it pass TLS, or set peer.insecure: true to use plaintext.
 ```
 
-::: details One more case
-The client also uses h2c for 10 minutes, with the reason `no TLS source`, when all three hold: no live service registry entry lists the address, such as a coordinator of another Dagu; `peer.insecure` is unset; and the CA of the coordinator that shares its data directory is its only TLS source, which the address's certificate does not chain to.
+With `peer.insecure: false` and your own certificates, only [`dagu worker --check`](#check-worker-connections) prints this line.
+
+::: info Changed in v3.0
+A v2 client uses h2c for 10 minutes when the network path breaks the TLS handshake, unless `peer.insecure: false` is set. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#settle-what-you-can).
+:::
+
+::: details A coordinator of another Dagu
+A process that shares one coordinator's data directory can call another coordinator that is not registered there, such as a laptop that runs its own `dagu start-all` and calls a team's coordinator. With `peer.insecure` unset and no other TLS setting, it cannot verify that coordinator. When the address answers without TLS, or with a certificate of another CA, the client uses h2c for 10 minutes with the reason `no TLS source`, then tries TLS again. No call fails. Processes on one host with the same data directory share the window. Set `peer.ca_cert_file` to use TLS there, or `peer.insecure: false` to refuse h2c.
 :::
 
 ## Check Worker Connections
@@ -340,7 +336,7 @@ dagu worker --check --worker.coordinators=coordinator.example.com:50055
 
 For each coordinator address, it reports:
 
-- **Transport:** what the worker picks and why, including an open fallback window
+- **Transport:** what the worker picks and why, including an open [h2c window](#when-tls-fails)
 - **Reachable:** whether the address answers, directly or through the environment's HTTPS proxy
 - **Handshake:** the names the server certificate covers and the CA it chains to, or what failed
 - **Credential:** the client certificate and the source of the peer token, never the token itself
@@ -359,7 +355,7 @@ Coordinator 127.0.0.1:50055
 Every coordinator passed the check
 ```
 
-It never registers a worker, takes a task, or changes a fallback window, so it is safe beside a running worker. It exits with code 0 when every coordinator passes and 1 otherwise. A coordinator older than v3.0 fails the check, because the worker takes no task from it:
+It never registers a worker, takes a task, or changes an h2c window, so it is safe beside a running worker. It exits with code 0 when every coordinator passes and 1 otherwise. A coordinator older than v3.0 fails the check, because the worker takes no task from it:
 
 ```text
   Coordinator answered: serving, but the worker takes no task from it: it answers without namespaces, as it runs a Dagu version older than this worker's; upgrade it to the worker's version
@@ -371,21 +367,21 @@ Behind a proxy that expects plaintext gRPC:
 
 ```text
 Coordinator 127.0.0.1:50055
-  Transport: built-in TLS (from the coordinator's data directory)
+  Transport: built-in TLS (from peer.ca_cert_file)
   Reachable: yes
   Handshake: failed, read tcp 127.0.0.1:56262->127.0.0.1:50055: read: connection reset by peer
     Address dialed: 127.0.0.1:50055
-    The worker falls back to h2c (from tls failed on the network path) for 10 minutes
-  Coordinator answered: serving, and it accepted the call
+  The coordinator's address did not answer with TLS. If a proxy on the way passes only plaintext, let it pass TLS, or set peer.insecure: true to use plaintext.
+Error: 1 of 1 coordinators did not pass the check
 ```
 
 Your own CA, with a certificate that does not name the dialed address:
 
 ```text
-$ dagu worker --check --worker.coordinators=127.0.0.1:50055 --peer.insecure=false --peer.client-ca-file=ca.crt
-Peer transport: TLS (from peer.insecure: false)
+$ dagu worker --check --worker.coordinators=127.0.0.1:50055 --peer.client-ca-file=ca.crt
+Peer transport: TLS (from peer TLS files)
 Coordinator 127.0.0.1:50055
-  Transport: TLS (from peer.insecure: false)
+  Transport: TLS (from peer TLS files)
   Reachable: yes
   Handshake: failed, the certificate does not cover 127.0.0.1
     Address dialed: 127.0.0.1:50055
@@ -425,6 +421,7 @@ The scheduler, the Web UI, workers, and `start-all` log their transport at start
 | `peer.insecure: false` with `peer.cert_file`, `peer.key_file`, `peer.client_ca_file`, or `peer.skip_tls_verify: true` | `Peer transport: TLS (from peer.insecure: false)` |
 | `peer.ca_cert_file` | `Peer transport: built-in TLS (from peer.ca_cert_file)` |
 | Can read the CA of a coordinator in the same data directory | `Peer transport: built-in TLS (from the coordinator's data directory)` |
+| `peer.cert_file`, `peer.key_file`, or `peer.client_ca_file` | `Peer transport: TLS (from peer TLS files)` |
 | `peer.insecure` unset and no TLS source | `Peer transport: h2c (from no TLS source)` |
 
 `peer.insecure: false` with no TLS setting and no TLS source exits at start with `TLS enabled but no certificates provided`. When the transport to one address changes, the process logs `Peer transport to <host>:<port>: <transport> (from <source>)`.
@@ -446,11 +443,11 @@ A supplied CA that is not valid, or whose key does not match, stops the coordina
 A TLS setting the chosen transport does not use has no effect, and the process logs a warning with the change that would use it:
 
 ```text
-Peer TLS setting ignored: peer.client_ca_file (ca.crt) has no effect while peer.insecure is not false; set peer.insecure: false to use it
+Peer TLS setting ignored: peer.client_ca_file (ca.crt) has no effect while peer.insecure is true; remove peer.insecure: true to use it
 Peer TLS setting ignored: peer.ca_cert_file (ca.crt) has no effect while peer.insecure is true; remove peer.insecure: true to use it
 ```
 
-On a client, `peer.cert_file`, `peer.key_file`, and `peer.client_ca_file` select TLS only with `peer.insecure: false`. A coordinator serves from `peer.cert_file` and `peer.key_file` when both are set. `peer.insecure` affects outgoing calls only.
+On a client, `peer.cert_file`, `peer.key_file`, and `peer.client_ca_file` select TLS unless `peer.insecure` is `true`. `peer.cert_file` and `peer.key_file` work only together. A client that shares the data directory of a coordinator with built-in TLS uses built-in TLS for the address that coordinator registered and the files for every other address, unless `peer.insecure` is `false`. A coordinator serves from `peer.cert_file` and `peer.key_file` when both are set. `peer.insecure` affects outgoing calls only.
 
 ## Your Own Certificates
 
@@ -481,13 +478,12 @@ On each worker or other client:
 
 ```yaml
 peer:
-  insecure: false
   client_ca_file: /etc/dagu/tls/ca.crt
 ```
 
-On a client, `client_ca_file` adds the CA to the system roots. The flags are `--peer.cert-file`, `--peer.key-file`, `--peer.insecure=false`, and `--peer.client-ca-file`.
+On a client, `client_ca_file` adds the CA to the system roots. The flags are `--peer.cert-file`, `--peer.key-file`, and `--peer.client-ca-file`.
 
-`start-all` also calls its own coordinator. For server TLS there, set `peer.insecure: false`, use a certificate the system roots trust, and leave `peer.client_ca_file` unset.
+`start-all` also calls its own coordinator. For server TLS there, use a certificate the system roots trust, and leave `peer.client_ca_file` unset.
 
 ### Mutual TLS
 
@@ -504,7 +500,6 @@ On each worker:
 
 ```yaml
 peer:
-  insecure: false
   cert_file: /etc/dagu/tls/worker.crt
   key_file: /etc/dagu/tls/worker.key
   client_ca_file: /etc/dagu/tls/server-ca.crt
@@ -512,7 +507,7 @@ peer:
 
 - On the coordinator, `client_ca_file` verifies client certificates and turns on mutual TLS. On a client, it verifies the coordinator.
 - One CA can issue both the coordinator and client certificates.
-- With `start-all`, set `peer.insecure: false` and `peer.client_ca_file`. It presents `peer.cert_file` to its own coordinator, so that certificate must verify against `peer.client_ca_file` and allow client authentication.
+- With `start-all`, set `peer.client_ca_file`. It presents `peer.cert_file` to its own coordinator, so that certificate must verify against `peer.client_ca_file` and allow client authentication.
 
 ## Kubernetes
 
@@ -574,7 +569,7 @@ The coordinator pods use it as their peer CA, and the other pods use its certifi
 
 3. Add each worker from **Add worker**: choose **Outside the cluster** and enter the load balancer's address, or a node's address and the assigned node port.
 
-A worker that uses the peer token instead of an invite needs the same `peer.token`, `peer.ca_cert_file` set to the peer CA certificate, and `peer.insecure: false`.
+A worker that uses the peer token instead of an invite needs the same `peer.token`, and `peer.ca_cert_file` set to the peer CA certificate.
 
 ### Your Own Certificates in Kubernetes
 
@@ -606,9 +601,9 @@ Clear `peer.existingCASecret` first; the chart refuses certificate settings in `
 | --- | --- |
 | A client cannot connect | Run [`dagu worker --check`](#check-worker-connections) on its host, and read the coordinator's `Coordinator transport:` line |
 | A worker does not join | Run `dagu worker --check` with the same invite. A used single-use invite cannot join another worker. |
-| A warning names an address and a handshake error | The path does not carry TLS. See [Fallback to h2c](#fallback-to-h2c). |
+| `The coordinator's address did not answer with TLS` | The path does not carry TLS. See [When TLS Fails](#when-tls-fails). |
 | Calls fail with `The coordinator requires TLS` | The rest of the line names the change. See [Require TLS](#require-tls). |
 | Certificate name mismatch | Only your own certificates can cause it. The certificate must cover the address in `worker.coordinators`. |
 | Mutual TLS clients are rejected | Each client needs a certificate signed by the coordinator's `peer.client_ca_file` |
 
-`peer.skip_tls_verify` turns off verification of the coordinator's certificate. It selects TLS only with `peer.insecure: false`. Keep it out of production; set `peer.client_ca_file` to the CA that signed the coordinator certificate instead.
+`peer.skip_tls_verify` turns off verification of the coordinator's certificate. Without a certificate file, it selects TLS only with `peer.insecure: false`. Keep it out of production; set `peer.client_ca_file` to the CA that signed the coordinator certificate instead.

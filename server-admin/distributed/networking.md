@@ -139,4 +139,4 @@ dagu worker --worker.coordinators=127.0.0.1:50055
 | The worker cannot connect | Run [`dagu worker --check`](./transport-security#check-worker-connections) on the worker host. Confirm that the coordinator listens on a reachable `coordinator.host`, that the address resolves from the worker, and that the port is open on the path. |
 | The worker connects, but acknowledgments, status, or logs fail | `coordinator.advertise` does not route from the worker. Advertise an address every worker reaches, or `127.0.0.1` when every worker uses an SSH forward. |
 | `error reading server preface: EOF` through Tailscale | `tailscale serve` runs in HTTP or HTTPS mode. Use `--tcp`. |
-| The worker falls back to plaintext | A proxy on the path expects plaintext gRPC. See [Fallback to h2c](./transport-security#fallback-to-h2c). |
+| `The coordinator's address did not answer with TLS` | A proxy on the path expects plaintext gRPC. See [When TLS Fails](./transport-security#when-tls-fails). |

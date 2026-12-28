@@ -297,7 +297,7 @@ Peer settings secure calls between the coordinator, workers, and the processes t
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext h2c, `false` TLS only. Unset uses built-in TLS when the coordinator's CA is known, else h2c. |
+| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext h2c, `false` TLS only. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else h2c. |
 | `peer.cert_file`<br>`DAGU_PEER_CERT_FILE` | path | none | TLS certificate. |
 | `peer.key_file`<br>`DAGU_PEER_KEY_FILE` | path | none | TLS private key. |
 | `peer.client_ca_file`<br>`DAGU_PEER_CLIENT_CA_FILE` | path | none | CA that verifies the other side, for mutual TLS. |
