@@ -84,6 +84,13 @@ Dagu searches the project for the names each time a command starts. In a project
 
 When a folder with an excluded folder in it is gone from the host, such as a removed worktree, Dagu deletes what the sandbox kept there when the sandbox starts next. It keeps the content while the volume of the folder is not mounted.
 
+## File Locks and File Watchers {#locks}
+
+The host and the sandbox share the content of a file, but not its locks and change events. Between programs of the same sandbox, both work as usual.
+
+- **Locks:** A program in the sandbox does not see a lock that a program on the host holds, nor the other way around. Do not write to the same SQLite database from both at once, because changes can get lost. Close it on one side first.
+- **Watchers:** A program in the sandbox that watches files, such as a test runner in watch mode, gets no event when you edit a file on the host. Set it to poll the files instead.
+
 ## Keep the Host Safe {#keep-the-host-safe}
 
 A sandbox does not check what a command writes in the working directory. A later step on the host that runs a file from there does what the file says, with the rights of Dagu:
