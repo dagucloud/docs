@@ -303,8 +303,8 @@ A later change to one of the two v2 files does not reach the namespace. When you
 - The copy holds the credentials of the v2 files. Only the user that runs Dagu can read it on the host, and developers of the namespace see it under **Base Config**.
 - When both files had settings, the copy has none of their comments. The v2 files keep theirs.
 - A `base.yaml` that already exists in `<namespaces_dir>/X/` stays as it is, and the namespace is not listed.
-- A v2 file that is not valid YAML is copied alone, as it is. The namespace's DAGs do not load, as on v2, until you correct the copy. Then add the settings of the other v2 file to it.
-- When Dagu cannot write the file, it does not start, and the error names the directory. Make the directory writable, then start Dagu again.
+- A v2 file that is not valid, with broken YAML or an `env` entry without a value, is copied alone. The namespace's DAGs do not load, as on v2, until you correct the copy. Add the settings of the other v2 file to it too; a comment in the copy names that file.
+- When Dagu cannot write the file, it does not start, and the error names the directory. Make the directory writable, or set `paths.namespaces_dir` to another directory, then start Dagu again.
 
 ### `copied-global-setting`
 
