@@ -272,23 +272,35 @@ The setup runs once in the sandbox. Later steps and runs find `dsh` there.
 
 ### Custom CLIs {#custom-clis}
 
-A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`:
+A [custom CLI](/step-types/harness/custom) runs in a sandbox that has it. Install it with `setup`, and give it the API key of its model:
 
 ```yaml
 harnesses:
   review-bot:
     binary: review-bot
 
+secrets:
+  - name: OPENAI_API_KEY
+    provider: env
+    key: OPENAI_API_KEY
+
 steps:
   - id: review
     sandbox:
       name: dev
       setup: npm install -g @acme/review-bot
+      network:
+        - registry.npmjs.org   # For setup
+        - api.openai.com       # The model of review-bot
+    secrets: [OPENAI_API_KEY]
     action: harness.run
     with:
       provider: review-bot
       prompt: Review the last commit.
 ```
+
+- **Authentication:** A custom CLI cannot use a [model connection](#connection) or the [sign-in of Claude Code or Codex](#sign-in), also when it runs the same program. Instead of a key, you can [sign it in in a named sandbox](#sign-in-other).
+- **Network:** The CLI connects to its model itself, so a `network` list needs the host of the model. It can also be a [private address](./network#network) or a [service on the host](./network#host), for a model server of your own.
 
 Dagu adds [no permission option](#permissions) to a custom CLI. If the CLI asks before it acts, turn that off in the `args` of the step:
 
