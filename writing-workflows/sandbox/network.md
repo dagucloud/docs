@@ -72,7 +72,12 @@ flowchart LR
 - **Only `host.internal` leads to the host.** Loopback and link-local addresses, the addresses of the host, and the metadata addresses of clouds are refused also when another entry names them.
 - **The setting of the host comes first.** Dagu refuses a destination in [`sandbox.deny_network`](./manage#deny-network), whatever the DAG lists.
 
-A list limits the destinations, not what is sent to them. An agent that may reach `github.com` can push to any repository there for which it has a token.
+## What a List Does Not Stop {#list-limits}
+
+- **Data sent to a listed host.** An agent that may reach `github.com` can push to any repository there for which it has a token.
+- **Other sites on the same CDN.** Many sites share the servers of a CDN, such as Cloudflare or Fastly. A program can connect to a listed host and then ask the CDN for another site. Dagu checks the name and the address of a connection, not the request that goes through it.
+
+Do not rely on a list alone to protect a secret. Give a step only the secrets that it needs, and keep the API key of an agent out of the sandbox with a [model connection](./agents#connection).
 
 ## What Programs Notice {#programs}
 

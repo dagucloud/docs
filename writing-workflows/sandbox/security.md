@@ -44,7 +44,7 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | Read the API key of a [model connection](./agents#connection) | It is not in the sandbox. The agent holds a secret that ends with its attempt |
 | Leave a process behind | It ends with the sandbox, at most a minute after the last step, unless other steps keep the sandbox in use |
 | Send data out in DNS lookups | With `network`, a refused name is never looked up |
-| Send data out over HTTPS | **Works**, to every address that `network` allows. Without `network`, that is the whole Internet |
+| Send data out over HTTPS | **Works**, to every address that `network` allows, and to [other sites on the same CDN](./network#list-limits). Without `network`, that is the whole Internet |
 | Write a git hook that a later step runs on the host | **Works**. See [Keep the Host Safe](./files#keep-the-host-safe) |
 
 ## What It Does Not Protect {#limits}
@@ -57,13 +57,13 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 | **Steps that share a sandbox.** A step can read and change the files and processes of the other steps, and what an earlier step left, such as a sign-in. While two steps run at once, each can also use the working directory, the model connection, and the MCP servers of the other. If a step leaves a process running, later steps can reach the folders shared with that step | Use [separate sandboxes](./reuse#when-to-keep-steps-apart) |
 | **The sign-in of an agent.** Claude Code and Codex read the credential of [their sign-in](./agents#sign-in), so every agent that uses it can copy it | Use a [model connection](./agents#connection), whose key never enters the sandbox |
 | **Moved or copied working directories.** A command can leave a symbolic link to another folder of the host in its working directory. Dagu does not follow a link in a folder that it has shared with a sandbox. After somebody moves that folder, or copies it with `cp -a` or `git clone`, Dagu no longer knows that a sandbox could have made the link. A step whose working directory leads through the link then gets the other folder | Check the links in a moved or copied folder before a step uses it |
-| **Flaws in the isolation itself.** Through a bug in gVisor, in Apple's virtualization, or in the CPU, a command could act on the host | Keep Dagu up to date, and [limit what its user can reach](#harden) |
+| **Flaws in the isolation itself.** Through a bug in gVisor, in Apple's virtualization, in the CPU, or in the part of Dagu that serves the sandbox from the host, a command could act on the host | Keep Dagu up to date, and [limit what its user can reach](#harden) |
 
 ### If a Flaw Breaks the Isolation
 
 An attacker who uses such a flaw acts as the user that runs Dagu, not as root. The first step of [Harden a Host](#harden) limits what this user can reach.
 
-gVisor isolates a command more strongly than a container does, but less strongly than a virtual machine. Do not rely on sandboxes to separate customers on one host, for example in a public service that runs uploaded code. Use a machine for each customer.
+Do not rely on sandboxes to separate customers on one host, for example in a public service that runs uploaded code. Use a machine for each customer.
 
 ## Harden a Host {#harden}
 
