@@ -68,7 +68,7 @@ location /dagu/ {
 }
 ```
 
-`/dagu/mcp` needs a location of its own that sends `Host: localhost`. With the one above, MCP calls fail with `403`. See [Run Behind a Reverse Proxy](/mcp/architecture#reverse-proxy).
+`/dagu/mcp` needs a location of its own, with a longer read timeout and no buffering. See [Run Behind a Reverse Proxy](/mcp/architecture#reverse-proxy).
 
 Live updates use server-sent events. Dagu sends `X-Accel-Buffering: no`, so nginx does not buffer them.
 

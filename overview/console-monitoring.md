@@ -144,10 +144,10 @@ Sent at `errors` only. With them, the run page in Console shows why a run failed
 
 - For each run that failed, was aborted, or was rejected: the error messages of up to 5 failed steps and handlers, in run order, or the run's own error when no step has one.
 - Each is cut to its last 2048 bytes, without terminal escapes. A command step's error ends with the last lines of its stderr.
-- The values of workflow secrets are masked, as in logs.
+- The values of workflow secrets are masked, as in logs, and so are GitHub, AWS, and Slack token formats.
 
 ::: warning
-Error messages can contain hosts, paths, or data a step printed. Masking covers only the values of declared secrets. Choose `runs` if you would not send them.
+Error messages can contain hosts, paths, or data a step printed. Masking does not cover these. Choose `runs` if you would not send them.
 :::
 
 ### Never Sent

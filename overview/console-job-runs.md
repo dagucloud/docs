@@ -128,7 +128,7 @@ Logs, outputs, parameters, and the DAG file are never sent.
 A job run reports at the `runs` level unless `cloud.report` says otherwise, so by default it sends no error messages.
 
 - **To send them**, set `cloud.report: errors` or `DAGU_CLOUD_REPORT=errors` on the machine. A failed run then carries the error messages of up to 5 failed steps, each up to 2 KB from its end, as a server does at [`errors`](/overview/console-monitoring#error-messages). A machine that is gone leaves them nowhere else.
-- **Masking**: only the values of declared secrets are replaced. Messages can still contain hosts, paths, or data a step printed.
+- **Masking**: the values of declared secrets and GitHub, AWS, and Slack token formats are replaced. Messages can still contain hosts, paths, or data a step printed.
 - **To discard them for a whole workspace** when they arrive, use the setting under **What to keep from Dagu servers** in Console's **Settings**.
 - **Report nothing**: with `cloud.report` set to `off` or `health`, a job run does not report.
 
