@@ -54,7 +54,7 @@ sandbox:
 
 The command then connects to `host.internal:5432`. The entry `"*"` keeps the Internet beside it.
 
-What Dagu serves an [agent](./agents#services), such as its model connection, needs no entry. It is at a port of `127.0.0.1` in the sandbox while the agent runs.
+What Dagu serves an [agent](./agents#services), such as its model connection, needs no entry. It is at a port of `127.0.0.1` in the sandbox while the agent runs. An agent with an API key or a sign-in needs the [hosts of its model](./agents#model-hosts).
 
 ## How Dagu Decides {#rules}
 

@@ -190,15 +190,38 @@ The agent can still change or delete everything in the [working directory](./fil
 
 ## What the Agent Can Send Out {#what-the-agent-can-send-out}
 
-Without `network`, the agent can send what it reads to any public address: the working directory, the variables and secrets of its step, and its sign-in. List the destinations to limit this:
+Without `network`, the agent can send what it reads to any public address: the working directory, the variables and secrets of its step, and its sign-in. List the destinations to limit this. Besides its model, this agent reaches only npm and GitHub:
 
 ```yaml
-sandbox:
-  name: dev
-  network: [api.openai.com, registry.npmjs.org]
+steps:
+  - id: fix
+    sandbox:
+      name: dev
+      network:
+        - registry.npmjs.org
+        - github.com       # git over HTTPS
+        - api.github.com   # The GitHub API, also for gh
+    action: harness.run
+    with:
+      provider: codex
+      connection: openai-main
+      model: gpt-5.5
+      prompt: Fix the failing tests.
 ```
 
-The **Details** of the step in the UI list each refused destination, and [**Allow**](./network#allow) adds one that the agent needs. See [Network](./network).
+### Hosts of the Model {#model-hosts}
+
+The example does not list OpenAI, because Dagu makes the requests of a [model connection](#connection) outside the sandbox. With a key or a sign-in, the CLI makes them itself, so add its hosts:
+
+| Authentication | Codex | Claude Code |
+| --- | --- | --- |
+| Model connection | None | None |
+| API key | `api.openai.com` | `api.anthropic.com` |
+| Sign-in | `chatgpt.com`, `auth.openai.com` | `api.anthropic.com`, `platform.claude.com` |
+
+The second host of a sign-in renews it. Without that host, the agent works until the sign-in expires, and then fails.
+
+For another CLI or tool, run the step once. Its **Details** in the UI list each refused destination, and [**Allow**](./network#allow) adds the ones that you want. An agent may also try hosts that it can do without, such as those for telemetry and plugins.
 
 ## The Agent CLI
 
