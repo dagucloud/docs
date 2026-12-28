@@ -19,7 +19,7 @@ Failed:    vault login to role "dagu-etl" at auth/jwt/login: 400: error validati
 
 A failed step ends its log with the same facts. In most cases, the cause is one of four:
 
-- **The DAG has no trust yet,** or its file was renamed. Run the script that `dagu identity setup <dag>` prints.
+- **The DAG has no trust yet,** its file was renamed, or its [connection was changed](/features/identity/reference#change-a-connection). Run the script that `dagu identity setup <dag>` prints.
 - **The server's key is new.** AWS and Azure can take up to an hour to accept it. The test says so when the key is younger than that.
 - **Dagu Cloud does not have the server's keys,** such as after its license was revoked. AWS, Azure, and OIDC services read the keys there. The test sends the keys again and, if that fails, tells an admin why.
 - **Google Cloud or Vault holds the old key** after a rotation. Run the script that `dagu identity setup <dag> --format keys` prints.

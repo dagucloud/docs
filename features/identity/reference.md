@@ -1,5 +1,5 @@
 ---
-description: Every setting of identity, which steps and secrets get one, scopes and what each trusts, the variables of a step, the dagu identity commands, identity connections, and workers.
+description: Every setting of identity, which steps and secrets get one, scopes and what each trusts, the variables of a step, the dagu identity commands, identity connections, the identity recorded in a run, and workers.
 ---
 
 # Workload Identity Reference
@@ -178,7 +178,7 @@ The document goes to stdout, and everything else to stderr, so `dagu identity se
 
 The script is for a Unix shell. On Windows, that is WSL. It needs [jq](https://jqlang.org) to edit what exists: a role in AWS, and a mount or a role in Vault. `--format keys` always needs it for Vault. A new role or mount, Google Cloud, and Azure need none.
 
-The [runbooks](/features/identity/operate) show how to rotate a key.
+The [runbooks](/features/identity/operate) show how to rotate a key. An AI client does what `setup` and `test` do [over MCP](/mcp/tools#identities).
 
 ## Identity Connections
 
@@ -202,6 +202,53 @@ Then run `dagu identity setup <dag>` as for any other identity.
 - In the web UI, open **Connections**, click **New connection**, and pick the cloud. See [Workload Identity in the Web UI](/features/identity/web-ui#connection).
 - `dagu connection remove etl-role` does not remove the trust in the cloud.
 - Creating or changing one needs the role manager or above.
+
+### Change a Connection {#change-a-connection}
+
+```bash
+dagu connection update etl-role --role-arn arn:aws:iam::111122223333:role/dagu-load
+```
+
+`update` takes the settings that `add` takes for the same provider. A setting that you leave out keeps its value. An empty value, such as `--region ""`, clears an optional one. The name and the provider cannot change. In the web UI, click [**Edit**](/features/identity/web-ui#edit) on the page of the connection.
+
+**The cloud must trust the new settings.** Run the `dagu identity setup` command that `update` prints. With the scope `dag`, run it for each DAG that uses the connection. A change of these settings needs no new trust:
+
+- `region`, `authority_host`, and `ca_cert`
+- `project`, when the connection has a `service_account`
+
+The old trust stays in the cloud until you [remove it there](/features/identity/trust-policies#remove).
+
+**The change also reaches runs in progress:**
+
+- A step that starts after the change uses the new settings. So does a retry.
+- A step that is running keeps its target, such as the role. The next token that Dagu gives it has the new scope and audience, so after a change of one of these, the cloud can refuse the step.
+
+## The Identity of a Step in a Run {#step-identities}
+
+A run records which identities each step used. The web UI shows them in the [details of the step](/features/identity/web-ui#step), and `GET /dag-runs/{name}/{dagRunId}` returns them on each entry of `nodes`:
+
+```json
+"identities": [
+  {
+    "provider": "aws",
+    "target": "arn:aws:iam::111122223333:role/dagu-etl",
+    "subject": "server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:etl",
+    "tokenId": "01a2a6ce-de70-7186-a522-48c0b7b19848",
+    "tokens": 1
+  }
+]
+```
+
+| Field | Value |
+|---|---|
+| `target` | `aws`: the role ARN. `gcp`: the service account, or the `pool_provider` without one. `azure`: the tenant and the client ID. `vault`: the address, the mount, and the role. `oidc`: the audience |
+| `subject` | The `sub` of the tokens |
+| `tokenId` | The [`jti`](/features/identity/verify#claims) of the first token |
+| `tokens` | How many tokens the step got. A long step gets several |
+
+- The list covers the latest attempt of the step. A later change of the DAG does not change it.
+- It holds each identity that has a token, also one that the cloud refused.
+- A step without a token has no `identities`. An identity that only reads secrets is not listed.
 
 ## Workers {#workers}
 

@@ -1,5 +1,5 @@
 ---
-description: Set up and test workload identity in the web UI. Create an identity connection, make the cloud trust a DAG, and read the answer of the test.
+description: Set up and test workload identity in the web UI. Create or change an identity connection, make the cloud trust a DAG, see which identity a step used, and rotate the signing keys.
 ---
 
 # Workload Identity in the Web UI
@@ -41,6 +41,14 @@ Use a connection to share one target between DAGs. It holds no secret. Creating 
 
 **Remove** deletes the connection, but not the trust in the cloud. Remove that there.
 
+## Change a Connection {#edit}
+
+Click **Edit** on the page of the connection. This needs the role manager or above, on a server where [DAGs can be changed](/server-admin/server#permissions). The name and the cloud stay the same.
+
+After most changes, such as another role or scope, the page says **Set up trust for the new settings.** Until you [do that](#trust), the cloud refuses the DAGs that use the connection. The old trust stays in the cloud until you remove it there.
+
+Runs in progress take the change too. See [Change a Connection](/features/identity/reference#change-a-connection) in the reference for what that means for a running step, and for the settings that need no new trust.
+
 ## Set Up Trust {#trust}
 
 Dagu changes nothing in your cloud. Copy one form, and apply it yourself:
@@ -49,7 +57,7 @@ Dagu changes nothing in your cloud. Copy one form, and apply it yourself:
 |---|---|
 | **CLI** | Run it in a Unix shell that is signed in to the cloud. On Windows, use WSL |
 | **Terraform** | Add it to your configuration |
-| **Keys only** | Google Cloud and Vault: run it after a [key rotation](/features/identity/operate) |
+| **Keys only** | Google Cloud and Vault: run it when the [signing keys](#signing-keys) change |
 
 OpenID Connect has no script. Set the service to accept the issuer, subject, and audience on the page.
 
@@ -72,6 +80,28 @@ With the scope **One DAG**, the cloud trusts the DAG by its file name. The renam
 
 The button needs the role developer, or admin for a DAG of the shared library. It is missing for DAGs of a [remote node](/server-admin/remote-nodes): use that server's own UI.
 
-## Keys {#cli}
+## See Which Identity a Step Used {#step}
 
-Showing and rotating the signing keys needs the CLI: `dagu identity show` and `dagu identity rotate`. See [Runbooks](/features/identity/operate).
+1. Open the run, and click the step on the canvas.
+2. In the details of the step, open the entry under **Identities**.
+
+The entry names the cloud and the role, or what the cloud has in its place. It opens to two values to copy:
+
+| Value | Use |
+|---|---|
+| **Subject (sub)** | Search the [log of the cloud](/features/identity/security#logs) for it |
+| **Token ID (jti)** | Search the log of a service that records it, such as one of your own that takes OIDC tokens |
+
+The entry is there once the step has a token, also when the cloud then refuses it. It shows the latest attempt of the step. An identity that only reads [secrets](/features/identity/reference#secrets) is not listed.
+
+## Signing Keys {#signing-keys}
+
+An admin finds the keys that sign the tokens of this server under **Administration** > **Settings** > **Signing keys**. The section lists each key with its state, and says whether Dagu Cloud has the keys. It is there once the server has a key. The first run, test, or setup that needs one makes it.
+
+| Button | Does |
+|---|---|
+| **Add next key** | Adds a key that does not sign yet |
+| **Activate** | Lets the next key sign. It works one hour after Dagu Cloud got that key, and the time stands beside it |
+| **Replace all keys** | Replaces every key at once, after a leak. It asks first |
+
+Google Cloud and Vault get a new key only from you, and at a rotation they need it before you click **Activate**. Follow the runbook: [Rotate the Key](/features/identity/operate#rotate) or [A Key Leaked](/features/identity/operate#leaked-key).

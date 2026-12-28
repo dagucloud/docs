@@ -117,7 +117,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 | **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. |
 | **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
 | **System Status** | Check the scheduler, workers, and host. See [System Status](#system-status). |
-| **Users**, **API Keys**, **Settings** | Manage accounts, keys, the license, and [remote nodes](/server-admin/remote-nodes). Admins only. See [User Management](/server-admin/authentication/user-management). |
+| **Users**, **API Keys**, **Settings** | Manage accounts, API keys, the license, [remote nodes](/server-admin/remote-nodes), and the [signing keys](/features/identity/web-ui#signing-keys) of workload identities. Admins only. See [User Management](/server-admin/authentication/user-management). |
 
 ### Skills
 

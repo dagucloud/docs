@@ -4,11 +4,20 @@ description: Step by step, rotate the signing key, react to a leaked key, move t
 
 # Runbooks
 
-Each runbook starts in a terminal that is [connected to the server](/features/identity/#cli) with the API key of an **admin**.
+The commands need a terminal that is [connected to the server](/features/identity/#cli) with the API key of an **admin**. An admin can also rotate and replace the keys in the web UI, under **Administration** > **Settings** > **Signing keys**.
 
 ## Rotate the Key {#rotate}
 
 Dagu never rotates the key by itself. A planned rotation takes a little over an hour and interrupts no run.
+
+::: tip In the web UI
+The steps are the same under **Signing keys**:
+
+1. Click **Add next key**.
+2. If you use Google Cloud or Vault, copy the script under **Keys only** in the [setup of an identity](/features/identity/web-ui#trust), and run it. Do this once for each pool provider and each auth mount.
+3. Click **Activate**. The button works from the time that stands beside it.
+4. [Test](/features/identity/web-ui#test) one identity of each cloud.
+:::
 
 **1. Add the next key.** It does not sign yet:
 
@@ -60,7 +69,7 @@ Follow this if someone could have read the server's data directory or a backup o
 
 **1. Take away their access** to the server and its DAGs. Otherwise they can take the new key too.
 
-**2. Replace every key at once:**
+**2. Replace every key at once,** with **Replace all keys** in the web UI or with this command:
 
 ```bash
 dagu identity rotate replace
@@ -72,9 +81,9 @@ A provider trusts the old keys, also a leaked one, until it has the new key alon
 ...
 ```
 
-**3. Check that Dagu Cloud has the new key.** `dagu identity show` must say `has the keys`. Until then, AWS, Azure, and OIDC services go on trusting the old key.
+**3. Check that Dagu Cloud has the new key.** `dagu identity show` must say `has the keys`, or the web UI **Dagu Cloud has had the keys since** and the time. Until then, AWS, Azure, and OIDC services go on trusting the old key.
 
-**4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. For Vault, the script needs [jq](https://jqlang.org). Once for each pool provider and each auth mount:
+**4. Send the new key to Google Cloud and Vault.** They trust the leaked key until you do. For Vault, the script needs [jq](https://jqlang.org). Run the script under **Keys only** in the [web UI](/features/identity/web-ui#trust), or this, once for each pool provider and each auth mount:
 
 ```bash
 dagu identity setup <dag> --format keys > keys.sh

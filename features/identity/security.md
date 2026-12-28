@@ -91,7 +91,7 @@ Dagu writes no audit entry for each token. The log of your cloud can show each u
 | Where | What |
 |---|---|
 | Dagu's [audit log](/web-ui/events), with a Team or Pro license | Key rotations, keys at Dagu Cloud that differ from the server's, tests of a trust, and changes to identity connections |
-| The run's status file in the data directory | Role, `sub`, number of tokens, and the ID of the first one. The UI does not show them |
+| The [details of a step](/features/identity/web-ui#step) in its run | For the latest attempt: role, `sub`, number of tokens, and the ID of the first one |
 | AWS CloudTrail | [`AssumeRoleWithWebIdentity`](https://docs.aws.amazon.com/IAM/latest/UserGuide/cloudtrail-integration.html) with the `sub`. Later calls carry the session name `dagu-<dag>-<run ID>` |
 | Google Cloud | [`ExchangeToken`](https://docs.cloud.google.com/iam/docs/audit-logging/examples-workload-identity) with the `sub`, once you enable Data Access logs for the IAM and the Security Token Service API |
 | Azure | [Service principal or managed identity sign-ins](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-service-principal-sign-ins), which are two separate logs |
