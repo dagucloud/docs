@@ -53,7 +53,7 @@ An update is available. Run 'dagu upgrade' to update.
 | Homebrew | Binary path contains `/Cellar/` or `/homebrew/` | `brew upgrade dagu` |
 | Snap | Binary path starts with `/snap/`, or `SNAP` is set | `snap refresh dagu` |
 | Container | `/.dockerenv` or `/run/.containerenv` exists, or `KUBERNETES_SERVICE_HOST` is set | Pull the new image |
-| `go install` | Binary is in `$GOBIN` or `$GOPATH/bin` | `go install github.com/dagucloud/dagu/v2/cmd@latest` |
+| `go install` | Binary is in `$GOBIN` or `$GOPATH/bin` | `go install github.com/dagucloud/dagu/v3/cmd@latest` |
 
 Release archives exist for macOS (amd64, arm64), Linux (386, amd64, arm64, armv6, armv7, ppc64le, s390x), and Windows (386, amd64, arm64).
 

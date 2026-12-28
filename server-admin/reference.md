@@ -197,13 +197,13 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default namespace's [base configuration](/server-admin/base-config). |
 | `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | Business calendars. |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
-| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
+| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
 | `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
 | `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Where v2 kept its event store. Read only by the [upgrade from v2](/server-admin/upgrade-to-v3). |
 | `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data: the list of namespaces, each namespace's state in `namespaces/<name>/`, and server-wide state. The paths below default under it. |
-| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each namespace's state directory | Run artifacts. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
-| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each namespace's state directory | Run history. When set, each namespace's is in `.namespaces/<name>/` under it, and that of the library DAGs it runs in `.namespaces/<name>.library/`. |
-| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each namespace's state directory | Per-run working directories. When set, each namespace's are in `.namespaces/<name>/` under it, and those of the library DAGs it runs in `.namespaces/<name>.library/`. |
+| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each namespace's state directory | Run artifacts. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each namespace's state directory | Run history. When set, each namespace's is in `namespaces/<name>/` under it, and that of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each namespace's state directory | Per-run working directories. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
 | `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | Where v2 kept [persistent state](/writing-workflows/persistent-state). Read only by the upgrade from v2. |
 | `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Where v2 kept queued runs. Read only by the upgrade from v2. |
 | `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Where v2 kept heartbeats of running runs. Read only by the upgrade from v2. |

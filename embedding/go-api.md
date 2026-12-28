@@ -4,7 +4,7 @@ description: Run Dagu workflows from a Go program with the embedded engine API, 
 
 # Embedded Go API
 
-The Go package `github.com/dagucloud/dagu/v2` runs Dagu workflows from inside another Go program. Use it when your application should start a DAG, wait for it, and read its outputs without calling the `dagu` CLI or the REST API.
+The Go package `github.com/dagucloud/dagu/v3` runs Dagu workflows from inside another Go program. Use it when your application should start a DAG, wait for it, and read its outputs without calling the `dagu` CLI or the REST API.
 
 ::: warning Experimental
 The package documentation marks this API as experimental. Names, options, and behavior may change before it is declared stable.
@@ -30,7 +30,7 @@ In **local** mode the engine runs the DAG in the host process and writes state t
 ## Quick Start
 
 ```sh
-go get github.com/dagucloud/dagu/v2
+go get github.com/dagucloud/dagu/v3
 ```
 
 `dagu.New` creates an engine. `RunYAML` loads a DAG, starts it in the background, and returns a `*dagu.Run`. `Wait` blocks until the run ends.
@@ -44,7 +44,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/dagucloud/dagu/v2"
+	"github.com/dagucloud/dagu/v3"
 )
 
 func main() {

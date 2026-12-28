@@ -252,14 +252,14 @@ Every path has its own key under `paths:` and its own variable. Paths derived fr
 
 A namespace's state directory, `<paths.data_dir>/namespaces/<name>/`, holds its runs, logs, artifacts, per-run work directories, settings, and other state. To keep one kind elsewhere, set its path:
 
-| Key | Holds, in `.namespaces/<name>/` for each namespace |
+| Key | Holds, in `namespaces/<name>/` for each namespace |
 | --- | --- |
 | `paths.log_dir` | Run logs |
 | `paths.artifact_dir` | Run artifacts |
 | `paths.dag_runs_dir` | Run status and history |
 | `paths.dag_run_work_dir` | Per-run working directories |
 
-The runs of library DAGs in a namespace go to `.namespaces/<name>.library/` there.
+The runs of library DAGs in a namespace go to `namespaces/<name>.library/` there.
 
 A DAG directory never shares a directory with state: Dagu refuses to start when `paths.dags_dir`, `paths.namespaces_dir`, or `paths.alt_dags_dir` is or contains `paths.data_dir`, overlaps a state directory, or is another of them. When `paths.data_dir` is the Dagu home, set `paths.namespaces_dir` outside `<data_dir>/namespaces`. The [Configuration Reference](/server-admin/reference#paths) lists the remaining path keys, including those that only the [upgrade from v2](/server-admin/upgrade-to-v3) reads.
 

@@ -45,7 +45,7 @@ The address of a page of one resource, such as a workflow and its runs, a queue,
 
 - The default namespace's DAG directory is `paths.dags_dir`, and its base config is the file at `paths.base_config`.
 - Every other namespace's DAG directory is `<paths.namespaces_dir>/<name>/`. `paths.namespaces_dir` (`DAGU_NAMESPACES_DIR`, or `--namespaces-dir` on `dagu server`, `scheduler`, and `start-all`) defaults to `namespaces` beside the default `dags` directory.
-- A namespace's state lives in `<paths.data_dir>/namespaces/<name>/`, never in its DAG directory. When `paths.log_dir`, `paths.artifact_dir`, `paths.dag_runs_dir`, or `paths.dag_run_work_dir` is set, each namespace's logs, artifacts, runs, or run work directories are in `.namespaces/<name>/` under that path.
+- A namespace's state lives in `<paths.data_dir>/namespaces/<name>/`, never in its DAG directory. When `paths.log_dir`, `paths.artifact_dir`, `paths.dag_runs_dir`, or `paths.dag_run_work_dir` is set, each namespace's logs, artifacts, runs, or run work directories are in `namespaces/<name>/` under that path.
 - A directory in `paths.namespaces_dir` is a namespace only once a namespace of its name is created. A checkout's `scripts/` or `.git/` never is.
 
 A DAG directory never shares a directory with state. Dagu refuses to start when `paths.dags_dir`, `paths.namespaces_dir`, or `paths.alt_dags_dir` is `paths.data_dir` or contains it, is, contains, or lies inside a directory that holds state, or is another of them, and the error names the paths. An install whose `paths.data_dir` is its Dagu home, as in the Helm chart, sets `paths.namespaces_dir`.

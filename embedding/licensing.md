@@ -16,7 +16,7 @@ How the GPL applies depends on how your program uses Dagu:
 
 ## Embedded Go API
 
-The Go package `github.com/dagucloud/dagu/v2` exposes an experimental embedded API. A program that imports it forms a combined work with Dagu. When you convey that program to others, you license the whole work under the GPL (GPLv3 section 5) and provide its corresponding source (GPLv3 section 6).
+The Go package `github.com/dagucloud/dagu/v3` exposes an experimental embedded API. A program that imports it forms a combined work with Dagu. When you convey that program to others, you license the whole work under the GPL (GPLv3 section 5) and provide its corresponding source (GPLv3 section 6).
 
 Running the program in your own organization, modified or not, is not conveying, and nothing has to be published (GPLv3 section 2).
 
