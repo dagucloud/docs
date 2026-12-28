@@ -90,7 +90,7 @@ A `workspace` label no longer places a DAG. It is an ordinary label, except that
 
 | Setting | In a namespace | Details |
 | --- | --- | --- |
-| Base config | The default namespace reads `paths.base_config`, every other namespace `base.yaml` in its DAG directory. No server-wide layer applies, except to a namespace made from a v2 workspace until it has a `base.yaml`; see [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade) | [Base Configuration](/server-admin/base-config) |
+| Base config | The default namespace reads `paths.base_config`, every other namespace `base.yaml` in its DAG directory. No server-wide layer applies | [Base Configuration](/server-admin/base-config) |
 | Secrets | A ref resolves in the DAG's namespace only | [DAG Secret Refs](/web-ui/secrets) |
 | Profiles | The namespace's defaults, then the selected profile | [Profiles](/web-ui/profiles) |
 | Notifications | The namespace's routes, which send to server-wide channels | [Notifications](/web-ui/notifications) |

@@ -67,7 +67,7 @@ The [Git Sync](/server-admin/git-sync) of a namespace other than the default one
 
 A DAG inherits only its own namespace's base config. No server-wide file applies to other namespaces, and a namespace without a `base.yaml` has no base config. A child started with `dag.run`, a [library](/web-ui/namespaces#library) DAG included, gets its caller's namespace's base config.
 
-A namespace made from a v2 workspace reads `paths.base_config`, then that workspace's `{paths.dags_dir}/workspaces/<workspace>/base.yaml`, until its own `base.yaml` exists. See [After the Upgrade](/server-admin/upgrade-to-v3#after-the-upgrade).
+For a namespace made from a v2 workspace, the upgrade writes a `base.yaml` with the settings that the workspace's DAGs had on v2. See [`copied-base-config`](/server-admin/upgrade-to-v3#copied-base-config).
 
 ## How Inheritance Works {#how-inheritance-works}
 

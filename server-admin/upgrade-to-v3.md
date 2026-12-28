@@ -6,7 +6,7 @@ description: Upgrade a Dagu 2.x install to 3.0. Preview the migration from works
 
 v3.0 replaces workspaces with [namespaces](/web-ui/namespaces). The first start of v3.0 on a v2 install migrates it before it schedules or serves anything: each workspace becomes a namespace, and the runs, logs, and settings of every DAG move into its namespace's state directory. Every install migrates, with or without workspaces, since the default namespace's state moves too.
 
-Migration moves no DAG file, base config file, Wiki page, or skill, and edits none. A DAG that ran on v2 runs on v3.0 from the same file, under the same name, in the same working directory, with the same base config, secrets, profiles, notification routes, and incident policies. The [report](#read-the-migration-report) lists each exception.
+Migration moves no DAG file, base config file, Wiki page, or skill, and edits none. It writes one new file for each namespace made from a workspace, its [`base.yaml`](#copied-base-config). A DAG that ran on v2 runs on v3.0 from the same file, under the same name, in the same working directory, with the same base config, secrets, profiles, notification routes, and incident policies. The [report](#read-the-migration-report) lists each exception.
 
 ::: danger No downgrade
 A v2 binary cannot read the state that v3.0 migrated. The only way back is to restore a backup taken before the upgrade, which loses the runs made since. See [Roll Back](#roll-back).
@@ -19,9 +19,9 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | Workspace `billing` | Namespace `billing`. A workspace name that breaks the [name rules](/web-ui/namespaces#names) gets a valid name and keeps the old one as its display name |
 | DAG labelled `workspace=billing` | A DAG of namespace `billing`. Its file stays where it is and runs in place |
 | DAG without a `workspace` label | A DAG of the default namespace |
-| Global base config | The default namespace's. Each workspace's namespace also reads it, as on v2, until the namespace has a `base.yaml` of its own |
+| Global base config | The default namespace's. The `base.yaml` of each workspace's namespace gets a copy of its settings |
 | Global secrets, profiles, profile defaults, notification routes, and incident policies | The default namespace's. Each workspace's namespace also gets a copy of each global entry it inherited |
-| `<dags_dir>/workspaces/billing/base.yaml` | Read after the global base config, as on v2, until the namespace has a `base.yaml` of its own |
+| `<dags_dir>/workspaces/billing/base.yaml` | Its settings go into `<namespaces_dir>/billing/base.yaml`, over those of the global base config. Nothing reads the old file any more |
 | Wiki pages under `<wiki_dir>/billing/` | Namespace `billing`'s Wiki, read where they are until the namespace has a `wiki/` of its own |
 | Saved views of workspace `billing` | Namespace `billing`'s saved views, shown to the whole namespace. A view of all workspaces, or of the DAGs without one, stays in the default namespace |
 | A2A agents at `/a2a/agents/{id}` | Per-namespace URLs, `/a2a/agents/{namespace}/{id}`. The old URLs keep serving the default namespace's agents. Each other namespace publishes from `a2a` in its DAG directory. See [A2A agents](/ai/a2a-agents#namespaces) |
@@ -78,8 +78,8 @@ Namespaces (3)
     base config:
       /var/lib/dagu/base.yaml,
       then
-      /var/lib/dagu/dags/workspaces/billing/base.yaml
-      (v2's order)
+      /var/lib/dagu/dags/workspaces/billing/base.yaml,
+      copied into the namespace's base.yaml
     runs and state:
       /var/lib/dagu/data/namespaces/billing
   ops
@@ -94,7 +94,7 @@ State that moves into namespaces (6)
     stays where it is: /var/lib/dagu/logs/admin
   ...
 
-Needs attention (4)
+Needs attention (5)
 
   Workspaces whose names change (1)
     workspace "-ops" becomes namespace "ops", since "-ops" is not a valid
@@ -110,7 +110,7 @@ Needs attention (4)
       a namespace, so the file does not load. ...
 ```
 
-- **Namespaces** lists the default namespace, with the DAG files that belong to it, and each namespace made from a workspace: its name and the workspace it came from, how many DAG files run in place as its own, the base config files it reads in order, and its state directory.
+- **Namespaces** lists the default namespace, with the DAG files that belong to it, and each namespace made from a workspace: its name and the workspace it came from, how many DAG files run in place as its own, the v2 base configs copied into its `base.yaml`, and its state directory.
 - **State that moves into namespaces** lists each v2 directory that moves, and the directories in it that stay, such as the audit logs.
 - **Needs attention** groups the items that need a decision, each group with what to do. The preview also lists the runs that are running now, which the first start cancels. [Items That Need Attention](#items-that-need-attention) explains each group.
 
@@ -290,9 +290,21 @@ This happens when `paths.data_dir` is the Dagu home, since `paths.namespaces_dir
 
 ### `file-in-place`
 
-**Files that run in place.** Each DAG file of a workspace keeps running where it is, as its namespace's DAG, with the base config listed with the namespace. Nothing to do.
+**Files that run in place.** Each DAG file of a workspace keeps running where it is, as its namespace's DAG, with the settings it had on v2. Nothing to do.
 
 To move a file into its namespace, move it to `<namespaces_dir>/X/` by hand or in git. It keeps its name and run history. A relative `working_dir` or file path in it then resolves from the new directory. While both files exist, the one in `<namespaces_dir>/X/` runs. A namespace with a file that runs in place cannot be deleted.
+
+### `copied-base-config`
+
+**Base configs copied into namespaces.** A namespace inherits no base config, so Dagu writes `<namespaces_dir>/X/base.yaml` for each namespace made from a workspace. The file has the settings that the workspace's DAGs got on v2: those of `paths.base_config`, with those of `<dags_dir>/workspaces/W/base.yaml` over them.
+
+A later change to one of the two v2 files does not reach the namespace. When you change a shared setting, such as an SMTP password, change it in each namespace's `base.yaml`.
+
+- The copy holds the credentials of the v2 files. Only the user that runs Dagu can read it on the host, and developers of the namespace see it under **Base Config**.
+- When both files had settings, the copy has none of their comments. The v2 files keep theirs.
+- A `base.yaml` that already exists in `<namespaces_dir>/X/` stays as it is, and the namespace is not listed.
+- A v2 file that is not valid YAML is copied alone, as it is. The namespace's DAGs do not load, as on v2, until you correct the copy. Then add the settings of the other v2 file to it.
+- When Dagu cannot write the file, it does not start, and the error names the directory. Make the directory writable, then start Dagu again.
 
 ### `copied-global-setting`
 
@@ -358,7 +370,7 @@ To move a file into its namespace, move it to `<namespaces_dir>/X/` by hand or i
 
 None of these steps is required. Each finishes the move to the v3.0 layout. Below, `X` is the namespace's name and `W` the name of the workspace it came from; they differ only for a [renamed workspace](#renamed-workspace).
 
-- **Base config.** A namespace made from a workspace reads `paths.base_config`, then `<dags_dir>/workspaces/W/base.yaml`, until `<namespaces_dir>/X/base.yaml` exists. Then it reads that file alone, so copy into it what it needs from both files. The [migration report](#read-the-migration-report) lists the base config files each namespace reads, in order.
+- **Base config.** Check `<namespaces_dir>/X/base.yaml`, which the upgrade wrote, and remove the settings that the namespace does not need. Nothing reads `<dags_dir>/workspaces/W/base.yaml` any more, so you can delete it.
 - **Wiki.** A namespace made from a workspace reads its Wiki from `<wiki_dir>/W/` until `<namespaces_dir>/X/wiki/` exists. To move it, move the pages there with any tool. The server moves their attachments, revisions, and page metadata the next time it opens the namespace's Wiki.
 - **DAG files.** Move each file that runs in place into `<namespaces_dir>/X/`, as [`file-in-place`](#file-in-place) says. A new file in `paths.dags_dir` whose `workspace` label names a migrated namespace does not load, and the error names the namespace.
 - **Path keys.** Remove the paths in the last row of [What Changes](#what-changes) from `config.yaml` and the environment. The server warns at startup while `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, or `paths.event_store_dir` is set.
