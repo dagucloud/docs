@@ -134,7 +134,6 @@ The tables list the action and the resource that Dagu sends for each operation. 
 | `runs.start` | namespace | Resume a backfill, or dismiss the notice of a failed one |
 | `runs.stop` | namespace | Cancel a backfill |
 | `queues.read` | namespace | Read queues and the runs they hold |
-| `stream.read` | namespace | Open the live-update stream of the UI |
 | `connections.use` | namespace | Call the tools of a connection |
 | `<area>.read`, `<area>.write` | namespace | Read or change one area: `base_config`, `secrets`, `profiles`, `sync`, `wiki`, `views`, `skills`, or `inventories` |
 
@@ -145,6 +144,7 @@ In these areas, Dagu asks about some operations on the namespace and about the o
 | Action | Asked on the namespace | Asked on the server |
 | --- | --- | --- |
 | `workflows.search` | Search the text of all definitions of one namespace | Search every namespace, when the request names none |
+| `stream.read` | Open the live-update stream of the UI | Read the notices of run changes in every namespace |
 | `wiki.read` | Read pages, or search those of one namespace | Search the pages of every namespace, when the request names none |
 | `connections.read` | Read connections, their models, and their tools | Read OAuth apps, connection providers, and connection templates |
 | `connections.write` | Create, change, delete, test, or authorize a connection | Create, change, or delete an OAuth app |
@@ -203,7 +203,7 @@ A later release can add operations. A policy that allows only listed actions den
 - **`workflows.write`, `runs.start_spec`, and edit and retry** set the commands that a run executes. These commands have Dagu's access to every workflow and run on their host. Grant them only to people you trust with that access.
 - **`mcp.use`** grants everything that the MCP tools do in every namespace: read, edit, and run workflows, read runs and logs, and add workers. With `allow_web_upgrade: true`, it also grants upgrades of the server. The Git Sync tools also need `sync.read` on the namespace, and for changes and pulls also `sync.write`.
 - **`remote_nodes.use`** grants every operation on that node, because the node does not ask the PDP.
-- **`stream.read`** grants the live data of every workflow and run of the namespace. It also grants the notices of run changes in every namespace.
+- **`stream.read`** grants the live data of every workflow and run of the namespace. Asked on the server instead of a namespace, it grants the notices of run changes in every namespace.
 
 ## Responses
 
@@ -219,7 +219,7 @@ A PDP outage gets `503` rather than `403`, so it is not mistaken for a denial. T
 ## What the Hook Covers
 
 - **REST API**: every operation, checked after the token.
-- **Live updates**: the stream asks `stream.read` when it opens and again at each heartbeat, every `sse.heartbeat_interval` (`10s` by default). It closes once the PDP denies it or gives no decision. An open stream outlives the token it opened with, so this check is what ends it after a grant is revoked.
+- **Live updates**: the stream asks `stream.read` when it opens and again at each heartbeat, every `sse.heartbeat_interval` (`10s` by default). It closes once the PDP denies it or gives no decision. An open stream outlives the token it opened with, so this check is what ends it after a grant is revoked. The topic `dagrunnotices:allnamespaces` also asks `stream.read` on the server, when a stream subscribes to it and at each heartbeat. A denial ends that topic alone, with the code `unauthorized`.
 - **MCP**: each request needs a valid token and `mcp.use`.
 - **Remote nodes**: a request with `?remoteNode=` needs `remote_nodes.use` on that node before it is forwarded.
 - **No token needed**: `/api/v1/health`, `/api/v1/auth/login`, `/api/v1/auth/setup`, webhook triggers under `/api/v1/webhooks/`, and `/api/v1/metrics` when `metrics: public`. The PDP is not asked about them.
