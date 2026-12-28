@@ -211,17 +211,25 @@ steps:
 
 ### Hosts of the Model {#model-hosts}
 
-The example does not list OpenAI, because Dagu makes the requests of a [model connection](#connection) outside the sandbox. With a key or a sign-in, the CLI makes them itself, so add its hosts:
+The example does not list OpenAI, because Dagu makes the requests of a [model connection](#connection) outside the sandbox. With an API key or a sign-in, the CLI makes them itself, so add the hosts:
 
-| Authentication | Codex | Claude Code |
-| --- | --- | --- |
-| Model connection | None | None |
-| API key | `api.openai.com` | `api.anthropic.com` |
-| Sign-in | `chatgpt.com`, `auth.openai.com` | `api.anthropic.com`, `platform.claude.com` |
+| The CLI uses | Add to `network` |
+| --- | --- |
+| A model connection | Nothing |
+| An API key of OpenAI | `api.openai.com` |
+| An API key of Anthropic | `api.anthropic.com` |
+| An API key of Google Gemini | `generativelanguage.googleapis.com` |
+| An API key of DeepSeek | `api.deepseek.com` |
+| The sign-in of Codex | `chatgpt.com`, `auth.openai.com` |
+| The sign-in of Claude Code | `api.anthropic.com`, `platform.claude.com` |
+| The sign-in of Gemini CLI | `cloudcode-pa.googleapis.com`, `oauth2.googleapis.com` |
+| The sign-in of Droid | `api.factory.ai`, `api.workos.com` |
+| The sign-in or a token of Copilot | `api.github.com`, `"*.githubcopilot.com"` |
 
-The second host of a sign-in renews it. Without that host, the agent works until the sign-in expires, and then fails.
+- **An API key** needs the same host in every CLI. OpenCode with a key of OpenAI needs `api.openai.com`, as Codex does.
+- **A sign-in** expires, and the CLI renews it at `auth.openai.com`, `platform.claude.com`, `oauth2.googleapis.com`, or `api.workos.com`. Without that host, the agent works until then, and then fails.
 
-For another CLI or tool, run the step once. Its **Details** in the UI list each refused destination, and [**Allow**](./network#allow) adds the ones that you want. An agent may also try hosts that it can do without, such as those for telemetry and plugins.
+For any other CLI or provider, run the step once. Its **Details** in the UI list each refused destination, and [**Allow**](./network#allow) adds the ones that you want. An agent may also try hosts that it can do without, such as those for telemetry and plugins.
 
 ## The Agent CLI
 
