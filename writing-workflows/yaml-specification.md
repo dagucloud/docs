@@ -320,7 +320,7 @@ A `retry_policy` at the top level makes the scheduler start the whole run again 
 
 #### DAG Outputs
 
-`outputs` at the top level names the results that a run of the DAG returns. Each value is exactly one declared output of a top-level step.
+`outputs` at the top level names the results that a run of the DAG returns. Each value is exactly one output of a top-level step.
 
 ```yaml
 outputs:
@@ -343,6 +343,7 @@ steps:
 
 - Only a run that succeeded or partially succeeded has results.
 - A result is left out when its step published nothing or the value was masked as a secret.
+- A parent DAG gets each value with its JSON type: `3` from a JSON object or a `type: json` output stays a number, and a `name=value` record is text. The REST API and the UI show every value as text.
 - A result replaces a value that a step publishes under the same name, for example with `outputs.write`.
 - Top-level `outputs` does not change when steps run.
 
@@ -762,7 +763,7 @@ Body steps read the item as `${foreach.item}`, or under the `as` name, with `${f
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `outputs` | list | Declared outputs, each with `name` and `type` (`string` or `json`), written to `$DAGU_OUTPUT_FILE`. In `type: build`, `path` instead of `type`. A string output can add `display: link`. See [Outputs](/writing-workflows/outputs). |
+| `outputs` | list | Optional checks of the outputs that the step writes to `$DAGU_OUTPUT_FILE`: each has `name`, and may have `type` (`string` or `json`) and `schema`, an inline JSON Schema. In `type: build`, `path` instead of `type`. A string output can add `display: link`. See [Declare Outputs](/writing-workflows/outputs#declare-outputs). |
 | `output` | string or map | A string captures stdout into a variable. A map publishes structured outputs; see [Object-Form `output`](/writing-workflows/outputs#object-form). |
 | `output_schema` | map | Inline JSON Schema that stdout JSON must match. On `chat.completion`, the shape the model answers in. |
 | `inputs` | list | Build inputs, each with `name` and `path`. See [Build Workflows](/writing-workflows/incremental-workflows). |

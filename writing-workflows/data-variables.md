@@ -110,7 +110,7 @@ Parameters are also environment variables, so a script can read `$environment`. 
 
 ## Step Outputs {#step-references}
 
-A step declares its outputs and writes them to `$DAGU_OUTPUT_FILE` as `name=value` lines. A later step reads one with `${steps.ID.outputs.NAME}`, and Dagu orders the two steps from that reference.
+A step writes its outputs to `$DAGU_OUTPUT_FILE`, as `name=value` lines or as one JSON object. A later step reads one with `${steps.ID.outputs.NAME}`, and Dagu orders the two steps from that reference.
 
 ```yaml
 steps:
@@ -118,9 +118,6 @@ steps:
     run: |
       printf 'region=us-east-1\n' >> "$DAGU_OUTPUT_FILE"
       printf 'replicas=3\n' >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: region
-      - name: replicas
 
   - id: deploy
     run: |
@@ -128,7 +125,7 @@ steps:
         --replicas "${steps.get_config.outputs.replicas}"
 ```
 
-Add `type: json` to an output whose value must be valid JSON. Some actions publish outputs without `outputs`, such as a [human task](/writing-workflows/human-tasks#generated-step-outputs) form. See [Outputs](/writing-workflows/outputs).
+List the names under `outputs` to have Dagu check them, also against a type or a JSON Schema; see [Declare Outputs](/writing-workflows/outputs#declare-outputs). Some actions publish outputs of their own, such as a [human task](/writing-workflows/human-tasks#generated-step-outputs) form. See [Outputs](/writing-workflows/outputs).
 
 ### Captured Stdout {#output}
 
@@ -145,7 +142,7 @@ steps:
     run: echo "Today is $TODAY"
 ```
 
-Prefer declared outputs for new workflows: they are validated, named per step, and add the dependency for you.
+Prefer step outputs for new workflows: they are named per step, leave stdout to the logs, and add the dependency for you.
 
 ### JSON Paths {#json-paths}
 
@@ -164,7 +161,7 @@ steps:
     run: echo "Connecting to $DB_HOST"
 ```
 
-`${steps.ID.outputs.NAME}` has no path form. Publish each field you need as its own output, or pass a `type: json` output to a step that parses it. See [JSON Outputs](/writing-workflows/outputs#json-outputs).
+The same works on a step output, as in `${steps.ID.outputs.NAME.db.host}` and `${steps.ID.outputs.NAME.tags[0]}`. See [JSON Outputs](/writing-workflows/outputs#json-outputs).
 
 ### Output Size Limit {#output-limits}
 
