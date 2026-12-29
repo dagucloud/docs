@@ -36,6 +36,8 @@ steps:
 
 `get_version` publishes `version` by writing it to `$DAGU_OUTPUT_FILE`. It needs an `id`, so that other steps can refer to it. Dagu does not read these values from stdout, so the step can print anything it likes. `build_image` waits for `get_version` because of the reference; see [Dependencies](#dependencies).
 
+Dagu inserts the value before the shell reads the command, so a `$(...)` in the value runs. Pass a value that you do not control through `env`; see [Inserted Values Are Not Escaped](/writing-workflows/quoting-and-escaping#quoting-does-not-sanitize-inserted-values).
+
 ## Output File Format
 
 <a id="output-names"></a>

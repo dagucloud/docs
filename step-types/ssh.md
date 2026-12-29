@@ -133,7 +133,11 @@ steps:
       user: deploy
       host: app.example.com
       key: { secret: ssh/deploy-key }
-      command: printf 'release=%s\n' "$(cat "$APP_DIR/RELEASE")" >> "$DAGU_OUTPUT_FILE"
+      command: |
+        {
+          printf 'release='
+          cat "$APP_DIR/RELEASE"
+        } >> "$DAGU_OUTPUT_FILE"
     outputs:
       - name: release
 
