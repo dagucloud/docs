@@ -133,7 +133,7 @@ The tables list the action and the resource that Dagu sends for each operation. 
 | `runs.start_spec` | namespace | Run a spec that is sent with the request |
 | `runs.start` | namespace | Resume a backfill, or dismiss the notice of a failed one |
 | `runs.stop` | namespace | Cancel a backfill |
-| `queues.read` | namespace | Read queues and the runs they hold |
+| `queues.read` | namespace | Read queues and the runs of the namespace that they hold. A queue in `config.yaml` also counts the runs of other namespaces, without naming them |
 | `connections.use` | namespace | Call the tools of a connection |
 | `<area>.read`, `<area>.write` | namespace | Read or change one area: `base_config`, `secrets`, `profiles`, `sync`, `wiki`, `views`, `skills`, or `inventories` |
 
@@ -197,6 +197,11 @@ When the tables do not list an operation, Dagu builds the action from the first 
 Paths of one workflow or run use the actions from the first table: `workflows.read` or `workflows.write` under `/dags/{fileName}`, and `runs.read` or `runs.update` under `/dag-runs/{name}`.
 
 A later release can add operations. A policy that allows only listed actions denies them until you add their names.
+
+### What an Allowed Request Sees
+
+- **Allowed on a namespace**, or on a workflow or run of it: the request sees that namespace alone. When the namespace has no workflow of the requested name, the `404` does not say which other namespaces have one.
+- **Allowed on the server**: the request sees every namespace. This includes every MCP request, through `mcp.use`.
 
 ### Grants That Cover More Than They Name
 
