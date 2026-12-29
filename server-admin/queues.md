@@ -70,7 +70,7 @@ dagu dequeue batch --dag-run=etl-daily:my-run-id
 dagu dequeue batch
 ```
 
-`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` without `--dag-run` removes the run next in line. In the UI, **Start** on a workflow page enqueues the run by default. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
+`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` without `--dag-run` removes the run of the addressed namespace that is next in line. In the UI, **Start** on a workflow page enqueues the run by default. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
 
 ## Reasons a Run Stays Queued {#queued-runtime-conditions}
 

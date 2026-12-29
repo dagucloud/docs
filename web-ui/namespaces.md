@@ -151,7 +151,7 @@ cd /tmp && dagu start cleanup                                 # default
 - A DAG file given by path must be in the addressed namespace, in the library, or outside every namespace. A file of another namespace is refused, and the error names its namespace.
 - Every step that runs on the server gets `DAGU_NAMESPACE` set to its run's namespace, so a `dagu` command in the step addresses that namespace. A step on a worker does not.
 - `dagu server`, `scheduler`, `coordinator`, `start-all`, and `worker` serve every namespace and refuse `--namespace`.
-- `--namespace` needs the local context. A remote context addresses the default namespace.
+- With a [remote context](/getting-started/cli#remote-contexts), `--namespace`, else `DAGU_NAMESPACE`, names a namespace of that server, else the command addresses `default`. The current directory does not choose. A step of `billing` that runs `dagu --context prod start invoices` therefore starts the DAG in `billing` on `prod`. Pass `--namespace default` to address the default namespace there.
 
 ### API and MCP
 

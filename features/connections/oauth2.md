@@ -231,7 +231,7 @@ Every URL is HTTPS, or plain HTTP to a loopback address for local testing. A URL
 
 | Flag | Meaning |
 | --- | --- |
-| `--namespace` | The namespace that owns the connection. Default: `DAGU_NAMESPACE`, else the namespace of the current directory, else `default`. Not with a remote context |
+| `--namespace` | The namespace that owns the connection. Default: `DAGU_NAMESPACE`, else the namespace of the current directory, else `default`. With a remote context, the current directory does not count |
 | `--scopes` | Scopes, separated by commas or spaces. Repeat it for more. Required |
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--grant` | `authorization_code` (default), `device_code`, or `client_credentials` |

@@ -129,7 +129,7 @@ dagu --context staging status nightly-backup
 
 - `--server` is the API base URL, not the UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
 - Remote commands act on DAGs that exist on that server. Pass the DAG's file name or unique name; a local path such as `./job.yaml` is rejected.
-- `--namespace` works only in the local context. A remote context addresses the server's default namespace.
+- `--namespace`, else `DAGU_NAMESPACE`, names a [namespace](/web-ui/namespaces) of that server, else the command addresses `default`. The current directory does not choose. When the server does not have the namespace, or the context's API key cannot see it, the command fails before it changes anything.
 - `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the UI or the REST API `profile` field.
 - Contexts are stored under `paths.contexts_dir`, with API keys encrypted at rest. Manage them with [`context`](#context).
 
@@ -361,7 +361,7 @@ The run must be running or waiting. `release` continues a waiting run in the for
 
 ### `dequeue`
 
-Remove a queued run, or the next item of a queue.
+Remove a queued run, or the addressed namespace's next run in a queue.
 
 ```bash
 dagu dequeue [--dag-run <dag>:<run-id>] <queue>
@@ -369,7 +369,7 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the next queued item is removed |
+| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the next queued run of the addressed namespace is removed. A [remote context](#remote-contexts) looks for that run among the first 101 of the queue, and past them asks for this flag |
 
 ```bash
 dagu dequeue default --dag-run etl:batch-001

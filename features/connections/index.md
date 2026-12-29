@@ -221,11 +221,11 @@ While connections are off:
 | `dagu connection apps list` | Lists the OAuth apps, without secrets |
 | `dagu connection apps remove APP` | Removes an OAuth app that no connection uses |
 
-- Every command except `providers` and `apps` acts in the namespace that `--namespace`, `DAGU_NAMESPACE`, or the current directory addresses, as [Choose a Namespace](/web-ui/namespaces#choose-a-namespace) describes. A remote context acts in its server's default namespace and refuses `--namespace`.
+- Every command except `providers` and `apps` acts in the namespace that `--namespace`, `DAGU_NAMESPACE`, or the current directory addresses, as [Choose a Namespace](/web-ui/namespaces#choose-a-namespace) describes. With a remote context, the current directory does not count.
 - `add` and `reconnect` take `--no-browser`, which prints the sign-in URL instead of opening a browser, such as over SSH.
 - `tools` and `call` take `--server` to pick a service of a provider with presets, such as `gmail`. An `mcp` connection takes none.
 - `add` asks on a terminal for what its flags leave out, and reads secrets without echo. Without a terminal it fails, naming what is missing.
-- Every command calls the REST API of a running server. With a [remote context](/getting-started/cli#remote-contexts), it is the server of that context. With the `local` context, it is the server that the configuration of this host describes. With builtin or OIDC authentication, the `local` context has no credential, so add a context with an API key. Such a context reaches only the default namespace. Manage the connections of another namespace in the UI, or through the REST API with `?namespace=`.
+- Every command calls the REST API of a running server. With a [remote context](/getting-started/cli#remote-contexts), it is the server of that context. With the `local` context, it is the server that the configuration of this host describes. With builtin or OIDC authentication, the `local` context has no credential, so add a context with an API key.
 - No command prints a client secret, API key, refresh token, or access token.
 
 ## Related Pages

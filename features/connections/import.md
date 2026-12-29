@@ -72,7 +72,7 @@ steps:
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--refresh-token-stdin` | Read the token from the first line of stdin. Without a terminal it is required. On a terminal, the CLI asks for the token without echo either way |
 | `--device-code` | Create a device code connection, which [reconnects](/features/connections/oauth2#device-code) with a code. Needs an app with a `public` client and a device authorization URL |
-| `--namespace` | The namespace that owns the connection. Default: `DAGU_NAMESPACE`, else the namespace of the current directory, else `default`. Not with a remote context |
+| `--namespace` | The namespace that owns the connection. Default: `DAGU_NAMESPACE`, else the namespace of the current directory, else `default`. With a remote context, the current directory does not count |
 
 `POST /connections/{name}/import` does the same through the REST API.
 
