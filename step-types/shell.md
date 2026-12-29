@@ -207,7 +207,7 @@ Other step fields that shell steps use often: `working_dir`, `env`, `stdin`, `st
 ## Output
 
 - **Stdout and stderr** go to the step log. Set `stdout.artifact` to also save stdout as a run artifact; see [Artifacts](/writing-workflows/artifacts#stream-output-to-artifacts).
-- **Outputs**: declare names in `outputs` and write `name=value` lines to `$DAGU_OUTPUT_FILE`. Later steps read them as `${steps.<id>.outputs.<name>}`. See [Outputs](/writing-workflows/outputs).
+- **Outputs**: write `name=value` lines, or one JSON object, to `$DAGU_OUTPUT_FILE`. Later steps read them as `${steps.<id>.outputs.<name>}`. See [Outputs](/writing-workflows/outputs).
 - **Exit code**: zero succeeds; any other code fails the step. For a list, the first failing entry decides.
 
 ## Errors and Limits

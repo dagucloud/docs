@@ -72,7 +72,7 @@ The schedule references `${context.run.scheduled_at}`, `interval_start`, `interv
 | `${context.paths.artifacts_dir}`<br>`DAG_RUN_ARTIFACTS_DIR` | [Artifact directory](#artifacts-directory), when artifact storage is on |
 | `${context.paths.step_stdout_file}`<br>`DAG_RUN_STEP_STDOUT_FILE` | Current step stdout log |
 | `${context.paths.step_stderr_file}`<br>`DAG_RUN_STEP_STDERR_FILE` | Current step stderr log |
-| `${context.paths.step_output_file}`<br>`DAGU_OUTPUT_FILE` | File that receives [declared outputs](/writing-workflows/outputs) |
+| `${context.paths.step_output_file}`<br>`DAGU_OUTPUT_FILE` | File that receives the [outputs](/writing-workflows/outputs) of the step |
 
 Step values change for every step, so `${context.step.name}` and the step log paths always point at the step or handler that is running.
 
@@ -329,5 +329,5 @@ A parameter or variable named `context`, `run`, or `step` does not collide with 
 
 - [Variables Reference](/writing-workflows/template-variables): reference forms, timing, and precedence
 - [Environment Variables](/writing-workflows/environment-variables): defining your own variables
-- [Outputs](/writing-workflows/outputs): `DAGU_OUTPUT_FILE` and declared outputs
+- [Outputs](/writing-workflows/outputs): `DAGU_OUTPUT_FILE` and step outputs
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): using run status in handlers

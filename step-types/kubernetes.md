@@ -301,6 +301,22 @@ pod_failure_policy:
 
 ## Output
 
+- **Values**: write them to `$DAGU_OUTPUT_FILE`, which names a file in the Pod. Later steps read them as [outputs](/writing-workflows/outputs), and the log can hold anything:
+
+  ```yaml
+  steps:
+    - id: build
+      action: kubernetes.run
+      with:
+        image: my/builder
+        # ./build prints {"version": "v1.2.3"}
+        command: sh -c './build --json > "$DAGU_OUTPUT_FILE"'
+
+    - id: deploy
+      run: ./deploy.sh "${steps.build.outputs.version}"
+  ```
+
+  The file must stay under 4,096 bytes, or under 12,288 bytes divided by the number of containers in a Pod with more than three. For a larger result, store it elsewhere and publish its location.
 - **Logs**: Kubernetes merges stdout and stderr, so both appear in the step's stdout log. Capture them with `output: NAME` or `stdout.artifact`.
 - **Exit code**: the container's exit code is recorded when the Pod terminates.
 - **Result**: the step succeeds when the Job completes. When the Job fails, the step error names the Job's failure condition, such as reaching its backoff limit.

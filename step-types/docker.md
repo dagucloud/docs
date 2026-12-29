@@ -175,7 +175,24 @@ Pull policies:
 
 - **Logs**: the container's stdout and stderr go to the step log. On failure, the step error includes the last lines of stderr.
 - **Exit code**: the container's exit code (or the failing command's, for a list) is the step's exit code.
-- **Values**: capture stdout with `output: NAME`, or save it as an artifact with `stdout.artifact`. See [Capturing Stdout](/writing-workflows/outputs#capturing-stdout).
+- **Values**: write them to `$DAGU_OUTPUT_FILE`, which names a file in the container that any user can write. Later steps read them as [outputs](/writing-workflows/outputs):
+
+  ```yaml
+  steps:
+    - id: build
+      action: docker.run
+      with:
+        image: my/builder
+        # ./build prints {"version": "v1.2.3"}
+        command: sh -c './build --json > "$DAGU_OUTPUT_FILE"'
+        auto_remove: true
+
+    - id: deploy
+      run: ./deploy.sh "${steps.build.outputs.version}"
+  ```
+
+  Dagu cannot create the file in an existing container with a read-only root filesystem.
+- **Captured stdout**: `output: NAME` captures it into a variable, and `stdout.artifact` saves it as an artifact. See [Capturing Stdout](/writing-workflows/outputs#capturing-stdout).
 
 ## Registry Authentication
 

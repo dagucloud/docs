@@ -299,14 +299,12 @@ Steps do not see the server's full environment. See [Environment Variables](/wri
 
 ## Pass Values Between Steps
 
-A step publishes named values by writing `name=value` lines to `$DAGU_OUTPUT_FILE` and declaring them under `outputs`. Later steps read them with `${steps.<id>.outputs.<name>}`:
+A step publishes named values by writing `name=value` lines, or one JSON object, to `$DAGU_OUTPUT_FILE`. Later steps read them with `${steps.<id>.outputs.<name>}`:
 
 ```yaml
 steps:
   - id: get_version
     run: printf 'version=%s\n' "$(git rev-parse --short HEAD)" >> "$DAGU_OUTPUT_FILE"
-    outputs:
-      - name: version
 
   - id: build
     run: docker build -t "app:${steps.get_version.outputs.version}" .

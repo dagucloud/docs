@@ -123,6 +123,11 @@ Workers that still mount the data directory of the server must connect to the co
 
 ## Version Notes {#version-notes}
 
+### Upgrading From 2.x to 3.0 {#upgrading-to-3-0}
+
+- **A missing output fails the step that reads it.** In 2.x, `${steps.build.outputs.tag}` stayed in the text when `build` succeeded without publishing `tag`, and a step that passed it on through `env` could still succeed. In 3.0, the reading step fails before it starts, and the error lists what `build` published. This includes a variable that `output: TAG` sets, which this form never read. Correct the name, or read the variable as `$TAG`. See [Dependencies](/writing-workflows/outputs#dependencies).
+- **The short form reads into a JSON list.** When the text of an output is `[1,2]`, `${build.outputs.code[0]}` gives `1`. In 2.x it gave the first character, `[`.
+
 ### Upgrading From 2.31.1 or Earlier {#upgrading-from-2-31-1-or-earlier}
 
 Later releases add [chat steps](/writing-workflows/chat-steps) with coding agents. The new step keys are `ask_user`, `conversation`, and `chat` on `agent.run` and `harness.run`.

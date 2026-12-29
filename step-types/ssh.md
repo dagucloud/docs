@@ -112,7 +112,15 @@ For a fleet, define the hosts once in a [node inventory](/writing-workflows/node
 
 ## Pass Values In and Out
 
-Names the DAG defines, such as `env:` variables, parameters, secrets, and step outputs, are filled in before the script is sent. Other variables, such as `$HOME`, are expanded on the remote host. To use the remote output in a later step, capture it with `output:`:
+Names the DAG defines, such as `env:` variables, parameters, secrets, and step outputs, are filled in before the script is sent. Other variables, such as `$HOME`, are expanded on the remote host.
+
+::: warning
+A value is written into the script as code. Restrict a parameter that users set at run time with `pattern` or `enum`; see [Parameters](/writing-workflows/parameters).
+:::
+
+### Return Values {#return-values}
+
+Write the values that a later step needs to `$DAGU_OUTPUT_FILE`, and declare them under `outputs`:
 
 ```yaml
 params:
@@ -125,17 +133,18 @@ steps:
       user: deploy
       host: app.example.com
       key: { secret: ssh/deploy-key }
-      command: cat "$APP_DIR/RELEASE"
-    output: RELEASE
+      command: printf 'release=%s\n' "$(cat "$APP_DIR/RELEASE")" >> "$DAGU_OUTPUT_FILE"
+    outputs:
+      - name: release
 
   - id: report
-    depends: current_release
-    run: echo "app.example.com runs $RELEASE"
+    run: echo "app.example.com runs ${steps.current_release.outputs.release}"
 ```
 
-::: warning
-A value is written into the script as code. Restrict a parameter that users set at run time with `pattern` or `enum`; see [Parameters](/writing-workflows/parameters).
-:::
+The variable names a file in `/tmp` on the remote host that only the remote user can read. Dagu copies it back in a second session on the same connection and removes it.
+
+- Without `outputs`, `$DAGU_OUTPUT_FILE` is not set on the remote host.
+- A key or server that forces a command (`command=` in `authorized_keys`, or `ForceCommand`) runs that command in each session, so outputs do not work there. Capture stdout with `output: NAME` instead; see [Capturing Stdout](/writing-workflows/outputs#capturing-stdout).
 
 ## Authentication
 
