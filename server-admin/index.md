@@ -49,6 +49,7 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | Pick an authentication method | [Authentication](/server-admin/authentication/) |
 | Users, roles, and API keys | [Builtin Auth (RBAC)](/server-admin/authentication/builtin), [API Keys](/server-admin/authentication/api-keys) |
 | Single sign-on | [OIDC](/server-admin/authentication/oidc), [Proxy Authentication](/server-admin/authentication/proxy) |
+| Keep teams or customers apart | [Multi-Tenancy](/server-admin/multi-tenancy/), [Namespaces](/server-admin/namespaces) |
 | Serve HTTPS | [TLS/HTTPS](/server-admin/authentication/tls) |
 | Restrict which hosts, origins, and client IPs reach the server | [Server Configuration](/server-admin/server#restrict-network-access) |
 | Remote access without opening a port | [Tunnel (Tailscale)](/server-admin/tunnel) |

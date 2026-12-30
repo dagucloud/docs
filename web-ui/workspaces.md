@@ -12,7 +12,7 @@ A workspace groups workflows, runs, and Wiki pages by team or function, such as 
 Every workspace shares the server's scheduler, workers, queues, storage, and Git Sync. To separate development, staging, and production, run [separate Dagu deployments](/server-admin/deployment/multi-environment).
 :::
 
-v3.0 replaces workspaces with namespaces. No action is needed now. See [Namespaces in v3.0](#namespaces-in-v3-0).
+Workspaces are a feature of v2. In v3.0, [namespaces](/server-admin/namespaces) replace them. See [Namespaces in v3.0](#namespaces-in-v3-0).
 
 ## Select a Workspace
 
@@ -74,7 +74,7 @@ Admins set **Workspace Access** on each user and API key:
 
 Workflows in the default workspace follow the account's top-level role in both cases. See [User Management](/server-admin/authentication/user-management) and [API Keys](/server-admin/authentication/api-keys).
 
-Workspace access filters what accounts see and change. It does not isolate execution.
+Workspace access filters what accounts see and change. It does not isolate execution. [Multi-Tenancy](/server-admin/multi-tenancy/) says when to use separate servers.
 
 ## Rename and Delete
 
@@ -84,9 +84,20 @@ Deleting a workspace removes it from the selector. DAG files, run history, users
 
 ## Namespaces in v3.0
 
-v3.0 replaces workspaces with namespaces, and a migration command moves workspace settings into them. You can leave feedback on [GitHub](https://github.com/dagucloud/dagu/issues/3288).
+The first start of v3.0 makes a [namespace](/server-admin/namespaces) from each workspace, and moves its runs, settings, and roles there. DAG files stay where they are. A DAG without a workspace label belongs to the namespace `default`.
 
-When the server starts, it logs one warning, `Workspaces become namespaces in v3.0, and a migration command moves these settings, so no action is needed now`, with a `settings` attribute listing each workspace setting in use that v3.0 moves into namespaces:
+To upgrade:
+
+1. Run `dagu migrate workspaces` with the v3.0 binary. It changes nothing. It shows what will move and what needs your attention, such as DAGs that more people can see afterwards.
+2. Stop every server, scheduler, and coordinator that uses the data.
+3. [Back up](/server-admin/backup-restore) the data directory, the DAG directories, and each directory that you set elsewhere, such as `paths.log_dir`. If you set `DAGU_ENCRYPTION_KEY`, keep that key too. Without the backup, you cannot return to v2.
+4. Start v3.0. Runs that are active at that moment are canceled.
+
+You can leave feedback on [GitHub](https://github.com/dagucloud/dagu/issues/3288).
+
+### Settings That Move {#settings-that-move}
+
+When a v2 server starts, it logs one warning, `Workspaces become namespaces in v3.0, and a migration command moves these settings, so no action is needed now`, with a `settings` attribute listing each workspace setting in use that v3.0 moves into namespaces:
 
 | Setting | Reported when |
 | --- | --- |

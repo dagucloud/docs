@@ -598,6 +598,19 @@ const fullSidebar = [
         ],
       },
       {
+        text: "Multi-Tenancy",
+        link: "/server-admin/multi-tenancy/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/multi-tenancy/" },
+          { text: "Namespaces", link: "/server-admin/namespaces" },
+          { text: "Share a Server Between Teams", link: "/server-admin/multi-tenancy/teams" },
+          { text: "A Server for Each Customer", link: "/server-admin/multi-tenancy/customers" },
+          { text: "AI Agents and Model Accounts", link: "/server-admin/multi-tenancy/model-accounts" },
+          { text: "What Isolates What", link: "/server-admin/multi-tenancy/isolation" },
+        ],
+      },
+      {
         text: "Distributed Execution",
         link: "/server-admin/distributed/",
         collapsed: true,

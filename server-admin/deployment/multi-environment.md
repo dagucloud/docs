@@ -10,6 +10,8 @@ Give development, staging, and production each their own Dagu deployment. Git ca
 [Workspaces](/web-ui/workspaces) organize and authorize workflows inside one installation. They share its scheduler, queues, workers, storage, and Git Sync settings.
 :::
 
+To separate teams or customers instead of environments, see [Multi-Tenancy](/server-admin/multi-tenancy/).
+
 ```mermaid
 flowchart LR
   D["development branch"] --> DD["Development Dagu"] --> DX[("Development data")]

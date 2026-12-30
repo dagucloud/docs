@@ -48,7 +48,7 @@ Rules for grants:
 - The workspace must exist when you save the grant. See [Workspaces](/web-ui/workspaces).
 - Workflows without a workspace label stay visible to everyone through the top-level `viewer` role. Label workflows that must not be visible to everyone.
 
-Workspace access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run separate servers.
+Workspace access narrows what each person sees and changes inside one server. To separate teams that must not share a server's files, secrets, or workers, run [separate servers](/server-admin/multi-tenancy/).
 
 ## Manage Accounts in the UI {#manage-accounts-in-the-web-ui}
 
