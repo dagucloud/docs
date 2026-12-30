@@ -214,6 +214,7 @@ While connections are off:
 | `dagu connection add model [NAME] --preset PRESET` | Adds a model connection. See [Add the Connection From the CLI](/features/connections/models#from-the-cli) |
 | `dagu connection add google [NAME]` | Adds a Google Workspace connection |
 | `dagu connection add aws [NAME]`, or `gcp`, `azure`, `vault`, `oidc` | Adds an [identity connection](/features/identity/reference#identity-connections) for a cloud or another service that trusts this server |
+| `dagu connection update NAME` | Changes the settings of an identity connection. See [Change a Connection](/features/identity/reference#change-a-connection) |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
 | `dagu connection list` | Lists the workspace's connections with account and status, and model connections in a table of their own |
 | `dagu connection show NAME` | Shows status, account, scopes, bound hosts, and whether token export is on |

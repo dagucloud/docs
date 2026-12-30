@@ -16,9 +16,9 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 
 **Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. A call beyond the key's role fails with `unauthorized`. A few calls need more:
 
-- `developer` to profile a workbook, or to run YAML that is not saved as a DAG
+- `developer` to profile a workbook, to run YAML that is not saved as a DAG, or to test an identity
 - `manager` to set or clear a DAG's default runtime profile, or `admin` to set a protected one
-- `admin` to add a worker, upgrade the server, or delete a sandbox
+- `admin` to add a worker, upgrade the server, delete a sandbox, or test an identity of a library DAG
 
 ## Write, Run, and Fix a Workflow {#main-path}
 
@@ -449,6 +449,48 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 `workersError` beside `hosts` says that the hosts of some workers are missing from the list.
 :::
 
+## Let a Cloud Trust a DAG {#identities}
+
+With a [workload identity](/features/identity/), a DAG signs in to AWS, Google Cloud, Azure, Vault, or another service without a stored key. That provider must trust the DAG first. An agent can get the setup for that, and test the result.
+
+1. Get the setup of the DAG `etl`:
+
+   ```json
+   { "action": "setup_identity", "name": "etl" }
+   ```
+
+   `setup.cli` is a shell script that makes the provider trust the DAG. Dagu never runs it.
+
+2. Show the script to the user. It changes their cloud account, so the agent runs it only when the user asks, in a shell that is signed in as an admin of the provider.
+
+3. Test the trust. The server sends the provider the token that a run gets, and the DAG does not run:
+
+   ```json
+   { "action": "test_identity", "name": "etl" }
+   ```
+
+| `test` has | Meaning |
+| --- | --- |
+| `ok: true` and `principal` | The provider accepted the token as this principal. What it may do there is a matter of its permissions. |
+| `ok: true` without `principal` | The test cannot tell whether a run gets access, as for `oidc`, whose token is sent nowhere. `trust` says what the provider must hold, and `notes` what is left to check. |
+| `ok: false` | The test failed. `error` says why, and `trust` what the provider must hold. |
+
+An `oidc` identity has no script: its service must accept the issuer, the subject, and the audience in `setup`. When Dagu cannot write a setup, such as on a server that is not connected to Dagu Cloud, `setup.error` says why.
+
+::: details Identity fields and roles
+| Field | Use |
+| --- | --- |
+| `name` | The name of the DAG file. Leave it out when `identity` names a connection with the scope `namespace` or `server`. |
+| `identity` | Which identity, when the DAG has several: an [identity connection](/features/identity/reference#identity-connections), or a target such as the ARN of a role |
+| `format` | For `setup_identity`: `cli` (default), `terraform`, or `keys`. The result has only that document. `keys` sends Google Cloud or Vault the server's [new signing key](/features/identity/operate#rotate). |
+| `library` | `true` for a DAG of the shared library |
+
+| Action | Role |
+| --- | --- |
+| `setup_identity` | `viewer`, or `manager` when the setup has to create the server's first signing key |
+| `test_identity` | `developer`, or `admin` for a library DAG |
+:::
+
 ## Add a Worker {#adding-a-worker}
 
 `add_worker` does what [**Add worker**](/server-admin/distributed/workers/add-and-remove) does on the **System Status** page. It needs `admin`, and works only on the server's own endpoint.
@@ -616,6 +658,7 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 
 - Wiki changes take `default` or a workspace name, never `all`.
 - Skill changes check `SKILL.md` against the Agent Skills format, as the **Skills** page does. An apply fails with `conflict` if someone changed the skill since the call read it.
+- `rename_dag` returns the warning `identity_trust` when a provider may trust the DAG by its file name. [Set up the trust again](#identities), and [remove the old one](/features/identity/trust-policies#remove).
 - A DAG whose schedules name a profile gets the warning `profile_scoped_schedule_requires_default`. Those schedules stay inactive until the DAG's default profile matches; set it with `set_dag_profile`.
 
 #### DAGs That Already Have a `name` {#dags-with-a-name}

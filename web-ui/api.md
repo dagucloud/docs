@@ -248,7 +248,7 @@ extract	succeeded
 load	succeeded
 ```
 
-Use `latest` in place of the run ID to read the DAG's newest run. The run details hold the run's `status`, `statusLabel`, `params`, and times, and one entry in `nodes` per step.
+Use `latest` in place of the run ID to read the DAG's newest run. The run details hold the run's `status`, `statusLabel`, `params`, and times, and one entry in `nodes` per step. A step that used a [workload identity](/features/identity/) also has [`identities`](/features/identity/reference#step-identities).
 
 ::: details Example response (trimmed)
 ```json
@@ -1164,7 +1164,7 @@ These endpoints answer `404` while [connections](/features/connections/) are tur
 | `GET` | `/connections` | List connections |
 | `POST` | `/connections` | Create a connection |
 | `GET` | `/connections/{name}` | Read a connection |
-| `PATCH` | `/connections/{name}` | Update a connection's metadata |
+| `PATCH` | `/connections/{name}` | Update a connection's metadata, or the settings of an identity connection |
 | `DELETE` | `/connections/{name}` | Remove a connection |
 | `GET` | `/connection-attention` | Count the connections that need reconnecting |
 | `GET` | `/connection-providers` | List connection providers |

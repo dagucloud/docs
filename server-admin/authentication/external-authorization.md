@@ -202,7 +202,7 @@ A later release can add operations. A policy that allows only listed actions den
 ### Grants That Cover More Than They Name
 
 - **`workflows.write`, `runs.start_spec`, and edit and retry** set the commands that a run executes. These commands have Dagu's access to every workflow and run on their host. Grant them only to people you trust with that access.
-- **`mcp.use`** grants everything that the MCP tools do: read, edit, and run workflows, read runs and logs, and add workers. With `allow_web_upgrade: true`, it also grants upgrades of the server. The Git Sync tools also need `sync.read`, and for changes and pulls also `sync.write`.
+- **`mcp.use`** grants everything that the MCP tools do: read, edit, and run workflows, read runs and logs, and add workers. With `allow_web_upgrade: true`, it also grants upgrades of the server. The Git Sync tools also need `sync.read`, and for changes and pulls also `sync.write`. The [identity actions](/mcp/tools#identities) also need what the table above lists for reading the setup of an identity and for testing one.
 - **`remote_nodes.use`** grants every operation on that node, because the node does not ask the PDP.
 - **`stream.read`** grants the live data of every workflow and run.
 

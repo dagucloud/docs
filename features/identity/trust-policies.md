@@ -89,6 +89,8 @@ The cloud refuses the DAG after a change to its `iss` or `sub`. Run `dagu identi
 
 The setup adds the new trust and leaves the old one.
 
+A rename in the web UI or [over MCP](/mcp/tools#change-types) warns you when it can break a trust. [Changing an identity connection](/features/identity/reference#change-a-connection) can also need a new trust.
+
 ## Remove the Trust of a DAG That Is Gone {#remove}
 
 ::: warning
