@@ -34,8 +34,10 @@ Without Remote MCP on a server, clients read only what that server [reports](/ov
 | "Why did `nightly-backup` fail on batch-1?" | Reads the run and the failed step's log |
 | "Retry it from the failed step." | Retries the run from that step |
 | "Run `nightly-backup` at 2:00 instead." | Previews the DAG change, then applies it |
+| "Which `env=prod` servers have failed runs?" | Finds the servers [labeled](/mcp/dagu-cloud-tools#labels) `env=prod`, then reads their failed runs |
+| "Create a DAG on batch-1 that backs up `/srv/data` to S3 every night." | Writes the DAG from what batch-1's DAGs use, previews and applies it, then runs it until it succeeds |
 
-The retry needs **Read and operate** access, and the DAG change needs **Read, operate, and edit DAGs**. Each member [chooses the access](/mcp/dagu-cloud-clients#sign-in-and-choose-access) at sign-in.
+The retry needs **Read and operate** access, and the DAG changes need **Read, operate, and edit DAGs**. Each member [chooses the access](/mcp/dagu-cloud-clients#sign-in-and-choose-access) at sign-in.
 
 ## Work in the Chat {#in-the-chat}
 
