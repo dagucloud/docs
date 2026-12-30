@@ -79,6 +79,7 @@ const mcpItems = [
   { text: "Overview", link: "/mcp/" },
   {
     text: "Your Server",
+    collapsed: true,
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
       {
@@ -110,6 +111,7 @@ const mcpItems = [
   },
   {
     text: "Remote MCP",
+    collapsed: true,
     items: [
       { text: "Overview", link: "/mcp/dagu-cloud" },
       { text: "Turn It On", link: "/overview/cloud-remote-access" },
