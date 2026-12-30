@@ -31,7 +31,7 @@ Dagu sends a failed request again when waiting can help. You do not have to conf
 - **Log:** Each retry writes one line to the step's stderr, such as `model request: 429; retrying in 42s (2/6)`. The line never contains the provider's message.
 - **Permanent errors:** Dagu does not repeat a request after a missing or rejected key, an invalid request, an unknown model, or a request that is too long for the model.
 - **Streamed answers:** Dagu does not repeat a request when a part of the answer is already in the log.
-- **Slow answers:** Each request times out after 5 minutes.
+- **Slow answers:** A request times out when its answer does not start within 10 minutes, when no data of the answer comes for 5 minutes, or after 1 hour in all. The error names the limit. A long answer that keeps arriving is not cut off before the hour. An answer that does not stream usually starts only when it is complete, so it has 10 minutes. The step's timeout can end a request sooner.
 
 ## Try Another Model {#model-fallback}
 

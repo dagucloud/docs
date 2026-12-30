@@ -312,7 +312,7 @@ No setting changes these limits:
 | Time without new data in an answer | 5 minutes |
 | Time for one request | 1 hour |
 
-They replace the 5-minute request timeout of a chat step without a connection.
+A model request without a connection has the same three time limits. See [Reliability](/step-types/llm/reliability).
 
 ### On Workers
 
