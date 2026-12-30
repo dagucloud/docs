@@ -125,25 +125,26 @@ To pass a value between steps, prefer declared `outputs` and `${steps.ID.outputs
 
 ## Variable Precedence
 
-When the same name comes from several sources, the later source in this list wins. Dagu sets the first eight once, when the run starts:
+When the same name comes from several sources, the later source in this list wins. Dagu sets the first nine once, when the run starts:
 
 1. The environment of the Dagu process, [filtered](/writing-workflows/environment-variables#host-variables)
-2. Runtime profile defaults of the DAG's namespace
-3. Parameters
-4. Top-level `env` (entries of the base configuration first), then dotenv files
-5. Variables of the selected runtime profile
-6. Run variables that Dagu sets, such as `DAG_RUN_ID`
-7. Secrets of the selected runtime profile
-8. DAG `secrets`
+2. [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir), the folder of the DAG file
+3. Runtime profile defaults of the DAG's namespace
+4. Parameters
+5. Top-level `env` (entries of the base configuration first), then dotenv files
+6. Variables of the selected runtime profile
+7. Run variables that Dagu sets, such as `DAG_RUN_ID`
+8. Secrets of the selected runtime profile
+9. DAG `secrets`
 
 Each step adds its own values on top:
 
-9. `output: NAME` variables from finished earlier steps
-10. Step `env`
-11. Container `env` and `env_file`
-12. Values that Dagu sets for each attempt of the step, such as `DAG_RUN_STEP_STDOUT_FILE` and `DAGU_OUTPUT_FILE`
+10. `output: NAME` variables from finished earlier steps
+11. Step `env`
+12. Container `env` and `env_file`
+13. Values that Dagu sets for each attempt of the step, such as `DAG_RUN_STEP_STDOUT_FILE` and `DAGU_OUTPUT_FILE`
 
-So a secret overrides a DAG `env` value of the same name, and a step `env` entry overrides both for that step. The top-level `env`, dotenv files, and profiles never replace the `DAG_*` run variables. See [Runtime Profiles](/writing-workflows/runtime-profiles) for how a namespace's defaults and the selected profile combine.
+So a secret overrides a DAG `env` value of the same name, and a step `env` entry overrides both for that step. The top-level `env`, dotenv files, and profiles never replace the `DAG_*` run variables, except `DAG_DIR`. See [Runtime Profiles](/writing-workflows/runtime-profiles) for how a namespace's defaults and the selected profile combine.
 
 ## References Without a Value {#unresolved-references}
 

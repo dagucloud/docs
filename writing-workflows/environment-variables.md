@@ -180,7 +180,7 @@ When the same name comes from several sources, the later source wins. In short, 
 - **Run scope**, built once at run start: host environment, runtime profile defaults, parameters, DAG `env` (base config first) and `.env` files, the selected runtime profile, then secrets.
 - **Step scope**, added for each step: outputs of earlier steps, step `env`, then container `env` and `env_file`.
 
-Variables Dagu manages for a run, such as `DAG_RUN_ID` and `DAG_RUN_WORK_DIR`, cannot be replaced by `env`, `.env` files, or profiles. [Variable Precedence](/writing-workflows/template-variables#variable-precedence) has the full ordered list, and [Runtime Variables](/writing-workflows/runtime-variables) lists the managed variables.
+Variables Dagu manages for a run, such as `DAG_RUN_ID` and `DAG_RUN_WORK_DIR`, cannot be replaced by `env`, `.env` files, or profiles. Only [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir) can. [Variable Precedence](/writing-workflows/template-variables#variable-precedence) has the full ordered list, and [Runtime Variables](/writing-workflows/runtime-variables) lists the managed variables.
 
 ## Host Variables
 

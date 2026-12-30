@@ -84,7 +84,7 @@ steps:
     run: jq length orders.json
 ```
 
-A file path creates no dependency, so `count` needs `depends`. To run a script stored next to the DAG, set [`working_dir`](/writing-workflows/basics#working-directory) or declare the script as a [file dependency](/writing-workflows/file-dependencies). To reuse a file-producing step when its inputs have not changed, use a [build workflow](/writing-workflows/incremental-workflows).
+A file path creates no dependency, so `count` needs `depends`. To run a script stored beside the DAG, name it through [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir), such as `sh "$DAG_DIR/scripts/load.sh"`. To reuse a file-producing step when its inputs have not changed, use a [build workflow](/writing-workflows/incremental-workflows).
 
 ## Standard Input
 

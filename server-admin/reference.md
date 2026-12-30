@@ -362,7 +362,7 @@ Remote nodes are other Dagu servers that this UI can switch to. See [Remote Node
 
 ## Git Sync
 
-These keys set the Git Sync of the default namespace. The other namespaces set theirs on the **Git Sync** page. See [Git Sync](/server-admin/git-sync).
+These keys set the Git Sync of the default namespace. The other namespaces set theirs on the **Files** page. See [Git Sync](/server-admin/git-sync).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |

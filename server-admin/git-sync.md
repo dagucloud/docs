@@ -1,18 +1,18 @@
 ---
-description: Set up Git Sync on the Git Sync page or in config.yaml, pull workflows, scripts, Wiki pages, calendars, and skills from a Git branch, review diffs, publish edits as commits, and resolve conflicts.
+description: Set up Git Sync on the Files page or in config.yaml, pull workflows, scripts, Wiki pages, calendars, and skills from a Git branch, review diffs, publish edits as commits, and resolve conflicts.
 ---
 
 # Git Sync
 
 Git Sync keeps the workflows of a [namespace](/web-ui/namespaces) in a branch of a Git repository. **Pull** copies the repository's files into Dagu, and **Publish** commits edits made in Dagu and pushes them. A pull never overwrites an edit made in Dagu: the file becomes a conflict for you to resolve.
 
-![The Git Sync page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
+![The Files page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
 
 Use it to review workflow changes in pull requests, to keep their history, or to give staging and production the same workflows. It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, A2A publishing files, and the base config of a namespace. See [Repository Layout](#repository-layout).
 
 ## Set Up Git Sync {#set-up}
 
-Each namespace has its own Git Sync, with its own repository, or its own folder of a shared one. An admin sets it up on the **Git Sync** page, under **Resources** in the navigation, for the selected namespace:
+Each namespace has its own Git Sync, with its own repository, or its own folder of a shared one. An admin sets it up on the [**Files**](/web-ui/files) page, for the selected namespace:
 
 1. Select **Set up Git sync**.
 2. Enter the **Repository URL**, such as `https://github.com/acme/automation.git`, and the **Branch**.
@@ -39,7 +39,7 @@ A repository missing from the list is out of the app's reach: **Choose repositor
 
 ## Review Changes {#review-changes}
 
-The page lists files by status, and shows the diff of the file you select against the repository:
+The **Changes** tab of the **Files** page lists files by status, and shows the diff of the file you select against the repository. The **All** tab shows and edits [every file](/web-ui/files) of the DAG directory.
 
 | Status | Meaning |
 | --- | --- |
@@ -55,7 +55,7 @@ Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 
 - updates the files that were not changed here
 - keeps the edits made here, and marks a file **Conflict** when the repository changed it too
-- keeps the files deleted here as **Missing**, until you [delete them from the repository](#file-actions) or discard the deletion
+- keeps the files deleted here as **Missing**, until you [publish the deletion](#publish-a-deletion) or discard it
 - copies every file back when the DAGs directory holds none of the synced files, as on a new volume
 - treats a new DAG file with the content of one that left the repository as a rename: the DAG [keeps its settings](#renamed-dags), except its webhook
 
@@ -69,7 +69,36 @@ With publishing off, a pull copies every **Missing** file back.
 
 The files go out in one commit. If the push fails, the commit is rolled back.
 
-New DAG files, Wiki pages, calendars, and skills created in Dagu appear as **Untracked**. New supporting files, such as scripts, do not: commit them to the repository and pull.
+### New Files {#new-files}
+
+Every new file in the DAG directory and its subfolders appears as **Untracked**: a DAG, a Wiki page, a skill, and also a script, an SQL file, or a file that a run wrote there. **Publish** and `dagu sync publish --all` publish it with your other changes, so keep what does not belong in Git [out of it](#ignore).
+
+These new files are not listed:
+
+- a file that a `.gitignore` ignores, by the rules of Git
+- a [hidden file](/web-ui/files#hidden), such as `.env`. To commit one on purpose, use Git.
+- two files with the same [ID](#item-ids), such as `scripts/deploy.yaml` and `scripts/deploy`. The page names both. Rename one.
+- files past the first 1,000 new ones, or past 2,000 folders. The page then says so: add large folders, such as `node_modules`, to `.gitignore`.
+
+The page looks for new files at most every 30 seconds, so a file that a program wrote can take that long to appear.
+
+### Keep Files Out of Git {#ignore}
+
+Select an **Untracked** file and click **Ignore**, or ignore its folder. Dagu adds the path to the `.gitignore` at the top of the DAG directory. Publish that file too, so that every server ignores the same paths. You can also edit it under **All**, with any pattern that Git knows:
+
+```text
+# .gitignore
+/output/
+*.csv
+```
+
+A file that is already in the repository stays synced, also when a `.gitignore` names it.
+
+### Publish a Deletion {#publish-a-deletion}
+
+A file that you deleted here is under **Missing**, and the repository still has it. Check it to delete it from the repository in the same commit as your other changes. The page names each deletion above **Publish**.
+
+A missing file is never checked for you, because a disk that is not mounted looks the same. `dagu sync publish --all` leaves deletions out too: use `dagu sync delete`.
 
 ## Resolve a Conflict {#resolve-a-conflict}
 
@@ -147,22 +176,20 @@ A pull copies every supporting file under the folder into the DAG directory. In 
 
 ## Supporting Files in Workflows
 
-Set `working_dir: .` so a step runs from the directory that holds the DAG file:
+A step reaches the files beside its DAG through [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir):
 
 ```yaml
-working_dir: .
-
 steps:
   - id: generate
-    run: python scripts/generate.py --template templates/summary.html
+    run: python "$DAG_DIR/scripts/generate.py" --template "$DAG_DIR/templates/summary.html"
 ```
 
-On a [distributed worker](/server-admin/distributed/), the files are not there. List them under `dependencies` so the worker receives a copy:
+On a [distributed worker](/server-admin/distributed/), the files are not there. List them under `dependencies` so the worker receives a copy. The command stays the same:
 
 ```yaml
 steps:
   - id: generate
-    run: python scripts/generate.py --template templates/summary.html
+    run: python "$DAG_DIR/scripts/generate.py" --template "$DAG_DIR/templates/summary.html"
     dependencies:
       - scripts/generate.py
       - templates/summary.html
@@ -205,7 +232,7 @@ Treat the repository as code that runs on the server. Review changes before they
 
 When authentication is on, a user needs:
 
-- **To view** the **Git Sync** page with its status, diffs, and settings: a role in the namespace. The diff of `base.yaml` needs the developer role or higher.
+- **To view** the status, diffs, and settings: a role in the namespace. The diff of `base.yaml`, and the text of a file that was never published, need the developer role or higher.
 - **To pull:** the developer role or higher in the namespace.
 - **To publish, discard, move, delete, or stop tracking:** the same as to pull, and publishing must be on.
 - **To set up, change settings, or test the connection:** the server-wide admin role.
@@ -254,7 +281,7 @@ A renamed DAG can also lose its settings:
    dagu sync status
    ```
 
-With `auto_sync.enabled`, the server pulls when it starts and then every `interval` seconds. Without it, pull from the **Git Sync** page or with `dagu sync pull`.
+With `auto_sync.enabled`, the server pulls when it starts and then every `interval` seconds. Without it, pull from the **Files** page or with `dagu sync pull`.
 
 ### Authentication
 
@@ -315,7 +342,7 @@ The [Configuration Reference](/server-admin/reference#git-sync) lists every `git
 dagu sync status
 dagu sync pull
 dagu sync publish daily-report -m "Update daily report"
-dagu sync publish --all -m "Update automation files"
+dagu sync publish --all -m "Update automation files"   # also every new file
 dagu sync discard scripts/generate.py
 dagu sync mv scripts/generate.py scripts/render.py
 dagu sync delete scripts/render.py -m "Remove report script"
@@ -323,7 +350,7 @@ dagu sync forget old-report   # stop tracking an item
 dagu sync cleanup             # stop tracking all missing items
 ```
 
-The commands work on the default namespace in the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Git Sync** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints.
+The commands work on the default namespace in the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Files** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints.
 
 ### Item IDs {#item-ids}
 
@@ -344,6 +371,7 @@ DAG, calendar, A2A publishing file, base config, and Wiki page IDs drop the `.ya
 
 ## Related
 
+- [Files](/web-ui/files)
 - [Wiki](/web-ui/wiki)
 - [Business Calendars](/writing-workflows/business-calendars)
 - [File Dependencies](/writing-workflows/file-dependencies)

@@ -8,7 +8,7 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 
 | Tool | Use it to | Role |
 | --- | --- | --- |
-| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, and Git Sync status | `viewer` |
+| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, files, and Git Sync status | `viewer` |
 | [`dagu_change`](#dagu-change) | Preview, then apply, changes to DAGs, Wiki pages, and skills | `developer` |
 | [`dagu_execute`](#dagu-execute) | Start, retry, and stop runs, decide steps that wait for a person, and hold steps or set their status | `operator` |
 | [`dagu_watch`](#dagu-watch) | Wait until a run or a DAG changes | `viewer` |
@@ -100,7 +100,7 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 
 ## Write a Workflow {#dagu-change}
 
-`dagu_change` creates and edits DAGs, Wiki pages, and skills. `mode` decides whether it writes:
+`dagu_change` creates and edits DAGs, Wiki pages, skills, and the scripts and other files beside the DAGs. `mode` decides whether it writes:
 
 - **`preview`**, the default, validates the change and writes nothing.
 - **`apply`** validates again and writes, through the same permission checks, Git Sync write policy, and audit log as the UI.
@@ -122,6 +122,30 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 Leave a top-level `name` out of `spec`: the file name names the DAG. For a stored DAG that already has one, see [DAGs That Already Have a `name`](#dags-with-a-name).
 
 Wiki pages and skills take the same two steps with another `type`, such as `upsert_wiki_page` with `path` and `content`. [Change Types](#change-types) lists every type and the fields it needs.
+
+### Change a Script {#change-a-script}
+
+A DAG often runs a script beside it, such as `sh "$DAG_DIR/scripts/load.sh"`. An agent creates that file with `upsert_file`:
+
+```json
+{
+  "mode": "apply",
+  "type": "upsert_file",
+  "path": "scripts/load.sh",
+  "content": "#!/bin/sh\npsql -f sql/load.sql\n"
+}
+```
+
+To change or delete a file that exists, read it first and send its `hash` back:
+
+1. Read it with `dagu_read` and `{"target": "file", "path": "scripts/load.sh"}`. The result has `content` and `hash`.
+2. Send `upsert_file` with the new `content`, or `delete_file`, and the `hash`.
+
+When someone else changed the file since, the call fails with `conflict` and writes nothing, also in a preview. Read the file again and repeat the change.
+
+- `path` starts at the [DAG directory](/web-ui/files) of the namespace. [Hidden files](/web-ui/files#hidden), such as `.env`, are refused.
+- A file that Dagu loads as a DAG gets the same checks as in `upsert_dag`.
+- With Git Sync on, the result lists the file under `git.items`, unless a `.gitignore` ignores it.
 
 ## Run a Workflow {#dagu-execute}
 
@@ -368,7 +392,7 @@ The other calls for Git Sync:
 | `push_rejected` | The remote refused the push, such as to a protected branch |
 | `sync_off`, `push_off` | Git Sync, or publishing, is off for the namespace |
 
-Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Git Sync** page.
+Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Files** page.
 
 ## Profile a Spreadsheet {#inspect-a-workbook}
 
@@ -577,6 +601,7 @@ DAGs, runs, Wiki pages, skills, connections, and Git Sync belong to a [namespace
 | `skills` | The [skills](/features/skills/), each with its errors and warnings | none |
 | `skill` | One skill: its `SKILL.md`, files, errors, warnings, and hash | `name` |
 | `skill_file` | The text of one file of a skill | `name`, `path` |
+| `file` | The text, up to 1 MiB, and the hash of a [file of the DAG directory](#change-a-script), such as a script. Needs `developer`. | `path` |
 | `sync` | Git Sync status, and the items that are not synced | none |
 | `sync_item` | One Git Sync item: its status, revision, and local and remote text | `item` |
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | none |
@@ -624,6 +649,8 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 | `upsert_skill_file` | Create or replace a text file of a skill under `references/`, `assets/`, or `scripts/` | `name`, `path`, `content` |
 | `delete_skill_file` | Delete one file of a skill | `name`, `path` |
 | `delete_skill` | Delete a skill and all its files | `name` |
+| `upsert_file` | Create or replace a [file of the DAG directory](#change-a-script), such as a script | `path`, `content`, and `hash` for a file that exists |
+| `delete_file` | Delete a file of the DAG directory | `path`, `hash` |
 
 - Skill changes check `SKILL.md` against the Agent Skills format, as the **Skills** page does. An apply fails with `conflict` if someone changed the skill since the call read it.
 - A DAG whose schedules name a profile gets the warning `profile_scoped_schedule_requires_default`. Those schedules stay inactive until the DAG's default profile matches; set it with `set_dag_profile`.

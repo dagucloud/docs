@@ -107,7 +107,7 @@ List endpoints page their results in one of two ways:
 
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
-| `namespace` | Endpoints for DAGs, runs, backfills, queues, webhooks, secrets, profiles, connections, notification routes, incident policies, base config, saved views, Wiki pages, skills, nodes, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
+| `namespace` | Endpoints for DAGs, runs, backfills, queues, webhooks, secrets, profiles, connections, notification routes, incident policies, base config, saved views, Wiki pages, skills, files, nodes, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
 | `library` | DAG and run endpoints that list it | `true` addresses the [library](/web-ui/namespaces#library) DAG of the name, and the runs of library DAGs in the namespace. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`, and a start gets `409` when the namespace has a DAG of the same name. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 
@@ -704,15 +704,46 @@ A webhook can get a [public URL](/server-admin/authentication/public-webhook-url
 
 The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit it to accept anyone with the URL), `secret`, `generateSecret` for a new GitHub secret, and `events`, at most 50; empty takes every event. A secret that Dagu makes is returned once as `secret`.
 
+### Files {#files-endpoints}
+
+These endpoints list, read, and change the [files of the DAG directory](/web-ui/files) of a namespace, whether Git Sync is on or off. `path` is relative to the DAG directory, such as `scripts/load.sh`.
+
+| Call | Body | Response |
+| --- | --- | --- |
+| `GET /files?path=<folder>` | None | `entries` of one folder with `name`, `type` (`file` or `dir`), `size`, `ignored`, and `dag` for a DAG file. Without `path`, the top folder |
+| `GET /files/content?path=<path>` | None | `hash`, `size`, `dag`, and `content` for text up to 1 MiB |
+| `PUT /files/content?path=<path>` | `content`, and `hash` to replace a file | `hash`, and `created` for a new file |
+| `DELETE /files/content?path=<path>&hash=<hash>` | None | `204` |
+
+To change or delete a file, send the `hash` that you read. This script changes one word of a file:
+
+```bash
+url="$DAGU_URL/files/content?path=scripts/load.sh"
+
+curl -fsS "$url" -H "$AUTH" |
+  jq '{hash, content: (.content | sub("staging"; "production"))}' |
+  curl -fsS -X PUT "$url" -H "$AUTH" -H "Content-Type: application/json" --data @-
+```
+
+| Status | Cause |
+| --- | --- |
+| `400` | The path is refused: a [hidden file](/web-ui/files#hidden), a symbolic link, a path outside the DAG directory, another spelling of an existing name, or a file with its own API, such as a Wiki page. Or the text is not a valid DAG in a file that Dagu loads as one. |
+| `403` | The caller may not edit DAGs, or Git Sync only pulls |
+| `404` | The file does not exist |
+| `409` | The file changed since you read it, or `hash` is missing for a file that exists. Nothing was written. Read it again. |
+| `413` | The body is over 8 MiB |
+
+Listing needs a role in the namespace. The text and every change need permission to write DAGs.
+
 ### Git Sync {#git-sync-endpoints}
 
 [Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Item IDs](/server-admin/git-sync#item-ids). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 | Call | Body | Response |
 | --- | --- | --- |
-| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
+| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, `counts`, and `newFiles` when some new files are not listed |
 | `POST /sync/pull` | None | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
-| `POST /sync/publish-all` | `message`, `itemIds` (omit to publish every change) | Sync result |
+| `POST /sync/publish-all` | `message`, `itemIds` to publish, and `deleteItemIds` for missing files to delete from the repository. Without both, it publishes every change and [new file](/server-admin/git-sync#new-files), and no deletion | Sync result |
 | `POST /sync/items/{itemId}/publish` | `message`, `force` | Sync result, or `409` with `remoteCommit`, `remoteAuthor`, and `remoteMessage` |
 | `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, which also says when a DAG is not suspended under its new name, or `409` like publish |
 | `POST /sync/items/{itemId}/delete` | `message`, `force` | `message` |
@@ -1056,6 +1087,17 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | --- | --- | --- |
 | `GET` | `/audit` | Audit log entries |
 | `GET` | `/event-logs` | Operational event log entries |
+
+### Files
+
+See [Files](#files-endpoints) for request bodies and permissions.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/files` | List one folder of the DAG directory |
+| `GET` | `/files/content` | Read a file and its hash |
+| `PUT` | `/files/content` | Create or replace a file |
+| `DELETE` | `/files/content` | Delete a file |
 
 ### Git Sync
 

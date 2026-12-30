@@ -228,6 +228,7 @@ const fullSidebar = [
         text: "Shared Resources",
         collapsed: true,
         items: [
+          { text: "Files", link: "/web-ui/files" },
           { text: "Wiki", link: "/web-ui/wiki" },
           { text: "Skills", link: "/features/skills/manage" },
           { text: "Namespaces", link: "/web-ui/namespaces" },

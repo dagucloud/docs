@@ -35,6 +35,9 @@ A v2 binary cannot read the state that v3.0 migrated. The only way back is to re
 | A child run called from a `foreach` body reads the item, the `env` of the `foreach` step, and output variables when it runs in the parent's process | It reads none of them, as on a worker: `$REGION` is empty in a shell, and `${REGION}` stays as text. On the step that calls the child, pass a variable with `pass_env: [REGION]` and the item with `params`, such as `ITEM: "${foreach.item}"` |
 | `peer.cert_file`, `peer.key_file`, and `peer.client_ca_file` have no effect on calls to a coordinator without `peer.insecure: false` | They select TLS. A call fails when a file does not load or does not fit the coordinator |
 | A client whose TLS fails on the network path uses plaintext for 10 minutes, unless `peer.insecure` is `false` | The call fails. See [When TLS Fails](/server-admin/distributed/troubleshooting#when-tls-fails) |
+| Git Sync does not list a new script or other supporting file. You commit it to the repository | Git Sync lists every new file in the DAG directory, and `dagu sync publish --all` and **Publish** publish them. See [Check the Files That Git Sync Publishes](#files-git-sync-publishes) |
+| The **Git Sync** page | The [**Files**](/web-ui/files) page. The address `/git-sync` leads there |
+| `DAG_DIR` is not set, or comes from the environment of the Dagu process | [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir) is the folder of the DAG file. A value that the DAG or a runtime profile sets still wins. One from the environment of the Dagu process no longer reaches a step |
 | Dagu Cloud report protocol 2 | Protocol 4, which names the namespace of each run. See [Dagu Cloud](#dagu-cloud) |
 | `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, `paths.dag_state_dir`, `paths.webhooks_dir`, `paths.views_dir`, `paths.event_store_dir` | Read only by migration, to find v2's state. Each namespace keeps these stores in its state directory, and the queues defined in `config.yaml` are kept in `<paths.data_dir>/server/` |
 
@@ -130,6 +133,19 @@ The command exits `0` whether or not items need attention, and non-zero when it 
 - Before the upgrade, change files only in v2's DAG directories. Migration moves the runs and settings of DAG files in v2's DAG directories only, so a file moved to `paths.namespaces_dir` early runs in its namespace while its runs and settings stay in the default namespace.
 - Keep `paths.workspaces_dir`, `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
 - Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
+
+### Check the Files That Git Sync Publishes {#files-git-sync-publishes}
+
+Skip this when Git Sync is off, or only pulls.
+
+v2 left new scripts, data files, and logs in the DAG directory alone. v3.0 lists them as **Untracked**, so the first **Publish** or `dagu sync publish --all` pushes them to the repository. **A cron job that runs `dagu sync publish --all` does so without asking.**
+
+Before you upgrade, look for files that the repository does not have:
+
+- Add what does not belong in Git, such as `credentials.json`, logs, or `output/`, to a `.gitignore` in the DAG directory.
+- Files with secrets in their usual names, such as `.env` and `*.pem`, are [never published](/web-ui/files#hidden) as new files.
+
+After the upgrade, `dagu sync status` shows what the next publish would push.
 
 ### Update External Authorization Policies
 

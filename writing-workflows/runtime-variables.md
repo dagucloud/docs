@@ -68,6 +68,7 @@ The schedule references `${context.run.scheduled_at}`, `interval_start`, `interv
 | --- | --- |
 | `${context.paths.log_file}`<br>`DAG_RUN_LOG_FILE` | Run log file |
 | `${context.paths.work_dir}`<br>`DAG_RUN_WORK_DIR` | [Per-run work directory](#per-run-work-directory-dag-run-work-dir). Not set in dry runs. |
+| `${context.paths.dag_dir}`<br>`DAG_DIR` | [Folder of the DAG file](#dag-dir), for the scripts and other files beside it |
 | `${context.paths.wiki_dir}`<br>`DAG_WIKI_DIR` | [Wiki directory](#wiki-directory) of the DAG |
 | `${context.paths.artifacts_dir}`<br>`DAG_RUN_ARTIFACTS_DIR` | [Artifact directory](#artifacts-directory), when artifact storage is on |
 | `${context.paths.step_stdout_file}`<br>`DAG_RUN_STEP_STDOUT_FILE` | Current step stdout log |
@@ -205,6 +206,46 @@ Retries of a run reuse its directory. Deleting the run, including through histor
 
 A run that already had a work directory under the older nested layout keeps using it. Do not run two Dagu versions on the same run at the same time when they share a work root: upgrade them together.
 :::
+
+## Folder of the DAG (`DAG_DIR`) {#dag-dir}
+
+A step starts in the [work directory of its run](#per-run-work-directory-dag-run-work-dir), so a plain path such as `scripts/load.sh` does not lead to the files beside the DAG. `DAG_DIR` does:
+
+```yaml
+steps:
+  - id: load
+    run: sh "$DAG_DIR/scripts/load.sh" > out.csv
+
+  - id: report
+    depends: load
+    run: psql -f "$DAG_DIR/sql/daily.sql"
+```
+
+Always quote it, because the path can hold a space. In PowerShell, write `"$env:DAG_DIR\scripts\load.ps1"`, and in `cmd`, `"%DAG_DIR%\scripts\load.cmd"`.
+
+| Run | `DAG_DIR` |
+| --- | --- |
+| On the Dagu host | The folder of the DAG file |
+| Any step lists [`dependencies`](/writing-workflows/file-dependencies) | The folder with the copies, the same as `DAG_RUN_WORK_DIR`, on any host |
+| On a worker, without `dependencies` | No value |
+| In a [sandbox](/writing-workflows/sandbox/files#dag-dir) | The folder of the DAG file, when the sandbox shares it |
+| Of a DAG without a file, such as one sent over the REST API | No value |
+
+- **No value:** when a step names `DAG_DIR`, the run fails before its first step, and the error says what to write.
+- **Child runs** get the folder of their own DAG file.
+- **Retries** read the files as they are then, so a retry runs the script that you fixed. If you moved the DAG file since, start a new run.
+- **Your own `DAG_DIR`:** a value from `env`, `params`, a `.env` file, or a runtime profile wins over the one of Dagu. `${context.paths.dag_dir}` always holds the one of Dagu.
+
+### When a Plain Path Fails {#plain-path}
+
+When a shell step fails because it names a file beside the DAG with a plain path, its error ends with the path to write:
+
+```text
+scripts/load.sh is not in the folder of the run. It is beside the DAG.
+Write "$DAG_DIR/scripts/load.sh"
+```
+
+`dagu validate` and the editor warn about such a path before the run, and the editor offers the fix.
 
 ## Wiki Directory {#wiki-directory}
 

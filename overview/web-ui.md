@@ -110,7 +110,7 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 | **Library** | See the child DAGs that every namespace can call. See [Library](/web-ui/namespaces#library). |
 | **Skills** | Keep the instructions that AI steps load. See [Skills](#skills). |
 | **Sandboxes** | Open, stop, and delete the [sandboxes](/writing-workflows/sandbox/manage#web-ui) that steps run in, and change the [settings of each host](/writing-workflows/sandbox/resources#change). In beta. |
-| **Git Sync** | Pull workflows from a repository, and publish edits back. See [Git Sync](/server-admin/git-sync). |
+| **Files** | Edit the scripts and other files beside the workflows, and sync them with a Git repository. See [Files](/web-ui/files) and [Git Sync](/server-admin/git-sync). |
 | **Events** | Follow every run's status changes, and on **Audit Logs**, who changed or ran what. See [Events and Audit Logs](/web-ui/events). |
 | **Notifications** | Send run events to Slack, Teams, email, or webhooks. See [Notifications](/web-ui/notifications). |
 | **Profiles & Secrets** | Manage the [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |

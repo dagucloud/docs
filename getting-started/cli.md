@@ -1058,13 +1058,13 @@ See [Manage Sandboxes](/writing-workflows/sandbox/manage).
 
 ### `sync`
 
-Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). It works on the Git Sync of the default namespace, which `git_sync` in `config.yaml` or the **Git Sync** page of the UI turns on. When the addressed namespace is another one, the command fails: use the UI or REST API for that namespace.
+Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). It works on the Git Sync of the default namespace, which `git_sync` in `config.yaml` or the **Files** page of the UI turns on. When the addressed namespace is another one, the command fails: use the UI or REST API for that namespace.
 
 | Subcommand | What it does |
 | --- | --- |
 | `status` | Repository, branch, last sync, counts per state, and the items not in sync |
 | `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts. After a rename, the output names each suspended DAG that is not suspended under its new name, and each webhook that kept the old name |
-| `publish <item> \| --all` | Commit and push an item, or every modified and untracked item. `-m` sets the message; `-f, --force` publishes over a conflict |
+| `publish <item> \| --all` | Commit and push an item, or every modified and untracked item, [new files](/server-admin/git-sync#new-files) such as scripts included. It never deletes a file from the remote. `-m` sets the message; `-f, --force` publishes over a conflict |
 | `discard <item>` | Throw away local changes to an item |
 | `forget <item>...` | Drop state entries of missing, untracked, or conflicting items. Files are not touched |
 | `cleanup` | Drop every missing entry from the state. Files are not touched |

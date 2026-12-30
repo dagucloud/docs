@@ -53,7 +53,7 @@ The key's role limits what a client can do through MCP, as a user's role does in
 | --- | --- |
 | `viewer` | Read DAGs, runs, logs, and Wiki pages with `dagu_read`, and wait for a change with `dagu_watch` |
 | `operator` | Start, retry, and stop runs, backfill, approve or reject waiting steps, and stop [sandboxes](/mcp/tools#sandboxes) with `dagu_execute` |
-| `developer` | Create, edit, and delete DAGs, Wiki pages, and skills with `dagu_change`, run YAML that is not saved as a DAG, and publish Git Sync changes with `dagu_sync` |
+| `developer` | Create, edit, and delete DAGs, Wiki pages, skills, and files such as scripts with `dagu_change`, run YAML that is not saved as a DAG, and publish Git Sync changes with `dagu_sync` |
 | `manager` | Set a DAG's default [runtime profile](/writing-workflows/runtime-profiles) with `dagu_change`, unless the profile is protected |
 | `admin` | Change DAGs of the [library](/web-ui/namespaces#library), set a protected profile as a DAG's default, and add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
 
