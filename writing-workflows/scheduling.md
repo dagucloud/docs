@@ -253,7 +253,7 @@ If the scheduler was down from 10:00 to 14:00, it replays 10:00, 11:00, 12:00, a
 
 - **Queues must be enabled** (`queues.enabled`, `true` by default). Catch-up runs go through the DAG's queue. With queues off, the scheduler logs a warning and replays nothing.
 - **One slot per minute.** The scheduler queues one missed slot per minute, and only while the DAG has no running or queued run. In a minute in which it queues a missed slot, a new slot of the DAG does not run.
-- **Window.** A duration such as `30m`, `6h`, or `2d12h`. Within it, Dagu starts after the last minute that the scheduler checked, or the last slot of the DAG that it handled. Missed slots that were still waiting for their turn when the scheduler stopped run too. Without `catchup_window`, or with zero, missed slots are not run. The [base configuration](/server-admin/base-config) that Dagu creates on its first start sets `6h` for every DAG, and `catchup_window: ""` turns it off for one DAG.
+- **Window.** A duration such as `30m`, `6h`, or `2d12h`. Within it, Dagu starts after the last minute that the scheduler checked, or the last slot of the DAG that it handled. Missed slots that were still waiting for their turn when the scheduler stopped run too. Without `catchup_window`, or with zero, missed slots are not run. The [base configuration](/server-admin/base-config) that Dagu creates on its first start sets `6h` for the DAGs of the namespace `default`, and `catchup_window: ""` turns it off for one DAG.
 - **At most 1,000** missed slots per DAG, the newest ones.
 - **No duplicates.** A slot that already has a scheduled or a catch-up run is not run again, even after a restart of the scheduler.
 

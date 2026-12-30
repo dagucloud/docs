@@ -216,7 +216,7 @@ steps:
           unattended: [search]
 ```
 
-- **`name`** stands in place of the connection in the names of the tools. It follows the rules of a [connection name](/features/connections/#names-and-workspaces), and cannot be `dagu` or the server of another entry.
+- **`name`** stands in place of the connection in the names of the tools. It follows the rules of a [connection name](/features/connections/#names-and-namespaces), and cannot be `dagu` or the server of another entry.
 - **`url`** starts with `http` or `https`, and has no user name or password.
 - **`headers`** is optional, with at most 16 headers. They follow the rules of a [static connection](/features/connections/mcp-servers#static-token-or-headers).
 

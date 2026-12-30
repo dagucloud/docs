@@ -158,7 +158,7 @@ Dagu works out access from the groups in this order:
 3. With `require_mapping: true`, an identity with no match is rejected.
 4. Otherwise `default_workspace_access` applies: `all` grants `default_role` everywhere; `none` grants no named workspace and uses the top-level `viewer` role.
 
-Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. `admin` cannot be scoped to one workspace. With the defaults, an unmatched user signs in as `viewer` without named workspaces and can still see workflows that have no workspace label. See [Workspace Access](./user-management#workspace-access).
+Roles rank `admin`, `manager`, `developer`, `operator`, `viewer`. `admin` cannot be scoped to one workspace. With the defaults, an unmatched user signs in as `viewer` without named workspaces and can still see workflows that have no workspace label. See [Where a Role Applies](./user-management#access).
 
 Dagu recalculates access on every login. Set `skip_org_role_sync: true` to keep changes an administrator makes in the UI; new users still get the current mapping, and `require_mapping` still gates login.
 

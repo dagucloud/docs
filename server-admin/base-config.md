@@ -1,22 +1,23 @@
 ---
-description: Share env, handlers, email, timeouts, and connection defaults across every workflow with base.yaml, and see how DAG files override them.
+description: Share env, handlers, email, timeouts, and connection defaults across the workflows of a namespace with base.yaml, and see how DAG files override them.
 ---
 
 # Base Configuration
 
-`base.yaml` holds DAG fields that every workflow inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
+`base.yaml` holds DAG fields that every workflow of a [namespace](/server-admin/namespaces) inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
 
 ```mermaid
 flowchart LR
-    G["Global<br/>base.yaml"] --> W["Workspace<br/>base.yaml"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
+    B["base.yaml<br/>of the namespace"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
 
-    style G stroke:#3b82f6,stroke-width:1.6px
-    style W stroke:#3b82f6,stroke-width:1.6px
+    style B stroke:#3b82f6,stroke-width:1.6px
     style D stroke:#22c55e,stroke-width:1.6px
     style P stroke:#f59e0b,stroke-width:1.6px
 ```
 
-Each layer overrides the one before it. The second file is optional: a [workspace](#workspace-defaults) is a named group of DAGs, and its `base.yaml` applies only to DAGs labeled `workspace=<name>`. A field that no layer sets takes its built-in default.
+Each layer overrides the one before it. A field that no layer sets takes its built-in default.
+
+A server starts with one namespace, `default`. Each namespace that you add has a `base.yaml` of its own, and gets nothing from that of `default`.
 
 ## Minimal Example
 
@@ -45,32 +46,26 @@ steps:
 
 ![Base Configuration editor](/base-config-editor.png)
 
-Open **Base Config** under **Configure** in the sidebar. With a workspace selected, the **Global** and **Workspace** tabs switch between the two files. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
+Select the namespace at the top of the navigation, and open **Base Config** under **Configure**. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
 
-Saving the global file needs the developer role or above. Saving a workspace file needs a role that can write in that workspace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
+The page needs the `developer` role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
 
 ## File Location
 
-| File | Path | Applies to |
-| --- | --- | --- |
-| Global | `base.yaml` in the config directory, such as `$DAGU_HOME/base.yaml` or `~/.config/dagu/base.yaml`. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | Every DAG |
-| Workspace | `{paths.dags_dir}/workspaces/<workspace>/base.yaml` | DAGs labeled `workspace=<workspace>` |
+| Namespace | Path |
+| --- | --- |
+| `default` | `base.yaml` in the config directory, such as `$DAGU_HOME/base.yaml` or `~/.config/dagu/base.yaml`. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. |
+| Any other | `base.yaml` at the top of its [DAG folder](/server-admin/namespaces#dag-directory), such as `$DAGU_HOME/namespaces/intraday/base.yaml` |
 
-`dagu config` prints the path of the global file on the `Base config:` line. See [File Locations](/server-admin/configuration#file-locations) for how Dagu finds its config directory.
+`dagu config` prints the path of the file of `default` on the `Base config:` line, and `dagu config --namespace intraday` that of `intraday`. See [File Locations](/server-admin/configuration#file-locations) for how Dagu finds its config directory.
 
-When the global file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+When the file of `default` is missing, the first `dagu` command writes one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+
+Dagu writes no file for other namespaces. Until you add one, their DAGs use the built-in defaults, so a missed schedule is not caught up.
 
 The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
-## Workspace Defaults
-
-A DAG whose labels include `workspace=<name>` also inherits `{paths.dags_dir}/workspaces/<name>/base.yaml`, applied on top of the global file:
-
-- Objects merge key by key. Lists and single values in the workspace file replace the global ones.
-- `env` entries are combined, global entries first.
-- `mail_accounts`, `ssh`, and `smtp` follow the same rules as a DAG file, listed below.
-
-See [Workspaces](/web-ui/workspaces) for what else a workspace scopes.
+A DAG from the [library](/server-admin/namespaces#library) runs with the base config of the namespace that calls it.
 
 ## What a DAG File Overrides {#how-inheritance-works}
 
@@ -99,7 +94,7 @@ In three cases, a part of the base file does not apply:
 
 ### Retries Keep the Settings of Their Run {#saved-runs}
 
-A run stores the base settings it started with. Its retries and restarts reuse them, except `smtp`, which they reload from the current global and workspace files before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
+A run stores the base settings it started with. Its retries and restarts reuse them, except `smtp`, which they reload from the current `base.yaml` before the DAG's own `smtp` applies. A run with no stored base settings uses the current file in full.
 
 See [Which Settings a Retry Uses](/writing-workflows/email-notifications#run-snapshots-and-retries) for credential storage.
 
@@ -131,7 +126,7 @@ A DAG that sets `mail_on` replaces the whole block. See [Email Notifications](/w
 
 ### Mail Accounts
 
-`mail_accounts` defines the mailboxes that `mail.search`, `mail.organize`, and `mail.send` with `mailbox` can use in every DAG:
+`mail_accounts` defines the mailboxes that `mail.search`, `mail.organize`, and `mail.send` with `mailbox` can use in every DAG of the namespace:
 
 ```yaml
 # base.yaml
@@ -160,7 +155,7 @@ ssh:
   known_host_file: ~/.ssh/known_hosts
 ```
 
-A credential (`key`, `password`, or `passphrase`) set in a workspace file or a DAG replaces the inherited one, whatever the form of either. Setting `key` also drops the inherited `passphrase`. Setting `password` replaces only the password. See [SSH](/step-types/ssh#credentials-from-secrets) for credentials stored as secrets.
+A credential (`key`, `password`, or `passphrase`) set in a DAG replaces the inherited one, whatever the form of either. Setting `key` also drops the inherited `passphrase`. Setting `password` replaces only the password. See [SSH](/step-types/ssh#credentials-from-secrets) for credentials stored as secrets.
 
 ### Kubernetes Configuration
 
@@ -188,11 +183,11 @@ Any top-level DAG field works in `base.yaml`. These are common choices:
 | `log_output`, `artifacts` | Log files and per-run artifact storage | [Artifacts](/writing-workflows/artifacts) |
 | `worker_selector` | Worker labels for distributed runs | [Worker Labels](/server-admin/distributed/worker-labels) |
 | `otel` | Trace export | [OpenTelemetry](/server-admin/opentelemetry) |
-| `actions` | Custom actions shared by every DAG | [Custom Actions](/dagu-actions/custom) |
+| `actions` | Custom actions shared by the DAGs of the namespace | [Custom Actions](/dagu-actions/custom) |
 
 ## Related
 
 - [Configuration](/server-admin/configuration): where `base.yaml` sits among server settings.
 - [Environment Variables](/writing-workflows/environment-variables): how `env` layers resolve.
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): handler events and context values.
-- [Workspaces](/web-ui/workspaces): per-workspace defaults.
+- [Namespaces](/server-admin/namespaces): what else each namespace has of its own.
