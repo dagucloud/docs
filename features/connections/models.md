@@ -319,7 +319,7 @@ They replace the 5-minute request timeout of a chat step without a connection.
 The key stays on the coordinator. A step on a worker sends its model requests to the coordinator, and the coordinator calls the provider.
 
 - **Local models:** A base URL with `localhost`, such as the default of `ollama`, means the Dagu host. A run on a worker cannot use it and fails before its first step. Use a host name that the coordinator can reach.
-- **Namespaces and libraries:** On a worker, a run of a namespace other than the default one, or of a library DAG, cannot use a model connection. The step fails with `connection_forbidden`.
+- **Namespaces:** As on the server, a step uses the connections of the namespace of its run.
 - **Old versions:** See [Errors on Workers](/features/connections/security#errors-on-workers).
 
 ## Require Connections
