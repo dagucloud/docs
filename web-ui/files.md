@@ -6,6 +6,8 @@ description: See and edit the scripts, SQL, and configuration files beside your 
 
 The **Files** page shows the DAG directory of a [namespace](/web-ui/namespaces): the workflows, and the scripts, SQL, and configuration files beside them. Edit a script here instead of over SSH. With [Git Sync](/server-admin/git-sync) on, the same page publishes your changes to the repository.
 
+![The All tab of the Files page: the folders output, scripts, sql, and wiki and the workflows on the left, with colored dots on the files that differ from the repository, and scripts/extract.py open in the editor with Save and Delete on the right](/files.png)
+
 It has two tabs:
 
 - **Changes** lists the files that differ from the repository, and publishes them. See [Review Changes](/server-admin/git-sync#review-changes).

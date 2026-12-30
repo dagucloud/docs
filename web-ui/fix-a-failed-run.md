@@ -48,6 +48,8 @@ A step that names a script beside the DAG, such as `sh "$DAG_DIR/scripts/load.sh
 2. Correct it, and click **Save**.
 3. Close the panel, and click **Retry step**.
 
+![The script scripts/load.sh open in an editor over the run page, with the buttons Save and Delete](/step-script.png)
+
 The retry runs the script as you saved it. The change is in the file itself, so later runs get it too. With [Git Sync](/server-admin/git-sync) on, publish it from the [**Files**](/web-ui/files) page. Reading and editing a script need the developer role or higher.
 
 A step that names its script in another way, such as `./scripts/load.sh`, has no button. See [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir).

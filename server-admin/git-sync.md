@@ -6,7 +6,7 @@ description: Set up Git Sync on the Files page or in config.yaml, pull workflows
 
 Git Sync keeps the workflows of a [namespace](/web-ui/namespaces) in a branch of a Git repository. **Pull** copies the repository's files into Dagu, and **Publish** commits edits made in Dagu and pushes them. A pull never overwrites an edit made in Dagu: the file becomes a conflict for you to resolve.
 
-![The Files page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
+![The Files page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 4 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
 
 Use it to review workflow changes in pull requests, to keep their history, or to give staging and production the same workflows. It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, A2A publishing files, and the base config of a namespace. See [Repository Layout](#repository-layout).
 
