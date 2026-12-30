@@ -607,6 +607,7 @@ const fullSidebar = [
           { text: "Overview", link: "/server-admin/multi-tenancy/" },
           { text: "Namespaces", link: "/server-admin/namespaces" },
           { text: "Share a Server Between Teams", link: "/server-admin/multi-tenancy/teams" },
+          { text: "Tenants Who Only Run DAGs", link: "/server-admin/multi-tenancy/run-only" },
           { text: "A Server for Each Customer", link: "/server-admin/multi-tenancy/customers" },
           { text: "AI Agents and Model Accounts", link: "/server-admin/multi-tenancy/model-accounts" },
           { text: "What Isolates What", link: "/server-admin/multi-tenancy/isolation" },

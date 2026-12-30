@@ -16,16 +16,22 @@ Choose by who writes DAGs. The steps of a DAG run with the rights of the Dagu se
 | Situation | Use |
 | --- | --- |
 | Teams of one company write their own DAGs, and trust each other with their secrets | [Namespaces](./teams) |
-| You write all DAGs. Each tenant only starts them and looks at results | [Namespaces](./teams#tenants-without-authors) |
+| You write all DAGs. Teams or customers only start them and look at results | [Namespaces](./run-only) |
 | Teams of one company write their own DAGs, and must not reach each other's data | [Separate servers](./customers) |
 | Customers write their own DAGs, or upload code that DAGs run | [Separate servers](./customers) |
 | A contract or a rule demands separate storage or keys | [Separate servers](./customers) |
+
+::: warning One server is not safe for customers who write DAGs
+A service where customers write their own DAGs, or upload code to run, needs a server for each customer. No role, sandbox, or setting makes one shared server safe for this.
+:::
 
 You can combine both: a server for each customer, and in it a namespace for each team of that customer.
 
 ## A Sandbox Does Not Stop DAG Authors {#sandboxes}
 
-A [sandbox](/writing-workflows/sandbox/) keeps what a step runs, such as an AI agent, away from the files and keys of the host. It sees only what the step gives it, such as a working directory. The author of the DAG decides whether a step uses one. So it protects the server from the agent, not from the author.
+A [sandbox](/writing-workflows/sandbox/) keeps what a step runs, such as an AI agent, away from the files and keys of the host. It sees only what the step gives it, such as a working directory. So it protects the server from the agent.
+
+It does not protect the server from the author of the DAG, who decides whether a step uses a sandbox. You cannot require one: there is no server setting for it, and [base config](/server-admin/base-config) cannot set `sandbox`.
 
 [What Isolates What](./isolation) compares namespaces, sandboxes, workers, and servers.
 

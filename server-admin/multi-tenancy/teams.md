@@ -6,7 +6,7 @@ description: Set up one Dagu server for several teams, with a namespace, roles, 
 
 Give each team a [namespace](/server-admin/namespaces) on one server. The people of a team then see only its DAGs, runs, and secrets.
 
-Use this only when everyone who writes DAGs may reach the data of all teams. [Choose One](./#choose) explains why.
+Use this only when everyone who writes DAGs may reach the data of all teams. [Choose One](./#choose) explains why. If you write all DAGs yourself, see [Tenants Who Only Run DAGs](./run-only).
 
 ## Before You Start {#requirements}
 
@@ -85,13 +85,3 @@ To limit what single runs and steps take, set [`worker.max_active_runs`](/server
 - **An upgrade or restart** affects all teams at the same time.
 - **Library DAGs, notification channels, and business calendars** are the same for all. Every user can read the library DAGs. A `developer` or `manager` of any team also sees the names of the channels.
 - **The [Prometheus metrics](/server-admin/prometheus-metrics)** name the DAGs of all teams. Anyone with a server-wide role can read them, and everyone can when they are public.
-
-## Tenants That Do Not Write DAGs {#tenants-without-authors}
-
-When you write all DAGs, tenants can share a server even if they do not trust each other. Give their people only `operator` or `viewer`, in their own namespace. They [notice of each other](#side-effects) what teams do, so do not put the name of a customer into a library DAG.
-
-Then check that no tenant can put code into your DAGs:
-
-- **Parameters:** in a shell command on Linux or macOS, read them as `"$name"`. With `${params.name}`, and in every command for a container, SSH, or another language, the value becomes part of the command and can run as code. Limit it there with an [`enum` or `pattern`](/writing-workflows/parameters), or see [Untrusted Values in Commands](/writing-workflows/quoting-and-escaping#quoting-does-not-sanitize-inserted-values).
-- **Text and files from a tenant:** an agent can follow instructions hidden in them. Run it in a [sandbox without a name](/writing-workflows/sandbox/reuse#named-or-temporary), which is deleted after the run. Give it a working directory and credentials for this tenant alone.
-- **Code from a tenant:** if a step runs or builds it, use [separate servers](./customers). Files that an agent changed after it read text from a tenant count as such code.

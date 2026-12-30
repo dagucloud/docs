@@ -4,7 +4,7 @@ description: Run a separate Dagu server on its own machine for each customer or 
 
 # A Server for Each Customer
 
-Give each customer who writes DAGs, or uploads code that DAGs run, a Dagu server on a machine of its own. The code of a customer then reaches only that machine, and what its network and accounts allow. Customers who only start your DAGs can [share one server](./teams#tenants-without-authors).
+Give each customer who writes DAGs, or uploads code that DAGs run, a Dagu server on a machine of its own. The code of a customer then reaches only that machine, and what its network and accounts allow. Customers who only start your DAGs can [share one server](./run-only).
 
 The same setup separates teams of one company that must not reach each other's data.
 

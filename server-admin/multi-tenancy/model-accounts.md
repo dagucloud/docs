@@ -10,7 +10,7 @@ An agent sends its requests to a model provider under an account. The provider k
 
 - **Teams that may share costs and a cache:** one [shared key](/features/connections/models#shared-keys) for all namespaces.
 - **Teams with separate costs or caches:** a [model connection](/features/connections/models) with a key of its own in each namespace.
-- **Customers:** [a server for each](./customers), with a key from an account that no other customer uses.
+- **Customers:** a key from an account that no other customer uses, both on [a server for each](./customers) and in [namespaces of one server](./run-only).
 
 Run the agent in a [sandbox](/writing-workflows/sandbox/agents). Dagu adds the key of a model connection outside the sandbox, so an agent that follows a hidden instruction cannot send the key away.
 
@@ -51,7 +51,7 @@ Requests with one key count together. One tenant can use up the rate limit of th
 
 ## Keep Agents Apart on One Server {#agents}
 
-Agents of tenants that [share a server](./teams) need more than separate accounts:
+Agents of tenants that share a server need more than separate accounts:
 
 - **Run each agent in a [sandbox](/writing-workflows/sandbox/agents).** On the server itself, it runs as the Dagu user, and can read the keys of all connections.
 - **Use a sandbox [without a name](/writing-workflows/sandbox/reuse#named-or-temporary)** when one namespace handles the data of several tenants. A named sandbox keeps files and agent sessions for the next step. Other namespaces cannot use it.
