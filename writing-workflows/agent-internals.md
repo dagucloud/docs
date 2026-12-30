@@ -8,19 +8,30 @@ This page explains what a run of an [Agent DAG](/writing-workflows/agent) costs,
 
 ## What Each Turn Sends {#the-conversation}
 
-In each turn, the agent sends one request to the model and gets back the actions to run. The request contains:
+In each turn, the agent sends one request to the model and gets back the actions to run. The request contains, in this order:
 
-- **Instructions:** your `llm.system` text, the rules of the loop, every task with its status, and every answer that a person has given.
-- **The conversation:** every earlier action of the agent, and the report of its result.
 - **The actions** that the model can choose from.
+- **Instructions:** your `llm.system` text and the rules of the loop.
+- **The tasks:** the name and description of each task.
+- **The conversation:** every earlier action of the agent, and the report of its result.
+- **The status:** the status of each task, and every answer that a person has given.
 
-The conversation grows with every turn, and all of it is sent again. In a run of 40 turns, the report of turn 10 is sent up to 30 more times. To keep a run cheap:
+The conversation grows with every turn, and all of it is sent again. In a run of 40 turns, the report of turn 10 is sent up to 30 more times. A [prompt cache](#prompt-cache) lowers the price of the repeated part, but does not remove it. To keep a run cheap:
 
 - Keep reports small. A sub-workflow can [publish only what the agent needs](/writing-workflows/agent#reporting-from-a-sub-workflow).
 - Keep `llm.system` and the task descriptions short.
 - Lower `llm.max_tool_iterations` for a run that should need few turns.
 
 `llm.max_tokens` limits one reply of the model, not the whole run. `llm.stream` and `llm.thinking` have no effect in an Agent DAG.
+
+## Prompt Cache {#prompt-cache}
+
+Each request begins with everything that the request of the turn before sent ahead of the status. A provider that caches prompts can read that part from its cache for less than the input price.
+
+- With `anthropic`, the cache is opt-in, and Dagu asks for it in every turn, also from a server that `base_url` names. A turn pays 1.25 times the input price for the part it adds to the cache, and the next turn reads that part for a tenth of the input price. The cache keeps a part for five minutes after its last use.
+- Once Dagu [shortens old reports](#context-window), each turn shortens the reports that are no longer among the newest `observation_keep_recent`. The request then differs from the one before at the first of them, and the turn writes everything after it to the cache again.
+
+The [model usage](/step-types/llm/reference#model-usage) counts the tokens read from and written to the cache.
 
 ## See What a Run Costs {#cost-observability}
 
