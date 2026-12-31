@@ -1111,9 +1111,9 @@ dagu upgrade [flags]
 | `-v, --version` | Version to install, such as `v2.32.0` |
 | `--dry-run` | Show what would happen |
 | `--backup` | Keep a copy of the current binary |
-| `--pre-release` | Include [pre-releases](/server-admin/self-upgrade#pre-releases). A pre-release of Dagu always includes them |
-| `-f, --force` | Allow a downgrade. To an older major version, only with `--version` |
-| `-y, --yes` | Skip prompts. For a newer major version, only with `--version` |
+| `--pre-release` | Include pre-releases |
+| `-f, --force` | Allow a downgrade |
+| `-y, --yes` | Skip prompts |
 
 ```bash
 dagu upgrade --check

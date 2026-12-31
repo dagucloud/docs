@@ -61,8 +61,6 @@ Flags answer the setup questions ahead of time. With `--no-prompt`, or when no t
 | `--verbose` | `-VerboseMode` | Show command output. |
 | `--uninstall` | `-Uninstall` | Remove Dagu. See [Uninstall](/getting-started/installation/uninstall). |
 
-The installer also replaces a Dagu that is already in the install directory. If that one has a newer major version than the latest release, such as a [pre-release](/server-admin/self-upgrade#pre-releases) of the next one, the installer stops, because the older version may not read its data. To install the older version anyway, name it with `--version`.
-
 These flags exist on some systems only:
 
 - **Linux:** `--service-scope user|system` makes the systemd service per-user or system-wide.

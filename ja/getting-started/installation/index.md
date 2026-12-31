@@ -61,8 +61,6 @@ Dagu は、UI を内蔵した 1 つのバイナリです。このページのど
 | `--verbose` | `-VerboseMode` | コマンドの出力を表示する |
 | `--uninstall` | `-Uninstall` | Dagu を削除する。[アンインストール](/getting-started/installation/uninstall) (英語) を参照 |
 
-インストール先にすでに Dagu がある場合、インストーラはそれを置き換えます。ただし、次のメジャーバージョンの[プレリリース](/server-admin/self-upgrade#pre-releases) (英語) など、最新版よりメジャーバージョンが新しい Dagu がある場合は、置き換えずに終了します。古いバージョンでは、そのデータを読めないことがあるためです。それでも古いバージョンを入れる場合は、`--version` でバージョンを指定します。
-
 次のフラグは、一部の OS だけで使えます。
 
 - **Linux:** `--service-scope user|system` で、systemd サービスをユーザー単位にするか、システム全体にするかを選びます。

@@ -34,7 +34,7 @@ Set `debug: true` (or `DAGU_DEBUG=true`) for `DEBUG` messages while you diagnose
 | The UI opens on the host but not from other machines | `host` defaults to `127.0.0.1`. | Set `host: 0.0.0.0` (`DAGU_HOST`), or put a reverse proxy in front. See [Server Configuration](/server-admin/server). |
 | The UI asks to create an admin account | No `auth.mode` is set, so builtin authentication is on and has no users yet. | Complete the setup page. See [Authentication](/server-admin/authentication/). |
 | Everyone is signed out after a restart or a move | `data/auth/token_secret` changed or was not persisted. | Keep the `data` directory on persistent storage. |
-| A DAG is missing from the list | The file does not validate, lies outside the DAGs directory, or is named `*.test.yaml`. | Run `dagu validate <file>`, and compare the path with the `DAGs directory` line of `dagu config`. Rename `*.test.yaml` files; see [Upgrades](/server-admin/upgrades#upgrading-from-2-27-0-or-earlier). |
+| A DAG is missing from the list | The file does not validate, lies outside the DAGs directory, or is named `*.test.yaml`. | Run `dagu validate <file>`, and compare the path with the `DAGs directory` line of `dagu config`. Rename `*.test.yaml` files; see [Upgrades](/server-admin/version-notes#upgrading-from-2-27-0-or-earlier). |
 
 ## Schedules
 

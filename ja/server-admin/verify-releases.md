@@ -15,7 +15,7 @@ Dagu の各リリースは、プロジェクトの GitHub Actions のリリー�
 | コンテナイメージ | ビルド来歴 | `gh attestation verify oci://...` |
 | npm パッケージ | npm の来歴 (provenance) | `npm audit signatures` |
 
-ビルド来歴とは、どのワークフローがそのファイルをビルドしたかを示す、署名付きの記録です。`dagu upgrade` は、SHA-256 チェックサムを自動で検証します。[Self-Upgrade](/server-admin/self-upgrade) (英語) を参照してください。
+ビルド来歴とは、どのワークフローがそのファイルをビルドしたかを示す、署名付きの記録です。`dagu upgrade` は、SHA-256 チェックサムを自動で検証します。[Upgrade From the CLI, UI, or MCP](/server-admin/self-upgrade) (英語) を参照してください。
 
 ## リリースアーカイブ {#release-archives}
 

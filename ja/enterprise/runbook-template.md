@@ -127,7 +127,7 @@ dagu start 〈DAG ファイル〉
 
 ## 7. アップグレード
 
-1. [バージョンごとの注意](/ja/server-admin/upgrades#version-notes)とリリースノートを確認します。
+1. [バージョンごとの注意](/ja/server-admin/version-notes)とリリースノートを確認します。
 2. 検証環境で確認します。
 3. [バックアップ](/ja/server-admin/backup-restore#back-up)を取得します。
 4. [アップグレード](/ja/server-admin/upgrades#active-and-standby-pair)の手順に従い、スタンバイから順に更新します。
