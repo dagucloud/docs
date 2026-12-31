@@ -110,8 +110,12 @@ After a retry, the agent can run actions again that have already succeeded. Make
 
 When several actions of a turn wait for a person, the agent gets the reports of the whole turn after the last answer.
 
+A run that you stop while it waits for an action keeps its conversation and tasks after `dagu retry`, and the action waits for the person again. An action with an `approval` runs again first. A question that the agent asked with `ask_user` is not opened again, but the agent can ask it once more.
+
 ## Secrets {#secrets-in-the-transcript}
 
 Dagu masks the values of declared [`secrets`](/writing-workflows/secrets#masking) in the requests to the model and in the conversation that it stores. The **Chat** tab shows the masked text.
+
+The inputs that the agent gave to an action are stored masked too. When a call of another workflow has to run again and its inputs contained a secret, the action fails, and the agent can choose it again.
 
 Other sensitive values are not masked, such as a password in `env` or in a file that a step prints. The model provider gets them, and everyone who can open the run can read them. Declare such values as `secrets`.
