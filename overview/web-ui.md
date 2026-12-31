@@ -60,7 +60,7 @@ Click a step on the canvas to see its status, error, and log. The same panel ret
 
 | Tab | Shows |
 | --- | --- |
-| **Log** | The selected step's log. A failed step opens on its stderr. |
+| **Log** | The selected step's log. A failed step opens on its stderr. With no step selected, **Scheduler log** shows the log of the run, and **Command output** the last lines of a step or [of each node](/writing-workflows/node-targeting#node-output). |
 | **History** | Each step's status across recent runs |
 | **Outputs** | Values that the steps published |
 | **Actions** | Approvals and [human tasks](/writing-workflows/human-tasks) that wait for input |

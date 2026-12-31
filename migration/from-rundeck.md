@@ -239,7 +239,7 @@ These references work in a run that is bound to a node:
 | Rundeck | Dagu |
 | --- | --- |
 | Changing the target nodes when running a job | `dagu start --node web01 --node web03 deploy`, or `targetNodes` in the API |
-| Per-node output of an execution | The run's **Nodes** tab |
+| Per-node output of an execution | [The run's **Log** tab](/writing-workflows/node-targeting#node-output) |
 | Retry failed nodes | `dagu retry`, or **Retry failed nodes** in the UI. Nodes that succeeded keep their results |
 | Execute locally | A step without `nodes`. It runs on the machine that runs the DAG |
 

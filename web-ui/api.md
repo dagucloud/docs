@@ -661,7 +661,21 @@ curl -N -X POST "$DAGU_URL/node-connection-tests" -H "$AUTH" \
   -H "Content-Type: application/json" -d '{"labels": "web,env=prod"}'
 ```
 
-The node runs of a run are read with `GET /dag-runs/{name}/{dagRunId}/node-runs`: one row per node, with failed, aborted, and rejected rows first. `failedOnly=true` keeps only those. Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
+#### Node Runs of a Run {#node-runs}
+
+`GET /dag-runs/{name}/{dagRunId}/node-runs` lists one row per node, with failed, aborted, and rejected rows first, then running and waiting ones. These parameters choose the rows:
+
+| Parameter | Keeps |
+| --- | --- |
+| `step` | The runs of the step with this name |
+| `node` | The node with this name |
+| `q` | Nodes whose name contains this text, in any case |
+| `failedOnly` | With `true`, rows with a failed, aborted, or rejected run |
+| `page`, `perPage` | One page of the rows that the other parameters keep |
+
+`steps` in the response has the node counts of each step. They cover all its nodes, whatever `node`, `q`, `failedOnly`, or the page leaves out.
+
+Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
 
 ### Workers {#worker-endpoints}
 

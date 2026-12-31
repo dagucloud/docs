@@ -243,7 +243,7 @@ steps:
 | Rundeck | Dagu |
 | --- | --- |
 | ジョブ実行時の対象ノードの変更 | `dagu start --node web01 --node web03 deploy`、または API の `targetNodes` |
-| 実行のノードごとの出力 | 実行の **Nodes** タブ |
+| 実行のノードごとの出力 | [実行の **Log** タブ](/writing-workflows/node-targeting#node-output) |
 | 失敗したノードの再実行 (Retry failed nodes) | `dagu retry`、または UI の **Retry failed nodes**。成功したノードは結果を保持 |
 | ローカルでの実行 (Execute locally) | `nodes` のないステップ。DAG を実行しているマシンで動く |
 

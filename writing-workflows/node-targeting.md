@@ -26,7 +26,7 @@ steps:
     nodes: web,env=prod
 ```
 
-When the step starts, after its dependencies and preconditions, Dagu matches the selector against the nodes. Each matched node that is not disabled gets a child run, and the `run` command runs on the node over SSH. The run's **Nodes** tab shows one row per node; see [View Node Runs](#view-node-runs).
+When the step starts, after its dependencies and preconditions, Dagu matches the selector against the nodes. Each matched node that is not disabled gets a child run, and the `run` command runs on the node over SSH. The run's **Log** tab shows [the output of each node](#node-output), and its **Nodes** tab the status of all of them.
 
 ## Selectors
 
@@ -227,9 +227,26 @@ This also works when the Dagu process died during the step. When the earlier att
 
 ## View Node Runs
 
-A run or sub-run with node runs has a **Nodes** tab: one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first, and **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show node counts by status.
+### Read the Output of Each Node {#node-output}
 
-Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows, and `failedOnly=true` keeps the failed ones. Run details carry each step's counts as `nodeRuns`, and a bound run's node as `boundNode`. See [Node Endpoints](/web-ui/api#node-endpoints).
+When a run has a step with `nodes`, its **Log** tab opens on **Command output**. The list has the nodes of the step, failed ones first. Next to it is the output of one node, with the last 20 lines of stdout and stderr:
+
+![The Log tab with the list of nodes, and the output of a failed node and a succeeded one](/node-output-log.png)
+
+- **Find a node**: search for a part of its name, or select **Failed only**.
+- **Compare nodes**: select **+** on a node to open it next to the others. Up to four can be open.
+- **Change the step**: when the child run has several steps, choose one above its output.
+- **See the whole log**: select **Full log**.
+
+During a run, the view moves on to a failed or running node once the shown one succeeds. After you scroll or click in it, it stays on the node you are reading.
+
+**Scheduler log** shows the log of the run itself. When you select the step, **Step summary** takes its place and shows the log of the step, with the [results of all nodes](#aggregate-output).
+
+### See the Status of All Nodes
+
+The **Nodes** tab of a run or sub-run has one row per node, with its run for each step with nodes. Rows with a failed, aborted, or rejected run come first, and **Failed only** keeps those rows. Open a row's run to see its steps and logs. The step details show node counts by status.
+
+Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows. See [Node Endpoints](/web-ui/api#node-runs) for its filters.
 
 ## Narrow a Run to Listed Nodes
 
