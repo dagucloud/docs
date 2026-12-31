@@ -60,6 +60,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | [`config`](#config) | Show resolved paths and settings | |
 | [`namespace`](#namespace) | Create, list, and delete namespaces | |
 | [`migrate workspaces`](#migrate-workspaces) | Preview the upgrade of a v2 install to namespaces | |
+| [`migrate undo`](#migrate-undo), [`migrate redo`](#migrate-redo) | Go back to v2 after the upgrade, or upgrade again | |
 | [`profile`](#profile) | Manage runtime profiles | |
 | [`secret`](#secret) | Print a secret's value | |
 | [`nodes`](#nodes) | Manage SSH node inventories and worker nodes | yes |
@@ -97,7 +98,7 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | `--cpu-profile` | Write a CPU profile to `cpu.pprof` |
 | `-h, --help` | Show help |
 
-`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--namespace`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--namespace`, and `migrate workspaces` takes no `--namespace`, `--quiet`, or `--cpu-profile`. `sync` works on the default namespace only, and fails when another one is addressed. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every namespace and refuse `--namespace`.
+`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--namespace`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--namespace`, and the `migrate` commands take no `--namespace`, `--quiet`, or `--cpu-profile`. `sync` works on the default namespace only, and fails when another one is addressed. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every namespace and refuse `--namespace`.
 
 A DAG argument is the name of a DAG in the addressed namespace, or a path to a YAML file. `human-task` takes the DAG name only. A file of another namespace is refused, except by [`test`](#test), which runs each test file in the namespace of its DAG. A file in the [library](/web-ui/namespaces#library), or outside every namespace, runs in the addressed namespace.
 
@@ -962,7 +963,30 @@ Print what the first start of v3.0 does to a v2 install: the namespace each work
 dagu migrate workspaces [--config <file>] [--dagu-home <dir>]
 ```
 
-It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded. It exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
+It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded, and until when [`migrate undo`](#migrate-undo) can be used. It exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
+
+### `migrate undo`
+
+Give the state of an install that v3.0 migrated back to v2, with the runs that v3.0 made. It works for 30 days after the migration.
+
+```bash
+dagu migrate undo [--dry-run] [--yes] [--config <file>] [--dagu-home <dir>]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--dry-run` | Show what goes back, and change nothing |
+| `-y, --yes` | Do not ask. Without a terminal, `--yes` or `--dry-run` is required |
+
+It changes nothing, and names what is active, while a server, scheduler, coordinator, or run on this host uses the state. It cannot detect a server on another host. If it stops partway, run it again. Afterwards, v3.0 commands leave the state alone until [`migrate redo`](#migrate-redo). See [Go Back to v2](/server-admin/upgrade-to-v3#roll-back) for the whole procedure and what goes back.
+
+### `migrate redo`
+
+After `migrate undo`, let the next start of v3.0 migrate the state again.
+
+```bash
+dagu migrate redo [--config <file>] [--dagu-home <dir>]
+```
 
 ### `profile`
 

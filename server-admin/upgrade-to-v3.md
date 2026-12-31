@@ -1,5 +1,5 @@
 ---
-description: Upgrade a Dagu 2.x install to 3.0. Preview the migration from workspaces to namespaces, stop v2, watch the first start, read the migration report, settle each item that needs attention, and roll back.
+description: Upgrade a Dagu 2.x install to 3.0. Preview the migration from workspaces to namespaces, stop v2, watch the first start, read the migration report, settle each item that needs attention, and go back to v2.
 ---
 
 # Upgrade to v3.0
@@ -8,8 +8,8 @@ v3.0 replaces workspaces with [namespaces](/web-ui/namespaces). The first start 
 
 Migration moves no DAG file, base config file, Wiki page, or skill, and edits none. It writes one new file for each namespace made from a workspace, its [`base.yaml`](#copied-base-config). A DAG that ran on v2 runs on v3.0 from the same file, under the same name, in the same working directory, with the same base config, secrets, profiles, notification routes, and incident policies. The [report](#read-the-migration-report) lists each exception.
 
-::: danger No downgrade
-A v2 binary cannot read the state that v3.0 migrated. The only way back is to restore a backup taken before the upgrade, which loses the runs made since. See [Roll Back](#roll-back).
+::: warning Going back to v2
+A v2 binary cannot read the state that v3.0 migrated. For 30 days, `dagu migrate undo` gives it back to v2, with the runs made since. Take a backup all the same: it is the only other way back. See [Go Back to v2](#roll-back).
 :::
 
 ## What Changes
@@ -47,7 +47,7 @@ Namespaces other than the default one keep their DAG files in `paths.namespaces_
 
 ### Back Up
 
-[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. Take a backup before the preview, and the final one after every v2 process has stopped and before v3.0 starts, also on Kubernetes and Docker Compose. The final backup is the rollback.
+[Back up](/server-admin/backup-restore) `DAGU_HOME`, and every path that the configuration moves outside it, such as `paths.dags_dir`, `paths.alt_dags_dir`, `paths.wiki_dir`, `paths.log_dir`, and `paths.data_dir`, and the service's configuration and environment files, such as a systemd `EnvironmentFile`. Take a backup before the preview, and the final one after every v2 process has stopped and before v3.0 starts, also on Kubernetes and Docker Compose. The final backup is the way back to v2 when [`dagu migrate undo`](#migrate-undo) cannot be used, such as after its 30 days.
 
 ### Preview the Migration
 
@@ -63,7 +63,7 @@ Namespaces other than the default one keep their DAG files in `paths.namespaces_
    Add `--config` when the service starts with `--config`, and set in the environment or the config what the service sets with other flags, such as `--dags`. To preview a copy of the install, point the flags at the copy, and its config's absolute paths too. Add `--context local` when a remote CLI context is selected.
 
 ::: warning Run only the preview
-Every v3.0 command that reads state, such as `dagu status` or `dagu start`, migrates the install when it is the first v3.0 process to open it. Run only `dagu migrate workspaces`, `dagu config`, and `dagu version` until you upgrade.
+A v3.0 command that reads state, such as `dagu status` or `dagu start`, migrates the install unless a run, scheduler, or coordinator of v2 is active. It cannot detect a v2 server. Run only `dagu migrate workspaces`, `dagu config`, and `dagu version` until you upgrade.
 :::
 
 The output has three parts:
@@ -132,7 +132,7 @@ The command exits `0` whether or not items need attention, and non-zero when it 
 - Settle the other items now or after the upgrade. Each one says what the first start does when it is left as it is.
 - Before the upgrade, change files only in v2's DAG directories. Migration moves the runs and settings of DAG files in v2's DAG directories only, so a file moved to `paths.namespaces_dir` early runs in its namespace while its runs and settings stay in the default namespace.
 - Keep `paths.workspaces_dir`, `paths.queue_dir`, `paths.suspend_flags_dir`, `paths.proc_dir`, and the other paths in the last row of [What Changes](#what-changes) set until the migration has finished. Migration reads them to find v2's state.
-- Let running DAG runs finish. The first start cancels each run still running, as `dagu stop` does.
+- Let running DAG runs finish. When the first process to start is a server, scheduler, or coordinator, it cancels each run still running, as `dagu stop` does. Any other command that reads state, such as `dagu status`, cancels nothing: it exits with `1` and names what is active.
 
 ### Check the Files That Git Sync Publishes {#files-git-sync-publishes}
 
@@ -180,6 +180,8 @@ Migration waits while a v2 scheduler or coordinator is still running and logs wh
 
 While migration waits or runs, the health endpoint of each v3.0 server, scheduler, and coordinator answers `200` with its progress: `/api/v1/health` on the server, and `/health` on the health port of a separate scheduler (default `8090`) or coordinator (default `8091`). Every other request gets `503` with `Retry-After: 10`, so an orchestrator neither restarts the process nor holds a rolling update.
 
+In a browser, every page of Dagu shows what the migration does and whether you have to act, such as to stop a v2 process that it names. It opens Dagu when the migration is done, and you can close it at any time.
+
 ```bash
 curl -s http://localhost:8080/api/v1/health
 ```
@@ -194,12 +196,17 @@ curl -s http://localhost:8080/api/v1/health
 | `waiting-for-v2` | Waits for each v2 scheduler and coordinator in `waitingFor` to stop |
 | `stopping-runs` | Cancels the runs still running and waits for their processes, named in `waitingFor`, to exit |
 | `waiting-for-runs` | Waits, cancelling nothing, for the run processes in `waitingFor` to exit |
+| `waiting-for-legacy-runs` | Waits for the runs in `waitingFor`, which it cannot cancel, of an install that ran v2 with [namespaces turned on](#names-from-releases-with-projects) |
+| `planning` | Saves a copy of the settings for [`dagu migrate undo`](#migrate-undo) and plans the moves |
 | `moving` | Moves state. `moved` of `total` moves are done |
 | `waiting-for-space` | Waits for free space to copy state to another file system. `space` names the path, `neededBytes`, and `freeBytes` |
 | `done` | Has finished |
 
 - State moves by rename. A directory on another file system, such as one that `paths.queue_dir` placed there, is copied. Before it copies, migration checks the free space there and waits until there is enough. The process keeps running while it waits.
-- A process killed during migration resumes it on its next start.
+- Before it moves anything, migration copies the settings that it rewrites, secrets included, to `<data_dir>/migration/before-v3/`. When it cannot, it stops without a change and names the path. The scheduler deletes the copy after 30 days.
+- A migration that is stopped, such as with Ctrl+C, or killed goes on at the next start. After a kill, that start first waits about 30 seconds.
+- A run whose process was killed counts as running for about 20 seconds, or for up to 90 seconds when Dagu cannot tell that the process is gone, as on a network file system.
+- Any other `dagu` command waits too. After a second, it prints what the migration does, such as `Updating data: stopping runs (etl:0193f1c2)`.
 - A run on a worker is marked cancelled, and the coordinator stops it when the worker next connects.
 
 When migration finishes, the health endpoint answers `"status":"healthy"` again, and the process starts as usual and logs the [migration report](#read-the-migration-report). A poll can miss the `done` phase, so wait for `healthy`. In distributed mode, workers stay unready until they reach a migrated coordinator, so `--wait` lasts at least as long as migration. If Helm's `--timeout` passes first, Helm marks the release failed while migration goes on: wait for `healthy`, then run the same `helm upgrade` again.
@@ -397,7 +404,7 @@ None of these steps is required. Each finishes the move to the v3.0 layout. Belo
 
 ## Names From Releases With Projects
 
-Releases 2.28.0 to 2.31.1 could turn namespaces on, under the name projects, with the undocumented `experimental_projects` switch. v3.0 reads the names those releases used as the new ones until v3.1. A config key, flag, environment variable, or command read under an old name logs a warning. Rename each before v3.1.
+Releases 2.28.0 to 2.31.1 could turn namespaces on, under the name projects, with the undocumented `experimental_projects` switch, which 2.32 calls `experimental_namespaces`. v3.0 reads the names those releases used as the new ones until v3.1. A config key, flag, environment variable, or command read under an old name logs a warning. Rename each before v3.1.
 
 | Old name | v3.0 name |
 | --- | --- |
@@ -411,11 +418,62 @@ Releases 2.28.0 to 2.31.1 could turn namespaces on, under the name projects, wit
 
 The first start of v3.0 renames the state those releases kept, such as `<data_dir>/projects/` and `<data_dir>/projects.json`, to `namespaces/` and `namespaces.json`. The DAG directories of namespaces stay where they are. The report kind [`cross-project-call`](#cross-project-call) keeps its name.
 
-## Roll Back
+## Go Back to v2 {#roll-back}
+
+### With `dagu migrate undo` {#migrate-undo}
+
+For 30 days after the migration, `dagu migrate undo` gives the state back to v2, with the runs that v3.0 made. It also works when the migration stopped halfway. The log of the first start and `dagu migrate workspaces` name the last day.
+
+1. Stop Dagu on every host. In [Dagu Desktop](/getting-started/installation/desktop), choose **Quit Dagu Desktop** in the tray.
+2. Run the v3.0 binary as the service user, with the service's configuration and environment. `--dry-run` only shows what goes back:
+
+   ```bash
+   dagu migrate undo --dry-run
+   dagu migrate undo
+   ```
+
+   ```text
+   This gives the data in /var/lib/dagu/data back to Dagu v2.
+
+     Goes back:    4030 runs, 18 of them made since the update
+     As before the update of 2027-01-10 09:12:
+                   secrets, profiles, notification routes, incident policies, views
+                   The secret billing/token changed since then and gets its old value back.
+     Set aside:    namespace "mobile", created since the update, with 3 runs
+     Not touched:  DAG files
+                   v2 does not load those in /var/lib/dagu/namespaces/mobile
+
+   Stop Dagu on every other computer that uses this data first.
+   Go back to v2? [y/N]
+   ```
+
+   With Docker Compose, stop the stack with `docker compose down`, keep the v3.0 image tag, and run `docker compose run --rm dagu dagu migrate undo`, where the first `dagu` is the name of the service. On Kubernetes, scale the pods to zero as in [Kubernetes](#kubernetes), then run the command in a pod with the v3.0 image, the same volume, and the same environment.
+
+3. Install the latest v2 release by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install), or with your package manager. v3.0 leaves the state alone from now on, so its `dagu upgrade` refuses to run. A release before v2.28.0 does not find the logs of the runs that v3.0 made. With Docker Compose, set the image tag to the v2 release. On Kubernetes, install the chart version that you used before. For Dagu Desktop, install the app of the v2 release.
+4. If external authorization policies no longer allow the v2 names, add them back. Then start Dagu.
+
+| State | In v2 again |
+| --- | --- |
+| Runs, logs, artifacts, persistent state, suspend flags, DAG settings, webhooks, connections | As v3.0 left them. v2 shows a run of a DAG without a `workspace` label to every user, also one from a namespace made from a workspace |
+| Secrets, profiles, notification routes, incident policies, saved views | As they were before the migration. The current ones are set aside |
+| Queued runs | A run that still waits goes back to its queue. One that v3.0 started does not |
+| Schedules | Go on from the last tick of v3.0. No slot runs twice |
+| Users, API keys, service accounts | Stay. A role in a namespace made from a workspace becomes the same role in that workspace, and a role in any other namespace is removed. An account with a server-wide role keeps only that role |
+| Accounts without a role in the default namespace | Disabled, and API keys expired, since v2 shows the DAGs without a workspace to every account. The command names them before it asks |
+| Namespaces created since, runs of [library](/web-ui/namespaces#library) DAGs | Set aside |
+| DAG files | Not touched. v2 does not load those in the DAG directory of a namespace |
+
+What is set aside goes to `<data_dir>/migration/undone-<time>/`. Dagu never deletes it.
+
+A command that stopped partway goes on when you run it again. To update to v3.0 again later, run `dagu migrate redo` with the v3.0 binary, then start Dagu: it migrates as it did the first time. Accounts that `dagu migrate undo` disabled stay disabled until an admin enables them.
+
+### From the Backup {#restore-the-backup}
+
+Restore the backup after the 30 days, or on an install that ran v2 with [namespaces turned on](#names-from-releases-with-projects), for which `dagu migrate undo` has no copy of the settings. Runs made since the backup are lost from the history.
 
 1. Stop Dagu on every host.
 2. Install the v2 binary or image by hand, as in [Closed Networks](/server-admin/deployment/closed-network#install), or with your package manager. Do not run any command of the v3.0 binary, `dagu upgrade` included: on restored v2 state it migrates again.
 3. Move the migrated directories aside: `DAGU_HOME`, and every path that the backup holds outside it. Restoring over them would leave v3.0's files, such as the record of the finished migration, beside the v2 state, and a later upgrade would skip the migration.
 4. [Restore](/server-admin/backup-restore#restore) the backup taken before the upgrade into the empty paths. If external authorization policies no longer allow the v2 names, add them back. Then start Dagu.
 
-Runs made since the backup are lost from the history. Do not start a v2 binary on the migrated directories: it reads v2's layout, which migration emptied, so it shows no run history, secrets, or settings.
+Do not start a v2 binary on migrated state without one of these two ways: it reads v2's layout, which migration emptied, so it shows no run history, secrets, or settings.
