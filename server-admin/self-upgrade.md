@@ -13,7 +13,7 @@ flowchart LR
     D -- yes --> F[Restart<br/>service]
 ```
 
-For the whole upgrade procedure, including backups and multi-host setups, see [Upgrades](/server-admin/upgrades).
+For the whole upgrade procedure, including backups and multi-host setups, see [Upgrades](/server-admin/upgrades). It also has [a prompt](/server-admin/upgrades#upgrade-with-an-ai-agent) that lets an AI agent do the upgrade.
 
 ## Upgrade From the Command Line
 
@@ -38,10 +38,38 @@ An update is available. Run 'dagu upgrade' to update.
 | `--check` | Report the latest release and change nothing |
 | `--dry-run` | Show the archive, its size, and the binary path, and change nothing |
 | `-v`, `--version v2.x.y` | Install this release instead of the latest |
-| `--pre-release` | Include pre-releases when looking for the latest |
-| `-f`, `--force` | Allow installing an older release, or the same one again |
+| `--pre-release` | Include [pre-releases](#pre-releases) when looking for the latest |
+| `-f`, `--force` | Allow installing an older release, or the same one again. An older major version also needs `--version` |
 | `--backup` | Keep the old binary next to the new one, with `.bak` added to its name |
-| `-y`, `--yes` | Ask nothing, and print the restart command instead of restarting |
+| `-y`, `--yes` | Ask nothing, and print the restart command instead of restarting. A newer major version also needs `--version` |
+
+## Pre-Releases {#pre-releases}
+
+A pre-release, such as `v3.0.0-beta.1`, comes out before its stable version. A stable Dagu never offers one by itself. To try one, ask for it:
+
+```bash
+dagu upgrade --pre-release             # the highest version
+dagu upgrade --version v3.0.0-beta.1   # this one
+```
+
+::: warning Back up first
+A new major version can convert your data, and the version before it cannot read the result. [Back up](/server-admin/backup-restore) before you install a pre-release of one.
+:::
+
+A pre-release then finds the next one without a flag. `dagu upgrade`, the [update notice](#update-notifications), **Update now** in the UI, and the MCP `upgrade` action all include newer pre-releases. Once the stable version is out, they offer that, and from then on only stable versions.
+
+Other installs get pre-releases in their own way:
+
+| Install | How to get pre-releases |
+| --- | --- |
+| Script installer | Pass `--version v3.0.0-beta.1`, or `-Version` on Windows. `dagu upgrade` finds the next ones |
+| apt or dnf package | Add the [`preview` channel](/getting-started/installation/linux#install-prereleases) |
+| Dagu Desktop | Install a pre-release of the app. It [follows the preview channel](/getting-started/installation/desktop#updates) |
+| Container | Use the version as the tag, such as `ghcr.io/dagucloud/dagu:3.0.0-beta.1`. `latest` is always a stable version |
+| npm | Install `@dagucloud/dagu@beta`. Go back to `@dagucloud/dagu` once the stable version is out |
+| Homebrew, Scoop, WinGet | Stable versions only |
+
+To go back to the older major version, follow [Roll Back](/server-admin/upgrades#roll-back). It may not read the data of the newer one, so `dagu upgrade --force` and the script installers install it only when `--version` names it.
 
 ## Install Methods
 
@@ -96,9 +124,9 @@ The notice then shows **Update now** when all of these hold:
 - Dagu runs under the installer's service, and the service starts it again after it exits: a systemd unit with `Restart=always` or `Restart=on-success`, a launchd agent with `KeepAlive` set to true, or the Windows service.
 - The user Dagu runs as can write its binary.
 
-**Update now** asks for confirmation, and says whether the restart keeps runs in progress. Dagu then installs the latest stable release the same way as `dagu upgrade`, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and reloads the page when the new version answers. After two minutes without an answer, it says to check the service on the server.
+**Update now** asks for confirmation, and says whether the restart keeps runs in progress. Dagu then installs the latest release the same way as `dagu upgrade`, and exits so that the service starts the new version. The notice shows the download progress, then **Restarting Dagu…**, and reloads the page when the new version answers. After two minutes without an answer, it says to check the service on the server.
 
-If the upgrade fails, the previous binary stays in place, and the notice shows the error with **Try again**. Only a failed restore of the previous binary leaves it for repair on the host, and the error then says so. Each start is recorded in the audit log as `self_upgrade`. To install a specific release or a pre-release, use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) offer the same action.
+If the upgrade fails, the previous binary stays in place, and the notice shows the error with **Try again**. Only a failed restore of the previous binary leaves it for repair on the host, and the error then says so. Each start is recorded in the audit log as `self_upgrade`. To install a specific release, or to move from a stable version to a [pre-release](#pre-releases), use `dagu upgrade`. The [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) offer the same action.
 
 When a server cannot upgrade itself, the [REST API](/web-ui/api#upgrade-from-the-web-ui) and [MCP](#upgrade-through-mcp) say why and what to do instead:
 

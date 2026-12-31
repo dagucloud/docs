@@ -6,6 +6,48 @@ description: Upgrade a production Dagu server, an active and standby pair, Kuber
 
 This page is the procedure for upgrading a production server. [Self-Upgrade](/server-admin/self-upgrade) describes the `dagu upgrade` command itself. Fixes ship only in the latest stable release series; see the [support policy](/server-admin/support-policy).
 
+## Upgrade With an AI Agent {#upgrade-with-an-ai-agent}
+
+A coding agent with a shell on the server, such as Claude Code or Codex, can do the upgrade for you. Paste this prompt into it. The agent looks around first, and changes nothing until you approve its plan:
+
+```text
+Upgrade Dagu on this host to the latest stable release.
+
+Read these pages first, and follow them:
+- https://docs.dagu.sh/server-admin/upgrades
+- https://docs.dagu.sh/server-admin/self-upgrade
+- https://docs.dagu.sh/server-admin/backup-restore
+
+1. Look, and change nothing yet. Find out:
+   - the current version, and the new one (dagu version,
+     dagu upgrade --check)
+   - how Dagu was installed. If dagu upgrade refuses, use the
+     way to update that it names.
+   - what runs Dagu: a service, a container, or a terminal
+   - where its data is. Run dagu config with the configuration
+     and environment of the service.
+   - which runs are in progress (dagu ps)
+   - whether other hosts share the data or run workers
+2. Read the version notes and release notes of every version
+   between the two.
+3. Show me a plan: both versions, the changes that affect my
+   setup, where the backup goes, whether runs in progress will
+   end, and every command you will run. Wait for my approval.
+4. Back up, install the version I approved, and restart Dagu.
+   dagu upgrade --yes --version <version> asks nothing and
+   prints the restart command.
+5. Check that the running server reports the new version and is
+   healthy, and show me the errors in its log since the restart.
+
+If a step fails, stop and tell me. Do not roll back, delete data,
+or edit DAGs without asking. Do not show passwords, keys, or
+tokens from the configuration.
+```
+
+To install a certain version or a [pre-release](/server-admin/self-upgrade#pre-releases), change the first line, for example to `Upgrade Dagu on this host to v3.0.0-beta.1.` An agent that is connected to Dagu through MCP needs no shell. See [Upgrade Through MCP](/server-admin/self-upgrade#upgrade-through-mcp).
+
+The rest of this page is the same procedure by hand.
+
 ## Before You Upgrade
 
 1. Read the [version notes](#version-notes) below for every version you skip. They list the changes that need action. The full release notes are at https://github.com/dagucloud/dagu/releases.
