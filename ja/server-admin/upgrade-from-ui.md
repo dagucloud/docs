@@ -1,18 +1,12 @@
 ---
-description: 管理者が Dagu サーバーを UI の Update now ボタンでアップグレードする設定、ボタンが表示されない原因、更新の通知を止める方法です。
+description: 管理者が Dagu サーバーを UI の Update now ボタンでアップグレードする方法、ボタンが表示されない原因、更新の通知を止める方法です。
 ---
 
 # UI からアップグレードする {#upgrade-from-the-ui}
 
 管理者が **Update now** ボタンでサーバーをアップグレードできます。新しいバージョンは、管理者が操作したときだけインストールされます。
 
-## ボタンを有効にする {#turn-on-the-button}
-
-このボタンは、既定では無効です。スクリプトインストーラまたは Windows インストーラで、Dagu をサービスとして登録した場合に使えます。有効にするには、`config.yaml` に次の設定を追加し、サーバーを再起動します。
-
-```yaml
-allow_web_upgrade: true
-```
+スクリプトインストーラまたは Windows インストーラで、Dagu をサービスとして登録した場合、このボタンは既定で有効です。v2.32.1 以前では無効なので、`config.yaml` に `allow_web_upgrade: true` を追加し、サーバーを再起動します。
 
 ## アップグレードする {#upgrade-the-server}
 
@@ -27,10 +21,20 @@ allow_web_upgrade: true
 
 | 原因 | 対応 |
 | --- | --- |
-| `allow_web_upgrade` が無効 | 有効にして、サーバーを再起動する |
+| v2.32.1 以前、または `allow_web_upgrade: false` | `allow_web_upgrade: true` を設定し、サーバーを再起動する |
 | パッケージマネージャーまたはコンテナでインストールした | [インストール方法に合ったコマンド](/ja/server-admin/upgrades#upgrade-a-server)を使う |
 | インストーラのサービスを使わずに起動した | ホストで `dagu upgrade` を実行し、再起動する |
 | サービスのユーザーがバイナリを置き換えられない | ホストで `sudo dagu upgrade` を実行する |
+
+## ボタンを無効にする {#turn-off-the-button}
+
+UI、API、MCP からのアップグレードを止めるには、`config.yaml` に次の設定を追加し、サーバーを再起動します。
+
+```yaml
+allow_web_upgrade: false
+```
+
+通知には、代わりにホストで実行するコマンドが表示されます。
 
 ## 更新の通知を止める {#update-notifications}
 

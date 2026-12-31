@@ -472,7 +472,7 @@ An address that breaks [the address rule](/server-admin/distributed/workers/add-
 
 ## Upgrade the Server {#upgrading-dagu}
 
-`upgrade` does what **Update now** does in the UI: it installs the latest release and restarts the server. It needs `admin` and the server's own endpoint, and the server must meet the conditions in [Upgrade From the UI](/server-admin/upgrade-from-ui), which include `allow_web_upgrade: true`.
+`upgrade` does what **Update now** does in the UI: it installs the latest release and restarts the server. It needs `admin` and the server's own endpoint, and the server must meet the conditions in [Upgrade From the UI](/server-admin/upgrade-from-ui).
 
 1. Read the state with `dagu_read` and `{"target": "upgrade"}`:
 

@@ -6,13 +6,7 @@ description: Let admins upgrade a Dagu server with the Update now button, find o
 
 Admins can upgrade the server with an **Update now** button. A new version is installed only when an admin starts the upgrade.
 
-## Turn On the Button
-
-The button is off by default. It works when the script or Windows installer set up Dagu as a service. To turn it on, add this to `config.yaml` and restart the server:
-
-```yaml
-allow_web_upgrade: true
-```
+The button is on by default when the script or Windows installer set up Dagu as a service. In v2.32.1 and earlier, it is off: add `allow_web_upgrade: true` to `config.yaml` and restart the server.
 
 ## Upgrade the Server
 
@@ -27,10 +21,20 @@ The page reloads when the new version is running. If the upgrade fails, the prev
 
 | Cause | What to do |
 | --- | --- |
-| `allow_web_upgrade` is off | Turn it on and restart the server |
+| v2.32.1 or earlier, or `allow_web_upgrade: false` | Set `allow_web_upgrade: true` and restart the server |
 | Installed with a package manager or in a container | Use [the command for your install](/server-admin/upgrades#upgrade-a-server) |
 | Started without the installer's service | Run `dagu upgrade` on the host, then restart |
 | The service user can't replace the binary | Run `sudo dagu upgrade` on the host |
+
+## Turn Off the Button
+
+To stop upgrades from the UI, the API, and MCP, add this to `config.yaml` and restart the server:
+
+```yaml
+allow_web_upgrade: false
+```
+
+The notice then shows the command to run on the host.
 
 ## Turn Off Update Notices {#update-notifications}
 
