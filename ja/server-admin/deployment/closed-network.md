@@ -66,6 +66,7 @@ Dagu Console に接続できないサーバーでは、オフラインライセ�
 | DAG の [`tools`](/writing-workflows/tools) | GitHub (aqua レジストリとダウンロード) | コマンドをホストまたはイメージにインストールし、DAG から `tools` を削除します。 |
 | [Dagu Actions](/dagu-actions/) | GitHub | 組み込みのステップタイプと独自のコマンドを使います。 |
 | AI ステップ | モデルプロバイダ | ネットワーク内のモデルエンドポイントを指定します。 |
+| [`wait_for: internet`](/writing-workflows/wait-for#the-internet) | `cp.cloudflare.com` または `www.gstatic.com` | [`internet_check_urls`](/server-admin/reference#execution) にネットワーク内のアドレスを設定するか、サービスそのものを待ちます。 |
 
 ## Dagu Console を使わないアラート {#alerts-without-dagu-console}
 

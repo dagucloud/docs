@@ -31,6 +31,7 @@ Both steps retry up to 3 times and time out after 600 seconds.
 | `retry_policy`, `continue_on`, `repeat_policy`, `timeout_sec`, `mail_on_error`, `signal_on_stop` | The value of the step replaces the default as a whole. This also holds for `0` and `false`, and the fields of an object are not merged. |
 | `env`, `preconditions` | Both apply. The default entries come first, then those of the step. All preconditions must hold. |
 | `max_concurrent` | `parallel.max_concurrent` or `foreach.max_concurrent` of the step replaces the default. |
+| `wait_for`, `wait_timeout_sec`, `on_wait_timeout` | Each field of the step replaces the same field of the default, and the others still apply. So a step with its own `wait_for` keeps the default `wait_timeout_sec`. `wait_for: none` turns the wait off. See [Wait Before Each Attempt](/writing-workflows/wait-for#defaults-for-every-step). |
 
 Any other key fails validation. For example, `secrets` is set on each step. The [YAML Specification](/writing-workflows/yaml-specification#defaults) has the format of each field, and [Automatic Retries](/writing-workflows/durable-execution) explains retries.
 

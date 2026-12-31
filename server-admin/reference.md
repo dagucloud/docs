@@ -11,7 +11,7 @@ This page lists every key of `config.yaml` with its environment variable, type, 
 | [Server](#server) | Listen address, base path, TLS, permissions, terminal, webhooks, cache |
 | [Network Access](#network-access) | Host names, origins, client IPs |
 | [Logging and Updates](#logging-and-updates) | Log format, access logs, update checks |
-| [Execution](#execution) | Execution mode, shell, timezone, environment passed to steps |
+| [Execution](#execution) | Execution mode, shell, timezone, environment passed to steps, internet check |
 | [UI](#ui) | Navigation bar, DAG list, log charset |
 | [Authentication](#authentication) | Auth mode, builtin and basic auth, [OIDC](#oidc-auth), [proxy](#proxy-authentication) |
 | [Paths](#paths) | Every directory and file location, DAG discovery |
@@ -106,6 +106,7 @@ How to read the tables:
 | `tz`<br>`DAGU_TZ` | string | host time | IANA timezone for schedules and display, exported to steps as `TZ`. See [Timezone](/server-admin/server#timezone). |
 | `env_passthrough`<br>`DAGU_ENV_PASSTHROUGH` | list | none | Extra variable names passed from Dagu's environment to steps. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
 | `env_passthrough_prefixes`<br>`DAGU_ENV_PASSTHROUGH_PREFIXES` | list | none | Extra variable prefixes passed to steps, such as `AWS_`. |
+| `internet_check_urls`<br>`DAGU_INTERNET_CHECK_URLS` | list | `https://cp.cloudflare.com/generate_204`, `https://www.gstatic.com/generate_204` | Addresses that a step with [`wait_for: internet`](/writing-workflows/wait-for#the-internet) asks, in this order. One answer is enough. Each must start with `https://`. The host that executes the run uses its own. |
 | `skip_examples`<br>`DAGU_SKIP_EXAMPLES` | bool | `false` | Do not create example DAGs and the default `base.yaml` on first start. |
 
 The container runtime has no key: set `DAGU_CONTAINER_RUNTIME` and `DAGU_PODMAN_HOST` in the process environment. See [Environment Variables](#environment-variables).

@@ -27,7 +27,7 @@ flowchart TD
 | --- | --- | --- |
 | Rerun a step that fails intermittently | `retry_policy` on the step | [Automatic Retries](/writing-workflows/durable-execution#step-retry-policy) |
 | Retry a step that hangs | `timeout_sec` with `retry_policy.on_timeout` | [Automatic Retries](/writing-workflows/durable-execution#retry-after-a-timeout) |
-| Start an attempt only when a service can be reached | `wait_for` | [Automatic Retries](/writing-workflows/durable-execution#wait-for) |
+| Start an attempt only when the internet, a service, or a file is there | `wait_for` | [Wait Before Each Attempt](/writing-workflows/wait-for) |
 | Give every step the same retry rule | `defaults.retry_policy` | [Automatic Retries](/writing-workflows/durable-execution#defaults-retry-policy) |
 | Start the whole run again after it fails | `retry_policy` at the top level | [Automatic Retries](/writing-workflows/durable-execution#root-retry-policy) |
 | Let dependents run after a failure or an expected exit code | `continue_on` | [Continue On](/writing-workflows/continue-on) |

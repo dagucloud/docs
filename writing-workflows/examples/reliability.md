@@ -71,7 +71,7 @@ steps:
       on_timeout: true
 ```
 
-`build_report` needs no network and runs at once. `upload` starts when `storage.example.com` answers. When the connection drops during the upload, the attempt ends after 300 seconds at the latest, and the next one waits for the service again. The time offline uses up no retry. See [Wait for a Service Before Each Attempt](/writing-workflows/durable-execution#wait-for).
+`build_report` needs no network and runs at once. `upload` starts when `storage.example.com` answers. When the connection drops during the upload, the attempt ends after 300 seconds at the latest, and the next one waits for the service again. The time offline uses up no retry. See [Wait Before Each Attempt](/writing-workflows/wait-for).
 
 ## Keep Going When an Optional Step Fails {#continue-on-failure}
 

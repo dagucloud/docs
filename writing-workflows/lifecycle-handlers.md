@@ -66,6 +66,8 @@ With a top-level [`retry_policy`](/writing-workflows/durable-execution#root-retr
 - When the DAG `timeout_sec` ends a run, the handlers still run, each limited only by its own `timeout_sec`.
 - A handler follows its [`retry_policy`](/writing-workflows/durable-execution#step-retry-policy) as a step does, and only its last attempt counts. A stop of the run does not end its retries.
 - `defaults.retry_policy` applies to handlers that have no `retry_policy` of their own.
+- A handler can [wait](/writing-workflows/wait-for#handlers) for the internet, a service, or a file with `wait_for`. Without `wait_timeout_sec`, it waits for an hour at most, so that it does not keep the run from ending for days. `defaults.wait_for` applies to handlers too.
+- A stop of the run ends the wait of a handler after one full round of checks. When a condition is not met, the handler fails without a retry, or is skipped with `on_wait_timeout: skip`. See [A Handler After a Stop](/writing-workflows/wait-for#a-handler-after-a-stop).
 - When a person rejects an [approval](/writing-workflows/approval) while the run is `Waiting`, the run ends at once and no handler runs. When other steps still run at that moment, `failure` and `exit` run after they finish.
 - Handler logs appear with the step logs of the run.
 

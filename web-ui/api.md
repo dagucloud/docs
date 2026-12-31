@@ -297,7 +297,7 @@ done
 echo "$status"
 ```
 
-A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
+A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). A running step that waits for its [`wait_for`](/writing-workflows/wait-for#api) carries `waitingFor`, with the condition and the reason of the last check. So does a run in which every step that works waits, in the run details and in run lists. `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
 
 To find runs, `GET /dag-runs` lists runs of every DAG, newest first, filtered by `name`, `status`, `labels`, `fromDate` and `toDate` (Unix seconds), and `dagRunId`, with up to `limit` (default 100, at most 500) per page.
 
@@ -645,7 +645,7 @@ For a [build workflow](/writing-workflows/incremental-workflows), the run detail
 | `suspended` | The DAG gets no new run |
 | `stopped` | An operator stopped the latest run of an `unless-stopped` DAG |
 
-Each entry also carries `queue`, `restartWaitSec`, `consecutiveFailures` (up to 10), and `latestRun` with its `error` once it ended without success. With `restarting` and `failing`, `nextRestartAt` says when the next run is due, or `restartHold` says why none comes: `paused` or `noScheduler`.
+Each entry also carries `queue`, `restartWaitSec`, `consecutiveFailures` (up to 10), and `latestRun` with its `error` once it ended without success, or its `waitingFor` while every step of it that works [waits](/writing-workflows/wait-for#api). With `restarting` and `failing`, `nextRestartAt` says when the next run is due, or `restartHold` says why none comes: `paused` or `noScheduler`.
 
 ### Nodes {#node-endpoints}
 

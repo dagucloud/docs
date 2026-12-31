@@ -66,6 +66,7 @@ Your servers report to it instead of Dagu Cloud. Because it runs separately from
 | [`tools`](/writing-workflows/tools) in a DAG | GitHub, for the aqua registry and downloads | Install the commands on the host or in the image, and remove `tools` from the DAG. |
 | [Dagu Actions](/dagu-actions/) | GitHub | Use built-in step types and your own commands. |
 | AI steps | The model provider | Point them at a model endpoint inside your network. |
+| [`wait_for: internet`](/writing-workflows/wait-for#the-internet) | `cp.cloudflare.com` or `www.gstatic.com` | Set [`internet_check_urls`](/server-admin/reference#execution) to an address inside your network, or wait for the service itself. |
 
 ## Alerts Without the Console {#alerts-without-dagu-console}
 

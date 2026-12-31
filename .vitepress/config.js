@@ -370,6 +370,7 @@ const fullSidebar = [
           { text: "Error Handling", link: "/writing-workflows/error-handling" },
           { text: "Continue On", link: "/writing-workflows/continue-on" },
           { text: "Automatic Retries", link: "/writing-workflows/durable-execution" },
+          { text: "Wait Before Each Attempt", link: "/writing-workflows/wait-for" },
           { text: "Lifecycle Handlers", link: "/writing-workflows/lifecycle-handlers" },
           { text: "Email Notifications", link: "/writing-workflows/email-notifications" },
         ],

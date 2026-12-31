@@ -1,5 +1,5 @@
 ---
-description: Retry failed or hung steps with retry_policy and backoff, wait for a service before each attempt, set a default for every step, and let the scheduler start a failed run again.
+description: Retry failed or hung steps with retry_policy and backoff, wait for the internet, a service, or a file before each attempt, set a default for every step, and let the scheduler start a failed run again.
 ---
 
 # Automatic Retries
@@ -76,9 +76,9 @@ steps:
 - `exit_code` does not have to list 124. It still decides which other failures are retried.
 - Only the `timeout_sec` of the step itself counts. When the `timeout_sec` of the DAG ends the step, there is no retry.
 
-### Wait for a Service Before Each Attempt {#wait-for}
+### Wait Before Each Attempt {#wait-for}
 
-While a laptop is offline or a service is down, every attempt fails, and the retries are soon used up. With `wait_for`, an attempt starts only once the service can be reached:
+While a laptop is offline or a service is down, every attempt fails, and the retries are soon used up. With `wait_for`, an attempt starts only once the internet, a service, or a file is there:
 
 ```yaml
 working_dir: .
@@ -86,31 +86,21 @@ working_dir: .
 steps:
   - id: publish
     run: ./publish.sh
-    wait_for: https://api.github.com
+    wait_for: internet
+    wait_timeout_sec: 3600
     retry_policy:
       limit: 3
       interval_sec: 60
 ```
 
-The step waits before its first attempt, before each retry, and before each repetition of a `repeat_policy`. The wait does not count against `limit`, and the `timeout_sec` of the step starts only after it.
-
-| Address | The attempt starts when |
-| --- | --- |
-| `https://host/path`, `http://host/path` | The server responds. A status such as `401` or `404` counts too, and Dagu does not follow redirects. With `https://`, the certificate must be valid. |
-| `tcp://host:port` | A connection opens. Use it for databases, SSH, or mail servers. |
-
-- **Prefer `https://`.** The login page of a Wi-Fi network can answer an `http://` address in place of the service.
-- **Where it checks.** Dagu itself checks every 5 seconds, on the host that executes the run. So `localhost` is that host, also for a step in a container.
-- **What you see.** The step is running, and names what it waits for, such as **Waiting for api.github.com**. Its log has the reason, such as a refused connection.
-- **How long it waits.** By default, the wait has no limit. A stop ends it, and so does the `timeout_sec` of the DAG.
-
-`wait_for` can hold references, such as `${params.api_url}`. To wait in a step of its own, or for a certain status, use [`wait.http`](/step-types/wait#wait-for-http-readiness).
+The step waits before its first attempt, before each retry, and before each repetition of a `repeat_policy`. The wait does not count against `limit`, and the `timeout_sec` of the step starts only after it. After an hour, `wait_timeout_sec` fails the step without a retry. [Wait Before Each Attempt](/writing-workflows/wait-for) has the conditions, `on_wait_timeout`, defaults, handlers, and what the UI shows.
 
 ### What Is Not Retried
 
 - A step that hits its own `timeout_sec`, unless [`on_timeout`](#retry-after-a-timeout) is `true`. It fails with exit code 124.
 - A step that timed out while its child run may still be running. Another attempt could run the child twice.
 - A step ended by the DAG `timeout_sec` or a stop request. It is `aborted`.
+- A step whose [wait](#wait-for) reached its `wait_timeout_sec`.
 - A failure whose exit code is not in `exit_code`.
 - A failure after an action that may already have had an effect, because the step got no confirmation. An example is a [computer step](/step-types/computer#safety) that pressed a button, when the application did not answer in time.
 - A step whose child run a person rejected.
@@ -218,6 +208,7 @@ The `base.yaml` that Dagu creates on first start contains a top-level `retry_pol
 ## Related Pages
 
 - [Error Handling](/writing-workflows/error-handling)
+- [Wait Before Each Attempt](/writing-workflows/wait-for)
 - [Continue On](/writing-workflows/continue-on)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Timeout Control](/writing-workflows/execution-control#timeout-control)
