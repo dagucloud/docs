@@ -308,11 +308,10 @@ No setting changes these limits:
 | Size of an answer | 256 MiB |
 | Open requests | 8 for each run, 128 for each Dagu process |
 | Time to connect to the provider | 10 seconds |
-| Time until the answer starts | 10 minutes |
-| Time without new data in an answer | 5 minutes |
+| Pause of a step or its CLI in sending a request or reading an answer | 5 minutes |
 | Time for one request | 1 hour |
 
-A model request without a connection has the same three time limits. See [Reliability](/step-types/llm/reliability).
+Silence of the provider does not count: a model can think for many minutes before its answer starts, and within it. Dagu pings a silent HTTP/2 connection to the provider, and a lost connection fails the request with `upstream_error`. A provider that keeps its connection alive but never answers holds the request for the hour. A model request without a connection has the same hour. See [Reliability](/step-types/llm/reliability).
 
 ### On Workers
 

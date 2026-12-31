@@ -70,7 +70,7 @@ These rules say which step a call counts for:
 ## Errors and Limits
 
 - `dagu validate` rejects a step without `prompt` or `messages`, a provider without a model, and a misspelled field, with a suggestion.
-- A request times out when its answer does not start within 10 minutes, when no data of the answer comes for 5 minutes, or after 1 hour in all. On a model connection, the [gateway's limits](/features/connections/models#the-model-gateway) apply instead. Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
+- A request times out after 1 hour in all. Silence of the provider while the model thinks does not end it. On a model connection, the [gateway's limits](/features/connections/models#the-model-gateway) apply instead. Rate limits, server errors, and network failures are retried; see [Reliability](/step-types/llm/reliability).
 
 ## Secrets in Messages
 
