@@ -67,4 +67,4 @@ Estimate from these:
 - **CPU:** Dagu itself is rarely the limit. Size for your steps.
 - **Disk:** your step output for as long as `hist_retention_days` keeps it, plus artifacts, plus about 7 files for each run kept.
 
-To limit concurrency, use [queues](/server-admin/queues). To keep history from growing, see [Delete Old Runs](/server-admin/operations#log-cleanup).
+To limit concurrency, use [queues](/server-admin/queues). To keep history from growing, see [Delete Old Runs](/server-admin/delete-old-runs).

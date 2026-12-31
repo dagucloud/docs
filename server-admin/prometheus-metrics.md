@@ -229,5 +229,5 @@ For alerts on failed runs without Prometheus, see [Notifications](/web-ui/notifi
 ## Related
 
 - [OpenTelemetry](/server-admin/opentelemetry): traces of runs and steps
-- [Operations](/server-admin/operations#monitoring): other monitoring options
+- [Observability](/server-admin/observability): server health and alerts
 - [Server Configuration](/server-admin/server): `metrics` and authentication settings

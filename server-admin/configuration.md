@@ -204,7 +204,7 @@ Most keys also have a variable, with the `DAGU_` prefix and a fixed name. For a 
 
 Names that the reference does not list, such as `DAGU_PATHS_DAGS_DIR`, are ignored. List values, such as `DAGU_CORS_ALLOWED_ORIGINS`, are comma-separated. A relative path in a path variable is resolved against the directory Dagu starts in.
 
-Steps do not inherit Dagu's own credential variables, such as `DAGU_AUTH_BASIC_PASSWORD`. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering).
+Steps do not inherit Dagu's own credential variables, such as `DAGU_AUTH_BASIC_PASSWORD`. See [Host Variables](/writing-workflows/environment-variables#host-variables).
 
 Some variables have no key in `config.yaml`, such as `DAGU_HOME`. See [Environment Variables](/server-admin/reference#environment-variables) in the reference.
 

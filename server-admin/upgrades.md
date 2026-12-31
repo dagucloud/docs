@@ -62,16 +62,6 @@ Then wait for my OK.
 Back up first. If a step fails, stop and tell me.
 ```
 
-## Upgrade From the UI {#upgrade-from-the-web-ui}
-
-Let admins upgrade with one click when the installer runs Dagu as a service. Add this to `config.yaml` and restart:
-
-```yaml
-allow_web_upgrade: true
-```
-
-When a new release is out, admins select **Update now** in the notice at the top of the UI. If the upgrade fails, the previous version stays in place and the notice shows the error. [MCP clients](/mcp/tools#upgrading-dagu) can start the same upgrade.
-
 ## Upgrade Other Setups {#other-setups}
 
 | Setup | What to do |
@@ -84,35 +74,20 @@ When a new release is out, admins select **Update now** in the notice at the top
 
 ## Keep Runs Going During a Restart {#keep-runs-across-restarts}
 
-Runs in progress survive a restart when the installer set up the service. In two cases, change a setting first:
+Whether runs in progress survive the restart depends on how Dagu runs:
 
-- **Your own systemd unit, or one from an older installer:** run `sudo systemctl edit dagu` and add:
+| How Dagu runs | Runs in progress |
+| --- | --- |
+| Service from an installer or package | Keep going |
+| Your own LaunchAgent on macOS | Keep going |
+| Your own systemd unit | Keep going only with [`KillMode=process`](/server-admin/deployment/systemd#change-an-existing-unit) |
+| Container | End. Let them finish first in [Docker](/server-admin/deployment/docker#configure), [Docker Compose](/server-admin/deployment/docker-compose#let-runs-finish-on-stop), or [Kubernetes](/server-admin/deployment/kubernetes#upgrade) |
+| Worker on another machine | Keep going while the server restarts |
 
-  ```ini
-  [Service]
-  KillMode=process
-  ```
+If the systemd service of an older installer lacks `KillMode=process`, `dagu upgrade` shows how to add it.
 
-- **Containers:** set [`signal_handling.drain_timeout`](/server-admin/operations#graceful-shutdown) to give runs time to finish before the container stops.
+## Next Steps
 
-## Try a Pre-Release {#pre-releases}
-
-Run `dagu upgrade --pre-release`. Later upgrades include newer pre-releases until the stable version is out. For apt and dnf, [add the preview channel](/getting-started/installation/linux#install-prereleases).
-
-## Turn Off Update Notices {#update-notifications}
-
-The server checks GitHub for new releases once a day and notifies admins in the UI. To stop the checks, set `check_updates: false` in `config.yaml`.
-
-## Roll Back {#roll-back}
-
-::: warning
-Restore the backup as well. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.
-:::
-
-1. Stop Dagu on every host.
-2. [Restore the backup](/server-admin/backup-restore#restore) you made before the upgrade.
-3. Install the previous version and start Dagu:
-
-   ```bash
-   dagu upgrade --version v2.x.y --force
-   ```
+- [Upgrade from the UI](/server-admin/upgrade-from-ui): give admins an **Update now** button.
+- [Try a pre-release](/server-admin/upgrade-pre-releases): get new features before the stable release.
+- [Roll back](/server-admin/upgrade-roll-back): return to the previous version.

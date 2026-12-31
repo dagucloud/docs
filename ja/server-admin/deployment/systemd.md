@@ -73,9 +73,28 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 
 ## ユニットの設定の意味 {#what-the-unit-settings-do}
 
-- **`KillMode=process`** を設定すると、ユニットを停止しても、止まるのは Dagu のプロセスだけです。設定しないと、ユニットの停止や再起動で、進行中の実行もすべて終了します。[再起動しても実行を続ける](/ja/server-admin/upgrades#keep-runs-across-restarts)を参照してください。
+- **`KillMode=process`** を設定すると、ユニットを停止しても、止まるのは Dagu のプロセスだけです。設定しないと、ユニットの停止や再起動で、進行中の実行もすべて終了します。
 - **`PATH`** は、ワークフローのステップがコマンドを探す場所です。systemd はシェルのプロファイルを読み込みません。そのため、ステップが呼び出すツールのディレクトリを追加するか、ツールを絶対パスで呼び出します。
 - **`DAGU_HOST=0.0.0.0`** はすべてのインターフェースで待ち受けます。TLS を終端するリバースプロキシの背後では `127.0.0.1` にします。[TLS/HTTPS](/server-admin/authentication/tls) (英語) を参照してください。
+
+### 既存のユニットに KillMode を追加する {#change-an-existing-unit}
+
+ユニットに `KillMode=process` がない場合は、ユニットファイルを編集せずに追加できます。
+
+1. 上書きの設定を開きます。ユーザーサービスの場合は `systemctl --user edit dagu` を使います。
+
+   ```bash
+   sudo systemctl edit dagu
+   ```
+
+2. 次の内容を追加して保存します。
+
+   ```ini
+   [Service]
+   KillMode=process
+   ```
+
+次の再起動から、実行が続くようになります。
 
 ## サービスの管理 {#manage-the-service}
 

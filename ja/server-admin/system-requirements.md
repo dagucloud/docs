@@ -67,4 +67,4 @@ RSS にはプロセス間で共有するメモリが含まれるため、実行�
 - **CPU:** Dagu 自体が使い切ることはまれです。ステップが使う量に合わせて見積もります。
 - **ディスク:** `hist_retention_days` の期間分のステップ出力 + 成果物 + 保持する実行 1 件につき約 7 ファイル。
 
-同時実行数を制限するには[キュー](/server-admin/queues)を使います。履歴が増え続けないようにする方法は、[Delete Old Runs](/server-admin/operations#log-cleanup) (英語) を参照してください。
+同時実行数を制限するには[キュー](/server-admin/queues)を使います。履歴が増え続けないようにする方法は、[Delete Old Runs](/server-admin/delete-old-runs) (英語) を参照してください。

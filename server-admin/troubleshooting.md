@@ -24,7 +24,7 @@ curl -s http://localhost:8090/health # dagu scheduler only, not start-all
 | A run and its steps | `logs/<dag name>/` under `DAGU_HOME`, or the run's page in the UI |
 | Audit log | `logs/admin/audit/` |
 
-Set `debug: true` (or `DAGU_DEBUG=true`) for `DEBUG` messages while you diagnose. See [Logging](/server-admin/operations#logging).
+Set `debug: true` (or `DAGU_DEBUG=true`) for `DEBUG` messages while you diagnose. See [Logs](/server-admin/logs).
 
 ## Server and UI {#server-and-web-ui}
 
@@ -76,7 +76,7 @@ These messages come from `dagu scheduler` and `dagu start-all` when schedulers s
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `stale file handle` or other I/O errors on NFS | The mount is `soft`, or the storage server had an outage. | Mount with `hard`, and check the storage server. |
-| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, set [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) to also remove the history of DAGs that no longer run, or remove old history with `dagu rm --history`. See [Delete Old Runs](/server-admin/operations#log-cleanup). |
+| `no space left on device` | The disk or its inodes are full. | Check with `df -h` and `df -i`. Lower `hist_retention_days`, set [`dag_runs.retention_days`](/server-admin/delete-old-runs#server-wide-retention) to also remove the history of DAGs that no longer run, or remove old history with `dagu rm --history`. See [Delete Old Runs](/server-admin/delete-old-runs). |
 
 ## Sign-In and Secrets
 

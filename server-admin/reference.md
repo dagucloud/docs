@@ -92,9 +92,9 @@ How to read the tables:
 | --- | --- | --- | --- |
 | `debug`<br>`DAGU_DEBUG` | bool | `false` | Debug logs, and request headers in access logs. |
 | `log_format`<br>`DAGU_LOG_FORMAT` | string | `text` | `text` or `json`. |
-| `access_log_mode`<br>`DAGU_ACCESS_LOG_MODE` | string | `none` | `all`, `non-public` (skips health, login, and setup), or `none`. See [HTTP Access Logs](/server-admin/operations#http-access-logs). |
+| `access_log_mode`<br>`DAGU_ACCESS_LOG_MODE` | string | `none` | `all`, `non-public` (skips health, login, and setup), or `none`. See [HTTP Access Logs](/server-admin/logs#http-access-logs). |
 | `check_updates`<br>`DAGU_CHECK_UPDATES` | bool | `true` | Check for new releases and notify admins in the UI. |
-| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI or MCP, for installer-managed services. See [Upgrade From the UI](/server-admin/upgrades#upgrade-from-the-web-ui). |
+| `allow_web_upgrade`<br>`DAGU_ALLOW_WEB_UPGRADE` | bool | `false` | Let admins upgrade from the UI or MCP, for installer-managed services. See [Upgrade From the UI](/server-admin/upgrade-from-ui). |
 
 ## Execution
 
@@ -104,7 +104,7 @@ How to read the tables:
 | `default_shell`<br>`DAGU_DEFAULT_SHELL` | string | `$SHELL`, else `sh` | Shell for command steps. On Windows: `pwsh`, `powershell`, `cmd`, then `$SHELL`. |
 | `login_shell_path`<br>`DAGU_LOGIN_SHELL_PATH` | string | `auto` | Give launched runs the `PATH` of the user's login shell: `always`, `never`, or `auto` (when launchd or systemd started Dagu). |
 | `tz`<br>`DAGU_TZ` | string | host time | IANA timezone for schedules and display, exported to steps as `TZ`. See [Timezone](/server-admin/server#timezone). |
-| `env_passthrough`<br>`DAGU_ENV_PASSTHROUGH` | list | none | Extra variable names passed from Dagu's environment to steps. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
+| `env_passthrough`<br>`DAGU_ENV_PASSTHROUGH` | list | none | Extra variable names passed from Dagu's environment to steps. See [Host Variables](/writing-workflows/environment-variables#host-variables). |
 | `env_passthrough_prefixes`<br>`DAGU_ENV_PASSTHROUGH_PREFIXES` | list | none | Extra variable prefixes passed to steps, such as `AWS_`. |
 | `internet_check_urls`<br>`DAGU_INTERNET_CHECK_URLS` | list | `https://cp.cloudflare.com/generate_204`, `https://www.gstatic.com/generate_204` | Addresses that a step with [`wait_for: internet`](/writing-workflows/wait-for#the-internet) asks, in this order. One answer is enough. Each must start with `https://`. The host that executes the run uses its own. |
 | `skip_examples`<br>`DAGU_SKIP_EXAMPLES` | bool | `false` | Do not create example DAGs and the default `base.yaml` on first start. |
@@ -267,7 +267,7 @@ See [Queues](/server-admin/queues).
 | `scheduler.retry_failure_window`<br>`DAGU_SCHEDULER_RETRY_FAILURE_WINDOW` | duration | `24h` | How far back failed runs are scanned for automatic retry, by the run's original date. `0` turns scanning off. |
 | `scheduler.wake_hold`<br>`DAGU_SCHEDULER_WAKE_HOLD` | duration | `0` | Longest hold of ticks after the host wakes from sleep. See [Wait After the Host Wakes From Sleep](/writing-workflows/scheduling#wake-hold). |
 | `scheduler.backfill_max_slots`<br>`DAGU_SCHEDULER_BACKFILL_MAX_SLOTS` | int | `10000` | Most slots one backfill may cover. |
-| `dag_runs.retention_days`<br>`DAGU_DAG_RUNS_RETENTION_DAYS` | int | `0` | Least days a finished run is kept by a DAG that keeps days of runs, including a DAG that no longer runs. The scheduler removes older runs every 24 hours. `0` turns it off. See [Limit the History of the Whole Server](/server-admin/operations#server-wide-retention). |
+| `dag_runs.retention_days`<br>`DAGU_DAG_RUNS_RETENTION_DAYS` | int | `0` | Least days a finished run is kept by a DAG that keeps days of runs, including a DAG that no longer runs. The scheduler removes older runs every 24 hours. `0` turns it off. See [Limit the History of the Whole Server](/server-admin/delete-old-runs#server-wide-retention). |
 
 ## Process Liveness and Shutdown
 
@@ -275,7 +275,7 @@ See [Queues](/server-admin/queues).
 | --- | --- | --- | --- |
 | `proc.heartbeat_interval`<br>`DAGU_PROC_HEARTBEAT_INTERVAL` | duration | `5s` | How often a running run writes its heartbeat. |
 | `proc.stale_threshold`<br>`DAGU_PROC_STALE_THRESHOLD` | duration | `90s` | Heartbeat age after which a run counts as stale. |
-| `signal_handling.drain_timeout`<br>`DAGU_SIGNAL_DRAIN_TIMEOUT` | duration | `0` | How long a stopping process waits for its runs to finish. See [Graceful Shutdown](/server-admin/operations#graceful-shutdown). |
+| `signal_handling.drain_timeout`<br>`DAGU_SIGNAL_DRAIN_TIMEOUT` | duration | `0` | How long a stopping process waits for its runs to finish. See [Shutdown](/server-admin/server#graceful-shutdown). |
 | `signal_handling.enable_propagation`<br>`DAGU_SIGNAL_PROPAGATION` | bool | `false` | Forward `SIGINT` and `SIGTERM` to the runs the process started. |
 
 ## Coordinator

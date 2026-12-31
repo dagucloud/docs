@@ -1,10 +1,10 @@
 ---
-description: Map of the Operation section for installing, configuring, securing, scaling, observing, and maintaining a self-hosted Dagu server.
+description: Find the page for each task when you run your own Dagu server, from installing and securing it to upgrades, backups, and monitoring.
 ---
 
-# Operation
+# Operations
 
-This section is for the person who runs the server. Find your task below.
+Find the page for your task, from installing a Dagu server to keeping it running.
 
 ```mermaid
 flowchart LR
@@ -40,6 +40,7 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | Look up any key, its environment variable, and its default | [Configuration Reference](/server-admin/reference) |
 | Share defaults such as `env`, handlers, and SMTP across all workflows | [Base Configuration](/server-admin/base-config) |
 | Limit how many runs execute at once | [Queues](/server-admin/queues) |
+| <a id="environment-variable-filtering"></a>See which environment variables reach your steps | [Host Variables](/writing-workflows/environment-variables#host-variables) |
 | Keep workflows in a Git repository | [Git Sync](/server-admin/git-sync) |
 
 ## Secure
@@ -71,7 +72,8 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | See every server, failure, and missed deadline in one place, with alerts | [Monitoring in Dagu Console](/overview/console-monitoring) |
 | Scrape metrics | [Prometheus Metrics](/server-admin/prometheus-metrics) |
 | Trace runs | [OpenTelemetry](/server-admin/opentelemetry) |
-| Application logs, access logs, and resource history | [Operations](/server-admin/operations#logging) |
+| <a id="monitoring"></a>Check server health, CPU, memory, and disk | [Observability](/server-admin/observability) |
+| <a id="logging"></a>Read server logs, run logs, and access logs | [Logs](/server-admin/logs) |
 | Send failures to Slack, Teams, email, PagerDuty, or a webhook | [Notifications](/web-ui/notifications), [Incident Routing](/web-ui/incidents) |
 | Audit logs | [Server Configuration](/server-admin/server#audit-logging) |
 
@@ -81,6 +83,7 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | --- | --- |
 | Back up and restore | [Backup and Restore](/server-admin/backup-restore) |
 | Upgrade | [Upgrade](/server-admin/upgrades) |
-| Stop and restart without losing runs | [Operations](/server-admin/operations#graceful-shutdown) |
+| <a id="graceful-shutdown"></a>Stop and restart without losing runs | [Keep Runs Going During a Restart](/server-admin/upgrades#keep-runs-across-restarts) |
+| <a id="log-cleanup"></a><a id="server-wide-retention"></a>Delete old runs and their logs | [Delete Old Runs](/server-admin/delete-old-runs) |
 | Diagnose a problem | [Troubleshooting](/server-admin/troubleshooting) |
 | Check a download and the support window | [Verify Releases](/server-admin/verify-releases), [Support Policy](/server-admin/support-policy) |

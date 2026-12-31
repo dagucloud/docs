@@ -24,7 +24,7 @@ curl -s http://localhost:8090/health # dagu scheduler だけ。start-all では�
 | 実行とそのステップ | `DAGU_HOME` の下の `logs/<dag name>/`、または UI の実行のページ |
 | 監査ログ | `logs/admin/audit/` |
 
-調査の間は `debug: true` (または `DAGU_DEBUG=true`) を設定すると、`DEBUG` メッセージが出力されます。[Logging](/server-admin/operations#logging) (英語) を参照してください。
+調査の間は `debug: true` (または `DAGU_DEBUG=true`) を設定すると、`DEBUG` メッセージが出力されます。[Logs](/server-admin/logs) (英語) を参照してください。
 
 ## サーバーと UI {#server-and-web-ui}
 
@@ -76,7 +76,7 @@ curl -s http://localhost:8090/health # dagu scheduler だけ。start-all では�
 | 症状 | 原因 | 対処 |
 | --- | --- | --- |
 | NFS で `stale file handle` などの I/O エラーが出る | `soft` でマウントしているか、ストレージサーバーが停止しました。 | `hard` でマウントし、ストレージサーバーを確認します。 |
-| `no space left on device` | ディスクまたは inode が不足しています。 | `df -h` と `df -i` で確認します。`hist_retention_days` を減らすか、実行されなくなった DAG の履歴も削除されるように [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) (英語) を設定するか、`dagu rm --history` で古い履歴を削除します。[Delete Old Runs](/server-admin/operations#log-cleanup) (英語) を参照してください。 |
+| `no space left on device` | ディスクまたは inode が不足しています。 | `df -h` と `df -i` で確認します。`hist_retention_days` を減らすか、実行されなくなった DAG の履歴も削除されるように [`dag_runs.retention_days`](/server-admin/delete-old-runs#server-wide-retention) (英語) を設定するか、`dagu rm --history` で古い履歴を削除します。[Delete Old Runs](/server-admin/delete-old-runs) (英語) を参照してください。 |
 
 ## サインインとシークレット {#sign-in-and-secrets}
 

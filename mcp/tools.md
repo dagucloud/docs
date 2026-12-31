@@ -472,7 +472,7 @@ An address that breaks [the address rule](/server-admin/distributed/workers/add-
 
 ## Upgrade the Server {#upgrading-dagu}
 
-`upgrade` does what **Update now** does in the UI: it installs the latest release and restarts the server. It needs `admin` and the server's own endpoint, and the server must meet the conditions in [Upgrade From the UI](/server-admin/upgrades#upgrade-from-the-web-ui), which include `allow_web_upgrade: true`.
+`upgrade` does what **Update now** does in the UI: it installs the latest release and restarts the server. It needs `admin` and the server's own endpoint, and the server must meet the conditions in [Upgrade From the UI](/server-admin/upgrade-from-ui), which include `allow_web_upgrade: true`.
 
 1. Read the state with `dagu_read` and `{"target": "upgrade"}`:
 
@@ -503,7 +503,7 @@ A failed upgrade has `state: "failed"` and an `error`, and leaves the previous b
 | `available` | The server can upgrade itself |
 | `unavailableReason` | Why it cannot, and how to update it instead. |
 | `currentVersion` | The running version |
-| `latestVersion` | The latest release the last [update check](/server-admin/upgrades#update-notifications) found |
+| `latestVersion` | The latest release the last [update check](/server-admin/upgrade-from-ui#update-notifications) found |
 | `restartStopsRuns` | The restart also ends runs in progress |
 | `state` | `idle`, `downloading`, `installing`, `restarting`, or `failed` |
 | `targetVersion`, `downloadedBytes`, `totalBytes` | The release being installed, and the download's progress |

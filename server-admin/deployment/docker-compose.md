@@ -68,7 +68,7 @@ Add these under `environment:`. See [Configuration](/server-admin/configuration)
 | `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME`, `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` | Create the admin account at the first start instead of on the setup page. Both are required. |
 | `DAGU_TZ` | Time zone for schedules and the UI, such as `America/New_York` |
 | `DAGU_BASE_PATH` | Serve the UI under a path such as `/dagu` behind a reverse proxy |
-| `DAGU_ACCESS_LOG_MODE` | HTTP access logs, off by default. See [Logging](/server-admin/operations#logging). |
+| `DAGU_ACCESS_LOG_MODE` | HTTP access logs, off by default. See [Logs](/server-admin/logs). |
 | `DAGU_DEBUG` | More verbose logs. With access logs on, debug mode also logs request headers. |
 
 ## Let Runs Finish on Stop
@@ -83,7 +83,7 @@ services:
       - DAGU_SIGNAL_DRAIN_TIMEOUT=5m
 ```
 
-A stopping Dagu then starts no new runs and waits up to 5 minutes for running ones. See [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+A stopping Dagu then starts no new runs and waits up to 5 minutes for running ones. See [Shutdown](/server-admin/server#graceful-shutdown).
 
 ## Run Container Steps
 

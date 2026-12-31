@@ -296,7 +296,7 @@ A `retry_policy` at the top level makes the scheduler start the whole run again 
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `hist_retention_days` | integer | `30` | Days of run history to keep. A DAG with `restart_policy` keeps its latest 100 runs instead. A longer [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) of the server applies in its place. |
+| `hist_retention_days` | integer | `30` | Days of run history to keep. A DAG with `restart_policy` keeps its latest 100 runs instead. A longer [`dag_runs.retention_days`](/server-admin/delete-old-runs#server-wide-retention) of the server applies in its place. |
 | `hist_retention_runs` | integer | | Number of runs to keep. Not with `hist_retention_days`. |
 | `slot_retention_days` | integer | `730` | Days to keep each schedule slot's record, which [backfill](/writing-workflows/backfill) reads. |
 | `max_output_size` | integer | `1048576` | Bytes of stdout one step can capture. A step that captures more fails. |

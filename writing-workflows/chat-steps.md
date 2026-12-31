@@ -313,7 +313,7 @@ A `chat.completion` step keeps its messages with the run, as [every `chat.comple
 
 For `harness.run` and `agent.run`, Dagu stores the session files of the CLI and a record of each turn in the directory of the root run. The records contain the prompts and the replies, with the secrets of the run masked. The UI, the CLI, and the API show only these records. The session files are not masked, but only the user that runs Dagu can read them.
 
-- **Retention:** A conversation is deleted with its run, by [`hist_retention_days`](/server-admin/operations#log-cleanup), by [server-wide retention](/server-admin/operations#server-wide-retention), or by `dagu rm --history`.
+- **Retention:** A conversation is deleted with its run, by [`hist_retention_days`](/server-admin/delete-old-runs), by [server-wide retention](/server-admin/delete-old-runs#server-wide-retention), or by `dagu rm --history`.
 - **Size:** The files of one conversation can take up to 256 MiB. A turn that would exceed the limit fails and is not kept. To change it, set `conversations.max_size` in bytes, or `DAGU_CONVERSATIONS_MAX_SIZE`. With workers, set it on the coordinator's host.
 
 ```yaml

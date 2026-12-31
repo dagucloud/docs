@@ -344,9 +344,46 @@ The same limit applies to the payload passed to the run. Steps get it as `WEBHOO
 
 Times in parentheses are how long an entry stays cached. An unknown value uses `normal` and logs a warning. Watch `dagu_cache_entries_total` to size it; see [Cache Metrics](/server-admin/prometheus-metrics#cache-metrics).
 
+## Shutdown {#graceful-shutdown}
+
+`dagu start-all`, `dagu server`, `dagu scheduler`, and `dagu worker` shut down on `SIGTERM` or `SIGINT`. By default, the first three then exit, and the runs that they started keep going unless the service manager ends them. Two settings change what happens to those runs:
+
+```mermaid
+flowchart LR
+    S[SIGTERM<br/>or SIGINT] --> D{drain_timeout?}
+    D -- set --> W[Start no new runs,<br/>wait for running ones]
+    D -- 0 --> P
+    W --> P{enable_propagation?}
+    P -- true --> F[Signal remaining runs,<br/>wait for cleanup, exit]
+    P -- false --> X[Exit, remaining<br/>runs keep going]
+```
+
+```yaml
+# config.yaml
+signal_handling:
+  drain_timeout: 5m          # DAGU_SIGNAL_DRAIN_TIMEOUT
+  enable_propagation: true   # DAGU_SIGNAL_PROPAGATION
+```
+
+- **`drain_timeout`** (default `0`, no wait) lets runs finish before Dagu stops. Set it in containers, where stopping the container ends every run inside it.
+- **`enable_propagation`** (default `false`) stops the remaining runs cleanly. Each run stops its steps within its [cleanup time](/writing-workflows/execution-control#cleanup-timeout), runs its `abort` and `exit` handlers, and records its final status. Runs that start after the signal arrives are not included.
+
+**`dagu worker` always stops its runs** in this clean way, once `drain_timeout` has passed. It waits up to `worker.shutdown_timeout` (default `60s`) for them to end, then cancels them.
+
+While Dagu waits, a repeated `SIGTERM` is ignored, because container runtimes and service managers can send it more than once. A second `SIGINT`, such as pressing Ctrl+C again, exits immediately.
+
+```text
+level=INFO msg="Waiting for running DAG processes to finish" processes=1 timeout=5m0s
+level=INFO msg="Running DAG processes finished"
+```
+
+When the timeout passes first, Dagu logs `DAG processes still running after the drain timeout`.
+
+Give the service manager more time than the drain plus the slowest cleanup: raise `TimeoutStopSec` in a systemd unit, or `stop_grace_period` in Docker Compose. `docker stop` waits only 10 seconds by default.
+
 ## Logs and Metrics
 
-- `debug`, `log_format`, and `access_log_mode` control application and HTTP access logs. See [Operations - Logging](/server-admin/operations#logging).
+- `debug`, `log_format`, and `access_log_mode` control application and HTTP access logs. See [Logs](/server-admin/logs).
 - `metrics` (`DAGU_SERVER_METRICS`) is `private` by default, so `/api/v1/metrics` requires credentials. See [Prometheus Metrics](/server-admin/prometheus-metrics).
 
 ## Hardening Checklist
@@ -367,5 +404,5 @@ Before other people or networks can reach the server:
 - [Configuration](/server-admin/configuration): config files, variables, and paths
 - [Configuration Reference](/server-admin/reference): every key and variable
 - [Authentication](/server-admin/authentication/): sign-in modes and roles
-- [Operations](/server-admin/operations): service setup, shutdown, logging, and monitoring
+- [Observability](/server-admin/observability): server health, logs, and alerts
 - [Remote Nodes](/server-admin/remote-nodes): manage several servers from one UI

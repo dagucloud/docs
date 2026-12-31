@@ -194,7 +194,7 @@ The last execution is the latest one in all run attempts. A step that was never 
 
 #### Variables in `env`
 
-- The action receives the `env` of the DAG and the step, the secrets, and the [host variables that Dagu passes to steps](/server-admin/operations#environment-variable-filtering).
+- The action receives the `env` of the DAG and the step, the secrets, and the [host variables that Dagu passes to steps](/writing-workflows/environment-variables#host-variables).
 - The host variables are a fixed list, such as `PATH` and `HOME`, and those that `env_passthrough` and `env_passthrough_prefixes` add. Any other host variable, such as `AWS_SECRET_ACCESS_KEY`, is not set.
 - Only the listed names are checked, each against its exact text. A variable that is not set does not match.
 - A secret has the value that the step saw. In a case without a real step, that is the placeholder `<secret:NAME>`. In a case with one, it is the value under `secrets`. The report shows it as `*******`.

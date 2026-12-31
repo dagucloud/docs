@@ -61,16 +61,6 @@ description: Dagu サーバーを、コマンド、AI エージェント、ま�
 先にバックアップを取ってください。失敗したら、止めて知らせてください。
 ```
 
-## UI からアップグレードする {#upgrade-from-the-web-ui}
-
-インストーラで Dagu をサービスとして登録した場合は、管理者が UI からアップグレードできます。`config.yaml` に次の設定を追加し、再起動します。
-
-```yaml
-allow_web_upgrade: true
-```
-
-新しいリリースが出たら、管理者は UI の上部の通知で **Update now** を選びます。失敗した場合は、以前のバージョンがそのまま残り、通知にエラーが表示されます。[MCP クライアント](/mcp/tools#upgrading-dagu) (英語) からも実行できます。
-
 ## そのほかの構成をアップグレードする {#other-setups}
 
 | 構成 | 方法 |
@@ -83,35 +73,20 @@ allow_web_upgrade: true
 
 ## 再起動中も実行を続ける {#keep-runs-across-restarts}
 
-インストーラが登録したサービスでは、再起動しても進行中の実行が続きます。次の 2 つの場合は、先に設定を変更します。
+再起動しても進行中の実行が続くかどうかは、Dagu の動かし方によって異なります。
 
-- **自分で作成した systemd ユニット、または古いインストーラのユニット:** `sudo systemctl edit dagu` を実行し、次の内容を追加します。
+| Dagu の動かし方 | 進行中の実行 |
+| --- | --- |
+| インストーラまたはパッケージが登録したサービス | 続く |
+| 自分で作成した macOS の LaunchAgent | 続く |
+| 自分で作成した systemd ユニット | [`KillMode=process`](/ja/server-admin/deployment/systemd#change-an-existing-unit) を設定した場合だけ続く |
+| コンテナ | 終了する。先に実行が終わるのを待つ設定は、[Docker](/server-admin/deployment/docker#configure)、[Docker Compose](/server-admin/deployment/docker-compose#let-runs-finish-on-stop)、[Kubernetes](/server-admin/deployment/kubernetes#upgrade) (いずれも英語) を参照 |
+| 別のマシンのワーカー | サーバーの再起動中も続く |
 
-  ```ini
-  [Service]
-  KillMode=process
-  ```
+古いインストーラの systemd サービスに `KillMode=process` がない場合は、`dagu upgrade` が追加の方法を表示します。
 
-- **コンテナ:** [`signal_handling.drain_timeout`](/server-admin/operations#graceful-shutdown) (英語) を設定し、コンテナが停止する前に実行が終わる時間を確保します。
+## 次のステップ {#next-steps}
 
-## プレリリースを試す {#pre-releases}
-
-`dagu upgrade --pre-release` を実行します。その後は、安定版が出るまで、新しいプレリリースにもアップグレードできます。apt と dnf では、[preview チャンネルを追加](/ja/getting-started/installation/linux#install-prereleases)します。
-
-## 更新の通知を止める {#update-notifications}
-
-サーバーは 1 日 1 回 GitHub で新しいリリースを確認し、UI で管理者に知らせます。止めるには、`config.yaml` に `check_updates: false` を設定します。
-
-## ロールバックする {#roll-back}
-
-::: warning 注意
-バックアップも必ずリストアしてください。古いバージョンは、新しいバージョンが書き込んだデータを読めないことがあります。バックアップの後の実行は失われます。
-:::
-
-1. すべてのホストで Dagu を停止します。
-2. アップグレード前の[バックアップをリストア](/ja/server-admin/backup-restore#restore)します。
-3. 以前のバージョンをインストールし、Dagu を起動します。
-
-   ```bash
-   dagu upgrade --version v2.x.y --force
-   ```
+- [UI からアップグレードする](/ja/server-admin/upgrade-from-ui): 管理者が **Update now** ボタンで更新できるようにします。
+- [プレリリースを試す](/ja/server-admin/upgrade-pre-releases): 安定版より先に新機能を使います。
+- [ロールバックする](/ja/server-admin/upgrade-roll-back): 以前のバージョンに戻します。

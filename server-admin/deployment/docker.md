@@ -51,7 +51,7 @@ Add options to the `docker run` command. Most settings have a `DAGU_*` environme
 | Let running DAG runs finish when the container stops | `-e DAGU_SIGNAL_DRAIN_TIMEOUT=5m --stop-timeout 360` |
 | Run container steps | The [socket setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker), which runs Dagu as root |
 
-`docker stop` waits 10 seconds by default before it kills the container. Keep `--stop-timeout` longer than the drain so runs can finish; see [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+`docker stop` waits 10 seconds by default before it kills the container. Keep `--stop-timeout` longer than the drain so runs can finish; see [Shutdown](/server-admin/server#graceful-shutdown).
 
 ## Expose It Beyond Localhost
 
