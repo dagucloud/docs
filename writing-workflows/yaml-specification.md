@@ -190,6 +190,7 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`stdin`](#output) | File piped to standard input |
 | [`stdout`](#output) | Write stdout to a file, artifact, or outputs |
 | [`timeout_sec`](#execution) | Time limit for the step |
+| [`wait_for`](#execution) | Service to wait for before each attempt |
 | [`with`](#execution) | Action inputs, or shell options for `run` |
 | [`worker_selector`](#child-dag-actions) | Worker labels for a child run |
 | [`working_dir`](#execution) | Step working directory |
@@ -555,7 +556,8 @@ See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
 | `with` | map | | Inputs of `action`. For `run`, only `shell`, `shell_args`, and `shell_packages`. |
 | `env` | list or map | | Environment for this step, over the DAG's. |
 | `working_dir` | string | DAG `working_dir` | Resolved when the step starts, so it can read an earlier step's output. |
-| `timeout_sec` | integer | | Time limit for this step. |
+| `timeout_sec` | integer | | Time limit for each attempt of this step. |
+| `wait_for` | string | | An `https://`, `http://`, or `tcp://host:port` address that must answer before each attempt. See [Wait for a Service](/writing-workflows/durable-execution#wait-for). |
 | `signal_on_stop` | string | Signal Dagu received | Signal sent when the run is stopped, such as `SIGINT`. |
 | `mail_on_error` | boolean | `false` | Send the error email if this step fails. |
 | `dependencies` | string or list | | Files, directories, or globs copied into the run's work directory, for local and distributed runs. See [File Dependencies](/writing-workflows/file-dependencies). |
@@ -823,6 +825,7 @@ See [Control Flow](/writing-workflows/control-flow).
 | `backoff` | boolean or number | Multiplier per retry. `true` is `2.0`. |
 | `max_interval_sec` | integer | Upper bound for the delay. |
 | `exit_code` | list | Exit codes that trigger a retry. Default: any non-zero. |
+| `on_timeout` | boolean | `true` also retries a step that reached its own `timeout_sec`. Default: `false`. |
 
 | `repeat_policy` field | Type | Description |
 | --- | --- | --- |

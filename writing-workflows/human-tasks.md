@@ -395,7 +395,7 @@ A DAG with human tasks can run on a [worker](/server-admin/distributed/workers/)
 
 - A human task does not work in a [sub-DAG](/writing-workflows/sub-dags). A step that starts a DAG with a human task through `dag.run`, `dag.enqueue`, or `parallel` fails. Put the task into the DAG that calls it instead.
 - Not allowed inside `foreach.steps` or lifecycle handlers.
-- Rejected fields: `run` and other execution fields, `approval`, `container`, step-level `worker_selector`, `foreach`, `parallel`, retry, repeat, signal, and timeout settings, `stdout`, `stderr`, `log_output`, `output`, `output_schema`, `outputs`, and `mail_on_error`.
+- Rejected fields: `run` and other execution fields, `approval`, `container`, step-level `worker_selector`, `foreach`, `parallel`, retry, repeat, signal, and timeout settings, `wait_for`, `stdout`, `stderr`, `log_output`, `output`, `output_schema`, `outputs`, and `mail_on_error`.
 - `with.push_back` is not allowed in `type: agent` DAGs.
 - `dagu dry` resolves the prompt and artifact paths and marks the task complete without waiting.
 

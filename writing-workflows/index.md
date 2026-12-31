@@ -76,7 +76,7 @@ handler_on:
 | What runs and in which order | `steps`, `depends`, `type` | [Workflow Basics](/writing-workflows/basics) |
 | When it runs | `schedule`, `watch`, `calendar` | [Scheduling](/writing-workflows/scheduling), [Watched Folders](/writing-workflows/watched-folders) |
 | Inputs | `params`, `env`, `dotenv`, `secrets` | [Parameters](/writing-workflows/parameters), [Environment Variables](/writing-workflows/environment-variables), [Secrets](/writing-workflows/secrets) |
-| Failure behavior | `retry_policy`, `continue_on`, `timeout_sec`, `handler_on` | [Automatic Retries](/writing-workflows/durable-execution), [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
+| Failure behavior | `retry_policy`, `wait_for`, `continue_on`, `timeout_sec`, `handler_on` | [Automatic Retries](/writing-workflows/durable-execution), [Lifecycle Handlers](/writing-workflows/lifecycle-handlers) |
 | Where steps run | `working_dir`, `container`, `tools`, `queue` | [Container](/writing-workflows/container), [Tools](/writing-workflows/tools), [Queue Assignment](/writing-workflows/queues) |
 | Organization | `description`, `group`, `labels` | [Labels](/writing-workflows/labels) |
 

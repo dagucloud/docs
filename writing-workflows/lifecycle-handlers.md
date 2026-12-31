@@ -64,6 +64,7 @@ With a top-level [`retry_policy`](/writing-workflows/durable-execution#root-retr
 - When `init` fails, no step runs and the run ends `aborted`.
 - A handler that fails turns a `succeeded` run into `failed`.
 - When the DAG `timeout_sec` ends a run, the handlers still run, each limited only by its own `timeout_sec`.
+- A handler follows its [`retry_policy`](/writing-workflows/durable-execution#step-retry-policy) as a step does, and only its last attempt counts. A stop of the run does not end its retries.
 - `defaults.retry_policy` applies to handlers that have no `retry_policy` of their own.
 - When a person rejects an [approval](/writing-workflows/approval) while the run is `Waiting`, the run ends at once and no handler runs. When other steps still run at that moment, `failure` and `exit` run after they finish.
 - Handler logs appear with the step logs of the run.

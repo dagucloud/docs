@@ -59,7 +59,7 @@ flowchart LR
 
 ### Step Timeout {#step-timeout-timeout-sec}
 
-A step `timeout_sec` stops that step when it runs too long. The step ends `failed` with exit code `124`, and its `retry_policy` does not run it again. Its dependents end `aborted` unless [`continue_on`](/writing-workflows/continue-on) lets them run.
+A step `timeout_sec` stops that step when it runs too long. The step ends `failed` with exit code `124`. Its `retry_policy` runs it again only with [`on_timeout: true`](/writing-workflows/durable-execution#retry-after-a-timeout). Its dependents end `aborted` unless [`continue_on`](/writing-workflows/continue-on) lets them run.
 
 A step stops at its own `timeout_sec` or at the run's deadline, whichever comes first: a step timeout longer than the DAG timeout does not extend the run. `0` or no value means no step timeout. Set one for every step with [`defaults.timeout_sec`](/writing-workflows/step-defaults).
 

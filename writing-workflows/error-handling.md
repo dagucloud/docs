@@ -26,6 +26,8 @@ flowchart TD
 | You want to | Use | Reference |
 | --- | --- | --- |
 | Rerun a step that fails intermittently | `retry_policy` on the step | [Automatic Retries](/writing-workflows/durable-execution#step-retry-policy) |
+| Retry a step that hangs | `timeout_sec` with `retry_policy.on_timeout` | [Automatic Retries](/writing-workflows/durable-execution#retry-after-a-timeout) |
+| Start an attempt only when a service can be reached | `wait_for` | [Automatic Retries](/writing-workflows/durable-execution#wait-for) |
 | Give every step the same retry rule | `defaults.retry_policy` | [Automatic Retries](/writing-workflows/durable-execution#defaults-retry-policy) |
 | Start the whole run again after it fails | `retry_policy` at the top level | [Automatic Retries](/writing-workflows/durable-execution#root-retry-policy) |
 | Let dependents run after a failure or an expected exit code | `continue_on` | [Continue On](/writing-workflows/continue-on) |
@@ -78,7 +80,7 @@ steps:
 | `download` fails twice, then succeeds | The run continues. The step records 2 retries, made after 10 s and 20 s. |
 | `download` fails 4 times | `load` ends `aborted` and the run `failed`. `page-oncall.sh` runs, then `release-lock.sh`, then the failure mail is sent. |
 | `warm_cache` fails | `load` still runs. The run ends `partially_succeeded`; no failure mail is sent. |
-| `load` runs past 600 s | The step fails with exit code 124. A step timeout is not retried. |
+| `load` runs past 600 s | The step fails with exit code 124. To retry it, add a `retry_policy` with `on_timeout: true`. |
 
 ## Run Status
 

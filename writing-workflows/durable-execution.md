@@ -1,5 +1,5 @@
 ---
-description: Retry failed steps inside a run with retry_policy and backoff, set a default for every step, and let the scheduler start a failed run again.
+description: Retry failed or hung steps with retry_policy and backoff, wait for a service before each attempt, set a default for every step, and let the scheduler start a failed run again.
 ---
 
 # Automatic Retries
@@ -37,6 +37,7 @@ steps:
 | `exit_code` | No | Retry only on these exit codes. Omitted means any non-zero code. |
 | `backoff` | No | Multiply the wait after each retry. `true` means `2.0`; a number must be greater than `1.0`. Omitted, `false`, or `0` keeps the wait fixed. |
 | `max_interval_sec` | No | Cap on the wait when `backoff` is set. |
+| `on_timeout` | No | `true` also retries a step that reached its own `timeout_sec`. The default is `false`. See [Retry After a Timeout](#retry-after-a-timeout). |
 
 `limit` and `interval_sec` also accept a reference such as `${params.retries}`. Its value must be an integer when the step starts.
 
@@ -53,9 +54,62 @@ The wait before retry *n* (counting from 0) is `interval_sec × backoff^n`, capp
 | 5 | 16 s |
 | 6 | 30 s (32 s capped) |
 
+### Retry After a Timeout {#retry-after-a-timeout}
+
+A network call can hang without an error, for example after a laptop wakes up from sleep. Give the step a `timeout_sec` to end the call, and set `on_timeout` to try again:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: publish
+    run: ./publish.sh
+    timeout_sec: 300
+    retry_policy:
+      limit: 3
+      interval_sec: 60
+      on_timeout: true
+```
+
+- `timeout_sec` counts for each attempt, not for all of them together.
+- An attempt that timed out may have done part of its work, so the command must be safe to run again.
+- `exit_code` does not have to list 124. It still decides which other failures are retried.
+- Only the `timeout_sec` of the step itself counts. When the `timeout_sec` of the DAG ends the step, there is no retry.
+
+### Wait for a Service Before Each Attempt {#wait-for}
+
+While a laptop is offline or a service is down, every attempt fails, and the retries are soon used up. With `wait_for`, an attempt starts only once the service can be reached:
+
+```yaml
+working_dir: .
+
+steps:
+  - id: publish
+    run: ./publish.sh
+    wait_for: https://api.github.com
+    retry_policy:
+      limit: 3
+      interval_sec: 60
+```
+
+The step waits before its first attempt, before each retry, and before each repetition of a `repeat_policy`. The wait does not count against `limit`, and the `timeout_sec` of the step starts only after it.
+
+| Address | The attempt starts when |
+| --- | --- |
+| `https://host/path`, `http://host/path` | The server responds. A status such as `401` or `404` counts too, and Dagu does not follow redirects. With `https://`, the certificate must be valid. |
+| `tcp://host:port` | A connection opens. Use it for databases, SSH, or mail servers. |
+
+- **Prefer `https://`.** The login page of a Wi-Fi network can answer an `http://` address in place of the service.
+- **Where it checks.** Dagu itself checks every 5 seconds, on the host that executes the run. So `localhost` is that host, also for a step in a container.
+- **What you see.** The step is running, and names what it waits for, such as **Waiting for api.github.com**. Its log has the reason, such as a refused connection.
+- **How long it waits.** By default, the wait has no limit. A stop ends it, and so does the `timeout_sec` of the DAG.
+
+`wait_for` can hold references, such as `${params.api_url}`. To wait in a step of its own, or for a certain status, use [`wait.http`](/step-types/wait#wait-for-http-readiness).
+
 ### What Is Not Retried
 
-- A step that hits its own `timeout_sec`. It fails with exit code 124.
+- A step that hits its own `timeout_sec`, unless [`on_timeout`](#retry-after-a-timeout) is `true`. It fails with exit code 124.
+- A step that timed out while its child run may still be running. Another attempt could run the child twice.
 - A step ended by the DAG `timeout_sec` or a stop request. It is `aborted`.
 - A failure whose exit code is not in `exit_code`.
 - A failure after an action that may already have had an effect, because the step got no confirmation. An example is a [computer step](/step-types/computer#safety) that pressed a button, when the application did not answer in time.
@@ -167,4 +221,5 @@ The `base.yaml` that Dagu creates on first start contains a top-level `retry_pol
 - [Continue On](/writing-workflows/continue-on)
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers)
 - [Timeout Control](/writing-workflows/execution-control#timeout-control)
+- [Wait](/step-types/wait)
 - [Services](/writing-workflows/services)
