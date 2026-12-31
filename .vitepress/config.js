@@ -169,6 +169,7 @@ const fullSidebar = [
               },
             ],
           },
+          { text: "System Requirements", link: "/server-admin/system-requirements" },
           { text: "Multi-Environment", link: "/server-admin/deployment/multi-environment" },
           { text: "macOS Service", link: "/server-admin/deployment/macos" },
           { text: "Linux Systemd", link: "/server-admin/deployment/systemd" },
@@ -564,6 +565,7 @@ const fullSidebar = [
           { text: "Server Configuration", link: "/server-admin/server" },
           { text: "Configuration Reference", link: "/server-admin/reference" },
           { text: "Queues", link: "/server-admin/queues" },
+          { text: "Git Sync", link: "/server-admin/git-sync" },
         ],
       },
       {
@@ -652,22 +654,38 @@ const fullSidebar = [
         ],
       },
       {
+        text: "Remote Access",
+        collapsed: true,
+        items: [
+          { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
+          { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
+        ],
+      },
+      {
+        text: "Upgrade",
+        collapsed: true,
+        items: [
+          { text: "Upgrade Dagu", link: "/server-admin/upgrades" },
+          { text: "CLI, UI, and MCP", link: "/server-admin/self-upgrade" },
+          { text: "Version Notes", link: "/server-admin/version-notes" },
+        ],
+      },
+      {
         text: "Maintenance",
         collapsed: true,
         items: [
           { text: "Operations", link: "/server-admin/operations" },
-          { text: "System Requirements", link: "/server-admin/system-requirements" },
           { text: "Backup and Restore", link: "/server-admin/backup-restore" },
-          { text: "Upgrade Dagu", link: "/server-admin/upgrades" },
-          { text: "CLI, UI, and MCP", link: "/server-admin/self-upgrade" },
-          { text: "Version Notes", link: "/server-admin/version-notes" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
+        ],
+      },
+      {
+        text: "Security and Support",
+        collapsed: true,
+        items: [
           { text: "Verify Releases", link: "/server-admin/verify-releases" },
           { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
           { text: "Support Policy", link: "/server-admin/support-policy" },
-          { text: "Git Sync", link: "/server-admin/git-sync" },
-          { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
-          { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
         ],
       },
     ],
