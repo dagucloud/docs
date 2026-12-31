@@ -1120,7 +1120,7 @@ dagu upgrade --check
 dagu upgrade
 ```
 
-It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
+It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Upgrade](/server-admin/upgrades).
 
 ### `version`
 

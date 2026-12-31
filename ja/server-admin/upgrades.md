@@ -1,10 +1,51 @@
 ---
-description: 本番の Dagu サーバー、アクティブ/スタンバイのペア、Kubernetes、ワーカーをアップグレードし、再起動をまたいで実行を継続させ、ロールバックする手順です。
+description: Dagu サーバーを、コマンド、AI エージェント、または UI からアップグレードします。再起動中も実行を続ける設定と、元に戻す方法も説明します。
 ---
 
 # アップグレード {#upgrades}
 
-本番サーバーをアップグレードする手順です。`dagu upgrade` コマンド自体の説明は [Upgrade From the CLI, UI, or MCP](/server-admin/self-upgrade) (英語) にあります。修正は、最新の安定版リリース系列でのみ提供されます。[サポート方針](/ja/server-admin/support-policy)を参照してください。
+バックアップを取り、新しいバージョンをインストールして、再起動します。
+
+## サーバーをアップグレードする {#upgrade-a-server}
+
+1. [データをバックアップ](/ja/server-admin/backup-restore)し、[リリースノート](https://github.com/dagucloud/dagu/releases)で必要な対応を確認します。
+2. 新しいバージョンをインストールします。
+
+   ::: code-group
+
+   ```bash [インストーラ / アーカイブ]
+   dagu upgrade   # システム全体へのインストールでは sudo を付ける
+   ```
+
+   ```bash [apt]
+   sudo apt update
+   sudo apt install --only-upgrade dagu
+   ```
+
+   ```bash [dnf]
+   sudo dnf upgrade dagu
+   ```
+
+   ```bash [Homebrew]
+   brew upgrade dagu
+   ```
+
+   ```bash [Snap]
+   sudo snap refresh dagu
+   ```
+
+   ```bash [Docker Compose]
+   # イメージのタグを固定している場合は、先に変更する
+   docker compose pull
+   docker compose up -d
+   ```
+
+   :::
+
+3. サーバーを再起動します。`dagu upgrade` では、再起動するかどうかを確認されます。apt、dnf、Docker Compose では自動で再起動します。
+4. `dagu version` で、新しいバージョンになったことを確認します。
+
+バージョンを指定するには、`dagu upgrade --version v2.x.y` を実行します。すべてのオプションは [CLI リファレンス](/getting-started/cli#upgrade) (英語) にあります。
 
 ## AI エージェントでアップグレードする {#upgrade-with-an-ai-agent}
 
@@ -20,129 +61,57 @@ description: 本番の Dagu サーバー、アクティブ/スタンバイのペ
 先にバックアップを取ってください。失敗したら、止めて知らせてください。
 ```
 
-手作業でアップグレードする場合は、以下の手順に従います。
+## UI からアップグレードする {#upgrade-from-the-web-ui}
 
-## アップグレードの前に {#before-you-upgrade}
+インストーラで Dagu をサービスとして登録した場合は、管理者が UI からアップグレードできます。`config.yaml` に次の設定を追加し、再起動します。
 
-1. 今のバージョンから新しいバージョンまでの間にあるすべてのバージョンについて、[バージョンごとの注意](/ja/server-admin/version-notes)を読みます。対応が必要な変更をまとめています。すべての変更は、リリースノート https://github.com/dagucloud/dagu/releases にあります。
-2. 設定、DAG、データディレクトリを[バックアップ](/ja/server-admin/backup-restore)します。
-3. 重要なワークフローがある場合は、先にステージングサーバーへ目的のバージョンをインストールします。[Multi-Environment Deployments](/server-admin/deployment/multi-environment) (英語) を参照してください。
-
-## 単一サーバー {#single-server}
-
-```bash
-dagu upgrade      # 最新の安定版。--version v2.x.y で指定も可能
-dagu version
+```yaml
+allow_web_upgrade: true
 ```
 
-`dagu upgrade` は、インストーラが登録したサービスの再起動を提案します。`--yes` を付けると、代わりに `sudo systemctl restart dagu` などの再起動コマンドを表示します。
+新しいリリースが出たら、管理者は UI の上部の通知で **Update now** を選びます。失敗した場合は、以前のバージョンがそのまま残り、通知にエラーが表示されます。[MCP クライアント](/mcp/tools#upgrading-dagu) (英語) からも実行できます。
 
-新しいバージョンを入れる方法はほかにもあります。
+## そのほかの構成をアップグレードする {#other-setups}
 
-- **UI:** `allow_web_upgrade: true` を設定すると、管理者が更新通知の **Update now** で更新できます。[Upgrade From the UI](/server-admin/self-upgrade#upgrade-from-the-web-ui) (英語) を参照してください。
-- **MCP:** 同じ設定で、管理者の MCP クライアントが `dagu_execute` を `action: "upgrade"` で呼び出して更新できます。[Upgrade Through MCP](/server-admin/self-upgrade#upgrade-through-mcp) (英語) を参照してください。
-- **パッケージマネージャーまたはコンテナ:** `brew upgrade dagu`、`snap refresh dagu`、または新しいイメージの取得で更新します。
-- **インターネットに接続できない環境:** [閉域網](/ja/server-admin/deployment/closed-network#install)のとおり、バイナリを手動で置き換えます。
-
-再起動すると、進行中の実行は終了します。ただし、次の節で説明する設定のサービスでは、実行が続きます。
-
-## 再起動しても実行を続ける {#keep-runs-across-restarts}
-
-各実行は独立したプロセスです。そのため、実行を開始した Dagu のプロセスが終了しても動き続け、結果を自分で記録できます。実際に続くかどうかは、systemd など、サービスを管理する仕組みによって決まります。
-
-| サービスを管理する仕組み | 再起動しても実行が続くか |
+| 構成 | 方法 |
 | --- | --- |
-| `KillMode=process` を設定した systemd (インストーラが作るユニット) | 続く |
-| 既定の `KillMode=control-group` の systemd | 続かない。サービスのすべてのプロセスが終了する |
-| インストーラが登録した macOS の launchd エージェント | 続く |
-| インストーラが登録した Windows サービス | 続く |
-| コンテナ | 続かない。`signal_handling.drain_timeout` を設定すると、停止する前に実行の終了を待つ |
+| アクティブ/スタンバイのペア | [スタンバイを先にアップグレードする](/ja/server-admin/deployment/high-availability#upgrade) |
+| Kubernetes | [Helm リリースをアップグレードする](/server-admin/deployment/kubernetes#upgrade) (英語) |
+| ワーカー | サーバーを先に、各ワーカーを後にアップグレードする |
+| デスクトップアプリ | [アプリが知らせる更新をインストールする](/getting-started/installation/desktop#updates) (英語) |
+| インターネットに接続できない環境 | [バイナリを置き換える](/ja/server-admin/deployment/closed-network#install) |
 
-古いインストーラで登録したユニットは、インストーラをもう一度実行するまで、systemd の既定の設定のままです。`dagu upgrade` はこれを検出し、サービスを再起動する前に、`KillMode=process` を追加するかどうかを質問します。手動で追加するには、次のコマンドを実行し、下の内容を書き込みます。
+## 再起動中も実行を続ける {#keep-runs-across-restarts}
 
-```bash
-sudo systemctl edit dagu          # ユーザーサービスの場合: systemctl --user edit dagu
-```
+インストーラが登録したサービスでは、再起動しても進行中の実行が続きます。次の 2 つの場合は、先に設定を変更します。
 
-```ini
-[Service]
-KillMode=process
-```
+- **自分で作成した systemd ユニット、または古いインストーラのユニット:** `sudo systemctl edit dagu` を実行し、次の内容を追加します。
 
-`systemctl edit` は systemd に設定を読み込み直させるため、次の再起動から実行が続きます。
+  ```ini
+  [Service]
+  KillMode=process
+  ```
 
-コンテナでは、`signal_handling.drain_timeout` を設定します。Dagu は停止するとき、新しい実行を開始せず、進行中の実行が終わるのを最大でその時間だけ待ちます。[Graceful Shutdown](/server-admin/operations#graceful-shutdown) (英語) と、Helm の場合は Kubernetes の [Upgrade](/server-admin/deployment/kubernetes#upgrade) (英語) を参照してください。コンテナの外の[ワーカー](/server-admin/distributed/)で動く実行は、Dagu の再起動中も続きます。
+- **コンテナ:** [`signal_handling.drain_timeout`](/server-admin/operations#graceful-shutdown) (英語) を設定し、コンテナが停止する前に実行が終わる時間を確保します。
 
-## アクティブ/スタンバイのペア {#active-and-standby-pair}
+## プレリリースを試す {#pre-releases}
 
-[高可用性](/ja/server-admin/deployment/high-availability)の構成では、2 台のホストがデータディレクトリを共有します。一方のホストのスケジューラーがアクティブで、もう一方はスタンバイとして待機します。スタンバイを先にアップグレードしてください。こうすると、引き継ぎは 1 回で済み、古いバージョンが新しいバージョンから引き継ぐことはありません。
+`dagu upgrade --pre-release` を実行します。その後は、安定版が出るまで、新しいプレリリースにもアップグレードできます。apt と dnf では、[preview チャンネルを追加](/ja/getting-started/installation/linux#install-prereleases)します。
 
-```mermaid
-sequenceDiagram
-    participant A as host-a (アクティブ)
-    participant L as スケジューラーのロック
-    participant B as host-b (スタンバイ)
-    Note over B: 手順 1〜2
-    B->>B: 停止、新しいバイナリを配置、起動
-    B->>L: ロックを待つ (スタンバイ)
-    Note over A: 手順 3
-    A->>L: 停止してロックを解放
-    L-->>B: host-b がロックを取得し、アクティブに
-    A->>A: 新しいバイナリを配置、起動
-    A->>L: ロックを待つ (スタンバイ)
-```
+## 更新の通知を止める {#update-notifications}
 
-1. スタンバイを特定します。スタンバイは `{"status":"healthy","role":"standby"}` を返します。
+サーバーは 1 日 1 回 GitHub で新しいリリースを確認し、UI で管理者に知らせます。止めるには、`config.yaml` に `check_updates: false` を設定します。
 
-   ```bash
-   curl -s http://host-a:8090/health
-   curl -s http://host-b:8090/health
-   ```
+## ロールバックする {#roll-back}
 
-2. スタンバイのホストで Dagu を停止し、バイナリを置き換えて起動します。スタンバイとして復帰します。
-
-   ```bash
-   sudo systemctl stop dagu-scheduler dagu-server
-   # install the new binary at /usr/local/bin/dagu
-   sudo systemctl start dagu-scheduler dagu-server
-   ```
-
-3. アクティブなホストでも同じ手順を実行します。スケジューラーは停止時にロックを解放するため、アップグレード済みのスタンバイは、`scheduler.lock_retry_interval` (既定値は `5s`) + 起動時間以内にアクティブになります。
-4. すべてのホストが新しいバージョンを表示し、下の `role=active` の確認に `200` を返すホストが 1 台だけであることを確認します。
-
-   ```bash
-   dagu version
-   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-a:8090/health?role=active'
-   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-b:8090/health?role=active'
-   ```
-
-## Kubernetes {#kubernetes}
-
-Kubernetes の [Upgrade](/server-admin/deployment/kubernetes#upgrade) (英語) の手順に従います。新しいチャートのバージョンでは既定のイメージが変わることがあるため、先に `appVersion` を確認します。
-
-```bash
-helm repo update
-helm show chart dagu/dagu | grep -E '^(version|appVersion):'
-```
-
-## ワーカー {#workers}
-
-各ワーカーのホストでも、バイナリまたはイメージを更新します。UI の **System Status** にある **Workers** では、サーバーより古いワーカーと新しいワーカーに印が付きます。[Workers on System Status](/server-admin/distributed/workers/#web-ui-workers-page) (英語) を参照してください。
-
-サーバーのデータディレクトリをマウントしているワーカーは、マウントをやめて、コーディネーターに接続する必要があります。[Migrating Shared-Filesystem Workers](/server-admin/distributed/workers/shared-filesystem) (英語) を参照してください。
-
-## 確認 {#verify}
-
-- 各ホストで `dagu version` が新しいバージョンを表示する。
-- 既知の DAG を手動で実行して成功し、スケジュールされた DAG が次の時刻に実行される。
-- ペアの場合、アクティブなホストが 1 台だけである。
-
-## ロールバック {#roll-back}
-
-新しいバージョンが保存したデータを、古いバージョンが読めないことがあります。そのため、ロールバックするには、アップグレードの前に取得したバックアップをリストアします。
+::: warning 注意
+バックアップも必ずリストアしてください。古いバージョンは、新しいバージョンが書き込んだデータを読めないことがあります。バックアップの後の実行は失われます。
+:::
 
 1. すべてのホストで Dagu を停止します。
-2. アップグレード前に取得したバックアップを[リストア](/ja/server-admin/backup-restore#restore)します。
-3. 以前のバイナリをインストールし (例: `dagu upgrade --version v2.x.y --force`)、Dagu を起動します。
+2. アップグレード前の[バックアップをリストア](/ja/server-admin/backup-restore#restore)します。
+3. 以前のバージョンをインストールし、Dagu を起動します。
 
-バックアップの後の実行は、履歴から失われます。
+   ```bash
+   dagu upgrade --version v2.x.y --force
+   ```

@@ -6,7 +6,7 @@ description: 2 台目のホストでスタンバイのスケジューラーを�
 
 2 台目のホストで、待機用 (スタンバイ) のスケジューラーを動かします。動作中 (アクティブ) のスケジューラーに障害が起きると、スタンバイがスケジュールとキューを自動で引き継ぎます。
 
-ペアをアップグレードする前に、[アップグレード](/ja/server-admin/upgrades)を読んでください。
+アップグレードの手順は、[ペアのアップグレード](#upgrade)にあります。
 
 ## 仕組み {#how-it-works}
 
@@ -64,7 +64,7 @@ flowchart LR
 | --- | --- |
 | 共有ストレージ | NFSv3 または NFSv4.x。すべてのホストで `hard,actimeo=0` を指定してマウントします。Kubernetes では `ReadWriteMany` ボリュームを使用します。 |
 | 同一のパス | `DAGU_HOME`、またはデータディレクトリと DAG ディレクトリを、すべてのホストで同じ絶対パスに配置します。データディレクトリは各スロットの実行 ID の一部です。 |
-| 同一のバージョン | [アップグレード](/ja/server-admin/upgrades)中の短い期間を除き、すべてのホストで同じバージョンの Dagu を実行します。 |
+| 同一のバージョン | [アップグレード](#upgrade)中の短い期間を除き、すべてのホストで同じバージョンの Dagu を実行します。 |
 | 同一のユーザー | すべてのホストで、Dagu のユーザーの UID と GID を同じにします。 |
 | スーパーバイザー | 終了したスケジューラーを再起動する仕組みです。たとえば、`Restart=always` を設定した systemd を使います。ロックを失ったスケジューラーは終了し、自分では復帰しません。 |
 | 時刻同期 | NTP または chrony を使用し、ホスト間の差を 1 秒以内にします。引き継ぎにかかる時間は時刻のずれに影響されませんが、スケジュールの時刻と、実行がまだ動いているかの判定は影響を受けます。 |
@@ -145,6 +145,49 @@ sudo kill -9 "$(systemctl show -p MainPID --value dagu-scheduler)"
 ```
 
 40 秒 + 起動時間以内に、もう一方のホストの `/health?role=active` が `200` を返し、そのログに `Took over the scheduler lock from a failed instance` が出力されます。強制終了したスケジューラーは systemd が再起動し、スタンバイとして復帰します。
+
+## ペアのアップグレード {#upgrade}
+
+スタンバイを先にアップグレードしてください。こうすると、引き継ぎは 1 回で済み、古いバージョンが新しいバージョンから引き継ぐことはありません。
+
+```mermaid
+sequenceDiagram
+    participant A as host-a (アクティブ)
+    participant L as スケジューラーのロック
+    participant B as host-b (スタンバイ)
+    Note over B: 手順 1〜2
+    B->>B: 停止、新しいバイナリを配置、起動
+    B->>L: ロックを待つ (スタンバイ)
+    Note over A: 手順 3
+    A->>L: 停止してロックを解放
+    L-->>B: host-b がロックを取得し、アクティブに
+    A->>A: 新しいバイナリを配置、起動
+    A->>L: ロックを待つ (スタンバイ)
+```
+
+1. スタンバイを特定します。スタンバイは `{"status":"healthy","role":"standby"}` を返します。
+
+   ```bash
+   curl -s http://host-a:8090/health
+   curl -s http://host-b:8090/health
+   ```
+
+2. スタンバイのホストで Dagu を停止し、バイナリを置き換えて起動します。スタンバイとして復帰します。
+
+   ```bash
+   sudo systemctl stop dagu-scheduler dagu-server
+   # install the new binary at /usr/local/bin/dagu
+   sudo systemctl start dagu-scheduler dagu-server
+   ```
+
+3. アクティブなホストでも同じ手順を実行します。スケジューラーは停止時にロックを解放するため、アップグレード済みのスタンバイは、`scheduler.lock_retry_interval` (既定値は `5s`) + 起動時間以内にアクティブになります。
+4. すべてのホストが新しいバージョンを表示し、下の `role=active` の確認に `200` を返すホストが 1 台だけであることを確認します。
+
+   ```bash
+   dagu version
+   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-a:8090/health?role=active'
+   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-b:8090/health?role=active'
+   ```
 
 ## 監視 {#monitor}
 

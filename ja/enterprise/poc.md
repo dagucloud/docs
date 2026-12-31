@@ -80,7 +80,7 @@ dagu history 〈DAG 名〉 --last 1h
 
 ### 3.4 アップグレード
 
-[手順](/ja/server-admin/upgrades#active-and-standby-pair)に従って更新し、途中でスケジュールが止まらないことを確認します。
+[手順](/ja/server-admin/deployment/high-availability#upgrade)に従って更新し、途中でスケジュールが止まらないことを確認します。
 
 ### 3.5 負荷
 

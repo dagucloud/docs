@@ -34,7 +34,7 @@ curl -s http://localhost:8090/health # dagu scheduler だけ。start-all では�
 | ホスト上では UI が開くが、ほかのマシンからは開けない | `host` の既定値は `127.0.0.1` です。 | `host: 0.0.0.0` (`DAGU_HOST`) を設定するか、前段にリバースプロキシを置きます。[Server Configuration](/server-admin/server) (英語) を参照してください。 |
 | UI が管理者アカウントの作成を求める | `auth.mode` を設定していないため、ビルトイン認証が有効です。ユーザーはまだいません。 | 表示された画面でアカウントを作成します。[Authentication](/server-admin/authentication/) (英語) を参照してください。 |
 | 再起動やサーバーの移動の後、全員がサインアウトされる | `data/auth/token_secret` が変わったか、永続化されていません。 | `data` ディレクトリを永続ストレージに置きます。 |
-| DAG が一覧に表示されない | ファイルの内容が正しくない、ファイルが DAG ディレクトリの外にある、または名前が `*.test.yaml` です。 | `dagu validate <file>` を実行し、パスを `dagu config` の `DAGs directory` の行と比べます。`*.test.yaml` は名前を変更します。[2.27.0 以前からのアップグレード](/ja/server-admin/version-notes#upgrading-from-2-27-0-or-earlier)を参照してください。 |
+| DAG が一覧に表示されない | ファイルの内容が正しくない、ファイルが DAG ディレクトリの外にある、または名前が `*.test.yaml` です。 | `dagu validate <file>` を実行し、パスを `dagu config` の `DAGs directory` の行と比べます。`*.test.yaml` は名前を変更します。 |
 
 ## スケジュール {#schedules}
 

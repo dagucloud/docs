@@ -15,7 +15,7 @@ Each Dagu release is built by the project's GitHub Actions release workflow. Bef
 | Container image | Build provenance | `gh attestation verify oci://...` |
 | npm package | npm provenance | `npm audit signatures` |
 
-`dagu upgrade` checks the SHA-256 checksum by itself. See [Upgrade From the CLI, UI, or MCP](/server-admin/self-upgrade).
+`dagu upgrade` checks the SHA-256 checksum by itself.
 
 ## Release Archives
 

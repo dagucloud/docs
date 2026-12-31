@@ -662,20 +662,12 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Upgrade",
-        collapsed: true,
-        items: [
-          { text: "Upgrade Dagu", link: "/server-admin/upgrades" },
-          { text: "CLI, UI, and MCP", link: "/server-admin/self-upgrade" },
-          { text: "Version Notes", link: "/server-admin/version-notes" },
-        ],
-      },
-      {
         text: "Maintenance",
         collapsed: true,
         items: [
           { text: "Operations", link: "/server-admin/operations" },
           { text: "Backup and Restore", link: "/server-admin/backup-restore" },
+          { text: "Upgrade", link: "/server-admin/upgrades" },
           { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
         ],
       },
@@ -979,7 +971,6 @@ const jaSidebar = [
     items: [
       { text: "バックアップとリストア", link: "/ja/server-admin/backup-restore" },
       { text: "アップグレード", link: "/ja/server-admin/upgrades" },
-      { text: "バージョンごとの注意", link: "/ja/server-admin/version-notes" },
       { text: "トラブルシューティング", link: "/ja/server-admin/troubleshooting" },
       { text: "サポート方針", link: "/ja/server-admin/support-policy" },
     ],

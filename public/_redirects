@@ -274,6 +274,9 @@
 /step-types/harness/sandbox/custom-provider/ /step-types/harness/container/images 301
 /step-types/harness/container /step-types/harness/container/ 301
 
+/server-admin/self-upgrade /server-admin/upgrades 301
+/server-admin/self-upgrade/ /server-admin/upgrades 301
+
 # Dynamic catch-all redirects must follow every exact rule.
 /features/executors/* /step-types/:splat 301
 /features/etl/* /step-types/sql/:splat 301

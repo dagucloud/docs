@@ -80,7 +80,7 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | Task | Page |
 | --- | --- |
 | Back up and restore | [Backup and Restore](/server-admin/backup-restore) |
-| Upgrade | [Upgrade Dagu](/server-admin/upgrades), [Version Notes](/server-admin/version-notes) |
+| Upgrade | [Upgrade](/server-admin/upgrades) |
 | Stop and restart without losing runs | [Operations](/server-admin/operations#graceful-shutdown) |
 | Diagnose a problem | [Troubleshooting](/server-admin/troubleshooting) |
 | Check a download and the support window | [Verify Releases](/server-admin/verify-releases), [Support Policy](/server-admin/support-policy) |

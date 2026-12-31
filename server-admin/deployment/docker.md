@@ -77,4 +77,4 @@ docker rm -f dagu
 # Run the same docker run command with the new tag.
 ```
 
-See [Upgrades](/server-admin/upgrades) for version notes, and [Backup and Restore](/server-admin/backup-restore) to back up the `dagu-data` volume.
+See [Upgrade](/server-admin/upgrades) for the steps, and [Backup and Restore](/server-admin/backup-restore) to back up the `dagu-data` volume.
