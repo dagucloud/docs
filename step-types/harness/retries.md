@@ -74,4 +74,4 @@ When a [human task](/writing-workflows/human-tasks#requesting-changes) or an app
 
 ## Chat Steps
 
-`with.chat: true` makes a step wait for a person after each turn and continue the same session on each message. It works with Claude Code, and in `agent.run` also with Codex. See [Chat Steps](/writing-workflows/chat-steps).
+`with.chat: true` makes a step wait for a person after each turn and continue the same session on each message. It works with Claude Code and [ACP agents](./acp), and in `agent.run` also with Codex. See [Chat Steps](/writing-workflows/chat-steps).

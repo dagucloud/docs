@@ -55,8 +55,8 @@ stateDiagram-v2
     state "Turn" as Turn
     state "Waiting" as Waiting
     [*] --> Turn: the step's prompt
-    Turn --> Waiting: turn succeeds
-    Turn --> Failed: turn fails
+    Turn --> Waiting: turn ends
+    Turn --> Failed: first turn fails
     Waiting --> Turn: message
     Waiting --> Succeeded: end the chat
     Waiting --> Aborted: stop the run
@@ -69,9 +69,10 @@ After each turn, the step waits for a person. Steps that depend on it do not sta
 A waiting chat step has no timeout. It waits until a person sends a message, ends the chat, or [stops the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run).
 
 - **Messages:** The agent gets a message exactly as written. Dagu does not replace `${...}` in it and adds nothing to it. `with.stdin` and the list of skills go only to the first turn and to the turn after a [push-back](#the-approval-gate). A message can have up to 65,536 bytes.
-- **Output:** The stdout and the outputs of the step are those of its last turn.
+- **Output:** The stdout and the outputs of the step are those of its last reply.
 - **Timeout:** `timeout_sec` limits each turn, not the whole chat.
-- **Failure:** When a turn fails, the step fails, and its `retry_policy` applies. A retry continues the conversation: it answers the same message again. When no message was sent yet, it runs the prompt of the step again.
+- **Failure:** When a turn that answers a message fails, `retry_policy` applies first, and a retry answers the same message again. After that, the step waits again and shows the error. Send another message, or end the chat with its last reply. The run does not fail, so Dagu sends no failure notification.
+- **Failure of the first turn:** The step fails after its retries, because there is no reply to go on with.
 
 ## Talk to a Chat Step
 
@@ -179,8 +180,8 @@ steps:
 | Action | Providers |
 |---|---|
 | `chat.completion` | Every provider |
-| `harness.run` | `claude` |
-| `agent.run` | `claude`, `codex` |
+| `harness.run` | `claude`, [ACP agents](#acp-agents) |
+| `agent.run` | `claude`, `codex`, [ACP agents](#acp-agents) |
 
 A `harness.run` chat step can run in a [sandbox](/writing-workflows/sandbox/agents), but not in a container.
 
@@ -189,6 +190,14 @@ A `harness.run` chat step can run in a [sandbox](/writing-workflows/sandbox/agen
 Dagu keeps the session with the run, not in the folder of the CLI, such as `~/.claude`. It puts the session files there for each turn and removes them afterwards. The sessions of a workflow therefore do not appear among your own.
 
 A turn becomes part of the conversation when the CLI ends by itself, with success or failure. A turn that ends by a timeout, a stop, or a signal is lost. A retry continues from the last turn that was kept. A turn also fails when the CLI has written no session file, because the conversation could not go on.
+
+### ACP Agents {#acp-agents}
+
+An [ACP agent](/step-types/harness/acp) keeps its session itself, and Dagu loads that session for each turn. The agent must support `loadSession`.
+
+- **No automatic retry after the prompt.** When a turn fails after the agent may have received its prompt, Dagu does not retry it. The chat waits with the error, even after the first turn. Check what the agent did, then send a message to go on.
+- **The session belongs to one setup.** A later turn needs the same provider, endpoint or command, and working directory.
+- **The step runs on the server's host.** Dagu refuses it on a worker, in a sandbox, and in a container. `ask_user` is not available.
 
 ### Refused Options
 
