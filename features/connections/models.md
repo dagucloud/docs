@@ -293,7 +293,7 @@ connection "anthropic-main": key_rejected: the provider rejected the key; a mana
 | `request_too_large`, `response_too_large` | The request or the answer exceeds a [limit](#gateway-limits) | Send or request less |
 | `too_many_streams` | Too many requests are open at the same time | Run fewer steps at once |
 | `provider_error` | The provider answered with another error status | See the message of the provider |
-| `upstream_error`, `upstream_timeout` | Dagu could not reach the provider, the provider sent a redirect, or the request took too long | Check the base URL, and the network of the Dagu host |
+| `upstream_error`, `upstream_timeout` | Dagu could not reach the provider, the connection was lost, the provider sent a redirect, or the request took too long | Check the base URL, and the network of the Dagu host |
 
 The log of the Dagu process also has a line `model relay request` for each request. It contains the result and the times, but no key, content, or model name.
 
@@ -311,7 +311,7 @@ No setting changes these limits:
 | Pause of a step or its CLI in sending a request or reading an answer | 5 minutes |
 | Time for one request | 1 hour |
 
-Silence of the provider does not count: a model can think for many minutes before its answer starts, and within it. Dagu pings a silent HTTP/2 connection to the provider, and a lost connection fails the request with `upstream_error`. A provider that keeps its connection alive but never answers holds the request for the hour. A model request without a connection has the same hour. See [Reliability](/step-types/llm/reliability).
+Silence of the provider does not count: a model can think for many minutes before its answer starts, and within it. Dagu pings a silent HTTP/2 connection to the provider, and a lost connection fails the request with `upstream_error` or `upstream_timeout`. A provider that keeps its connection alive but never answers holds the request for the hour. A model request without a connection has the same hour. See [Reliability](/step-types/llm/reliability).
 
 ### On Workers
 
