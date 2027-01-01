@@ -1,0 +1,9 @@
+{
+  "Install a pre-release of Dagu with the installer, apt, dnf, npm, or Docker, and move to the stable release later.": "使用安装程序、apt、dnf、npm 或 Docker 安装 Dagu 预发布版本，之后再切换到稳定版。",
+  "Try a Pre-Release": "试用预发布版本",
+  "Get new features before the stable release. [Back up your data](L1) first.": "在稳定版发布前体验新功能。请先[备份数据](L1)。",
+  "Install a Pre-Release": "安装预发布版本",
+  "For Docker, use the version as the image tag. Tags such as `latest` always point to a stable release.": "使用 Docker 时，将版本号作为镜像标签。`latest` 等标签始终指向稳定版。",
+  "Move to the Stable Release": "切换到稳定版",
+  "Keep upgrading as usual. Upgrades include newer pre-releases until the stable release is out, then install that. With npm, install `@dagucloud/dagu@latest`.": "照常继续升级。稳定版发布前，升级会包含更新的预发布版本；稳定版发布后，再安装该版本。使用 npm 时，安装 `@dagucloud/dagu@latest`。"
+}

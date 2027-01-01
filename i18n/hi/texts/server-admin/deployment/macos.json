@@ -1,0 +1,17 @@
+{
+  "Run Dagu on macOS as a launchd LaunchAgent that starts when you log in and restarts if it exits.": "Dagu को macOS पर launchd LaunchAgent के रूप में चलाएँ। यह आपके लॉग इन करने पर शुरू होता है और बंद होने पर फिर से शुरू होता है।",
+  "Run `dagu start-all` as a launchd LaunchAgent. It starts when you log in, restarts if it exits, and runs while you stay logged in. The [script installer](L1) can create the same LaunchAgent with `--service yes`; this page writes it by hand.": "`dagu start-all` को launchd LaunchAgent के रूप में चलाएँ। जब आप लॉग इन करते हैं, तब यह शुरू होता है, बंद होने पर फिर शुरू होता है, और आपके लॉग इन रहने तक चलता है। [स्क्रिप्ट इंस्टॉलर](L1) `--service yes` के साथ यही LaunchAgent बना सकता है; इस पेज में इसे हाथ से बनाया जाता है।",
+  "Prerequisites": "आवश्यकताएँ",
+  "Dagu installed, for example with Homebrew:": "Dagu इंस्टॉल होना चाहिए, उदाहरण के लिए Homebrew से:",
+  "Install": "इंस्टॉल करें",
+  "Write the LaunchAgent. The command fills in the path to `dagu`, your home directory, and your current `PATH`:": "LaunchAgent लिखें। यह कमांड `dagu` का पाथ, आपकी होम डायरेक्टरी और आपका मौजूदा `PATH` भरता है:",
+  "Load and start it:": "इसे लोड करें और शुरू करें:",
+  "Open `http://localhost:8080` and create the first admin account.": "`http://localhost:8080` खोलें और पहला एडमिन खाता बनाएँ।",
+  "Dagu listens on `127.0.0.1:8080` and reads `~/.config/dagu/config.yaml` when it exists. See [Configuration](L1) to change the address or port.": "Dagu `127.0.0.1:8080` पर सुनता है और `~/.config/dagu/config.yaml` मौजूद होने पर उसे पढ़ता है। पता या पोर्ट बदलने के लिए [कॉन्फ़िगरेशन](L1) देखें।",
+  "Verify": "सत्यापित करें",
+  "`launchctl list` shows a process ID in the first column while Dagu runs.": "Dagu चलते समय `launchctl list` पहले कॉलम में प्रोसेस ID दिखाता है।",
+  "Tools in Workflow Steps": "वर्कफ़्लो स्टेप में टूल",
+  "launchd does not load your shell profile. Steps see only the `PATH` written into the LaunchAgent, which the command above copied from your shell. If a command works in Terminal but not in a workflow, add its directory to that `PATH` and reload the LaunchAgent, or call the command by its absolute path.": "launchd आपकी shell profile लोड नहीं करता। स्टेप को केवल वही `PATH` दिखता है जो LaunchAgent में लिखा है; ऊपर दिए गए कमांड ने इसे आपकी shell से कॉपी किया था। अगर कोई कमांड Terminal में चलता है, लेकिन वर्कफ़्लो में नहीं, तो उसकी डायरेक्टरी उस `PATH` में जोड़ें और LaunchAgent फिर से लोड करें, या कमांड को उसके पूरे पाथ से चलाएँ।",
+  "Manage the Service": "सर्विस मैनेज करें",
+  "To upgrade, run `brew upgrade dagu` and restart. To remove the service, unload it and delete `~/Library/LaunchAgents/local.dagu.server.plist`.": "अपग्रेड करने के लिए `brew upgrade dagu` चलाएँ और फिर से शुरू करें। सर्विस हटाने के लिए इसे अनलोड करें और `~/Library/LaunchAgents/local.dagu.server.plist` डिलीट करें।"
+}

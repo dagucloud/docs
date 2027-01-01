@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "استدعاء حزمة إجراء من أي مستودع GitHub أو Git باستخدام owner/repo@version، وإنشاء حزمتك الخاصة واختبارها ونشرها.",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "الإجراء الخارجي هو [حزمة إجراء](L1) محفوظة خارج مؤسسة `dagucloud`: مستودع Git يتضمن بيان `dagu-action.yaml` وسير عمل. استخدمها عندما تكون هناك وحدة قابلة لإعادة الاستخدام لها نصوص برمجية أو أدوات خاصة بها أو عدة خطوات، ويحتاج عدد من مسارات العمل أو الفرق إلى مشاركتها بإصدار مثبت.",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "يكفي إجراء مخصص بصيغة YAML [إجراء مخصص](L1) لإنشاء غلاف صغير حول خطوة مضمّنة واحدة.",
+  "Call an Action": "استدعاء إجراء",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "يجلب `owner/repo@version` المستودع `github.com/owner/repo`. استخدم عنوان URL لـ Git لمضيف Git آخر أو لخادم خاص:",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "الإصدار مطلوب. ثبّت وسمًا تثق به أو SHA كاملًا لإيداع، لأن الحزمة تعمل بالصلاحيات نفسها المتاحة لأي خطوة على المضيف. تستخدم المستودعات الخاصة بيانات اعتماد `git` للحساب الذي يشغّل Dagu. راجع [تسمية إجراء وإصداره](L1).",
+  "Build a Package": "إنشاء حزمة",
+  "The package below backs the `acme/file-checksum` call above.": "تدعم الحزمة أدناه استدعاء `acme/file-checksum` أعلاه.",
+  "**Lay out the repository.**": "**نظّم بنية المستودع.**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**اكتب البيان.** يحدّد سير العمل ومخططات المدخلات والمخرجات.",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**اكتب سير العمل.** يصل كل حقل `with:` كمعلمة. تعيد `stdout.outputs` قيمة stdout كمخرج `sha256`.",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**اختبره من نسخة مستودع محلية.** يشغّل مسار `source:` الدليل كما هو، من دون إيداع أو وسم:",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**أنشئ وسمًا وادفعه.** شغّل `git tag v1.0.0` و`git push origin v1.0.0`. يمكن للجهات المستدعية الآن استخدام `acme/file-checksum@v1.0.0`.",
+  "Package Rules": "قواعد الحزمة",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "تتضمن [آلية تنفيذ حزمة الإجراء](L1) القواعد التي يجب أن تلتزم بها الحزمة:",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[البيان](L1): المفاتيح التي يقبلها `dagu-action.yaml`.",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[المدخلات](L1): كيفية قراءة سير العمل لما يمرّره المستدعي في `with:`.",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[دليل العمل والحجم](L1): مكان تشغيل سير العمل، والحد الأقصى لحجم الحزمة. يجب ألا يعيّن سير العمل `working_dir`.",
+  "[Tools](L1): the CLIs that the package brings.": "[الأدوات](L1): واجهات سطر الأوامر التي توفرها الحزمة.",
+  "[Outputs](L1): the ways to return values to the caller.": "[المخرجات](L1): طرق إعادة القيم إلى المستدعي.",
+  "[Failures](L1): what the caller sees when the package fails.": "[الإخفاقات](L1): ما يراه المستدعي عند إخفاق الحزمة."
+}

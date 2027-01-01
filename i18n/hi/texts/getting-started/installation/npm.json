@@ -1,0 +1,13 @@
+{
+  "Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.": "Node.js का इस्तेमाल करने वाली मशीनों और CI jobs पर, @dagucloud/dagu npm package के ज़रिए macOS, Linux, या Windows में Dagu binary इंस्टॉल करें।",
+  "Install with npm": "npm से इंस्टॉल करें",
+  "The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.": "`@dagucloud/dagu` पैकेज आपके प्लेटफ़ॉर्म के लिए Dagu बाइनरी इंस्टॉल करता है और `dagu` को आपके `PATH` में जोड़ता है। इसे वहाँ इस्तेमाल करें जहाँ Node.js पहले से सेट अप है, जैसे CI जॉब में। यह सिर्फ़ बाइनरी इंस्टॉल करता है, कोई बैकग्राउंड सर्विस नहीं।",
+  "Requirements": "आवश्यकताएँ",
+  "Node.js 14 or later and npm": "Node.js 14 या बाद का वर्शन और npm",
+  "One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)": "इनमें से कोई एक प्लेटफ़ॉर्म: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), या Windows (x64, arm64, ia32)",
+  "Install": "इंस्टॉल करें",
+  "npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.": "npm, `@dagucloud/dagu-linux-x64` जैसे प्लेटफ़ॉर्म पैकेज से बाइनरी को optional dependency के रूप में इंस्टॉल करता है। अगर वह पैकेज मौजूद नहीं है, तो पैकेज की `postinstall` स्क्रिप्ट उसे npm registry से डाउनलोड करती है। अगर आपके npm कॉन्फ़िगरेशन में `ignore-scripts=true` सेट है, तो `--ignore-scripts=false` उस स्क्रिप्ट को चालू रखता है।",
+  "Verify": "सत्यापित करें",
+  "Next Step": "अगला चरण",
+  "Run a first workflow with the [Quickstart](L1). To remove the package, run `npm uninstall -g @dagucloud/dagu`.": "[क्विकस्टार्ट](L1) से पहला वर्कफ़्लो चलाएँ। पैकेज हटाने के लिए `npm uninstall -g @dagucloud/dagu` चलाएँ।"
+}

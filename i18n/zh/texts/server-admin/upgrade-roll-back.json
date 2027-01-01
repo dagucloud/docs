@@ -1,0 +1,9 @@
+{
+  "Return a Dagu server to the previous version by restoring the backup from before the upgrade.": "通过恢复升级前的备份，将 Dagu 服务器还原到之前的版本。",
+  "Return to the previous version when an upgrade causes problems.": "升级导致问题时，恢复到之前的版本。",
+  "Restore the backup as well as the version. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.": "除了恢复版本，还要恢复备份。较旧版本可能无法读取较新版本写入的数据。备份后产生的运行会丢失。",
+  "Stop Dagu on every host.": "停止所有主机上的 Dagu。",
+  "[Restore the backup](L1) you made before the upgrade.": "[恢复升级前创建的备份](L1)。",
+  "Install the previous version:": "安装之前的版本：",
+  "Start Dagu, and run `dagu version` to confirm the version.": "启动 Dagu，然后运行 `dagu version` 确认版本。"
+}

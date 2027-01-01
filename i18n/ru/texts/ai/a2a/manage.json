@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "Управление агентами A2A",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "Просматривайте список агентов A2A, которых может запускать ключ, запуски, начатые этими агентами, и выводите агента из эксплуатации или удаляйте его.",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "Просматривайте опубликованных агентов и запуски, начатые клиентами, а также выводите агента из эксплуатации. Переменные `A2A_CURL` и `DAGU_URL` в командах задаются в разделе [Вызов агента](L1).",
+  "Find Published Agents": "Поиск опубликованных агентов",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "В каталоге AI перечислены все агенты, которых может запускать ключ, со ссылкой на карточку каждого агента:",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "Некорректные файлы публикации и выведенные из эксплуатации агенты не отображаются. Запустите `dagu validate` для каталога, чтобы узнать, почему файл не отображается. В логе сервера также указано имя каждого некорректного файла.",
+  "See the Runs": "Просмотр запусков",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "Запуски через A2A отображаются как **A2A** в столбце **Trigger** раздела **Executions**, рядом с именем клиента. ID запуска — это ID задачи.",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![Список Executions с двумя запусками summarize, каждый из которых инициирован через A2A от agent-gateway](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "Если [журналирование аудита](L1) включено и лицензировано, вызовы `SendMessage` и `CancelTask` записываются как `a2a_send_message` и `a2a_cancel_task`. В каждой записи указаны клиент и ключ.",
+  "Retire or Remove an Agent": "Вывод агента из эксплуатации или его удаление",
+  "Goal": "Цель",
+  "Do this": "Действие",
+  "Effect": "Результат",
+  "Stop new work, keep old tasks": "Остановить новую работу, сохранить старые задачи",
+  "Set `retired: true` in the publishing file": "Укажите `retired: true` в файле публикации",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "Новые сообщения отклоняются. Карточка агента и запись в каталоге исчезают. Существующие задачи по-прежнему доступны для чтения через `GetTask`.",
+  "Remove the agent": "Удалить агента",
+  "Delete the publishing file": "Удалите файл публикации",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "Все URL агента отвечают кодом `404`, в том числе для задач. Запуски остаются в истории.",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "Ни одно из этих изменений не удаляет запуск. Шаг `a2a.get_task` сначала читает карточку агента, поэтому не может прочитать задачи выведенного из эксплуатации агента. Вместо этого вызовите `GetTask` напрямую."
+}

@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "Appelez un package d’action depuis n’importe quel dépôt GitHub ou Git avec owner/repo@version, puis créez, testez et publiez votre propre package.",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "Une action tierce est un [package d’action](L1) conservé en dehors de l’organisation `dagucloud` : un dépôt Git avec un manifeste `dagu-action.yaml` et un workflow. Utilisez-en une lorsqu’une unité réutilisable a ses propres scripts, outils ou plusieurs étapes, et que plusieurs workflows ou équipes doivent la partager à une version figée.",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "Pour un petit wrapper autour d’une seule étape intégrée, une [action personnalisée](L1) en YAML suffit.",
+  "Call an Action": "Appeler une action",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` récupère `github.com/owner/repo`. Pour un autre hébergeur Git ou un serveur privé, utilisez une URL Git :",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "La version est obligatoire. Figez une étiquette de confiance ou un SHA de commit complet, car le package s’exécute avec les mêmes accès que n’importe quelle étape sur l’hôte. Les dépôts privés utilisent les identifiants `git` du compte qui exécute Dagu. Consultez [Nommer une action et sa version](L1).",
+  "Build a Package": "Créer un package",
+  "The package below backs the `acme/file-checksum` call above.": "Le package ci-dessous correspond à l’appel `acme/file-checksum` ci-dessus.",
+  "**Lay out the repository.**": "**Organisez le dépôt.**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**Rédigez le manifeste.** Il indique le workflow et les schémas des entrées et sorties.",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**Rédigez le workflow.** Chaque champ `with:` est transmis comme paramètre. `stdout.outputs` renvoie stdout comme sortie `sha256`.",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**Testez-le depuis un clone local.** Un chemin `source:` exécute le répertoire tel quel, sans commit ni étiquette :",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**Créez une étiquette et poussez-la.** Exécutez `git tag v1.0.0` et `git push origin v1.0.0`. Les appelants peuvent alors utiliser `acme/file-checksum@v1.0.0`.",
+  "Package Rules": "Règles des packages",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[Exécution des packages d’action](L1) définit les règles qu’un package doit respecter :",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[Manifeste](L1) : les clés acceptées par `dagu-action.yaml`.",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[Entrées](L1) : comment le workflow lit les valeurs transmises par l’appelant dans `with:`.",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[Répertoire de travail et taille](L1) : où le workflow s’exécute et quelle peut être la taille maximale d’un package. Le workflow ne doit pas définir `working_dir`.",
+  "[Tools](L1): the CLIs that the package brings.": "[Outils](L1) : les CLI fournies par le package.",
+  "[Outputs](L1): the ways to return values to the caller.": "[Sorties](L1) : les moyens de renvoyer des valeurs à l’appelant.",
+  "[Failures](L1): what the caller sees when the package fails.": "[Échecs](L1) : ce que l’appelant voit lorsque le package échoue."
+}

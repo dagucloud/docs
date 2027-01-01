@@ -1,0 +1,19 @@
+{
+  "Run one persistent Dagu Machine on Fly.io with a Fly Volume for its data and HTTPS at fly.dev.": "डेटा के लिए Fly Volume और fly.dev पर HTTPS के साथ, Fly.io पर एक स्थायी Dagu Machine चलाएँ।",
+  "Run Dagu on one Fly Machine with a Fly Volume for its data. Fly serves it over HTTPS at `https://<app-name>.fly.dev`.": "डेटा के लिए Fly Volume के साथ एक Fly Machine पर Dagu चलाएँ। Fly इसे `https://<app-name>.fly.dev` पर HTTPS के ज़रिए सेवा देता है।",
+  "Prerequisites": "आवश्यकताएँ",
+  "`flyctl` installed and signed in to your Fly.io account.": "`flyctl` इंस्टॉल हो और आपके Fly.io खाते में साइन इन हो।",
+  "Deploy": "डिप्लॉय करें",
+  "Create the app without deploying it:": "ऐप बनाएँ, लेकिन उसे डिप्लॉय न करें:",
+  "Replace the generated `fly.toml` with this file. Keep the app name and region that `fly launch` chose:": "बनी हुई `fly.toml` फ़ाइल को इस फ़ाइल से बदलें। `fly launch` ने जो ऐप नाम और रीजन चुना है, उन्हें बनाए रखें:",
+  "`auto_stop_machines = \"off\"` keeps the scheduler running between requests. Fly creates the Volume from `[[mounts]]` on the first deploy.": "`auto_stop_machines = \"off\"` अनुरोधों के बीच शेड्यूलर को चलता रखता है। पहले डिप्लॉय पर Fly `[[mounts]]` से Volume बनाता है।",
+  "Stage the admin password and deploy one Machine:": "एडमिन पासवर्ड सेट करें और एक Machine डिप्लॉय करें:",
+  "Sign In": "साइन इन करें",
+  "Open `https://<app-name>.fly.dev` and sign in as `admin`.": "`https://<app-name>.fly.dev` खोलें और `admin` के रूप में साइन इन करें।",
+  "Remove `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` from `[env]`, then remove the password and deploy both changes together:": "`[env]` से `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` हटाएँ, फिर पासवर्ड हटाएँ और दोनों बदलाव एक साथ डिप्लॉय करें:",
+  "Platform Limits": "प्लेटफ़ॉर्म की सीमाएँ",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the Fly Volume is writable. To run as UID `1000`, build a custom image that fixes the Volume's ownership.": "**Root user:** Fly Volume पर लिखने की अनुमति देने के लिए `PUID=0` और `PGID=0` Dagu और उसके वर्कफ़्लो को root के रूप में चलाते हैं। UID `1000` के रूप में चलाने के लिए, ऐसी कस्टम इमेज बनाएँ जो Volume का मालिकाना हक़ ठीक करती हो।",
+  "**One Machine:** a Fly Volume attaches to one Machine and is not replicated. Do not clone or scale the app, since a second Machine would not see Dagu's data.": "**One Machine:** Fly Volume एक Machine से जुड़ता है और उसकी प्रतिकृति नहीं बनती। ऐप का क्लोन न बनाएँ और न ही उसे स्केल करें, क्योंकि दूसरी Machine को Dagu का डेटा नहीं दिखेगा।",
+  "**Backups:** Fly Volume snapshots are not a primary backup. Configure and test your own backups of `/var/lib/dagu`; see [Backup and Restore](L1).": "**Backups:** Fly Volume के स्नैपशॉट प्राथमिक बैकअप नहीं हैं। `/var/lib/dagu` का अपना बैकअप सेटअप करें और जाँचें; [बैकअप और रीस्टोर](L1) देखें।",
+  "For production, use the same [versioned image](L1) in `fly launch` and `[build]`. See Fly.io's [configuration](L2), [secrets](L3), and [Volume](L4) documentation.": "प्रोडक्शन के लिए `fly launch` और `[build]` में वही [वर्शन वाली इमेज](L1) इस्तेमाल करें। Fly.io के [configuration](L2), [secrets](L3), और [Volume](L4) दस्तावेज़ देखें।"
+}

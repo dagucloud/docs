@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "管理 A2A 智能体",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "列出密钥可以运行的 A2A 智能体，查看它们启动的运行，并将智能体退役或移除。",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "列出已发布的智能体，查看调用方启动的运行，并将智能体停用。命令中的 `A2A_CURL` 和 `DAGU_URL` 来自[调用智能体](L1)。",
+  "Find Published Agents": "查找已发布的智能体",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "AI Catalog 会列出密钥可以运行的所有智能体，并提供每个智能体卡片的链接：",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "无效的发布文件和已退役的智能体不会列出。在该目录中运行 `dagu validate`，查看文件未列出的原因。服务器日志也会列出每个无效文件。",
+  "See the Runs": "查看运行",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "通过 A2A 启动的运行会在 **Executions** 的 **Trigger** 列中显示 **A2A**，并显示调用方名称。运行 ID 就是任务 ID。",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![Executions 列表，其中 summarize 有两次运行，均由 agent-gateway 通过 A2A 触发](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "启用[审计日志](L1)且已获得许可时，`SendMessage` 和 `CancelTask` 会分别记录为 `a2a_send_message` 和 `a2a_cancel_task`。每条记录都会列出调用方和密钥。",
+  "Retire or Remove an Agent": "将智能体退役或移除",
+  "Goal": "目标",
+  "Do this": "操作",
+  "Effect": "效果",
+  "Stop new work, keep old tasks": "停止新任务，保留旧任务",
+  "Set `retired: true` in the publishing file": "在发布文件中设置 `retired: true`",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "新消息会被拒绝。智能体卡片和目录条目会消失。现有任务仍可通过 `GetTask` 查看。",
+  "Remove the agent": "移除智能体",
+  "Delete the publishing file": "删除发布文件",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "所有智能体 URL 都会返回 `404`，任务 URL 也一样。运行仍保留在历史记录中。",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "这两种更改都不会删除运行。`a2a.get_task` 步骤会先读取智能体卡片，因此无法读取已退役智能体的任务。请改为直接调用 `GetTask`。"
+}

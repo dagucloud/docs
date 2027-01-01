@@ -1,0 +1,23 @@
+{
+  "Run Dagu on Render as a Web Service from the Docker image, with a Persistent Disk for its data.": "从 Docker 镜像构建 Web Service，在 Render 上运行 Dagu，并使用 Persistent Disk 存储数据。",
+  "Run Dagu on Render as a Web Service built from the Docker image, with a Persistent Disk for its data. Render serves it over HTTPS at an `onrender.com` URL.": "从 Docker 镜像构建 Web Service，在 Render 上运行 Dagu，并使用 Persistent Disk 存储数据。Render 会通过 `onrender.com` URL 以 HTTPS 提供访问。",
+  "Prerequisites": "前提条件",
+  "A Render account with a paid instance type available. Persistent Disks need a paid service.": "拥有 Render 账户，并可使用付费实例类型。Persistent Disk 需要付费服务。",
+  "Deploy": "部署",
+  "Select **+ New > Web Service**.": "选择 **+ New > Web Service**。",
+  "Under **Source Code**, select **Existing Image**.": "在 **Source Code** 下，选择 **Existing Image**。",
+  "Enter `ghcr.io/dagucloud/dagu:latest` and select **Connect**.": "输入 `ghcr.io/dagucloud/dagu:latest`，然后选择 **Connect**。",
+  "Select a paid instance type.": "选择付费实例类型。",
+  "Under **Advanced**, add a `1 GB` Persistent Disk mounted at `/var/lib/dagu`.": "在 **Advanced** 下，添加一个挂载到 `/var/lib/dagu` 的 `1 GB` Persistent Disk。",
+  "Add these environment variables:": "添加以下环境变量：",
+  "Create the service.": "创建服务。",
+  "Sign In": "登录",
+  "Open the service's `onrender.com` URL and sign in as `admin`.": "打开服务的 `onrender.com` URL，并以 `admin` 身份登录。",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the change.": "删除两个 `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` 变量，并部署更改。",
+  "Platform Limits": "平台限制",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the mounted disk is writable. To run as UID `1000`, build a custom image that fixes the disk's ownership.": "**Root 用户：**`PUID=0` 和 `PGID=0` 会让 Dagu 及其工作流以 root 身份运行，以便写入挂载的磁盘。若要以 UID `1000` 运行，请构建一个能修正磁盘所有权的自定义镜像。",
+  "**One instance:** a disk limits the service to one instance and turns off zero-downtime deploys.": "**单个实例**：磁盘会将服务限制为一个实例，并禁用零停机部署。",
+  "**Image updates:** Render does not redeploy an image-backed service when a mutable tag such as `latest` changes. Use **Manual Deploy > Deploy latest reference**, or pin a [versioned image](L1) for production.": "**镜像更新**：当 `latest` 这类可变标签发生变化时，Render 不会重新部署基于镜像的服务。请使用 **Manual Deploy > Deploy latest reference**，或在生产环境中固定到[带版本号的镜像](L1)。",
+  "**Snapshots:** Render snapshots the disk daily. Keep your own backups as well; see [Backup and Restore](L1).": "**快照**：Render 每天为磁盘创建快照。也请保留自己的备份；参阅[备份与恢复](L1)。",
+  "See Render's [prebuilt image](L1) and [Persistent Disk](L2) documentation.": "参阅 Render 的[预构建镜像](L1)和 [Persistent Disk](L2)文档。"
+}

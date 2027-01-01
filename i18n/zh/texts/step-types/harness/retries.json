@@ -1,0 +1,20 @@
+{
+  "Fallbacks and Loops for Coding Agents": "编程智能体的回退与循环",
+  "Try another coding agent when one fails, rerun until a check passes, and send work back with feedback.": "一个智能体失败时尝试另一个，重复运行直到检查通过，并根据反馈返工。",
+  "An agent can fail, or finish with work that is not right yet. A step can try another agent, repeat until a check passes, or take feedback from a person.": "智能体可能失败，也可能完成了尚不正确的工作。步骤可以尝试另一个智能体、重复运行直到检查通过，或根据人工反馈返工。",
+  "Fall Back to Another Agent": "回退到其他智能体",
+  "`with.fallback` lists agents to try, in order, when the previous attempt fails:": "`with.fallback` 按顺序列出智能体；前一次尝试失败时会依次尝试：",
+  "Only the successful attempt's reply becomes the output. A stop or a timeout skips the remaining fallbacks.": "只有成功尝试的回复会成为输出。停止或超时会跳过剩余的回退项。",
+  "In `agent.run`:": "在 `agent.run` 中：",
+  "An entry takes `provider`, `connection`, `model`, `effort`, and `args`, and does not inherit them from the step. `llm` of the workflow can give it the connection and the model.": "每个条目接受 `provider`、`connection`、`model`、`effort` 和 `args`，且不会从步骤继承这些值。工作流的 `llm` 可以为其提供连接和模型。",
+  "The other keys of the step, such as `tools`, apply to every entry, so its CLI must support them.": "步骤的其他键（例如 `tools`）会应用于每个条目，因此条目所用的 CLI 必须支持这些键。",
+  "After a CLI whose [tools Dagu limits](L1), only another such CLI can follow.": "如果某个 CLI 的[工具受 Dagu 限制](L1)，后续只能使用另一个同样受限的 CLI。",
+  "A reply that does not match `output_schema` starts no fallback.": "回复与 `output_schema` 不匹配时，不会开始回退。",
+  "A step with `chat`, `ask_user`, or `conversation` takes no `fallback`.": "包含 `chat`、`ask_user` 或 `conversation` 的步骤不能使用 `fallback`。",
+  "Repeat Until a Check Passes": "重复运行直到检查通过",
+  "With `repeat_policy`, the step runs the agent again until a check command passes:": "使用 `repeat_policy` 后，步骤会重新运行智能体，直到检查命令通过：",
+  "When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `agent.run` adds no note. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](L1).": "检查失败时，Dagu 会保存检查输出，并在下一次提示词中添加说明，其中包含尝试次数和输出位置，让智能体可以查看失败原因。`agent.run` 不会添加说明。如果最后一次尝试后检查仍失败，`on_limit: fail` 会使步骤失败。参阅[内部循环](L1)。",
+  "Feedback From a Person": "人工反馈",
+  "When a [human task](L1) or an approval sends work back to a `harness.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](L2). A [chat step](L3) instead continues its conversation with the step's prompt and the feedback. Any other `agent.run` step runs again without the feedback.": "[人工任务](L1)或审批将工作退回给 `harness.run` 步骤时，Dagu 会重新运行该步骤，并将审核者的反馈添加到提示词中。参阅[外部循环](L2)。[聊天步骤](L3)则会使用该步骤的提示词和反馈继续对话。其他 `agent.run` 步骤会在没有反馈的情况下重新运行。",
+  "`with.chat: true` makes a step wait for a person after each turn and continue the same session on each message. It works with Claude Code and [ACP agents](L1), and in `agent.run` also with Codex. See [Chat Steps](L2).": "设置 `with.chat: true` 后，步骤会在每轮结束后等待人工回复，并在每条消息到达时继续同一会话。此功能适用于 Claude Code 和 [ACP 智能体](L1)，也适用于 `agent.run` 中的 Codex。参阅[聊天步骤](L2)。"
+}

@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "Gérer les agents A2A",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "Répertoriez les agents A2A qu’une clé peut exécuter, consultez les exécutions qu’ils ont lancées et retirez ou supprimez un agent.",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "Répertoriez les agents publiés, consultez les exécutions lancées par les appelants et retirez un agent du service. `A2A_CURL` et `DAGU_URL` dans les commandes proviennent de [Appeler l’agent](L1).",
+  "Find Published Agents": "Trouver les agents publiés",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "AI Catalog répertorie chaque agent que la clé peut exécuter, avec un lien vers chaque fiche d’agent :",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "Les fichiers de publication non valides et les agents retirés du service sont omis. Exécutez `dagu validate` sur le dossier pour savoir pourquoi un fichier n’apparaît pas dans la liste. Le journal du serveur indique aussi le nom de chaque fichier non valide.",
+  "See the Runs": "Consulter les exécutions",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "Les exécutions lancées via A2A affichent **A2A** dans la colonne **Trigger** de **Executions**, avec le nom de l’appelant. L’ID d’exécution est l’ID de la tâche.",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![Liste Executions avec deux exécutions de summarize, chacune déclenchée par A2A depuis agent-gateway](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "Lorsque la [journalisation d’audit](L1) est activée et couverte par une licence, `SendMessage` et `CancelTask` sont enregistrés sous les noms `a2a_send_message` et `a2a_cancel_task`. Chaque entrée indique le nom de l’appelant et celui de la clé.",
+  "Retire or Remove an Agent": "Retirer ou supprimer un agent",
+  "Goal": "Objectif",
+  "Do this": "Action",
+  "Effect": "Effet",
+  "Stop new work, keep old tasks": "Arrêter les nouveaux travaux et conserver les anciennes tâches",
+  "Set `retired: true` in the publishing file": "Définir `retired: true` dans le fichier de publication",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "Les nouveaux messages sont refusés. La fiche d’agent et l’entrée du catalogue disparaissent. Les tâches existantes restent consultables avec `GetTask`.",
+  "Remove the agent": "Supprimer l’agent",
+  "Delete the publishing file": "Supprimer le fichier de publication",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "Toutes les URL de l’agent renvoient `404`, y compris celles des tâches. Les exécutions restent dans l’historique.",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "Aucune de ces modifications ne supprime une exécution. L’étape `a2a.get_task` lit d’abord la fiche d’agent et ne peut donc pas lire les tâches d’un agent retiré du service. Appelez directement `GetTask` à la place."
+}

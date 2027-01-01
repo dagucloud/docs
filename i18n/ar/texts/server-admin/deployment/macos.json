@@ -1,0 +1,17 @@
+{
+  "Run Dagu on macOS as a launchd LaunchAgent that starts when you log in and restarts if it exits.": "شغّل Dagu على macOS كـ LaunchAgent لخدمة launchd، بحيث يبدأ عند تسجيل دخولك ويُعاد تشغيله إذا توقف.",
+  "Run `dagu start-all` as a launchd LaunchAgent. It starts when you log in, restarts if it exits, and runs while you stay logged in. The [script installer](L1) can create the same LaunchAgent with `--service yes`; this page writes it by hand.": "شغّل `dagu start-all` بصفته LaunchAgent في launchd. يبدأ عند تسجيل الدخول، ويُعاد تشغيله إذا توقف، ويظل يعمل ما دمت مسجّلًا للدخول. يمكن أن ينشئ [مثبّت البرنامج النصي](L1) LaunchAgent نفسه باستخدام `--service yes`؛ وتوضح هذه الصفحة كيفية إنشائه يدويًا.",
+  "Prerequisites": "المتطلبات المسبقة",
+  "Dagu installed, for example with Homebrew:": "تثبيت Dagu، مثلًا باستخدام Homebrew:",
+  "Install": "التثبيت",
+  "Write the LaunchAgent. The command fills in the path to `dagu`, your home directory, and your current `PATH`:": "أنشئ LaunchAgent. يملأ الأمر مسار `dagu` ودليل المنزل وقيمة `PATH` الحالية:",
+  "Load and start it:": "حمّله وشغّله:",
+  "Open `http://localhost:8080` and create the first admin account.": "افتح `http://localhost:8080` وأنشئ حساب المسؤول الأول.",
+  "Dagu listens on `127.0.0.1:8080` and reads `~/.config/dagu/config.yaml` when it exists. See [Configuration](L1) to change the address or port.": "يستمع Dagu على `127.0.0.1:8080` ويقرأ `~/.config/dagu/config.yaml` عند وجوده. راجع [الإعدادات](L1) لتغيير العنوان أو المنفذ.",
+  "Verify": "التحقق",
+  "`launchctl list` shows a process ID in the first column while Dagu runs.": "يعرض `launchctl list` معرّف عملية في العمود الأول أثناء تشغيل Dagu.",
+  "Tools in Workflow Steps": "الأدوات في خطوات سير العمل",
+  "launchd does not load your shell profile. Steps see only the `PATH` written into the LaunchAgent, which the command above copied from your shell. If a command works in Terminal but not in a workflow, add its directory to that `PATH` and reload the LaunchAgent, or call the command by its absolute path.": "لا يحمّل launchd ملف تعريف الصدفة. لا ترى الخطوات سوى قيمة `PATH` المكتوبة في LaunchAgent، والتي نسخها الأمر أعلاه من الصدفة. إذا كان أمر ما يعمل في Terminal لكنه لا يعمل في سير العمل، فأضف دليله إلى قيمة `PATH` هذه وأعد تحميل LaunchAgent، أو استدعِ الأمر باستخدام مساره المطلق.",
+  "Manage the Service": "إدارة الخدمة",
+  "To upgrade, run `brew upgrade dagu` and restart. To remove the service, unload it and delete `~/Library/LaunchAgents/local.dagu.server.plist`.": "للترقية، شغّل `brew upgrade dagu` ثم أعد التشغيل. لإزالة الخدمة، أوقف تحميلها واحذف `~/Library/LaunchAgents/local.dagu.server.plist`."
+}

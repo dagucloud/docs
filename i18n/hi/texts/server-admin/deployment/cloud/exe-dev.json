@@ -1,0 +1,18 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "exe.dev VM पर Dagu चलाएँ। यह बिना डोमेन या सर्टिफ़िकेट सेटअप के, निजी exe.xyz URL पर HTTPS के ज़रिए सेवा देता है।",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "एक कमांड से exe.dev VM पर Dagu चलाएँ। exe.dev इमेज के उजागर किए गए पोर्ट `8080` को `https://<vm-name>.exe.xyz` पर HTTPS के ज़रिए सेवा देता है, इसलिए डोमेन, सर्टिफ़िकेट या प्रॉक्सी सेटअप की ज़रूरत नहीं होती।",
+  "Prerequisites": "आवश्यकताएँ",
+  "An exe.dev account with your SSH key registered.": "एक exe.dev खाता, जिसमें आपकी SSH key रजिस्टर हो।",
+  "Deploy": "डिप्लॉय करें",
+  "Create the VM from the Dagu image:": "Dagu इमेज से VM बनाएँ:",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "यह कमांड VM बनाता है और उसका नाम व URL दिखाता है। यह कोई इंटरैक्टिव session नहीं खोलता।",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "दिखाया गया `https://<vm-name>.exe.xyz` URL खोलें। exe.dev आपसे साइन इन करने को कहता है, क्योंकि इस URL तक केवल VM की पहुँच वाले उपयोगकर्ता ही पहुँच सकते हैं।",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "रीस्टार्ट होने के बाद भी VM डिस्क पर Dagu का डेटा `/var/lib/dagu` में बना रहता है।",
+  "Make It Public": "इसे सार्वजनिक करें",
+  "Create the administrator first, then open the URL to everyone:": "पहले एडमिन बनाएँ, फिर URL सभी के लिए खोलें:",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "`ssh exe.dev share set-private <vm-name>` इसे फिर से निजी कर देता है।",
+  "Next Steps": "अगले स्टेप",
+  "Pin a [versioned image](L1) for production.": "प्रोडक्शन के लिए [वर्शन वाली इमेज](L1) चुनें।",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "[बैकअप और रीस्टोर](L1) में बताए अनुसार `/var/lib/dagu` का बैकअप लें।",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "exe.dev के [HTTPS proxy](L1) और [persistent disk](L2) दस्तावेज़ देखें।"
+}

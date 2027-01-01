@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "موائم مخصص",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "تشغيل واجهة سطر أوامر لوكيل غير مدمج، بتعريف الأمر والموجّه والخيارات الخاصة به ضمن موائمات التشغيل.",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "لتشغيل واجهة سطر أوامر لوكيل غير [مدمج](L1)، صِف كيفية بدء Dagu لها ضمن `harnesses:` في المستوى الأعلى. بعد ذلك، تستخدم الخطوات اسمها بوصفه `provider`. تعرض صفحة [Hermes Agent](L2) مثالًا كاملًا.",
+  "Definition Fields": "حقول التعريف",
+  "Field": "الحقل",
+  "Default": "الافتراضي",
+  "Description": "الوصف",
+  "required": "مطلوب",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "اسم واجهة سطر الأوامر على `PATH`، أو مسارها. لا يُستخدم في تعريفات [ACP البعيدة](L1)",
+  "Arguments placed first, such as a subcommand": "وسيطات توضع أولًا، مثل أمر فرعي",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "كيفية تمرير الموجّه: `arg` أو `flag` أو `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "الخيار قبل الموجّه. مطلوب مع `prompt_mode: flag`",
+  "`before_flags` or `after_flags`": "`before_flags` أو `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "`gnu_long` (`--key`) أو `single_dash` (`-key`)، للخيارات التي ينشئها Dagu",
+  "Flag of `model` and `effort`, such as `model: --llm`": "خيار `model` و`effort`، مثل `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "يتصل `acp` عبر [بروتوكول عميل الوكيل](L1)",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "يستبدل تعريف يحمل اسم موفر مدمج ذلك الموفر في مخطط DAG هذا.",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "تشغّل الخطوة التي تحتوي على `sandbox` ملف `binary` الخاص ببيئة العزل، لا ملف المضيف. لا يضيف Dagu أي خيار يسمح له بالعمل دون طلب الإذن. راجع [واجهات سطر الأوامر المخصصة في بيئة معزولة](L1)."
+}

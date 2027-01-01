@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "ما المقصود بالمهارة، وكيف يستخدمها نموذج أو وكيل برمجة في خطوة من سير العمل، وكيف تضيف مهارتك الأولى.",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "المهارة مجلد من التعليمات يعلّم نموذجًا أو وكيل برمجة كيفية تنفيذ مهمة بأسلوبك، مثل تطبيق سياسة استرداد الأموال، أو اتباع قائمة تحقق للمراجعة، أو الكتابة بأسلوب المؤسسة. اكتبها مرة واحدة، ويمكن لكل خطوة تذكرها استخدامها.",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "من دون مهارة، تُنسخ تلك التعليمات إلى موجّه كل خطوة تحتاج إليها. أما باستخدام مهارة، فتحفظ في مكان واحد، ويصل أي تعديل إلى كل مسارات العمل.",
+  "How It Works": "آلية العمل",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "يرى النموذج أولًا اسم كل مهارة ووصفها فقط. ويقرأ التعليمات عندما تتطلبها المهمة، لذا يمكن للخطوة إتاحة عدة مهارات من دون ملء الموجّه.",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "يحتوي ملف `SKILL.md` على الاسم والوصف والتعليمات:",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "توفر المهارات المعرفة، لا إمكانية الوصول: فهي لا تضيف أي أداة أو إذن إلى الخطوة. لتمكين النموذج من تنفيذ المهام، زوّده بـ [أدوات](L1).",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "تتبع المهارات تنسيق [مهارات الوكلاء](L1) المفتوح، لذا تعمل هنا أيضًا المهارة المكتوبة لـ Claude Code أو Codex أو أي أداة أخرى تدعم التنسيق.",
+  "Add Your First Skill": "إضافة مهارتك الأولى",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "افتح **Resources** › **Skills**، وحدد **Add skill**، ثم **Create from scratch**.",
+  "Enter the name `refund-policy` and select **Create**.": "أدخل الاسم `refund-policy` وحدد **Create**.",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "استبدل النص التمهيدي بـ `SKILL.md` أعلاه، ثم حدد **Save**.",
+  "Name the skill in a step:": "سمِّ المهارة في خطوة:",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "تحتاج الخطوة أيضًا إلى مفتاح API الخاص بالموفّر. راجع [منح الخطوة مفتاح API](L1).",
+  "In This Section": "في هذا القسم",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[كتابة مهارة](L1): ملفات المهارة وما يجعل الوصف جيدًا.",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[إضافة المهارات وإدارتها](L1): الاستيراد من مجلد أو ملف ZIP أو GitHub، ثم التحرير والتنزيل والتحكم فيمن يمكنه تغييرها.",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[استخدام المهارات في الخطوات](L1): تسمية المهارات في خطوات `chat.completion` و `harness.run`.",
+  "[Reference](L1): errors, warnings, and limits.": "[المرجع](L1): الأخطاء والتحذيرات والحدود.",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "تغطي هذه الصفحات المهارات التي تستخدمها خطوات سير العمل. لتعليم أداة البرمجة، مثل Claude Code أو Codex، كتابة YAML لسير العمل، راجع [مهارة أدوات البرمجة](L1)."
+}

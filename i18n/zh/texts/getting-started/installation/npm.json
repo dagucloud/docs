@@ -1,0 +1,13 @@
+{
+  "Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.": "通过 @dagucloud/dagu npm 包在 macOS、Linux 或 Windows 上安装 Dagu 二进制文件，适用于已使用 Node.js 的机器和 CI 任务。",
+  "Install with npm": "使用 npm 安装",
+  "The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.": "`@dagucloud/dagu` 包会为你的平台安装 Dagu 二进制文件，并将 `dagu` 添加到你的 `PATH`。可在已配置 Node.js 的环境中使用，例如 CI 任务。它只安装二进制文件，不安装后台服务。",
+  "Requirements": "前提条件",
+  "Node.js 14 or later and npm": "Node.js 14 或更高版本以及 npm",
+  "One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)": "以下平台之一：macOS（arm64、x64）、Linux（x64、arm64、armv6、armv7、ia32、ppc64、s390x）或 Windows（x64、arm64、ia32）",
+  "Install": "安装",
+  "npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.": "npm 会将二进制文件作为可选依赖项从平台包（例如 `@dagucloud/dagu-linux-x64`）安装。如果该包缺失，包的 `postinstall` 脚本会改为从 npm registry 下载它。如果你的 npm 配置将 `ignore-scripts=true`，`--ignore-scripts=false` 会让该脚本保持启用。",
+  "Verify": "验证",
+  "Next Step": "下一步",
+  "Run a first workflow with the [Quickstart](L1). To remove the package, run `npm uninstall -g @dagucloud/dagu`.": "使用[快速入门](L1)运行第一个工作流。要移除该包，请运行 `npm uninstall -g @dagucloud/dagu`。"
+}

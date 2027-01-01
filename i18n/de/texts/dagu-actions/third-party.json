@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "Rufen Sie ein Action-Paket aus einem beliebigen GitHub- oder Git-Repository mit owner/repo@version auf und erstellen, testen und veröffentlichen Sie Ihr eigenes Paket.",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "Eine Drittanbieter-Action ist ein [Action-Paket](L1) außerhalb der Organisation `dagucloud`: ein Git-Repository mit einem `dagu-action.yaml`-Manifest und einem Workflow. Verwenden Sie ein solches Paket, wenn eine wiederverwendbare Einheit eigene Skripte, Werkzeuge oder mehrere Schritte umfasst und von mehreren Workflows oder Teams mit einer festgelegten Version gemeinsam genutzt werden soll.",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "Für einen kleinen Wrapper um einen integrierten Schritt genügt eine [benutzerdefinierte Action](L1) in YAML.",
+  "Call an Action": "Action aufrufen",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` ruft `github.com/owner/repo` ab. Verwenden Sie für einen anderen Git-Host oder einen privaten Server eine Git-URL:",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "Die Version ist erforderlich. Legen Sie ein vertrauenswürdiges Tag oder eine vollständige Commit-SHA fest, da das Paket mit denselben Zugriffsrechten wie jeder Schritt auf dem Host ausgeführt wird. Für private Repositories werden die `git`-Anmeldedaten des Kontos verwendet, unter dem Dagu ausgeführt wird. Siehe [Action und Version benennen](L1).",
+  "Build a Package": "Paket erstellen",
+  "The package below backs the `acme/file-checksum` call above.": "Das folgende Paket implementiert den oben gezeigten Aufruf `acme/file-checksum`.",
+  "**Lay out the repository.**": "**Repository strukturieren.**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**Manifest schreiben.** Es benennt den Workflow und die Schemas für Eingaben und Ausgaben.",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**Workflow schreiben.** Jedes `with:`-Feld wird als Parameter übergeben. `stdout.outputs` gibt stdout als Ausgabe `sha256` zurück.",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**Aus einem lokalen Checkout testen.** Ein `source:`-Pfad führt das Verzeichnis unverändert aus, ohne Commit oder Tag:",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**Tag erstellen und pushen.** Führen Sie `git tag v1.0.0` und `git push origin v1.0.0` aus. Aufrufer können jetzt `acme/file-checksum@v1.0.0` verwenden.",
+  "Package Rules": "Paketregeln",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[Ausführung von Action-Paketen](L1) enthält die Regeln, die ein Paket einhalten muss:",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[Manifest](L1): die Schlüssel, die `dagu-action.yaml` akzeptiert.",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[Eingaben](L1): wie der Workflow die Werte liest, die der Aufrufer in `with:` übergibt.",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[Arbeitsverzeichnis und Größe](L1): wo der Workflow ausgeführt wird und wie groß ein Paket sein darf. Der Workflow darf `working_dir` nicht festlegen.",
+  "[Tools](L1): the CLIs that the package brings.": "[Werkzeuge](L1): die CLIs, die das Paket mitbringt.",
+  "[Outputs](L1): the ways to return values to the caller.": "[Ausgaben](L1): die Möglichkeiten, Werte an den Aufrufer zurückzugeben.",
+  "[Failures](L1): what the caller sees when the package fails.": "[Fehler](L1): was der Aufrufer sieht, wenn das Paket fehlschlägt."
+}

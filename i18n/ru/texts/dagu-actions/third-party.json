@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "Вызывайте пакет действия из любого GitHub-репозитория или Git-репозитория, указав owner/repo@version, и собирайте, тестируйте и публикуйте собственные пакеты.",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "Стороннее действие — это [пакет действия](L1), размещённый за пределами организации `dagucloud`: Git-репозиторий с манифестом `dagu-action.yaml` и рабочим процессом. Используйте такой пакет, если у повторно используемого компонента есть собственные скрипты, инструменты или несколько шагов и его нужно предоставить нескольким рабочим процессам или командам с зафиксированной версией.",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "Для небольшой обёртки вокруг одного встроенного шага достаточно [пользовательского действия](L1) в YAML.",
+  "Call an Action": "Вызов действия",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` получает `github.com/owner/repo`. Для другого Git-хоста или частного сервера используйте Git URL:",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "Версия обязательна. Укажите тег, которому доверяете, или полный SHA коммита, поскольку пакет запускается с теми же правами, что и любой шаг на узле. Для частных репозиториев используются учётные данные `git` аккаунта, от имени которого работает Dagu. См. раздел [Имя и версия действия](L1).",
+  "Build a Package": "Сборка пакета",
+  "The package below backs the `acme/file-checksum` call above.": "Пакет ниже используется при вызове `acme/file-checksum`, указанном выше.",
+  "**Lay out the repository.**": "**Подготовьте структуру репозитория.**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**Напишите манифест.** В нём указываются рабочий процесс и схемы входных и выходных данных.",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**Напишите рабочий процесс.** Каждое поле `with:` передаётся как параметр. `stdout.outputs` возвращает stdout как выходные данные `sha256`.",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**Проверьте пакет из локальной копии репозитория.** Путь `source:` запускает каталог как есть, без коммита или тега:",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**Создайте тег и отправьте его.** Выполните `git tag v1.0.0` и `git push origin v1.0.0`. Теперь можно использовать `acme/file-checksum@v1.0.0`.",
+  "Package Rules": "Требования к пакетам",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "В разделе [Выполнение пакетов действий](L1) перечислены требования к пакету:",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[Манифест](L1): допустимые ключи `dagu-action.yaml`.",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[Входные данные](L1): как рабочий процесс получает данные, переданные вызывающим кодом в `with:`.",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[Рабочий каталог и размер](L1): где запускается рабочий процесс и каков допустимый размер пакета. В рабочем процессе нельзя указывать `working_dir`.",
+  "[Tools](L1): the CLIs that the package brings.": "[Инструменты](L1): CLI, которые входят в пакет.",
+  "[Outputs](L1): the ways to return values to the caller.": "[Выходные данные](L1): способы возврата значений вызывающему коду.",
+  "[Failures](L1): what the caller sees when the package fails.": "[Ошибки](L1): что видит вызывающий код при сбое пакета."
+}

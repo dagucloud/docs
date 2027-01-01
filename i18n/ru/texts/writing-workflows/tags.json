@@ -1,0 +1,11 @@
+{
+  "tags is the deprecated name for labels. It takes the same formats and still loads, but a DAG cannot set both. Use labels in new workflows.": "tags — устаревшее название labels. Оно поддерживает те же форматы и по-прежнему загружается, но DAG не может задавать оба поля. В новых рабочих процессах используйте labels.",
+  "`tags` is the old name for [`labels`](L1). Dagu reads it as `labels`, with the same formats, lowercase normalization, and filter behavior. Existing YAML keeps working. Use `labels` in new workflows.": "`tags` — прежнее название [`labels`](L1). Dagu читает его как `labels`, с теми же форматами, нормализацией к нижнему регистру и поведением фильтров. Существующие YAML-файлы продолжают работать. В новых рабочих процессах используйте `labels`.",
+  "Deprecated": "Устарело",
+  "Use instead": "Используйте вместо этого",
+  "`tags:` in DAG YAML": "`tags:` в YAML DAG",
+  "`--tags` on `dagu start`, `dagu enqueue`, `dagu history`": "`--tags` в `dagu start`, `dagu enqueue`, `dagu history`",
+  "`tags` query parameter and request field in the REST API": "Параметр запроса `tags` и поле запроса в REST API",
+  "To migrate, rename the key. The value does not change:": "Для миграции переименуйте ключ. Значение не меняется:",
+  "A DAG that sets both `labels` and `tags` fails to load with `labels and deprecated tags cannot both be set`. The REST API answers `400` when a request sets both. Editors that use the Dagu JSON schema mark `tags` as deprecated.": "DAG, в котором заданы и `labels`, и `tags`, не загружается с ошибкой `labels and deprecated tags cannot both be set`. REST API возвращает `400`, если запрос задаёт оба поля. Редакторы, использующие JSON-схему Dagu, помечают `tags` как устаревшее."
+}

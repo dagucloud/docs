@@ -165,19 +165,26 @@ async function work(queue) {
 function accept(batch, answers) {
   const bad = [];
   batch.forEach((item, index) => {
-    let text = answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "";
+    const given = answers.get(index + 1);
+    let text = given?.text.replace(/\s*\n\s*/g, " ").trim() ?? "";
     // In a list of links, the model can mix up the brackets: (L5]) for (L5).
     text = text.replace(/\((L\d+)\]\)/g, "($1)");
     // A search description shows a backtick as it is.
     if (!item.text.includes("`")) text = text.replaceAll("`", "");
     const answer = language.tidy?.(text) ?? text;
     const problems = problemsOf(code, item.text, answer);
+    // The model can skip a text and give the answers after it the wrong ids.
+    if (!given || !letters(item.text).startsWith(letters(given.english_start)) || !given.english_start) {
+      problems.push("This answer is for the text of another id. Translate the text of this id.");
+    }
     if (item.kind === "cell" && /(^|[^\\])\|/.test(answer)) problems.push("Write | as \\| in a table.");
     if (problems.length) bad.push({ item, answer, problems });
     else translated.push({ item, answer });
   });
   return bad;
 }
+
+const letters = (text) => text.replace(/[^\p{L}\p{N}]/gu, "");
 
 function sameBlocks(page) {
   const built = buildPage(page.source, page.texts, (text, kind) =>
@@ -197,7 +204,7 @@ function makePrompt(batch, rejected) {
     ...(rejected && { rejected_answer: rejected[index].answer, problems: rejected[index].problems }),
   }));
   return `Translate texts of the documentation of Dagu, a workflow engine, from English to ${language.name}.
-Do not run commands or open files. Answer with the translation of every id.
+Do not run commands or open files. Answer with the translation of every id. In "english_start", copy the first 20 characters of the English text of that id, so that no answer gets the id of another text.
 
 # Rules for every language
 
@@ -222,7 +229,7 @@ async function ask(batch, rejected) {
   try {
     const schema = path.join(dir, "schema.json");
     const answer = path.join(dir, "answer.json");
-    const text = { type: "object", additionalProperties: false, required: ["id", "text"], properties: { id: { type: "integer" }, text: { type: "string" } } };
+    const text = { type: "object", additionalProperties: false, required: ["id", "english_start", "text"], properties: { id: { type: "integer" }, english_start: { type: "string" }, text: { type: "string" } } };
     fs.writeFileSync(schema, JSON.stringify({ type: "object", additionalProperties: false, required: ["texts"], properties: { texts: { type: "array", items: text } } }));
     const args = ["exec", "--model", MODEL, "-c", `model_reasoning_effort="${EFFORT}"`, "--sandbox", "read-only", "--cd", dir, "--skip-git-repo-check", "--ephemeral", "--ignore-user-config", "--output-schema", schema, "--output-last-message", answer, "-"];
     const child = spawn("codex", args, { stdio: ["pipe", "ignore", "pipe"], timeout: CALL_TIMEOUT_MS });
@@ -235,7 +242,7 @@ async function ask(batch, rejected) {
     });
     if (status !== 0) throw new Error(`codex failed: ${errors.trim().split("\n").slice(-3).join(" ")}`);
     const { texts } = JSON.parse(fs.readFileSync(answer, "utf8"));
-    return new Map(texts.map(({ id, text }) => [id, text]));
+    return new Map(texts.map((answer) => [answer.id, answer]));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

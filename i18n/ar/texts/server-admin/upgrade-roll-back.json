@@ -1,0 +1,9 @@
+{
+  "Return a Dagu server to the previous version by restoring the backup from before the upgrade.": "أعد خادم Dagu إلى الإصدار السابق باستعادة النسخة الاحتياطية التي أُنشئت قبل الترقية.",
+  "Return to the previous version when an upgrade causes problems.": "عُد إلى الإصدار السابق عندما تتسبب الترقية في مشكلات.",
+  "Restore the backup as well as the version. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.": "استعد النسخة الاحتياطية إلى جانب الإصدار. قد يتعذر على إصدار أقدم قراءة البيانات التي كتبها إصدار أحدث. ستُفقد عمليات التشغيل التي أُجريت منذ إنشاء النسخة الاحتياطية.",
+  "Stop Dagu on every host.": "أوقف Dagu على كل مضيف.",
+  "[Restore the backup](L1) you made before the upgrade.": "[استعد النسخة الاحتياطية](L1) التي أنشأتها قبل الترقية.",
+  "Install the previous version:": "ثبّت الإصدار السابق:",
+  "Start Dagu, and run `dagu version` to confirm the version.": "شغّل Dagu، ثم شغّل `dagu version` للتأكد من الإصدار."
+}

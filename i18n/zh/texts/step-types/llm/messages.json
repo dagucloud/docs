@@ -1,0 +1,21 @@
+{
+  "Write prompts and system messages for chat.completion, continue a conversation across steps, and let a person reply.": "编写 chat.completion 的提示词和系统消息，跨步骤延续对话，并允许用户回复。",
+  "A `chat.completion` step takes one `prompt`, or a list of `messages`. It can also continue the conversation of earlier steps, or wait for a person to reply.": "一个 `chat.completion` 步骤接受一个 `prompt` 或一个 `messages` 列表。它也可以延续前面步骤的对话，或等待用户回复。",
+  "Messages and System Prompts": "消息与系统提示词",
+  "Use `system` for general instructions, and `messages` for a conversation with several messages:": "使用 `system` 设置通用指令，使用 `messages` 表示包含多条消息的对话：",
+  "Set `prompt` or `messages`. `prompt` becomes one `user` message. When both are set, only `prompt` counts.": "设置 `prompt` 或 `messages`。`prompt` 会变成一条 `user` 消息。如果两者都设置，则只使用 `prompt`。",
+  "`role` is `system` for general instructions, `user` for the side that asks, or `assistant` for the model. A `system` message in `messages` replaces `system`.": "`role` 可以是 `system`（通用指令）、`user`（提问方）或 `assistant`（模型）。`messages` 中的 `system` 消息会替代 `system`。",
+  "A step that sets `system`, or any other field besides `prompt` and `messages`, [ignores the `llm` block](L1) of the DAG, except a `connection` there. Without one, it needs its own `provider` and `model`.": "设置了 `system` 或除 `prompt` 和 `messages` 以外任何字段的步骤，都会[忽略 DAG 的 `llm` 块](L1)，但其中的 `connection` 除外。若没有该 `connection`，步骤就需要自己的 `provider` 和 `model`。",
+  "Continue a Conversation in a Later Step": "在后续步骤中延续对话",
+  "A `chat.completion` step continues the conversation of each `chat.completion` step in its `depends` list. Here, `follow_up` knows the first question and its answer:": "一个 `chat.completion` 步骤会延续其 `depends` 列表中每个 `chat.completion` 步骤的对话。这里，`follow_up` 会记得第一个问题及其答案：",
+  "With the run, Dagu saves the session of each step: the messages from earlier steps, its own messages, and the answer. It also saves the provider, the model, and the token usage.": "运行时，Dagu 会保存每个步骤的会话：前面步骤的消息、该步骤自己的消息以及答案。Dagu 还会保存 provider、模型和 token 用量。",
+  "When `depends` lists several steps, their messages come in this order. The model gets only one system message: the one of the step itself, or else the first one of the earlier steps.": "当 `depends` 列出多个步骤时，这些步骤的消息会按此顺序排列。模型只会收到一条系统消息：该步骤自身的系统消息；如果没有，则使用前面步骤中的第一条系统消息。",
+  "A retry continues the saved session.": "重试会延续已保存的会话。",
+  "When an [approval push-back](L1) or a [human-task change request](L2) reruns a `chat.completion` step, Dagu restores the conversation and adds the feedback as the next user message.": "当[审批退回](L1)或[人工任务变更请求](L2)导致 `chat.completion` 步骤重新运行时，Dagu 会恢复对话，并将反馈作为下一条用户消息添加。",
+  "Let a Person Reply": "让用户回复",
+  "`chat: true` makes the step wait for a person after each answer. Such a step is called a [chat step](L1). The person's message is the next user message, and the step succeeds when the person ends the chat. `ask_user: true` instead gives the model the tool `ask_user`, and the step waits only when the model asks.": "`chat: true` 会让步骤在每次回答后等待用户。这类步骤称为[聊天步骤](L1)。用户的消息会成为下一条用户消息；用户结束聊天后，该步骤会成功。`ask_user: true` 则会向模型提供 `ask_user` 工具，只有模型提出请求时，步骤才会等待。",
+  "A later `chat.completion` step that depends on a chat step continues its conversation, as [above](L1).": "依赖聊天步骤的后续 `chat.completion` 步骤会延续该对话，如[上文所述](L1)。",
+  "The model gets the message as the person wrote it. The saved message names its sender in `metadata.sentBy`.": "模型会收到用户原样写下的消息。保存的消息会在 `metadata.sentBy` 中标明发送者。",
+  "`chat` and `ask_user` are not valid in the `llm` block of the DAG.": "`chat` 和 `ask_user` 不能用于 DAG 的 `llm` 块。",
+  "A step with `chat: true` or `ask_user: true` cannot set `output_schema`.": "设置了 `chat: true` 或 `ask_user: true` 的步骤不能设置 `output_schema`。"
+}

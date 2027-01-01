@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "自定义 Harness",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "通过在 harnesses 下定义其命令、提示词和标志，运行未内置的智能体 CLI。",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "要运行未[内置](L1)的智能体 CLI，请在顶层 `harnesses:` 下描述 Dagu 如何启动它。随后，步骤会将其名称用作 `provider`。[Hermes Agent](L2) 页面提供了完整示例。",
+  "Definition Fields": "定义字段",
+  "Field": "字段",
+  "Default": "默认值",
+  "Description": "描述",
+  "required": "必填",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "`PATH` 上的 CLI 名称或路径。远程 <a href=\"./L1\">ACP</a> 定义不使用此项",
+  "Arguments placed first, such as a subcommand": "优先放置的参数，例如子命令",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "提示词的传递方式：`arg`、`flag` 或 `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "提示词前的标志。设置 `prompt_mode: flag` 时必填",
+  "`before_flags` or `after_flags`": "`before_flags` 或 `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "Dagu 生成的标志所用格式：`gnu_long`（`--key`）或 `single_dash`（`-key`）",
+  "Flag of `model` and `effort`, such as `model: --llm`": "`model` 和 `effort` 的标志，例如 `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "`acp` 通过[智能体客户端协议](L1)进行连接",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "名称与内置 provider 相同的定义会替换该 DAG 中的内置 provider。",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "带有 `sandbox` 的步骤运行沙盒的 `binary`，而不是主机的 `binary`。Dagu 不会添加可让它无需询问即可运行的选项。参见[沙盒中的自定义 CLI](L1)。"
+}

@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "output_schema से chat.completion स्टेप से जाँचा हुआ JSON पाएँ और हर प्रॉपर्टी को स्टेप आउटपुट के रूप में पढ़ें।",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "`output_schema` के साथ मॉडल आपके तय किए हुए आकार में JSON ऑब्जेक्ट के रूप में जवाब देता है और हर फ़ील्ड स्टेप का आउटपुट बन जाता है। जब बाद के स्टेप को टेक्स्ट के बजाय कैटेगरी या राशि जैसी वैल्यू चाहिए, तब इसका इस्तेमाल करें।",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` एक JSON Schema है। यह `with` के साथ होता है:",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "स्टेप अपने stdout में JSON की एक लाइन लिखता है, जैसे `{\"amount\":12.5,\"category\":\"refund\"}`। जवाब कभी स्ट्रीम नहीं होता।",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "Dagu जवाब के आकार की जाँच करता है, लेकिन यह नहीं जाँच सकता कि जवाब सही है या नहीं। अगर टेक्स्ट में कोई वैल्यू न भी हो सकती है, तो उसका फ़ील्ड `required` में न रखें। वरना मॉडल कोई वैल्यू बना सकता है।",
+  "Rules for the Schema": "Schema के नियम",
+  "The top level has `type: object` and at least one entry in `properties`.": "टॉप लेवल में `type: object` और `properties` में कम से कम एक एंट्री होनी चाहिए।",
+  "Every name in `required` is also in `properties`.": "`required` में दिया गया हर नाम `properties` में भी होना चाहिए।",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "स्टेप `web_search` इस्तेमाल नहीं कर सकता और उसके किसी भी [टूल](L1) का नाम `respond` नहीं हो सकता।",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "Dagu जवाब से वे सभी फ़ील्ड हटा देता है जो `properties` में नहीं दिए गए हैं। जब बाद का स्टेप ऐसे फ़ील्ड का संदर्भ देता है, तो `dagu validate` चेतावनी दिखाता है।",
+  "When the Answer Does Not Match": "जब जवाब मेल न खाए",
+  "Dagu tells the model what is wrong, and asks it once more.": "Dagu मॉडल को बताता है कि क्या गलत है और उससे एक बार फिर जवाब देने को कहता है।",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "अगर दूसरा जवाब भी मेल न खाए, तो Dagu [`model` सूची](L1) में अगले मॉडल से पूछता है।",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "अगर कोई मॉडल इस्तेमाल करने लायक जवाब नहीं देता, तो स्टेप `the model gave no answer that matches output_schema` एरर के साथ विफल हो जाता है।",
+  "The stderr of the step shows each rejected answer.": "स्टेप के stderr में हर अस्वीकार किया गया जवाब दिखता है।",
+  "Use It With Tools": "इसे टूल के साथ इस्तेमाल करें",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "मॉडल `respond` नाम वाले टूल को कॉल करके जवाब देता है, जिसे Dagu अनुरोध में जोड़ता है। अगर जवाब JSON ऑब्जेक्ट है, तो Dagu उसे टेक्स्ट के रूप में भी स्वीकार करता है। स्टेप में अन्य [टूल](L1) होने पर मॉडल पहले उन्हें कॉल कर सकता है। अगर जवाब देने से पहले `max_tool_iterations` की सीमा पूरी हो जाती है, तो यह मॉडल विफल माना जाता है और Dagu अगले मॉडल से पूछता है।"
+}

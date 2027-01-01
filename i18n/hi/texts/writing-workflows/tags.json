@@ -1,0 +1,11 @@
+{
+  "tags is the deprecated name for labels. It takes the same formats and still loads, but a DAG cannot set both. Use labels in new workflows.": "tags, labels का हटाया जा चुका नाम है। यह उन्हीं फ़ॉर्मैट में स्वीकार होता है और अब भी लोड होता है, लेकिन DAG में दोनों सेट नहीं किए जा सकते। नए वर्कफ़्लो में labels इस्तेमाल करें।",
+  "`tags` is the old name for [`labels`](L1). Dagu reads it as `labels`, with the same formats, lowercase normalization, and filter behavior. Existing YAML keeps working. Use `labels` in new workflows.": "`tags`, [`labels`](L1) का पुराना नाम है। Dagu इसे उन्हीं फ़ॉर्मैट, लोअरकेस सामान्यीकरण और फ़िल्टर व्यवहार के साथ `labels` के रूप में पढ़ता है। मौजूदा YAML काम करता रहेगा। नए वर्कफ़्लो में `labels` इस्तेमाल करें।",
+  "Deprecated": "हटाया जा रहा है",
+  "Use instead": "इसके बजाय इस्तेमाल करें",
+  "`tags:` in DAG YAML": "DAG YAML में `tags:`",
+  "`--tags` on `dagu start`, `dagu enqueue`, `dagu history`": "`dagu start`, `dagu enqueue`, `dagu history` पर `--tags`",
+  "`tags` query parameter and request field in the REST API": "REST API में `tags` क्वेरी पैरामीटर और रिक्वेस्ट फ़ील्ड",
+  "To migrate, rename the key. The value does not change:": "माइग्रेट करने के लिए, की का नाम बदलें। मान नहीं बदलता:",
+  "A DAG that sets both `labels` and `tags` fails to load with `labels and deprecated tags cannot both be set`. The REST API answers `400` when a request sets both. Editors that use the Dagu JSON schema mark `tags` as deprecated.": "`labels` और `tags` दोनों सेट करने वाला DAG, `labels and deprecated tags cannot both be set` संदेश के साथ लोड नहीं होता। REST API, दोनों सेट करने वाली रिक्वेस्ट पर `400` लौटाता है। Dagu JSON schema इस्तेमाल करने वाले एडिटर, `tags` को हटाया जा रहा है के रूप में दिखाते हैं।"
+}

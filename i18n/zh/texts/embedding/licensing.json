@@ -1,0 +1,19 @@
+{
+  "How the GPL applies to a program that imports Dagu's Go package, and to programs that run Dagu as a separate process.": "说明 GPL 如何适用于导入 Dagu Go 包的程序，以及将 Dagu 作为独立进程运行的程序。",
+  "Dagu's source code is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](L1) file holds the full terms. The API specification, JSON Schemas, and examples are under the MIT License; [`LICENSING.md`](L2) lists them.": "Dagu 的源代码采用 GNU 通用公共许可证第 3 版或更高版本（`GPL-3.0-or-later`）许可。完整条款见仓库中的 [`LICENSE`](L1) 文件。API 规范、JSON Schemas 和示例采用 MIT 许可证；[`LICENSING.md`](L2) 列出了这些内容。",
+  "How the GPL applies depends on how your program uses Dagu:": "GPL 的适用方式取决于程序如何使用 Dagu：",
+  "How you use Dagu": "使用 Dagu 的方式",
+  "What the GPL asks": "GPL 的要求",
+  "Run the `dagu` CLI or server as a separate program": "将 `dagu` CLI 或服务器作为独立程序运行",
+  "GPL for Dagu itself. Your workflows and the programs Dagu starts are separate programs": "Dagu 本身适用 GPL。你的工作流和 Dagu 启动的程序是独立程序",
+  "Import the [Go API](L1) in a program you run only in your organization, modified or not": "在仅供组织内部运行的程序中导入 [Go API](L1)，无论是否修改",
+  "Nothing to publish. This is not conveying (GPLv3 section 2)": "无需发布任何内容。这不属于传播（GPLv3 section 2）",
+  "Give others a program that imports the Go API": "向他人提供导入 Go API 的程序",
+  "License the whole program under the GPL (GPLv3 section 5), and provide its corresponding source (GPLv3 section 6)": "整个程序必须采用 GPL 许可（GPLv3 section 5），并提供相应源代码（GPLv3 section 6）",
+  "The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v2` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.": "最后一行适用，因为导入 Go 包 `github.com/dagucloud/dagu/v2` 的程序会与 Dagu 构成一个组合著作。传播是 GPL 中的术语，指向他人提供副本或允许他人制作副本。",
+  "Example Programs": "示例程序",
+  "The example programs in `examples/embedded/` are under the MIT License, so their code can be copied into any program. A program built from them still imports the Go API and is a combined work under the GPL.": "`examples/embedded/` 中的示例程序采用 MIT 许可证，因此可以将其中的代码复制到任何程序中。基于这些示例构建的程序仍会导入 Go API，因此属于受 GPL 约束的组合著作。",
+  "Related Pages": "相关页面",
+  "[Go API](L1)": "[Go API](L1)",
+  "[Licensing FAQ](L1)": "[许可常见问题](L1)"
+}

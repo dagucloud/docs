@@ -1,0 +1,13 @@
+{
+  "Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.": "ثبّت الملف التنفيذي لـ Dagu عبر حزمة npm ‏@dagucloud/dagu على macOS أو Linux أو Windows، للأجهزة ومهام CI التي تستخدم Node.js بالفعل.",
+  "Install with npm": "التثبيت باستخدام npm",
+  "The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.": "تثبّت الحزمة `@dagucloud/dagu` ملف Dagu التنفيذي لمنصتك وتضيف `dagu` إلى `PATH` لديك. استخدمها حيث تم إعداد Node.js مسبقًا، مثل مهمة CI. فهي تثبّت الملف التنفيذي فقط، من دون خدمة تعمل في الخلفية.",
+  "Requirements": "المتطلبات",
+  "Node.js 14 or later and npm": "Node.js 14 أو إصدار أحدث وnpm",
+  "One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)": "إحدى هذه المنصات: macOS (arm64، x64)، أو Linux (x64، arm64، armv6، armv7، ia32، ppc64، s390x)، أو Windows (x64، arm64، ia32).",
+  "Install": "التثبيت",
+  "npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.": "يثبّت npm الملف التنفيذي من حزمة خاصة بمنصة معينة، مثل `@dagucloud/dagu-linux-x64`، باعتبارها تبعية اختيارية. إذا كانت هذه الحزمة غير موجودة، ينزّلها البرنامج النصي `postinstall` الخاص بالحزمة من سجل npm بدلًا من ذلك. يُبقي `--ignore-scripts=false` ذلك البرنامج النصي مفعّلًا عندما يضبط إعداد npm لديك `ignore-scripts=true`.",
+  "Verify": "التحقق",
+  "Next Step": "الخطوة التالية",
+  "Run a first workflow with the [Quickstart](L1). To remove the package, run `npm uninstall -g @dagucloud/dagu`.": "شغّل أول سير عمل باستخدام [البدء السريع](L1). لإزالة الحزمة، شغّل `npm uninstall -g @dagucloud/dagu`."
+}

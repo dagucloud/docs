@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "حدّد المهارات في خطوات chat.completion وharness.run وagent.run، في YAML أو في محرر سير العمل، واطّلع على وقت قراءة الخطوة لها.",
+  "Use Skills in Steps": "استخدام المهارات في الخطوات",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "تحدّد الخطوة [المهارات](L1) التي يمكن للنموذج أو الوكيل استخدامها. تقبل هذه الخطوات المهارات:",
+  "Step": "الخطوة",
+  "What the model or agent gets": "ما يحصل عليه النموذج أو الوكيل",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "اسم كل مهارة ووصفها، وأداتا `load_skill` و`read_skill_file` لقراءة إحداها. راجع [منح النموذج مهارات](L1).",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "نسخة من كل مهارة في دليل عمل الخطوة، حيث يبحث الوكيل عن المهارات. ويمكن لـ `harness.run` أيضًا تثبيت المهارات من GitHub. راجع [المهارات لوكلاء البرمجة](L1).",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "المهارات من دون نسخة في دليل العمل. راجع [المهارات في `agent.run`](L1).",
+  "In the Workflow Editor": "في محرر سير العمل",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "تحتوي نماذج خطوات `chat.completion` و`agent.run` على قسم **Skills**. تعرض **Add a skill** قائمة المهارات وأوصافها. لا يمكنك اختيار مهارة موسومة **Refused**. يفتح **Manage skills** صفحة **Skills** في علامة تبويب جديدة.",
+  "In YAML": "في YAML",
+  "List the names of the skills under `with.skills`:": "أدرج أسماء المهارات ضمن `with.skills`:",
+  "When a Step Reads Its Skills": "وقت قراءة الخطوة لمهاراتها",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "تسمّي الخطوة 20 مهارة كحد أقصى. ويرفض `dagu validate` أي مهارة غير موجودة أو بها [خطأ](L1).",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "تقرأ الخطوة مهاراتها عند بدء تشغيلها، ومرة أخرى عند إعادة المحاولة، لذا يسري التعديل على الخطوات التي تبدأ بعده. إذا أزيلت مهارة أو ظهر فيها خطأ في هذه الأثناء، تفشل الخطوة عند بدء تشغيلها، ويذكر الخطأ اسم المهارة.",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "تسجّل خطوة `chat.completion` اسم كل مهارة قرأتها ووصفها وإصدارها، ليعرض التشغيل التعليمات التي كانت متاحة للنموذج.",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "تجلب الخطوة التي تعمل على [عامل](L1) مهاراتها من المنسق عند بدء تشغيلها. لا حاجة إلى نسخ أي شيء إلى العمّال.",
+  "Related": "مواضيع ذات صلة",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[منح النموذج مهارات](L1): كيفية تحميل نموذج `chat.completion` للمهارات",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[المهارات لوكلاء البرمجة](L1): مهارات لوكلاء البرمجة، بما فيها المهارات من GitHub"
+}

@@ -89,4 +89,5 @@ test("each language gets the English menus with its own labels and links", () =>
 
 test("spaces go around Latin letters and code, not into code", () => {
   assert.equal(languages.ja.tidy("`12万円`をDaguで読む"), "`12万円` を Dagu で読む");
+  assert.equal(languages.zh.tidy("**先**运行。**再看日志。**然后停止。"), "**先**运行。**再看日志。** 然后停止。");
 });

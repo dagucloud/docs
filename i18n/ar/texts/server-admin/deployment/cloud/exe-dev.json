@@ -1,0 +1,19 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "شغّل Dagu على آلة افتراضية في exe.dev، لتقديمه عبر HTTPS على عنوان URL خاص من exe.xyz من دون إعداد نطاق أو شهادة.",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "شغّل Dagu على آلة افتراضية في exe.dev بأمر واحد. يقدّم exe.dev المنفذ المكشوف للصورة، `8080`، عبر HTTPS على `https://<vm-name>.exe.xyz`، فلا حاجة إلى إعداد نطاق أو شهادة أو وكيل.",
+  "Prerequisites": "المتطلبات المسبقة",
+  "An exe.dev account with your SSH key registered.": "حساب exe.dev مع تسجيل مفتاح SSH الخاص بك.",
+  "Deploy": "النشر",
+  "Create the VM from the Dagu image:": "أنشئ الآلة الافتراضية من صورة Dagu:",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "ينشئ الأمر الآلة الافتراضية ويطبع اسمها وعنوان URL الخاص بها. ولا يفتح جلسة تفاعلية.",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "افتح عنوان URL المطبوع `https://<vm-name>.exe.xyz`. سيطلب منك exe.dev تسجيل الدخول، لأن عنوان URL خاص بالمستخدمين الذين لديهم صلاحية الوصول إلى الآلة الافتراضية.",
+  "Create the first Dagu administrator.": "أنشئ أول مسؤول لـ Dagu.",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "يحفظ قرص الآلة الافتراضية بيانات Dagu في `/var/lib/dagu` عبر عمليات إعادة التشغيل.",
+  "Make It Public": "إتاحة الوصول للعامة",
+  "Create the administrator first, then open the URL to everyone:": "أنشئ حساب المسؤول أولًا، ثم أتح عنوان URL للجميع:",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "يجعل الأمر `ssh exe.dev share set-private <vm-name>` عنوان URL خاصًا مرة أخرى.",
+  "Next Steps": "الخطوات التالية",
+  "Pin a [versioned image](L1) for production.": "ثبّت [صورة ذات إصدار](L1) للإنتاج.",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "أنشئ نسخة احتياطية من `/var/lib/dagu` كما هو موضح في [النسخ الاحتياطي والاستعادة](L1).",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "راجع وثائق exe.dev حول [وكيل HTTPS](L1) و[القرص الدائم](L2)."
+}

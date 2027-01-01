@@ -1,0 +1,13 @@
+{
+  "Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.": "Установите бинарный файл Dagu через npm-пакет @dagucloud/dagu в macOS, Linux или Windows. Этот способ подходит для компьютеров и заданий CI, где уже используется Node.js.",
+  "Install with npm": "Установка через npm",
+  "The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.": "Пакет `@dagucloud/dagu` устанавливает бинарный файл Dagu для вашей платформы и добавляет `dagu` в `PATH`. Используйте его там, где уже настроен Node.js, например в задании CI. Устанавливается только бинарный файл, без фоновой службы.",
+  "Requirements": "Требования",
+  "Node.js 14 or later and npm": "Node.js 14 или новее и npm",
+  "One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)": "Одна из следующих платформ: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x) или Windows (x64, arm64, ia32)",
+  "Install": "Установка",
+  "npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.": "npm устанавливает бинарный файл из пакета для конкретной платформы, например `@dagucloud/dagu-linux-x64`, как необязательную зависимость. Если пакет отсутствует, скрипт `postinstall` пакета скачивает его из реестра npm. `--ignore-scripts=false` оставляет этот скрипт включённым, если в конфигурации npm задано `ignore-scripts=true`.",
+  "Verify": "Проверка",
+  "Next Step": "Следующий шаг",
+  "Run a first workflow with the [Quickstart](L1). To remove the package, run `npm uninstall -g @dagucloud/dagu`.": "Запустите первый рабочий процесс, следуя [Краткому руководству](L1). Чтобы удалить пакет, выполните `npm uninstall -g @dagucloud/dagu`."
+}

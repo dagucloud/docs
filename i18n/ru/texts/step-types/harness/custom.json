@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "Пользовательская обвязка",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "Запускайте CLI агента, который не встроен, задав его команду, промпт и флаги в harnesses.",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "Чтобы запустить CLI агента, который не [встроен в Dagu](L1), опишите его запуск в Dagu в корневом разделе `harnesses:`. Затем укажите его имя в качестве `provider` шага. Полный пример см. на странице [Hermes Agent](L2).",
+  "Definition Fields": "Поля определения",
+  "Field": "Поле",
+  "Default": "По умолчанию",
+  "Description": "Описание",
+  "required": "обязательно",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "Имя CLI в `PATH` или путь к нему. Не используется в определениях [удаленного ACP](L1)",
+  "Arguments placed first, such as a subcommand": "Аргументы, которые указываются первыми, например подкоманда",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "Способ передачи промпта: `arg`, `flag` или `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "Флаг перед промптом. Обязателен при `prompt_mode: flag`",
+  "`before_flags` or `after_flags`": "`before_flags` или `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "`gnu_long` (`--key`) или `single_dash` (`-key`) для флагов, которые формирует Dagu",
+  "Flag of `model` and `effort`, such as `model: --llm`": "Флаг для `model` и `effort`, например `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "`acp` подключается через [Agent Client Protocol](L1)",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "Определение с именем встроенного провайдера заменяет его для этого DAG.",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "Шаг с `sandbox` запускает `binary` песочницы, а не хоста. Dagu не добавляет параметр, позволяющий работать без запроса. См. раздел [Пользовательские CLI в песочнице](L1)."
+}

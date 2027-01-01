@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "使用 output_schema 从 chat.completion 步骤获取经过验证的 JSON，并将每个属性作为步骤输出读取。",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "使用 `output_schema` 后，模型会按照你定义的结构返回 JSON 对象，每个字段都会成为该步骤的一个输出。后续步骤需要类别或金额等值而不是文本时，可以使用它。",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` 是一个 JSON Schema，与 `with` 并列：",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "该步骤会向 stdout 写入一行 JSON，例如 `{\"amount\":12.5,\"category\":\"refund\"}`。答案不会以流式方式返回。",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "Dagu 会检查答案的结构，但无法检查答案是否属实。如果文本中可能没有某个值，请将其字段从 `required` 中省略。否则，模型可能会编造该值。",
+  "Rules for the Schema": "Schema 规则",
+  "The top level has `type: object` and at least one entry in `properties`.": "顶层必须设置 `type: object`，且 `properties` 中至少有一项。",
+  "Every name in `required` is also in `properties`.": "`required` 中的每个名称也必须出现在 `properties` 中。",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "该步骤不能使用 `web_search`，其[工具](L1)也都不能命名为 `respond`。",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "Dagu 会从答案中删除 `properties` 未列出的所有字段。后续步骤引用此类字段时，`dagu validate` 会打印警告。",
+  "When the Answer Does Not Match": "答案不匹配时",
+  "Dagu tells the model what is wrong, and asks it once more.": "Dagu 会告诉模型哪里不对，并要求它再回答一次。",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "如果第二次回答仍不匹配，Dagu 会请求[`model` 列表](L1)中的下一个模型。",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "如果没有模型给出可用答案，该步骤会失败并显示 `the model gave no answer that matches output_schema`。",
+  "The stderr of the step shows each rejected answer.": "步骤的 stderr 会显示每个被拒绝的答案。",
+  "Use It With Tools": "与工具一起使用",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "模型会调用名为 `respond` 的工具来回答，该工具由 Dagu 添加到请求中。如果答案是 JSON 对象，Dagu 也会接受文本形式的答案。步骤包含其他[工具](L1)时，模型可以先调用它们。如果达到 `max_tool_iterations` 仍未给出答案，则该模型失败，Dagu 会请求下一个模型。"
+}

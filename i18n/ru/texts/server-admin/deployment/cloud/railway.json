@@ -1,0 +1,23 @@
+{
+  "Deploy Dagu on Railway from the official template or the Docker image, with a Volume for its data and a public HTTPS domain.": "Развертывание Dagu в Railway с помощью официального шаблона или образа Docker, с томом для данных и общедоступным доменом HTTPS.",
+  "Run Dagu on Railway as one service with a Volume and a public HTTPS domain. The official template does every step below for you.": "Запустите Dagu в Railway как один сервис с томом и общедоступным доменом HTTPS. Официальный шаблон выполнит за вас все шаги ниже.",
+  "Deploy With the Template": "Развертывание с помощью шаблона",
+  "[![Deploy on Railway](L1)](L2)": "[![Развернуть в Railway](L1)](L2)",
+  "The [official template](L1) creates the service, the Volume, the public domain, and the variables listed under [Deploy Manually](L2). It generates the initial admin password, which the service's **Variables** tab shows as `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Continue at [Sign In](L3).": "[Официальный шаблон](L1) создает сервис, том, общедоступный домен и переменные, перечисленные в разделе [Развертывание вручную](L2). Он генерирует начальный пароль администратора, который отображается на вкладке **Variables** сервиса как `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Перейдите к разделу [Вход](L3).",
+  "Deploy Manually": "Развертывание вручную",
+  "Select **New Project > Empty project**.": "Выберите **New Project > Empty project**.",
+  "Select **Add a Service > Docker Image** and enter `ghcr.io/dagucloud/dagu:latest`.": "Выберите **Add a Service > Docker Image** и укажите `ghcr.io/dagucloud/dagu:latest`.",
+  "Add a Volume mounted at `/var/lib/dagu`.": "Добавьте том, подключенный к `/var/lib/dagu`.",
+  "Add these variables:": "Добавьте следующие переменные:",
+  "Keep **Serverless** disabled and replicas at `1`.": "Оставьте **Serverless** выключенным, а число реплик — равным `1`.",
+  "Under **Networking**, generate a public domain for port `8080`.": "В разделе **Networking** создайте общедоступный домен для порта `8080`.",
+  "Add `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` and deploy the staged changes.": "Добавьте `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` и разверните подготовленные изменения.",
+  "Sign In": "Вход",
+  "Open the generated HTTPS URL and sign in as `admin`.": "Откройте созданный URL HTTPS и войдите как `admin`.",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the staged change.": "Удалите две переменные `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` и разверните подготовленное изменение.",
+  "Platform Limits": "Ограничения платформы",
+  "**Root user:** Railway mounts Volumes as root, so `PUID=0` and `PGID=0` run Dagu and its workflows as root. To run as UID `1000`, build a custom image with an [init script](L1) that changes the ownership of `/var/lib/dagu`.": "**Пользователь root:** Railway подключает тома от имени root, поэтому `PUID=0` и `PGID=0` запускают Dagu и его рабочие процессы от имени root. Чтобы запускать их с UID `1000`, создайте собственный образ с [скриптом инициализации](L1), который меняет владельца каталога `/var/lib/dagu`.",
+  "**One instance:** a service has one Volume and cannot use replicas while it is attached. A redeploy has a short downtime.": "**Один экземпляр:** у сервиса один том, и пока он подключен, использовать реплики нельзя. При повторном развертывании возникает небольшой простой.",
+  "**Backups:** turn on [Volume backups](L1).": "**Резервные копии:** включите [резервное копирование тома](L1).",
+  "Use a [versioned image](L1) for production. See Railway's [Volume](L2) and [public networking](L3) documentation.": "Для production используйте [образ с тегом версии](L1). См. документацию Railway о [томах](L2) и [общедоступной сети](L3)."
+}

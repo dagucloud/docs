@@ -1,0 +1,17 @@
+{
+  "Run Dagu on macOS as a launchd LaunchAgent that starts when you log in and restarts if it exits.": "在 macOS 上将 Dagu 作为 launchd LaunchAgent 运行，使其在登录时启动，并在退出时重新启动。",
+  "Run `dagu start-all` as a launchd LaunchAgent. It starts when you log in, restarts if it exits, and runs while you stay logged in. The [script installer](L1) can create the same LaunchAgent with `--service yes`; this page writes it by hand.": "将 `dagu start-all` 作为 launchd LaunchAgent 运行。它会在登录时启动、退出时重新启动，并在你保持登录状态期间持续运行。[脚本安装程序](L1)可以使用 `--service yes` 创建相同的 LaunchAgent；本页介绍手动创建方法。",
+  "Prerequisites": "前提条件",
+  "Dagu installed, for example with Homebrew:": "已安装 Dagu，例如使用 Homebrew 安装：",
+  "Install": "安装",
+  "Write the LaunchAgent. The command fills in the path to `dagu`, your home directory, and your current `PATH`:": "创建 LaunchAgent。该命令会填入 `dagu` 的路径、你的主目录和当前的 `PATH`：",
+  "Load and start it:": "加载并启动它：",
+  "Open `http://localhost:8080` and create the first admin account.": "打开 `http://localhost:8080`，然后创建第一个管理员账户。",
+  "Dagu listens on `127.0.0.1:8080` and reads `~/.config/dagu/config.yaml` when it exists. See [Configuration](L1) to change the address or port.": "Dagu 会监听 `127.0.0.1:8080`，并在 `~/.config/dagu/config.yaml` 存在时读取该文件。请参阅[配置](L1)以更改地址或端口。",
+  "Verify": "验证",
+  "`launchctl list` shows a process ID in the first column while Dagu runs.": "Dagu 运行时，`launchctl list` 会在第一列显示进程 ID。",
+  "Tools in Workflow Steps": "工作流步骤中的工具",
+  "launchd does not load your shell profile. Steps see only the `PATH` written into the LaunchAgent, which the command above copied from your shell. If a command works in Terminal but not in a workflow, add its directory to that `PATH` and reload the LaunchAgent, or call the command by its absolute path.": "launchd 不会加载你的 shell 配置文件。步骤只能看到写入 LaunchAgent 的 `PATH`，上面的命令会从你的 shell 复制该值。如果某个命令在 Terminal 中可用，但在工作流中不可用，请将其目录添加到该 `PATH` 并重新加载 LaunchAgent，或使用该命令的绝对路径调用它。",
+  "Manage the Service": "管理服务",
+  "To upgrade, run `brew upgrade dagu` and restart. To remove the service, unload it and delete `~/Library/LaunchAgents/local.dagu.server.plist`.": "要升级，请运行 `brew upgrade dagu` 并重启。要移除服务，请卸载它并删除 `~/Library/LaunchAgents/local.dagu.server.plist`。"
+}

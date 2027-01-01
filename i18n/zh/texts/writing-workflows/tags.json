@@ -1,0 +1,11 @@
+{
+  "tags is the deprecated name for labels. It takes the same formats and still loads, but a DAG cannot set both. Use labels in new workflows.": "tags 是 labels 的弃用名称。它支持相同格式且仍可加载，但 DAG 不能同时设置两者。新工作流请使用 labels。",
+  "`tags` is the old name for [`labels`](L1). Dagu reads it as `labels`, with the same formats, lowercase normalization, and filter behavior. Existing YAML keeps working. Use `labels` in new workflows.": "`tags` 是 [`labels`](L1) 的旧名称。Dagu 会将其作为 `labels` 读取，格式、转为小写的规范化方式和筛选行为都相同。现有 YAML 仍可正常使用。新工作流请使用 `labels`。",
+  "Deprecated": "已弃用",
+  "Use instead": "替代用法",
+  "`tags:` in DAG YAML": "DAG YAML 中的 `tags:`",
+  "`--tags` on `dagu start`, `dagu enqueue`, `dagu history`": "`dagu start`、`dagu enqueue`、`dagu history` 中的 `--tags`",
+  "`tags` query parameter and request field in the REST API": "REST API 中的 `tags` 查询参数和请求字段",
+  "To migrate, rename the key. The value does not change:": "迁移时，重命名键即可。值无需更改：",
+  "A DAG that sets both `labels` and `tags` fails to load with `labels and deprecated tags cannot both be set`. The REST API answers `400` when a request sets both. Editors that use the Dagu JSON schema mark `tags` as deprecated.": "同时设置 `labels` 和 `tags` 的 DAG 会因 `labels and deprecated tags cannot both be set` 而加载失败。请求同时设置两者时，REST API 会返回 `400`。使用 Dagu JSON schema 的编辑器会将 `tags` 标记为已弃用。"
+}
