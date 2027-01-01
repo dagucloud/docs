@@ -1282,6 +1282,22 @@ const markdown = markdownPages({
 
       editLink: {
         pattern: "https://github.com/dagucloud/docs/edit/main/:path",
+        options: {
+          miniSearch: {
+            searchOptions: {
+              // A page about the search term comes before sections of other
+              // pages, and the many short sections of the API and CLI
+              // references come last.
+              boostDocument: (id, _term, section) => {
+                if (section.titles.length === 0) return 3;
+                return /^\/(web-ui\/api|getting-started\/cli)#/.test(id) ? 0.7 : 1;
+              },
+              // In a short word, tolerating a typo finds other words: "ssh"
+              // for "sso".
+              fuzzy: (term) => (term.length > 4 ? 0.2 : false),
+            },
+          },
+        },
         text: "Edit this page on GitHub",
       },
 

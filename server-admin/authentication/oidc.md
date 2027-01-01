@@ -4,7 +4,7 @@ description: Add single sign-on through Google, Okta, Entra ID, Keycloak, Auth0,
 
 # OIDC
 
-OIDC adds single sign-on to [builtin authentication](./builtin). People sign in through your OpenID Connect provider, and Dagu keeps their account, role, and workspace access. Local login and [API keys](./api-keys) keep working.
+OIDC adds single sign-on (SSO) to [builtin authentication](./builtin). People sign in through your OpenID Connect provider, and Dagu keeps their account, role, and workspace access. Local login and [API keys](./api-keys) keep working.
 
 OIDC needs a Team or Pro license; see [Plans and Licenses](/overview/self-host-license).
 
