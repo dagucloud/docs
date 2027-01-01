@@ -166,6 +166,8 @@ function accept(batch, answers) {
   const bad = [];
   batch.forEach((item, index) => {
     let text = answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "";
+    // In a list of links, the model can mix up the brackets: (L5]) for (L5).
+    text = text.replace(/\((L\d+)\]\)/g, "($1)");
     // A search description shows a backtick as it is.
     if (!item.text.includes("`")) text = text.replaceAll("`", "");
     const answer = language.tidy?.(text) ?? text;

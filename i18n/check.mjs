@@ -50,7 +50,8 @@ export function problemsOf(code, english, translation) {
   }
 
   const words = source.match(/\b[a-z]{2,}\b/g) ?? [];
-  if (words.length >= 4 && (text === source || !(language.script?.test(text) ?? true))) {
+  const isList = /^[\w.-]+(, [\w.-]+)+$/.test(source);
+  if (words.length >= 4 && !isList && (text === source || !(language.script?.test(text) ?? true))) {
     problems.push(`This is not translated to ${language.name}.`);
   }
   const ratio = text.length / source.length;

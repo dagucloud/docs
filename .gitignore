@@ -8,7 +8,15 @@ node_modules/
 .vitepress/dist
 
 # Written from the English pages and i18n/ when the site is built
+/ar/
+/de/
+/es/
+/fr/
+/hi/
 /ja/
+/pt/
+/ru/
+/zh/
 
 # Local working notes
 /superpowers/
