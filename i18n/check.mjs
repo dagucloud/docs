@@ -5,7 +5,7 @@ import { languages } from "./languages.mjs";
 import { inlineOf, plainOf } from "./page.mjs";
 
 const NUMBER_WORDS =
-  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|both|first|second|third|half|a|an|single|each|another)\b/i;
+  /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|once|twice|both|first|second|third|half|a|an|single|each|another|any|zero|january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
 const UI_LABEL =
   /\b(?:select|click|open|choose|press|check|clear|under|from|in|on)\s+(?:the\s+)?\*\*([^*]+)\*\*/gi;
 
@@ -59,10 +59,11 @@ export function problemsOf(code, english, translation) {
   }
 
   const lowerText = lower(text);
+  // A label of the UI stays in English, with the terms in it.
+  const prose = plainOf(english.replace(/\*\*[^*]+\*\*/g, (bold) => (translation.includes(bold) ? " " : bold)));
   for (const [term, translated] of terms(code)) {
     const used = new RegExp(`\\b${term}(s|es)?\\b`, "i");
-    if (!used.test(source) || [].concat(translated).some((word) => lowerText.includes(lower(word)))) continue;
-    // A label of the UI stays in English.
+    if (!used.test(prose) || [].concat(translated).some((word) => lowerText.includes(lower(word)))) continue;
     const capital = term[0].toUpperCase() + term.slice(1);
     if (!text.includes(capital)) problems.push(`Translate "${term}" with the word of the rules (${[].concat(translated).join(" or ")}).`);
   }

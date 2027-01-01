@@ -165,7 +165,9 @@ async function work(queue) {
 function accept(batch, answers) {
   const bad = [];
   batch.forEach((item, index) => {
-    const text = answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "";
+    let text = answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "";
+    // A search description shows a backtick as it is.
+    if (!item.text.includes("`")) text = text.replaceAll("`", "");
     const answer = language.tidy?.(text) ?? text;
     const problems = problemsOf(code, item.text, answer);
     if (item.kind === "cell" && /(^|[^\\])\|/.test(answer)) problems.push("Write | as \\| in a table.");

@@ -285,9 +285,17 @@ export const liveLanguages = Object.fromEntries(
   Object.entries(languages).filter(([, { live }]) => live)
 );
 
-// A space separates a script without spaces from Latin letters and digits.
+// A space separates a script without spaces from Latin letters and digits, but
+// not inside code.
 function spaced(script) {
   const before = new RegExp(`(${script})([A-Za-z0-9\`])`, "gu");
   const after = new RegExp(`([A-Za-z0-9\`%])(${script})`, "gu");
-  return (text) => text.replace(before, "$1 $2").replace(after, "$1 $2");
+  return (text) => {
+    const codes = [];
+    return text
+      .replace(/`[^`]*`/g, (code) => `\`${codes.push(code) - 1}\``)
+      .replace(before, "$1 $2")
+      .replace(after, "$1 $2")
+      .replace(/`(\d+)`/g, (_, index) => codes[index]);
+  };
 }

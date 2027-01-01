@@ -16,6 +16,10 @@ How it works:
 4. The answers are saved in `<language>/texts/`, by page.
 5. `build.mjs` writes the pages to `/<language>/` when the site is built. That directory is not in git. A text without a translation shows in English.
 
+Once a day, a Dagu workflow does this for every live language and pushes the result.
+
+To add a language, put it in `languages.mjs`, write its `rules.md` and `terms.json`, and translate it. Set `live: true` when it is done. Until then it is not on the site.
+
 To change a translation by hand, edit it in `<language>/texts/`. It stays until the English text changes.
 
 | File | Purpose |

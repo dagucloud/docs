@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { expandMenus } from "../.vitepress/menu.js";
 import { problemsOf } from "../i18n/check.mjs";
+import { languages } from "../i18n/languages.mjs";
 import { blocksOf, buildPage, splitPage } from "../i18n/page.mjs";
 
 const page = `---
@@ -58,6 +59,7 @@ test("mistakes in a translation are found", () => {
   };
 
   assert.deepEqual(problemsOf("ja", english, good), []);
+  assert.deepEqual(problemsOf("ja", "Open **Add worker** and wait.", "**Add worker** を開いて待ちます。"), []);
   for (const [name, translation] of Object.entries(mistakes)) {
     assert.notDeepEqual(problemsOf("ja", english, translation), [], name);
   }
@@ -83,4 +85,8 @@ test("each language gets the English menus with its own labels and links", () =>
   assert.deepEqual(sidebar["/ja/steps/"], [
     { text: "ステップ", items: [{ text: "リトライ", link: "/ja/steps/retry" }, { text: "Source", link: "https://example.com" }] },
   ]);
+});
+
+test("spaces go around Latin letters and code, not into code", () => {
+  assert.equal(languages.ja.tidy("`12万円`をDaguで読む"), "`12万円` を Dagu で読む");
 });
