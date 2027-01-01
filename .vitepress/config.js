@@ -3,6 +3,8 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
 import { markdownPages, markdownUrl } from "./markdownPages.js";
+import { languages } from "../i18n/languages.mjs";
+import { languageWatcher, localMenu, writeLanguages } from "../i18n/site.mjs";
 
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
@@ -1037,86 +1039,44 @@ function menuLinks({ link, items = [] }) {
   return [...own, ...items.flatMap(menuLinks)];
 }
 
-const jaSidebar = [
-  {
-    text: "はじめに",
-    items: [
-      { text: "概要", link: "/ja/" },
-      { text: "インストール", link: "/ja/getting-started/installation/" },
-      { text: "Linux", link: "/ja/getting-started/installation/linux" },
-      { text: "Docker", link: "/ja/getting-started/installation/docker" },
-      { text: "Windows", link: "/ja/getting-started/installation/windows" },
-      { text: "クイックスタート", link: "/ja/getting-started/quickstart" },
-    ],
-  },
-  {
-    text: "構成",
-    items: [
-      { text: "動作環境", link: "/ja/server-admin/system-requirements" },
-      { text: "Linux (systemd)", link: "/ja/server-admin/deployment/systemd" },
-      { text: "Windows サービス", link: "/ja/server-admin/deployment/windows" },
-      { text: "高可用性", link: "/ja/server-admin/deployment/high-availability" },
-      { text: "閉域網", link: "/ja/server-admin/deployment/closed-network" },
-    ],
-  },
-  {
-    text: "運用",
-    items: [
-      { text: "バックアップとリストア", link: "/ja/server-admin/backup-restore" },
-      {
-        text: "アップグレード",
-        link: "/ja/server-admin/upgrades",
-        collapsed: true,
-        items: [
-          { text: "概要", link: "/ja/server-admin/upgrades" },
-          { text: "UI からアップグレード", link: "/ja/server-admin/upgrade-from-ui" },
-          { text: "プレリリース", link: "/ja/server-admin/upgrade-pre-releases" },
-          { text: "ロールバック", link: "/ja/server-admin/upgrade-roll-back" },
-        ],
-      },
-      { text: "トラブルシューティング", link: "/ja/server-admin/troubleshooting" },
-      { text: "サポート方針", link: "/ja/server-admin/support-policy" },
-    ],
-  },
-  {
-    text: "セキュリティとライセンス",
-    items: [
-      { text: "セキュリティとデータの流れ", link: "/ja/overview/security" },
-      { text: "リリースの検証", link: "/ja/server-admin/verify-releases" },
-      { text: "プランとライセンス", link: "/ja/overview/self-host-license" },
-      {
-        text: "サーバー",
-        link: "/ja/overview/console-servers",
-        collapsed: true,
-        items: [
-          { text: "概要", link: "/ja/overview/console-servers" },
-          { text: "接続", link: "/ja/overview/console-connect" },
-          { text: "管理", link: "/ja/overview/console-servers-manage" },
-        ],
-      },
-      { text: "ライセンス FAQ", link: "/ja/overview/licensing-faq" },
-    ],
-  },
-  {
-    text: "移行",
-    items: [
-      { text: "Rundeck から", link: "/ja/migration/from-rundeck" },
-      { text: "JP1/AJS3 から", link: "/ja/migration/from-jp1" },
-    ],
-  },
-  {
-    text: "SIer・情報システム部門向け",
-    items: [
-      { text: "導入資料の一覧", link: "/ja/enterprise/" },
-      { text: "非機能要求グレード対応表", link: "/ja/enterprise/non-functional-requirements" },
-      { text: "構成例", link: "/ja/enterprise/architectures" },
-      { text: "パラメータシート", link: "/ja/enterprise/parameter-sheet" },
-      { text: "運用手順書テンプレート", link: "/ja/enterprise/runbook-template" },
-      { text: "セキュリティチェックシート回答例", link: "/ja/enterprise/security-checksheet" },
-      { text: "PoC 手順", link: "/ja/enterprise/poc" },
-    ],
-  },
+// The texts of the menu, for i18n/translate.mjs.
+export const menuLabels = [
+  ...new Set([...tabNav, ...fullSidebar].flatMap(function texts({ text, items = [] }) {
+    return [text, ...items.flatMap(texts)];
+  })),
 ];
+
+writeLanguages();
+
+const locales = Object.fromEntries(
+  Object.entries(languages).map(([code, { label, description, theme, editText }]) => {
+    return [
+      code,
+      {
+        label,
+        lang: code,
+        link: `/${code}/`,
+        description,
+        themeConfig: {
+          ...localMenu(code, { nav: tabNav, sidebar: tabSidebar }),
+          logoLink: `/${code}/`,
+          ...theme,
+          // These pages are generated, so the link opens what they come from.
+          editLink: {
+            pattern: ({ filePath }) => {
+              const [, language, page] = filePath.match(/^([^/]+)\/(.*)\.md$/);
+              const source = page.startsWith("enterprise/")
+                ? `pages/${page}.md`
+                : `texts/${page === "overview/index" ? "index" : page}.json`;
+              return `https://github.com/dagucloud/docs/edit/main/i18n/${language}/${source}`;
+            },
+            text: editText,
+          },
+        },
+      },
+    ];
+  })
+);
 
 const markdown = markdownPages({
   siteUrl,
@@ -1129,7 +1089,12 @@ const markdown = markdownPages({
         links: menuLinks(fullSidebar.find((s) => s.text === name)),
       }))
     ),
-    { title: "日本語", links: jaSidebar.flatMap(menuLinks) },
+    ...Object.values(languages)
+      .filter(({ ownTab }) => ownTab)
+      .map(({ ownTab, label }) => ({
+        title: `${ownTab.text} (${label})`,
+        links: ownTab.items.flatMap(menuLinks),
+      })),
   ],
 });
 
@@ -1140,43 +1105,20 @@ export default withMermaid(
     lang: "en-US",
     locales: {
       root: { label: "English", lang: "en-US" },
-      ja: {
-        label: "日本語",
-        lang: "ja",
-        link: "/ja/",
-        description: "SIer・情報システム部門向けの Dagu 導入ドキュメント。動作環境、高可用性、運用、セキュリティ、移行手順をまとめています。",
-        themeConfig: {
-          nav: [
-            { text: "導入資料", link: "/ja/enterprise/", activeMatch: "^/ja/enterprise/" },
-            { text: "インストール", link: "/ja/getting-started/installation/", activeMatch: "^/ja/getting-started/" },
-            { text: "運用", link: "/ja/server-admin/system-requirements", activeMatch: "^/ja/server-admin/" },
-            { text: "English docs", link: "/" },
-          ],
-          sidebar: { "/ja/": jaSidebar },
-          outline: { level: [2, 3], label: "このページの内容" },
-          docFooter: { prev: "前のページ", next: "次のページ" },
-          editLink: {
-            pattern: "https://github.com/dagucloud/docs/edit/main/:path",
-            text: "GitHub でこのページを編集",
-          },
-          lastUpdated: { text: "最終更新", formatOptions: { dateStyle: "medium", timeStyle: "short" } },
-          returnToTopLabel: "ページの先頭へ",
-          sidebarMenuLabel: "メニュー",
-          darkModeSwitchLabel: "表示モード",
-          langMenuLabel: "言語を変更",
-        },
-      },
+      ...locales,
     },
     lastUpdated: true,
     cleanUrls: true,
     // Headings stop below both header rows.
     scrollOffset: { selector: [".NavTabs", ".VPLocalNav"], padding: 70 },
-    srcExclude: ["README.md", "feature-request-*.md", "superpowers/**"],
+    srcExclude: ["README.md", "i18n/**", "feature-request-*.md", "superpowers/**"],
     sitemap: {
       hostname: siteUrl,
     },
     buildEnd: markdown.buildEnd,
-    vite: { plugins: [markdown.vitePlugin] },
+    // The menus of every language would otherwise be part of every page.
+    metaChunk: true,
+    vite: { plugins: [markdown.vitePlugin, languageWatcher] },
     transformHead({ pageData }) {
       const url = canonicalUrl(pageData);
       const title = socialTitle(pageData);
@@ -1253,8 +1195,6 @@ export default withMermaid(
     themeConfig: {
       logo: { light: "/logo-light.png", dark: "/logo-dark.png" },
       siteTitle: "Dagu",
-      // Only some pages are translated, so a locale switch goes to that locale's home.
-      i18nRouting: false,
       logoLink: "https://docs.dagu.sh/",
 
       appearance: {
@@ -1283,14 +1223,29 @@ export default withMermaid(
       search: {
         provider: "local",
         options: {
+          locales: Object.fromEntries(
+            Object.entries(languages).map(([code, { search }]) => [code, { translations: search }])
+          ),
           miniSearch: {
+            options: {
+              // Japanese and Chinese have no spaces between words: a word is a
+              // run of one script, and Chinese characters are paired.
+              tokenize: (text) =>
+                text.split(/[\n\r\p{Z}\p{P}]+/u).flatMap((word) =>
+                  (word.match(/[\p{Script=Katakana}ー]+|\p{Script=Hiragana}+|\p{Script=Han}+|[^\p{Script=Katakana}ー\p{Script=Hiragana}\p{Script=Han}]+/gu) ?? [word]).flatMap((part) =>
+                    /^\p{Script=Han}{3,}$/u.test(part)
+                      ? Array.from({ length: part.length - 1 }, (_, i) => part.slice(i, i + 2))
+                      : [part]
+                  )
+                ),
+            },
             searchOptions: {
               // A page about the search term comes before sections of other
               // pages, and the many short sections of the API and CLI
               // references come last.
               boostDocument: (id, _term, section) => {
                 if (section.titles.length === 0) return 3;
-                return /^\/(web-ui\/api|getting-started\/cli)#/.test(id) ? 0.7 : 1;
+                return /^(\/[a-z]{2})?\/(web-ui\/api|getting-started\/cli)#/.test(id) ? 0.7 : 1;
               },
               // In a short word, tolerating a typo finds other words: "ssh"
               // for "sso".

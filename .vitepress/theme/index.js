@@ -55,8 +55,14 @@ export default {
       'layout-top': () => h(NavTabs),
       'aside-top': () => h(CopyMarkdown),
     }),
-  enhanceApp({ app }) {
-    // Register custom components here if needed
+  enhanceApp({ router }) {
+    // The enterprise pages have no English version, so switching to English
+    // there opens the home page.
+    router.onBeforeRouteChange = (to) => {
+      if (!/^\/enterprise(\/|$)/.test(to)) return
+      router.go('/')
+      return false
+    }
   },
   setup() {
     const route = useRoute()

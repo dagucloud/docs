@@ -292,3 +292,6 @@
 /guides/step-types/* /step-types/:splat 301
 /guides/workflows/* /writing-workflows/:splat 301
 /tutorial/* /getting-started/quickstart 301
+
+# These pages exist only in Japanese.
+/enterprise/* / 302

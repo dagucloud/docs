@@ -5,6 +5,11 @@ import { useData } from 'vitepress'
 const { page, lang } = useData()
 const state = ref('idle')
 
+// The English home page comes from a route with parameters.
+const isHome = computed(
+  () => page.value.params || /^[a-z]{2}\/(overview\/)?index\.md$/.test(page.value.relativePath)
+)
+
 const labels = computed(() =>
   lang.value === 'ja'
     ? { idle: 'Markdown でコピー', copied: 'コピーしました', failed: 'コピーできませんでした' }
@@ -33,8 +38,7 @@ watch(() => page.value.relativePath, () => (state.value = 'idle'))
 </script>
 
 <template>
-  <!-- The home page comes from a route with parameters and has no button. -->
-  <button v-if="!page.params" class="CopyMarkdown" type="button" @click="copy">
+  <button v-if="!isHome" class="CopyMarkdown" type="button" @click="copy">
     <span aria-live="polite">{{ labels[state] }}</span>
   </button>
 </template>
