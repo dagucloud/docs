@@ -2,6 +2,7 @@ import { defineConfig } from "vitepress";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
+import { markdownPages, markdownUrl } from "./markdownPages.js";
 
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
@@ -1117,6 +1118,21 @@ export default withMermaid(
   defineConfig({
     title: "Dagu",
     description: siteDescription,
+const markdown = markdownPages({
+  siteUrl,
+  title: "Dagu",
+  description: siteDescription,
+  groups: [
+    ...menuTabs.flatMap((tab) =>
+      tab.sections.map((name) => ({
+        title: name,
+        links: menuLinks(fullSidebar.find((s) => s.text === name)),
+      }))
+    ),
+    { title: "日本語", links: jaSidebar.flatMap(menuLinks) },
+  ],
+});
+
     lang: "en-US",
     locales: {
       root: { label: "English", lang: "en-US" },
@@ -1159,12 +1175,15 @@ export default withMermaid(
       const url = canonicalUrl(pageData);
       const title = socialTitle(pageData);
       const description = pageData.frontmatter.description || siteDescription;
+    buildEnd: markdown.buildEnd,
+    vite: { plugins: [markdown.vitePlugin] },
       return [
         ["link", { rel: "canonical", href: url }],
         ["meta", { name: "description", content: description }],
         ["meta", { property: "og:title", content: title }],
         ["meta", { property: "og:description", content: description }],
         ["meta", { property: "og:type", content: "website" }],
+        ["link", { rel: "alternate", type: "text/markdown", href: markdownUrl(siteUrl, url) }],
         ["meta", { property: "og:url", content: url }],
         ["meta", { property: "og:site_name", content: "Dagu Documentation" }],
         ["meta", { property: "og:image", content: socialImage }],

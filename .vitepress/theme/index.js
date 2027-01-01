@@ -1,6 +1,7 @@
 import DefaultTheme from 'vitepress/theme'
 import { h, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import CopyMarkdown from './components/CopyMarkdown.vue'
 import NavTabs from './components/NavTabs.vue'
 import './style.css'
 
@@ -49,7 +50,11 @@ function selectedCodeGroupTab(group) {
 
 export default {
   extends: DefaultTheme,
-  Layout: () => h(DefaultTheme.Layout, null, { 'layout-top': () => h(NavTabs) }),
+  Layout: () =>
+    h(DefaultTheme.Layout, null, {
+      'layout-top': () => h(NavTabs),
+      'aside-top': () => h(CopyMarkdown),
+    }),
   enhanceApp({ app }) {
     // Register custom components here if needed
   },
