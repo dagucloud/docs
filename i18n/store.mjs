@@ -81,9 +81,29 @@ export class Translations {
       const translation = added.get(english) ?? this.get(name, english);
       if (translation !== undefined) entries[english] = translation;
     }
+    this.#write(name, entries);
+  }
+
+  // drop forgets the translations of some texts of a page.
+  drop(name, englishTexts) {
+    const entries = { ...this.entries(name) };
+    for (const english of englishTexts) delete entries[english];
+    this.#write(name, entries);
+  }
+
+  // prune deletes what is saved for pages that no longer exist.
+  prune(names) {
+    for (const name of this.#pages.keys()) {
+      if (!names.has(name)) fs.rmSync(textsFile(this.#code, name));
+    }
+  }
+
+  // The file is replaced in one step, because a build can read it meanwhile.
+  #write(name, entries) {
     this.#set(name, entries);
     const file = textsFile(this.#code, name);
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, `${JSON.stringify(entries, null, 2)}\n`);
+    fs.writeFileSync(`${file}.tmp`, `${JSON.stringify(entries, null, 2)}\n`);
+    fs.renameSync(`${file}.tmp`, file);
   }
 }

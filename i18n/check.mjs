@@ -58,21 +58,25 @@ export function problemsOf(code, english, translation) {
     problems.push("The length is far from the English. Say everything it says, and nothing more.");
   }
 
+  const lowerText = lower(text);
   for (const [term, translated] of terms(code)) {
     const used = new RegExp(`\\b${term}(s|es)?\\b`, "i");
-    if (!used.test(source) || [].concat(translated).some((word) => text.includes(word))) continue;
+    if (!used.test(source) || [].concat(translated).some((word) => lowerText.includes(lower(word)))) continue;
     // A label of the UI stays in English.
     const capital = term[0].toUpperCase() + term.slice(1);
-    if (!text.includes(capital)) problems.push(`Translate "${term}" as ${[].concat(translated).join(" or ")}.`);
+    if (!text.includes(capital)) problems.push(`Translate "${term}" with the word of the rules (${[].concat(translated).join(" or ")}).`);
   }
   for (const [, label] of english.matchAll(UI_LABEL)) {
     if (!translation.includes(label)) problems.push(`Keep the name in the UI in English: **${label}**.`);
   }
-  for (const [pattern, advice] of language.avoid) {
+  for (const [pattern, advice] of language.avoid ?? []) {
     if (pattern.test(text)) problems.push(advice);
   }
   return problems;
 }
+
+// The same letter can be written as one character or as two.
+const lower = (text) => text.normalize("NFC").toLowerCase();
 
 function difference(all, some) {
   const rest = [...some];

@@ -1,0 +1,56 @@
+{
+  "workflow": [
+    "वर्कफ़्लो",
+    "वर्कफ्लो"
+  ],
+  "step": [
+    "स्टेप",
+    "चरण"
+  ],
+  "worker": [
+    "वर्कर",
+    "worker"
+  ],
+  "scheduler": [
+    "शेड्यूलर",
+    "scheduler"
+  ],
+  "queue": [
+    "कतार",
+    "क्यू",
+    "queue"
+  ],
+  "secret": [
+    "सीक्रेट",
+    "secret"
+  ],
+  "server": [
+    "सर्वर"
+  ],
+  "user": [
+    "उपयोगकर्ता",
+    "यूज़र",
+    "user"
+  ],
+  "container": [
+    "कंटेनर",
+    "container"
+  ],
+  "parameter": [
+    "पैरामीटर",
+    "parameter"
+  ],
+  "repository": [
+    "रिपॉज़िटरी",
+    "repository"
+  ],
+  "browser": [
+    "ब्राउज़र",
+    "browser"
+  ],
+  "approval": [
+    "स्वीकृति",
+    "अनुमोदन",
+    "मंज़ूरी"
+  ]
+}

@@ -11,6 +11,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { menuLabels } from "../.vitepress/menu.js";
 import { buildLanguage } from "./build.mjs";
 import { problemsOf } from "./check.mjs";
 import { languages, MENU } from "./languages.mjs";
@@ -41,11 +42,11 @@ if (!language) {
   process.exit(2);
 }
 
-const { menuLabels } = await import("../.vitepress/config.js");
+const { menu } = await import("../.vitepress/config.js");
 const wanted = options.pages.split(",").filter(Boolean);
 const translations = new Translations(code);
 const pages = [
-  { name: MENU, title: "Labels of the menu", texts: menuLabels.map((text) => ({ text, kind: "menu" })) },
+  { name: MENU, title: "Labels of the menu", texts: menuLabels(menu).map((text) => ({ text, kind: "menu" })) },
   ...englishPages().map((page) => ({
     ...page,
     title: page.texts.find((text) => text.kind === "heading")?.text ?? page.name,
@@ -71,16 +72,21 @@ for (const group of [pages.slice(0, 1), pages.slice(1)]) {
     await Promise.all(Array.from({ length: Number(options.jobs) }, () => work(queue)));
   }
 }
-if (options.status || !total) process.exit(0);
+if (options.status) process.exit(0);
 
+// An answer that changes the structure of its page is not kept.
 const broken = pages.filter((page) => page.source && !sameBlocks(page));
-buildLanguage(code);
+for (const page of broken) {
+  translations.drop(page.name, translated.filter(({ item }) => item.page === page).map(({ item }) => item.text));
+}
+if (!wanted.length) translations.prune(new Set(pages.map(({ name }) => name)));
+if (language.live) buildLanguage(code);
 
 console.log(`Translated ${translated.length}, left in English ${failed.length}, not reached ${total - translated.length - failed.length}`);
 for (const { item, problems } of failed) {
   console.log(`- ${item.page.name}: ${item.text.slice(0, 100)}\n    ${problems.join(" ")}`);
 }
-for (const page of broken) console.log(`- ${page.name}: its blocks differ from the English page`);
+for (const page of broken) console.log(`- ${page.name}: its new translations changed the structure of the page and were dropped`);
 if (stopped) console.error(stopped);
 process.exit(stopped || broken.length ? 1 : 0);
 
@@ -159,7 +165,8 @@ async function work(queue) {
 function accept(batch, answers) {
   const bad = [];
   batch.forEach((item, index) => {
-    const answer = language.tidy(answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "");
+    const text = answers.get(index + 1)?.replace(/\s*\n\s*/g, " ").trim() ?? "";
+    const answer = language.tidy?.(text) ?? text;
     const problems = problemsOf(code, item.text, answer);
     if (item.kind === "cell" && /(^|[^\\])\|/.test(answer)) problems.push("Write | as \\| in a table.");
     if (problems.length) bad.push({ item, answer, problems });

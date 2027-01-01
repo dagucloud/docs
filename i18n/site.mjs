@@ -6,38 +6,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { languages, MENU } from "./languages.mjs";
 
-// writeLanguages writes the pages of every language.
+// writeLanguages writes the pages of every live language.
 export function writeLanguages() {
   execFileSync(process.execPath, ["i18n/build.mjs"], { stdio: ["ignore", "ignore", "inherit"] });
 }
 
-// localMenu returns the tabs and side menus of the English site in a language.
-export function localMenu(code, { nav, sidebar }) {
+// savedLabels returns the translations of the labels of the menu, in order.
+export function savedLabels(code, labels) {
   const file = path.join("i18n", code, "texts", `${MENU}.json`);
-  const labels = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
-  const local = (item) => ({
-    ...item,
-    text: labels[item.text] ?? item.text,
-    ...(item.link?.startsWith("/") && { link: `/${code}${item.link}` }),
-    ...(item.items && { items: item.items.map(local) }),
-  });
-  const { ownTab } = languages[code];
-  return {
-    nav: [
-      ...nav.map((tab) => ({
-        ...local(tab),
-        // The pages of the own tab are in no other tab.
-        activeMatch: `^(?!${ownTab?.link ?? " "})(?:${tab.activeMatch.replaceAll("^/", `^/${code}/`)})`,
-      })),
-      ...(ownTab ? [{ text: ownTab.text, link: ownTab.link, activeMatch: `^${ownTab.link}` }] : []),
-    ],
-    sidebar: {
-      ...(ownTab && { [ownTab.link]: [{ text: ownTab.text, items: ownTab.items }] }),
-      ...Object.fromEntries(
-        Object.entries(sidebar).map(([key, menu]) => [`/${code}${key}`, menu.map(local)])
-      ),
-    },
-  };
+  const saved = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+  return labels.map((label) => saved[label] ?? null);
 }
 
 // Writes the languages again when a page or a translation changes while the

@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { replaceLinks } from "../.vitepress/markdownPages.js";
-import { languages } from "./languages.mjs";
+import { liveLanguages } from "./languages.mjs";
 import { buildPage, isTranslatable } from "./page.mjs";
 import { englishPages, Translations } from "./store.mjs";
 
@@ -58,5 +58,5 @@ function localLink(code, known, link) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  Object.keys(languages).forEach(buildLanguage);
+  Object.keys(liveLanguages).forEach(buildLanguage);
 }

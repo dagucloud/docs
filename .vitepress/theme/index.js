@@ -3,6 +3,7 @@ import { h, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
 import CopyMarkdown from './components/CopyMarkdown.vue'
 import NavTabs from './components/NavTabs.vue'
+import { expandMenus } from '../menu.js'
 import './style.css'
 
 // Detect user's OS and select appropriate tab in code groups
@@ -55,7 +56,9 @@ export default {
       'layout-top': () => h(NavTabs),
       'aside-top': () => h(CopyMarkdown),
     }),
-  enhanceApp({ router }) {
+  enhanceApp({ router, siteData }) {
+    siteData.value = expandMenus(siteData.value)
+
     // The enterprise pages have no English version, so switching to English
     // there opens the home page.
     router.onBeforeRouteChange = (to) => {

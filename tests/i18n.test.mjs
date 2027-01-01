@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { expandMenus } from "../.vitepress/menu.js";
 import { problemsOf } from "../i18n/check.mjs";
 import { blocksOf, buildPage, splitPage } from "../i18n/page.mjs";
 
@@ -60,4 +61,26 @@ test("mistakes in a translation are found", () => {
   for (const [name, translation] of Object.entries(mistakes)) {
     assert.notDeepEqual(problemsOf("ja", english, translation), [], name);
   }
+});
+
+test("each language gets the English menus with its own labels and links", () => {
+  const steps = [{ text: "Steps", items: [{ text: "Retry", link: "/steps/retry" }, { text: "Source", link: "https://example.com" }] }];
+  const site = expandMenus({
+    themeConfig: {
+      menu: {
+        nav: [{ text: "Steps", link: "/steps/", activeMatch: "^/steps/" }],
+        menus: [steps],
+        keys: [["/steps/", 0], ["/", 0]],
+      },
+    },
+    locales: { root: {}, ja: { themeConfig: { labels: ["ステップ", "リトライ", null] } } },
+  });
+
+  assert.deepEqual(site.themeConfig.sidebar, { "/steps/": steps, "/": steps });
+  const { nav, sidebar } = site.locales.ja.themeConfig;
+  assert.equal(nav[0].text, "ステップ");
+  assert.ok(new RegExp(nav[0].activeMatch).test("/ja/steps/retry"));
+  assert.deepEqual(sidebar["/ja/steps/"], [
+    { text: "ステップ", items: [{ text: "リトライ", link: "/ja/steps/retry" }, { text: "Source", link: "https://example.com" }] },
+  ]);
 });

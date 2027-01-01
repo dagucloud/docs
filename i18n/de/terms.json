@@ -1,0 +1,48 @@
+{
+  "workflow": "workflow",
+  "step": "schritt",
+  "worker": "worker",
+  "scheduler": [
+    "scheduler",
+    "planer"
+  ],
+  "coordinator": [
+    "coordinator",
+    "koordinator"
+  ],
+  "queue": [
+    "warteschlange",
+    "queue"
+  ],
+  "secret": [
+    "secret",
+    "geheimnis"
+  ],
+  "server": "server",
+  "user": [
+    "benutzer",
+    "nutzer",
+    "anwender"
+  ],
+  "container": "container",
+  "parameter": "parameter",
+  "workspace": [
+    "arbeitsbereich",
+    "workspace"
+  ],
+  "repository": [
+    "repository",
+    "repositorys",
+    "repositories"
+  ],
+  "browser": "browser",
+  "approval": [
+    "freigabe",
+    "genehmig",
+    "freigeb"
+  ],
+  "human task": [
+    "menschliche",
+    "human"
+  ]
+}

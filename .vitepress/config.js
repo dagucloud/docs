@@ -3,8 +3,9 @@ import { withMermaid } from "vitepress-plugin-mermaid";
 import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
 import { markdownPages, markdownUrl } from "./markdownPages.js";
-import { languages } from "../i18n/languages.mjs";
-import { languageWatcher, localMenu, writeLanguages } from "../i18n/site.mjs";
+import { liveLanguages } from "../i18n/languages.mjs";
+import { languageWatcher, savedLabels, writeLanguages } from "../i18n/site.mjs";
+import { menuLabels } from "./menu.js";
 
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
@@ -955,11 +956,12 @@ const menuTabs = [
   },
 ];
 
-const { nav: tabNav, sidebar: tabSidebar } = buildMenu(menuTabs, fullSidebar);
+// The theme builds the top bar and the side menus from this.
+export const menu = buildMenu(menuTabs, fullSidebar);
 
-// buildMenu returns the top bar and the side menus by path. A directory goes
-// to the tab that lists most of its pages, and each page that only another tab
-// lists gets a key of its own.
+// buildMenu returns the top bar, the side menus, and the menu of each path. A
+// directory goes to the tab that lists most of its pages, and each page that
+// only another tab lists gets a key of its own.
 function buildMenu(tabs, sections) {
   const menus = tabs.map((tab) =>
     tab.sections.map((name) => {
@@ -1008,15 +1010,13 @@ function buildMenu(tabs, sections) {
   const pattern = (key) =>
     key.endsWith(".md") ? key.slice(0, -3).replace(/\/index$/, "/") + "$" : key;
 
-  const sidebar = Object.fromEntries(
-    keys.map((key) => [key, menus[keyTabs.get(key)]])
-  );
   // No section lists the home page, so its first section is opened here.
   const [first, ...rest] = menus[0];
-  sidebar["/"] = [{ ...first, collapsed: false }, ...rest];
+  const home = [{ ...first, collapsed: false }, ...rest];
 
   return {
-    sidebar,
+    menus: [...menus, home],
+    keys: keys.map((key) => [key, key === "/" ? menus.length : keyTabs.get(key)]),
     nav: tabs.map(({ text, link }, tab) => ({
       text,
       link,
@@ -1039,28 +1039,33 @@ function menuLinks({ link, items = [] }) {
   return [...own, ...items.flatMap(menuLinks)];
 }
 
-// The texts of the menu, for i18n/translate.mjs.
-export const menuLabels = [
-  ...new Set([...tabNav, ...fullSidebar].flatMap(function texts({ text, items = [] }) {
-    return [text, ...items.flatMap(texts)];
-  })),
-];
-
 writeLanguages();
 
 const locales = Object.fromEntries(
-  Object.entries(languages).map(([code, { label, description, theme, editText }]) => {
+  Object.entries(liveLanguages).map(([code, { label, dir, description, text, ownTab }]) => {
     return [
       code,
       {
         label,
         lang: code,
+        dir,
         link: `/${code}/`,
         description,
         themeConfig: {
-          ...localMenu(code, { nav: tabNav, sidebar: tabSidebar }),
+          labels: savedLabels(code, menuLabels(menu)),
+          ownTab,
           logoLink: `/${code}/`,
-          ...theme,
+          outline: { level: [2, 3], label: text.onThisPage },
+          docFooter: { prev: text.previous, next: text.next },
+          lastUpdated: {
+            text: text.updated,
+            formatOptions: { dateStyle: "medium", timeStyle: "short" },
+          },
+          returnToTopLabel: text.top,
+          sidebarMenuLabel: text.menu,
+          darkModeSwitchLabel: text.appearance,
+          langMenuLabel: text.language,
+          copyMarkdown: text.copy,
           // These pages are generated, so the link opens what they come from.
           editLink: {
             pattern: ({ filePath }) => {
@@ -1070,7 +1075,7 @@ const locales = Object.fromEntries(
                 : `texts/${page === "overview/index" ? "index" : page}.json`;
               return `https://github.com/dagucloud/docs/edit/main/i18n/${language}/${source}`;
             },
-            text: editText,
+            text: text.edit,
           },
         },
       },
@@ -1089,7 +1094,7 @@ const markdown = markdownPages({
         links: menuLinks(fullSidebar.find((s) => s.text === name)),
       }))
     ),
-    ...Object.values(languages)
+    ...Object.values(liveLanguages)
       .filter(({ ownTab }) => ownTab)
       .map(({ ownTab, label }) => ({
         title: `${ownTab.text} (${label})`,
@@ -1206,9 +1211,7 @@ export default withMermaid(
         label: "On this page",
       },
 
-      nav: tabNav,
-
-      sidebar: tabSidebar,
+      menu,
 
       socialLinks: [
         { icon: "github", link: "https://github.com/dagucloud/dagu" },
@@ -1224,7 +1227,21 @@ export default withMermaid(
         provider: "local",
         options: {
           locales: Object.fromEntries(
-            Object.entries(languages).map(([code, { search }]) => [code, { translations: search }])
+            Object.entries(liveLanguages).map(([code, { text }]) => [
+              code,
+              {
+                translations: {
+                  button: { buttonText: text.search, buttonAriaLabel: text.search },
+                  modal: {
+                    displayDetails: text.details,
+                    resetButtonTitle: text.reset,
+                    backButtonTitle: text.close,
+                    noResultsText: text.none,
+                    footer: { selectText: text.select, navigateText: text.navigate, closeText: text.close },
+                  },
+                },
+              },
+            ])
           ),
           miniSearch: {
             options: {

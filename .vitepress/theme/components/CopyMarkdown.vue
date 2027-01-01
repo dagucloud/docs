@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useData } from 'vitepress'
 
-const { page, lang } = useData()
+const { page, theme } = useData()
 const state = ref('idle')
 
 // The English home page comes from a route with parameters.
@@ -10,11 +10,11 @@ const isHome = computed(
   () => page.value.params || /^[a-z]{2}\/(overview\/)?index\.md$/.test(page.value.relativePath)
 )
 
-const labels = computed(() =>
-  lang.value === 'ja'
-    ? { idle: 'Markdown でコピー', copied: 'コピーしました', failed: 'コピーできませんでした' }
-    : { idle: 'Copy as Markdown', copied: 'Copied', failed: 'Could not copy' }
-)
+const labels = computed(() => {
+  const [idle, copied, failed] =
+    theme.value.copyMarkdown ?? ['Copy as Markdown', 'Copied', 'Could not copy']
+  return { idle, copied, failed }
+})
 
 async function load() {
   const response = await fetch(`/${page.value.relativePath}`)
