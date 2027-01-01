@@ -1,0 +1,18 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "Execute o Dagu em uma VM do exe.dev, que o disponibiliza por HTTPS em um URL privado exe.xyz sem configurar domínio ou certificado.",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "Execute o Dagu em uma VM do exe.dev com um comando. O exe.dev disponibiliza a porta exposta pela imagem, `8080`, por HTTPS em `https://<vm-name>.exe.xyz`, sem precisar configurar domínio, certificado ou proxy.",
+  "Prerequisites": "Pré-requisitos",
+  "An exe.dev account with your SSH key registered.": "Uma conta do exe.dev com sua chave SSH cadastrada.",
+  "Deploy": "Implantar",
+  "Create the VM from the Dagu image:": "Crie a VM a partir da imagem do Dagu:",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "O comando cria a VM e exibe o nome e o URL dela. Ele não abre uma sessão interativa.",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "Abra o URL `https://<vm-name>.exe.xyz` exibido. O exe.dev solicita que você faça login, pois o URL é privado para usuários com acesso à VM.",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "O disco da VM mantém os dados do Dagu em `/var/lib/dagu` entre reinicializações.",
+  "Make It Public": "Tornar público",
+  "Create the administrator first, then open the URL to everyone:": "Crie primeiro o administrador e depois abra o URL para todos:",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "`ssh exe.dev share set-private <vm-name>` torna o URL privado novamente.",
+  "Next Steps": "Próximas etapas",
+  "Pin a [versioned image](L1) for production.": "Fixe uma [imagem com versão definida](L1) para produção.",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "Faça backup de `/var/lib/dagu` conforme descrito em [Backup e restauração](L1).",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "Consulte a documentação do exe.dev sobre [proxy HTTPS](L1) e [disco persistente](L2)."
+}

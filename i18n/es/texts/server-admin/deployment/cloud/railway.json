@@ -1,0 +1,23 @@
+{
+  "Deploy Dagu on Railway from the official template or the Docker image, with a Volume for its data and a public HTTPS domain.": "Despliega Dagu en Railway desde la plantilla oficial o la imagen de Docker, con un Volume para los datos y un dominio HTTPS público.",
+  "Run Dagu on Railway as one service with a Volume and a public HTTPS domain. The official template does every step below for you.": "Ejecuta Dagu en Railway como un único servicio con un Volume y un dominio HTTPS público. La plantilla oficial realiza todos los pasos siguientes por ti.",
+  "Deploy With the Template": "Desplegar con la plantilla",
+  "[![Deploy on Railway](L1)](L2)": "[![Desplegar en Railway](L1)](L2)",
+  "The [official template](L1) creates the service, the Volume, the public domain, and the variables listed under [Deploy Manually](L2). It generates the initial admin password, which the service's **Variables** tab shows as `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Continue at [Sign In](L3).": "La [plantilla oficial](L1) crea el servicio, el Volume, el dominio público y las variables que se indican en [Desplegar manualmente](L2). Genera la contraseña inicial del administrador, que aparece en la pestaña **Variables** del servicio como `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Continúa en [Iniciar sesión](L3).",
+  "Deploy Manually": "Desplegar manualmente",
+  "Select **New Project > Empty project**.": "Selecciona **New Project > Empty project**.",
+  "Select **Add a Service > Docker Image** and enter `ghcr.io/dagucloud/dagu:latest`.": "Selecciona **Add a Service > Docker Image** e introduce `ghcr.io/dagucloud/dagu:latest`.",
+  "Add a Volume mounted at `/var/lib/dagu`.": "Añade un Volume montado en `/var/lib/dagu`.",
+  "Add these variables:": "Añade estas variables:",
+  "Keep **Serverless** disabled and replicas at `1`.": "Mantén **Serverless** desactivado y el número de réplicas en `1`.",
+  "Under **Networking**, generate a public domain for port `8080`.": "En **Networking**, genera un dominio público para el puerto `8080`.",
+  "Add `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` and deploy the staged changes.": "Añade `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` y despliega los cambios preparados.",
+  "Sign In": "Iniciar sesión",
+  "Open the generated HTTPS URL and sign in as `admin`.": "Abre la URL HTTPS generada e inicia sesión como `admin`.",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the staged change.": "Elimina las dos variables `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` y despliega el cambio preparado.",
+  "Platform Limits": "Limitaciones de la plataforma",
+  "**Root user:** Railway mounts Volumes as root, so `PUID=0` and `PGID=0` run Dagu and its workflows as root. To run as UID `1000`, build a custom image with an [init script](L1) that changes the ownership of `/var/lib/dagu`.": "**Usuario root:** Railway monta los Volumes como root, así que `PUID=0` y `PGID=0` ejecutan Dagu y sus workflows como root. Para ejecutarlos como UID `1000`, crea una imagen personalizada con un [script de inicialización](L1) que cambie la propiedad de `/var/lib/dagu`.",
+  "**One instance:** a service has one Volume and cannot use replicas while it is attached. A redeploy has a short downtime.": "**Una instancia:** un servicio tiene un Volume y no puede usar réplicas mientras esté conectado. Un nuevo despliegue causa una breve interrupción.",
+  "**Backups:** turn on [Volume backups](L1).": "**Copias de seguridad:** activa las [copias de seguridad de Volume](L1).",
+  "Use a [versioned image](L1) for production. See Railway's [Volume](L2) and [public networking](L3) documentation.": "Usa una [imagen versionada](L1) en producción. Consulta la documentación de Railway sobre [Volume](L2) y [red pública](L3)."
+}

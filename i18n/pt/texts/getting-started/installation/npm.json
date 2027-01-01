@@ -1,0 +1,13 @@
+{
+  "Install the Dagu binary through the @dagucloud/dagu npm package on macOS, Linux, or Windows, for machines and CI jobs that already use Node.js.": "Instale o binário do Dagu pelo pacote npm @dagucloud/dagu no macOS, Linux ou Windows, para máquinas e tarefas de CI que já usam Node.js.",
+  "Install with npm": "Instalar com npm",
+  "The `@dagucloud/dagu` package installs the Dagu binary for your platform and puts `dagu` on your `PATH`. Use it where Node.js is already set up, such as a CI job. It installs the binary only, with no background service.": "O pacote `@dagucloud/dagu` instala o binário do Dagu para a sua plataforma e coloca `dagu` no seu `PATH`. Use-o onde o Node.js já estiver configurado, como em uma tarefa de CI. Ele instala apenas o binário, sem serviço em segundo plano.",
+  "Requirements": "Requisitos",
+  "Node.js 14 or later and npm": "Node.js 14 ou posterior e npm",
+  "One of these platforms: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x), or Windows (x64, arm64, ia32)": "Uma destas plataformas: macOS (arm64, x64), Linux (x64, arm64, armv6, armv7, ia32, ppc64, s390x) ou Windows (x64, arm64, ia32)",
+  "Install": "Instalar",
+  "npm installs the binary from a platform package, such as `@dagucloud/dagu-linux-x64`, as an optional dependency. If that package is missing, the package's `postinstall` script downloads it from the npm registry instead. `--ignore-scripts=false` keeps that script enabled when your npm config sets `ignore-scripts=true`.": "O npm instala o binário de um pacote da plataforma, como `@dagucloud/dagu-linux-x64`, como dependência opcional. Se esse pacote estiver ausente, o script `postinstall` do pacote faz o download dele do registro do npm. `--ignore-scripts=false` mantém esse script habilitado quando a configuração do npm define `ignore-scripts=true`.",
+  "Verify": "Verificar",
+  "Next Step": "Próxima etapa",
+  "Run a first workflow with the [Quickstart](L1). To remove the package, run `npm uninstall -g @dagucloud/dagu`.": "Execute um primeiro workflow com o [Início rápido](L1). Para remover o pacote, execute `npm uninstall -g @dagucloud/dagu`."
+}

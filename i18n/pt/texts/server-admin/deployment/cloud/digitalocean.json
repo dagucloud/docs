@@ -1,0 +1,19 @@
+{
+  "Run Dagu on a DigitalOcean Droplet with private Tailscale HTTPS, using user data and no SSH session.": "Execute o Dagu em um Droplet do DigitalOcean com HTTPS privado do Tailscale, usando dados do usuário e sem uma sessão SSH.",
+  "Run Dagu on a Droplet that you reach only over your [private Tailscale network](L1). A user data script installs everything, so the Droplet needs no inbound port and you need no SSH session.": "Execute o Dagu em um Droplet acessível somente pela sua [rede privada do Tailscale](L1). Um script de dados do usuário instala tudo, então o Droplet não precisa de uma porta de entrada e você não precisa de uma sessão SSH.",
+  "Prerequisites": "Pré-requisitos",
+  "A DigitalOcean account.": "Uma conta do DigitalOcean.",
+  "Deploy": "Implantar",
+  "Select **Create > Droplets** and choose Ubuntu LTS.": "Selecione **Create > Droplets** e escolha Ubuntu LTS.",
+  "Above **Finalize Details**, expand **Additional Options**, enable **Startup scripts**, and paste this script after replacing both placeholders:": "Acima de **Finalize Details**, expanda **Additional Options**, ative **Startup scripts** e cole este script depois de substituir os dois espaços reservados:",
+  "[What the script does](L1).": "[O que o script faz](L1).",
+  "Attach a Cloud Firewall with no inbound rules, and with outbound TCP and UDP allowed.": "Associe um Cloud Firewall sem regras de entrada e com TCP e UDP de saída permitidos.",
+  "Create the Droplet.": "Crie o Droplet.",
+  "Verify": "Verificar",
+  "Open the Droplet's HTTPS name from the **Machines** page in the Tailscale admin console.": "Abra o nome HTTPS do Droplet na página **Machines** do console de administração do Tailscale.",
+  "Troubleshoot": "Solucionar problemas",
+  "User data runs on the first boot only and cannot be edited after creation. If setup fails, open the Recovery Console and read `/var/log/cloud-init-output.log`. Revoke the unused auth key before you rebuild the Droplet.": "Os dados do usuário são executados somente na primeira inicialização e não podem ser editados após a criação. Se a configuração falhar, abra o Recovery Console e leia `/var/log/cloud-init-output.log`. Revogue a chave de autenticação não utilizada antes de recriar o Droplet.",
+  "Data and Upgrades": "Dados e atualizações",
+  "The `dagu-data` Docker volume lives on the Droplet disk. Power off and snapshot the Droplet before you delete it. Attaching a DigitalOcean Volume later does not move Docker's data.": "O volume Docker `dagu-data` fica no disco do Droplet. Desligue e crie um snapshot do Droplet antes de excluí-lo. Anexar um DigitalOcean Volume posteriormente não move os dados do Docker.",
+  "See DigitalOcean's [Droplet user data](L1) and Tailscale's [Serve](L2) documentation.": "Consulte a documentação do DigitalOcean sobre [dados do usuário do Droplet](L1) e a documentação do Tailscale sobre [Serve](L2)."
+}

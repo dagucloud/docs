@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "Obtén JSON validado de un paso chat.completion con output_schema y lee cada propiedad como salida del paso.",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "Con `output_schema`, el modelo responde con un objeto JSON con la estructura que defines, y cada campo se convierte en una salida del paso. Úsalo cuando los pasos posteriores necesiten valores, como una categoría o un importe, en lugar de texto.",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` es un esquema JSON. Se coloca junto a `with`:",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "El paso escribe una línea de JSON en su stdout, por ejemplo `{\"amount\":12.5,\"category\":\"refund\"}`. La respuesta nunca se transmite en streaming.",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "Dagu comprueba la estructura de la respuesta, pero no puede comprobar si es correcta. Cuando el texto puede no contener un valor, omite su campo de `required`. De lo contrario, el modelo puede inventar un valor.",
+  "Rules for the Schema": "Reglas del esquema",
+  "The top level has `type: object` and at least one entry in `properties`.": "El nivel superior tiene `type: object` y al menos una entrada en `properties`.",
+  "Every name in `required` is also in `properties`.": "Cada nombre de `required` también aparece en `properties`.",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "El paso no puede usar `web_search`, y ninguna de sus [herramientas](L1) puede llamarse `respond`.",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "Dagu elimina de la respuesta todos los campos que no aparecen en `properties`. Cuando un paso posterior hace referencia a uno de esos campos, `dagu validate` muestra una advertencia.",
+  "When the Answer Does Not Match": "Cuando la respuesta no coincide",
+  "Dagu tells the model what is wrong, and asks it once more.": "Dagu le indica al modelo qué está mal y le pide que lo intente una vez más.",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "Si la segunda respuesta tampoco coincide, Dagu pregunta al siguiente modelo de la [lista de `model`](L1).",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "Si ningún modelo da una respuesta válida, el paso falla con `the model gave no answer that matches output_schema`.",
+  "The stderr of the step shows each rejected answer.": "stderr del paso muestra cada respuesta rechazada.",
+  "Use It With Tools": "Usarlo con herramientas",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "El modelo responde llamando a una herramienta llamada `respond`, que Dagu añade a la solicitud. Dagu también acepta una respuesta en texto si es un objeto JSON. Si el paso tiene otras [herramientas](L1), el modelo puede llamarlas primero. Si llega a `max_tool_iterations` sin responder, este modelo ha fallado y Dagu pregunta al siguiente."
+}

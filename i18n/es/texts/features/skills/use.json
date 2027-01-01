@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "Indica habilidades en los pasos chat.completion, harness.run y agent.run, en YAML o en el editor de workflows, y consulta cuándo las lee un paso.",
+  "Use Skills in Steps": "Usar habilidades en los pasos",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "Un paso indica las [habilidades](L1) que puede usar su modelo o agente. Estos pasos admiten habilidades:",
+  "Step": "Paso",
+  "What the model or agent gets": "Qué recibe el modelo o agente",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "El nombre y la descripción de cada habilidad, y las herramientas `load_skill` y `read_skill_file` para leer una. Consulta [Dar habilidades al modelo](L1).",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "Una copia de cada habilidad en el directorio de trabajo del paso, donde el agente busca habilidades. `harness.run` también puede instalar habilidades desde GitHub. Consulta [Habilidades para agentes de programación](L1).",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "Las habilidades, sin una copia en el directorio de trabajo. Consulta [Habilidades en `agent.run`](L1).",
+  "In the Workflow Editor": "En el editor de workflows",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "Los formularios de los pasos `chat.completion` y `agent.run` tienen una sección **Skills**. **Add a skill** muestra las habilidades con sus descripciones. No puedes elegir una habilidad marcada como **Refused**. **Manage skills** abre la página **Skills** en una pestaña nueva.",
+  "In YAML": "En YAML",
+  "List the names of the skills under `with.skills`:": "Indica los nombres de las habilidades en `with.skills`:",
+  "When a Step Reads Its Skills": "Cuándo lee un paso sus habilidades",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "Un paso puede indicar como máximo 20 habilidades. `dagu validate` rechaza una habilidad que no existe o tiene un [error](L1).",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "Un paso lee sus habilidades al iniciarse y de nuevo en cada reintento, así que una edición se aplica a los pasos que se inicien después. Si mientras tanto se elimina una habilidad o se produce un error, el paso falla al iniciarse y el error indica qué habilidad lo causó.",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "Un paso `chat.completion` registra el nombre, la descripción y la versión de cada habilidad que leyó, para que la ejecución muestre qué instrucciones tenía el modelo.",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "Un paso en un [worker](L1) obtiene sus habilidades del coordinador al iniciarse. No hace falta copiar nada a los workers.",
+  "Related": "Relacionado",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[Dar habilidades al modelo](L1): cómo un modelo `chat.completion` carga habilidades",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[Habilidades para agentes de programación](L1): habilidades para agentes de programación, incluidas las de GitHub"
+}

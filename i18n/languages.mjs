@@ -142,6 +142,7 @@ export const languages = {
     },
   },
   pt: {
+    live: true,
     name: "Brazilian Portuguese",
     label: "Português",
     description:
@@ -195,6 +196,7 @@ export const languages = {
     },
   },
   es: {
+    live: true,
     name: "Spanish",
     label: "Español",
     description:

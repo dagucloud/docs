@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "Chame um pacote de ação de qualquer repositório GitHub ou Git usando owner/repo@version e crie, teste e publique seu próprio pacote.",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "Uma ação de terceiros é um [pacote de ação](L1) mantido fora da organização `dagucloud`: um repositório Git com um manifesto `dagu-action.yaml` e um workflow. Use um pacote quando uma unidade reutilizável tiver seus próprios scripts, ferramentas ou várias etapas, e várias equipes ou workflows precisarem compartilhá-la em uma versão fixada.",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "Para um wrapper pequeno em torno de uma etapa integrada, basta uma [ação personalizada](L1) em YAML.",
+  "Call an Action": "Chamar uma ação",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` busca `github.com/owner/repo`. Para outro host Git ou um servidor privado, use uma URL Git:",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "A versão é obrigatória. Fixe uma tag confiável ou um SHA de commit completo, pois o pacote é executado com o mesmo acesso que qualquer etapa no host. Repositórios privados usam as credenciais do `git` da conta que executa o Dagu. Consulte [Nomear uma ação e sua versão](L1).",
+  "Build a Package": "Criar um pacote",
+  "The package below backs the `acme/file-checksum` call above.": "O pacote abaixo dá suporte à chamada `acme/file-checksum` acima.",
+  "**Lay out the repository.**": "**Organize o repositório.**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**Escreva o manifesto.** Ele nomeia o workflow e os esquemas de entrada e saída.",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**Escreva o workflow.** Cada campo `with:` chega como um parâmetro. `stdout.outputs` retorna stdout como a saída `sha256`.",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**Teste a partir de um checkout local.** Um caminho `source:` executa o diretório como está, sem commit nem tag:",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**Crie uma tag e envie.** Execute `git tag v1.0.0` e `git push origin v1.0.0`. Agora, quem chamar a ação poderá usar `acme/file-checksum@v1.0.0`.",
+  "Package Rules": "Regras dos pacotes",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[Execução de pacotes de ação](L1) contém as regras que um pacote deve seguir:",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[Manifesto](L1): as chaves aceitas por `dagu-action.yaml`.",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[Entradas](L1): como o workflow lê os valores que quem o chama passa em `with:`.",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[Diretório de trabalho e tamanho](L1): onde o workflow é executado e qual pode ser o tamanho de um pacote. O workflow não pode definir `working_dir`.",
+  "[Tools](L1): the CLIs that the package brings.": "[Ferramentas](L1): as CLIs incluídas no pacote.",
+  "[Outputs](L1): the ways to return values to the caller.": "[Saídas](L1): as formas de retornar valores para quem chama a ação.",
+  "[Failures](L1): what the caller sees when the package fails.": "[Falhas](L1): o que quem chama a ação vê quando o pacote falha."
+}

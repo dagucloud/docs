@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "Harness personalizado",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "Execute uma CLI de agente que não esteja integrada definindo seu comando, prompt e flags em harnesses.",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "Para executar uma CLI de agente que não esteja [integrada](L1), descreva como o Dagu a inicia em `harnesses:` no nível superior. As etapas usam o nome dela como `provider`. A página [Hermes Agent](L2) traz um exemplo completo.",
+  "Definition Fields": "Campos da definição",
+  "Field": "Campo",
+  "Default": "Padrão",
+  "Description": "Descrição",
+  "required": "obrigatório",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "Nome da CLI no `PATH` ou um caminho. Não é usado em definições [ACP remotas](L1)",
+  "Arguments placed first, such as a subcommand": "Argumentos posicionados primeiro, como um subcomando",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "Como o prompt é passado: `arg`, `flag` ou `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "Flag antes do prompt. Obrigatória com `prompt_mode: flag`",
+  "`before_flags` or `after_flags`": "`before_flags` ou `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "`gnu_long` (`--key`) ou `single_dash` (`-key`), para as flags que o Dagu monta",
+  "Flag of `model` and `effort`, such as `model: --llm`": "Flag de `model` e `effort`, como `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "`acp` se conecta pelo [Agent Client Protocol](L1)",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "Uma definição com o nome de um provedor integrado o substitui naquele DAG.",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "Uma etapa com `sandbox` executa o `binary` do sandbox, não o do host. O Dagu não adiciona nenhuma opção que permita operar sem pedir confirmação. Consulte [CLIs personalizadas em um sandbox](L1)."
+}

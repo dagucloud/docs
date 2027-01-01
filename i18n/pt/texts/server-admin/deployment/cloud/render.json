@@ -1,0 +1,23 @@
+{
+  "Run Dagu on Render as a Web Service from the Docker image, with a Persistent Disk for its data.": "Execute o Dagu no Render como um Web Service usando a imagem Docker, com um Persistent Disk para os dados.",
+  "Run Dagu on Render as a Web Service built from the Docker image, with a Persistent Disk for its data. Render serves it over HTTPS at an `onrender.com` URL.": "Execute o Dagu no Render como um Web Service criado a partir da imagem Docker, com um Persistent Disk para os dados. O Render o disponibiliza por HTTPS em uma URL `onrender.com`.",
+  "Prerequisites": "Pré-requisitos",
+  "A Render account with a paid instance type available. Persistent Disks need a paid service.": "Uma conta do Render com um tipo de instância pago disponível. Persistent Disks exigem um serviço pago.",
+  "Deploy": "Implantar",
+  "Select **+ New > Web Service**.": "Selecione **+ New > Web Service**.",
+  "Under **Source Code**, select **Existing Image**.": "Em **Source Code**, selecione **Existing Image**.",
+  "Enter `ghcr.io/dagucloud/dagu:latest` and select **Connect**.": "Informe `ghcr.io/dagucloud/dagu:latest` e selecione **Connect**.",
+  "Select a paid instance type.": "Selecione um tipo de instância pago.",
+  "Under **Advanced**, add a `1 GB` Persistent Disk mounted at `/var/lib/dagu`.": "Em **Advanced**, adicione um Persistent Disk de `1 GB` montado em `/var/lib/dagu`.",
+  "Add these environment variables:": "Adicione estas variáveis de ambiente:",
+  "Create the service.": "Crie o serviço.",
+  "Sign In": "Entrar",
+  "Open the service's `onrender.com` URL and sign in as `admin`.": "Abra a URL `onrender.com` do serviço e entre como `admin`.",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the change.": "Remova as duas variáveis `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` e implante a alteração.",
+  "Platform Limits": "Limites da plataforma",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the mounted disk is writable. To run as UID `1000`, build a custom image that fixes the disk's ownership.": "**Usuário root:** `PUID=0` e `PGID=0` executam o Dagu e seus workflows como root para que o disco montado possa ser gravado. Para executar com UID `1000`, crie uma imagem personalizada que corrija o proprietário do disco.",
+  "**One instance:** a disk limits the service to one instance and turns off zero-downtime deploys.": "**Uma instância:** um disco limita o serviço a uma instância e desativa implantações sem interrupção.",
+  "**Image updates:** Render does not redeploy an image-backed service when a mutable tag such as `latest` changes. Use **Manual Deploy > Deploy latest reference**, or pin a [versioned image](L1) for production.": "**Atualizações da imagem:** o Render não implanta novamente um serviço baseado em imagem quando uma tag mutável, como `latest`, muda. Use **Manual Deploy > Deploy latest reference** ou fixe uma [imagem com versão](L1) para produção.",
+  "**Snapshots:** Render snapshots the disk daily. Keep your own backups as well; see [Backup and Restore](L1).": "**Snapshots:** o Render cria um snapshot do disco diariamente. Mantenha seus próprios backups também; consulte [Backup e restauração](L1).",
+  "See Render's [prebuilt image](L1) and [Persistent Disk](L2) documentation.": "Consulte a documentação do Render sobre [imagem pré-criada](L1) e [Persistent Disk](L2)."
+}

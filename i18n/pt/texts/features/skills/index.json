@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "O que é uma skill, como um modelo ou agente de programação a usa em uma etapa de workflow e como adicionar sua primeira skill.",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "Uma skill é uma pasta de instruções que ensina um modelo ou agente de programação a fazer um trabalho do seu jeito, como aplicar uma política de reembolso, seguir uma lista de verificação de revisão ou escrever de acordo com o padrão de escrita da empresa. Escreva uma vez, e cada etapa que a mencionar poderá usá-la.",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "Sem uma skill, essas instruções são copiadas para o prompt de cada etapa que precisa delas. Com uma skill, elas ficam em um só lugar, e uma edição chega a todos os workflows.",
+  "How It Works": "Como funciona",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "O modelo vê primeiro apenas o nome e a descrição de cada skill. Ele lê as instruções quando a tarefa precisa delas, então uma etapa pode oferecer várias skills sem preencher o prompt.",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "Um arquivo `SKILL.md` contém o nome, a descrição e as instruções:",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "Uma skill fornece conhecimento, não acesso: ela não adiciona ferramentas nem permissões à etapa. Para permitir que um modelo aja, forneça [ferramentas](L1).",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "As skills seguem o formato aberto [Agent Skills](L1), então uma skill criada para Claude Code, Codex ou outra ferramenta compatível com o formato também funciona aqui.",
+  "Add Your First Skill": "Adicionar sua primeira habilidade",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "Abra **Resources** › **Skills**, selecione **Add skill** e depois **Create from scratch**.",
+  "Enter the name `refund-policy` and select **Create**.": "Digite o nome `refund-policy` e selecione **Create**.",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "Substitua o texto inicial pelo `SKILL.md` acima e selecione **Save**.",
+  "Name the skill in a step:": "Dê um nome à habilidade em uma etapa:",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "A etapa também precisa da chave de API do provedor. Consulte [Fornecer a chave de API a uma etapa](L1).",
+  "In This Section": "Nesta seção",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[Escrever uma habilidade](L1): os arquivos de uma habilidade e o que torna uma descrição boa.",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[Adicionar e gerenciar habilidades](L1): importe de uma pasta, de um arquivo ZIP ou do GitHub; depois edite, baixe e controle quem pode alterá-las.",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[Usar habilidades em etapas](L1): indique habilidades em etapas `chat.completion` e `harness.run`.",
+  "[Reference](L1): errors, warnings, and limits.": "[Referência](L1): erros, avisos e limites.",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "Estas páginas abordam as habilidades usadas pelas etapas de workflow. Para ensinar sua ferramenta de programação, como Claude Code ou Codex, a escrever YAML de workflow, consulte [Habilidade para ferramentas de programação](L1)."
+}
