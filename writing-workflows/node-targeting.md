@@ -248,6 +248,18 @@ The **Nodes** tab of a run or sub-run has one row per node, with its run for eac
 
 Over the API, `GET /api/v1/dag-runs/{name}/{dagRunId}/node-runs` lists the same rows. See [Node Endpoints](/web-ui/api#node-runs) for its filters.
 
+## Preview the Nodes of a Run {#preview-nodes}
+
+The run dialog shows a **Target preview** with the nodes of each step, for the parameters and the node limit in the dialog:
+
+- Disabled nodes, offline workers, and nodes outside the limit are marked.
+- A step that would fail shows its error, such as `unknown node "web99"`.
+- Steps whose nodes are known only during the run are listed together. Their selector reads an environment variable, a param with `eval`, or a param that is still incomplete, or they start a child workflow without `nodes`.
+
+The preview opens no SSH connection and checks no preconditions. Dagu matches the nodes again when each step starts.
+
+Over the API, `POST /api/v1/dags/{fileName}/node-preview` returns the same nodes and errors. See [Preview the Nodes of Each Step](/web-ui/api#node-preview).
+
 ## Narrow a Run to Listed Nodes
 
 To run on only some of the matched nodes, start the run with a list of node names:
@@ -263,8 +275,7 @@ Each step with `nodes` then runs only on the matched nodes that are in the list.
 | `dagu start`, `dagu enqueue` | `--node`, repeatable |
 | API start, start-sync, and enqueue, for a DAG file or an inline spec | `targetNodes` |
 | MCP `dagu_execute` start and enqueue | `targetNodes` |
-
-The run dialog of the UI takes a node only for a [`node: required` DAG](#start-the-workflow-on-one-node).
+| The run dialog of the UI | **Limit this run to selected nodes**, shown when the DAG has steps with `nodes` or child workflows |
 
 A step whose matched nodes are all missing from the list is `skipped`, and later steps still run. The run fails with `no listed node was selected` when its steps matched nodes, child runs included, but none of these nodes is in the list.
 

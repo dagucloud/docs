@@ -236,6 +236,26 @@ An ephemeral run executes like any run, and its details, step logs, step outputs
 
 `POST /dags/{fileName}/start-sync`, which waits until the run ends, is deprecated. Start the run and [check its status](#check-run-status) instead.
 
+### Preview the Nodes of Each Step {#node-preview}
+
+`POST /dags/{fileName}/node-preview` returns the nodes that each step would run on, without starting a run. The body takes `params`, as a start does:
+
+```bash
+curl -s -X POST "$DAGU_URL/dags/deploy/node-preview" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{"params": "[{\"role\":\"web\"}]"}'
+```
+
+```json
+[
+  {"step": "restart", "nodes": [{"name": "web01"}, {"name": "web02", "disabled": true}]},
+  {"step": "clear cache", "nodes": [], "error": "failed to match nodes \"cache01,web99\": unknown node \"web99\""},
+  {"step": "notify", "nodes": [], "deferred": true}
+]
+```
+
+`offline` marks a worker that is not connected. `deferred` marks a step whose nodes are known only during the run. The nodes are those of this server, so `remoteNode` takes only `local`.
+
 ### Check Run Status
 
 ```bash
@@ -825,6 +845,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | --- | --- | --- |
 | `POST` | `/dags/{fileName}/start` | Start a run. See [Start a Run](#start-dag) |
 | `POST` | `/dags/{fileName}/start-preview` | Preview the steps a selected-steps run carries |
+| `POST` | `/dags/{fileName}/node-preview` | [Preview the nodes of each step](#node-preview) |
 | `POST` | `/dags/{fileName}/start-sync` | Deprecated. Start a run and wait until it ends |
 | `POST` | `/dags/{fileName}/enqueue` | Queue a run. See [Enqueue a Run](#enqueue-a-run) |
 | `GET` | `/dags/{fileName}/slot-preview` | Resolve the schedule slot a run would get |
