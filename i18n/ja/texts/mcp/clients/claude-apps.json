@@ -32,7 +32,7 @@
   "Choose a **Role**, and select **Create key**. Pick the lowest role that covers the job: **Viewer** reads, **Operator** also starts and stops runs, and **Developer**, the default, also edits workflows.": "**Role** を選び、**Create key** を選びます。用途を満たす最も低いロールを選びます。**Viewer** は読み取り、**Operator** は実行の開始と停止も行い、既定の **Developer** はワークフローの編集も行います。",
   "In Claude Desktop, open **Settings** › **Developer** › **Edit Config**. This opens `claude_desktop_config.json`:": "Claude Desktop で **Settings** › **Developer** › **Edit Config** を開きます。`claude_desktop_config.json` が開きます。",
   "macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`": "macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`",
-  "Windows: `%APPDATA%\\Claude\\claude_desktop_config.json`": "Windows: `%APPDATA%\\Claude\\claude_desktop_config.json`",
+  "Windows: `%LOCALAPPDATA%\\Claude-Data\\claude_pzs8sxrjxfjjc\\claude_desktop_config.json`": "Windows: `%LOCALAPPDATA%\\Claude-Data\\claude_pzs8sxrjxfjjc\\claude_desktop_config.json`",
   "Add the entry under **Add Dagu to the agent** to that file. If the file already lists servers, put the `dagu` entry inside its `mcpServers` object. For a plain `http://` URL on a trusted private network, also add `\"--allow-http\"` to `args`.": "**Add Dagu to the agent** の項目をファイルに追加します。ファイルにサーバーがすでに記載されている場合は、`dagu` の項目を `mcpServers` オブジェクトの中に追加します。信頼できるプライベートネットワーク上で通常の `http://` URL を使う場合は、`args` に `\"--allow-http\"` も追加します。",
   "Quit and reopen Claude Desktop, and ask Claude to list your Dagu workflows. When the call arrives, **Ask the agent** changes to **Connected**.": "Claude Desktop を終了して再度開き、Claude に Dagu のワークフロー一覧を依頼します。呼び出しが届くと、**Ask the agent** が **Connected** に変わります。",
   "The entry holds the key in plain text, and the dialog shows it only once. To get a new key, select **Replace key** in the dialog, and paste the new entry over the old one. The old key stops working.": "設定にはキーがプレーンテキストで保存され、ダイアログに表示されるのは一度だけです。新しいキーを取得するには、ダイアログで **Replace key** を選び、新しい設定を古い設定に上書きします。古いキーは使えなくなります。",
@@ -43,7 +43,7 @@
   "**Add** reports an error for the header": "ヘッダーで **Add** を選ぶとエラーが表示される",
   "Claude does not accept the header name. Put the key in the URL instead.": "Claude がヘッダー名を受け付けていません。代わりに URL にキーを指定します。",
   "Claude Desktop shows no `dagu` server": "Claude Desktop に `dagu` サーバーが表示されない",
-  "Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%APPDATA%\\Claude\\logs` on Windows.": "Node.js 18 以降をインストールして、Claude Desktop を再起動します。ログは macOS では `~/Library/Logs/Claude`、Windows では `%APPDATA%\\Claude\\logs` にあります。",
+  "Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%LOCALAPPDATA%\\Claude\\logs` on Windows.": "Node.js 18 以降をインストールして、Claude Desktop を再起動します。ログは macOS では `~/Library/Logs/Claude`、Windows では `%LOCALAPPDATA%\\Claude\\logs` にあります。",
   "For errors that your server returns, see [Troubleshooting](L1).": "サーバーから返されたエラーについては、[トラブルシューティング](L1)を参照してください。",
   "Reference: [Custom connectors using remote MCP](L1)": "参考: [リモート MCP を使ったカスタムコネクタ](L1)"
 }
