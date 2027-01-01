@@ -258,7 +258,7 @@ A key with the **Developer** role can write steps that run commands on the host.
 :::
 
 - **Claude, ChatGPT, or several servers:** connect through [Remote MCP](/mcp/dagu-cloud), which needs no inbound port.
-- **No running server:** install the `dagu` skill, and your coding tool writes and validates workflow files on its own. A tool without skill support can read `llms.txt` instead. See [Skill for Coding Tools](/ai/skills).
+- **No running server:** install the `dagu` skill, and your coding tool writes and validates workflow files on its own. A tool without skill support can read [`llms.txt`](https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt) instead. See [Skill for Coding Tools](/ai/skills).
 
   ```bash
   gh skill install dagucloud/dagu dagu

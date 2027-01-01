@@ -915,6 +915,123 @@ const kilnCodeTheme = {
   ],
 };
 
+// The tabs of the top bar. The side menu of a page lists only the sections of
+// its tab. Every section of `fullSidebar` belongs to one tab.
+const menuTabs = [
+  {
+    text: "Get Started",
+    link: "/getting-started/quickstart",
+    sections: ["Quickstart", "Installation", "Community"],
+  },
+  {
+    text: "Workflows",
+    link: "/writing-workflows/",
+    sections: ["Workflows", "Embedding"],
+  },
+  { text: "AI", link: "/ai/", sections: ["AI", "MCP"] },
+  { text: "Actions", link: "/step-types/shell", sections: ["Actions"] },
+  { text: "UI", link: "/overview/web-ui", sections: ["UI"] },
+  {
+    text: "Operations",
+    link: "/server-admin/",
+    sections: [
+      "Operations",
+      "Distributed Execution",
+      "Observability",
+      "Users and Access",
+    ],
+  },
+  {
+    text: "Dagu Cloud",
+    link: "/overview/dagu-cloud",
+    sections: ["Dagu Cloud"],
+  },
+];
+
+const { nav: tabNav, sidebar: tabSidebar } = buildMenu(menuTabs, fullSidebar);
+
+// buildMenu returns the top bar and the side menus by path. A directory goes
+// to the tab that lists most of its pages, and each page that only another tab
+// lists gets a key of its own.
+function buildMenu(tabs, sections) {
+  const menus = tabs.map((tab) =>
+    tab.sections.map((name) => {
+      const section = sections.find((s) => s.text === name);
+      if (!section) throw new Error(`Unknown menu section: ${name}`);
+      // With several sections in a tab, only the one being read is open.
+      return tab.sections.length > 1 ? { ...section, collapsed: true } : section;
+    })
+  );
+  for (const { text } of sections) {
+    if (!tabs.some((tab) => tab.sections.includes(text))) {
+      throw new Error(`Menu section without a tab: ${text}`);
+    }
+  }
+
+  const pageTabs = new Map();
+  menus.forEach((menu, tab) => {
+    for (const link of menu.flatMap(menuLinks)) {
+      pageTabs.set(link, (pageTabs.get(link) ?? new Set()).add(tab));
+    }
+  });
+
+  const counts = new Map();
+  for (const [link, owners] of pageTabs) {
+    const dir = link.replace(/[^/]*$/, "");
+    const count = counts.get(dir) ?? tabs.map(() => 0);
+    for (const tab of owners) count[tab]++;
+    counts.set(dir, count);
+  }
+
+  // The first tab also serves pages that no section lists.
+  const keyTabs = new Map([["/", 0]]);
+  for (const [dir, count] of counts) {
+    keyTabs.set(dir, count.indexOf(Math.max(...count)));
+  }
+  for (const [link, owners] of pageTabs) {
+    if (owners.has(keyTabs.get(link.replace(/[^/]*$/, "")))) continue;
+    keyTabs.set(link.replace(/\/$/, "/index") + ".md", [...owners][0]);
+  }
+
+  // VitePress takes the first matching key among those of the same depth, so
+  // the longer key has to come first.
+  const keys = [...keyTabs.keys()].sort((a, b) => b.length - a.length);
+
+  // The path of a page as `activeMatch` sees it: no extension, no "index".
+  const pattern = (key) =>
+    key.endsWith(".md") ? key.slice(0, -3).replace(/\/index$/, "/") + "$" : key;
+
+  const sidebar = Object.fromEntries(
+    keys.map((key) => [key, menus[keyTabs.get(key)]])
+  );
+  // No section lists the home page, so its first section is opened here.
+  const [first, ...rest] = menus[0];
+  sidebar["/"] = [{ ...first, collapsed: false }, ...rest];
+
+  return {
+    sidebar,
+    nav: tabs.map(({ text, link }, tab) => ({
+      text,
+      link,
+      activeMatch: keys
+        .filter((key) => keyTabs.get(key) === tab)
+        .map((key) => {
+          const others = keys.filter(
+            (k) => k !== key && k.startsWith(key) && keyTabs.get(k) !== tab
+          );
+          const except = others.map((k) => pattern(k).slice(key.length));
+          return `^${pattern(key)}${except.length ? `(?!${except.join("|")})` : ""}`;
+        })
+        .join("|"),
+    })),
+  };
+}
+
+function menuLinks({ link, items = [] }) {
+  const own = link?.startsWith("/") ? [link.replace(/#.*/, "")] : [];
+  return [...own, ...items.flatMap(menuLinks)];
+}
+
 const jaSidebar = [
   {
     text: "はじめに",
@@ -1032,6 +1149,8 @@ export default withMermaid(
     },
     lastUpdated: true,
     cleanUrls: true,
+    // Headings stop below both header rows.
+    scrollOffset: { selector: [".NavTabs", ".VPLocalNav"], padding: 70 },
     srcExclude: ["README.md", "feature-request-*.md", "superpowers/**"],
     sitemap: {
       hostname: siteUrl,
@@ -1124,33 +1243,9 @@ export default withMermaid(
         label: "On this page",
       },
 
-      nav: [
-        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$|server-admin/(?:deployment(?!/(?:high-availability|multi-environment))|system-requirements|authentication/tls|tunnel|security-questionnaire|support-policy))" },
-        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/|writing-workflows/backfill$)" },
-        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$)|overview/cloud-remote-access)" },
-        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$)|backfill$)|features/(?!identity(?:/|$))|server-admin/authentication/(?:webhooks|public-webhook-urls))" },
-        { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
-        { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
-        { text: "Operations", link: "/server-admin/", activeMatch: "^/(?!server-admin/(?:deployment(?!/(?:high-availability|multi-environment))|system-requirements|authentication/tls|tunnel|security-questionnaire|support-policy)|server-admin/authentication/(?:webhooks|public-webhook-urls))server-admin(?:/|$)" },
-        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|self-host-license)|features/identity(?:/|$))" },
-        { text: "llms.txt", link: "https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt" },
-      ],
+      nav: tabNav,
 
-      sidebar: {
-        "/": fullSidebar,
-        "/overview/": fullSidebar,
-        "/getting-started/": fullSidebar,
-        "/ai/": fullSidebar,
-        "/mcp/": fullSidebar,
-        "/writing-workflows/": fullSidebar,
-        "/step-types/": fullSidebar,
-        "/dagu-actions/": fullSidebar,
-        "/features/": fullSidebar,
-        "/embedding/": fullSidebar,
-        "/web-ui/": fullSidebar,
-        "/server-admin/": fullSidebar,
-        "/migration/": fullSidebar,
-      },
+      sidebar: tabSidebar,
 
       socialLinks: [
         { icon: "github", link: "https://github.com/dagucloud/dagu" },

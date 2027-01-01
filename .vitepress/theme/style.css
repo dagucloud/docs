@@ -237,6 +237,45 @@ h1.title {
   box-shadow: var(--kiln-glow-violet);
 }
 
+/* ───────────────────────── Header ───────────────────────── */
+/* The tabs are a second header row (NavTabs.vue). VitePress moves everything
+   below the header down by --vp-layout-top-height. */
+:root {
+  --nav-tabs-height: 48px;
+}
+.Layout > .VPNav.VPNav {
+  order: -1;
+}
+.VPNavBar .VPNavBarMenu.VPNavBarMenu,
+.VPNavBar .VPNavBarMenu + *::before {
+  display: none;
+}
+@media (min-width: 960px) {
+  :root {
+    --vp-layout-top-height: var(--nav-tabs-height);
+  }
+  .Layout > .VPNav.VPNav {
+    top: 0;
+  }
+  .VPNavBar.VPNavBar.VPNavBar {
+    background-color: var(--vp-nav-bg-color);
+  }
+  /* One line below both rows, none between them. */
+  .VPNavBar.has-sidebar .VPNavBarTitle .title {
+    border-bottom-color: transparent;
+  }
+  .VPNavBar .divider {
+    visibility: hidden;
+  }
+  .VPNavBar .DocSearch-Button {
+    justify-content: space-between;
+    width: 320px;
+  }
+  .VPSidebar .nav {
+    padding-top: 12px;
+  }
+}
+
 /* ───────────────────────── Sidebar rails ───────────────────────── */
 .VPSidebar {
   scrollbar-width: thin;

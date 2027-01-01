@@ -1,6 +1,7 @@
 import DefaultTheme from 'vitepress/theme'
-import { nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { h, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import NavTabs from './components/NavTabs.vue'
 import './style.css'
 
 // Detect user's OS and select appropriate tab in code groups
@@ -48,6 +49,7 @@ function selectedCodeGroupTab(group) {
 
 export default {
   extends: DefaultTheme,
+  Layout: () => h(DefaultTheme.Layout, null, { 'layout-top': () => h(NavTabs) }),
   enhanceApp({ app }) {
     // Register custom components here if needed
   },
