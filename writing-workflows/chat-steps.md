@@ -196,6 +196,7 @@ A turn becomes part of the conversation when the CLI ends by itself, with succes
 An [ACP agent](/step-types/harness/acp) keeps its session itself, and Dagu loads that session for each turn. The agent must support `loadSession`.
 
 - **No automatic retry after the prompt.** When a turn fails after the agent may have received its prompt, Dagu does not retry it. The chat waits with the error, even after the first turn. Check what the agent did, then send a message to go on.
+- **A kept answer is used again.** When the run dies or is stopped after the agent answered, but before the step ended, a retry ends the step with that answer and does not start the agent. The prompt must be the same, the reply at most 1 MiB, the outputs at most 64 KiB of UTF-8 text, and neither may contain a masked value. Otherwise, a chat waits for your next message, and in any other step only a retry by a person sends the prompt again.
 - **The session belongs to one setup.** A later turn needs the same provider, endpoint or command, and working directory.
 - **The step runs on the server's host.** Dagu refuses it on a worker, in a sandbox, and in a container. `ask_user` is not available.
 
@@ -243,7 +244,7 @@ When the person ends the chat of `plan`, `implement` runs one turn in the same c
 - **Order:** In one DAG, each step of a conversation must depend on the one before it, through `depends` or a reference to its output.
 - **Provider:** In one DAG, all steps of a conversation use the same provider. They can mix `harness.run` and `agent.run`, and can run on different hosts. The [providers](#agent-chat-steps) and [refused options](#refused-options) of agent chat steps apply.
 - **With or without a chat:** A step can have `chat: true` or `ask_user: true` beside `conversation`. Without them, it runs one turn and ends. It can then also have `output_schema` or `repeat_policy`.
-- **Retry:** A step without `chat` and `ask_user` runs its prompt again, after the last turn that was kept. The agent then repeats what the failed turn did, so the work must be safe to repeat. A chat step [answers its message again](#lifecycle).
+- **Retry:** A step without `chat` and `ask_user` runs its prompt again, after the last turn that was kept. The agent then repeats what the failed turn did, so the work must be safe to repeat. A chat step [answers its message again](#lifecycle). Other rules apply to [ACP agents](#acp-agents).
 - **Name:** A name has 1 to 64 letters, digits, `_`, `.`, or `-`. It cannot contain `${...}`. A step without `conversation` has a conversation of its own.
 
 `dagu chat show` and the REST API show the whole conversation for each of its steps, and name the step of every turn. The REST API leaves out the turns of runs in a [workspace](/web-ui/workspaces) that you cannot access.
