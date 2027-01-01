@@ -60,6 +60,7 @@ export const languages = {
     },
   },
   zh: {
+    live: true,
     name: "Simplified Chinese",
     label: "简体中文",
     description:
@@ -89,6 +90,7 @@ export const languages = {
     },
   },
   ru: {
+    live: true,
     name: "Russian",
     label: "Русский",
     description:
@@ -116,6 +118,7 @@ export const languages = {
     },
   },
   fr: {
+    live: true,
     name: "French",
     label: "Français",
     description:
@@ -169,6 +172,7 @@ export const languages = {
     },
   },
   de: {
+    live: true,
     name: "German",
     label: "Deutsch",
     description:
@@ -224,6 +228,7 @@ export const languages = {
     },
   },
   hi: {
+    live: true,
     name: "Hindi",
     label: "हिन्दी",
     description:
@@ -252,6 +257,7 @@ export const languages = {
     },
   },
   ar: {
+    live: true,
     name: "Modern Standard Arabic",
     label: "العربية",
     dir: "rtl",

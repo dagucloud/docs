@@ -5,7 +5,7 @@ import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
 import { markdownPages, markdownUrl } from "./markdownPages.js";
 import { liveLanguages } from "../i18n/languages.mjs";
-import { languageWatcher, savedLabels, writeLanguages } from "../i18n/site.mjs";
+import { buildSites, languageWatcher, savedLabels, withAlternates, writeLanguages } from "../i18n/site.mjs";
 import { menuLabels } from "./menu.js";
 
 const siteUrl = "https://docs.dagu.sh";
@@ -1040,7 +1040,12 @@ function menuLinks({ link, items = [] }) {
   return [...own, ...items.flatMap(menuLinks)];
 }
 
-writeLanguages();
+// Set while i18n/build-site.mjs builds one of the other languages.
+const buildsLanguage = Boolean(process.env.DOCS_LANGUAGE);
+// VitePress sets this for a build, and not for the dev server.
+const buildsEnglish = process.env.NODE_ENV === "production" && !buildsLanguage;
+
+if (!buildsLanguage) writeLanguages();
 
 const locales = Object.fromEntries(
   Object.entries(liveLanguages).map(([code, { label, dir, description, text, ownTab }]) => {
@@ -1117,11 +1122,16 @@ export default withMermaid(
     cleanUrls: true,
     // Headings stop below both header rows.
     scrollOffset: { selector: [".NavTabs", ".VPLocalNav"], padding: 70 },
-    srcExclude: ["README.md", "i18n/**", "feature-request-*.md", "superpowers/**"],
+    srcExclude: ["README.md", "i18n/**", "feature-request-*.md", "superpowers/**"]
+      .concat(buildsEnglish ? Object.keys(liveLanguages).map((code) => `${code}/**`) : []),
     sitemap: {
       hostname: siteUrl,
+      transformItems: withAlternates,
     },
-    buildEnd: markdown.buildEnd,
+    async buildEnd(config) {
+      await markdown.buildEnd(config);
+      if (buildsEnglish) await buildSites(config);
+    },
     // The menus of every language would otherwise be part of every page.
     metaChunk: true,
     vite: {

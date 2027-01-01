@@ -15,6 +15,7 @@ How it works:
 3. `check.mjs` checks each answer: code, links, bold, numbers, terms, and UI names. A wrong one is asked for again once, and then stays in English and is listed at the end.
 4. The answers are saved in `<language>/texts/`, by page.
 5. `build.mjs` writes the pages to `/<language>/` when the site is built. That directory is not in git. A text without a translation shows in English.
+6. `site.mjs` builds each language on its own after the English site, to save memory, and puts the results together.
 
 Once a day, a Dagu workflow does this for every live language and pushes the result.
 

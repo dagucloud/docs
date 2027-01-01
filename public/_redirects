@@ -295,3 +295,11 @@
 
 # These pages exist only in Japanese.
 /enterprise/* / 302
+/ar/enterprise/* /ar/ 302
+/de/enterprise/* /de/ 302
+/es/enterprise/* /es/ 302
+/fr/enterprise/* /fr/ 302
+/hi/enterprise/* /hi/ 302
+/pt/enterprise/* /pt/ 302
+/ru/enterprise/* /ru/ 302
+/zh/enterprise/* /zh/ 302

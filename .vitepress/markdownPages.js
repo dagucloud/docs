@@ -1,5 +1,6 @@
 // Publishes every page as Markdown at `<page URL>.md`, and an index of the
 // pages at /llms.txt, for AI tools that read the docs.
+import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -82,7 +83,8 @@ export function markdownPages({ siteUrl, title, description, groups }) {
         const url = markdownUrl(siteUrl, link);
         const name = [new URL(url).pathname.slice(1)]
           .flatMap((p) => [p, p.replace(/\.md$/, "/index.md")])
-          .find((p) => pages.has(p));
+          // The pages of another language are not part of the English build.
+          .find((p) => pages.has(p) || existsSync(path.join(config.srcDir, p)));
         if (!name || listed.has(name)) continue;
         listed.add(name);
         const { meta, body } = await readPage(config, name);

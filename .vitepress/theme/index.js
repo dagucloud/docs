@@ -59,11 +59,13 @@ export default {
   enhanceApp({ router, siteData }) {
     siteData.value = expandMenus(siteData.value)
 
-    // The enterprise pages have no English version, so switching to English
-    // there opens the home page.
+    // The site of each language is a build of its own, so changing to another
+    // one loads the page anew. The enterprise pages exist only in Japanese, so
+    // changing the language there opens the home page.
     router.onBeforeRouteChange = (to) => {
-      if (!/^\/enterprise(\/|$)/.test(to)) return
-      router.go('/')
+      const languageOf = (path) => Object.keys(siteData.value.locales).find((code) => path.startsWith(`/${code}/`))
+      if (typeof window === 'undefined' || languageOf(to) === languageOf(window.location.pathname)) return
+      window.location.assign(to.startsWith('/ja/') ? to : to.replace(/\/enterprise(\/.*)?$/, '/'))
       return false
     }
   },
