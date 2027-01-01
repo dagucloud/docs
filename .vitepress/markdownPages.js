@@ -12,6 +12,26 @@ export function markdownUrl(siteUrl, pageUrl) {
   ).href;
 }
 
+// replaceLinks changes the links of a Markdown page, and leaves its code blocks
+// as they are.
+export function replaceLinks(body, replace) {
+  let fence = "";
+  return body
+    .split("\n")
+    .map((line) => {
+      const mark = line.match(/^\s*(?:>\s*)?(`{3,}|~{3,})/)?.[1];
+      if (mark && (!fence || mark.startsWith(fence))) {
+        fence = fence ? "" : mark;
+        return line;
+      }
+      if (fence) return line;
+      return line
+        .replace(/\]\(([^)\s]+)/g, (_, link) => `](${replace(link)}`)
+        .replace(/\b(href|src)="([^"]+)"/g, (_, name, link) => `${name}="${replace(link)}"`);
+    })
+    .join("\n");
+}
+
 // groups is the content of llms.txt: [{ title, links }], with the links in
 // the order of the menu.
 export function markdownPages({ siteUrl, title, description, groups }) {
@@ -35,8 +55,7 @@ export function markdownPages({ siteUrl, title, description, groups }) {
     return `---\n${header}\n---\n\n${absoluteLinks(config, url, body)}\n`;
   }
 
-  // Links point to the Markdown copies, so a tool can follow them. Code blocks
-  // stay as they are.
+  // Links point to the Markdown copies, so a tool can follow them.
   function absoluteLinks(config, url, body) {
     const pages = new Set(config.pages);
     const absolute = (link) => {
@@ -50,21 +69,7 @@ export function markdownPages({ siteUrl, title, description, groups }) {
       return target.href;
     };
 
-    let fence = "";
-    return body
-      .split("\n")
-      .map((line) => {
-        const mark = line.match(/^\s*(?:>\s*)?(`{3,}|~{3,})/)?.[1];
-        if (mark && (!fence || mark.startsWith(fence))) {
-          fence = fence ? "" : mark;
-          return line;
-        }
-        if (fence) return line;
-        return line
-          .replace(/\]\(([^)\s]+)/g, (_, link) => `](${absolute(link)}`)
-          .replace(/\b(href|src)="([^"]+)"/g, (_, name, link) => `${name}="${absolute(link)}"`);
-      })
-      .join("\n");
+    return replaceLinks(body, absolute);
   }
 
   async function renderIndex(config) {
