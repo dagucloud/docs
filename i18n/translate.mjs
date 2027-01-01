@@ -184,7 +184,9 @@ function accept(batch, answers) {
   return bad;
 }
 
-const letters = (text) => text.replace(/[^\p{L}\p{N}]/gu, "");
+function letters(text) {
+  return text.replace(/[^\p{L}\p{N}]/gu, "");
+}
 
 function sameBlocks(page) {
   const built = buildPage(page.source, page.texts, (text, kind) =>
