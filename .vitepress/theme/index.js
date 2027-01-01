@@ -113,6 +113,7 @@ export default {
     }
 
     onMounted(() => {
+      document.documentElement.classList.add('menu-ready')
       selectOSTab()
       document.addEventListener('click', trackGitHubStarClick)
       document.addEventListener('click', trackOverviewInstallClick)
