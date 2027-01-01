@@ -461,7 +461,7 @@ curl -s -X POST "$STEP/reject" -H "$AUTH" -H "Content-Type: application/json" \
 
 | Call | Body | Result |
 | --- | --- | --- |
-| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds, and the run goes on. |
+| `…/steps/{stepName}/approve` | Optional `inputs`: values for names that the step's `approval.input` lists | The step succeeds, and the run goes on. |
 | `…/steps/{stepName}/reject` | Optional `reason` | The step ends `rejected`, and the steps after it do not run. Other running steps finish, and then the run ends `rejected`. |
 | `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step runs again and then waits again. With `approval.rewind_to`, everything from that step on runs again. The response has the new `approvalIteration`. |
 | `/dag-runs/{name}/{dagRunId}/resume` | None | A run whose approval is saved resumes. See [When the Run Cannot Resume](#when-the-run-cannot-resume). |
@@ -470,7 +470,7 @@ In the response to an approval, `resumed: true` means that the run was running o
 
 These requests are refused:
 
-- Approving without a value that `approval.required` lists, or deciding a step that is not waiting, returns `400`.
+- Approving without a value that `approval.required` lists or with a name that `approval.input` does not list, or deciding a step that is not waiting, returns `400`.
 - A push-back is refused while a step that would run again is still running.
 - With the query parameter `expectedIteration`, a decision on an outdated result returns `409`, and nothing changes. Pass the step's `approvalIteration` from the run details, or `0` when it is absent. The UI always sends it.
 
