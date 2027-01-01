@@ -1,5 +1,5 @@
 ---
-description: Upgrade a Dagu 2.x install to 3.0. Preview the migration from workspaces to namespaces, stop v2, watch the first start, read the migration report, settle each item that needs attention, and go back to v2.
+description: Upgrade a Dagu 2.x install to 3.0. Preview the migration from workspaces to namespaces, stop v2, watch the first start, read the migration report, settle each item it lists, and go back to v2.
 ---
 
 # Upgrade to v3.0
