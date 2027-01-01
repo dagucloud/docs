@@ -356,7 +356,7 @@ On a worker, two more errors can stop a step with a connection when it starts:
 
 ## Related
 
-- [LLM Steps](/step-types/llm/): prompts, sessions, structured output, and every `chat.completion` field.
+- [LLM API](/step-types/llm/): prompts, sessions, structured output, and every `chat.completion` field.
 - [Agent DAGs](/writing-workflows/agent): a model chooses the order of a whole workflow.
 - [Parameters](/writing-workflows/parameters): declaring typed params on a tool DAG.
 - [Chat & LLM Examples](/writing-workflows/examples/ai): more complete workflows.

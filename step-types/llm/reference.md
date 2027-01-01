@@ -1,9 +1,9 @@
 ---
-title: LLM Steps Reference
+title: LLM API Reference
 description: Fields, output, model usage records, errors, and limits of chat.completion steps.
 ---
 
-# LLM Steps Reference
+# LLM API Reference
 
 ## Configuration
 

@@ -268,33 +268,6 @@ const fullSidebar = [
         ],
       },
       {
-        text: "Examples",
-        link: "/writing-workflows/examples/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/writing-workflows/examples/" },
-          { text: "Building Blocks", link: "/writing-workflows/examples/basic" },
-          { text: "Control Flow", link: "/writing-workflows/examples/control-flow" },
-          { text: "Reliability", link: "/writing-workflows/examples/reliability" },
-          { text: "Data & Variables", link: "/writing-workflows/examples/data-variables" },
-          { text: "Scripts & Runtime", link: "/writing-workflows/examples/scripts-runtime" },
-          { text: "Actions & Integrations", link: "/writing-workflows/examples/actions-integrations" },
-          { text: "Scheduling & Queues", link: "/writing-workflows/examples/scheduling-queues" },
-          { text: "Operations", link: "/writing-workflows/examples/operations" },
-          { text: "Testing", link: "/writing-workflows/examples/testing" },
-          {
-            text: "AI Examples",
-            link: "/writing-workflows/examples/ai",
-            collapsed: true,
-            items: [
-              { text: "Agent DAG", link: "/writing-workflows/examples/agent" },
-              { text: "Chat & LLM", link: "/writing-workflows/examples/ai" },
-              { text: "Harness Run", link: "/writing-workflows/examples/harness-run" },
-            ],
-          },
-        ],
-      },
-      {
         text: "Variables & Runtime",
         collapsed: true,
         items: [
@@ -427,8 +400,34 @@ const fullSidebar = [
     ],
   },
   {
+    text: "Examples",
+    items: [
+      { text: "Overview", link: "/writing-workflows/examples" },
+      { text: "Building Blocks", link: "/writing-workflows/examples/basic" },
+      { text: "Control Flow", link: "/writing-workflows/examples/control-flow" },
+      { text: "Reliability", link: "/writing-workflows/examples/reliability" },
+      { text: "Data & Variables", link: "/writing-workflows/examples/data-variables" },
+      { text: "Scripts & Runtime", link: "/writing-workflows/examples/scripts-runtime" },
+      { text: "Actions & Integrations", link: "/writing-workflows/examples/actions-integrations" },
+      { text: "Scheduling & Queues", link: "/writing-workflows/examples/scheduling-queues" },
+      { text: "Operations", link: "/writing-workflows/examples/operations" },
+      { text: "Testing", link: "/writing-workflows/examples/testing" },
+      {
+        text: "AI Examples",
+        link: "/writing-workflows/examples/ai",
+        collapsed: true,
+        items: [
+          { text: "Agent DAG", link: "/writing-workflows/examples/agent" },
+          { text: "Chat & LLM", link: "/writing-workflows/examples/ai" },
+          { text: "Harness Run", link: "/writing-workflows/examples/harness-run" },
+        ],
+      },
+    ],
+  },
+  {
     text: "Actions",
     items: [
+      { text: "Overview", link: "/step-types/" },
       {
         text: "Built-in Actions",
         collapsed: false,
@@ -480,7 +479,8 @@ const fullSidebar = [
               { text: "JQ", link: "/step-types/jq" },
             ],
           },
-          { text: "LLM", link: "/step-types/llm/" },
+          { text: "Coding Agents", link: "/step-types/harness/" },
+          { text: "LLM API", link: "/step-types/llm/" },
           {
             text: "Browser",
             link: "/step-types/browser",
@@ -511,7 +511,6 @@ const fullSidebar = [
               { text: "ClickHouse", link: "/step-types/sql/clickhouse" },
             ],
           },
-          { text: "Coding Agents", link: "/step-types/harness/" },
         ],
       },
       {
@@ -665,7 +664,7 @@ const fullSidebar = [
         items: harnessItems,
       },
       {
-        text: "LLM Steps",
+        text: "LLM API",
         link: "/step-types/llm/",
         collapsed: true,
         items: llmItems,
@@ -924,14 +923,19 @@ const menuTabs = [
     link: "/getting-started/quickstart",
     sections: ["Quickstart", "Installation", "Community"],
   },
+  { text: "UI", link: "/overview/web-ui", sections: ["UI"] },
   {
     text: "Workflows",
     link: "/writing-workflows/",
     sections: ["Workflows", "Embedding"],
   },
+  {
+    text: "Examples",
+    link: "/writing-workflows/examples",
+    sections: ["Examples"],
+  },
+  { text: "Actions", link: "/step-types/", sections: ["Actions"] },
   { text: "AI", link: "/ai/", sections: ["AI", "MCP"] },
-  { text: "Actions", link: "/step-types/shell", sections: ["Actions"] },
-  { text: "UI", link: "/overview/web-ui", sections: ["UI"] },
   {
     text: "Operations",
     link: "/server-admin/",
@@ -1114,10 +1118,6 @@ const jaSidebar = [
   },
 ];
 
-export default withMermaid(
-  defineConfig({
-    title: "Dagu",
-    description: siteDescription,
 const markdown = markdownPages({
   siteUrl,
   title: "Dagu",
@@ -1133,6 +1133,10 @@ const markdown = markdownPages({
   ],
 });
 
+export default withMermaid(
+  defineConfig({
+    title: "Dagu",
+    description: siteDescription,
     lang: "en-US",
     locales: {
       root: { label: "English", lang: "en-US" },
@@ -1171,19 +1175,19 @@ const markdown = markdownPages({
     sitemap: {
       hostname: siteUrl,
     },
+    buildEnd: markdown.buildEnd,
+    vite: { plugins: [markdown.vitePlugin] },
     transformHead({ pageData }) {
       const url = canonicalUrl(pageData);
       const title = socialTitle(pageData);
       const description = pageData.frontmatter.description || siteDescription;
-    buildEnd: markdown.buildEnd,
-    vite: { plugins: [markdown.vitePlugin] },
       return [
         ["link", { rel: "canonical", href: url }],
+        ["link", { rel: "alternate", type: "text/markdown", href: markdownUrl(siteUrl, url) }],
         ["meta", { name: "description", content: description }],
         ["meta", { property: "og:title", content: title }],
         ["meta", { property: "og:description", content: description }],
         ["meta", { property: "og:type", content: "website" }],
-        ["link", { rel: "alternate", type: "text/markdown", href: markdownUrl(siteUrl, url) }],
         ["meta", { property: "og:url", content: url }],
         ["meta", { property: "og:site_name", content: "Dagu Documentation" }],
         ["meta", { property: "og:image", content: socialImage }],
@@ -1278,10 +1282,6 @@ const markdown = markdownPages({
 
       search: {
         provider: "local",
-      },
-
-      editLink: {
-        pattern: "https://github.com/dagucloud/docs/edit/main/:path",
         options: {
           miniSearch: {
             searchOptions: {
@@ -1298,6 +1298,10 @@ const markdown = markdownPages({
             },
           },
         },
+      },
+
+      editLink: {
+        pattern: "https://github.com/dagucloud/docs/edit/main/:path",
         text: "Edit this page on GitHub",
       },
 

@@ -95,6 +95,6 @@ Agent DAG Internals has the details: [When a Model Request Fails](/writing-workf
 
 ## Related
 
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Automatic Retries](/writing-workflows/durable-execution)

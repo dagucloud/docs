@@ -149,7 +149,7 @@ A server that may need no key is different. Dagu sends it the request without a 
 
 ## Related
 
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Local Models](/step-types/llm/local-models)
 - [Reasoning & Web Search](/step-types/llm/reasoning-web-search)
 - [Secrets](/writing-workflows/secrets)

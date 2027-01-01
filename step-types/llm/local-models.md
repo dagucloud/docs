@@ -98,6 +98,6 @@ The variable must reach the step; see [Give a Step the API Key](/step-types/llm/
 ## Related
 
 - [Providers & Endpoints](/step-types/llm/providers)
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
 - [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)

@@ -80,7 +80,7 @@ Built-in providers are `openai`, `anthropic`, `gemini`, `openrouter`, `zai`, `op
 | Use a key the server holds, never the step | [`connection`](/features/connections/models) |
 | Run on your own hardware, such as Ollama or vLLM | [`provider: local`](/step-types/llm/local-models) |
 
-Rate limits and provider errors are retried. When the retries run out, the step fails and its `retry_policy` applies. See [LLM Steps](/step-types/llm/) for every field.
+Rate limits and provider errors are retried. When the retries run out, the step fails and its `retry_policy` applies. See [LLM API](/step-types/llm/) for every field.
 
 ## Classify and Branch {#classify-and-branch}
 

@@ -140,7 +140,7 @@ steps:
 | Wait for a person | `human.task` | [Human Tasks](/writing-workflows/human-tasks) |
 | Run a coding agent or an LLM | `harness.run`, `chat.completion` | [Coding agents](/step-types/harness/), [LLM](/step-types/llm/) |
 
-The Actions section of the sidebar covers every action.
+See [Actions](/step-types/) for every action.
 
 ::: tip Container runtime access
 Container actions need a Docker-compatible daemon. If Dagu itself runs in Docker, [mount the host socket](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker).

@@ -1,5 +1,5 @@
 ---
-title: Files for LLM Steps
+title: Files for the LLM API
 description: Give a model PDF, Word, Excel, text, and image files with the prompt of a chat.completion step.
 ---
 
