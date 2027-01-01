@@ -1334,3 +1334,9 @@ html:not(.menu-ready) .VPSidebarItem.has-active .VPSidebarItem:not(.collapsed) >
   fill: var(--vp-c-bg) !important;
   stroke: none !important;
 }
+
+/* Code reads from left to right in every language. */
+[dir="rtl"] .vp-doc :not(pre) > code {
+  direction: ltr;
+  unicode-bidi: isolate;
+}

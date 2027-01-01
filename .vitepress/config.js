@@ -1,4 +1,5 @@
 import { defineConfig } from "vitepress";
+import postcssRTLCSS from "postcss-rtlcss";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
@@ -1123,7 +1124,16 @@ export default withMermaid(
     buildEnd: markdown.buildEnd,
     // The menus of every language would otherwise be part of every page.
     metaChunk: true,
-    vite: { plugins: [markdown.vitePlugin, languageWatcher] },
+    vite: {
+      plugins: [markdown.vitePlugin, languageWatcher],
+      // Adds mirrored rules for languages that read from right to left, and
+      // leaves the other rules as they are.
+      css: {
+        postcss: {
+          plugins: [postcssRTLCSS({ mode: "override", rtlPrefix: ':where([dir="rtl"])' })],
+        },
+      },
+    },
     transformHead({ pageData }) {
       const url = canonicalUrl(pageData);
       const title = socialTitle(pageData);
