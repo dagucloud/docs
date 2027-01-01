@@ -1,0 +1,23 @@
+{
+  "Deploy Dagu on Railway from the official template or the Docker image, with a Volume for its data and a public HTTPS domain.": "公式テンプレートまたは Docker イメージを使い、データ用 Volume と公開 HTTPS ドメインを設定して Dagu を Railway にデプロイします。",
+  "Run Dagu on Railway as one service with a Volume and a public HTTPS domain. The official template does every step below for you.": "Volume と公開 HTTPS ドメインを備えた 1 つのサービスとして Dagu を Railway で動かします。公式テンプレートを使うと、以下の手順がすべて自動で行われます。",
+  "Deploy With the Template": "テンプレートでデプロイする",
+  "[![Deploy on Railway](L1)](L2)": "[![Railway にデプロイ](L1)](L2)",
+  "The [official template](L1) creates the service, the Volume, the public domain, and the variables listed under [Deploy Manually](L2). It generates the initial admin password, which the service's **Variables** tab shows as `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Continue at [Sign In](L3).": "[公式テンプレート](L1)は、サービス、Volume、公開ドメイン、および[手動でデプロイする](L2)に記載の変数を作成します。初期管理者パスワードも生成され、サービスの **Variables** タブに `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD` として表示されます。[サインイン](L3)に進みます。",
+  "Deploy Manually": "手動でデプロイする",
+  "Select **New Project > Empty project**.": "**New Project > Empty project** を選択します。",
+  "Select **Add a Service > Docker Image** and enter `ghcr.io/dagucloud/dagu:latest`.": "**Add a Service > Docker Image** を選択し、`ghcr.io/dagucloud/dagu:latest` を入力します。",
+  "Add a Volume mounted at `/var/lib/dagu`.": "`/var/lib/dagu` にマウントする Volume を追加します。",
+  "Add these variables:": "次の変数を追加します。",
+  "Keep **Serverless** disabled and replicas at `1`.": "**Serverless** を無効にし、レプリカ数を `1` にします。",
+  "Under **Networking**, generate a public domain for port `8080`.": "**Networking** でポート `8080` の公開ドメインを生成します。",
+  "Add `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` and deploy the staged changes.": "`DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` を追加し、ステージング済みの変更をデプロイします。",
+  "Sign In": "サインイン",
+  "Open the generated HTTPS URL and sign in as `admin`.": "生成された HTTPS URL を開き、`admin` としてサインインします。",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the staged change.": "2 つの `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` 変数を削除し、ステージング済みの変更をデプロイします。",
+  "Platform Limits": "プラットフォームの制限",
+  "**Root user:** Railway mounts Volumes as root, so `PUID=0` and `PGID=0` run Dagu and its workflows as root. To run as UID `1000`, build a custom image with an [init script](L1) that changes the ownership of `/var/lib/dagu`.": "**root ユーザー:** Railway は Volume を root としてマウントするため、`PUID=0` と `PGID=0` を指定すると、Dagu とそのワークフローが root として動きます。UID `1000` で動かすには、`/var/lib/dagu` の所有権を変更する [初期化スクリプト](L1)を含むカスタムイメージをビルドします。",
+  "**One instance:** a service has one Volume and cannot use replicas while it is attached. A redeploy has a short downtime.": "**インスタンスは 1 台:** サービスには Volume が 1 つあり、Volume の接続中はレプリカを使用できません。再デプロイ時には短時間のダウンタイムが発生します。",
+  "**Backups:** turn on [Volume backups](L1).": "**バックアップ:** [Volume バックアップ](L1)を有効にします。",
+  "Use a [versioned image](L1) for production. See Railway's [Volume](L2) and [public networking](L3) documentation.": "本番環境では[バージョン付きイメージ](L1)を使用します。Railway の [Volume](L2) と[パブリックネットワーキング](L3)のドキュメントを参照します。"
+}

@@ -1,0 +1,19 @@
+{
+  "Set how long Dagu keeps run history, logs, and artifacts, for one DAG or for the whole server, and delete runs by hand.": "DAG ごと、またはサーバー全体で、Dagu が実行履歴、ログ、アーティファクトを保持する期間を設定し、実行を手動で削除します。",
+  "Dagu deletes old runs by itself. Deleting a run removes its status, log, step output, sub-DAG logs, artifact directory, and work directory.": "Dagu は古い実行を自動的に削除します。実行を削除すると、その状態、ログ、ステップ出力、サブ DAG のログ、アーティファクトディレクトリ、作業ディレクトリも削除されます。",
+  "Set How Long a DAG Keeps Runs": "DAG の実行履歴を保持する期間を設定する",
+  "Each DAG keeps its runs for `hist_retention_days` days, 30 by default. Set it in a DAG, or in [`base.yaml`](L1) for every DAG:": "各 DAG は `hist_retention_days` で指定した日数だけ実行履歴を保持します。既定値は 30 日です。DAG に設定するか、すべての DAG に適用するには [`base.yaml`](L1) に設定します。",
+  "Old runs are deleted when the DAG starts its next run. A DAG that no longer runs keeps its history until you delete it or set a [server-wide retention](L1).": "古い実行は、DAG が次の実行を開始したときに削除されます。実行されなくなった DAG の履歴は、DAG を削除するか、[サーバー全体の保持期間](L1)を設定するまで残ります。",
+  "To keep a number of runs instead of days, set `hist_retention_runs`. A DAG cannot set both.": "日数ではなく実行回数を指定して保持するには、`hist_retention_runs` を設定します。1 つの DAG に両方は設定できません。",
+  "`0` means the default of 30 days. A negative value is rejected.": "`0` は既定値の 30 日を意味します。負の値は拒否されます。",
+  "Limit the History of the Whole Server": "サーバー全体の実行履歴を制限する",
+  "`dag_runs.retention_days` in `config.yaml` limits the history of every DAG on the server, including DAGs that no longer run or whose file was deleted:": "`config.yaml` の `dag_runs.retention_days` は、実行されなくなった DAG やファイルが削除された DAG も含め、サーバー上のすべての DAG の履歴を制限します。",
+  "Dagu then keeps each finished run for `retention_days` or for the `hist_retention_days` of its DAG, whichever is longer. The time counts from the last update of the run or its sub-runs. A run with an unfinished sub-run stays. The setting also covers runs on workers. A negative value is rejected.": "その後、完了した各実行は `retention_days` と、その DAG の `hist_retention_days` のうち、長い方の期間だけ保持されます。期間は、実行またはサブ実行の最終更新時点から数えます。未完了のサブ実行がある実行は残ります。この設定はワーカー上の実行にも適用されます。負の値は拒否されます。",
+  "The scheduler deletes older runs once a day. The first deletion starts 5 minutes after the scheduler starts and can be large. Scheduling goes on meanwhile.": "スケジューラーは 1 日に 1 回、古い実行を削除します。最初の削除はスケジューラーの起動から 5 分後に始まり、大量のデータが削除される場合があります。その間もスケジュールの実行は続きます。",
+  "Some runs stay longer:": "一部の実行は、より長く保持されます。",
+  "**DAGs that keep a number of runs:** the setting does not apply to a DAG with `hist_retention_runs`, or to a [service](L1) without its own `hist_retention_days`. If a service sets `hist_retention_days`, the daily deletion keeps its 10 newest runs.": "**一定の実行回数を保持する DAG:** `hist_retention_runs` を設定した DAG と、独自の `hist_retention_days` を設定していない[サービス](L1)には、この設定は適用されません。サービスに `hist_retention_days` が設定されている場合、毎日の削除では新しい 10 件の実行が保持されます。",
+  "**DAGs without a file:** if the file is missing or does not load, Dagu uses the retention recorded with the newest run. If there is no such record, the history stays until you delete it with `dagu rm --history`.": "**ファイルがない DAG:** ファイルが見つからないか読み込めない場合、Dagu は最新の実行に記録された保持期間を使います。その記録がない場合、`dagu rm --history` で削除するまで履歴は残ります。",
+  "Delete Runs by Hand": "実行を手動で削除する",
+  "Use [`dagu rm --history`](L1):": "[`dagu rm --history`](L1) を使います。",
+  "The command keeps active runs, and asks before it deletes unless `--force` is set. It ignores `dag_runs.retention_days`. Use [`dagu history`](L1) to review runs first, or `dagu history --format json` to export them.": "このコマンドは実行中の実行を保持し、`--force` が設定されていない限り、削除前に確認を求めます。`dag_runs.retention_days` は無視されます。まず [`dagu history`](L1) で実行を確認するか、`dagu history --format json` でエクスポートします。"
+}

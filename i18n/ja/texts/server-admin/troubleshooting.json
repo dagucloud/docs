@@ -1,5 +1,5 @@
 {
-  "Symptom, cause, and fix tables for common Dagu server problems with schedules, runs, the scheduler lock, storage, sign-in, and secrets.": "スケジュール、実行、スケジューラーのロック、ストレージ、サインイン、シークレットに関するよくある問題の症状、原因、対処の一覧です。",
+  "Symptom, cause, and fix tables for common Dagu server problems with schedules, runs, the scheduler lock, storage, sign-in, and secrets.": "スケジュール、実行、スケジューラーロック、ストレージ、サインイン、シークレットに関する Dagu サーバーの一般的な問題について、症状、原因、対処方法をまとめた表。",
   "Troubleshooting": "トラブルシューティング",
   "Find the symptom in the tables below. Each row gives the usual cause and the fix. Log messages are quoted as Dagu writes them, so you can search for them in your logs. For a worker that does not connect, see [Troubleshoot Worker Connections](L1).": "下の表から症状を探してください。各行に、よくある原因と対処を示します。ログメッセージは Dagu が出力するとおりに記載しているため、そのままログを検索できます。ワーカーが接続できない場合は、[Troubleshoot Worker Connections](L1) を参照してください。",
   "First Checks": "最初に確認すること",

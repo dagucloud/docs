@@ -2,7 +2,7 @@
   "Run Dagu as a systemd service on Linux that starts at boot, restarts after a failure, and keeps runs going across restarts.": "Linux で Dagu を systemd サービスとして動かす手順です。ホストの起動時に始まり、異常終了すると再起動し、サービスを再起動しても実行が続くように設定します。",
   "Linux Systemd Service": "Linux の systemd サービス",
   "Run `dagu start-all` as a systemd unit that starts at boot and restarts after a failure. The [script installer](L1) can create this unit for you with `--service yes --service-scope system`, and the [apt and dnf packages](L2) ship one. This page writes it by hand, for when you manage the unit yourself.": "`dagu start-all` を systemd のユニットとして動かします。ホストの起動時に始まり、異常終了すると再起動します。[スクリプトインストーラ](L1)に `--service yes --service-scope system` を指定すると、このユニットを自動で作成できます。[apt と dnf のパッケージ](L2)にもユニットが入っています。このページでは、ユニットを自分で管理する場合に、手で書く手順を説明します。",
-  "Prerequisites": "前提条件",
+  "Prerequisites": "必要なもの",
   "A Linux host with systemd and `sudo`.": "systemd と `sudo` が使える Linux ホスト。",
   "Install": "インストール",
   "Install the binary to `/usr/local/bin` without the installer's own service:": "インストーラ独自のサービスを使わずに、バイナリを `/usr/local/bin` にインストールします。",

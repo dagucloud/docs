@@ -8,7 +8,7 @@
   "[Connect a Server](L1)": "[サーバーの接続](L1)",
   "Name or disconnect a server, or keep its identity in a container": "サーバーの名前を変える、コンテナで識別情報を維持する、切断する",
   "[Manage Servers](L1)": "[サーバーの管理](L1)",
-  "Choose what a server reports, and get alerts": "報告する内容を選び、アラートを受け取る",
+  "Choose what a server reports, and get alerts": "サーバーが報告する内容を選び、アラートを受け取る",
   "[Monitoring](L1)": "[Monitoring](L1)",
   "Use a server from Claude, ChatGPT, or a coding agent": "Claude、ChatGPT、コーディングエージェントからサーバーを使う",
   "[Remote MCP](L1)": "[Remote MCP](L1)",
@@ -21,5 +21,5 @@
   "No plan, or in a trial": "プランなし、またはトライアル中",
   "Team": "Team",
   "Pro": "Pro",
-  "A slot stays taken until the server is [disconnected](L1), also when the server is gone. The **Servers** page in Dagu Console lists every connected server with its status, Dagu version, and last report.": "撤去したサーバーも、[切断](L1)するまで枠を使い続けます。Dagu Console の **サーバー** (**Servers**) ページには、接続したすべてのサーバーが状態、Dagu のバージョン、最後の報告とともに表示されます。"
+  "A slot stays taken until the server is [disconnected](L1), also when the server is gone. The **Servers** page in Dagu Console lists every connected server with its status, Dagu version, and last report.": "サーバーがなくなった場合も、[切断](L1)されるまでスロットは使用中のままです。Dagu Console の **Servers** ページには、接続済みサーバーすべての状態、Dagu のバージョン、最終レポートが表示されます。"
 }

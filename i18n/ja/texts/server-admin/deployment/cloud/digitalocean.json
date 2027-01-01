@@ -1,0 +1,23 @@
+{
+  "Run Dagu on a DigitalOcean Droplet with private Tailscale HTTPS, using user data and no SSH session.": "ユーザー データを使用し、SSH セッションなしで、プライベート Tailscale HTTPS 経由で DigitalOcean Droplet 上で Dagu を実行します。",
+  "Run Dagu on a Droplet that you reach only over your [private Tailscale network](L1). A user data script installs everything, so the Droplet needs no inbound port and you need no SSH session.": "[プライベート Tailscale ネットワーク](L1) 経由でのみアクセスする Droplet 上で Dagu を実行します。ユーザー データのスクリプトですべてをインストールするため、Droplet にインバウンドポートは不要で、SSH セッションも必要ありません。",
+  "Prerequisites": "必要なもの",
+  "A DigitalOcean account.": "DigitalOcean アカウント",
+  "The Tailscale auth key and hostname from [Private HTTPS for VMs](L1).": "[VM 向けプライベート HTTPS](L1) の Tailscale 認証キーとホスト名",
+  "Deploy": "デプロイ",
+  "Select **Create > Droplets** and choose Ubuntu LTS.": "**Create > Droplets** を選択し、Ubuntu LTS を選びます。",
+  "Above **Finalize Details**, expand **Additional Options**, enable **Startup scripts**, and paste this script after replacing both placeholders:": "**Finalize Details** の上で **Additional Options** を展開し、**Startup scripts** を有効にして、2 つのプレースホルダーを置き換えた後、このスクリプトを貼り付けます。",
+  "[What the script does](L1).": "[スクリプトの動作](L1)。",
+  "Attach a Cloud Firewall with no inbound rules, and with outbound TCP and UDP allowed.": "インバウンドルールがなく、送信 TCP と UDP が許可されている Cloud Firewall を割り当てます。",
+  "Create the Droplet.": "Droplet を作成します。",
+  "Verify": "確認",
+  "Open the Droplet's HTTPS name from the **Machines** page in the Tailscale admin console.": "Tailscale 管理コンソールの **Machines** ページから、Droplet の HTTPS 名を開きます。",
+  "Create the first Dagu administrator.": "最初の Dagu 管理者を作成します。",
+  "Troubleshoot": "トラブルシューティング",
+  "User data runs on the first boot only and cannot be edited after creation. If setup fails, open the Recovery Console and read `/var/log/cloud-init-output.log`. Revoke the unused auth key before you rebuild the Droplet.": "ユーザー データは初回起動時にのみ実行され、作成後は編集できません。セットアップに失敗した場合は、Recovery Console を開いて `/var/log/cloud-init-output.log` を確認します。Droplet を再構築する前に、未使用の認証キーを無効にします。",
+  "Data and Upgrades": "データとアップグレード",
+  "The `dagu-data` Docker volume lives on the Droplet disk. Power off and snapshot the Droplet before you delete it. Attaching a DigitalOcean Volume later does not move Docker's data.": "`dagu-data` Docker ボリュームは Droplet のディスク上にあります。Droplet を削除する前に、電源を切ってスナップショットを作成します。後から DigitalOcean Volume を接続しても、Docker のデータは移動しません。",
+  "The script never pulls a newer image. For production, pin a [versioned image](L1) and upgrade it yourself; see [Upgrades](L2).": "スクリプトは新しいイメージを取得しません。本番環境では [バージョン指定イメージ](L1) を固定して自分でアップグレードします。[アップグレード](L2) を参照してください。",
+  "Back up Dagu's data as described in [Backup and Restore](L1).": "[バックアップと復元](L1) の説明に従って Dagu のデータをバックアップします。",
+  "See DigitalOcean's [Droplet user data](L1) and Tailscale's [Serve](L2) documentation.": "DigitalOcean の [Droplet ユーザー データ](L1) と Tailscale の [Serve](L2) のドキュメントを参照してください。"
+}

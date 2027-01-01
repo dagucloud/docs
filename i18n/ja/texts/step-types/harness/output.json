@@ -1,0 +1,18 @@
+{
+  "Use the Reply of a Coding Agent": "コーディングエージェントの返信を使う",
+  "Save the reply of a coding agent, validate it as JSON with output_schema, and pass it safely to later steps.": "コーディングエージェントの返信を保存し、output_schema で JSON として検証してから、後続のステップに安全に渡します。",
+  "The reply is the step's stdout. Read it in later steps with `output:`, or save it as a run [artifact](L1) with `stdout: { artifact: review.md }`.": "返信はステップの標準出力です。後続のステップでは `output:` で読み込むか、`stdout: { artifact: review.md }` で実行の[成果物](L1)として保存します。",
+  "Validated JSON": "検証済み JSON",
+  "When later steps need fields, put `output_schema` on the step. Dagu gives the schema to the agent, so the prompt does not repeat it:": "後続のステップでフィールドが必要な場合は、ステップに `output_schema` を指定します。Dagu がスキーマをエージェントに渡すため、プロンプトに重ねて記述する必要はありません。",
+  "A code fence around the JSON is removed. When the reply does not match, Dagu runs the agent once more to rewrite it. That run gets the reply, the reason, and the schema, but not your prompt, so the agent does not repeat the task. The step's stderr says why the reply was rejected. The step fails when the second reply does not match either.": "JSON を囲むコードフェンスは削除されます。返信がスキーマに一致しない場合、Dagu はエージェントをもう一度実行して書き直します。この実行には返信、理由、スキーマが渡されますが、プロンプトは渡されないため、エージェントはタスクを繰り返しません。ステップの標準エラー出力に、返信が却下された理由が記録されます。2 回目の返信も一致しない場合、ステップは失敗します。",
+  "In `harness.run`, an agent that writes its own JSON form, for example with `args: [\"--output-format\", \"json\"]`, gets no schema and no second try. Its stdout must match `output_schema` as it is.": "`harness.run` で、たとえば `args: [\"--output-format\", \"json\"]` のようにエージェント自身の JSON 形式を指定すると、スキーマは渡されず、再試行も行われません。標準出力はそのまま `output_schema` に一致する必要があります。",
+  "Schemas in `agent.run`": "`agent.run` のスキーマ",
+  "`agent.run` accepts only a schema that names every field of the reply:": "`agent.run` は、返信のすべてのフィールドを指定したスキーマのみ受け付けます。",
+  "The top level has `type: object` and `properties`.": "トップレベルには `type: object` と `properties` を指定します。",
+  "Every object has `additionalProperties: false`, and `required` lists only names of its `properties`.": "各オブジェクトに `additionalProperties: false` を指定し、`required` には `properties` の名前だけを列挙します。",
+  "A top-level name starts with a letter and has only letters, digits, and `_`. The name `tool_calls` is taken.": "トップレベルの名前は英字で始まり、英字、数字、`_` だけを使用できます。`tool_calls` は予約済みです。",
+  "Claude Code, Codex, Goose, and Qwen Code get the schema as an option of the CLI there. When their reply does not match, the attempt fails without a second try. For Codex, list every property in `required`, because its model API can refuse a schema that leaves one out.": "Claude Code、Codex、Goose、Qwen Code では、各 CLI のオプションとしてスキーマを渡します。返信がスキーマと一致しない場合、その試行は再試行せずに失敗します。Codex では、`required` にすべてのプロパティを列挙してください。1 つでも省くと、モデル API がスキーマを拒否することがあります。",
+  "Model Output in Shell Commands": "シェルコマンドでモデルの出力を使う",
+  "A reply can hold any text the agent read. Pass it to a command through `env`, never inside the command text:": "返信には、エージェントが読み取った任意のテキストを含められます。コマンド文字列に直接埋め込まず、`env` を通してコマンドに渡します。",
+  "`dagu validate` warns when a `run:` command inserts a reply directly.": "`dagu validate` は、`run:` コマンドが返信を直接挿入している場合に警告します。"
+}

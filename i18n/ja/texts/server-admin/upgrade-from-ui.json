@@ -3,7 +3,7 @@
   "Upgrade From the UI": "UI からアップグレードする",
   "Admins can upgrade the server with an **Update now** button. A new version is installed only when an admin starts the upgrade.": "管理者が **Update now** ボタンでサーバーをアップグレードできます。新しいバージョンは、管理者が操作したときだけインストールされます。",
   "The button is on by default when the script or Windows installer set up Dagu as a service. In v2.32.1 and earlier, it is off: add `allow_web_upgrade: true` to `config.yaml` and restart the server.": "スクリプトインストーラまたは Windows インストーラで、Dagu をサービスとして登録した場合、このボタンは既定で有効です。v2.32.1 以前では無効なので、`config.yaml` に `allow_web_upgrade: true` を追加し、サーバーを再起動します。",
-  "Upgrade the Server": "アップグレードする",
+  "Upgrade the Server": "サーバーをアップグレードする",
   "In the notice at the top of the UI, select **Update now**.": "UI の上部の通知で **Update now** を選びます。",
   "Read whether the restart ends runs in progress, then confirm.": "再起動で進行中の実行が終了するかどうかを確認し、承認します。",
   "The page reloads when the new version is running. If the upgrade fails, the previous version stays in place, and the notice shows the error and **Try again**.": "新しいバージョンが動き始めると、ページが再読み込みされます。失敗した場合は、以前のバージョンがそのまま残り、通知にエラーと **Try again** が表示されます。",

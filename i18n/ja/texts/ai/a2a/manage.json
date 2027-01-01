@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "A2A エージェントを管理する",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "キーを使って実行できる A2A エージェントを一覧表示し、開始された実行を確認して、エージェントを停止または削除します。",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "公開済みエージェントを一覧表示し、呼び出し元が開始した実行を確認して、エージェントを停止します。コマンド内の `A2A_CURL` と `DAGU_URL` は、[エージェントを呼び出す](L1)で設定します。",
+  "Find Published Agents": "公開済みエージェントを確認する",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "AI Catalog には、キーを使って実行できるすべてのエージェントが、各 Agent Card へのリンクとともに表示されます。",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "無効な公開設定ファイルと停止済みエージェントは表示されません。フォルダに対して `dagu validate` を実行すると、ファイルが表示されない理由を確認できます。サーバーログにも無効なファイルが記録されます。",
+  "See the Runs": "実行を確認する",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "A2A 経由で開始した実行は、**Executions** の **Trigger** 列に呼び出し元の名前とともに **A2A** と表示されます。実行 ID はタスク ID と同じです。",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![agent-gateway の A2A をトリガーとして実行された summarize の実行が 2 件表示された Executions の一覧](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "[監査ログ](L1)が有効でライセンスがある場合、`SendMessage` と `CancelTask` はそれぞれ `a2a_send_message` と `a2a_cancel_task` として記録されます。各記録には呼び出し元とキーが表示されます。",
+  "Retire or Remove an Agent": "エージェントを停止または削除する",
+  "Goal": "目的",
+  "Do this": "操作",
+  "Effect": "結果",
+  "Stop new work, keep old tasks": "新しい作業を止め、既存のタスクを保持する",
+  "Set `retired: true` in the publishing file": "公開設定ファイルで `retired: true` を指定する",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "新しいメッセージは拒否されます。Agent Card とカタログの項目は表示されなくなります。既存のタスクは `GetTask` で引き続き読み取れます。",
+  "Remove the agent": "エージェントを削除する",
+  "Delete the publishing file": "公開設定ファイルを削除する",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "タスクを含め、すべてのエージェント URL が `404` を返します。実行履歴は残ります。",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "どちらの変更でも実行は削除されません。`a2a.get_task` ステップは最初に Agent Card を読み取るため、停止済みエージェントのタスクを読み取れません。代わりに `GetTask` を直接呼び出します。"
+}

@@ -1,0 +1,14 @@
+{
+  "Write an Agent Skill with a SKILL.md file, a description that tells the model when to use it, and reference files.": "SKILL.md ファイルと、モデルがスキルを使うタイミングを示す説明、参照ファイルを含む Agent Skill を作成します。",
+  "A skill is a folder named after the skill. Only `SKILL.md` is required:": "スキルは、スキル名を付けたフォルダです。必須ファイルは `SKILL.md` だけです。",
+  "`SKILL.md` starts with YAML front matter. The instructions follow it:": "`SKILL.md` の先頭に YAML フロントマターを記述し、その後に指示を記述します。",
+  "**`name`** must match the folder name. Use lower case letters and digits joined by single hyphens, such as `refund-policy`.": "**`name`** はフォルダ名と一致させます。`refund-policy` のように、小文字と数字を単一のハイフンでつなげます。",
+  "**`description`** says what the skill does and when to use it. Until the model loads a skill, the description is all it knows about it, so this line decides when the skill is used.": "**`description`** には、スキルの機能と使用するタイミングを記述します。モデルがスキルを読み込むまでは、説明だけがモデルに伝わります。そのため、この行によってスキルを使用するタイミングが決まります。",
+  "**The instructions** are Markdown. Keep them short, and move detail into files under `references/` that the instructions link to.": "**指示** は Markdown で記述します。短くまとめ、詳細は `references/` 内のファイルに移して、指示からリンクします。",
+  "**Optional keys** are `license`, `compatibility`, `metadata`, and `allowed-tools`. Dagu shows `allowed-tools` but never applies it: a skill gives a step no tool and no permission.": "**任意のキー** は `license`、`compatibility`、`metadata`、`allowed-tools` です。Dagu は `allowed-tools` を表示しますが、適用はしません。スキルによってステップにツールや権限が付与されることはありません。",
+  "Skills follow the [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "スキルは [Agent Skills](L1) 形式に準拠しているため、Claude Code、Codex、またはこの形式に対応する他のツール向けに作成したスキルも使用できます。",
+  "Next Steps": "次のステップ",
+  "[Add the skill](L1) on the **Skills** page.": "**Skills** ページで[スキルを追加](L1)します。",
+  "[Use it in a step](L1).": "[ステップで使用します](L1)。",
+  "[Errors and Warnings](L1) lists what Dagu checks.": "[エラーと警告](L1)では、Dagu が確認する項目を説明します。"
+}

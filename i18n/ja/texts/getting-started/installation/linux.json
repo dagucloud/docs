@@ -2,7 +2,7 @@
   "Install Dagu on Linux with the guided script installer and a systemd service, from the apt or dnf repository, with Homebrew, npm, or a release archive, or as the Dagu Desktop app (beta).": "Linux に、対話形式のスクリプトインストーラと systemd サービスで Dagu をインストールします。apt または dnf のリポジトリ、Homebrew、npm、リリースアーカイブ、Dagu Desktop (ベータ) も使えます。",
   "Install on Linux": "Linux へのインストール",
   "The script installer is the usual path on Linux. It installs `dagu`, can register a systemd service, and creates the first admin account. On hosts that take software from apt or dnf, install the [`dagu` package](L1) instead. On a workstation, you can install the [desktop app](L2) (beta).": "Linux では、通常はスクリプトインストーラを使います。`dagu` をインストールし、最初の管理者アカウントを作成します。systemd サービスの登録もできます。ソフトウェアを apt や dnf で管理しているホストでは、代わりに [`dagu` パッケージ](L1)をインストールします。自分の PC では、[デスクトップアプリ](L2) (ベータ) も使えます。",
-  "Requirements": "要件",
+  "Requirements": "必要なもの",
   "Linux on amd64, arm64, armv6, armv7, 386, ppc64le, or s390x": "Linux (amd64、arm64、armv6、armv7、386、ppc64le、s390x)",
   "`bash` and `curl` or `wget`": "`bash`、および `curl` または `wget`",
   "`sudo`, or a root shell, for a system-wide service or an install under `/usr/local/bin`": "システム全体のサービスとして登録する場合、または `/usr/local/bin` にインストールする場合は、`sudo` または root のシェル",

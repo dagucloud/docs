@@ -25,6 +25,7 @@ The readers are engineers and IT operations teams in Japan.
 - directory: ディレクトリ. folder: フォルダ. environment variable: 環境変数.
 - plan (what a customer buys): プラン. trial: トライアル. license: ライセンス.
 - coding agent: コーディングエージェント. model: モデル. prompt: プロンプト.
+- Headings and cells that many pages have: Related 関連ページ. Requirements 必要なもの. Fix 対処方法. Next Steps 次のステップ. Verify 確認. Field フィールド. Yes はい. No いいえ.
 
 ## Examples
 

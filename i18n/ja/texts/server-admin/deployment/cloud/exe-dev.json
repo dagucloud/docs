@@ -1,0 +1,19 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "ドメインや証明書の設定なしで、プライベートな exe.xyz URL から HTTPS でアクセスできる exe.dev VM 上で Dagu を実行します。",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "1 つのコマンドで exe.dev VM 上で Dagu を実行します。exe.dev はイメージで公開されているポート `8080` を `https://<vm-name>.exe.xyz` で HTTPS 経由で提供するため、ドメイン、証明書、プロキシの設定は不要です。",
+  "Prerequisites": "必要なもの",
+  "An exe.dev account with your SSH key registered.": "SSH キーを登録済みの exe.dev アカウント",
+  "Deploy": "デプロイ",
+  "Create the VM from the Dagu image:": "Dagu イメージから VM を作成します。",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "コマンドは VM を作成し、その名前と URL を表示します。対話型セッションは開始しません。",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "表示された `https://<vm-name>.exe.xyz` URL を開きます。この URL は VM へのアクセス権を持つユーザー専用のため、exe.dev からサインインを求められます。",
+  "Create the first Dagu administrator.": "最初の Dagu 管理者を作成します。",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "VM のディスクには Dagu のデータが `/var/lib/dagu` に保存され、再起動後も保持されます。",
+  "Make It Public": "公開する",
+  "Create the administrator first, then open the URL to everyone:": "まず管理者を作成し、その後 URL を全員に公開します。",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "`ssh exe.dev share set-private <vm-name>` を実行すると、再びプライベートになります。",
+  "Next Steps": "次のステップ",
+  "Pin a [versioned image](L1) for production.": "本番環境では [バージョン指定イメージ](L1) を固定します。",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "[バックアップと復元](L1) の説明に従って `/var/lib/dagu` をバックアップします。",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "exe.dev の [HTTPS プロキシ](L1) と [永続ディスク](L2) のドキュメントを参照してください。"
+}

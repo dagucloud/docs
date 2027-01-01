@@ -1,0 +1,23 @@
+{
+  "Run Dagu on Render as a Web Service from the Docker image, with a Persistent Disk for its data.": "Docker イメージから Web Service として Dagu を Render で動かし、データ用の Persistent Disk を設定します。",
+  "Run Dagu on Render as a Web Service built from the Docker image, with a Persistent Disk for its data. Render serves it over HTTPS at an `onrender.com` URL.": "Docker イメージからビルドした Web Service として Dagu を Render で動かし、データ用の Persistent Disk を設定します。Render は `onrender.com` の URL で HTTPS 経由のアクセスを提供します。",
+  "Prerequisites": "必要なもの",
+  "A Render account with a paid instance type available. Persistent Disks need a paid service.": "有料インスタンスタイプを利用できる Render アカウントが必要です。Persistent Disk の利用には有料サービスが必要です。",
+  "Deploy": "デプロイ",
+  "Select **+ New > Web Service**.": "**+ New > Web Service** を選択します。",
+  "Under **Source Code**, select **Existing Image**.": "**Source Code** で **Existing Image** を選択します。",
+  "Enter `ghcr.io/dagucloud/dagu:latest` and select **Connect**.": "`ghcr.io/dagucloud/dagu:latest` を入力し、**Connect** を選択します。",
+  "Select a paid instance type.": "有料インスタンスタイプを選択します。",
+  "Under **Advanced**, add a `1 GB` Persistent Disk mounted at `/var/lib/dagu`.": "**Advanced** で、`1 GB` の Persistent Disk を追加し、`/var/lib/dagu` にマウントします。",
+  "Add these environment variables:": "次の環境変数を追加します。",
+  "Create the service.": "サービスを作成します。",
+  "Sign In": "サインイン",
+  "Open the service's `onrender.com` URL and sign in as `admin`.": "サービスの `onrender.com` URL を開き、`admin` としてサインインします。",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the change.": "2 つの `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` 変数を削除し、変更をデプロイします。",
+  "Platform Limits": "プラットフォームの制限",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the mounted disk is writable. To run as UID `1000`, build a custom image that fixes the disk's ownership.": "**root ユーザー:** マウントしたディスクに書き込めるよう、`PUID=0` と `PGID=0` を指定すると、Dagu とそのワークフローが root として動きます。UID `1000` で動かすには、ディスクの所有権を修正するカスタムイメージをビルドします。",
+  "**One instance:** a disk limits the service to one instance and turns off zero-downtime deploys.": "**インスタンスは 1 台:** ディスクを使用すると、サービスは 1 インスタンスに制限され、ダウンタイムなしのデプロイは無効になります。",
+  "**Image updates:** Render does not redeploy an image-backed service when a mutable tag such as `latest` changes. Use **Manual Deploy > Deploy latest reference**, or pin a [versioned image](L1) for production.": "**イメージの更新:** `latest` のような可変タグが更新されても、Render はイメージベースのサービスを再デプロイしません。**Manual Deploy > Deploy latest reference** を使うか、本番環境では[バージョン付きイメージ](L1)を固定します。",
+  "**Snapshots:** Render snapshots the disk daily. Keep your own backups as well; see [Backup and Restore](L1).": "**スナップショット:** Render は毎日ディスクのスナップショットを作成します。独自のバックアップも保管します。[バックアップと復元](L1)を参照します。",
+  "See Render's [prebuilt image](L1) and [Persistent Disk](L2) documentation.": "Render の[事前ビルド済みイメージ](L1)と [Persistent Disk](L2) のドキュメントを参照します。"
+}

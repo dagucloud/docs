@@ -2,7 +2,7 @@
   "Run Dagu as a Windows service that starts with the computer and restarts after a failure, and know what a service can and cannot reach.": "コンピューターの起動時に始まり、異常終了すると再起動する Windows サービスとして Dagu を動かす手順と、サービスからアクセスできる範囲です。",
   "Windows Service": "Windows サービス",
   "Run Dagu as a Windows service that starts with the computer and restarts after a failure. The Windows installers register it for you: the service is a version-pinned [WinSW](L1) wrapper around `dagu start-all`.": "Dagu を Windows サービスとして動かします。コンピューターの起動時に始まり、異常終了すると再起動します。サービスの登録は、Windows のインストーラが行います。サービスは、[WinSW](L1) というツールの固定されたバージョンを使って、`dagu start-all` を実行します。",
-  "Prerequisites": "前提条件",
+  "Prerequisites": "必要なもの",
   "A Windows account with Administrator rights.": "管理者権限のある Windows アカウント。",
   "Install": "インストール",
   "Run the [graphical installer](L1) and choose **As a Windows service (recommended)**, or run this in PowerShell as Administrator:": "[グラフィカルインストーラ](L1)を実行して **As a Windows service (recommended)** を選択するか、管理者として PowerShell で次のコマンドを実行します。",
@@ -26,7 +26,7 @@
   "What the Service Can Reach": "サービスからアクセスできる範囲",
   "The service runs as the LocalSystem account in session 0, not as the signed-in user:": "サービスは、サインインしているユーザーではなく、LocalSystem アカウントとして動きます。また、画面のない「セッション 0」で動きます。",
   "**Tools and sign-ins:** commands see the machine `PATH` and LocalSystem's profile. Tools installed only for your user, and the sign-ins they keep, such as a coding agent CLI's login, are not available. Install tools for all users or call them by absolute path, and pass credentials as [secrets](L1).": "**ツールとサインイン情報:** コマンドが使うのは、マシンの `PATH` と LocalSystem のプロファイルです。自分のユーザーだけにインストールしたツールと、そのツールが保存しているサインイン情報 (コーディングエージェントの CLI など) は使えません。ツールはすべてのユーザー向けにインストールするか絶対パスで呼び出し、認証情報は[シークレット](L1)として渡します。",
-  "**Desktop:** session 0 has no desktop, so [computer steps](L1) fail. Run Dagu in the user's signed-in session for them instead, for example from Task Scheduler with **Run only when user is logged on**.": "**デスクトップ:** セッション 0 にはデスクトップがないため、画面を操作する [computer ステップ](L1)は失敗します。このステップを使う場合は、ユーザーがサインインしているセッションで Dagu を動かします。たとえば、タスクスケジューラで **ユーザーがログオンしているときのみ実行する** (**Run only when user is logged on**) を指定します。",
+  "**Desktop:** session 0 has no desktop, so [computer steps](L1) fail. Run Dagu in the user's signed-in session for them instead, for example from Task Scheduler with **Run only when user is logged on**.": "**デスクトップ:** セッション 0 にはデスクトップがないため、[コンピューターの手順](L1)は失敗します。代わりに、ユーザーのサインイン済みセッションで Dagu を実行します。たとえば、タスク スケジューラーで **Run only when user is logged on** を指定します。",
   "Uninstall": "アンインストール",
-  "This removes the binary, the service, and the `PATH` entry, and keeps `C:\\ProgramData\\Dagu`. Add `-PurgeData` to delete that too. If you used the graphical installer, uninstall Dagu from **Settings > Apps** instead. See [Uninstall](L1).": "バイナリ、サービス、`PATH` のエントリを削除し、`C:\\ProgramData\\Dagu` は残します。このディレクトリも削除するには `-PurgeData` を追加します。グラフィカルインストーラを使った場合は、代わりに **設定 > アプリ** (**Settings > Apps**) からアンインストールします。[Uninstall](L1) を参照してください。"
+  "This removes the binary, the service, and the `PATH` entry, and keeps `C:\\ProgramData\\Dagu`. Add `-PurgeData` to delete that too. If you used the graphical installer, uninstall Dagu from **Settings > Apps** instead. See [Uninstall](L1).": "これにより、バイナリ、サービス、`PATH` エントリが削除され、`C:\\ProgramData\\Dagu` は保持されます。これも削除するには `-PurgeData` を追加します。グラフィカルインストーラを使用した場合は、代わりに **Settings > Apps** から Dagu をアンインストールします。[アンインストール](L1)を参照してください。"
 }

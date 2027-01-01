@@ -64,7 +64,7 @@
   "Each server has one public webhook URL.": "公開 Webhook URL はサーバーごとに 1 個です。",
   "It needs no credit card. Start it in one of these places:": "クレジットカードは不要です。次のどちらかで開始します。",
   "**In Dagu**, with **Start free trial** under **Administration** › **Plan & features**. It is checked by default when you connect a server, and offered again for a server on free monitoring.": "**Dagu:** **Administration** › **Plan & features** の **Start free trial** を使います。サーバーを接続するときは、最初からチェックされています。無料の監視を利用しているサーバーでも、後から選べます。",
-  "**In Dagu Console**, with **Start 14-Day Free Trial** on the **Servers** page.": "**Dagu Console:** **サーバー** (**Servers**) ページで **14 日間の無料トライアルを開始** (**Start 14-Day Free Trial**) を選びます。",
+  "**In Dagu Console**, with **Start 14-Day Free Trial** on the **Servers** page.": "**Dagu Console** で、**Servers** ページの **Start 14-Day Free Trial** を選択します。",
   "Workspace owners get an email when the trial is about to end and another when it has ended.": "ワークスペースのオーナーには、トライアルの終了が近づいたときと、終了したときにメールが届きます。",
   "When a Plan or Trial Ends": "プランやトライアルが終了したとき",
   "When a plan ends, its license is suspended. At each server's next check-in, within an hour:": "プランが終了すると、そのライセンスは停止されます。各サーバーの次回のチェックイン時 (1 時間以内) に、次のようになります。",

@@ -11,7 +11,7 @@
   "`DAGU_CHECK_UPDATES=false` does the same.": "環境変数 `DAGU_CHECK_UPDATES=false` でも同じです。",
   "License": "ライセンス",
   "Servers that cannot reach Dagu Console use an offline license.": "Dagu Console に接続できないサーバーでは、オフラインライセンスを使います。",
-  "From a machine with internet access, create one with **Add offline server** on the console's **Servers** page.": "インターネットに接続できるマシンで、Dagu Console の **サーバー** (**Servers**) ページにある **オフラインサーバーを追加** (**Add offline server**) からオフラインライセンスを作成します。",
+  "From a machine with internet access, create one with **Add offline server** on the console's **Servers** page.": "インターネットに接続できるマシンから、コンソールの **Servers** ページにある **Add offline server** を選択して作成します。",
   "Install it with `DAGU_LICENSE` or `DAGU_LICENSE_FILE`, or save it as `data/license/license.jwt`.": "`DAGU_LICENSE` または `DAGU_LICENSE_FILE` で指定するか、`data/license/license.jwt` として保存します。",
   "An offline server takes a license slot until its license is revoked. On a plan, paid features keep working for 14 days after a license expires, so replace it before then.": "オフラインサーバーは、ライセンスを取り消すまでサーバー枠を 1 つ使います。プランの契約中に作成したライセンスでは、有効期限が切れた後も、有料機能が 14 日間動作します。それまでに新しいライセンスに置き換えてください。",
   "An active and standby pair that shares a data directory needs one license.": "データディレクトリを共有するアクティブ/スタンバイのペアに必要なライセンスは 1 つです。",
