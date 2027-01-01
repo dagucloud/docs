@@ -32,7 +32,7 @@
   "Choose a **Role**, and select **Create key**. Pick the lowest role that covers the job: **Viewer** reads, **Operator** also starts and stops runs, and **Developer**, the default, also edits workflows.": "选择 **Role**，然后选择 **Create key**。选择足以完成任务的最低角色：**Viewer** 可以读取，**Operator** 还可以启动和停止运行，而默认的 **Developer** 还可以编辑工作流。",
   "In Claude Desktop, open **Settings** › **Developer** › **Edit Config**. This opens `claude_desktop_config.json`:": "在 Claude Desktop 中，打开 **Settings** › **Developer** › **Edit Config**。这会打开 `claude_desktop_config.json`：",
   "macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`": "macOS：`~/Library/Application Support/Claude/claude_desktop_config.json`",
-  "Windows: `%APPDATA%\\Claude\\claude_desktop_config.json`": "Windows：`%APPDATA%\\Claude\\claude_desktop_config.json`",
+  "Windows: `%LOCALAPPDATA%\\Claude-Data\\claude_pzs8sxrjxfjjc\\claude_desktop_config.json`": "Windows：`%LOCALAPPDATA%\\Claude-Data\\claude_pzs8sxrjxfjjc\\claude_desktop_config.json`",
   "Add the entry under **Add Dagu to the agent** to that file. If the file already lists servers, put the `dagu` entry inside its `mcpServers` object. For a plain `http://` URL on a trusted private network, also add `\"--allow-http\"` to `args`.": "将 **Add Dagu to the agent** 下的条目添加到该文件中。如果文件已列出服务器，请将 `dagu` 条目放在其 `mcpServers` 对象中。对于可信私有网络上的普通 `http://` URL，还要在 `args` 中添加 `\"--allow-http\"`。",
   "Quit and reopen Claude Desktop, and ask Claude to list your Dagu workflows. When the call arrives, **Ask the agent** changes to **Connected**.": "退出并重新打开 Claude Desktop，然后让 Claude 列出你的 Dagu 工作流。收到调用后，**Ask the agent** 会变为 **Connected**。",
   "The entry holds the key in plain text, and the dialog shows it only once. To get a new key, select **Replace key** in the dialog, and paste the new entry over the old one. The old key stops working.": "该条目会以纯文本保存密钥，而对话框只显示一次密钥。要获取新密钥，请在对话框中选择 **Replace key**，然后用新条目替换旧条目。旧密钥会失效。",
@@ -43,7 +43,7 @@
   "**Add** reports an error for the header": "**Add** 报告请求头错误",
   "Claude does not accept the header name. Put the key in the URL instead.": "Claude 不接受该请求头名称。请将密钥放在 URL 中。",
   "Claude Desktop shows no `dagu` server": "Claude Desktop 中没有显示 `dagu` 服务器",
-  "Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%APPDATA%\\Claude\\logs` on Windows.": "安装 Node.js 18 或更高版本，然后重启 Claude Desktop。macOS 上的日志位于 `~/Library/Logs/Claude`，Windows 上的日志位于 `%APPDATA%\\Claude\\logs`。",
+  "Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%LOCALAPPDATA%\\Claude\\logs` on Windows.": "安装 Node.js 18 或更高版本，然后重启 Claude Desktop。macOS 上的日志位于 `~/Library/Logs/Claude`，Windows 上的日志位于 `%LOCALAPPDATA%\\Claude\\logs`。",
   "For errors that your server returns, see [Troubleshooting](L1).": "有关服务器返回的错误，请参阅[故障排查](L1)。",
   "Reference: [Custom connectors using remote MCP](L1)": "参考：[使用远程 MCP 的自定义连接器](L1)"
 }
