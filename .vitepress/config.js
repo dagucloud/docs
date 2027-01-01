@@ -929,12 +929,12 @@ const menuTabs = [
     link: "/writing-workflows/",
     sections: ["Workflows", "Embedding"],
   },
+  { text: "Actions", link: "/step-types/", sections: ["Actions"] },
   {
     text: "Examples",
     link: "/writing-workflows/examples",
     sections: ["Examples"],
   },
-  { text: "Actions", link: "/step-types/", sections: ["Actions"] },
   { text: "AI", link: "/ai/", sections: ["AI", "MCP"] },
   {
     text: "Operations",
