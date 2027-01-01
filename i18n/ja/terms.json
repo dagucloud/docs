@@ -1,0 +1,21 @@
+{
+  "workflow": "ワークフロー",
+  "step": ["ステップ", "手順"],
+  "worker": "ワーカー",
+  "scheduler": "スケジューラー",
+  "coordinator": "コーディネーター",
+  "queue": "キュー",
+  "secret": "シークレット",
+  "server": "サーバー",
+  "user": "ユーザー",
+  "container": "コンテナ",
+  "parameter": "パラメータ",
+  "installer": "インストーラ",
+  "workspace": "ワークスペース",
+  "repository": "リポジトリ",
+  "binary": "バイナリ",
+  "browser": "ブラウザ",
+  "webhook": "Webhook",
+  "approval": "承認",
+  "human task": "ヒューマンタスク"
+}

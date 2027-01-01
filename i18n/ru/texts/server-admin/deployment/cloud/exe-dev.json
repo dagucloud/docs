@@ -1,0 +1,19 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "Запуск Dagu на виртуальной машине exe.dev, доступной по HTTPS через приватный URL exe.xyz, без настройки домена или сертификата.",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "Запустите Dagu на виртуальной машине exe.dev одной командой. exe.dev предоставляет открытый порт образа `8080` по HTTPS-адресу `https://<vm-name>.exe.xyz`, поэтому настраивать домен, сертификат или прокси не нужно.",
+  "Prerequisites": "Предварительные требования",
+  "An exe.dev account with your SSH key registered.": "Учётная запись exe.dev с зарегистрированным SSH-ключом.",
+  "Deploy": "Развертывание",
+  "Create the VM from the Dagu image:": "Создайте виртуальную машину из образа Dagu:",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "Команда создаёт виртуальную машину и выводит её имя и URL. Интерактивный сеанс не открывается.",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "Откройте выведенный URL `https://<vm-name>.exe.xyz`. exe.dev предложит войти, поскольку URL доступен только пользователям с доступом к виртуальной машине.",
+  "Create the first Dagu administrator.": "Создайте первого администратора Dagu.",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "Диск виртуальной машины сохраняет данные Dagu в `/var/lib/dagu` после перезапусков.",
+  "Make It Public": "Открытие публичного доступа",
+  "Create the administrator first, then open the URL to everyone:": "Сначала создайте администратора, затем откройте URL для всех:",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "Команда `ssh exe.dev share set-private <vm-name>` снова сделает его приватным.",
+  "Next Steps": "Следующие шаги",
+  "Pin a [versioned image](L1) for production.": "Закрепите [версионированный образ](L1) для производственной среды.",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "Создайте резервную копию `/var/lib/dagu`, как описано в разделе [Резервное копирование и восстановление](L1).",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "См. документацию exe.dev о [HTTPS-прокси](L1) и [постоянном диске](L2)."
+}

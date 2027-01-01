@@ -12,11 +12,11 @@ A step that runs on the Dagu server has the rights of the user that runs Dagu. I
 
 None of these prevents it:
 
-- **Namespaces, roles, and the permission to export tokens** control the UI and the API. They prevent mistakes, but they do not stop a malicious DAG author.
+- **[Namespaces](/server-admin/namespaces), roles, and the permission to export tokens** control the UI and the API. They prevent mistakes, but they do not stop a malicious DAG author.
 - **Workers** do not separate authors. A DAG can run its steps on the server with [`worker_selector: local`](/server-admin/distributed/worker-labels#worker-selector-local), even when the server sends runs to workers by default.
 - **Worker labels** decide where a run goes, but each worker reports its own labels. A step on a worker can read the credential of that worker. With it, the step can take any waiting run and get the tokens of that run.
 
-To keep groups of authors away from each other's connections, give each group its own Dagu server, with its own data directory, encryption key, and workers. Use hosts where the steps of one server cannot read the files of another.
+To keep groups of authors away from each other's connections, give each group [its own Dagu server](/server-admin/multi-tenancy/customers), with its own machine, data directory, encryption key, and workers.
 
 ## What Connections Protect
 

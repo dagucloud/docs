@@ -37,7 +37,7 @@ Dagu also fills an empty DAGs folder with six starter workflows. See [Quickstart
 | --- | --- |
 | [Building Blocks](/writing-workflows/examples/basic) | Graphs, typed values, schedules, containers, LLM and agent steps, human input, sub-workflows. |
 | [Control Flow](/writing-workflows/examples/control-flow) | Conditions, routing, loops, approvals, fan-out, worker placement. |
-| [Reliability](/writing-workflows/examples/reliability) | Retries with an alert handler, `continue_on`, known exit codes, run-level retry. |
+| [Reliability](/writing-workflows/examples/reliability) | Retries with an alert handler, lost connections, `continue_on`, known exit codes, run-level retry. |
 | [Data & Variables](/writing-workflows/examples/data-variables) | `env` and `.env` files, secrets, typed parameters, outputs, stdin, persistent state, artifacts, run context. |
 | [Scripts & Runtime](/writing-workflows/examples/scripts-runtime) | Shell, Python, JavaScript, direct exec, Nix, files for workers. |
 | [Actions & Integrations](/writing-workflows/examples/actions-integrations) | Containers, Kubernetes, SSH, SFTP, HTTP, readiness waits, PostgreSQL, MCP, A2A, jq, archives, Excel, mail, mailboxes, custom actions. |

@@ -1,21 +1,23 @@
 ---
-description: Share env, handlers, email, timeouts, and connection defaults across every workflow of a namespace with base.yaml, and see how DAG files override them.
+description: Share env, handlers, email, timeouts, and connection defaults across the workflows of a namespace with base.yaml, and see how DAG files override them.
 ---
 
 # Base Configuration
 
-`base.yaml` holds DAG fields that every workflow of a [namespace](/web-ui/namespaces) inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
+`base.yaml` holds DAG fields that every workflow of a [namespace](/server-admin/namespaces) inherits, such as `env`, failure handlers, SMTP, timeouts, and SSH or Kubernetes defaults. A DAG file overrides what it sets and inherits the rest. Server settings such as `port` or `auth` belong in [`config.yaml`](/server-admin/configuration#what-goes-where).
 
 ```mermaid
 flowchart LR
-    G["Namespace<br/>base.yaml"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
+    B["base.yaml<br/>of the namespace"] --> D["DAG file"] --> P["Run parameters<br/>CLI, API, UI"]
 
-    style G stroke:#3b82f6,stroke-width:1.6px
+    style B stroke:#3b82f6,stroke-width:1.6px
     style D stroke:#22c55e,stroke-width:1.6px
     style P stroke:#f59e0b,stroke-width:1.6px
 ```
 
 Each layer overrides the one before it. A field that no layer sets takes its built-in default.
+
+A server starts with one namespace, `default`. Each namespace that you add has a `base.yaml` of its own, and gets nothing from that of `default`.
 
 ## Minimal Example
 
@@ -44,30 +46,30 @@ steps:
 
 ![Base Configuration editor](/base-config-editor.png)
 
-Open **Base Config** under **Configure** in the sidebar. It edits the selected namespace's file. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
+Select the namespace at the top of the navigation, and open **Base Config** under **Configure**. **Save** validates the YAML before it writes the file, and **Revert** discards unsaved edits.
 
-Saving needs the developer role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
+The page needs the `developer` role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
 
-The [Git Sync](/server-admin/git-sync) of a namespace other than the default one keeps its `base.yaml` in the repository. When publishing is off there, a save is refused, and the file changes only with a pull.
+When a namespace other than `default` uses [Git Sync](/server-admin/git-sync), its `base.yaml` syncs too. When publishing is off there, a save is refused, and the file changes only with a pull.
 
 ## File Location
 
-| File | Path | Applies to |
-| --- | --- | --- |
-| Default namespace | `base.yaml` in the config directory, such as `$DAGU_HOME/base.yaml` or `~/.config/dagu/base.yaml`. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. | DAGs of the default namespace |
-| Other namespace | `base.yaml` in the namespace's DAG directory, `{paths.namespaces_dir}/<name>/base.yaml` | DAGs of that namespace |
+| Namespace | Path |
+| --- | --- |
+| `default` | `base.yaml` in the config directory, such as `$DAGU_HOME/base.yaml` or `~/.config/dagu/base.yaml`. Move it with `paths.base_config` or `DAGU_BASE_CONFIG`. |
+| Any other | `base.yaml` at the top of its [DAG folder](/server-admin/namespaces#dag-directory), such as `$DAGU_HOME/namespaces/intraday/base.yaml` |
 
-`dagu config` prints the path of the default namespace's file on the `Base config:` line, and `dagu config --namespace <name>` that of another namespace. See [File Locations](/server-admin/configuration#file-locations) for how Dagu finds its config directory.
+`dagu config` prints the path of the file of `default` on the `Base config:` line, and `dagu config --namespace intraday` that of `intraday`. See [File Locations](/server-admin/configuration#file-locations) for how Dagu finds its config directory.
 
-When the default namespace's file is missing, the first `dagu` command writes a default one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+When the file of `default` is missing, the first `dagu` command writes one, unless `skip_examples: true`. It sets `type: graph`, `overlap_policy: skip`, `log_output: separate`, `hist_retention_days: 30`, `max_clean_up_time_sec: 5`, `max_active_steps: 10`, `max_output_size: 1048576`, and `catchup_window: "6h"`, and lists other fields, such as `retry_policy`, as comments.
+
+Dagu writes no file for other namespaces. Until you add one, their DAGs use the built-in defaults, so a missed schedule is not caught up.
 
 The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
-## Namespaces
+A DAG from the [library](/server-admin/namespaces#library) runs with the base config of the namespace that calls it.
 
-A DAG inherits only its own namespace's base config. No server-wide file applies to other namespaces, and a namespace without a `base.yaml` has no base config. A child started with `dag.run`, a [library](/web-ui/namespaces#library) DAG included, gets its caller's namespace's base config.
-
-For a namespace made from a v2 workspace, the upgrade writes a `base.yaml` with the settings that the workspace's DAGs had on v2. See [`copied-base-config`](/server-admin/upgrade-to-v3#copied-base-config).
+For a namespace made from a v2 workspace, the upgrade writes a `base.yaml` with the settings that the DAGs of the workspace had on v2. See [`copied-base-config`](/server-admin/upgrade-to-v3#copied-base-config).
 
 ## What a DAG File Overrides {#how-inheritance-works}
 
@@ -96,7 +98,7 @@ In three cases, a part of the base file does not apply:
 
 ### Retries Keep the Settings of Their Run {#saved-runs}
 
-A run stores the base settings it started with. Its retries and restarts reuse them, except `smtp`, which they reload from the namespace's current base config before the DAG's own `smtp` applies. A run with no stored base settings uses the current files in full.
+A run stores the base settings it started with. Its retries and restarts reuse them, except `smtp`, which they reload from the current `base.yaml` before the DAG's own `smtp` applies. A run with no stored base settings uses the current file in full.
 
 See [Which Settings a Retry Uses](/writing-workflows/email-notifications#run-snapshots-and-retries) for credential storage.
 
@@ -128,7 +130,7 @@ A DAG that sets `mail_on` replaces the whole block. See [Email Notifications](/w
 
 ### Mail Accounts
 
-`mail_accounts` defines the mailboxes that `mail.search`, `mail.organize`, and `mail.send` with `mailbox` can use in every DAG:
+`mail_accounts` defines the mailboxes that `mail.search`, `mail.organize`, and `mail.send` with `mailbox` can use in every DAG of the namespace:
 
 ```yaml
 # base.yaml
@@ -185,11 +187,11 @@ Any top-level DAG field works in `base.yaml`. These are common choices:
 | `log_output`, `artifacts` | Log files and per-run artifact storage | [Artifacts](/writing-workflows/artifacts) |
 | `worker_selector` | Worker labels for distributed runs | [Worker Labels](/server-admin/distributed/worker-labels) |
 | `otel` | Trace export | [OpenTelemetry](/server-admin/opentelemetry) |
-| `actions` | Custom actions shared by every DAG | [Custom Actions](/dagu-actions/custom) |
+| `actions` | Custom actions shared by the DAGs of the namespace | [Custom Actions](/dagu-actions/custom) |
 
 ## Related
 
 - [Configuration](/server-admin/configuration): where `base.yaml` sits among server settings.
 - [Environment Variables](/writing-workflows/environment-variables): how `env` layers resolve.
 - [Lifecycle Handlers](/writing-workflows/lifecycle-handlers): handler events and context values.
-- [Namespaces](/web-ui/namespaces): what else each namespace owns.
+- [Namespaces](/server-admin/namespaces): what else each namespace has of its own.

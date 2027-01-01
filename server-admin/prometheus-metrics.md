@@ -8,7 +8,7 @@ The server exposes Prometheus metrics at `/api/v1/metrics`: run counts and durat
 
 ## Setup
 
-1. Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](/server-admin/authentication/api-keys), with a role in every namespace. `viewer` is enough; a key with roles in some namespaces only gets `403`. `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.
+1. Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](/server-admin/authentication/api-keys). The key or account needs a role in every namespace, and `viewer` is enough. One with roles in only some namespaces gets `403`. `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.
 
    ```yaml
    # config.yaml
@@ -236,5 +236,5 @@ For alerts on failed runs without Prometheus, see [Notifications](/web-ui/notifi
 ## Related
 
 - [OpenTelemetry](/server-admin/opentelemetry): traces of runs and steps
-- [Operations](/server-admin/operations#monitoring): other monitoring options
+- [Observability](/server-admin/observability): server health and alerts
 - [Server Configuration](/server-admin/server): `metrics` and authentication settings

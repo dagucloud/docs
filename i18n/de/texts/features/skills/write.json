@@ -1,0 +1,14 @@
+{
+  "Write an Agent Skill with a SKILL.md file, a description that tells the model when to use it, and reference files.": "Einen Agent-Skill mit einer SKILL.md-Datei, einer Beschreibung, die dem Modell sagt, wann es ihn verwenden soll, und Referenzdateien schreiben.",
+  "A skill is a folder named after the skill. Only `SKILL.md` is required:": "Ein Skill ist ein Ordner mit dem Namen des Skills. Nur `SKILL.md` ist erforderlich:",
+  "`SKILL.md` starts with YAML front matter. The instructions follow it:": "`SKILL.md` beginnt mit YAML-Frontmatter. Darauf folgen die Anweisungen:",
+  "**`name`** must match the folder name. Use lower case letters and digits joined by single hyphens, such as `refund-policy`.": "**`name`** muss mit dem Ordnernamen übereinstimmen. Verwenden Sie Kleinbuchstaben und Ziffern, die durch einzelne Bindestriche verbunden sind, zum Beispiel `refund-policy`.",
+  "**`description`** says what the skill does and when to use it. Until the model loads a skill, the description is all it knows about it, so this line decides when the skill is used.": "**`description`** beschreibt, was der Skill tut und wann er verwendet werden soll. Bis das Modell einen Skill lädt, kennt es nur dessen Beschreibung. Diese Zeile entscheidet also, wann der Skill verwendet wird.",
+  "**The instructions** are Markdown. Keep them short, and move detail into files under `references/` that the instructions link to.": "**Die Anweisungen** sind Markdown. Halten Sie sie kurz und verschieben Sie Details in Dateien unter `references/`, auf die die Anweisungen verweisen.",
+  "**Optional keys** are `license`, `compatibility`, `metadata`, and `allowed-tools`. Dagu shows `allowed-tools` but never applies it: a skill gives a step no tool and no permission.": "**Optionale Schlüssel** sind `license`, `compatibility`, `metadata` und `allowed-tools`. Dagu zeigt `allowed-tools` an, wendet es aber nie an: Ein Skill gibt einem Schritt weder ein Tool noch eine Berechtigung.",
+  "Skills follow the [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Skills folgen dem [Agent-Skills](L1)-Format. Daher funktioniert hier auch ein Skill, der für Claude Code, Codex oder ein anderes Tool geschrieben wurde, das dieses Format unterstützt.",
+  "Next Steps": "Nächste Schritte",
+  "[Add the skill](L1) on the **Skills** page.": "[Skill hinzufügen](L1) auf der Seite **Skills**.",
+  "[Use it in a step](L1).": "[In einem Schritt verwenden](L1).",
+  "[Errors and Warnings](L1) lists what Dagu checks.": "[Fehler und Warnungen](L1) führt auf, was Dagu prüft."
+}

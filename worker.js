@@ -39,6 +39,11 @@ export default {
     );
     const headers = new Headers(response.headers);
     headers.set("Strict-Transport-Security", "max-age=31536000");
+    if (response.ok && url.pathname.endsWith(".md")) {
+      headers.set("Content-Type", "text/markdown; charset=utf-8");
+      // Search engines index the page itself, not its Markdown copy.
+      headers.set("X-Robots-Tag", "noindex");
+    }
     if (url.pathname === SOCIAL_IMAGE_PATH) {
       headers.set("Cache-Control", "public, max-age=31536000, immutable");
     }

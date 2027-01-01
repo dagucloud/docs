@@ -1,0 +1,23 @@
+{
+  "Run Dagu on a DigitalOcean Droplet with private Tailscale HTTPS, using user data and no SSH session.": "在 DigitalOcean Droplet 上运行 Dagu，通过私有 Tailscale HTTPS 访问，使用用户数据且无需 SSH 会话。",
+  "Run Dagu on a Droplet that you reach only over your [private Tailscale network](L1). A user data script installs everything, so the Droplet needs no inbound port and you need no SSH session.": "在 Droplet 上运行 Dagu，并且只通过你的[私有 Tailscale 网络](L1)访问。用户数据脚本会安装所有内容，因此 Droplet 无需开放入站端口，你也无需建立 SSH 会话。",
+  "Prerequisites": "前提条件",
+  "A DigitalOcean account.": "拥有 DigitalOcean 账户。",
+  "The Tailscale auth key and hostname from [Private HTTPS for VMs](L1).": "从[虚拟机私有 HTTPS](L1)获取 Tailscale 身份验证密钥和主机名。",
+  "Deploy": "部署",
+  "Select **Create > Droplets** and choose Ubuntu LTS.": "选择 **Create > Droplets**，然后选择 Ubuntu LTS。",
+  "Above **Finalize Details**, expand **Additional Options**, enable **Startup scripts**, and paste this script after replacing both placeholders:": "在 **Finalize Details** 上方，展开 **Additional Options**，启用 **Startup scripts**，并在替换两个占位符后粘贴此脚本：",
+  "[What the script does](L1).": "[脚本的作用](L1)。",
+  "Attach a Cloud Firewall with no inbound rules, and with outbound TCP and UDP allowed.": "关联一个 Cloud Firewall，不设置任何入站规则，并允许出站 TCP 和 UDP 流量。",
+  "Create the Droplet.": "创建 Droplet。",
+  "Verify": "验证",
+  "Open the Droplet's HTTPS name from the **Machines** page in the Tailscale admin console.": "在 Tailscale 管理控制台的 **Machines** 页面中，打开该 Droplet 的 HTTPS 名称。",
+  "Create the first Dagu administrator.": "创建首个 Dagu 管理员。",
+  "Troubleshoot": "故障排查",
+  "User data runs on the first boot only and cannot be edited after creation. If setup fails, open the Recovery Console and read `/var/log/cloud-init-output.log`. Revoke the unused auth key before you rebuild the Droplet.": "用户数据只会在首次启动时运行，创建后无法编辑。如果设置失败，请打开 Recovery Console 并查看 `/var/log/cloud-init-output.log`。重建 Droplet 前，请撤销未使用的身份验证密钥。",
+  "Data and Upgrades": "数据和升级",
+  "The `dagu-data` Docker volume lives on the Droplet disk. Power off and snapshot the Droplet before you delete it. Attaching a DigitalOcean Volume later does not move Docker's data.": "`dagu-data` Docker 卷位于 Droplet 磁盘上。删除 Droplet 前，请先关机并创建快照。之后附加 DigitalOcean Volume 不会迁移 Docker 数据。",
+  "The script never pulls a newer image. For production, pin a [versioned image](L1) and upgrade it yourself; see [Upgrades](L2).": "脚本不会拉取更新的镜像。用于生产环境时，请固定到[带版本号的镜像](L1)，并自行升级；请参阅[升级](L2)。",
+  "Back up Dagu's data as described in [Backup and Restore](L1).": "按照[备份和恢复](L1)中的说明备份 Dagu 数据。",
+  "See DigitalOcean's [Droplet user data](L1) and Tailscale's [Serve](L2) documentation.": "请参阅 DigitalOcean 的 [Droplet 用户数据](L1)和 Tailscale 的 [Serve](L2)文档。"
+}

@@ -211,7 +211,7 @@ References such as `${params.ticket}` resolve in `provider`, `model`, `base_url`
 | `openrouter` | `https://openrouter.ai/api/alpha` | `/decisions` | `OPENROUTER_API_KEY` |
 | `typesafe` | `https://api.typesafe.ai/v1` | `/systemone` | `TYPESAFE_API_KEY` |
 
-The key is read from the workflow environment, including declared `secrets` and variables that [`env_passthrough`](/server-admin/operations#environment-variable-filtering) forwards. A variable exported only in your shell is not enough; see [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable). A missing key fails the step before any request with `no API key provided`.
+The key is read from the workflow environment, including declared `secrets` and variables that [`env_passthrough`](/writing-workflows/environment-variables#host-variables) forwards. A variable exported only in your shell is not enough; see [Give a Step the API Key](/step-types/llm/providers#making-the-key-reachable). A missing key fails the step before any request with `no API key provided`.
 
 ## Output
 

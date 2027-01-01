@@ -241,6 +241,26 @@ An ephemeral run executes like any run, and its details, step logs, step outputs
 
 `POST /dags/{fileName}/start-sync`, which waits until the run ends, is deprecated. Start the run and [check its status](#check-run-status) instead.
 
+### Preview the Nodes of Each Step {#node-preview}
+
+`POST /dags/{fileName}/node-preview` returns the nodes that each step would run on, without starting a run. The body takes `params`, as a start does:
+
+```bash
+curl -s -X POST "$DAGU_URL/dags/deploy/node-preview" -H "$AUTH" \
+  -H "Content-Type: application/json" \
+  -d '{"params": "[{\"role\":\"web\"}]"}'
+```
+
+```json
+[
+  {"step": "restart", "nodes": [{"name": "web01"}, {"name": "web02", "disabled": true}]},
+  {"step": "clear cache", "nodes": [], "error": "failed to match nodes \"cache01,web99\": unknown node \"web99\""},
+  {"step": "notify", "nodes": [], "deferred": true}
+]
+```
+
+`offline` marks a worker that is not connected. `deferred` marks a step whose nodes are known only during the run. The nodes are those of this server, so `remoteNode` takes only `local`.
+
 ### Check Run Status
 
 ```bash
@@ -302,7 +322,7 @@ done
 echo "$status"
 ```
 
-A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
+A run that stops at `waiting` needs a person: see [Approve or Reject](#approval-endpoints). A queued run carries `conditions` that say why it has not started; see [Reasons a Run Stays Queued](/server-admin/queues#queued-runtime-conditions). A running step that waits for its [`wait_for`](/writing-workflows/wait-for#api) carries `waitingFor`, with the condition and the reason of the last check. So does a run in which every step that works waits, in the run details and in run lists. `GET /dag-runs/{name}/{dagRunId}/outputs` returns the outputs the run [collected](/writing-workflows/outputs#view-outputs-in-the-web-ui), with the results that the workflow names in its [root `outputs`](/writing-workflows/yaml-specification#dag-outputs). Every value is a string: a JSON value is compact JSON text.
 
 To find runs, `GET /dag-runs` lists runs of every DAG, newest first, filtered by `name`, `status`, `labels`, `fromDate` and `toDate` (Unix seconds), and `dagRunId`, with up to `limit` (default 100, at most 500) per page.
 
@@ -651,7 +671,7 @@ For a [build workflow](/writing-workflows/incremental-workflows), the run detail
 | `suspended` | The DAG gets no new run |
 | `stopped` | An operator stopped the latest run of an `unless-stopped` DAG |
 
-Each entry also carries `queue`, `restartWaitSec`, `consecutiveFailures` (up to 10), and `latestRun` with its `error` once it ended without success. With `restarting` and `failing`, `nextRestartAt` says when the next run is due, or `restartHold` says why none comes: `paused` or `noScheduler`.
+Each entry also carries `queue`, `restartWaitSec`, `consecutiveFailures` (up to 10), and `latestRun` with its `error` once it ended without success, or its `waitingFor` while every step of it that works [waits](/writing-workflows/wait-for#api). With `restarting` and `failing`, `nextRestartAt` says when the next run is due, or `restartHold` says why none comes: `paused` or `noScheduler`.
 
 ### Nodes {#node-endpoints}
 
@@ -667,7 +687,21 @@ curl -N -X POST "$DAGU_URL/node-connection-tests" -H "$AUTH" \
   -H "Content-Type: application/json" -d '{"labels": "web,env=prod"}'
 ```
 
-The node runs of a run are read with `GET /dag-runs/{name}/{dagRunId}/node-runs`: one row per node, with failed, aborted, and rejected rows first. `failedOnly=true` keeps only those. Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
+#### Node Runs of a Run {#node-runs}
+
+`GET /dag-runs/{name}/{dagRunId}/node-runs` lists one row per node, with failed, aborted, and rejected rows first, then running and waiting ones. These parameters choose the rows:
+
+| Parameter | Keeps |
+| --- | --- |
+| `step` | The runs of the step with this name |
+| `node` | The node with this name |
+| `q` | Nodes whose name contains this text, in any case |
+| `failedOnly` | With `true`, rows with a failed, aborted, or rejected run |
+| `page`, `perPage` | One page of the rows that the other parameters keep |
+
+`steps` in the response has the node counts of each step. They cover all its nodes, whatever `node`, `q`, `failedOnly`, or the page leaves out.
+
+Run details carry `targetNodes` for a narrowed run and `boundNode` for a child run bound to one node, and each step with nodes carries `nodeRuns`, its node run counts by status.
 
 ### Workers {#worker-endpoints}
 
@@ -755,9 +789,9 @@ Listing needs a role in the namespace. The text and every change need permission
 
 ### Self-Upgrade {#upgrade-from-the-web-ui}
 
-`POST /system/upgrade` starts upgrading Dagu to the latest stable release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`, and its `message` says why.
+`POST /system/upgrade` starts upgrading Dagu to the latest release and returns `202`; `GET /system/upgrade` returns the progress. Both are admin only. The upgrade is offered only for a binary install run by the service the installer set up, with `allow_web_upgrade` on; otherwise, or while an upgrade runs, `POST` returns `409`, and its `message` says why.
 
-The state carries `available`, `currentVersion`, `state`, and, once known, `latestVersion` from the last update check, `targetVersion`, `downloadedBytes`, and `totalBytes`. When `available` is `false`, `unavailableReason` says why and how to update the install instead. When it is `true`, `restartStopsRuns` says whether the restart also ends runs in progress. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why, and the previous binary stays in place unless `error` says restoring it failed. After `restarting`, poll `GET /health` until `version` changes. See [Self-Upgrade](/server-admin/self-upgrade#upgrade-from-the-web-ui).
+The state carries `available`, `currentVersion`, `state`, and, once known, `latestVersion` from the last update check, `targetVersion`, `downloadedBytes`, and `totalBytes`. When `available` is `false`, `unavailableReason` says why and how to update the install instead. When it is `true`, `restartStopsRuns` says whether the restart also ends runs in progress. `state` moves through `idle`, `downloading`, `installing`, and `restarting`, when Dagu exits so its service starts the new binary. On `failed`, `error` says why, and the previous binary stays in place unless `error` says restoring it failed. After `restarting`, poll `GET /health` until `version` changes. See [Upgrade From the UI](/server-admin/upgrade-from-ui).
 
 ## Interactive Reference
 
@@ -848,6 +882,7 @@ Every operation of `/api/v1`, grouped by area. Paths are relative to the base UR
 | --- | --- | --- |
 | `POST` | `/dags/{fileName}/start` | Start a run. See [Start a Run](#start-dag) |
 | `POST` | `/dags/{fileName}/start-preview` | Preview the steps a selected-steps run carries |
+| `POST` | `/dags/{fileName}/node-preview` | [Preview the nodes of each step](#node-preview) |
 | `POST` | `/dags/{fileName}/start-sync` | Deprecated. Start a run and wait until it ends |
 | `POST` | `/dags/{fileName}/enqueue` | Queue a run. See [Enqueue a Run](#enqueue-a-run) |
 | `GET` | `/dags/{fileName}/slot-preview` | Resolve the schedule slot a run would get |

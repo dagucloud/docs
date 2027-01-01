@@ -1,0 +1,19 @@
+{
+  "How the GPL applies to a program that imports Dagu's Go package, and to programs that run Dagu as a separate process.": "كيف تنطبق GPL على برنامج يستورد حزمة Go الخاصة بـ Dagu، وعلى البرامج التي تشغّل Dagu كعملية منفصلة.",
+  "Dagu's source code is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](L1) file holds the full terms. The API specification, JSON Schemas, and examples are under the MIT License; [`LICENSING.md`](L2) lists them.": "شفرة Dagu المصدرية مرخّصة بموجب رخصة GNU العمومية الإصدار 3 أو أحدث (`GPL-3.0-or-later`). يحتوي ملف [`LICENSE`](L1) في المستودع على الشروط كاملة. وتخضع مواصفات API ومخططات JSON والأمثلة لرخصة MIT؛ ويسردها ملف [`LICENSING.md`](L2).",
+  "How the GPL applies depends on how your program uses Dagu:": "يتوقف انطباق GPL على طريقة استخدام برنامجك لـ Dagu:",
+  "How you use Dagu": "كيفية استخدام Dagu",
+  "What the GPL asks": "ما تطلبه GPL",
+  "Run the `dagu` CLI or server as a separate program": "تشغيل واجهة `dagu` لسطر الأوامر أو الخادم كبرنامج منفصل",
+  "GPL for Dagu itself. Your workflows and the programs Dagu starts are separate programs": "تسري GPL على Dagu نفسه. أما مسارات العمل والبرامج التي يشغّلها Dagu فهي برامج منفصلة.",
+  "Import the [Go API](L1) in a program you run only in your organization, modified or not": "استيراد [Go API](L1) في برنامج تشغّله داخل مؤسستك فقط، سواء عدّلته أم لا",
+  "Nothing to publish. This is not conveying (GPLv3 section 2)": "لا يلزم نشر شيء. ولا يُعد هذا نقلًا (القسم 2 من GPLv3).",
+  "Give others a program that imports the Go API": "تسليم برنامج يستورد Go API إلى آخرين",
+  "License the whole program under the GPL (GPLv3 section 5), and provide its corresponding source (GPLv3 section 6)": "ترخيص البرنامج بأكمله بموجب GPL (القسم 5 من GPLv3)، وتوفير شفرته المصدرية المقابلة (القسم 6 من GPLv3).",
+  "The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v2` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.": "ينطبق الصف الأخير لأن البرنامج الذي يستورد حزمة Go `github.com/dagucloud/dagu/v2` يشكّل عملًا مركبًا مع Dagu. ويُستخدم مصطلح «نقل» في GPL للدلالة على إعطاء الآخرين نسخة أو السماح لهم بإنشاء نسخة.",
+  "Example Programs": "البرامج المثالّية",
+  "The example programs in `examples/embedded/` are under the MIT License, so their code can be copied into any program. A program built from them still imports the Go API and is a combined work under the GPL.": "تخضع البرامج المثالّية في `examples/embedded/` لرخصة MIT، لذا يمكن نسخ شفراتها إلى أي برنامج. ومع ذلك، يظل البرنامج المبني منها مستوردًا لـ Go API، ويُعد عملًا مركبًا بموجب GPL.",
+  "Related Pages": "صفحات ذات صلة",
+  "[Go API](L1)": "[Go API](L1)",
+  "[Licensing FAQ](L1)": "[الأسئلة الشائعة حول الترخيص](L1)"
+}

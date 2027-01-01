@@ -1,0 +1,9 @@
+{
+  "Install a pre-release of Dagu with the installer, apt, dnf, npm, or Docker, and move to the stable release later.": "ثبّت إصدارًا تجريبيًا من Dagu باستخدام المثبّت أو apt أو dnf أو npm أو Docker، وانتقل لاحقًا إلى الإصدار المستقر.",
+  "Try a Pre-Release": "تجربة إصدار تجريبي",
+  "Get new features before the stable release. [Back up your data](L1) first.": "احصل على الميزات الجديدة قبل الإصدار المستقر. [انسخ بياناتك احتياطيًا](L1) أولًا.",
+  "Install a Pre-Release": "تثبيت إصدار تجريبي",
+  "For Docker, use the version as the image tag. Tags such as `latest` always point to a stable release.": "بالنسبة إلى Docker، استخدم الإصدار كوسم للصورة. تشير الوسوم مثل `latest` دائمًا إلى إصدار مستقر.",
+  "Move to the Stable Release": "الانتقال إلى الإصدار المستقر",
+  "Keep upgrading as usual. Upgrades include newer pre-releases until the stable release is out, then install that. With npm, install `@dagucloud/dagu@latest`.": "واصل الترقية كالمعتاد. تتضمن الترقيات إصدارات تجريبية أحدث إلى أن يصدر الإصدار المستقر، ثم ثبّت ذلك الإصدار. عند استخدام npm، ثبّت `@dagucloud/dagu@latest`."
+}

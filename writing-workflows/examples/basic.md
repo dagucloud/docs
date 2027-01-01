@@ -154,7 +154,7 @@ steps:
       artifact: incident-summary.md
 ```
 
-The model's reply is the step's stdout, so it lands in `incident-summary.md`. See [LLM Steps](/step-types/llm/).
+The model's reply is the step's stdout, so it lands in `incident-summary.md`. See [LLM API](/step-types/llm/).
 
 ## Run a Coding Agent {#run-a-coding-agent}
 

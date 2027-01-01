@@ -1,0 +1,10 @@
+{
+  "Call an A2A Agent From Another Server": "从另一台服务器调用 A2A 智能体",
+  "Call a published A2A agent from a workflow on another Dagu server with a2a.send, poll the task, and read its outputs.": "使用 a2a.send 从另一个 Dagu 服务器上的工作流调用已发布的 A2A 智能体，轮询任务并读取其输出。",
+  "A workflow on another Dagu server calls a [published agent](L1) with `a2a.send`, then polls with `a2a.get_task`.": "另一台 Dagu 服务器上的工作流使用 `a2a.send` 调用[已发布的智能体](L1)，然后使用 `a2a.get_task` 轮询。",
+  "The calling server needs [the caller's key](L1) as `A2A_TOKEN`. Set it in the environment of the calling Dagu process, or read it from another [secret provider](L2).": "调用方服务器需要将[调用方的密钥](L1)作为 `A2A_TOKEN`。将其设置在调用方 Dagu 进程的环境中，或从其他[机密提供方](L2)读取。",
+  "`a2a.send` sends text, so the publishing file needs `text_param`.": "`a2a.send` 发送文本，因此发布文件需要设置 `text_param`。",
+  "The `wait` step fails if the task has not ended after 60 reads.": "如果任务在读取 60 次后仍未结束，`wait` 步骤就会失败。",
+  "The `result` step fails unless the task completed with an `outputs` artifact. Later steps read `${RESULT.summary}`.": "除非任务已完成并包含 `outputs` 产物，否则 `result` 步骤会失败。后续步骤会读取 `${RESULT.summary}`。",
+  "[A2A steps](L1) explains each field, retries, and errors.": "[A2A 步骤](L1)介绍各个字段、重试和错误。"
+}

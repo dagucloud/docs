@@ -1,0 +1,19 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "Exécuter Dagu sur une VM exe.dev, qui le sert en HTTPS à une URL exe.xyz privée, sans configuration de domaine ni de certificat.",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "Exécutez Dagu sur une VM exe.dev avec une seule commande. exe.dev sert le port exposé par l’image, `8080`, en HTTPS à l’adresse `https://<vm-name>.exe.xyz` ; aucune configuration de domaine, de certificat ou de proxy n’est nécessaire.",
+  "Prerequisites": "Prérequis",
+  "An exe.dev account with your SSH key registered.": "Un compte exe.dev avec votre clé SSH enregistrée.",
+  "Deploy": "Déployer",
+  "Create the VM from the Dagu image:": "Créez la VM à partir de l’image Dagu :",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "La commande crée la VM et affiche son nom et son URL. Elle n’ouvre aucune session interactive.",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "Ouvrez l’URL `https://<vm-name>.exe.xyz` affichée. exe.dev vous demande de vous connecter, car l’URL est privée et réservée aux utilisateurs ayant accès à la VM.",
+  "Create the first Dagu administrator.": "Créez le premier administrateur Dagu.",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "Le disque de la VM conserve les données de Dagu dans `/var/lib/dagu` après les redémarrages.",
+  "Make It Public": "Rendre l’accès public",
+  "Create the administrator first, then open the URL to everyone:": "Créez d’abord l’administrateur, puis ouvrez l’URL à tout le monde :",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "`ssh exe.dev share set-private <vm-name>` rétablit l’accès privé.",
+  "Next Steps": "Étapes suivantes",
+  "Pin a [versioned image](L1) for production.": "Épinglez une [image avec version](L1) pour la production.",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "Sauvegardez `/var/lib/dagu` comme décrit dans [Sauvegarde et restauration](L1).",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "Consultez la documentation d’exe.dev sur le [proxy HTTPS](L1) et le [disque persistant](L2)."
+}

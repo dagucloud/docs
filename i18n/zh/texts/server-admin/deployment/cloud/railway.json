@@ -1,0 +1,23 @@
+{
+  "Deploy Dagu on Railway from the official template or the Docker image, with a Volume for its data and a public HTTPS domain.": "通过官方模板或 Docker 镜像在 Railway 上部署 Dagu，并使用 Volume 存储数据、使用公共 HTTPS 域名访问。",
+  "Run Dagu on Railway as one service with a Volume and a public HTTPS domain. The official template does every step below for you.": "在 Railway 上运行 Dagu，将其部署为一个带 Volume 和公共 HTTPS 域名的服务。官方模板会为你完成以下所有步骤。",
+  "Deploy With the Template": "使用模板部署",
+  "[![Deploy on Railway](L1)](L2)": "[![在 Railway 上部署](L1)](L2)",
+  "The [official template](L1) creates the service, the Volume, the public domain, and the variables listed under [Deploy Manually](L2). It generates the initial admin password, which the service's **Variables** tab shows as `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`. Continue at [Sign In](L3).": "[官方模板](L1)会创建服务、Volume、公共域名，以及[手动部署](L2)中列出的变量。模板会生成初始管理员密码，服务的 **Variables** 选项卡会将其显示为 `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`。接下来参阅[登录](L3)。",
+  "Deploy Manually": "手动部署",
+  "Select **New Project > Empty project**.": "选择 **New Project > Empty project**。",
+  "Select **Add a Service > Docker Image** and enter `ghcr.io/dagucloud/dagu:latest`.": "选择 **Add a Service > Docker Image**，然后输入 `ghcr.io/dagucloud/dagu:latest`。",
+  "Add a Volume mounted at `/var/lib/dagu`.": "添加一个挂载到 `/var/lib/dagu` 的 Volume。",
+  "Add these variables:": "添加以下变量：",
+  "Keep **Serverless** disabled and replicas at `1`.": "保持 **Serverless** 处于禁用状态，并将副本数设为 `1`。",
+  "Under **Networking**, generate a public domain for port `8080`.": "在 **Networking** 下，为端口 `8080` 生成一个公共域名。",
+  "Add `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}` and deploy the staged changes.": "添加 `DAGU_PUBLIC_URL=https://${{RAILWAY_PUBLIC_DOMAIN}}`，然后部署暂存的更改。",
+  "Sign In": "登录",
+  "Open the generated HTTPS URL and sign in as `admin`.": "打开生成的 HTTPS URL，并以 `admin` 身份登录。",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the staged change.": "删除两个 `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` 变量，并部署暂存的更改。",
+  "Platform Limits": "平台限制",
+  "**Root user:** Railway mounts Volumes as root, so `PUID=0` and `PGID=0` run Dagu and its workflows as root. To run as UID `1000`, build a custom image with an [init script](L1) that changes the ownership of `/var/lib/dagu`.": "**Root 用户：** Railway 会以 root 身份挂载 Volume，因此 `PUID=0` 和 `PGID=0` 会让 Dagu 及其工作流以 root 身份运行。若要以 UID `1000` 运行，请构建自定义镜像，并使用[初始化脚本](L1)更改 `/var/lib/dagu` 的所有权。",
+  "**One instance:** a service has one Volume and cannot use replicas while it is attached. A redeploy has a short downtime.": "**单个实例**：一个服务只有一个 Volume，且在 Volume 挂载期间无法使用副本。重新部署会造成短暂停机。",
+  "**Backups:** turn on [Volume backups](L1).": "**备份**：启用 [Volume 备份](L1)。",
+  "Use a [versioned image](L1) for production. See Railway's [Volume](L2) and [public networking](L3) documentation.": "生产环境请使用[带版本号的镜像](L1)。参阅 Railway 的 [Volume](L2) 和[公共网络](L3)文档。"
+}

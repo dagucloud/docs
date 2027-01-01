@@ -55,8 +55,8 @@ stateDiagram-v2
     state "Turn" as Turn
     state "Waiting" as Waiting
     [*] --> Turn: the step's prompt
-    Turn --> Waiting: turn succeeds
-    Turn --> Failed: turn fails
+    Turn --> Waiting: turn ends
+    Turn --> Failed: first turn fails
     Waiting --> Turn: message
     Waiting --> Succeeded: end the chat
     Waiting --> Aborted: stop the run
@@ -69,9 +69,10 @@ After each turn, the step waits for a person. Steps that depend on it do not sta
 A waiting chat step has no timeout. It waits until a person sends a message, ends the chat, or [stops the run](/writing-workflows/human-in-the-loop#stopping-a-waiting-run).
 
 - **Messages:** The agent gets a message exactly as written. Dagu does not replace `${...}` in it and adds nothing to it. `with.stdin` and the list of skills go only to the first turn and to the turn after a [push-back](#the-approval-gate). A message can have up to 65,536 bytes.
-- **Output:** The stdout and the outputs of the step are those of its last turn.
+- **Output:** The stdout and the outputs of the step are those of its last reply.
 - **Timeout:** `timeout_sec` limits each turn, not the whole chat.
-- **Failure:** When a turn fails, the step fails, and its `retry_policy` applies. A retry continues the conversation: it answers the same message again. When no message was sent yet, it runs the prompt of the step again.
+- **Failure:** When a turn that answers a message fails, `retry_policy` applies first, and a retry answers the same message again. After that, the step waits again and shows the error. Send another message, or end the chat with its last reply. The run does not fail, so Dagu sends no failure notification.
+- **Failure of the first turn:** The step fails after its retries, because there is no reply to go on with.
 
 ## Talk to a Chat Step
 
@@ -179,8 +180,8 @@ steps:
 | Action | Providers |
 |---|---|
 | `chat.completion` | Every provider |
-| `harness.run` | `claude` |
-| `agent.run` | `claude`, `codex` |
+| `harness.run` | `claude`, [ACP agents](#acp-agents) |
+| `agent.run` | `claude`, `codex`, [ACP agents](#acp-agents) |
 
 A `harness.run` chat step can run in a [sandbox](/writing-workflows/sandbox/agents), but not in a container.
 
@@ -189,6 +190,15 @@ A `harness.run` chat step can run in a [sandbox](/writing-workflows/sandbox/agen
 Dagu keeps the session with the run, not in the folder of the CLI, such as `~/.claude`. It puts the session files there for each turn and removes them afterwards. The sessions of a workflow therefore do not appear among your own.
 
 A turn becomes part of the conversation when the CLI ends by itself, with success or failure. A turn that ends by a timeout, a stop, or a signal is lost. A retry continues from the last turn that was kept. A turn also fails when the CLI has written no session file, because the conversation could not go on.
+
+### ACP Agents {#acp-agents}
+
+An [ACP agent](/step-types/harness/acp) keeps its session itself, and Dagu loads that session for each turn. The agent must support `loadSession`.
+
+- **No automatic retry after the prompt.** When a turn fails after the agent may have received its prompt, Dagu does not retry it. The chat waits with the error, even after the first turn. Check what the agent did, then send a message to go on.
+- **A kept answer is used again.** When the run dies or is stopped after the agent answered, but before the step ended, a retry ends the step with that answer and does not start the agent. The prompt must be the same, the reply at most 1 MiB, the outputs at most 64 KiB of UTF-8 text, and neither may contain a masked value. Otherwise, a chat waits for your next message, and in any other step only a retry by a person sends the prompt again.
+- **The session belongs to one setup.** A later turn needs the same provider, endpoint or command, and working directory.
+- **The step runs on the server's host.** Dagu refuses it on a worker, in a sandbox, and in a container. `ask_user` is not available.
 
 ### Refused Options
 
@@ -234,7 +244,7 @@ When the person ends the chat of `plan`, `implement` runs one turn in the same c
 - **Order:** In one DAG, each step of a conversation must depend on the one before it, through `depends` or a reference to its output.
 - **Provider:** In one DAG, all steps of a conversation use the same provider. They can mix `harness.run` and `agent.run`, and can run on different hosts. The [providers](#agent-chat-steps) and [refused options](#refused-options) of agent chat steps apply.
 - **With or without a chat:** A step can have `chat: true` or `ask_user: true` beside `conversation`. Without them, it runs one turn and ends. It can then also have `output_schema` or `repeat_policy`.
-- **Retry:** A step without `chat` and `ask_user` runs its prompt again, after the last turn that was kept. The agent then repeats what the failed turn did, so the work must be safe to repeat. A chat step [answers its message again](#lifecycle).
+- **Retry:** A step without `chat` and `ask_user` runs its prompt again, after the last turn that was kept. The agent then repeats what the failed turn did, so the work must be safe to repeat. A chat step [answers its message again](#lifecycle). Other rules apply to [ACP agents](#acp-agents).
 - **Name:** A name has 1 to 64 letters, digits, `_`, `.`, or `-`. It cannot contain `${...}`. A step without `conversation` has a conversation of its own.
 
 `dagu chat show` and the REST API show the whole conversation for each of its steps, and name the step of every turn.
@@ -303,7 +313,7 @@ A `chat.completion` step keeps its messages with the run, as [every `chat.comple
 
 For `harness.run` and `agent.run`, Dagu stores the session files of the CLI and a record of each turn in the directory of the root run. The records contain the prompts and the replies, with the secrets of the run masked. The UI, the CLI, and the API show only these records. The session files are not masked, but only the user that runs Dagu can read them.
 
-- **Retention:** A conversation is deleted with its run, by [`hist_retention_days`](/server-admin/operations#log-cleanup), by [server-wide retention](/server-admin/operations#server-wide-retention), or by `dagu rm --history`.
+- **Retention:** A conversation is deleted with its run, by [`hist_retention_days`](/server-admin/delete-old-runs), by [server-wide retention](/server-admin/delete-old-runs#server-wide-retention), or by `dagu rm --history`.
 - **Size:** The files of one conversation can take up to 256 MiB. A turn that would exceed the limit fails and is not kept. To change it, set `conversations.max_size` in bytes, or `DAGU_CONVERSATIONS_MAX_SIZE`. With workers, set it on the coordinator's host.
 
 ```yaml

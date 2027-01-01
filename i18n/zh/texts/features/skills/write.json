@@ -1,0 +1,14 @@
+{
+  "Write an Agent Skill with a SKILL.md file, a description that tells the model when to use it, and reference files.": "使用 SKILL.md 文件、说明模型何时使用技能的描述以及参考文件来编写 Agent Skill。",
+  "A skill is a folder named after the skill. Only `SKILL.md` is required:": "技能是一个以技能名称命名的文件夹。只需包含 `SKILL.md`：",
+  "`SKILL.md` starts with YAML front matter. The instructions follow it:": "`SKILL.md` 以 YAML 前置元数据开头，后面是说明：",
+  "**`name`** must match the folder name. Use lower case letters and digits joined by single hyphens, such as `refund-policy`.": "**`name`** 必须与文件夹名称一致。名称使用小写字母和数字，并用单个连字符连接，例如 `refund-policy`。",
+  "**`description`** says what the skill does and when to use it. Until the model loads a skill, the description is all it knows about it, so this line decides when the skill is used.": "**`description`** 说明技能的用途和使用时机。模型加载技能前，只知道它的描述，因此这一行决定何时使用该技能。",
+  "**The instructions** are Markdown. Keep them short, and move detail into files under `references/` that the instructions link to.": "**说明**使用 Markdown 编写。保持简短，并将详细内容移到 `references/` 下由说明链接的文件中。",
+  "**Optional keys** are `license`, `compatibility`, `metadata`, and `allowed-tools`. Dagu shows `allowed-tools` but never applies it: a skill gives a step no tool and no permission.": "**可选键**包括 `license`、`compatibility`、`metadata` 和 `allowed-tools`。Dagu 会显示 `allowed-tools`，但不会应用它：技能不会向步骤提供任何工具或权限。",
+  "Skills follow the [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "技能遵循 [Agent Skills](L1) 格式，因此为 Claude Code、Codex 或其他支持该格式的工具编写的技能也能在这里使用。",
+  "Next Steps": "后续步骤",
+  "[Add the skill](L1) on the **Skills** page.": "在 **Skills** 页面[添加技能](L1)。",
+  "[Use it in a step](L1).": "[在步骤中使用技能](L1)。",
+  "[Errors and Warnings](L1) lists what Dagu checks.": "[错误和警告](L1)列出了 Dagu 的检查项。"
+}

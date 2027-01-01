@@ -143,7 +143,7 @@ Quote variables, as in `"$ERROR"`, so a value never runs as a command. PowerShel
 | Rule | Behavior |
 | --- | --- |
 | Host | The Dagu server or scheduler that delivers notifications, not a worker |
-| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering). |
+| Environment | The same filtered environment as steps, without Dagu's own credentials. See [Host Variables](/writing-workflows/environment-variables#host-variables). |
 | Result | A non-zero exit fails the delivery and shows the start of stderr. Stdout is discarded. |
 | Timeout | 30 seconds. Processes the command left behind are stopped too. |
 | Retries | Failed deliveries retry. A command cut off by the timeout or a shutdown can run again, so make it safe to repeat. |

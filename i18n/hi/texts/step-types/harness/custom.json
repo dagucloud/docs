@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "कस्टम Harness",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "harnesses के तहत उसका कमांड, प्रॉम्प्ट और फ़्लैग तय करके ऐसा एजेंट CLI चलाएँ जो पहले से शामिल नहीं है।",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "ऐसा एजेंट CLI चलाने के लिए जो [पहले से शामिल](L1) नहीं है, ऊपर के स्तर पर `harnesses:` के तहत बताएँ कि Dagu उसे कैसे शुरू करे। इसके बाद स्टेप उसके नाम को `provider` के रूप में इस्तेमाल करते हैं। पूरा उदाहरण [Hermes Agent](L2) पेज पर है।",
+  "Definition Fields": "डेफ़िनिशन के फ़ील्ड",
+  "Field": "फ़ील्ड",
+  "Default": "डिफ़ॉल्ट",
+  "Description": "विवरण",
+  "required": "ज़रूरी",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "`PATH` पर CLI का नाम, या कोई पाथ। [रिमोट ACP](L1) परिभाषाओं में इसका उपयोग नहीं होता",
+  "Arguments placed first, such as a subcommand": "सबसे पहले रखे जाने वाले आर्ग्युमेंट, जैसे सबकमांड",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "प्रॉम्प्ट पास करने का तरीका: `arg`, `flag` या `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "प्रॉम्प्ट से पहले का फ़्लैग। `prompt_mode: flag` के साथ ज़रूरी",
+  "`before_flags` or `after_flags`": "`before_flags` या `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "Dagu जिन फ़्लैग को बनाता है उनके लिए `gnu_long` (`--key`) या `single_dash` (`-key`)",
+  "Flag of `model` and `effort`, such as `model: --llm`": "`model` और `effort` का फ़्लैग, जैसे `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "`acp` [Agent Client Protocol](L1) के ज़रिए कनेक्ट करता है",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "जिस परिभाषा का नाम किसी बिल्ट-इन प्रोवाइडर जैसा हो, वह उस DAG के लिए उसे बदल देती है।",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "`sandbox` वाला स्टेप होस्ट की बाइनरी के बजाय सैंडबॉक्स की `binary` चलाता है। Dagu ऐसा कोई विकल्प नहीं जोड़ता जिससे यह बिना पूछे काम करे। [सैंडबॉक्स में कस्टम CLI](L1) देखें।"
+}

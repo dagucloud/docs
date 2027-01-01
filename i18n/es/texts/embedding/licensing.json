@@ -1,0 +1,19 @@
+{
+  "How the GPL applies to a program that imports Dagu's Go package, and to programs that run Dagu as a separate process.": "Cómo se aplica la GPL a un programa que importa el paquete Go de Dagu y a programas que ejecutan Dagu como proceso independiente.",
+  "Dagu's source code is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](L1) file holds the full terms. The API specification, JSON Schemas, and examples are under the MIT License; [`LICENSING.md`](L2) lists them.": "El código fuente de Dagu está licenciado bajo la GNU General Public License versión 3 o posterior (`GPL-3.0-or-later`). El archivo [`LICENSE`](L1) del repositorio contiene los términos completos. La especificación de la API, los esquemas JSON y los ejemplos están bajo la licencia MIT; [`LICENSING.md`](L2) los enumera.",
+  "How the GPL applies depends on how your program uses Dagu:": "La forma en que se aplica la GPL depende de cómo use tu programa Dagu:",
+  "How you use Dagu": "Cómo usas Dagu",
+  "What the GPL asks": "Qué exige la GPL",
+  "Run the `dagu` CLI or server as a separate program": "Ejecutar la CLI `dagu` o el servidor como programa independiente",
+  "GPL for Dagu itself. Your workflows and the programs Dagu starts are separate programs": "La GPL se aplica a Dagu. Tus workflows y los programas que inicia Dagu son programas independientes",
+  "Import the [Go API](L1) in a program you run only in your organization, modified or not": "Importar la [API de Go](L1) en un programa que ejecutas solo en tu organización, modificado o no",
+  "Nothing to publish. This is not conveying (GPLv3 section 2)": "No tienes que publicar nada. Esto no constituye una entrega (sección 2 de la GPLv3)",
+  "Give others a program that imports the Go API": "Dar a otros un programa que importa la API de Go",
+  "License the whole program under the GPL (GPLv3 section 5), and provide its corresponding source (GPLv3 section 6)": "Licenciar todo el programa bajo la GPL (sección 5 de la GPLv3) y proporcionar el código fuente correspondiente (sección 6 de la GPLv3)",
+  "The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v2` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.": "La última fila se aplica porque un programa que importa el paquete Go `github.com/dagucloud/dagu/v2` forma una obra combinada con Dagu. «Entregar» es el término que usa la GPL para dar a otros una copia o permitirles hacer una.",
+  "Example Programs": "Programas de ejemplo",
+  "The example programs in `examples/embedded/` are under the MIT License, so their code can be copied into any program. A program built from them still imports the Go API and is a combined work under the GPL.": "Los programas de ejemplo de `examples/embedded/` están bajo la licencia MIT, así que su código se puede copiar en cualquier programa. Un programa creado a partir de ellos sigue importando la API de Go y es una obra combinada bajo la GPL.",
+  "Related Pages": "Páginas relacionadas",
+  "[Go API](L1)": "[API de Go](L1)",
+  "[Licensing FAQ](L1)": "[Preguntas frecuentes sobre licencias](L1)"
+}

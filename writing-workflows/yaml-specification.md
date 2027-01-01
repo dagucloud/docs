@@ -174,6 +174,7 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`mail_on_error`](#execution) | Email when the step fails |
 | [`name`](#step-identity) | Step name |
 | [`nodes`](#nodes) | Run once per inventory node |
+| [`on_wait_timeout`](#execution) | Fail or skip when a wait for `wait_for` takes too long |
 | [`output`](#output) | Capture stdout into a variable |
 | [`output_schema`](#output) | Validate stdout JSON |
 | [`outputs`](#output) | Declared outputs |
@@ -190,6 +191,8 @@ Deprecated: `max_active_runs`, `step_types`, `tags`. See [Deprecated Fields](#de
 | [`stdin`](#output) | File piped to standard input |
 | [`stdout`](#output) | Write stdout to a file, artifact, or outputs |
 | [`timeout_sec`](#execution) | Time limit for the step |
+| [`wait_for`](#execution) | Internet, service, or file to wait for before each attempt |
+| [`wait_timeout_sec`](#execution) | Longest wait for `wait_for` |
 | [`with`](#execution) | Action inputs, or shell options for `run` |
 | [`worker_selector`](#child-dag-actions) | Worker labels for a child run |
 | [`working_dir`](#execution) | Step working directory |
@@ -293,7 +296,7 @@ A `retry_policy` at the top level makes the scheduler start the whole run again 
 
 | Field | Type | Default | Description |
 | --- | --- | --- | --- |
-| `hist_retention_days` | integer | `30` | Days of run history to keep. A DAG with `restart_policy` keeps its latest 100 runs instead. A longer [`dag_runs.retention_days`](/server-admin/operations#server-wide-retention) of the server applies in its place. |
+| `hist_retention_days` | integer | `30` | Days of run history to keep. A DAG with `restart_policy` keeps its latest 100 runs instead. A longer [`dag_runs.retention_days`](/server-admin/delete-old-runs#server-wide-retention) of the server applies in its place. |
 | `hist_retention_runs` | integer | | Number of runs to keep. Not with `hist_retention_days`. |
 | `slot_retention_days` | integer | `730` | Days to keep each schedule slot's record, which [backfill](/writing-workflows/backfill) reads. |
 | `max_output_size` | integer | `1048576` | Bytes of stdout one step can capture. A step that captures more fails. |
@@ -381,7 +384,7 @@ params:
 
 | Field | Merge with the step's own value |
 | --- | --- |
-| `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `mail_on_error`, `signal_on_stop` | The step's value replaces the default. |
+| `retry_policy`, `repeat_policy`, `continue_on`, `timeout_sec`, `mail_on_error`, `signal_on_stop`, `wait_for`, `wait_timeout_sec`, `on_wait_timeout` | The step's value replaces the default. |
 | `env`, `preconditions` | Default entries come first, then the step's. |
 | `max_concurrent` | Used by `parallel` and `foreach` steps without one, from `1` to `1000`. |
 
@@ -555,7 +558,10 @@ See [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
 | `with` | map | | Inputs of `action`. For `run`, only `shell`, `shell_args`, and `shell_packages`. |
 | `env` | list or map | | Environment for this step, over the DAG's. |
 | `working_dir` | string | DAG `working_dir` | Resolved when the step starts, so it can read an earlier step's output. |
-| `timeout_sec` | integer | | Time limit for this step. |
+| `timeout_sec` | integer | | Time limit for each attempt of this step. |
+| `wait_for` | string or list | | What must be there before each attempt: `internet`, an `https://`, `http://`, or `tcp://host:port` address, a path that starts with `/`, `~/`, `./`, or `../`, or a list of them. `none` turns off a default. See [Wait Before Each Attempt](/writing-workflows/wait-for). |
+| `wait_timeout_sec` | integer | | Longest time of each wait, in seconds. Without it, or with `0`, a step waits without limit, and a handler for an hour at most. |
+| `on_wait_timeout` | string | `fail` | What the step does when a wait reaches `wait_timeout_sec`: `fail`, or `skip`, which skips a step that has not run and keeps the result of an earlier attempt. |
 | `signal_on_stop` | string | Signal Dagu received | Signal sent when the run is stopped, such as `SIGINT`. |
 | `mail_on_error` | boolean | `false` | Send the error email if this step fails. |
 | `dependencies` | string or list | | Files, directories, or globs copied into the run's work directory, for local and distributed runs. See [File Dependencies](/writing-workflows/file-dependencies). |
@@ -823,6 +829,7 @@ See [Control Flow](/writing-workflows/control-flow).
 | `backoff` | boolean or number | Multiplier per retry. `true` is `2.0`. |
 | `max_interval_sec` | integer | Upper bound for the delay. |
 | `exit_code` | list | Exit codes that trigger a retry. Default: any non-zero. |
+| `on_timeout` | boolean | `true` also retries a step that reached its own `timeout_sec`. Default: `false`. |
 
 | `repeat_policy` field | Type | Description |
 | --- | --- | --- |

@@ -29,13 +29,14 @@ Dagu refreshes OAuth tokens when a step needs one. When a sign-in expires or is 
 
 ## Add a Connection
 
-1. Select the [namespace](/web-ui/namespaces#select-a-namespace) of the DAGs that will use the connection. On **Connections**, click **New connection**.
-2. Pick the kind of connection:
+1. Select the [namespace](/server-admin/namespaces) of the DAGs that will use the connection at the top of the navigation.
+2. Open **Connections** under **Configure** > **Integrations**, and click **New connection**.
+3. Pick the kind of connection:
 
    ![The New connection dialog with nine tiles: Google Workspace, Any MCP server, Custom OAuth2, Model API, AWS, Google Cloud, Microsoft Entra ID, HashiCorp Vault, and OpenID Connect](/connections-new-dialog.png)
 
-3. Enter a name and the details of the service. For an account, [sign in](#sign-in) and confirm it.
-4. Name the connection in a step, as [Use Connections in Steps](/features/connections/steps) shows.
+4. Enter a name and the details of the service. For an account, [sign in](#sign-in) and confirm it.
+5. Name the connection in a step, as [Use Connections in Steps](/features/connections/steps) shows.
 
 | Tile | Use it for | CLI |
 |---|---|---|
@@ -64,16 +65,17 @@ Steps use the new sign-in only after you confirm. You have 10 minutes. If the si
 - **No account shown:** An OAuth 2.0 server names the account only for the scope `openid`. Without it, the connection works, but Dagu cannot warn you about a duplicate.
 - **The same account twice:** You can connect it twice in a namespace, and Dagu warns you about it. Some providers limit how often you can do this. See [Refresh Token Limits](/features/connections/security#refresh-token-limits).
 
-## Which Connection a DAG Uses {#names-and-workspaces}
+## Which Connection a DAG Uses {#names-and-namespaces}
 
-A DAG finds a connection by its name, in its own [namespace](/web-ui/namespaces):
+A DAG finds a connection by its name, in its own namespace:
 
-- Dagu looks in no other namespace. A DAG in `ops` does not find a connection of the default namespace.
-- A connection cannot be shared or copied. Connect the account again in each namespace that needs it.
+- Dagu looks in no other namespace. A DAG in `ops` does not find a connection of `default`.
+- A connection cannot be shared or copied. Connect the account again in each namespace that needs it. For the API key of a model provider, an admin can add a [shared key](/features/connections/models#shared-keys) instead.
+- A DAG from the [library](/server-admin/namespaces#library) uses the connections of the namespace that calls it.
 - A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. You cannot change it later. Two namespaces can each have a connection of the same name.
 - You can delete a namespace only after you remove its connections.
 
-[Git Sync](/server-admin/git-sync#github-account) can add a connection by itself. When you sync through a GitHub account linked in Dagu Cloud, Dagu saves the account in the namespace that syncs, with a name such as `github-acme`. Only Git Sync can use it.
+[Git Sync](/server-admin/git-sync#github-account) can add a connection by itself. When you sync through a GitHub account linked in Dagu Cloud, Dagu saves the account in the namespace that you sync, with a name such as `github-acme`. Only Git Sync can use it.
 
 ## When a Connection Stops Working {#status}
 
@@ -94,7 +96,7 @@ A model connection or an MCP connection with a fixed token has no sign-in. Its s
 
 The page of a connection has the buttons for these actions:
 
-![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider, namespace Billing, and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
+![The page of the connection reports: Connected status, Reconnect, Test, and Remove buttons, the provider, namespace, and last refresh, and the OAuth 2.0 panel with the app, grant, scopes, bound hosts, and granted scopes](/connections-page.png)
 
 ### Reconnect
 
@@ -131,7 +133,7 @@ If the revocation fails, the connection is still removed, and Dagu logs the fail
 
 ## Get Notified {#badge-and-notifications}
 
-The **Integrations** item in the navigation has a badge while a connection of the selected namespace needs a reconnect, or its sign-in has expired or expires within two days. The item then opens the **Connections** page.
+**Integrations** in the navigation has a badge while a connection of the selected namespace needs a reconnect, or its sign-in has expired or expires within two days.
 
 Dagu can also send a message through the [notification rules](/web-ui/notifications#rules) of the connection's namespace:
 
@@ -142,8 +144,8 @@ Dagu can also send a message through the [notification rules](/web-ui/notificati
 
 - A new rule has both events selected. An existing rule keeps its own selection, so select them there yourself.
 - A channel that receives **Connection needs attention** gets one message for each change, even when many runs fail on the connection. It gets no **Failed** message for a run that failed only because of this connection. Other channels get the **Failed** message of every run.
-- An OAuth app has no namespace. Its events follow the rules of each namespace that has a connection on the app.
-- The message links to the connection when `public_url` or a [tunnel](/server-admin/tunnel) is set. Otherwise, it says where to fix the problem, such as with `dagu connection reconnect tracker --namespace ops`.
+- An OAuth app belongs to no namespace. Its events follow the rules of each namespace that has a connection on the app.
+- The message links to the connection when `public_url` or a [tunnel](/server-admin/tunnel) is set. Otherwise, it says where to fix the problem, such as with `dagu connection reconnect`.
 - A connection that was never signed in sends no event. A run that fails on it sends the usual **Failed** message.
 
 ### Sign-Ins That Expire {#expiry}
@@ -162,6 +164,7 @@ Each role can also do what the rows above it list. A role counts in the namespac
 | `admin` | Register, change, or delete an OAuth app. Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys). Add a [client credentials](/features/connections/oauth2#client-credentials) connection, or change its scopes or bound hosts. Allow [token export](/features/connections/oauth2#token-export). Manage the [notification connection](/features/connections/mail#notification-smtp-settings) |
 
 - Whoever can edit a DAG can name a connection in it.
+- Only an `admin` manages the [notification connection](/features/connections/mail#notification-smtp-settings), which belongs to the server.
 - The UI and the API show no token, key, or client secret to any role. They say only whether one is configured.
 
 ## OAuth Apps {#oauth-apps-and-connections}
@@ -210,7 +213,7 @@ While connections are off:
 | `dagu connection add google [NAME]` | Adds a Google Workspace connection |
 | `dagu connection add aws [NAME]`, or `gcp`, `azure`, `vault`, `oidc` | Adds an [identity connection](/features/identity/reference#identity-connections) for a cloud or another service that trusts this server |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
-| `dagu connection list` | Lists the namespace's connections with account and status, and model connections in a table of their own |
+| `dagu connection list` | Lists the connections of the namespace with account and status, and model connections in a table of their own |
 | `dagu connection show NAME` | Shows the namespace, status, account, scopes, bound hosts, and whether token export is on |
 | `dagu connection test NAME` | Checks that the connection gets a live token, or reads a model connection's model list |
 | `dagu connection reconnect NAME` | Signs in again |
@@ -221,7 +224,7 @@ While connections are off:
 | `dagu connection apps list` | Lists the OAuth apps, without secrets |
 | `dagu connection apps remove APP` | Removes an OAuth app that no connection uses |
 
-- Every command except `providers` and `apps` acts in the namespace that `--namespace`, `DAGU_NAMESPACE`, or the current directory addresses, as [Choose a Namespace](/web-ui/namespaces#choose-a-namespace) describes. With a remote context, the current directory does not count.
+- `--namespace` selects the namespace, as for [other commands](/server-admin/namespaces#cli).
 - `add` and `reconnect` take `--no-browser`, which prints the sign-in URL instead of opening a browser, such as over SSH.
 - `tools` and `call` take `--server` to pick a service of a provider with presets, such as `gmail`. An `mcp` connection takes none.
 - `add` asks on a terminal for what its flags leave out, and reads secrets without echo. Without a terminal it fails, naming what is missing.

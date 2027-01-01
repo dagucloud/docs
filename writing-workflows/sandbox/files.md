@@ -93,10 +93,10 @@ When a folder with an excluded folder in it is gone from the host, such as a rem
 
 ## File Locks and File Watchers {#locks}
 
-The host and the sandbox share the content of a file, but not its locks and change events. Between programs of the same sandbox, both work as usual.
+The host and its sandboxes share the content of a file, but not its locks and change events. Between programs of the same sandbox, both work as usual.
 
-- **Locks:** A program in the sandbox does not see a lock that a program on the host holds, nor the other way around. Do not write to the same SQLite database from both at once, because changes can get lost. Close it on one side first.
-- **Watchers:** A program in the sandbox that watches files, such as a test runner in watch mode, gets no event when you edit a file on the host. Set it to poll the files instead.
+- **Locks:** A file lock, such as `flock`, works only within one sandbox. Programs on the host and in other sandboxes do not see it. Give steps that lock each other the same [sandbox name](./reuse). Do not write to the same SQLite database from the host and a sandbox, or from two sandboxes, at once, because changes can get lost. Close it on one side first.
+- **Watchers:** A program in the sandbox that watches files, such as a test runner in watch mode, gets no event when a file changes on the host or in another sandbox. Set it to poll the files instead.
 
 ## Keep the Host Safe {#keep-the-host-safe}
 

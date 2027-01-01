@@ -1,0 +1,9 @@
+{
+  "Return a Dagu server to the previous version by restoring the backup from before the upgrade.": "Верните сервер Dagu к предыдущей версии, восстановив резервную копию, созданную до обновления.",
+  "Return to the previous version when an upgrade causes problems.": "Вернитесь к предыдущей версии, если обновление вызвало проблемы.",
+  "Restore the backup as well as the version. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.": "Восстановите резервную копию вместе с предыдущей версией. Более старая версия может не прочитать данные, записанные новой. Запуски, созданные после резервного копирования, будут потеряны.",
+  "Stop Dagu on every host.": "Остановите Dagu на каждом хосте.",
+  "[Restore the backup](L1) you made before the upgrade.": "[Восстановите резервную копию](L1), созданную до обновления.",
+  "Install the previous version:": "Установите предыдущую версию:",
+  "Start Dagu, and run `dagu version` to confirm the version.": "Запустите Dagu и выполните `dagu version`, чтобы проверить версию."
+}

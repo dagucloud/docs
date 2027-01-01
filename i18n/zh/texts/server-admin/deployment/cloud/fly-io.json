@@ -1,0 +1,19 @@
+{
+  "Run one persistent Dagu Machine on Fly.io with a Fly Volume for its data and HTTPS at fly.dev.": "在 Fly.io 上运行一个持久化的 Dagu Machine，并使用 Fly Volume 存储数据，通过 fly.dev 提供 HTTPS 服务。",
+  "Run Dagu on one Fly Machine with a Fly Volume for its data. Fly serves it over HTTPS at `https://<app-name>.fly.dev`.": "在一个 Fly Machine 上运行 Dagu，并使用 Fly Volume 存储数据。Fly 会通过 HTTPS 在 `https://<app-name>.fly.dev` 上提供服务。",
+  "Prerequisites": "前提条件",
+  "`flyctl` installed and signed in to your Fly.io account.": "已安装 `flyctl`，并已登录 Fly.io 账户。",
+  "Deploy": "部署",
+  "Create the app without deploying it:": "创建应用，但不部署：",
+  "Replace the generated `fly.toml` with this file. Keep the app name and region that `fly launch` chose:": "用此文件替换生成的 `fly.toml`。保留 `fly launch` 选择的应用名称和区域：",
+  "`auto_stop_machines = \"off\"` keeps the scheduler running between requests. Fly creates the Volume from `[[mounts]]` on the first deploy.": "`auto_stop_machines = \"off\"` 可让调度器在请求之间持续运行。首次部署时，Fly 会根据 `[[mounts]]` 创建 Volume。",
+  "Stage the admin password and deploy one Machine:": "设置管理员密码并部署一个 Machine：",
+  "Sign In": "登录",
+  "Open `https://<app-name>.fly.dev` and sign in as `admin`.": "打开 `https://<app-name>.fly.dev` 并以 `admin` 身份登录。",
+  "Remove `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` from `[env]`, then remove the password and deploy both changes together:": "从 `[env]` 中移除 `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME`，然后移除密码，并同时部署这两项更改：",
+  "Platform Limits": "平台限制",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the Fly Volume is writable. To run as UID `1000`, build a custom image that fixes the Volume's ownership.": "**root 用户：**`PUID=0` 和 `PGID=0` 会以 root 身份运行 Dagu 及其工作流，以便 Fly Volume 可写。如需使用 UID `1000` 运行，请构建一个能修正 Volume 所有权的自定义镜像。",
+  "**One Machine:** a Fly Volume attaches to one Machine and is not replicated. Do not clone or scale the app, since a second Machine would not see Dagu's data.": "**单台 Machine**：Fly Volume 只能附加到一台 Machine，且不会复制。不要克隆或扩容应用，否则第二台 Machine 将无法访问 Dagu 的数据。",
+  "**Backups:** Fly Volume snapshots are not a primary backup. Configure and test your own backups of `/var/lib/dagu`; see [Backup and Restore](L1).": "**备份**：Fly Volume 快照不能作为主要备份。请配置并测试你自己的 `/var/lib/dagu` 备份；参阅[备份和恢复](L1)。",
+  "For production, use the same [versioned image](L1) in `fly launch` and `[build]`. See Fly.io's [configuration](L2), [secrets](L3), and [Volume](L4) documentation.": "生产环境请在 `fly launch` 和 `[build]` 中使用相同的[带版本号的镜像](L1)。请参阅 Fly.io 的[配置](L2)、[机密](L3)和 [Volume](L4)文档。"
+}

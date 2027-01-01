@@ -545,9 +545,9 @@ dag: hello (151ms)
 Result: Succeeded
 ```
 
-A step that calls a sub-DAG lists each child run as `subdag: <run-id>`. `--recursive-output` expands up to 5 levels, 20 failed children, and 30 others, failed first; a notice after the tree counts the rest and prints the `--sub-run-id` command that shows one.
+A step that [waits](/writing-workflows/wait-for#dagu-status) for its `wait_for` shows the condition and the reason after its status, such as `[running, waiting for the internet: dial tcp: lookup cp.cloudflare.com: no such host]`. A step that calls a sub-DAG lists each child run as `subdag: <run-id>`. `--recursive-output` expands up to 5 levels, 20 failed children, and 30 others, failed first; a notice after the tree counts the rest and prints the `--sub-run-id` command that shows one.
 
-`--format json` writes one object to stdout, with no tree. It has the run's `name`, `dagRunId`, and `status`, and `steps` in the DAG's order, with the `init` handler first and the other lifecycle handlers last, each with `name`, `status`, `stdout` and `stderr` log paths, and `error` when set. It holds no log contents or params. The command exits `0` for a failed run too.
+`--format json` writes one object to stdout, with no tree. It has the run's `name`, `dagRunId`, and `status`, and `steps` in the DAG's order, with the `init` handler first and the other lifecycle handlers last, each with `name`, `status`, `stdout` and `stderr` log paths, `error` when set, and [`waitingFor`](/writing-workflows/wait-for#api) while the step waits. It holds no log contents or params. The command exits `0` for a failed run too.
 
 ```bash
 dagu status --format json --run-id abc123 hello
@@ -1199,14 +1199,16 @@ dagu upgrade [flags]
 | `--backup` | Keep a copy of the current binary |
 | `--pre-release` | Include pre-releases |
 | `-f, --force` | Allow a downgrade |
-| `-y, --yes` | Skip prompts |
+| `-y, --yes` | Skip prompts. A new major version also needs `--version` |
 
 ```bash
 dagu upgrade --check
 dagu upgrade
 ```
 
-It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Restarting After an Upgrade](/server-admin/self-upgrade#restarting-after-an-upgrade).
+It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Upgrade](/server-admin/upgrades).
+
+A new major version can convert the data so that the old version cannot read it. `dagu upgrade` then says what to do first, and `--yes` installs it only when `--version` names it.
 
 ### `version`
 

@@ -171,7 +171,7 @@ A policy that matches only the v2 names denies these requests after the upgrade.
    ```
 
 2. Once no run is left running, take the final [backup](#back-up), and leave v2 stopped: skip the backup page's step that starts Dagu again. Nothing writes state now, so it is the rollback point.
-3. Install v3.0, as in [Upgrades](/server-admin/upgrades#single-server).
+3. Install v3.0, as in [Upgrade a Server](/server-admin/upgrades#upgrade-a-server).
 4. Start Dagu. The first v3.0 process to start migrates the install under a lock in `paths.data_dir`. Other v3.0 processes wait for it.
 
 Migration waits while a v2 scheduler or coordinator is still running and logs what it waits for. A v2 server cannot be detected, so stopping it is up to you.
@@ -213,7 +213,7 @@ When migration finishes, the health endpoint answers `"status":"healthy"` again,
 
 ### Active and Standby Pair
 
-Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-first order](/server-admin/upgrades#active-and-standby-pair). Then start both: the first process to start migrates, and the others wait for it.
+Stop Dagu on both hosts before either starts v3.0, unlike the usual [standby-first order](/server-admin/deployment/high-availability#upgrade). Then start both: the first process to start migrates, and the others wait for it.
 
 ### Distributed Workers
 

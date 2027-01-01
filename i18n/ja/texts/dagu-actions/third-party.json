@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "owner/repo@version を指定して、任意の GitHub または Git リポジトリからアクションパッケージを呼び出し、独自のパッケージをビルド、テスト、公開できます。",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "サードパーティアクションは、`dagucloud` 組織の外部で管理される [アクションパッケージ](L1) です。`dagu-action.yaml` マニフェストとワークフローを含む Git リポジトリです。独自のスクリプト、ツール、または複数のステップを持つ再利用可能な単位を、複数のワークフローやチームで固定バージョンを使って共有する場合に使用します。",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "組み込みステップ 1 つを包む小さなラッパーには、YAML の [カスタムアクション](L1) で十分です。",
+  "Call an Action": "アクションを呼び出す",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` は `github.com/owner/repo` を取得します。別の Git ホストまたはプライベートサーバーを使う場合は、Git URL を指定します。",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "バージョンは必須です。パッケージはホスト上の他のステップと同じアクセス権で実行されるため、信頼できるタグまたは完全なコミット SHA を固定します。プライベートリポジトリでは、Dagu を実行するアカウントの `git` 認証情報を使用します。[アクションとバージョンの指定](L1)を参照してください。",
+  "Build a Package": "パッケージを作成する",
+  "The package below backs the `acme/file-checksum` call above.": "以下のパッケージは、上記の `acme/file-checksum` 呼び出しを実装します。",
+  "**Lay out the repository.**": "**リポジトリの構成を作成します。**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**マニフェストを作成します。** ワークフローと、入力および出力のスキーマを指定します。",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**ワークフローを作成します。** 各 `with:` フィールドはパラメータとして渡されます。`stdout.outputs` を使うと、標準出力が `sha256` 出力として返されます。",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**ローカルチェックアウトからテストします。** `source:` パスを指定すると、コミットやタグなしでディレクトリをそのまま実行します。",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**タグを付けてプッシュします。** `git tag v1.0.0` と `git push origin v1.0.0` を実行します。これで、呼び出し側は `acme/file-checksum@v1.0.0` を使用できます。",
+  "Package Rules": "パッケージのルール",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[アクションパッケージの実行](L1)には、パッケージが従う必要のあるルールが記載されています。",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[マニフェスト](L1): `dagu-action.yaml` で使用できるキーです。",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[入力](L1): ワークフローが、呼び出し側から `with:` で渡された値を読み取る方法です。",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[作業ディレクトリとサイズ](L1): ワークフローの実行場所と、パッケージの最大サイズです。ワークフローで `working_dir` を設定してはいけません。",
+  "[Tools](L1): the CLIs that the package brings.": "[ツール](L1): パッケージに含める CLI です。",
+  "[Outputs](L1): the ways to return values to the caller.": "[出力](L1): 呼び出し側に値を返す方法です。",
+  "[Failures](L1): what the caller sees when the package fails.": "[失敗](L1): パッケージが失敗したときに呼び出し側に表示される内容です。"
+}

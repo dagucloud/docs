@@ -34,7 +34,7 @@ Someone who has only your Dagu Cloud license key can cut the server off from Dag
 
 ## Separate Teams
 
-Give each group of people who must not use each other's roles **its own Dagu server**. Each server needs its own data directory, encryption key, and workers, on hosts where the steps of one server cannot read the files of another. The authors and workers of one server cannot use the identities of another.
+Give each group of people who must not use each other's roles **[its own Dagu server](/server-admin/multi-tenancy/customers)**, with its own machine, data directory, encryption key, and workers. The authors and workers of one server cannot use the identities of another.
 
 ## The Signing Key {#signing-key}
 

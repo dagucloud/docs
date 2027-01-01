@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "Nommez les compétences dans les étapes chat.completion, harness.run et agent.run, en YAML ou dans l’éditeur de workflow, et voyez quand une étape les lit.",
+  "Use Skills in Steps": "Utiliser des compétences dans les étapes",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "Une étape nomme les [compétences](L1) que son modèle ou son agent peut utiliser. Ces étapes acceptent des compétences :",
+  "Step": "Étape",
+  "What the model or agent gets": "Ce que reçoit le modèle ou l’agent",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "Le nom et la description de chaque compétence, ainsi que les outils `load_skill` et `read_skill_file` pour en lire une. Consultez [Give the Model Skills](L1).",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "Une copie de chaque compétence dans le répertoire de travail de l’étape, où l’agent recherche les compétences. `harness.run` peut aussi installer des compétences depuis GitHub. Consultez [Compétences pour agents de code](L1).",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "Les compétences, sans copie dans le répertoire de travail. Consultez [Compétences dans `agent.run`](L1).",
+  "In the Workflow Editor": "Dans l’éditeur de workflows",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "Les formulaires des étapes `chat.completion` et `agent.run` comportent une section **Skills**. **Add a skill** répertorie les compétences avec leur description. Vous ne pouvez pas sélectionner une compétence marquée **Refused**. **Manage skills** ouvre la page **Skills** dans un nouvel onglet.",
+  "In YAML": "En YAML",
+  "List the names of the skills under `with.skills`:": "Répertoriez les noms des compétences sous `with.skills` :",
+  "When a Step Reads Its Skills": "Quand une étape lit ses compétences",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "Une étape peut nommer au plus 20 compétences. `dagu validate` rejette toute compétence inexistante ou comportant une [erreur](L1).",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "Une étape lit ses compétences à son démarrage, puis de nouveau lors d’une nouvelle tentative. Ainsi, toute modification s’applique aux étapes qui démarrent ensuite. Si une compétence a été supprimée ou comporte une erreur entre-temps, l’étape échoue à son démarrage et l’erreur indique le nom de la compétence.",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "Une étape `chat.completion` enregistre le nom, la description et la version de chaque compétence qu’elle a lue. L’exécution indique ainsi les instructions dont disposait le modèle.",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "Une étape exécutée sur un [worker](L1) récupère ses compétences auprès du coordinateur à son démarrage. Vous n’avez rien à copier sur les workers.",
+  "Related": "Pages associées",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[Fournir des compétences au modèle](L1) : comment un modèle `chat.completion` charge les compétences",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[Compétences pour agents de code](L1) : compétences pour agents de code, y compris celles provenant de GitHub"
+}

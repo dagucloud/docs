@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "Was ein Skill ist, wie ein Modell oder Coding-Agent in einem Workflow-Schritt einen Skill verwendet und wie Sie Ihren ersten Skill hinzufügen.",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "Ein Skill ist ein Ordner mit Anweisungen, der einem Modell oder Coding-Agent beibringt, eine Aufgabe auf Ihre Weise zu erledigen, etwa eine Erstattungsrichtlinie anzuwenden, eine Prüfliste zu befolgen oder im Stil Ihres Unternehmens zu schreiben. Schreiben Sie ihn einmal. Jeder Schritt, der ihn angibt, kann ihn verwenden.",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "Ohne Skill werden diese Anweisungen in den Prompt jedes Schritts kopiert, der sie benötigt. Mit einem Skill liegen sie an einem zentralen Ort, und eine Änderung gilt für jeden Workflow.",
+  "How It Works": "Funktionsweise",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "Das Modell sieht zunächst nur den Namen und die Beschreibung jedes Skills. Es liest die Anweisungen, wenn die Aufgabe sie erfordert. So kann ein Schritt mehrere Skills anbieten, ohne den Prompt zu füllen.",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "Eine `SKILL.md`-Datei enthält den Namen, die Beschreibung und die Anweisungen:",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "Ein Skill vermittelt Wissen, keinen Zugriff: Er fügt dem Schritt weder ein Tool noch eine Berechtigung hinzu. Damit ein Modell handeln kann, geben Sie ihm [Tools](L1).",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Skills folgen dem offenen Format [Agent Skills](L1). Daher funktionieren hier auch Skills, die für Claude Code, Codex oder ein anderes Tool mit Unterstützung für dieses Format geschrieben wurden.",
+  "Add Your First Skill": "Ersten Skill hinzufügen",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "Öffnen Sie **Resources** › **Skills**, wählen Sie **Add skill** und dann **Create from scratch**.",
+  "Enter the name `refund-policy` and select **Create**.": "Geben Sie den Namen `refund-policy` ein und wählen Sie **Create**.",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "Ersetzen Sie den Starttext durch das oben stehende `SKILL.md` und wählen Sie **Save**.",
+  "Name the skill in a step:": "Geben Sie den Skill in einem Schritt an:",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "Der Schritt benötigt außerdem den API-Schlüssel des Anbieters. Siehe [API-Schlüssel für einen Schritt bereitstellen](L1).",
+  "In This Section": "In diesem Abschnitt",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[Einen Skill schreiben](L1): die Dateien eines Skills und was eine gute Beschreibung ausmacht.",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[Skills hinzufügen und verwalten](L1): Skills aus einem Ordner, einer ZIP-Datei oder GitHub importieren, bearbeiten, herunterladen und festlegen, wer sie ändern kann.",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[Skills in Schritten verwenden](L1): Skills in `chat.completion`- und `harness.run`-Schritten angeben.",
+  "[Reference](L1): errors, warnings, and limits.": "[Referenz](L1): Fehler, Warnungen und Grenzwerte.",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "Diese Seiten behandeln Skills, die Workflow-Schritte verwenden. Wie Sie Ihrem Coding-Tool, etwa Claude Code oder Codex, beibringen, Workflow-YAML zu schreiben, erfahren Sie unter [Skill für Coding-Tools](L1)."
+}

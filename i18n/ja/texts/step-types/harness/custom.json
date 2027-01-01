@@ -1,0 +1,20 @@
+{
+  "Custom Harness": "カスタムハーネス",
+  "Run an agent CLI that is not built in, by defining its command, prompt, and flags under harnesses.": "組み込みではないエージェント CLI を実行するには、harnesses の下にコマンド、プロンプト、フラグを定義します。",
+  "To run an agent CLI that is not [built in](L1), describe how Dagu starts it under the top-level `harnesses:`. Steps then use its name as their `provider`. The [Hermes Agent](L2) page is a full example.": "[組み込み](L1)ではないエージェント CLI を実行するには、トップレベルの `harnesses:` の下に Dagu の起動方法を記述します。ステップでは、その名前を `provider` として使用します。[Hermes Agent](L2) のページに詳しい例があります。",
+  "Definition Fields": "定義フィールド",
+  "Field": "フィールド",
+  "Default": "既定値",
+  "Description": "説明",
+  "required": "必須",
+  "CLI name on `PATH`, or a path. Not used by [remote ACP](L1) definitions": "`PATH` 上の CLI 名またはパス。<a href=\"./L1\">リモート ACP</a> 定義では使用しません",
+  "Arguments placed first, such as a subcommand": "サブコマンドなど、先頭に配置する引数",
+  "How the prompt is passed: `arg`, `flag`, or `stdin`": "プロンプトの渡し方: `arg`、`flag`、または `stdin`",
+  "Flag before the prompt. Required with `prompt_mode: flag`": "プロンプトの前に付けるフラグ。`prompt_mode: flag` の場合に必須",
+  "`before_flags` or `after_flags`": "`before_flags` または `after_flags`",
+  "`gnu_long` (`--key`) or `single_dash` (`-key`), for the flags that Dagu builds": "Dagu が生成するフラグの形式: `gnu_long` (`--key`) または `single_dash` (`-key`)",
+  "Flag of `model` and `effort`, such as `model: --llm`": "`model` と `effort` のフラグ。例: `model: --llm`",
+  "`acp` connects over the [Agent Client Protocol](L1)": "`acp` は [Agent Client Protocol](L1) を介して接続します",
+  "A definition with the name of a built-in provider replaces it for that DAG.": "組み込みプロバイダーと同じ名前の定義は、その DAG で組み込みプロバイダーを置き換えます。",
+  "A step with `sandbox` runs the `binary` of the sandbox, not that of the host. Dagu adds no option with which it works without asking. See [Custom CLIs in a sandbox](L1).": "`sandbox` を指定したステップは、ホストの `binary` ではなくサンドボックスの `binary` を実行します。Dagu は確認を不要にするオプションを追加しません。[サンドボックス内のカスタム CLI](L1)を参照してください。"
+}

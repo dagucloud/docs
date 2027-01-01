@@ -1,0 +1,10 @@
+{
+  "Call an A2A Agent From Another Server": "別のサーバーから A2A エージェントを呼び出す",
+  "Call a published A2A agent from a workflow on another Dagu server with a2a.send, poll the task, and read its outputs.": "別の Dagu サーバー上のワークフローから a2a.send を使って公開済みの A2A エージェントを呼び出し、タスクをポーリングして出力を読み取る方法を説明します。",
+  "A workflow on another Dagu server calls a [published agent](L1) with `a2a.send`, then polls with `a2a.get_task`.": "別の Dagu サーバー上のワークフローから、`a2a.send` で[公開済みエージェント](L1)を呼び出し、その後 `a2a.get_task` でポーリングします。",
+  "The calling server needs [the caller's key](L1) as `A2A_TOKEN`. Set it in the environment of the calling Dagu process, or read it from another [secret provider](L2).": "呼び出し元のサーバーには、[呼び出し元のキー](L1)を `A2A_TOKEN` として設定する必要があります。呼び出し元の Dagu プロセスの環境変数に設定するか、別の[シークレットプロバイダー](L2)から読み込みます。",
+  "`a2a.send` sends text, so the publishing file needs `text_param`.": "`a2a.send` はテキストを送信するため、公開設定ファイルに `text_param` が必要です。",
+  "The `wait` step fails if the task has not ended after 60 reads.": "60 回読み取ってもタスクが終了していない場合、`wait` ステップは失敗します。",
+  "The `result` step fails unless the task completed with an `outputs` artifact. Later steps read `${RESULT.summary}`.": "タスクが `outputs` アーティファクトを伴って完了していない場合、`result` ステップは失敗します。後続のステップでは `${RESULT.summary}` を読み取ります。",
+  "[A2A steps](L1) explains each field, retries, and errors.": "[A2A ステップ](L1)では、各フィールド、リトライ、エラーについて説明します。"
+}

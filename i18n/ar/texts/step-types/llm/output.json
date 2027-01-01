@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "احصل على JSON تم التحقق منه من خطوة chat.completion باستخدام output_schema، واقرأ كل خاصية بوصفها مخرجات خطوة.",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "باستخدام `output_schema`، يجيب النموذج بكائن JSON وفق بنية تحددها، ويصبح كل حقل مخرجًا للخطوة. استخدمه عندما تحتاج الخطوات اللاحقة إلى قيم، مثل فئة أو مبلغ، بدلًا من نص.",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` هو مخطط JSON. ويأتي إلى جانب `with`:",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "تكتب الخطوة سطرًا واحدًا من JSON إلى stdout، مثل `{\"amount\":12.5,\"category\":\"refund\"}`. ولا يُبث الجواب مطلقًا.",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "يتحقق Dagu من بنية الجواب، لكنه لا يستطيع التحقق من صحته. عندما لا يتضمن النص قيمةً محتملة، احذف حقلها من `required`. وإلا فقد يختلق النموذج قيمة.",
+  "Rules for the Schema": "قواعد المخطط",
+  "The top level has `type: object` and at least one entry in `properties`.": "يحتوي المستوى الأعلى على `type: object` وعلى مدخل واحد على الأقل في `properties`.",
+  "Every name in `required` is also in `properties`.": "يجب أن يكون كل اسم في `required` موجودًا أيضًا في `properties`.",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "لا يمكن للخطوة استخدام `web_search`، ولا يجوز أن يكون اسم أي من [أدواتها](L1) هو `respond`.",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "يزيل Dagu من الجواب كل حقل لا تسرده `properties`. وعندما تشير خطوة لاحقة إلى حقل كهذا، يطبع `dagu validate` تحذيرًا.",
+  "When the Answer Does Not Match": "عندما لا يطابق الجواب المخطط",
+  "Dagu tells the model what is wrong, and asks it once more.": "يوضح Dagu للنموذج موضع الخطأ ويطلب منه المحاولة مرة أخرى.",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "إذا لم يطابق الجواب الثاني المخطط أيضًا، يطلب Dagu من النموذج التالي في قائمة [`model`](L1) الإجابة.",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "إذا لم يقدم أي نموذج جوابًا صالحًا للاستخدام، تفشل الخطوة بالرسالة `the model gave no answer that matches output_schema`.",
+  "The stderr of the step shows each rejected answer.": "يعرض stderr الخاص بالخطوة كل جواب مرفوض.",
+  "Use It With Tools": "استخدامه مع الأدوات",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "يجيب النموذج باستدعاء أداة اسمها `respond`، يضيفها Dagu إلى الطلب. ويقبل Dagu أيضًا جوابًا نصيًا إذا كان كائن JSON. عندما تتضمن الخطوة [أدوات](L1) أخرى، يمكن للنموذج استدعاؤها أولًا. وإذا بلغ `max_tool_iterations` دون تقديم جواب، يكون هذا النموذج قد أخفق، ويطلب Dagu الإجابة من النموذج التالي."
+}

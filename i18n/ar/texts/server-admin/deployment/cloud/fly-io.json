@@ -1,0 +1,19 @@
+{
+  "Run one persistent Dagu Machine on Fly.io with a Fly Volume for its data and HTTPS at fly.dev.": "شغّل آلة Dagu واحدة دائمة على Fly.io مع Fly Volume لبياناتها وHTTPS على fly.dev.",
+  "Run Dagu on one Fly Machine with a Fly Volume for its data. Fly serves it over HTTPS at `https://<app-name>.fly.dev`.": "شغّل Dagu على آلة واحدة في Fly مع Fly Volume لبياناته. يقدّمه Fly عبر HTTPS على `https://<app-name>.fly.dev`.",
+  "Prerequisites": "المتطلبات المسبقة",
+  "`flyctl` installed and signed in to your Fly.io account.": "تثبيت `flyctl` وتسجيل الدخول إلى حساب Fly.io.",
+  "Deploy": "النشر",
+  "Create the app without deploying it:": "أنشئ التطبيق من دون نشره:",
+  "Replace the generated `fly.toml` with this file. Keep the app name and region that `fly launch` chose:": "استبدل ملف `fly.toml` الذي أُنشئ بهذا الملف. احتفظ باسم التطبيق والمنطقة اللذين اختارهما `fly launch`:",
+  "`auto_stop_machines = \"off\"` keeps the scheduler running between requests. Fly creates the Volume from `[[mounts]]` on the first deploy.": "يُبقي `auto_stop_machines = \"off\"` المجدول قيد التشغيل بين الطلبات. ينشئ Fly وحدة التخزين من `[[mounts]]` عند النشر الأول.",
+  "Stage the admin password and deploy one Machine:": "جهّز كلمة مرور المسؤول وانشر آلة واحدة:",
+  "Sign In": "تسجيل الدخول",
+  "Open `https://<app-name>.fly.dev` and sign in as `admin`.": "افتح `https://<app-name>.fly.dev` وسجّل الدخول باسم `admin`.",
+  "Remove `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` from `[env]`, then remove the password and deploy both changes together:": "أزل `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` من `[env]`، ثم أزل كلمة المرور وانشر التغييرين معًا:",
+  "Platform Limits": "حدود المنصة",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the Fly Volume is writable. To run as UID `1000`, build a custom image that fixes the Volume's ownership.": "**مستخدم root:** يشغّل `PUID=0` و`PGID=0` برنامج Dagu ومسارات العمل الخاصة بهما كمستخدم root، كي تكون Fly Volume قابلة للكتابة. للتشغيل باستخدام UID `1000`، أنشئ صورة مخصصة تصحح ملكية وحدة التخزين.",
+  "**One Machine:** a Fly Volume attaches to one Machine and is not replicated. Do not clone or scale the app, since a second Machine would not see Dagu's data.": "**آلة واحدة:** تُرفق Fly Volume بآلة واحدة ولا تُنسخ. لا تستنسخ التطبيق أو توسّعه، إذ لن تتمكن آلة ثانية من رؤية بيانات Dagu.",
+  "**Backups:** Fly Volume snapshots are not a primary backup. Configure and test your own backups of `/var/lib/dagu`; see [Backup and Restore](L1).": "**النسخ الاحتياطية:** لا تُعد لقطات Fly Volume نسخة احتياطية أساسية. اضبط نسخك الاحتياطية من `/var/lib/dagu` واختبرها؛ راجع [النسخ الاحتياطي والاستعادة](L1).",
+  "For production, use the same [versioned image](L1) in `fly launch` and `[build]`. See Fly.io's [configuration](L2), [secrets](L3), and [Volume](L4) documentation.": "للإنتاج، استخدم [الصورة ذات الإصدار](L1) نفسها في `fly launch` و`[build]`. راجع وثائق Fly.io حول [الإعدادات](L2) و[الأسرار](L3) و[Volume](L4)."
+}

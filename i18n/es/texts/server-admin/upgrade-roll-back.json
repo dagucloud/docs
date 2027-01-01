@@ -1,0 +1,9 @@
+{
+  "Return a Dagu server to the previous version by restoring the backup from before the upgrade.": "Vuelve a una versión anterior de un servidor Dagu restaurando la copia de seguridad creada antes de la actualización.",
+  "Return to the previous version when an upgrade causes problems.": "Vuelve a la versión anterior si una actualización causa problemas.",
+  "Restore the backup as well as the version. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.": "Restaura tanto la copia de seguridad como la versión. Es posible que una versión anterior no pueda leer los datos escritos por una más reciente. Se pierden las ejecuciones realizadas desde la copia de seguridad.",
+  "Stop Dagu on every host.": "Detén Dagu en todos los hosts.",
+  "[Restore the backup](L1) you made before the upgrade.": "[Restaura la copia de seguridad](L1) que hiciste antes de la actualización.",
+  "Install the previous version:": "Instala la versión anterior:",
+  "Start Dagu, and run `dagu version` to confirm the version.": "Inicia Dagu y ejecuta `dagu version` para confirmar la versión."
+}

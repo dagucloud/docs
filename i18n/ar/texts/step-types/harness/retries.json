@@ -1,0 +1,20 @@
+{
+  "Fallbacks and Loops for Coding Agents": "البدائل والحلقات لوكلاء البرمجة",
+  "Try another coding agent when one fails, rerun until a check passes, and send work back with feedback.": "جرّب وكيل برمجة آخر عند فشل أحدهم، وأعِد التشغيل حتى ينجح الفحص، وأعِد العمل مع الملاحظات.",
+  "An agent can fail, or finish with work that is not right yet. A step can try another agent, repeat until a check passes, or take feedback from a person.": "قد يفشل الوكيل أو ينهي عملًا غير صحيح بعد. يمكن للخطوة تجربة وكيل آخر، أو التكرار حتى ينجح الفحص، أو تلقي ملاحظات من شخص.",
+  "Fall Back to Another Agent": "الانتقال إلى وكيل آخر عند التعذّر",
+  "`with.fallback` lists agents to try, in order, when the previous attempt fails:": "تسرد `with.fallback` الوكلاء المراد تجربتهم بالترتيب عند فشل المحاولة السابقة:",
+  "Only the successful attempt's reply becomes the output. A stop or a timeout skips the remaining fallbacks.": "يصبح رد المحاولة الناجحة وحده هو المخرجات. يؤدي الإيقاف أو انتهاء المهلة إلى تخطي البدائل المتبقية.",
+  "In `agent.run`:": "في `agent.run`:",
+  "An entry takes `provider`, `connection`, `model`, `effort`, and `args`, and does not inherit them from the step. `llm` of the workflow can give it the connection and the model.": "يأخذ كل إدخال `provider` و`connection` و`model` و`effort` و`args`، ولا يرث هذه القيم من الخطوة. يمكن أن يزوّده `llm` في سير العمل بالاتصال والنموذج.",
+  "The other keys of the step, such as `tools`, apply to every entry, so its CLI must support them.": "تنطبق مفاتيح الخطوة الأخرى، مثل `tools`، على كل إدخال، لذا يجب أن تدعمها واجهة سطر الأوامر الخاصة به.",
+  "After a CLI whose [tools Dagu limits](L1), only another such CLI can follow.": "بعد واجهة سطر أوامر تقيّد Dagu أدواتها في [الأدوات](L1)، لا يمكن أن تتبعها إلا واجهة سطر أوامر أخرى من هذا النوع.",
+  "A reply that does not match `output_schema` starts no fallback.": "لا يبدأ أي بديل إذا لم يطابق الرد `output_schema`.",
+  "A step with `chat`, `ask_user`, or `conversation` takes no `fallback`.": "لا تقبل الخطوة التي تحتوي على `chat` أو `ask_user` أو `conversation` قيمة `fallback`.",
+  "Repeat Until a Check Passes": "التكرار حتى اجتياز الفحص",
+  "With `repeat_policy`, the step runs the agent again until a check command passes:": "باستخدام `repeat_policy`، تعيد الخطوة تشغيل الوكيل حتى ينجح أمر الفحص:",
+  "When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `agent.run` adds no note. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](L1).": "عند فشل الفحص، يحفظ Dagu مخرجاته ويضيف إلى الموجّه التالي ملاحظة تتضمن رقم المحاولة وموقع المخرجات، ليتمكن الوكيل من قراءة ما فشل. لا يضيف `agent.run` أي ملاحظة. تؤدي `on_limit: fail` إلى فشل الخطوة إذا ظل الفحص فاشلًا بعد المحاولة الأخيرة. راجع [الحلقات الداخلية](L1).",
+  "Feedback From a Person": "الملاحظات من شخص",
+  "When a [human task](L1) or an approval sends work back to a `harness.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](L2). A [chat step](L3) instead continues its conversation with the step's prompt and the feedback. Any other `agent.run` step runs again without the feedback.": "عندما تعيد [مهمة بشرية](L1) أو موافقة العمل إلى خطوة `harness.run`، يعيد Dagu تشغيل الخطوة ويضيف ملاحظات المراجع إلى موجّهها. راجع [الحلقات الخارجية](L2). أما [خطوة الدردشة](L3) فتواصل محادثتها باستخدام موجّه الخطوة والملاحظات. وتُعاد أي خطوة أخرى من `agent.run` من دون الملاحظات.",
+  "`with.chat: true` makes a step wait for a person after each turn and continue the same session on each message. It works with Claude Code and [ACP agents](L1), and in `agent.run` also with Codex. See [Chat Steps](L2).": "تجعل `with.chat: true` الخطوة تنتظر شخصًا بعد كل دور، ثم تواصل الجلسة نفسها مع كل رسالة. تعمل مع Claude Code و[وكلاء ACP](L1)، وتعمل أيضًا مع Codex في `agent.run`. راجع [خطوات الدردشة](L2)."
+}

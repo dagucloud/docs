@@ -6,7 +6,7 @@ description: Run a standby Dagu scheduler on a second host that takes over sched
 
 Run a standby scheduler on a second host. When the active scheduler fails, the standby takes over schedules and queues with no operator action.
 
-Before you upgrade a pair, read [Upgrades](/server-admin/upgrades).
+To upgrade, see [Upgrade the Pair](#upgrade).
 
 ## How It Works
 
@@ -64,7 +64,7 @@ When the [requirements](#requirements) are met:
 | --- | --- |
 | Shared storage | NFSv3 or NFSv4.x, mounted with `hard,actimeo=0` on every host. In Kubernetes, a `ReadWriteMany` volume. |
 | Same path | `DAGU_HOME`, or the data and DAG directories, at the same absolute path on every host. The data directory is part of each slot's run ID. |
-| Same version | Every host runs the same Dagu version, apart from the short window of an [upgrade](/server-admin/upgrades). |
+| Same version | Every host runs the same Dagu version, apart from the short window of an [upgrade](#upgrade). |
 | Same user | The Dagu user has the same UID and GID on every host. |
 | Supervisor | Something restarts a scheduler that exits, such as systemd with `Restart=always`. A scheduler that loses the lock does not come back by itself. |
 | Clock sync | NTP or chrony, within a second across hosts. Takeover timing does not depend on it, but schedule times and the liveness of runs do. |
@@ -145,6 +145,49 @@ sudo kill -9 "$(systemctl show -p MainPID --value dagu-scheduler)"
 ```
 
 Within 40 seconds plus startup, `/health?role=active` answers `200` on the other host, and its log shows `Took over the scheduler lock from a failed instance`. systemd restarts the killed scheduler, which comes back as a standby.
+
+## Upgrade the Pair {#upgrade}
+
+Upgrade the standby first. The upgraded instance then takes over once, and an older version never takes over from a newer one.
+
+```mermaid
+sequenceDiagram
+    participant A as host-a (active)
+    participant L as Scheduler lock
+    participant B as host-b (standby)
+    Note over B: Steps 1-2
+    B->>B: Stop, install new binary, start
+    B->>L: Wait for the lock (standby)
+    Note over A: Step 3
+    A->>L: Stop and release the lock
+    L-->>B: host-b takes the lock, now active
+    A->>A: Install new binary, start
+    A->>L: Wait for the lock, now standby
+```
+
+1. Find the standby. It answers `{"status":"healthy","role":"standby"}`:
+
+   ```bash
+   curl -s http://host-a:8090/health
+   curl -s http://host-b:8090/health
+   ```
+
+2. On the standby host, stop Dagu, replace the binary, and start it. It comes back as a standby:
+
+   ```bash
+   sudo systemctl stop dagu-scheduler dagu-server
+   # install the new binary at /usr/local/bin/dagu
+   sudo systemctl start dagu-scheduler dagu-server
+   ```
+
+3. Do the same on the active host. Its scheduler releases the lock when it stops, so the upgraded standby becomes active within `scheduler.lock_retry_interval` (default `5s`) plus its startup.
+4. Confirm that every host reports the new version and that exactly one answers `200` for the active role:
+
+   ```bash
+   dagu version
+   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-a:8090/health?role=active'
+   curl -s -o /dev/null -w '%{http_code}\n' 'http://host-b:8090/health?role=active'
+   ```
 
 ## Monitor
 

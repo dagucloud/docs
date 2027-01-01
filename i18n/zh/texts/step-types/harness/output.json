@@ -1,0 +1,18 @@
+{
+  "Use the Reply of a Coding Agent": "使用编程智能体的回复",
+  "Save the reply of a coding agent, validate it as JSON with output_schema, and pass it safely to later steps.": "保存编程智能体的回复，使用 output_schema 将其校验为 JSON，并安全地传递给后续步骤。",
+  "The reply is the step's stdout. Read it in later steps with `output:`, or save it as a run [artifact](L1) with `stdout: { artifact: review.md }`.": "回复就是步骤的 stdout。后续步骤可以通过 `output:` 读取它，也可以通过 `stdout: { artifact: review.md }` 将其保存为运行[产物](L1)。",
+  "Validated JSON": "经过校验的 JSON",
+  "When later steps need fields, put `output_schema` on the step. Dagu gives the schema to the agent, so the prompt does not repeat it:": "如果后续步骤需要字段，请在该步骤上设置 `output_schema`。Dagu 会将架构提供给智能体，因此无需在提示词中重复它：",
+  "A code fence around the JSON is removed. When the reply does not match, Dagu runs the agent once more to rewrite it. That run gets the reply, the reason, and the schema, but not your prompt, so the agent does not repeat the task. The step's stderr says why the reply was rejected. The step fails when the second reply does not match either.": "JSON 外围的代码围栏会被移除。如果回复不符合要求，Dagu 会再次运行智能体，让它重写回复。这次运行会收到回复、原因和架构，但不会收到你的提示词，因此智能体不会重复执行任务。步骤的 stderr 会说明拒绝该回复的原因。如果第二次回复仍不符合要求，该步骤就会失败。",
+  "In `harness.run`, an agent that writes its own JSON form, for example with `args: [\"--output-format\", \"json\"]`, gets no schema and no second try. Its stdout must match `output_schema` as it is.": "在 `harness.run` 中，如果智能体自行设置 JSON 输出格式，例如使用 `args: [\"--output-format\", \"json\"]`，就不会收到架构，也不会有第二次尝试。其 stdout 必须原样符合 `output_schema`。",
+  "Schemas in `agent.run`": "`agent.run` 中的架构",
+  "`agent.run` accepts only a schema that names every field of the reply:": "`agent.run` 只接受列出回复中每个字段的 schema：",
+  "The top level has `type: object` and `properties`.": "顶层包含 `type: object` 和 `properties`。",
+  "Every object has `additionalProperties: false`, and `required` lists only names of its `properties`.": "每个对象都包含 `additionalProperties: false`，且 `required` 只列出其 `properties` 中的名称。",
+  "A top-level name starts with a letter and has only letters, digits, and `_`. The name `tool_calls` is taken.": "顶层名称必须以字母开头，且只能包含字母、数字和 `_`。名称 `tool_calls` 已被占用。",
+  "Claude Code, Codex, Goose, and Qwen Code get the schema as an option of the CLI there. When their reply does not match, the attempt fails without a second try. For Codex, list every property in `required`, because its model API can refuse a schema that leaves one out.": "Claude Code、Codex、Goose 和 Qwen Code 会将该 schema 作为各自 CLI 的选项接收。如果回复不匹配，该次尝试会失败且不会重试。对于 Codex，请将每个属性都列入 `required`，因为如果遗漏任何一个，其模型 API 可能会拒绝该 schema。",
+  "Model Output in Shell Commands": "Shell 命令中的模型输出",
+  "A reply can hold any text the agent read. Pass it to a command through `env`, never inside the command text:": "回复可能包含智能体读取的任意文本。通过 `env` 将其传给命令，绝不要将其放入命令文本中：",
+  "`dagu validate` warns when a `run:` command inserts a reply directly.": "当 `run:` 命令直接插入回复时，`dagu validate` 会发出警告。"
+}

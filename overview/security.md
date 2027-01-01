@@ -10,7 +10,7 @@ A connected server checks its license with Dagu Cloud. Every other feature stays
 
 ```mermaid
 flowchart LR
-    D["dagu server or start-all"] -->|"check-in · reports · audit · public keys"| C["console.dagu.sh"]
+    D["dagu server or start-all"] -->|"check-in · reports · audit · public keys · token requests"| C["console.dagu.sh"]
     D -->|"Remote MCP"| R["relay.dagu.sh"]
     S["active scheduler"] -->|"public webhooks"| R
     M["MCP clients"] --> C
@@ -74,6 +74,13 @@ Off until an administrator turns it on. Each `dagu server` or `dagu start-all` p
 - **Sent**: the server's public signing keys, its license ID, and its server ID. Never the private key, a token, a cloud credential, or the name of a DAG.
 - **Kept**: the public keys. Anyone can read them at the server's issuer URL, and clouds use them to check the server's tokens. After you disconnect the server, Dagu Cloud stops publishing the keys and keeps its copy. No date of deletion is set.
 
+### GitHub Accounts {#github-accounts}
+
+Off until you set up Git Sync [through a GitHub account](/server-admin/git-sync#github-account) linked in Dagu Console. The server then asks `console.dagu.sh` for a short-lived access token each time it needs one. It exchanges files with GitHub directly, and Dagu Cloud does not read or write them.
+
+- **Sent**: the server's license and server IDs, and the account, repository, and permissions that the token is for.
+- **Kept**: the account's name, ID, and type, whether the app reaches all or selected repositories, who linked it, and when. Dagu Cloud also notes which server uses which repository. Disconnecting the account in Dagu Console deletes all of this, except its entries in the workspace's audit log.
+
 ### Other Outbound Connections
 
 - **Update check.** `dagu server` and `dagu start-all` ask the GitHub API for the latest release when they start and once a day, to show an update notice in the UI. Only the release list is fetched; nothing about the server is sent. Turn it off with `check_updates: false`. `dagu upgrade` checks GitHub only when you run it.
@@ -89,6 +96,7 @@ Allow outbound HTTPS (port 443) for the features you use. Workers need nothing f
 | Public webhook URLs | The active scheduler | `console.dagu.sh`, `relay.dagu.sh` |
 | Remote MCP | Each process that serves the UI | `console.dagu.sh`, `relay.dagu.sh` |
 | Workload identity | The Dagu server, the coordinator, and runs on the server's host | `console.dagu.sh` |
+| Git Sync through a GitHub account | `dagu server`, `dagu start-all`, or `dagu sync` | `console.dagu.sh`, `api.github.com`, `github.com` |
 | Update notice (`check_updates`) | `dagu server` or `dagu start-all` | `api.github.com` |
 
 `hooks.dagu.sh` is where webhook senders post; your server never contacts it.

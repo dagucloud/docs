@@ -1,0 +1,23 @@
+{
+  "Run Dagu on Render as a Web Service from the Docker image, with a Persistent Disk for its data.": "شغّل Dagu على Render كخدمة ويب من صورة Docker، مع قرص دائم لبياناته.",
+  "Run Dagu on Render as a Web Service built from the Docker image, with a Persistent Disk for its data. Render serves it over HTTPS at an `onrender.com` URL.": "شغّل Dagu على Render كخدمة ويب مبنية من صورة Docker، مع قرص دائم لبياناته. يقدّمه Render عبر HTTPS على عنوان URL من نطاق `onrender.com`.",
+  "Prerequisites": "المتطلبات المسبقة",
+  "A Render account with a paid instance type available. Persistent Disks need a paid service.": "حساب Render يتوفر له نوع مثيل مدفوع. تتطلب الأقراص الدائمة خدمة مدفوعة.",
+  "Deploy": "النشر",
+  "Select **+ New > Web Service**.": "اختر **+ New > Web Service**.",
+  "Under **Source Code**, select **Existing Image**.": "ضمن **Source Code**، اختر **Existing Image**.",
+  "Enter `ghcr.io/dagucloud/dagu:latest` and select **Connect**.": "أدخل `ghcr.io/dagucloud/dagu:latest` واختر **Connect**.",
+  "Select a paid instance type.": "اختر نوع مثيل مدفوع.",
+  "Under **Advanced**, add a `1 GB` Persistent Disk mounted at `/var/lib/dagu`.": "ضمن **Advanced**، أضف قرصًا دائمًا بسعة `1 GB` موصولًا عند `/var/lib/dagu`.",
+  "Add these environment variables:": "أضف متغيرات البيئة التالية:",
+  "Create the service.": "أنشئ الخدمة.",
+  "Sign In": "تسجيل الدخول",
+  "Open the service's `onrender.com` URL and sign in as `admin`.": "افتح عنوان URL الخاص بالخدمة من نطاق `onrender.com` وسجّل الدخول باسم `admin`.",
+  "Remove the two `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` variables and deploy the change.": "أزل متغيرَي `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_*` وانشر التغيير.",
+  "Platform Limits": "حدود المنصة",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the mounted disk is writable. To run as UID `1000`, build a custom image that fixes the disk's ownership.": "**المستخدم root:** يشغّل `PUID=0` و`PGID=0` كلاً من Dagu وسير العمل الخاص بهما بصلاحيات root، كي يكون القرص الموصول قابلًا للكتابة. للتشغيل بمعرّف المستخدم `1000`، أنشئ صورة مخصصة تصلح ملكية القرص.",
+  "**One instance:** a disk limits the service to one instance and turns off zero-downtime deploys.": "**مثيل واحد:** يحدّ القرص الخدمة بمثيل واحد ويعطّل عمليات النشر دون انقطاع.",
+  "**Image updates:** Render does not redeploy an image-backed service when a mutable tag such as `latest` changes. Use **Manual Deploy > Deploy latest reference**, or pin a [versioned image](L1) for production.": "**تحديثات الصورة:** لا يعيد Render نشر خدمة مبنية على صورة عند تغيّر وسم قابل للتغيير مثل `latest`. استخدم **Manual Deploy > Deploy latest reference** أو ثبّت [صورة بإصدار محدد](L1) في بيئة الإنتاج.",
+  "**Snapshots:** Render snapshots the disk daily. Keep your own backups as well; see [Backup and Restore](L1).": "**اللقطات:** ينشئ Render لقطة للقرص يوميًا. احتفظ بنسخك الاحتياطية أيضًا؛ راجع [النسخ الاحتياطي والاستعادة](L1).",
+  "See Render's [prebuilt image](L1) and [Persistent Disk](L2) documentation.": "راجع وثائق Render حول [الصورة الجاهزة مسبقًا](L1) و[القرص الدائم](L2)."
+}

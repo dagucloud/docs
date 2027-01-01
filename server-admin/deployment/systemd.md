@@ -73,9 +73,28 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 
 ## What the Unit Settings Do
 
-- **`KillMode=process`** stops only the Dagu process. Without it, stopping or restarting the unit also ends every run in progress. See [Keep runs across restarts](/server-admin/upgrades#keep-runs-across-restarts).
+- **`KillMode=process`** stops only the Dagu process. Without it, stopping or restarting the unit also ends every run in progress.
 - **`PATH`** is the search path that workflow steps see. systemd does not load your shell profile, so add the directories of the tools your steps call, or call them by absolute path.
 - **`DAGU_HOST=0.0.0.0`** listens on every interface. Use `127.0.0.1` behind a reverse proxy that terminates TLS; see [TLS/HTTPS](/server-admin/authentication/tls).
+
+### Add KillMode to an Existing Unit {#change-an-existing-unit}
+
+If your unit has no `KillMode=process`, add it without editing the unit file:
+
+1. Open an override. For a user service, use `systemctl --user edit dagu`:
+
+   ```bash
+   sudo systemctl edit dagu
+   ```
+
+2. Add these lines and save:
+
+   ```ini
+   [Service]
+   KillMode=process
+   ```
+
+The next restart already keeps runs going.
 
 ## Manage the Service
 

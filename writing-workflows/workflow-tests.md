@@ -105,7 +105,7 @@ workflows/
 
 ### Test Files Are Not DAGs
 
-DAG discovery skips every `*.test.yaml` and `*.test.yml` file, so the DAG list and the scheduler never see one, and `dagu start release.test` fails with a pointer to `dagu test`. A DAG that already has such a name stops running on its schedule. Rename it, for example from `smoke.test.yaml` to `smoke-test.yaml`. The server logs a warning at startup for such a file, and `dagu test` reports it as an invalid test file. See [Upgrades](/server-admin/upgrades#upgrading-from-2-27-0-or-earlier).
+DAG discovery skips every `*.test.yaml` and `*.test.yml` file, so the DAG list and the scheduler never see one, and `dagu start release.test` fails with a pointer to `dagu test`. A DAG that already has such a name stops running on its schedule. Rename it, for example from `smoke.test.yaml` to `smoke-test.yaml`. The server logs a warning at startup for such a file, and `dagu test` reports it as an invalid test file.
 
 ## Run Tests {#running-tests}
 

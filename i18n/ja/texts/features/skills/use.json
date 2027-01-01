@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "YAML またはワークフローエディタで、chat.completion、harness.run、agent.run のステップにスキルを指定し、ステップがスキルを読み込むタイミングを確認します。",
+  "Use Skills in Steps": "ステップでスキルを使用する",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "ステップには、モデルまたはエージェントが使用できる [スキル](L1) を指定します。次のステップでスキルを使用できます。",
+  "Step": "ステップ",
+  "What the model or agent gets": "モデルまたはエージェントが受け取るもの",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "各スキルの名前と説明、およびスキルを読み込むための `load_skill` ツールと `read_skill_file` ツールです。[モデルにスキルを与える](L1)を参照してください。",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "エージェントがスキルを探すステップの作業ディレクトリに、各スキルのコピーを配置します。`harness.run` では GitHub からスキルをインストールすることもできます。[コーディングエージェント向けスキル](L1)を参照してください。",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "作業ディレクトリにはコピーせず、スキルをそのまま渡します。[`agent.run` のスキル](L1)を参照してください。",
+  "In the Workflow Editor": "ワークフローエディタでの指定",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "`chat.completion` と `agent.run` のステップフォームには **Skills** セクションがあります。**Add a skill** には、説明付きのスキルが一覧表示されます。**Refused** と表示されたスキルは選択できません。**Manage skills** をクリックすると、新しいタブで **Skills** ページが開きます。",
+  "In YAML": "YAML での指定",
+  "List the names of the skills under `with.skills`:": "スキル名を `with.skills` の下に一覧表示します。",
+  "When a Step Reads Its Skills": "ステップがスキルを読み込むタイミング",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "ステップには最大 20 個のスキルを指定できます。存在しないスキルや [エラー](L1) のあるスキルを指定すると、`dagu validate` はエラーになります。",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "ステップは開始時とリトライ時にスキルを読み込みます。そのため、スキルを編集すると、その後に開始するステップに変更が反映されます。その間にスキルが削除された場合やエラーが発生した場合、ステップは開始時に失敗し、エラーメッセージにスキル名が表示されます。",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "`chat.completion` ステップは、読み込んだ各スキルの名前、説明、バージョンを記録します。実行の詳細で、モデルが使用した指示を確認できます。",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "[ワーカー](L1)上のステップは、開始時にコーディネーターからスキルを取得します。ワーカーにコピーするものはありません。",
+  "Related": "関連ページ",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[モデルにスキルを与える](L1): `chat.completion` モデルがスキルを読み込む方法",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[コーディングエージェント向けスキル](L1): GitHub のスキルを含む、コーディングエージェント向けのスキル"
+}

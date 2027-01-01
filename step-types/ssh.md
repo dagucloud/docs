@@ -152,7 +152,7 @@ For an encrypted key, also set `passphrase`. To sign in with a password instead,
 
 ### Credentials from Secrets
 
-`key`, `password`, and `passphrase` accept `{ secret: <ref> }`, in `ssh.run`, the DAG-level block, the SFTP actions, and `bastion`. The DAG holds only the ref, the name of the secret. When the run starts, Dagu looks for it in the [namespace](/web-ui/secrets#namespaces) of the run. The value is masked in logs.
+`key`, `password`, and `passphrase` accept `{ secret: <ref> }`, in `ssh.run`, the DAG-level block, the SFTP actions, and `bastion`. The DAG holds only the ref, the name of the secret. When the run starts, Dagu looks for it in the [namespace](/web-ui/secrets#scopes) of the run. The value is masked in logs.
 
 ### Storing a Private Key
 

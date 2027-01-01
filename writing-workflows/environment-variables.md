@@ -184,14 +184,15 @@ Variables Dagu manages for a run, such as `DAG_RUN_ID` and `DAG_RUN_WORK_DIR`, c
 
 ## Host Variables
 
-Dagu forwards only these variables from its own process environment to steps:
+Dagu forwards only these variables from its own process environment to steps and sub-DAG runs:
 
 ::: code-group
 
 ```text [Linux and macOS]
 PATH HOME USER SHELL TMPDIR TERM EDITOR VISUAL LANG LC_ALL LC_CTYPE TZ
 LD_LIBRARY_PATH XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
-XDG_STATE_HOME SSH_AUTH_SOCK DOCKER_HOST DOCKER_TLS_VERIFY
+XDG_STATE_HOME XDG_RUNTIME_DIR DISPLAY XAUTHORITY
+DBUS_SESSION_BUS_ADDRESS SSH_AUTH_SOCK DOCKER_HOST DOCKER_TLS_VERIFY
 DOCKER_CERT_PATH DOCKER_API_VERSION
 Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 ```
@@ -206,7 +207,8 @@ Prefixes: DAGU_ DAG_ LC_ KUBERNETES_
 
 :::
 
-- Dagu's own credentials, such as `DAGU_AUTH_BASIC_PASSWORD` and `DAGU_ENCRYPTION_KEY`, are never forwarded, even though they start with `DAGU_`. See [Environment Variables That Reach Steps](/server-admin/operations#environment-variable-filtering).
+- [Dagu's own credentials](#dagu-credentials) are never forwarded, even though they start with `DAGU_`.
+- Names are case-sensitive on Linux and macOS, and case-insensitive on Windows.
 - When the server sets `tz` or `DAGU_TZ`, steps receive that value as `TZ`. See [Timezone](/server-admin/server#timezone).
 
 To forward more host variables to every step, add them to the server config. They must already exist in Dagu's environment:
@@ -222,6 +224,31 @@ env_passthrough_prefixes:
 ```
 
 The same settings are available as `DAGU_ENV_PASSTHROUGH` and `DAGU_ENV_PASSTHROUGH_PREFIXES`, each a comma-separated list.
+
+### Dagu's Own Credentials {#dagu-credentials}
+
+Dagu never passes these variables to steps or expands them in a DAG, and `env_passthrough` does not change this:
+
+- `DAGU_AUTH_BASIC_PASSWORD`, `DAGU_AUTH_OIDC_CLIENT_SECRET`, `DAGU_AUTH_TOKEN_SECRET`, `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD`
+- `DAGU_ENCRYPTION_KEY`, `DAGU_SECRETS_VAULT_TOKEN`, `DAGU_LICENSE`, `DAGU_LICENSE_KEY`, `DAGU_CLOUD_RUN_KEY`
+- `DAGU_PEER_TOKEN`, `DAGU_WORKER_INVITE`, `DAGU_TUNNEL_TAILSCALE_AUTH_KEY`
+- `DAGU_GITSYNC_AUTH_TOKEN`, `DAGU_GITSYNC_AUTH_SSH_PASSPHRASE`, `DAGU_XLSX_PASSWORD`, `DAGU_MCP_API_KEY`
+- The `_FILE` forms that name a file holding one of these, such as `DAGU_AUTH_BASIC_PASSWORD_FILE`. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
+
+Dagu's own processes, such as the `dagu start` process that runs a DAG, still receive them. A secret with `provider: env` cannot read them either, and the run fails. To give a step such a value, set it in Dagu's environment under another name too, and declare that name as a secret, which also masks the value in logs:
+
+```yaml
+secrets:
+  - name: VAULT_TOKEN
+    provider: env
+    key: WORKFLOW_VAULT_TOKEN
+
+steps:
+  - id: read_config
+    run: vault kv get secret/app
+```
+
+See [Secrets](/writing-workflows/secrets) for providers and masking.
 
 ## Unset Variables
 

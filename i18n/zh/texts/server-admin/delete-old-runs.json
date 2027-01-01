@@ -1,0 +1,19 @@
+{
+  "Set how long Dagu keeps run history, logs, and artifacts, for one DAG or for the whole server, and delete runs by hand.": "设置 Dagu 针对单个 DAG 或整个服务器保留运行历史、日志和产物的时长，并手动删除运行。",
+  "Dagu deletes old runs by itself. Deleting a run removes its status, log, step output, sub-DAG logs, artifact directory, and work directory.": "Dagu 会自动删除旧运行。删除运行会移除其状态、日志、步骤输出、子 DAG 日志、产物目录和工作目录。",
+  "Set How Long a DAG Keeps Runs": "设置 DAG 的运行保留时长",
+  "Each DAG keeps its runs for `hist_retention_days` days, 30 by default. Set it in a DAG, or in [`base.yaml`](L1) for every DAG:": "每个 DAG 会将运行保留 `hist_retention_days` 天，默认值为 30。可以在 DAG 中设置，也可以在 [`base.yaml`](L1) 中为所有 DAG 设置：",
+  "Old runs are deleted when the DAG starts its next run. A DAG that no longer runs keeps its history until you delete it or set a [server-wide retention](L1).": "DAG 启动下一次运行时会删除旧运行。不再运行的 DAG 会一直保留其历史，直到你删除该 DAG 或设置[服务器级保留策略](L1)。",
+  "To keep a number of runs instead of days, set `hist_retention_runs`. A DAG cannot set both.": "要按运行次数而不是天数保留运行，请设置 `hist_retention_runs`。DAG 不能同时设置这两个键。",
+  "`0` means the default of 30 days. A negative value is rejected.": "`0` 表示使用默认值 30 天。负值会被拒绝。",
+  "Limit the History of the Whole Server": "限制整个服务器的运行历史",
+  "`dag_runs.retention_days` in `config.yaml` limits the history of every DAG on the server, including DAGs that no longer run or whose file was deleted:": "`config.yaml` 中的 `dag_runs.retention_days` 会限制服务器上每个 DAG 的历史记录，包括不再运行或文件已删除的 DAG：",
+  "Dagu then keeps each finished run for `retention_days` or for the `hist_retention_days` of its DAG, whichever is longer. The time counts from the last update of the run or its sub-runs. A run with an unfinished sub-run stays. The setting also covers runs on workers. A negative value is rejected.": "随后，Dagu 会将每次已完成的运行保留 `retention_days` 天或该 DAG 设置的 `hist_retention_days` 天，以较长者为准。时长从运行或其子运行的最后更新时间开始计算。含有未完成子运行的运行会继续保留。此设置也适用于 Worker 上的运行。负值会被拒绝。",
+  "The scheduler deletes older runs once a day. The first deletion starts 5 minutes after the scheduler starts and can be large. Scheduling goes on meanwhile.": "调度器每天删除一次较旧的运行。调度器启动 5 分钟后会开始首次删除，删除量可能较大。在此期间调度仍会继续。",
+  "Some runs stay longer:": "有些运行会保留更长时间：",
+  "**DAGs that keep a number of runs:** the setting does not apply to a DAG with `hist_retention_runs`, or to a [service](L1) without its own `hist_retention_days`. If a service sets `hist_retention_days`, the daily deletion keeps its 10 newest runs.": "<strong>按运行次数保留的 DAG：</strong>此设置不适用于设置了 `hist_retention_runs` 的 DAG，也不适用于未自行设置 `hist_retention_days` 的[服务](L1)。如果服务设置了 `hist_retention_days`，每日删除会保留最新的 10 次运行。",
+  "**DAGs without a file:** if the file is missing or does not load, Dagu uses the retention recorded with the newest run. If there is no such record, the history stays until you delete it with `dagu rm --history`.": "<strong>没有文件的 DAG：</strong>如果文件缺失或无法加载，Dagu 会使用最新一次运行中记录的保留设置。如果没有此类记录，历史记录会一直保留，直到你使用 `dagu rm --history` 将其删除。",
+  "Delete Runs by Hand": "手动删除运行",
+  "Use [`dagu rm --history`](L1):": "使用 [`dagu rm --history`](L1)：",
+  "The command keeps active runs, and asks before it deletes unless `--force` is set. It ignores `dag_runs.retention_days`. Use [`dagu history`](L1) to review runs first, or `dagu history --format json` to export them.": "该命令会保留正在运行的任务；除非设置了 `--force`，否则删除前会询问。它会忽略 `dag_runs.retention_days`。请先使用 [`dagu history`](L1) 查看运行，或使用 `dagu history --format json` 导出运行记录。"
+}

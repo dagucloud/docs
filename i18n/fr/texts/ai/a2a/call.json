@@ -1,0 +1,10 @@
+{
+  "Call an A2A Agent From Another Server": "Appeler un agent A2A depuis un autre serveur",
+  "Call a published A2A agent from a workflow on another Dagu server with a2a.send, poll the task, and read its outputs.": "Appelez un agent A2A publié depuis un workflow sur un autre serveur Dagu avec a2a.send, interrogez la tâche et lisez ses sorties.",
+  "A workflow on another Dagu server calls a [published agent](L1) with `a2a.send`, then polls with `a2a.get_task`.": "Appelez un [agent publié](L1) depuis un workflow sur un autre serveur Dagu avec `a2a.send`, puis interrogez la tâche avec `a2a.get_task`.",
+  "The calling server needs [the caller's key](L1) as `A2A_TOKEN`. Set it in the environment of the calling Dagu process, or read it from another [secret provider](L2).": "Le serveur appelant a besoin de [la clé de l’appelant](L1) comme `A2A_TOKEN`. Définissez-la dans l’environnement du processus Dagu appelant, ou lisez-la depuis un autre [fournisseur de secrets](L2).",
+  "`a2a.send` sends text, so the publishing file needs `text_param`.": "`a2a.send` envoie du texte ; le fichier de publication doit donc inclure `text_param`.",
+  "The `wait` step fails if the task has not ended after 60 reads.": "L’étape `wait` échoue si la tâche n’est pas terminée après 60 consultations.",
+  "The `result` step fails unless the task completed with an `outputs` artifact. Later steps read `${RESULT.summary}`.": "L’étape `result` échoue si la tâche n’est pas terminée avec un artefact `outputs`. Les étapes suivantes lisent `${RESULT.summary}`.",
+  "[A2A steps](L1) explains each field, retries, and errors.": "[Étapes A2A](L1) décrit chaque champ, les nouvelles tentatives et les erreurs."
+}

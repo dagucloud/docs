@@ -1,0 +1,19 @@
+{
+  "Run Dagu on an exe.dev VM, which serves it over HTTPS at a private exe.xyz URL with no domain or certificate setup.": "在 exe.dev VM 上运行 Dagu。exe.dev 会通过 HTTPS 在私有 exe.xyz URL 上提供服务，无需设置域名或证书。",
+  "Run Dagu on an exe.dev VM with one command. exe.dev serves the image's exposed port, `8080`, over HTTPS at `https://<vm-name>.exe.xyz`, so no domain, certificate, or proxy setup is needed.": "使用一条命令即可在 exe.dev VM 上运行 Dagu。exe.dev 会通过 HTTPS 在 `https://<vm-name>.exe.xyz` 上提供镜像公开的端口 `8080`，因此无需设置域名、证书或代理。",
+  "Prerequisites": "前提条件",
+  "An exe.dev account with your SSH key registered.": "已注册 SSH 密钥的 exe.dev 账户。",
+  "Deploy": "部署",
+  "Create the VM from the Dagu image:": "从 Dagu 镜像创建 VM：",
+  "The command creates the VM and prints its name and URL. It opens no interactive session.": "该命令会创建 VM 并打印其名称和 URL。它不会打开交互式会话。",
+  "Open the printed `https://<vm-name>.exe.xyz` URL. exe.dev asks you to sign in, because the URL is private to users with access to the VM.": "打开打印出的 `https://<vm-name>.exe.xyz` URL。exe.dev 会要求你登录，因为只有有权访问该 VM 的用户才能访问此私有 URL。",
+  "Create the first Dagu administrator.": "创建首个 Dagu 管理员。",
+  "The VM disk keeps Dagu's data in `/var/lib/dagu` across restarts.": "VM 磁盘会在重启后保留 `/var/lib/dagu` 中的 Dagu 数据。",
+  "Make It Public": "公开访问",
+  "Create the administrator first, then open the URL to everyone:": "先创建管理员账户，然后向所有人开放 URL：",
+  "`ssh exe.dev share set-private <vm-name>` makes it private again.": "运行 `ssh exe.dev share set-private <vm-name>` 可再次将其设为私有。",
+  "Next Steps": "后续步骤",
+  "Pin a [versioned image](L1) for production.": "为生产环境固定一个[带版本号的镜像](L1)。",
+  "Back up `/var/lib/dagu` as described in [Backup and Restore](L1).": "按照[备份和恢复](L1)中的说明备份 `/var/lib/dagu`。",
+  "See exe.dev's [HTTPS proxy](L1) and [persistent disk](L2) documentation.": "请参阅 exe.dev 的 [HTTPS 代理](L1)和[持久磁盘](L2)文档。"
+}

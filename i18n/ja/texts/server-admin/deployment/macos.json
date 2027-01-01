@@ -1,0 +1,17 @@
+{
+  "Run Dagu on macOS as a launchd LaunchAgent that starts when you log in and restarts if it exits.": "ログイン時に起動し、終了すると再起動する launchd LaunchAgent として、macOS 上で Dagu を実行します。",
+  "Run `dagu start-all` as a launchd LaunchAgent. It starts when you log in, restarts if it exits, and runs while you stay logged in. The [script installer](L1) can create the same LaunchAgent with `--service yes`; this page writes it by hand.": "launchd LaunchAgent として `dagu start-all` を実行します。ログイン時に起動し、終了すると再起動し、ログイン中は動き続けます。[スクリプトインストーラ](L1)でも `--service yes` を指定して同じ LaunchAgent を作成できます。このページでは手動で作成します。",
+  "Prerequisites": "必要なもの",
+  "Dagu installed, for example with Homebrew:": "Homebrew などでインストールした Dagu。",
+  "Install": "インストール",
+  "Write the LaunchAgent. The command fills in the path to `dagu`, your home directory, and your current `PATH`:": "LaunchAgent を作成します。このコマンドで `dagu` のパス、ホームディレクトリ、現在の `PATH` が設定されます。",
+  "Load and start it:": "読み込んで起動します。",
+  "Open `http://localhost:8080` and create the first admin account.": "`http://localhost:8080` を開き、最初の管理者アカウントを作成します。",
+  "Dagu listens on `127.0.0.1:8080` and reads `~/.config/dagu/config.yaml` when it exists. See [Configuration](L1) to change the address or port.": "Dagu は `127.0.0.1:8080` で待ち受け、`~/.config/dagu/config.yaml` が存在する場合はその設定を読み込みます。アドレスやポートの変更については、[設定](L1)を参照してください。",
+  "Verify": "確認",
+  "`launchctl list` shows a process ID in the first column while Dagu runs.": "Dagu の実行中は、`launchctl list` の最初の列にプロセス ID が表示されます。",
+  "Tools in Workflow Steps": "ワークフローのステップで使うツール",
+  "launchd does not load your shell profile. Steps see only the `PATH` written into the LaunchAgent, which the command above copied from your shell. If a command works in Terminal but not in a workflow, add its directory to that `PATH` and reload the LaunchAgent, or call the command by its absolute path.": "launchd はシェルのプロファイルを読み込みません。ステップから見えるのは LaunchAgent に記述した `PATH` だけです。上記のコマンドでシェルの `PATH` がコピーされています。Terminal では動くコマンドがワークフローで動かない場合は、そのコマンドのディレクトリを `PATH` に追加して LaunchAgent を再読み込みするか、コマンドの絶対パスを指定します。",
+  "Manage the Service": "サービスの管理",
+  "To upgrade, run `brew upgrade dagu` and restart. To remove the service, unload it and delete `~/Library/LaunchAgents/local.dagu.server.plist`.": "アップグレードするには、`brew upgrade dagu` を実行して再起動します。サービスを削除するには、アンロードして `~/Library/LaunchAgents/local.dagu.server.plist` を削除します。"
+}

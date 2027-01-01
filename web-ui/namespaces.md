@@ -1,8 +1,10 @@
 ---
-description: Give each team its own DAGs, runs, base config, secrets, profiles, notifications, Wiki, and access inside one Dagu server, and share child DAGs through the library.
+description: The exact rules of namespaces. Names, paths, what each one owns, roles, how commands and API calls choose one, and when a delete is refused.
 ---
 
-# Namespaces
+# Namespace Reference
+
+To set up namespaces for your teams, start with [Namespaces](/server-admin/namespaces). This page lists the exact rules.
 
 A namespace is a set of DAG files with its own runs, logs, base config, secrets, profiles, notification routes, incident policies, Wiki, skills, git sync, and access, inside one Dagu server. Every install has the `default` namespace. Create more for teams or functions, such as `billing` or `data-platform`.
 

@@ -1,0 +1,20 @@
+{
+  "Fallbacks and Loops for Coding Agents": "コーディングエージェントのフォールバックとループ",
+  "Try another coding agent when one fails, rerun until a check passes, and send work back with feedback.": "エージェントが失敗したときに別のエージェントを試し、チェックに合格するまで再実行し、フィードバックを受けて作業をやり直します。",
+  "An agent can fail, or finish with work that is not right yet. A step can try another agent, repeat until a check passes, or take feedback from a person.": "エージェントが失敗したり、まだ適切でない成果で終了したりすることがあります。ステップでは、別のエージェントを試す、チェックに合格するまで繰り返す、人からフィードバックを受け取る、といった処理ができます。",
+  "Fall Back to Another Agent": "別のエージェントにフォールバックする",
+  "`with.fallback` lists agents to try, in order, when the previous attempt fails:": "`with.fallback` には、前の試行が失敗したときに順番に試すエージェントを指定します。",
+  "Only the successful attempt's reply becomes the output. A stop or a timeout skips the remaining fallbacks.": "成功した試行の応答だけが出力になります。停止またはタイムアウトした場合、残りのフォールバックはスキップされます。",
+  "In `agent.run`:": "`agent.run` の場合:",
+  "An entry takes `provider`, `connection`, `model`, `effort`, and `args`, and does not inherit them from the step. `llm` of the workflow can give it the connection and the model.": "各エントリには `provider`、`connection`、`model`、`effort`、`args` を指定します。これらはステップから引き継がれません。ワークフローの `llm` で接続とモデルを指定できます。",
+  "The other keys of the step, such as `tools`, apply to every entry, so its CLI must support them.": "`tools` など、ステップのその他のキーはすべてのエントリに適用されるため、各 CLI がそれらをサポートしている必要があります。",
+  "After a CLI whose [tools Dagu limits](L1), only another such CLI can follow.": "[Dagu がツールを制限する](L1) CLI の後に続けられるのは、同じく Dagu がツールを制限する CLI のみです。",
+  "A reply that does not match `output_schema` starts no fallback.": "応答が `output_schema` に一致しない場合、フォールバックは開始されません。",
+  "A step with `chat`, `ask_user`, or `conversation` takes no `fallback`.": "`chat`、`ask_user`、または `conversation` を指定したステップでは、`fallback` を指定できません。",
+  "Repeat Until a Check Passes": "チェックに合格するまで繰り返す",
+  "With `repeat_policy`, the step runs the agent again until a check command passes:": "`repeat_policy` を指定すると、チェックコマンドが成功するまでステップでエージェントを再実行します。",
+  "When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `agent.run` adds no note. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](L1).": "チェックに失敗すると、Dagu はその出力を保存し、試行回数と出力の保存先を記載したメモを次のプロンプトに追加します。エージェントはそのメモを使って、何が失敗したかを確認できます。`agent.run` ではメモは追加されません。最後の試行後もチェックに失敗した場合、`on_limit: fail` はステップを失敗させます。[内部ループ](L1)を参照してください。",
+  "Feedback From a Person": "人からのフィードバック",
+  "When a [human task](L1) or an approval sends work back to a `harness.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](L2). A [chat step](L3) instead continues its conversation with the step's prompt and the feedback. Any other `agent.run` step runs again without the feedback.": "[ヒューマンタスク](L1)または承認によって作業が `harness.run` ステップに差し戻されると、Dagu はステップを再実行し、レビュー担当者のフィードバックをプロンプトに追加します。[外部ループ](L2)を参照してください。[チャットステップ](L3)では、代わりにステップのプロンプトとフィードバックを使って会話を続けます。それ以外の `agent.run` ステップは、フィードバックなしで再実行されます。",
+  "`with.chat: true` makes a step wait for a person after each turn and continue the same session on each message. It works with Claude Code and [ACP agents](L1), and in `agent.run` also with Codex. See [Chat Steps](L2).": "`with.chat: true` を指定すると、ステップは各ターンの後に人の入力を待ち、メッセージごとに同じセッションを続けます。Claude Code と [ACP エージェント](L1)で使用でき、`agent.run` では Codex でも使用できます。[チャットステップ](L2)を参照してください。"
+}

@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "Получайте проверенный JSON от шага chat.completion с помощью output_schema и читайте каждое свойство как выходные данные шага.",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "С `output_schema` модель отвечает объектом JSON заданной вами структуры, а каждое поле становится выходными данными шага. Используйте эту настройку, когда следующим шагам нужны значения, например категория или сумма, а не текст.",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` — это схема JSON. Она указывается рядом с `with`:",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "Шаг записывает одну строку JSON в stdout, например `{\"amount\":12.5,\"category\":\"refund\"}`. Ответ никогда не передаётся потоком.",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "Dagu проверяет структуру ответа, но не может проверить его достоверность. Если в тексте может не быть значения, исключите его поле из `required`. Иначе модель может выдумать значение.",
+  "Rules for the Schema": "Правила схемы",
+  "The top level has `type: object` and at least one entry in `properties`.": "На верхнем уровне должны быть `type: object` и хотя бы одна запись в `properties`.",
+  "Every name in `required` is also in `properties`.": "Каждое имя в `required` должно также присутствовать в `properties`.",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "Шаг не может использовать `web_search`, а ни один из его [инструментов](L1) не может называться `respond`.",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "Dagu удаляет из ответа все поля, не перечисленные в `properties`. Если следующий шаг ссылается на такое поле, `dagu validate` выводит предупреждение.",
+  "When the Answer Does Not Match": "Если ответ не соответствует схеме",
+  "Dagu tells the model what is wrong, and asks it once more.": "Dagu сообщает модели, что не так, и просит её ответить ещё раз.",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "Если второй ответ тоже не соответствует схеме, Dagu обращается к следующей модели из [списка `model`](L1).",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "Если ни одна модель не выдаёт пригодный ответ, шаг завершается с ошибкой `the model gave no answer that matches output_schema`.",
+  "The stderr of the step shows each rejected answer.": "В stderr шага отображается каждый отклонённый ответ.",
+  "Use It With Tools": "Использование инструментов",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "Модель отвечает, вызывая инструмент с именем `respond`, который Dagu добавляет в запрос. Dagu также принимает текстовый ответ, если это объект JSON. Если у шага есть другие [инструменты](L1), модель может сначала вызвать их. Если она достигает `max_tool_iterations`, не ответив, эта модель считается неудачной, и Dagu обращается к следующей."
+}

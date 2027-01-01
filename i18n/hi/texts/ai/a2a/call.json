@@ -1,0 +1,10 @@
+{
+  "Call an A2A Agent From Another Server": "दूसरे सर्वर से A2A एजेंट को कॉल करें",
+  "Call a published A2A agent from a workflow on another Dagu server with a2a.send, poll the task, and read its outputs.": "दूसरे Dagu सर्वर पर वर्कफ़्लो से a2a.send का उपयोग करके प्रकाशित A2A एजेंट को कॉल करें, टास्क को पोल करें और उसके आउटपुट पढ़ें।",
+  "A workflow on another Dagu server calls a [published agent](L1) with `a2a.send`, then polls with `a2a.get_task`.": "दूसरे Dagu सर्वर का वर्कफ़्लो `a2a.send` से [प्रकाशित एजेंट](L1) को कॉल करता है, फिर `a2a.get_task` से टास्क की स्थिति जाँचता है।",
+  "The calling server needs [the caller's key](L1) as `A2A_TOKEN`. Set it in the environment of the calling Dagu process, or read it from another [secret provider](L2).": "कॉल करने वाले सर्वर को [कॉलर की की](L1) `A2A_TOKEN` के रूप में चाहिए। इसे कॉल करने वाले Dagu प्रोसेस के एनवायरनमेंट में सेट करें या किसी अन्य [सीक्रेट प्रोवाइडर](L2) से पढ़ें।",
+  "`a2a.send` sends text, so the publishing file needs `text_param`.": "`a2a.send` टेक्स्ट भेजता है, इसलिए प्रकाशित करने वाली फ़ाइल में `text_param` होना चाहिए।",
+  "The `wait` step fails if the task has not ended after 60 reads.": "अगर 60 बार पढ़ने के बाद भी टास्क पूरा नहीं हुआ, तो `wait` स्टेप असफल हो जाता है।",
+  "The `result` step fails unless the task completed with an `outputs` artifact. Later steps read `${RESULT.summary}`.": "अगर टास्क `outputs` आर्टिफ़ैक्ट के साथ पूरा नहीं हुआ, तो `result` स्टेप असफल हो जाता है। बाद के स्टेप `${RESULT.summary}` पढ़ते हैं।",
+  "[A2A steps](L1) explains each field, retries, and errors.": "[A2A स्टेप](L1) में हर फ़ील्ड, दोबारा प्रयास और त्रुटियों की जानकारी है।"
+}

@@ -76,7 +76,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
 - **Heartbeat:** every second, it reports to the coordinator that it is alive, with its labels, load, and running runs.
 - **Files:** each run gets the DAG definition and its [file dependencies](/writing-workflows/file-dependencies) with the task. The worker keeps run files on its own storage and does not mount the server's data or DAG directory.
 - **Results:** status, logs, artifacts, and DAG state go back to the coordinator over the same connection.
-- **Stopping:** on `SIGINT` or `SIGTERM`, it starts no new runs, and stops the running ones as [Graceful Shutdown](/server-admin/operations#graceful-shutdown) describes. It waits up to `worker.shutdown_timeout`, `60s` by default, for them to end before it cancels them.
+- **Stopping:** on `SIGINT` or `SIGTERM`, it starts no new runs, and stops the running ones as [Shutdown](/server-admin/server#graceful-shutdown) describes. It waits up to `worker.shutdown_timeout`, `60s` by default, for them to end before it cancels them.
 
 ## Worker ID
 

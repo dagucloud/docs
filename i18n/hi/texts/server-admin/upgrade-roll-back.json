@@ -1,0 +1,9 @@
+{
+  "Return a Dagu server to the previous version by restoring the backup from before the upgrade.": "अपग्रेड से पहले बनाए गए बैकअप को रीस्टोर करके Dagu सर्वर को पिछले वर्शन पर वापस लाएँ।",
+  "Return to the previous version when an upgrade causes problems.": "अपग्रेड से समस्या होने पर पिछले वर्शन पर वापस जाएँ।",
+  "Restore the backup as well as the version. An older version may fail to read data that a newer one wrote. Runs made since the backup are lost.": "वर्शन के साथ बैकअप भी रीस्टोर करें। हो सकता है कि पुराना वर्शन नए वर्शन द्वारा लिखे गए डेटा को पढ़ न सके। बैकअप के बाद किए गए रन खो जाएँगे।",
+  "Stop Dagu on every host.": "हर होस्ट पर Dagu रोकें।",
+  "[Restore the backup](L1) you made before the upgrade.": "अपग्रेड से पहले बनाए गए [बैकअप को रीस्टोर करें](L1)।",
+  "Install the previous version:": "पिछला वर्शन इंस्टॉल करें:",
+  "Start Dagu, and run `dagu version` to confirm the version.": "Dagu शुरू करें और वर्शन की पुष्टि करने के लिए `dagu version` चलाएँ।"
+}

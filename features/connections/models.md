@@ -293,7 +293,7 @@ connection "anthropic-main": key_rejected: the provider rejected the key; a mana
 | `request_too_large`, `response_too_large` | The request or the answer exceeds a [limit](#gateway-limits) | Send or request less |
 | `too_many_streams` | Too many requests are open at the same time | Run fewer steps at once |
 | `provider_error` | The provider answered with another error status | See the message of the provider |
-| `upstream_error`, `upstream_timeout` | Dagu could not reach the provider, the provider sent a redirect, or the request took too long | Check the base URL, and the network of the Dagu host |
+| `upstream_error`, `upstream_timeout` | Dagu could not reach the provider, the connection was lost, the provider sent a redirect, or the request took too long | Check the base URL, and the network of the Dagu host |
 
 The log of the Dagu process also has a line `model relay request` for each request. It contains the result and the times, but no key, content, or model name.
 
@@ -308,18 +308,17 @@ No setting changes these limits:
 | Size of an answer | 256 MiB |
 | Open requests | 8 for each run, 128 for each Dagu process |
 | Time to connect to the provider | 10 seconds |
-| Time until the answer starts | 10 minutes |
-| Time without new data in an answer | 5 minutes |
+| Pause of a step or its CLI in sending a request or reading an answer | 5 minutes |
 | Time for one request | 1 hour |
 
-They replace the 5-minute request timeout of a chat step without a connection.
+Silence of the provider does not count: a model can think for many minutes before its answer starts, and within it. Dagu pings a silent HTTP/2 connection to the provider, and a lost connection fails the request with `upstream_error` or `upstream_timeout`. A provider that keeps its connection alive but never answers holds the request for the hour. A model request without a connection has the same hour. See [Reliability](/step-types/llm/reliability).
 
 ### On Workers
 
 The key stays on the coordinator. A step on a worker sends its model requests to the coordinator, and the coordinator calls the provider.
 
 - **Local models:** A base URL with `localhost`, such as the default of `ollama`, means the Dagu host. A run on a worker cannot use it and fails before its first step. Use a host name that the coordinator can reach.
-- **Namespaces and libraries:** A step on a worker uses the model connections of its run's [namespace](/web-ui/namespaces), as a step on the server does. A run of a [library](/web-ui/namespaces#library) DAG uses those of the namespace that started it.
+- **Namespaces:** As on the server, a step uses the connections of the namespace of its run. A run of a [library](/server-admin/namespaces#library) DAG uses those of the namespace that calls it.
 - **Old versions:** See [Errors on Workers](/features/connections/security#errors-on-workers).
 
 ## Require Connections

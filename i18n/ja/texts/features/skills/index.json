@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "スキルとは何か、ワークフローのステップでモデルやコーディングエージェントがスキルをどう使うか、最初のスキルを追加する方法を説明します。",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "スキルは、返金ポリシーの適用、レビューチェックリストの実行、社内スタイルでの執筆など、1 つの作業を自分のやり方で行う方法をモデルやコーディングエージェントに教える手順書のフォルダです。一度作成すれば、それを指定したすべてのステップで使えます。",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "スキルがない場合、必要な各ステップのプロンプトに手順をコピーします。スキルを使うと手順を 1 か所にまとめられ、編集内容がすべてのワークフローに反映されます。",
+  "How It Works": "仕組み",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "モデルが最初に認識するのは、各スキルの名前と説明だけです。タスクに必要になった時点で手順を読み込むため、ステップで複数のスキルを使えるようにしても、プロンプトが膨らみません。",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "`SKILL.md` ファイルに名前、説明、手順を記述します。",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "スキルが提供するのは知識であり、アクセス権ではありません。ステップにツールや権限は追加されません。モデルが操作できるようにするには、[ツール](L1)を与えます。",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "スキルはオープンな [Agent Skills](L1) 形式に準拠しています。そのため、Claude Code、Codex、またはこの形式をサポートする別のツール向けに作成したスキルも、ここで使えます。",
+  "Add Your First Skill": "最初のスキルを追加する",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "**Resources** › **Skills** を開き、**Add skill**、続けて **Create from scratch** を選択します。",
+  "Enter the name `refund-policy` and select **Create**.": "名前に `refund-policy` と入力し、**Create** を選択します。",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "最初に表示されるテキストを上記の `SKILL.md` に置き換え、**Save** を選択します。",
+  "Name the skill in a step:": "ステップでスキル名を指定します。",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "ステップにはプロバイダーの API キーも必要です。[ステップに API キーを渡す](L1)を参照してください。",
+  "In This Section": "このセクションの内容",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[スキルを書く](L1): スキルのファイルと、適切な説明の書き方",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[スキルを追加・管理する](L1): フォルダ、ZIP ファイル、GitHub からインポートし、編集、ダウンロード、変更権限の管理を行います。",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[ステップでスキルを使う](L1): `chat.completion` ステップと `harness.run` ステップでスキルを指定します。",
+  "[Reference](L1): errors, warnings, and limits.": "[リファレンス](L1): エラー、警告、制限",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "このページでは、ワークフローのステップで使うスキルについて説明します。Claude Code や Codex などのコーディングツールにワークフロー YAML を書かせる方法については、[コーディングツール用スキル](L1)を参照してください。"
+}

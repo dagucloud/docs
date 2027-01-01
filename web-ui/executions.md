@@ -39,7 +39,7 @@ The backfill filter hides or shows only the runs of a [backfill](/writing-workfl
 
 Select a row to open the run over the list, with its steps, logs, outputs, and controls. `Up` and `Down` show the previous or next run, and `Esc` returns to the list. `Ctrl` or `Cmd` + click opens the run in a new tab.
 
-A run with [artifacts](/writing-workflows/artifacts#view-and-download) has a **View artifacts** button next to its workflow name.
+The **View logs** button next to the workflow name opens the **Log** tab of the run. A run with [artifacts](/writing-workflows/artifacts#view-and-download) also has a **View artifacts** button.
 
 ## Retry, Reschedule, or Delete Several Runs
 

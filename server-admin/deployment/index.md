@@ -49,4 +49,4 @@ Every guide above produces the same shape: one process on one machine, with loca
 - **Authentication:** builtin authentication is on by default, and the first visitor creates the admin account. Create it before exposing the port. See [Authentication](/server-admin/authentication/).
 - **TLS:** serve HTTPS from Dagu or a reverse proxy. See [TLS/HTTPS](/server-admin/authentication/tls).
 - **Backups:** back up `DAGU_HOME`. See [Backup and Restore](/server-admin/backup-restore).
-- **Restarts:** let runs finish when the process stops. See [Graceful Shutdown](/server-admin/operations#graceful-shutdown).
+- **Restarts:** let runs finish when the process stops. See [Shutdown](/server-admin/server#graceful-shutdown).

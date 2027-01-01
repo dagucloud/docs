@@ -105,6 +105,6 @@ Anthropic accepts `allowed_domains` or `blocked_domains`, not both.
 
 ## Related
 
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Reliability](/step-types/llm/reliability)

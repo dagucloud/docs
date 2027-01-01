@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "जानें कि स्किल क्या है, वर्कफ़्लो के स्टेप में मॉडल या कोडिंग एजेंट इसका इस्तेमाल कैसे करता है, और अपनी पहली स्किल कैसे जोड़ें।",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "स्किल निर्देशों का एक फ़ोल्डर है, जो मॉडल या कोडिंग एजेंट को सिखाता है कि कोई काम आपके तरीके से कैसे करना है, जैसे रिफ़ंड पॉलिसी लागू करना, रिव्यू चेकलिस्ट का पालन करना या तय लेखन शैली में लिखना। इसे एक बार लिखें, और इसका नाम देने वाला हर स्टेप इसका इस्तेमाल कर सकता है।",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "स्किल के बिना, जिन स्टेप को इन निर्देशों की ज़रूरत होती है, उनके प्रॉम्प्ट में इन्हें कॉपी किया जाता है। स्किल के साथ, ये एक ही जगह रहते हैं और इनमें किया गया बदलाव हर वर्कफ़्लो तक पहुँचता है।",
+  "How It Works": "यह कैसे काम करता है",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "मॉडल को पहले हर स्किल का सिर्फ़ नाम और विवरण दिखता है। काम के लिए ज़रूरत पड़ने पर वह निर्देश पढ़ता है, इसलिए कोई स्टेप प्रॉम्प्ट भरे बिना कई स्किल दे सकता है।",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "`SKILL.md` फ़ाइल में नाम, विवरण और निर्देश होते हैं:",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "स्किल जानकारी देती है, पहुँच नहीं: इससे स्टेप को कोई टूल या अनुमति नहीं मिलती। मॉडल से काम करवाने के लिए उसे [टूल्स](L1) दें।",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Skills खुले [एजेंट स्किल्स](L1) फ़ॉर्मैट का पालन करती हैं, इसलिए Claude Code, Codex या इस फ़ॉर्मैट को support करने वाले किसी दूसरे tool के लिए लिखी skill यहाँ भी काम करती है।",
+  "Add Your First Skill": "अपनी पहली स्किल जोड़ें",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "**Resources** › **Skills** खोलें, **Add skill** चुनें, फिर **Create from scratch** चुनें।",
+  "Enter the name `refund-policy` and select **Create**.": "नाम `refund-policy` दर्ज करें और **Create** चुनें।",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "शुरुआती टेक्स्ट को ऊपर दिए गए `SKILL.md` से बदलें और **Save** चुनें।",
+  "Name the skill in a step:": "किसी स्टेप में स्किल का नाम दें:",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "स्टेप को प्रोवाइडर की API key भी चाहिए। [स्टेप को API key दें](L1) देखें।",
+  "In This Section": "इस सेक्शन में",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[स्किल लिखें](L1): स्किल की फ़ाइलें और अच्छी description की खासियतें।",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[स्किल जोड़ें और मैनेज करें](L1): किसी फ़ोल्डर, ZIP फ़ाइल या GitHub से इंपोर्ट करें, फिर उन्हें एडिट और डाउनलोड करें और तय करें कि कौन उन्हें बदल सकता है।",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[स्टेप में स्किल इस्तेमाल करें](L1): `chat.completion` और `harness.run` स्टेप में स्किल का नाम दें।",
+  "[Reference](L1): errors, warnings, and limits.": "[रेफ़रेंस](L1): गड़बड़ियाँ, चेतावनियाँ और सीमाएँ।",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "ये पेज उन स्किल के बारे में हैं जिनका इस्तेमाल वर्कफ़्लो स्टेप करते हैं। Claude Code या Codex जैसे कोडिंग टूल को वर्कफ़्लो YAML लिखना सिखाने के लिए [कोडिंग टूल के लिए स्किल](L1) देखें।"
+}

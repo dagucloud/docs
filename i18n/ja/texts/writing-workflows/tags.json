@@ -1,0 +1,11 @@
+{
+  "tags is the deprecated name for labels. It takes the same formats and still loads, but a DAG cannot set both. Use labels in new workflows.": "tags は labels の非推奨名です。同じ形式を受け付け、引き続き読み込まれますが、DAG で両方を設定することはできません。新しいワークフローでは labels を使います。",
+  "`tags` is the old name for [`labels`](L1). Dagu reads it as `labels`, with the same formats, lowercase normalization, and filter behavior. Existing YAML keeps working. Use `labels` in new workflows.": "`tags` は [`labels`](L1) の旧称です。Dagu は同じ形式、大文字小文字の正規化、フィルター動作で `tags` を `labels` として読み込みます。既存の YAML は引き続き動作します。新しいワークフローでは `labels` を使います。",
+  "Deprecated": "非推奨",
+  "Use instead": "代わりに使用",
+  "`tags:` in DAG YAML": "DAG YAML の `tags:`",
+  "`--tags` on `dagu start`, `dagu enqueue`, `dagu history`": "`dagu start`、`dagu enqueue`、`dagu history` の `--tags`",
+  "`tags` query parameter and request field in the REST API": "REST API の `tags` クエリパラメータとリクエストフィールド",
+  "To migrate, rename the key. The value does not change:": "移行するには、キーの名前を変更します。値は変わりません。",
+  "A DAG that sets both `labels` and `tags` fails to load with `labels and deprecated tags cannot both be set`. The REST API answers `400` when a request sets both. Editors that use the Dagu JSON schema mark `tags` as deprecated.": "DAG で `labels` と `tags` の両方を設定すると、`labels and deprecated tags cannot both be set` というエラーで読み込みに失敗します。リクエストで両方を設定すると、REST API は `400` を返します。Dagu JSON schema を使うエディターでは、`tags` が非推奨として表示されます。"
+}

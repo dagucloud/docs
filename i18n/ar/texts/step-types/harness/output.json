@@ -1,0 +1,18 @@
+{
+  "Use the Reply of a Coding Agent": "استخدام رد وكيل برمجة",
+  "Save the reply of a coding agent, validate it as JSON with output_schema, and pass it safely to later steps.": "احفظ رد وكيل برمجة، وتحقق من صحته كـ JSON باستخدام output_schema، ومرّره بأمان إلى الخطوات اللاحقة.",
+  "The reply is the step's stdout. Read it in later steps with `output:`, or save it as a run [artifact](L1) with `stdout: { artifact: review.md }`.": "الرد هو stdout الخاص بالخطوة. اقرأه في الخطوات اللاحقة باستخدام `output:`، أو احفظه كـ [ملف ناتج](L1) للتشغيل باستخدام `stdout: { artifact: review.md }`.",
+  "Validated JSON": "JSON تم التحقق من صحته",
+  "When later steps need fields, put `output_schema` on the step. Dagu gives the schema to the agent, so the prompt does not repeat it:": "عندما تحتاج الخطوات اللاحقة إلى حقول، أضف `output_schema` إلى الخطوة. يزوّد Dagu الوكيل بالمخطط، فلا حاجة إلى تكراره في الموجّه:",
+  "A code fence around the JSON is removed. When the reply does not match, Dagu runs the agent once more to rewrite it. That run gets the reply, the reason, and the schema, but not your prompt, so the agent does not repeat the task. The step's stderr says why the reply was rejected. The step fails when the second reply does not match either.": "تُزال كتلة تعليمات برمجية تحيط بـ JSON. عندما لا يتطابق الرد، يعيد Dagu تشغيل الوكيل مرة واحدة لإعادة صياغته. يتلقى هذا التشغيل الرد والسبب والمخطط، لكنه لا يتلقى موجّهك، لذلك لا يكرر الوكيل المهمة. يوضح stderr الخاص بالخطوة سبب رفض الرد. وتفشل الخطوة إذا لم يتطابق الرد الثاني أيضًا.",
+  "In `harness.run`, an agent that writes its own JSON form, for example with `args: [\"--output-format\", \"json\"]`, gets no schema and no second try. Its stdout must match `output_schema` as it is.": "في `harness.run`، لا يتلقى الوكيل الذي ينشئ صيغة JSON الخاصة به، مثلًا باستخدام `args: [\"--output-format\", \"json\"]`، أي مخطط أو محاولة ثانية. يجب أن يتطابق stdout الخاص به مع `output_schema` كما هو.",
+  "Schemas in `agent.run`": "المخططات في `agent.run`",
+  "`agent.run` accepts only a schema that names every field of the reply:": "لا يقبل `agent.run` إلا مخططًا يسمّي كل حقل في الرد:",
+  "The top level has `type: object` and `properties`.": "يحتوي المستوى الأعلى على `type: object` و`properties`.",
+  "Every object has `additionalProperties: false`, and `required` lists only names of its `properties`.": "يحتوي كل كائن على `additionalProperties: false`، ولا تسرد `required` إلا أسماءً موجودة في `properties`.",
+  "A top-level name starts with a letter and has only letters, digits, and `_`. The name `tool_calls` is taken.": "يبدأ الاسم في المستوى الأعلى بحرف، ولا يحتوي إلا على أحرف وأرقام و`_`. والاسم `tool_calls` محجوز.",
+  "Claude Code, Codex, Goose, and Qwen Code get the schema as an option of the CLI there. When their reply does not match, the attempt fails without a second try. For Codex, list every property in `required`, because its model API can refuse a schema that leaves one out.": "يتلقى Claude Code وCodex وGoose وQwen Code المخطط كخيار في CLI. عندما لا يتطابق رد أي منها، تفشل المحاولة دون إعادة. بالنسبة إلى Codex، أدرج كل خاصية في `required`، لأن واجهة API الخاصة بنموذجه قد ترفض مخططًا يُسقط إحداها.",
+  "Model Output in Shell Commands": "مخرجات النموذج في أوامر Shell",
+  "A reply can hold any text the agent read. Pass it to a command through `env`, never inside the command text:": "قد يحتوي الرد على أي نص قرأه الوكيل. مرّره إلى أمر عبر `env`، ولا تضعه مطلقًا داخل نص الأمر:",
+  "`dagu validate` warns when a `run:` command inserts a reply directly.": "يصدر `dagu validate` تحذيرًا عندما يُدرج أمر `run:` ردًا مباشرةً."
+}

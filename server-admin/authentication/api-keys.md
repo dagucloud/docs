@@ -92,7 +92,7 @@ A surface is one interface of the server. A key works only on the surfaces it ac
 
 ## User Owned Keys
 
-A user owned key has its own access: a **Server-wide role**, **Namespace roles**, or both. They work as for users; see [Namespace Access](./user-management#namespace-access). The **Role** column shows **Namespace roles only** for a key without a server-wide role.
+A user owned key has its own **Server-wide role** and **Namespace roles**. They work [as for users](./user-management#access). The **Role** column shows **Namespace roles only** for a key without a server-wide role.
 
 An admin sets the owner in **Owner User ID**. An admin can later move a user owned key to another user. A namespace manager owns the keys they create, and gives them roles only in namespaces they manage, never a server-wide role.
 

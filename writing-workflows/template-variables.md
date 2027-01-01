@@ -179,7 +179,7 @@ The common ones are:
 
 - Top-level `env`, `dotenv` paths, `working_dir`, `shell`, `shell_args`, `container`, `ssh`, and `worker_selector` in its map form
 - `preconditions[].condition` of the DAG and of a step
-- Step `run`, `with` (every nested string), `env`, `working_dir`, `container`, `stdin`, `stdout`, `stderr`, and artifact paths
+- Step `run`, `with` (every nested string), `env`, `working_dir`, `container`, `stdin`, `stdout`, `stderr`, `wait_for`, and artifact paths
 - String forms of `retry_policy.limit`, `retry_policy.interval_sec`, and the `repeat_policy` numbers and `condition`
 - `parallel` items, `foreach` items and `collect`, sub-DAG `with.dag` and `with.params`
 - The same fields of lifecycle handlers

@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "Указывайте навыки в шагах chat.completion, harness.run и agent.run в YAML или редакторе рабочего процесса и проверяйте, когда шаг их читает.",
+  "Use Skills in Steps": "Использование навыков в шагах",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "В шаге указываются [навыки](L1), которые может использовать его модель или агент. Навыки принимают следующие шаги:",
+  "Step": "Шаг",
+  "What the model or agent gets": "Что получает модель или агент",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "Название и описание каждого навыка, а также инструменты `load_skill` и `read_skill_file` для чтения навыка. См. раздел [Предоставление навыков модели](L1).",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "Копию каждого навыка в рабочем каталоге шага, где агент ищет навыки. `harness.run` также может устанавливать навыки с GitHub. См. раздел [Навыки для агентов программирования](L1).",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "Навыки без копии в рабочем каталоге. См. раздел [Навыки в `agent.run`](L1).",
+  "In the Workflow Editor": "В редакторе рабочего процесса",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "В формах шагов `chat.completion` и `agent.run` есть раздел **Skills**. В списке **Add a skill** показаны навыки с описаниями. Нельзя выбрать навык со статусом **Refused**. Пункт **Manage skills** открывает страницу **Skills** в новой вкладке.",
+  "In YAML": "В YAML",
+  "List the names of the skills under `with.skills`:": "Перечислите названия навыков в `with.skills`:",
+  "When a Step Reads Its Skills": "Когда шаг читает свои навыки",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "В шаге можно указать не более 20 навыков. `dagu validate` отклоняет несуществующий навык или навык с [ошибкой](L1).",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "Шаг читает свои навыки при запуске и повторном запуске, поэтому изменения применяются к шагам, которые запускаются после них. Если за это время навык удалили или в нём возникла ошибка, шаг не запустится, а сообщение об ошибке укажет название навыка.",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "Шаг `chat.completion` сохраняет название, описание и версию каждого прочитанного навыка, чтобы в запуске было видно, какие инструкции получила модель.",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "Шаг на [воркере](L1) при запуске получает свои навыки от координатора. Копировать их на воркеры не нужно.",
+  "Related": "Связанные разделы",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[Предоставление навыков модели](L1): как модель `chat.completion` загружает навыки",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[Навыки для агентов программирования](L1): навыки для агентов программирования, в том числе навыки с GitHub"
+}

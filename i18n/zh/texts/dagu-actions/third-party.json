@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "使用 owner/repo@version 调用来自任意 GitHub 或 Git 仓库的 action 包，并构建、测试和发布自己的包。",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "第三方 action 是保存在 `dagucloud` 组织之外的[action 包](L1)：一个包含 `dagu-action.yaml` 清单和工作流的 Git 仓库。当可复用单元有自己的脚本、工具或多个步骤，且多个工作流或团队需要共享固定版本时，可使用第三方 action。",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "如果只需为一个内置步骤编写简单封装，使用 YAML 中的[自定义 action](L1)即可。",
+  "Call an Action": "调用 Action",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version` 会获取 `github.com/owner/repo`。对于其他 Git 托管平台或私有服务器，请使用 Git URL：",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "必须指定版本。请固定为可信标签或完整 commit SHA，因为该包运行时拥有与主机上任何步骤相同的访问权限。私有仓库使用运行 Dagu 的账户的 `git` 凭据。请参阅[命名 Action 并指定其版本](L1)。",
+  "Build a Package": "构建包",
+  "The package below backs the `acme/file-checksum` call above.": "下方的软件包为上面的 `acme/file-checksum` 调用提供支持。",
+  "**Lay out the repository.**": "**整理仓库结构。**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "<strong>编写清单。</strong> 其中列出工作流以及输入和输出的架构。",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "<strong>编写工作流。</strong> 每个 `with:` 字段都会作为参数传入。`stdout.outputs` 会将 stdout 作为 `sha256` 输出返回。",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**从本地检出目录进行测试。**`source:` 路径会直接运行该目录，无需提交或标签：",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "<strong>打标签并推送。</strong> 运行 `git tag v1.0.0` 和 `git push origin v1.0.0`。调用方现在可以使用 `acme/file-checksum@v1.0.0`。",
+  "Package Rules": "软件包规则",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[操作包执行](L1)规定了软件包必须遵循的规则：",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[清单](L1)：`dagu-action.yaml` 可接受的键。",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[输入](L1)：工作流如何读取调用方通过 `with:` 传入的内容。",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[工作目录和大小](L1)：工作流的运行位置以及软件包的大小限制。工作流不得设置 `working_dir`。",
+  "[Tools](L1): the CLIs that the package brings.": "[工具](L1)：软件包附带的 CLI。",
+  "[Outputs](L1): the ways to return values to the caller.": "[输出](L1)：向调用方返回值的方式。",
+  "[Failures](L1): what the caller sees when the package fails.": "[失败](L1)：软件包失败时调用方会看到什么。"
+}

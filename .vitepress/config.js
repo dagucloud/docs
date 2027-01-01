@@ -1,7 +1,12 @@
 import { defineConfig } from "vitepress";
+import postcssRTLCSS from "postcss-rtlcss";
 import { withMermaid } from "vitepress-plugin-mermaid";
 import { issueLinksPlugin } from "./theme/plugins/issueLinks.js";
 import { themedImagesPlugin } from "./theme/plugins/themedImages.js";
+import { markdownPages, markdownUrl } from "./markdownPages.js";
+import { liveLanguages } from "../i18n/languages.mjs";
+import { buildSites, languageWatcher, savedLabels, withAlternates, writeLanguages } from "../i18n/site.mjs";
+import { menuLabels } from "./menu.js";
 
 const siteUrl = "https://docs.dagu.sh";
 const socialImage = `${siteUrl}/og-a736f269.png`;
@@ -79,6 +84,7 @@ const mcpItems = [
   { text: "Overview", link: "/mcp/" },
   {
     text: "Your Server",
+    collapsed: true,
     items: [
       { text: "Quickstart", link: "/mcp/quickstart" },
       {
@@ -110,6 +116,7 @@ const mcpItems = [
   },
   {
     text: "Remote MCP",
+    collapsed: true,
     items: [
       { text: "Overview", link: "/mcp/dagu-cloud" },
       { text: "Turn It On", link: "/overview/cloud-remote-access" },
@@ -132,71 +139,7 @@ const fullSidebar = [
       { text: "Architecture", link: "/overview/architecture" },
       { text: "Deployment Models", link: "/overview/deployment-models" },
       { text: "Security and Data Flow", link: "/overview/security" },
-      {
-        text: "Deployment",
-        link: "/server-admin/deployment/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/server-admin/deployment/" },
-          {
-            text: "Cloud",
-            link: "/server-admin/deployment/cloud/",
-            collapsed: true,
-            items: [
-              { text: "Overview", link: "/server-admin/deployment/cloud/" },
-              { text: "exe.dev", link: "/server-admin/deployment/cloud/exe-dev" },
-              {
-                text: "Virtual Machines",
-                collapsed: true,
-                items: [
-                  { text: "Private HTTPS", link: "/server-admin/deployment/cloud/tailscale-vm" },
-                  { text: "Google Cloud", link: "/server-admin/deployment/cloud/google-cloud" },
-                  { text: "AWS", link: "/server-admin/deployment/cloud/aws" },
-                  { text: "Azure", link: "/server-admin/deployment/cloud/azure" },
-                  { text: "DigitalOcean", link: "/server-admin/deployment/cloud/digitalocean" },
-                ],
-              },
-              {
-                text: "Managed Platforms",
-                collapsed: true,
-                items: [
-                  { text: "Railway", link: "/server-admin/deployment/cloud/railway" },
-                  { text: "Render", link: "/server-admin/deployment/cloud/render" },
-                  { text: "Fly.io", link: "/server-admin/deployment/cloud/fly-io" },
-                ],
-              },
-            ],
-          },
-          { text: "Multi-Environment", link: "/server-admin/deployment/multi-environment" },
-          { text: "macOS Service", link: "/server-admin/deployment/macos" },
-          { text: "Linux Systemd", link: "/server-admin/deployment/systemd" },
-          { text: "Windows Service", link: "/server-admin/deployment/windows" },
-          { text: "Docker Images", link: "/server-admin/deployment/docker-images" },
-          { text: "Docker", link: "/server-admin/deployment/docker" },
-          { text: "Docker Compose", link: "/server-admin/deployment/docker-compose" },
-          { text: "Kubernetes (Helm)", link: "/server-admin/deployment/kubernetes" },
-          { text: "High Availability", link: "/server-admin/deployment/high-availability" },
-          { text: "Closed Networks", link: "/server-admin/deployment/closed-network" },
-        ],
-      },
-      {
-        text: "Installation",
-        link: "/getting-started/installation/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/getting-started/installation/" },
-          { text: "Desktop (Beta)", link: "/getting-started/installation/desktop" },
-          { text: "macOS", link: "/getting-started/installation/macos" },
-          { text: "Linux", link: "/getting-started/installation/linux" },
-          { text: "Windows", link: "/getting-started/installation/windows" },
-          { text: "Docker", link: "/getting-started/installation/docker" },
-          { text: "Kubernetes", link: "/getting-started/installation/kubernetes" },
-          { text: "npm", link: "/getting-started/installation/npm" },
-          { text: "GitHub Actions", link: "/getting-started/installation/github-actions" },
-          { text: "Build from source", link: "/getting-started/installation/source" },
-          { text: "Uninstall", link: "/getting-started/installation/uninstall" },
-        ],
-      },
+      { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
       { text: "CLI Reference", link: "/getting-started/cli" },
       {
         text: "Migration",
@@ -207,6 +150,58 @@ const fullSidebar = [
           { text: "From JP1/AJS3", link: "/migration/from-jp1" },
         ],
       },
+    ],
+  },
+  {
+    text: "Installation",
+    items: [
+      { text: "Overview", link: "/getting-started/installation/" },
+      { text: "System Requirements", link: "/server-admin/system-requirements" },
+      { text: "Desktop (Beta)", link: "/getting-started/installation/desktop" },
+      { text: "macOS", link: "/getting-started/installation/macos" },
+      { text: "Linux", link: "/getting-started/installation/linux" },
+      { text: "Windows", link: "/getting-started/installation/windows" },
+      { text: "Docker", link: "/getting-started/installation/docker" },
+      { text: "Kubernetes", link: "/getting-started/installation/kubernetes" },
+      { text: "npm", link: "/getting-started/installation/npm" },
+      { text: "GitHub Actions", link: "/getting-started/installation/github-actions" },
+      { text: "Build from source", link: "/getting-started/installation/source" },
+      {
+        text: "Deployment",
+        link: "/server-admin/deployment/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/deployment/" },
+          { text: "Linux Systemd", link: "/server-admin/deployment/systemd" },
+          { text: "macOS Service", link: "/server-admin/deployment/macos" },
+          { text: "Windows Service", link: "/server-admin/deployment/windows" },
+          { text: "Docker", link: "/server-admin/deployment/docker" },
+          { text: "Docker Compose", link: "/server-admin/deployment/docker-compose" },
+          { text: "Docker Images", link: "/server-admin/deployment/docker-images" },
+          { text: "Kubernetes (Helm)", link: "/server-admin/deployment/kubernetes" },
+          { text: "Closed Networks", link: "/server-admin/deployment/closed-network" },
+        ],
+      },
+      {
+        text: "Cloud",
+        link: "/server-admin/deployment/cloud/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/deployment/cloud/" },
+          { text: "AWS", link: "/server-admin/deployment/cloud/aws" },
+          { text: "Azure", link: "/server-admin/deployment/cloud/azure" },
+          { text: "Google Cloud", link: "/server-admin/deployment/cloud/google-cloud" },
+          { text: "DigitalOcean", link: "/server-admin/deployment/cloud/digitalocean" },
+          { text: "Railway", link: "/server-admin/deployment/cloud/railway" },
+          { text: "Render", link: "/server-admin/deployment/cloud/render" },
+          { text: "Fly.io", link: "/server-admin/deployment/cloud/fly-io" },
+          { text: "exe.dev", link: "/server-admin/deployment/cloud/exe-dev" },
+          { text: "Private HTTPS", link: "/server-admin/deployment/cloud/tailscale-vm" },
+        ],
+      },
+      { text: "HTTPS", link: "/server-admin/authentication/tls" },
+      { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
+      { text: "Uninstall", link: "/getting-started/installation/uninstall" },
     ],
   },
   {
@@ -228,10 +223,10 @@ const fullSidebar = [
         text: "Shared Resources",
         collapsed: true,
         items: [
-          { text: "Files", link: "/web-ui/files" },
           { text: "Wiki", link: "/web-ui/wiki" },
           { text: "Skills", link: "/features/skills/manage" },
-          { text: "Namespaces", link: "/web-ui/namespaces" },
+          { text: "Files", link: "/web-ui/files" },
+          { text: "Namespace Reference", link: "/web-ui/namespaces" },
           { text: "Profiles", link: "/web-ui/profiles" },
           { text: "Secrets", link: "/web-ui/secrets" },
         ],
@@ -261,7 +256,6 @@ const fullSidebar = [
         items: [
           { text: "Introduction", link: "/writing-workflows/" },
           { text: "Workflow Basics", link: "/writing-workflows/basics" },
-          { text: "Base Configuration", link: "/server-admin/base-config" },
           { text: "Parameters", link: "/writing-workflows/parameters" },
           { text: "Sub-DAGs", link: "/writing-workflows/sub-dags" },
           { text: "Environment Variables", link: "/writing-workflows/environment-variables" },
@@ -274,33 +268,6 @@ const fullSidebar = [
             items: [
               { text: "Overview", link: "/writing-workflows/workflow-tests" },
               { text: "Reference", link: "/writing-workflows/workflow-test-reference" },
-            ],
-          },
-        ],
-      },
-      {
-        text: "Examples",
-        link: "/writing-workflows/examples/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/writing-workflows/examples/" },
-          { text: "Building Blocks", link: "/writing-workflows/examples/basic" },
-          { text: "Control Flow", link: "/writing-workflows/examples/control-flow" },
-          { text: "Reliability", link: "/writing-workflows/examples/reliability" },
-          { text: "Data & Variables", link: "/writing-workflows/examples/data-variables" },
-          { text: "Scripts & Runtime", link: "/writing-workflows/examples/scripts-runtime" },
-          { text: "Actions & Integrations", link: "/writing-workflows/examples/actions-integrations" },
-          { text: "Scheduling & Queues", link: "/writing-workflows/examples/scheduling-queues" },
-          { text: "Operations", link: "/writing-workflows/examples/operations" },
-          { text: "Testing", link: "/writing-workflows/examples/testing" },
-          {
-            text: "AI Examples",
-            link: "/writing-workflows/examples/ai",
-            collapsed: true,
-            items: [
-              { text: "Agent DAG", link: "/writing-workflows/examples/agent" },
-              { text: "Chat & LLM", link: "/writing-workflows/examples/ai" },
-              { text: "Harness Run", link: "/writing-workflows/examples/harness-run" },
             ],
           },
         ],
@@ -336,6 +303,8 @@ const fullSidebar = [
           { text: "Control Flow", link: "/writing-workflows/control-flow" },
           { text: "Scheduling", link: "/writing-workflows/scheduling" },
           { text: "Schedule Dates", link: "/writing-workflows/schedule-dates" },
+          { text: "Webhooks", link: "/server-admin/authentication/webhooks" },
+          { text: "Public Webhook URLs", link: "/server-admin/authentication/public-webhook-urls" },
           { text: "Services", link: "/writing-workflows/services" },
           { text: "Business Calendars", link: "/writing-workflows/business-calendars" },
           { text: "Watched Folders", link: "/writing-workflows/watched-folders" },
@@ -369,6 +338,7 @@ const fullSidebar = [
           { text: "Error Handling", link: "/writing-workflows/error-handling" },
           { text: "Continue On", link: "/writing-workflows/continue-on" },
           { text: "Automatic Retries", link: "/writing-workflows/durable-execution" },
+          { text: "Wait Before Each Attempt", link: "/writing-workflows/wait-for" },
           { text: "Lifecycle Handlers", link: "/writing-workflows/lifecycle-handlers" },
           { text: "Email Notifications", link: "/writing-workflows/email-notifications" },
         ],
@@ -435,8 +405,34 @@ const fullSidebar = [
     ],
   },
   {
+    text: "Examples",
+    items: [
+      { text: "Overview", link: "/writing-workflows/examples" },
+      { text: "Building Blocks", link: "/writing-workflows/examples/basic" },
+      { text: "Control Flow", link: "/writing-workflows/examples/control-flow" },
+      { text: "Reliability", link: "/writing-workflows/examples/reliability" },
+      { text: "Data & Variables", link: "/writing-workflows/examples/data-variables" },
+      { text: "Scripts & Runtime", link: "/writing-workflows/examples/scripts-runtime" },
+      { text: "Actions & Integrations", link: "/writing-workflows/examples/actions-integrations" },
+      { text: "Scheduling & Queues", link: "/writing-workflows/examples/scheduling-queues" },
+      { text: "Operations", link: "/writing-workflows/examples/operations" },
+      { text: "Testing", link: "/writing-workflows/examples/testing" },
+      {
+        text: "AI Examples",
+        link: "/writing-workflows/examples/ai",
+        collapsed: true,
+        items: [
+          { text: "Agent DAG", link: "/writing-workflows/examples/agent" },
+          { text: "Chat & LLM", link: "/writing-workflows/examples/ai" },
+          { text: "Harness Run", link: "/writing-workflows/examples/harness-run" },
+        ],
+      },
+    ],
+  },
+  {
     text: "Actions",
     items: [
+      { text: "Overview", link: "/step-types/" },
       {
         text: "Built-in Actions",
         collapsed: false,
@@ -488,7 +484,8 @@ const fullSidebar = [
               { text: "JQ", link: "/step-types/jq" },
             ],
           },
-          { text: "LLM", link: "/step-types/llm/" },
+          { text: "Coding Agents", link: "/step-types/harness/" },
+          { text: "LLM API", link: "/step-types/llm/" },
           {
             text: "Browser",
             link: "/step-types/browser",
@@ -519,7 +516,6 @@ const fullSidebar = [
               { text: "ClickHouse", link: "/step-types/sql/clickhouse" },
             ],
           },
-          { text: "Coding Agents", link: "/step-types/harness/" },
         ],
       },
       {
@@ -551,107 +547,113 @@ const fullSidebar = [
     ],
   },
   {
-    text: "Operation",
+    text: "Operations",
     items: [
       { text: "Overview", link: "/server-admin/" },
-      {
+        {
         text: "Configuration",
-        collapsed: false,
+        link: "/server-admin/configuration",
+        collapsed: true,
         items: [
-          { text: "Configuration", link: "/server-admin/configuration" },
-          { text: "Server Configuration", link: "/server-admin/server" },
-          { text: "Configuration Reference", link: "/server-admin/reference" },
+          { text: "Overview", link: "/server-admin/configuration" },
+          { text: "Server", link: "/server-admin/server" },
+          { text: "Base Configuration", link: "/server-admin/base-config" },
           { text: "Queues", link: "/server-admin/queues" },
-        ],
-      },
-      {
-        text: "Authentication",
-        link: "/server-admin/authentication/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/server-admin/authentication/" },
-          { text: "Builtin Auth (RBAC)", link: "/server-admin/authentication/builtin" },
-          { text: "User Management", link: "/server-admin/authentication/user-management" },
-          { text: "API Keys", link: "/server-admin/authentication/api-keys" },
-          { text: "Service Accounts", link: "/server-admin/authentication/service-accounts" },
-          { text: "Webhooks", link: "/server-admin/authentication/webhooks" },
-          { text: "Public Webhook URLs", link: "/server-admin/authentication/public-webhook-urls" },
-          { text: "Basic Auth", link: "/server-admin/authentication/basic" },
-          {
-            text: "OIDC",
-            link: "/server-admin/authentication/oidc",
-            collapsed: true,
-            items: [
-              { text: "Overview", link: "/server-admin/authentication/oidc" },
-              { text: "Google", link: "/server-admin/authentication/oidc-google" },
-              { text: "Auth0", link: "/server-admin/authentication/oidc-auth0" },
-              { text: "Okta", link: "/server-admin/authentication/oidc-okta" },
-              { text: "Entra ID", link: "/server-admin/authentication/oidc-entra" },
-              { text: "Keycloak", link: "/server-admin/authentication/oidc-keycloak" },
-              { text: "Namespace Access", link: "/server-admin/authentication/oidc-workspace-access" },
-              { text: "Test Namespace Access with Keycloak", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
-            ],
-          },
-          { text: "Proxy Authentication", link: "/server-admin/authentication/proxy" },
-          { text: "External Authorization", link: "/server-admin/authentication/external-authorization" },
-          { text: "TLS/HTTPS", link: "/server-admin/authentication/tls" },
-          { text: "Remote Node Authentication", link: "/server-admin/authentication/remote-nodes" },
-        ],
-      },
-      {
-        text: "Distributed Execution",
-        link: "/server-admin/distributed/",
-        collapsed: true,
-        items: [
-          { text: "Overview", link: "/server-admin/distributed/" },
-          {
-            text: "Workers",
-            collapsed: true,
-            items: [
-              { text: "Network Setup", link: "/server-admin/distributed/networking" },
-              { text: "Add and Remove", link: "/server-admin/distributed/workers/add-and-remove" },
-              { text: "Labels", link: "/server-admin/distributed/worker-labels" },
-              { text: "Health and Settings", link: "/server-admin/distributed/workers/" },
-              { text: "Docker and Kubernetes", link: "/server-admin/distributed/workers/shared-nothing" },
-            ],
-          },
-          {
-            text: "Security",
-            collapsed: true,
-            items: [
-              { text: "Overview", link: "/server-admin/distributed/transport-security" },
-              { text: "Certificates", link: "/server-admin/distributed/certificates" },
-            ],
-          },
-          { text: "Troubleshooting", link: "/server-admin/distributed/troubleshooting" },
-        ],
-      },
-      {
-        text: "Observability",
-        collapsed: true,
-        items: [
-          { text: "Prometheus Metrics", link: "/server-admin/prometheus-metrics" },
-          { text: "OpenTelemetry", link: "/server-admin/opentelemetry" },
-          { text: "OpenTelemetry Testing", link: "/server-admin/opentelemetry-testing" },
-        ],
-      },
-      {
-        text: "Maintenance",
-        collapsed: true,
-        items: [
-          { text: "Operations", link: "/server-admin/operations" },
-          { text: "System Requirements", link: "/server-admin/system-requirements" },
-          { text: "Backup and Restore", link: "/server-admin/backup-restore" },
-          { text: "Upgrades", link: "/server-admin/upgrades" },
-          { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
-          { text: "Self-Upgrade", link: "/server-admin/self-upgrade" },
-          { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
-          { text: "Verify Releases", link: "/server-admin/verify-releases" },
-          { text: "Security Questionnaire Answers", link: "/server-admin/security-questionnaire" },
-          { text: "Support Policy", link: "/server-admin/support-policy" },
           { text: "Git Sync", link: "/server-admin/git-sync" },
-          { text: "Remote Nodes", link: "/server-admin/remote-nodes" },
-          { text: "Tunnel (Tailscale)", link: "/server-admin/tunnel" },
+          { text: "Reference", link: "/server-admin/reference" },
+        ],
+      },
+      { text: "Backup and Restore", link: "/server-admin/backup-restore" },
+      { text: "Delete Old Runs", link: "/server-admin/delete-old-runs" },
+      {
+        text: "Upgrade",
+        link: "/server-admin/upgrades",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/upgrades" },
+          { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
+          { text: "From the UI", link: "/server-admin/upgrade-from-ui" },
+          { text: "Pre-Releases", link: "/server-admin/upgrade-pre-releases" },
+          { text: "Roll Back", link: "/server-admin/upgrade-roll-back" },
+        ],
+      },
+      { text: "High Availability", link: "/server-admin/deployment/high-availability" },
+      { text: "Multi-Environment", link: "/server-admin/deployment/multi-environment" },
+      {
+        text: "Remote Nodes",
+        link: "/server-admin/remote-nodes",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/remote-nodes" },
+          { text: "Authentication", link: "/server-admin/authentication/remote-nodes" },
+        ],
+      },
+      { text: "Verify Releases", link: "/server-admin/verify-releases" },
+      { text: "Troubleshooting", link: "/server-admin/troubleshooting" },
+    ],
+  },
+  {
+    text: "Distributed Execution",
+    items: [
+      { text: "Overview", link: "/server-admin/distributed/" },
+      { text: "Add and Remove Workers", link: "/server-admin/distributed/workers/add-and-remove" },
+      { text: "Worker Labels", link: "/server-admin/distributed/worker-labels" },
+      { text: "Worker Health", link: "/server-admin/distributed/workers/" },
+      { text: "Docker and Kubernetes Workers", link: "/server-admin/distributed/workers/shared-nothing" },
+      { text: "Network Setup", link: "/server-admin/distributed/networking" },
+      { text: "Transport Security", link: "/server-admin/distributed/transport-security" },
+      { text: "Certificates", link: "/server-admin/distributed/certificates" },
+      { text: "Fix Worker Connections", link: "/server-admin/distributed/troubleshooting" },
+    ],
+  },
+  {
+    text: "Observability",
+    items: [
+      { text: "Overview", link: "/server-admin/observability" },
+      { text: "Logs", link: "/server-admin/logs" },
+      { text: "Metrics (Prometheus)", link: "/server-admin/prometheus-metrics" },
+      { text: "Traces (OpenTelemetry)", link: "/server-admin/opentelemetry" },
+      { text: "Test Traces Locally", link: "/server-admin/opentelemetry-testing" },
+    ],
+  },
+  {
+    text: "Users and Access",
+    items: [
+      { text: "Overview", link: "/server-admin/authentication/" },
+      { text: "Users and Roles", link: "/server-admin/authentication/builtin" },
+      { text: "User Management", link: "/server-admin/authentication/user-management" },
+      { text: "API Keys", link: "/server-admin/authentication/api-keys" },
+      { text: "Service Accounts", link: "/server-admin/authentication/service-accounts" },
+      {
+        text: "Single Sign-On",
+        link: "/server-admin/authentication/oidc",
+        collapsed: true,
+        items: [
+          { text: "OIDC", link: "/server-admin/authentication/oidc" },
+          { text: "Google", link: "/server-admin/authentication/oidc-google" },
+          { text: "Auth0", link: "/server-admin/authentication/oidc-auth0" },
+          { text: "Okta", link: "/server-admin/authentication/oidc-okta" },
+          { text: "Entra ID", link: "/server-admin/authentication/oidc-entra" },
+          { text: "Keycloak", link: "/server-admin/authentication/oidc-keycloak" },
+          { text: "Namespace Access", link: "/server-admin/authentication/oidc-workspace-access" },
+          { text: "Test Namespace Access", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
+          { text: "Proxy", link: "/server-admin/authentication/proxy" },
+        ],
+      },
+      { text: "Basic Auth", link: "/server-admin/authentication/basic" },
+      { text: "External Authorization", link: "/server-admin/authentication/external-authorization" },
+      {
+        text: "Multi-Tenancy",
+        link: "/server-admin/multi-tenancy/",
+        collapsed: true,
+        items: [
+          { text: "Overview", link: "/server-admin/multi-tenancy/" },
+          { text: "Namespaces", link: "/server-admin/namespaces" },
+          { text: "Teams", link: "/server-admin/multi-tenancy/teams" },
+          { text: "Run-Only Tenants", link: "/server-admin/multi-tenancy/run-only" },
+          { text: "A Server per Customer", link: "/server-admin/multi-tenancy/customers" },
+          { text: "Model Accounts", link: "/server-admin/multi-tenancy/model-accounts" },
+          { text: "Isolation", link: "/server-admin/multi-tenancy/isolation" },
         ],
       },
     ],
@@ -668,7 +670,7 @@ const fullSidebar = [
         items: harnessItems,
       },
       {
-        text: "LLM Steps",
+        text: "LLM API",
         link: "/step-types/llm/",
         collapsed: true,
         items: llmItems,
@@ -835,6 +837,7 @@ const fullSidebar = [
       { text: "Contributing", link: "/overview/contributing" },
       { text: "Credits", link: "/overview/credits" },
       { text: "Changelog", link: "/overview/changelog" },
+      { text: "Support Policy", link: "/server-admin/support-policy" },
     ],
   },
 ];
@@ -918,76 +921,195 @@ const kilnCodeTheme = {
   ],
 };
 
-const jaSidebar = [
+// The tabs of the top bar. The side menu of a page lists only the sections of
+// its tab. Every section of `fullSidebar` belongs to one tab.
+const menuTabs = [
   {
-    text: "はじめに",
-    items: [
-      { text: "概要", link: "/ja/" },
-      { text: "インストール", link: "/ja/getting-started/installation/" },
-      { text: "Linux", link: "/ja/getting-started/installation/linux" },
-      { text: "Docker", link: "/ja/getting-started/installation/docker" },
-      { text: "Windows", link: "/ja/getting-started/installation/windows" },
-      { text: "クイックスタート", link: "/ja/getting-started/quickstart" },
+    text: "Get Started",
+    link: "/getting-started/quickstart",
+    sections: ["Quickstart", "Installation", "Community"],
+  },
+  { text: "UI", link: "/overview/web-ui", sections: ["UI"] },
+  {
+    text: "Workflows",
+    link: "/writing-workflows/",
+    sections: ["Workflows", "Embedding"],
+  },
+  { text: "Actions", link: "/step-types/", sections: ["Actions"] },
+  {
+    text: "Examples",
+    link: "/writing-workflows/examples",
+    sections: ["Examples"],
+  },
+  { text: "AI", link: "/ai/", sections: ["AI", "MCP"] },
+  {
+    text: "Operations",
+    link: "/server-admin/",
+    sections: [
+      "Operations",
+      "Distributed Execution",
+      "Observability",
+      "Users and Access",
     ],
   },
   {
-    text: "構成",
-    items: [
-      { text: "動作環境", link: "/ja/server-admin/system-requirements" },
-      { text: "Linux (systemd)", link: "/ja/server-admin/deployment/systemd" },
-      { text: "Windows サービス", link: "/ja/server-admin/deployment/windows" },
-      { text: "高可用性", link: "/ja/server-admin/deployment/high-availability" },
-      { text: "閉域網", link: "/ja/server-admin/deployment/closed-network" },
-    ],
-  },
-  {
-    text: "運用",
-    items: [
-      { text: "バックアップとリストア", link: "/ja/server-admin/backup-restore" },
-      { text: "アップグレード", link: "/ja/server-admin/upgrades" },
-      { text: "トラブルシューティング", link: "/ja/server-admin/troubleshooting" },
-      { text: "サポート方針", link: "/ja/server-admin/support-policy" },
-    ],
-  },
-  {
-    text: "セキュリティとライセンス",
-    items: [
-      { text: "セキュリティとデータの流れ", link: "/ja/overview/security" },
-      { text: "リリースの検証", link: "/ja/server-admin/verify-releases" },
-      { text: "プランとライセンス", link: "/ja/overview/self-host-license" },
-      {
-        text: "サーバー",
-        link: "/ja/overview/console-servers",
-        collapsed: true,
-        items: [
-          { text: "概要", link: "/ja/overview/console-servers" },
-          { text: "接続", link: "/ja/overview/console-connect" },
-          { text: "管理", link: "/ja/overview/console-servers-manage" },
-        ],
-      },
-      { text: "ライセンス FAQ", link: "/ja/overview/licensing-faq" },
-    ],
-  },
-  {
-    text: "移行",
-    items: [
-      { text: "Rundeck から", link: "/ja/migration/from-rundeck" },
-      { text: "JP1/AJS3 から", link: "/ja/migration/from-jp1" },
-    ],
-  },
-  {
-    text: "SIer・情報システム部門向け",
-    items: [
-      { text: "導入資料の一覧", link: "/ja/enterprise/" },
-      { text: "非機能要求グレード対応表", link: "/ja/enterprise/non-functional-requirements" },
-      { text: "構成例", link: "/ja/enterprise/architectures" },
-      { text: "パラメータシート", link: "/ja/enterprise/parameter-sheet" },
-      { text: "運用手順書テンプレート", link: "/ja/enterprise/runbook-template" },
-      { text: "セキュリティチェックシート回答例", link: "/ja/enterprise/security-checksheet" },
-      { text: "PoC 手順", link: "/ja/enterprise/poc" },
-    ],
+    text: "Dagu Cloud",
+    link: "/overview/dagu-cloud",
+    sections: ["Dagu Cloud"],
   },
 ];
+
+// The theme builds the top bar and the side menus from this.
+export const menu = buildMenu(menuTabs, fullSidebar);
+
+// buildMenu returns the top bar, the side menus, and the menu of each path. A
+// directory goes to the tab that lists most of its pages, and each page that
+// only another tab lists gets a key of its own.
+function buildMenu(tabs, sections) {
+  const menus = tabs.map((tab) =>
+    tab.sections.map((name) => {
+      const section = sections.find((s) => s.text === name);
+      if (!section) throw new Error(`Unknown menu section: ${name}`);
+      // With several sections in a tab, only the one being read is open.
+      return tab.sections.length > 1 ? { ...section, collapsed: true } : section;
+    })
+  );
+  for (const { text } of sections) {
+    if (!tabs.some((tab) => tab.sections.includes(text))) {
+      throw new Error(`Menu section without a tab: ${text}`);
+    }
+  }
+
+  const pageTabs = new Map();
+  menus.forEach((menu, tab) => {
+    for (const link of menu.flatMap(menuLinks)) {
+      pageTabs.set(link, (pageTabs.get(link) ?? new Set()).add(tab));
+    }
+  });
+
+  const counts = new Map();
+  for (const [link, owners] of pageTabs) {
+    const dir = link.replace(/[^/]*$/, "");
+    const count = counts.get(dir) ?? tabs.map(() => 0);
+    for (const tab of owners) count[tab]++;
+    counts.set(dir, count);
+  }
+
+  // The first tab also serves pages that no section lists.
+  const keyTabs = new Map([["/", 0]]);
+  for (const [dir, count] of counts) {
+    keyTabs.set(dir, count.indexOf(Math.max(...count)));
+  }
+  for (const [link, owners] of pageTabs) {
+    if (owners.has(keyTabs.get(link.replace(/[^/]*$/, "")))) continue;
+    keyTabs.set(link.replace(/\/$/, "/index") + ".md", [...owners][0]);
+  }
+
+  // VitePress takes the first matching key among those of the same depth, so
+  // the longer key has to come first.
+  const keys = [...keyTabs.keys()].sort((a, b) => b.length - a.length);
+
+  // The path of a page as `activeMatch` sees it: no extension, no "index".
+  const pattern = (key) =>
+    key.endsWith(".md") ? key.slice(0, -3).replace(/\/index$/, "/") + "$" : key;
+
+  // No section lists the home page, so its first section is opened here.
+  const [first, ...rest] = menus[0];
+  const home = [{ ...first, collapsed: false }, ...rest];
+
+  return {
+    menus: [...menus, home],
+    keys: keys.map((key) => [key, key === "/" ? menus.length : keyTabs.get(key)]),
+    nav: tabs.map(({ text, link }, tab) => ({
+      text,
+      link,
+      activeMatch: keys
+        .filter((key) => keyTabs.get(key) === tab)
+        .map((key) => {
+          const others = keys.filter(
+            (k) => k !== key && k.startsWith(key) && keyTabs.get(k) !== tab
+          );
+          const except = others.map((k) => pattern(k).slice(key.length));
+          return `^${pattern(key)}${except.length ? `(?!${except.join("|")})` : ""}`;
+        })
+        .join("|"),
+    })),
+  };
+}
+
+function menuLinks({ link, items = [] }) {
+  const own = link?.startsWith("/") ? [link.replace(/#.*/, "")] : [];
+  return [...own, ...items.flatMap(menuLinks)];
+}
+
+// Set while i18n/build-site.mjs builds one of the other languages.
+const buildsLanguage = Boolean(process.env.DOCS_LANGUAGE);
+// VitePress sets this for a build, and not for the dev server.
+const buildsEnglish = process.env.NODE_ENV === "production" && !buildsLanguage;
+
+if (!buildsLanguage) writeLanguages();
+
+const locales = Object.fromEntries(
+  Object.entries(liveLanguages).map(([code, { label, dir, description, text, ownTab }]) => {
+    return [
+      code,
+      {
+        label,
+        lang: code,
+        dir,
+        link: `/${code}/`,
+        description,
+        themeConfig: {
+          labels: savedLabels(code, menuLabels(menu)),
+          ownTab,
+          logoLink: `/${code}/`,
+          outline: { level: [2, 3], label: text.onThisPage },
+          docFooter: { prev: text.previous, next: text.next },
+          lastUpdated: {
+            text: text.updated,
+            formatOptions: { dateStyle: "medium", timeStyle: "short" },
+          },
+          returnToTopLabel: text.top,
+          sidebarMenuLabel: text.menu,
+          darkModeSwitchLabel: text.appearance,
+          langMenuLabel: text.language,
+          copyMarkdown: text.copy,
+          // These pages are generated, so the link opens what they come from.
+          editLink: {
+            pattern: ({ filePath }) => {
+              const [, language, page] = filePath.match(/^([^/]+)\/(.*)\.md$/);
+              const source = page.startsWith("enterprise/")
+                ? `pages/${page}.md`
+                : `texts/${page === "overview/index" ? "index" : page}.json`;
+              return `https://github.com/dagucloud/docs/edit/main/i18n/${language}/${source}`;
+            },
+            text: text.edit,
+          },
+        },
+      },
+    ];
+  })
+);
+
+const markdown = markdownPages({
+  siteUrl,
+  title: "Dagu",
+  description: siteDescription,
+  groups: [
+    ...menuTabs.flatMap((tab) =>
+      tab.sections.map((name) => ({
+        title: name,
+        links: menuLinks(fullSidebar.find((s) => s.text === name)),
+      }))
+    ),
+    ...Object.values(liveLanguages)
+      .filter(({ ownTab }) => ownTab)
+      .map(({ ownTab, label }) => ({
+        title: `${ownTab.text} (${label})`,
+        links: ownTab.items.flatMap(menuLinks),
+      })),
+  ],
+});
 
 export default withMermaid(
   defineConfig({
@@ -996,38 +1118,33 @@ export default withMermaid(
     lang: "en-US",
     locales: {
       root: { label: "English", lang: "en-US" },
-      ja: {
-        label: "日本語",
-        lang: "ja",
-        link: "/ja/",
-        description: "SIer・情報システム部門向けの Dagu 導入ドキュメント。動作環境、高可用性、運用、セキュリティ、移行手順をまとめています。",
-        themeConfig: {
-          nav: [
-            { text: "導入資料", link: "/ja/enterprise/", activeMatch: "^/ja/enterprise/" },
-            { text: "インストール", link: "/ja/getting-started/installation/", activeMatch: "^/ja/getting-started/" },
-            { text: "運用", link: "/ja/server-admin/system-requirements", activeMatch: "^/ja/server-admin/" },
-            { text: "English docs", link: "/" },
-          ],
-          sidebar: { "/ja/": jaSidebar },
-          outline: { level: [2, 3], label: "このページの内容" },
-          docFooter: { prev: "前のページ", next: "次のページ" },
-          editLink: {
-            pattern: "https://github.com/dagucloud/docs/edit/main/:path",
-            text: "GitHub でこのページを編集",
-          },
-          lastUpdated: { text: "最終更新", formatOptions: { dateStyle: "medium", timeStyle: "short" } },
-          returnToTopLabel: "ページの先頭へ",
-          sidebarMenuLabel: "メニュー",
-          darkModeSwitchLabel: "表示モード",
-          langMenuLabel: "言語を変更",
-        },
-      },
+      ...locales,
     },
     lastUpdated: true,
     cleanUrls: true,
-    srcExclude: ["README.md", "feature-request-*.md", "superpowers/**"],
+    // Headings stop below both header rows.
+    scrollOffset: { selector: [".NavTabs", ".VPLocalNav"], padding: 70 },
+    srcExclude: ["README.md", "i18n/**", "feature-request-*.md", "superpowers/**"]
+      .concat(buildsEnglish ? Object.keys(liveLanguages).map((code) => `${code}/**`) : []),
     sitemap: {
       hostname: siteUrl,
+      transformItems: withAlternates,
+    },
+    async buildEnd(config) {
+      await markdown.buildEnd(config);
+      if (buildsEnglish) await buildSites(config);
+    },
+    // The menus of every language would otherwise be part of every page.
+    metaChunk: true,
+    vite: {
+      plugins: [markdown.vitePlugin, languageWatcher],
+      // Adds mirrored rules for languages that read from right to left, and
+      // leaves the other rules as they are.
+      css: {
+        postcss: {
+          plugins: [postcssRTLCSS({ mode: "override", rtlPrefix: ':where([dir="rtl"])' })],
+        },
+      },
     },
     transformHead({ pageData }) {
       const url = canonicalUrl(pageData);
@@ -1035,6 +1152,7 @@ export default withMermaid(
       const description = pageData.frontmatter.description || siteDescription;
       return [
         ["link", { rel: "canonical", href: url }],
+        ["link", { rel: "alternate", type: "text/markdown", href: markdownUrl(siteUrl, url) }],
         ["meta", { name: "description", content: description }],
         ["meta", { property: "og:title", content: title }],
         ["meta", { property: "og:description", content: description }],
@@ -1104,8 +1222,6 @@ export default withMermaid(
     themeConfig: {
       logo: { light: "/logo-light.png", dark: "/logo-dark.png" },
       siteTitle: "Dagu",
-      // Only some pages are translated, so a locale switch goes to that locale's home.
-      i18nRouting: false,
       logoLink: "https://docs.dagu.sh/",
 
       appearance: {
@@ -1117,33 +1233,7 @@ export default withMermaid(
         label: "On this page",
       },
 
-      nav: [
-        { text: "Quickstart", link: "/getting-started/quickstart", activeMatch: "^/(overview/(?:$|architecture|deployment-models|security|contributing|credits|changelog)|getting-started/|migration/|ai/?$)" },
-        { text: "UI", link: "/overview/web-ui", activeMatch: "^/(overview/web-ui|web-ui/|writing-workflows/backfill$)" },
-        { text: "MCP", link: "/mcp/", activeMatch: "^/(mcp(?:/|$)|ai/skills(?:/|$)|overview/cloud-remote-access)" },
-        { text: "Workflows", link: "/writing-workflows/", activeMatch: "^/(writing-workflows/(?!examples(?:/|$)|backfill$)|features/(?!identity(?:/|$)))" },
-        { text: "Examples", link: "/writing-workflows/examples/", activeMatch: "^/writing-workflows/examples(?:/|$)" },
-        { text: "Actions", link: "/step-types/shell", activeMatch: "^/(step-types|dagu-actions)/" },
-        { text: "Operation", link: "/server-admin/", activeMatch: "^/server-admin(?:/|$)" },
-        { text: "Dagu Cloud", link: "/overview/dagu-cloud", activeMatch: "^/(overview/(dagu-cloud|console-|self-host-license)|features/identity(?:/|$))" },
-        { text: "llms.txt", link: "https://raw.githubusercontent.com/dagucloud/dagu/main/llms.txt" },
-      ],
-
-      sidebar: {
-        "/": fullSidebar,
-        "/overview/": fullSidebar,
-        "/getting-started/": fullSidebar,
-        "/ai/": fullSidebar,
-        "/mcp/": fullSidebar,
-        "/writing-workflows/": fullSidebar,
-        "/step-types/": fullSidebar,
-        "/dagu-actions/": fullSidebar,
-        "/features/": fullSidebar,
-        "/embedding/": fullSidebar,
-        "/web-ui/": fullSidebar,
-        "/server-admin/": fullSidebar,
-        "/migration/": fullSidebar,
-      },
+      menu,
 
       socialLinks: [
         { icon: "github", link: "https://github.com/dagucloud/dagu" },
@@ -1157,6 +1247,51 @@ export default withMermaid(
 
       search: {
         provider: "local",
+        options: {
+          locales: Object.fromEntries(
+            Object.entries(liveLanguages).map(([code, { text }]) => [
+              code,
+              {
+                translations: {
+                  button: { buttonText: text.search, buttonAriaLabel: text.search },
+                  modal: {
+                    displayDetails: text.details,
+                    resetButtonTitle: text.reset,
+                    backButtonTitle: text.close,
+                    noResultsText: text.none,
+                    footer: { selectText: text.select, navigateText: text.navigate, closeText: text.close },
+                  },
+                },
+              },
+            ])
+          ),
+          miniSearch: {
+            options: {
+              // Japanese and Chinese have no spaces between words: a word is a
+              // run of one script, and Chinese characters are paired.
+              tokenize: (text) =>
+                text.split(/[\n\r\p{Z}\p{P}]+/u).flatMap((word) =>
+                  (word.match(/[\p{Script=Katakana}ー]+|\p{Script=Hiragana}+|\p{Script=Han}+|[^\p{Script=Katakana}ー\p{Script=Hiragana}\p{Script=Han}]+/gu) ?? [word]).flatMap((part) =>
+                    /^\p{Script=Han}{3,}$/u.test(part)
+                      ? Array.from({ length: part.length - 1 }, (_, i) => part.slice(i, i + 2))
+                      : [part]
+                  )
+                ),
+            },
+            searchOptions: {
+              // A page about the search term comes before sections of other
+              // pages, and the many short sections of the API and CLI
+              // references come last.
+              boostDocument: (id, _term, section) => {
+                if (section.titles.length === 0) return 3;
+                return /^(\/[a-z]{2})?\/(web-ui\/api|getting-started\/cli)#/.test(id) ? 0.7 : 1;
+              },
+              // In a short word, tolerating a typo finds other words: "ssh"
+              // for "sso".
+              fuzzy: (term) => (term.length > 4 ? 0.2 : false),
+            },
+          },
+        },
       },
 
       editLink: {

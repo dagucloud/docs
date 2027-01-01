@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "Nomeie habilidades nas etapas chat.completion, harness.run e agent.run, em YAML ou no editor de workflow, e veja quando uma etapa as lê.",
+  "Use Skills in Steps": "Usar habilidades nas etapas",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "Uma etapa nomeia as [habilidades](L1) que seu modelo ou agente pode usar. Estas etapas aceitam habilidades:",
+  "Step": "Etapa",
+  "What the model or agent gets": "O que o modelo ou agente recebe",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "O nome e a descrição de cada habilidade, e as ferramentas `load_skill` e `read_skill_file` para ler uma delas. Consulte [Fornecer habilidades ao modelo](L1).",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "Uma cópia de cada habilidade no diretório de trabalho da etapa, onde o agente procura habilidades. `harness.run` também pode instalar habilidades do GitHub. Consulte [Habilidades para agentes de programação](L1).",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "As habilidades, sem uma cópia no diretório de trabalho. Consulte [Habilidades em `agent.run`](L1).",
+  "In the Workflow Editor": "No editor de workflow",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "Os formulários das etapas `chat.completion` e `agent.run` têm uma seção **Skills**. **Add a skill** lista as habilidades com suas descrições. Não é possível escolher uma habilidade marcada como **Refused**. **Manage skills** abre a página **Skills** em uma nova aba.",
+  "In YAML": "Em YAML",
+  "List the names of the skills under `with.skills`:": "Liste os nomes das habilidades em `with.skills`:",
+  "When a Step Reads Its Skills": "Quando uma etapa lê suas habilidades",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "Uma etapa pode nomear no máximo 20 habilidades. `dagu validate` rejeita uma habilidade que não existe ou tem um [erro](L1).",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "Uma etapa lê suas habilidades quando começa e novamente em uma nova tentativa. Assim, uma edição se aplica às etapas que começarem depois dela. Se uma habilidade tiver sido removida ou apresentar um erro nesse intervalo, a etapa falhará ao começar, e o erro identificará a habilidade.",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "Uma etapa `chat.completion` registra o nome, a descrição e a versão de cada habilidade lida, para que a execução mostre quais instruções o modelo recebeu.",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "Uma etapa em um [worker](L1) busca suas habilidades no coordenador quando começa. Não é preciso copiar nada para os workers.",
+  "Related": "Relacionados",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[Fornecer habilidades ao modelo](L1): como um modelo `chat.completion` carrega habilidades",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[Habilidades para agentes de programação](L1): habilidades para agentes de programação, incluindo habilidades do GitHub"
+}

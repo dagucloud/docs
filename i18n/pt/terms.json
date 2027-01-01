@@ -1,0 +1,31 @@
+{
+  "workflow": [
+    "workflow",
+    "fluxo"
+  ],
+  "step": "etapa",
+  "worker": "worker",
+  "scheduler": "agendador",
+  "coordinator": "coordenador",
+  "queue": "fila",
+  "secret": [
+    "segredo",
+    "secret"
+  ],
+  "server": "servidor",
+  "user": "usuári",
+  "container": [
+    "contêiner",
+    "container"
+  ],
+  "parameter": "parâmetro",
+  "workspace": [
+    "espaço de trabalho",
+    "espaços de trabalho",
+    "workspace"
+  ],
+  "repository": "repositório",
+  "browser": "navegador",
+  "approval": "aprova",
+  "human task": "humana"
+}

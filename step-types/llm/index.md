@@ -2,7 +2,7 @@
 description: Call a model from a workflow step with chat.completion, and find the page for typed output, files, sessions, tools, and providers.
 ---
 
-# LLM Steps (`chat.completion`)
+# LLM API (`chat.completion`)
 
 `action: chat.completion` sends a prompt to a model and writes the answer to the step's stdout. Use it to summarize, classify, extract values, or draft text inside a workflow whose order you define.
 

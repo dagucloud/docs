@@ -80,7 +80,7 @@ Before you upgrade:
 - **`harness.run`:** [`prompt_files`](/step-types/harness/options#prompt-files) builds the prompt from Markdown files, and [`skills`](/step-types/harness/skills) installs Agent Skills from GitHub before each attempt.
 - **Access:** [service accounts](/server-admin/authentication/service-accounts), API keys that expire, DAGs published as [A2A agents](/ai/a2a/), and an opt-in [external authorization](/server-admin/authentication/external-authorization) hook that hands API, live-update, and MCP access decisions to an AuthZEN policy decision point.
 - **Workflows:** run params must be [declared](/writing-workflows/parameters#override-at-start), `queue` can [read params](/writing-workflows/queues#queue-names-from-params), outputs can [show as links](/writing-workflows/outputs#show-a-url-as-a-link), and `dagu status --format json` prints a run as JSON.
-- **Operations:** [server-wide run retention](/server-admin/operations#server-wide-retention), and a read-only Git sync server can pull on demand.
+- **Operations:** [server-wide run retention](/server-admin/delete-old-runs#server-wide-retention), and a read-only Git sync server can pull on demand.
 - **Distribution:** signed [apt and dnf repositories](/getting-started/installation/linux#apt-and-dnf), SBOMs and attested container images (see [Verify Releases](/server-admin/verify-releases)), and a standard image on Ubuntu 26.04 LTS.
 
 ## v2.28

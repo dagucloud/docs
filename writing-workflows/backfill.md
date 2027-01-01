@@ -56,7 +56,9 @@ For another range, select **Backfill** in the menu of the **Run** button. You ca
 
 ### Missed Slots
 
-The page of a workflow tells you when slots passed because the workflow was suspended, the scheduler was paused, or no scheduler was running. Its **Backfill** button opens the dialog for these slots.
+The page of a workflow tells you when slots passed because the workflow was suspended, the scheduler was paused, no scheduler was running, or a run of the workflow [waited](/writing-workflows/wait-for#schedules) for the internet, a service, or a file. Its **Backfill** button opens the dialog for these slots.
+
+A slot counts for a wait when the scheduler skips it while every step of the run that works waits for its `wait_for`. A slot skipped while a step works does not count. The slots count once the wait is over, and the notice ends with `while a run of this DAG was waiting`.
 
 The notice appears only when the runs of the workflow depend on their slot: the workflow declares `dates`, uses `${dates.*}` or the scheduled time and window in `${context.run.*}`, or calls a sub-DAG.
 
@@ -193,7 +195,7 @@ steps:
 | --- | --- |
 | `POST /api/v1/dags/{fileName}/backfills` | Start a backfill. `dryRun: true` returns the plan only. |
 | `GET /api/v1/dags/{fileName}/slots?from=&to=` | A DAG's slots in a range with their state |
-| `GET /api/v1/dags/{fileName}/missed-slots` | The slots a DAG missed, with `reasons` (`suspended`, `paused`, `down`) |
+| `GET /api/v1/dags/{fileName}/missed-slots` | The slots a DAG missed, with `reasons` (`suspended`, `paused`, `down`, `waiting`) |
 | `GET /api/v1/backfills` | List backfills, optionally of one `dag` |
 | `GET /api/v1/backfills/{id}` | A backfill's status, slot counts, and `waiting` reason |
 | `GET /api/v1/backfills/{id}/slots` | A backfill's slots, paged, filtered by `state` |

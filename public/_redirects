@@ -1,4 +1,6 @@
 # Current aliases
+/server-admin/operations /server-admin/ 301
+/server-admin/operations/ /server-admin/ 301
 /getting-started/mcp /mcp/quickstart 301
 /getting-started/mcp/ /mcp/quickstart 301
 /quickstart /getting-started/quickstart 301
@@ -162,16 +164,16 @@
 /guides/distributed/ /server-admin/distributed/ 301
 /guides/operations/git-sync /server-admin/git-sync 301
 /guides/operations/git-sync/ /server-admin/git-sync 301
-/guides/operations/logging /server-admin/operations 301
-/guides/operations/logging/ /server-admin/operations 301
+/guides/operations/logging /server-admin/logs 301
+/guides/operations/logging/ /server-admin/logs 301
 /guides/operations/monitoring /server-admin/prometheus-metrics 301
 /guides/operations/monitoring/ /server-admin/prometheus-metrics 301
 /guides/operations/notifications /web-ui/notifications 301
 /guides/operations/notifications/ /web-ui/notifications 301
-/guides/operations/troubleshooting /server-admin/operations 301
-/guides/operations/troubleshooting/ /server-admin/operations 301
-/guides/operations /server-admin/operations 301
-/guides/operations/ /server-admin/operations 301
+/guides/operations/troubleshooting /server-admin/troubleshooting 301
+/guides/operations/troubleshooting/ /server-admin/troubleshooting 301
+/guides/operations /server-admin/ 301
+/guides/operations/ /server-admin/ 301
 /guides/security/api-keys /server-admin/authentication/api-keys 301
 /guides/security/api-keys/ /server-admin/authentication/api-keys 301
 /guides/security/basic-auth /server-admin/authentication/basic 301
@@ -274,6 +276,9 @@
 /step-types/harness/sandbox/custom-provider/ /step-types/harness/container/images 301
 /step-types/harness/container /step-types/harness/container/ 301
 
+/server-admin/self-upgrade /server-admin/upgrades 301
+/server-admin/self-upgrade/ /server-admin/upgrades 301
+
 # Dynamic catch-all redirects must follow every exact rule.
 /features/executors/* /step-types/:splat 301
 /features/etl/* /step-types/sql/:splat 301
@@ -287,3 +292,14 @@
 /guides/step-types/* /step-types/:splat 301
 /guides/workflows/* /writing-workflows/:splat 301
 /tutorial/* /getting-started/quickstart 301
+
+# These pages exist only in Japanese.
+/enterprise/* / 302
+/ar/enterprise/* /ar/ 302
+/de/enterprise/* /de/ 302
+/es/enterprise/* /es/ 302
+/fr/enterprise/* /fr/ 302
+/hi/enterprise/* /hi/ 302
+/pt/enterprise/* /pt/ 302
+/ru/enterprise/* /ru/ 302
+/zh/enterprise/* /zh/ 302

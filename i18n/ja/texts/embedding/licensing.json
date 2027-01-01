@@ -1,0 +1,19 @@
+{
+  "How the GPL applies to a program that imports Dagu's Go package, and to programs that run Dagu as a separate process.": "Dagu の Go パッケージをインポートするプログラムと、Dagu を別プロセスとして実行するプログラムに GPL がどのように適用されるかを説明します。",
+  "Dagu's source code is licensed under the GNU General Public License version 3 or later (`GPL-3.0-or-later`). The repository's [`LICENSE`](L1) file holds the full terms. The API specification, JSON Schemas, and examples are under the MIT License; [`LICENSING.md`](L2) lists them.": "Dagu のソースコードは GNU General Public License version 3 or later (`GPL-3.0-or-later`) の下でライセンスされています。リポジトリの [`LICENSE`](L1) ファイルに利用条件の全文があります。API 仕様、JSON Schemas、例は MIT License の下で公開されています。対象の一覧は [`LICENSING.md`](L2) を参照してください。",
+  "How the GPL applies depends on how your program uses Dagu:": "GPL の適用方法は、プログラムで Dagu をどのように使うかによって異なります。",
+  "How you use Dagu": "Dagu の使い方",
+  "What the GPL asks": "GPL の要件",
+  "Run the `dagu` CLI or server as a separate program": "`dagu` CLI またはサーバーを独立したプログラムとして実行する",
+  "GPL for Dagu itself. Your workflows and the programs Dagu starts are separate programs": "Dagu 自体には GPL が適用されます。ワークフローと Dagu が起動するプログラムは、それぞれ独立したプログラムです",
+  "Import the [Go API](L1) in a program you run only in your organization, modified or not": "組織内だけで実行するプログラムに [Go API](L1) をインポートする (変更の有無を問わない)",
+  "Nothing to publish. This is not conveying (GPLv3 section 2)": "公開する必要はありません。これは提供に該当しません (GPLv3 第 2 条)",
+  "Give others a program that imports the Go API": "Go API をインポートするプログラムを他者に渡す",
+  "License the whole program under the GPL (GPLv3 section 5), and provide its corresponding source (GPLv3 section 6)": "プログラム全体を GPL の下でライセンスし (GPLv3 第 5 条)、対応するソースコードを提供します (GPLv3 第 6 条)",
+  "The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v2` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.": "最後の行が適用されるのは、Go パッケージ `github.com/dagucloud/dagu/v2` をインポートするプログラムが Dagu と 1 つの結合作品を形成するためです。GPL でいう「提供」とは、他者にコピーを渡すこと、またはコピーを作成できるようにすることです。",
+  "Example Programs": "サンプルプログラム",
+  "The example programs in `examples/embedded/` are under the MIT License, so their code can be copied into any program. A program built from them still imports the Go API and is a combined work under the GPL.": "`examples/embedded/` のサンプルプログラムは MIT License の下で公開されているため、コードをどのプログラムにもコピーできます。ただし、これらを基に作成したプログラムも Go API をインポートするため、GPL の下で 1 つの結合作品となります。",
+  "Related Pages": "関連ページ",
+  "[Go API](L1)": "[Go API](L1)",
+  "[Licensing FAQ](L1)": "[ライセンスに関する FAQ](L1)"
+}

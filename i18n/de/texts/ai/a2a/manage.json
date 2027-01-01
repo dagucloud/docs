@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "A2A-Agenten verwalten",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "A2A-Agenten auflisten, die ein Schlüssel ausführen darf, ihre Läufe anzeigen und einen Agenten außer Betrieb nehmen oder entfernen.",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "Veröffentlichte Agenten auflisten, die von Aufrufern gestarteten Läufe anzeigen und einen Agenten außer Betrieb nehmen. `A2A_CURL` und `DAGU_URL` in den Befehlen stammen aus [Agent aufrufen](L1).",
+  "Find Published Agents": "Veröffentlichte Agenten finden",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "Der AI Catalog listet alle Agenten auf, die der Schlüssel ausführen darf, jeweils mit einem Link zur Agent Card:",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "Ungültige Veröffentlichungsdateien und außer Betrieb genommene Agenten werden nicht aufgeführt. Führen Sie `dagu validate` für den Ordner aus, um zu sehen, warum eine Datei nicht aufgeführt wird. Das Server-Log nennt ebenfalls jede ungültige Datei.",
+  "See the Runs": "Läufe anzeigen",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "Läufe, die über A2A gestartet wurden, zeigen in der Spalte **Trigger** unter **Executions** **A2A** und den Namen des Aufrufers. Die Lauf-ID ist die Aufgaben-ID.",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![Executions-Liste mit zwei Läufen von summarize, jeweils durch A2A von agent-gateway ausgelöst](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "Wenn [Audit-Logging](L1) aktiviert und lizenziert ist, werden `SendMessage` und `CancelTask` als `a2a_send_message` und `a2a_cancel_task` protokolliert. Jeder Eintrag nennt den Aufrufer und den Schlüssel.",
+  "Retire or Remove an Agent": "Agenten außer Betrieb nehmen oder entfernen",
+  "Goal": "Ziel",
+  "Do this": "Aktion",
+  "Effect": "Auswirkung",
+  "Stop new work, keep old tasks": "Neue Arbeit stoppen, alte Aufgaben behalten",
+  "Set `retired: true` in the publishing file": "`retired: true` in der Veröffentlichungsdatei festlegen",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "Neue Nachrichten werden abgelehnt. Die Agent Card und der Katalogeintrag verschwinden. Bestehende Aufgaben bleiben mit `GetTask` lesbar.",
+  "Remove the agent": "Agent entfernen",
+  "Delete the publishing file": "Veröffentlichungsdatei löschen",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "Jede Agenten-URL antwortet mit `404`, auch bei Aufgaben. Läufe bleiben in der Laufhistorie.",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "Keine der beiden Änderungen löscht einen Lauf. Der Schritt `a2a.get_task` liest zuerst die Agent Card und kann daher die Aufgaben eines außer Betrieb genommenen Agenten nicht lesen. Rufen Sie stattdessen `GetTask` direkt auf."
+}

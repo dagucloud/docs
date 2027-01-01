@@ -1,0 +1,21 @@
+{
+  "workflow": "рабоч",
+  "step": "шаг",
+  "worker": "воркер",
+  "scheduler": "планировщик",
+  "coordinator": "координатор",
+  "queue": "очеред",
+  "secret": "секрет",
+  "server": "сервер",
+  "user": "пользовател",
+  "container": "контейнер",
+  "parameter": "параметр",
+  "workspace": "рабоч",
+  "repository": "репозитор",
+  "browser": "браузер",
+  "approval": [
+    "одобр",
+    "согласован"
+  ],
+  "human task": "задач"
+}

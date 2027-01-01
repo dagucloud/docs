@@ -42,7 +42,7 @@ You need an admin account on a server with built-in authentication, the default.
 2. Choose a **Role**, and select **Create key**. Pick the lowest role that covers the job: **Viewer** reads, **Operator** also starts and stops runs, and **Developer**, the default, also edits workflows.
 3. In Claude Desktop, open **Settings** › **Developer** › **Edit Config**. This opens `claude_desktop_config.json`:
    - macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`
-   - Windows: `%APPDATA%\Claude\claude_desktop_config.json`
+   - Windows: `%LOCALAPPDATA%\Claude-Data\claude_pzs8sxrjxfjjc\claude_desktop_config.json`
 4. Add the entry under **Add Dagu to the agent** to that file. If the file already lists servers, put the `dagu` entry inside its `mcpServers` object. For a plain `http://` URL on a trusted private network, also add `"--allow-http"` to `args`.
 5. Quit and reopen Claude Desktop, and ask Claude to list your Dagu workflows. When the call arrives, **Ask the agent** changes to **Connected**.
 
@@ -54,7 +54,7 @@ The entry holds the key in plain text, and the dialog shows it only once. To get
 | --- | --- |
 | The connector cannot reach your server | The server must be public, on port 443. A URL such as `https://dagu.example.com:8443/mcp` fails. Use [Dagu Cloud](/mcp/dagu-cloud-clients#claude), or the entry in Claude Desktop. |
 | **Add** reports an error for the header | Claude does not accept the header name. Put the key in the URL instead. |
-| Claude Desktop shows no `dagu` server | Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%APPDATA%\Claude\logs` on Windows. |
+| Claude Desktop shows no `dagu` server | Install Node.js 18 or later, and restart Claude Desktop. Its logs are in `~/Library/Logs/Claude` on macOS and `%LOCALAPPDATA%\Claude\logs` on Windows. |
 
 For errors that your server returns, see [Troubleshooting](./#troubleshooting).
 

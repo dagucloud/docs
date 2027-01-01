@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "chat.completion, harness.run और agent.run स्टेप में स्किल के नाम YAML या वर्कफ़्लो एडिटर में दें, और देखें कि कोई स्टेप उन्हें कब पढ़ता है।",
+  "Use Skills in Steps": "स्टेप में स्किल का उपयोग करें",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "कोई स्टेप उन [स्किल](L1) के नाम देता है जिनका उपयोग उसका मॉडल या एजेंट कर सकता है। ये स्टेप स्किल लेते हैं:",
+  "Step": "स्टेप",
+  "What the model or agent gets": "मॉडल या एजेंट को क्या मिलता है",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "हर स्किल का नाम और विवरण, और उसे पढ़ने के लिए `load_skill` और `read_skill_file` टूल। [मॉडल को स्किल दें](L1) देखें।",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "हर स्किल की एक कॉपी स्टेप की वर्किंग डायरेक्टरी में, जहाँ एजेंट स्किल खोजता है। `harness.run` GitHub से भी स्किल इंस्टॉल कर सकता है। [कोडिंग एजेंट के लिए स्किल](L1) देखें।",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "स्किल, वर्किंग डायरेक्टरी में कॉपी के बिना। [`agent.run` में स्किल](L1) देखें।",
+  "In the Workflow Editor": "वर्कफ़्लो एडिटर में",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "`chat.completion` और `agent.run` स्टेप के फ़ॉर्म में **Skills** सेक्शन होता है। **Add a skill** में स्किल और उनके विवरण की सूची दिखती है। **Refused** के तौर पर चिह्नित स्किल नहीं चुन सकते। **Manage skills** से नए टैब में **Skills** पेज खुलता है।",
+  "In YAML": "YAML में",
+  "List the names of the skills under `with.skills`:": "स्किल के नाम `with.skills` के तहत सूचीबद्ध करें:",
+  "When a Step Reads Its Skills": "स्टेप अपनी स्किल कब पढ़ता है",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "कोई स्टेप ज़्यादा से ज़्यादा 20 स्किल के नाम दे सकता है। `dagu validate` ऐसी स्किल को अस्वीकार करता है जो मौजूद नहीं है या जिसमें [त्रुटि](L1) है।",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "कोई स्टेप शुरू होने पर और दोबारा प्रयास पर अपनी स्किल पढ़ता है, इसलिए बदलाव उसके बाद शुरू होने वाले स्टेप पर लागू होता है। अगर इस बीच कोई स्किल हटा दी गई या उसमें त्रुटि आ गई, तो स्टेप शुरू होते समय विफल हो जाता है और त्रुटि में स्किल का नाम दिया जाता है।",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "`chat.completion` स्टेप अपनी पढ़ी गई हर स्किल का नाम, विवरण और वर्शन रिकॉर्ड करता है, ताकि रन में दिखे कि मॉडल के पास कौन से निर्देश थे।",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "[वर्कर](L1) पर चलने वाला स्टेप शुरू होते समय कोऑर्डिनेटर से अपनी स्किल लेता है। वर्कर पर कॉपी करने के लिए कुछ नहीं है।",
+  "Related": "संबंधित",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[मॉडल को स्किल दें](L1): `chat.completion` मॉडल स्किल कैसे लोड करता है",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[कोडिंग एजेंट के लिए स्किल](L1): कोडिंग एजेंट के लिए स्किल, जिनमें GitHub से मिली स्किल भी शामिल हैं"
+}

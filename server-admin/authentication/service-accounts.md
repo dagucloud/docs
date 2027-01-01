@@ -29,7 +29,7 @@ An account with a server-wide role needs an admin. Accounts a namespace manager 
 
 1. Open **Service Accounts** and click **Create account**.
 2. Enter a **Name** and an optional description. Names are unique, ignoring case, and up to 64 characters.
-3. Choose the account's access: a **Server-wide role**, **Namespace roles**, or both. They work as for users; see [Namespace Access](./user-management#namespace-access).
+3. Choose the account's **Server-wide role** and **Namespace roles**. They work [as for users](./user-management#access).
 4. Click **Create account**.
 
 The account's page opens. The account starts enabled and with no keys.

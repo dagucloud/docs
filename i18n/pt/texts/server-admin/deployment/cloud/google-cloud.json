@@ -1,0 +1,22 @@
+{
+  "Run Dagu on a Google Compute Engine VM with private Tailscale HTTPS, using a startup script and no SSH session.": "Execute o Dagu em uma VM do Google Compute Engine com HTTPS privado do Tailscale, usando um script de inicialização e sem uma sessão SSH.",
+  "Run Dagu on a Compute Engine VM that you reach only over your [private Tailscale network](L1). A startup script installs everything, so the VM needs no inbound port and you need no SSH session.": "Execute o Dagu em uma VM do Compute Engine acessível somente pela sua [rede privada do Tailscale](L1). Um script de inicialização instala tudo, então a VM não precisa de uma porta de entrada e você não precisa de uma sessão SSH.",
+  "Prerequisites": "Pré-requisitos",
+  "A Google Cloud project with Compute Engine enabled.": "Um projeto do Google Cloud com o Compute Engine ativado.",
+  "Deploy": "Implantar",
+  "Open **Compute Engine > VM instances > Create instance**.": "Abra **Compute Engine > VM instances > Create instance**.",
+  "Under **OS and storage**, select an Ubuntu LTS boot disk and set its **Deletion rule** to **Keep disk**. Dagu's data lives on this disk.": "Em **OS and storage**, selecione um disco de inicialização Ubuntu LTS e defina **Deletion rule** como **Keep disk**. Os dados do Dagu ficam nesse disco.",
+  "Use a VPC with no SSH ingress rule. In the default VPC, delete or restrict `default-allow-ssh`. Keep **Allow HTTP traffic** and **Allow HTTPS traffic** cleared.": "Use uma VPC sem regra de entrada SSH. Na VPC padrão, exclua ou restrinja `default-allow-ssh`. Mantenha **Allow HTTP traffic** e **Allow HTTPS traffic** desmarcados.",
+  "Give the VM outbound internet access through an external IPv4 address or Cloud NAT.": "Dê à VM acesso de saída à internet por meio de um endereço IPv4 externo ou do Cloud NAT.",
+  "Under **Advanced > Automation**, paste this startup script and replace both placeholders:": "Em **Advanced > Automation**, cole este script de inicialização e substitua os dois espaços reservados:",
+  "[What the script does](L1).": "[O que o script faz](L1).",
+  "Select **Create**.": "Selecione **Create**.",
+  "Verify": "Verificar",
+  "Open the VM's HTTPS name from the **Machines** page in the Tailscale admin console.": "Abra o nome HTTPS da VM na página **Machines** do console de administração do Tailscale.",
+  "Edit the VM, clear the startup script under **Advanced > Automation**, and save. Compute Engine runs the startup script at every boot, and the spent auth key does not need to stay in metadata.": "Edite a VM, apague o script de inicialização em **Advanced > Automation** e salve. O Compute Engine executa o script de inicialização a cada inicialização, e a chave de autenticação já usada não precisa permanecer nos metadados.",
+  "Troubleshoot": "Solucionar problemas",
+  "If the VM does not appear in Tailscale, open the VM's **Serial port 1** output in the console and look for `google_metadata_script_runner` lines. Revoke the unused auth key before you retry.": "Se a VM não aparecer no Tailscale, abra a saída de **Serial port 1** da VM no console e procure linhas de `google_metadata_script_runner`. Revogue a chave de autenticação não utilizada antes de tentar novamente.",
+  "Data and Upgrades": "Dados e atualizações",
+  "The `dagu-data` Docker volume lives on the boot disk. Snapshot the disk before you delete it.": "O volume Docker `dagu-data` fica no disco de inicialização. Crie um snapshot do disco antes de excluí-lo.",
+  "See Google Cloud's [startup script](L1) and Tailscale's [Serve](L2) documentation.": "Consulte a documentação do Google Cloud sobre [script de inicialização](L1) e a documentação do Tailscale sobre [Serve](L2)."
+}

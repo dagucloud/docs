@@ -15,7 +15,7 @@ This page is for the person who decides whether an agent may run unattended. It 
 | **What the attacker has** | Root in the sandbox, any program they bring, unlimited attempts, and the working directory |
 | **Who is trusted** | The author of the DAG, who decides what the step gets, the operator of the host, and Dagu itself |
 
-A person who can edit DAGs can also run steps on the host. A sandbox does not protect a host from its DAG authors. Use [roles](/server-admin/authentication/user-management) for that.
+A person who can edit DAGs can also run steps on the host. A sandbox does not protect a host from its DAG authors. Limit who they are with [roles](/server-admin/authentication/user-management), and see [Multi-Tenancy](/server-admin/multi-tenancy/) for teams or customers that must stay apart.
 
 ## Guarantees {#guarantees}
 
@@ -63,7 +63,7 @@ The [quickstart](./quickstart) tests most of these on your own host in a few min
 
 An attacker who uses such a flaw acts as the user that runs Dagu, not as root. The first step of [Harden a Host](#harden) limits what this user can reach.
 
-Do not rely on sandboxes to separate customers on one host, for example in a public service that runs uploaded code. Use a machine for each customer.
+Do not rely on sandboxes to separate customers on one host, for example in a public service that runs uploaded code. Use [a machine for each customer](/server-admin/multi-tenancy/customers).
 
 ## Harden a Host {#harden}
 

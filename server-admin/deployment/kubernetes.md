@@ -373,7 +373,9 @@ shutdown:
 - In standalone mode the upgrade waits for the drain, so give `helm upgrade` a longer `--timeout`, such as `10m` for a 300-second drain.
 - A worker pod's grace period is the drain, plus `worker.shutdownTimeoutSeconds` (Dagu's default is 60), plus 15 seconds.
 
-See [Upgrades](/server-admin/upgrades) for version notes. An upgrade from Dagu 2.x to 3.0 needs chart 3.0 or later and, in both modes, the steps in [Upgrade to v3.0](/server-admin/upgrade-to-v3#kubernetes).
+Run `helm show chart dagu/dagu | grep appVersion` to see which Dagu version a chart installs, and check its [release notes](https://github.com/dagucloud/dagu/releases).
+
+An upgrade from Dagu 2.x to 3.0 needs chart 3.0 or later and, in both modes, the steps in [Upgrade to v3.0](/server-admin/upgrade-to-v3#kubernetes).
 
 ## Troubleshoot
 

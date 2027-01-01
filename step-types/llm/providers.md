@@ -39,7 +39,7 @@ This entry copies the variable `OPENROUTER_API_KEY` from the environment of Dagu
 It is not enough to export the variable in the shell that starts Dagu, because steps do not get the whole environment of Dagu. By default, they get only a fixed list, such as `PATH` and `HOME`, and names that start with `DAGU_`, `DAG_`, `LC_`, or `KUBERNETES_`.
 
 - **`env` instead of `secrets`:** `- OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}` under `env` of the DAG works too, but Dagu does not mask its value in logs.
-- **`env_passthrough`:** This [server setting](/server-admin/operations#environment-variable-filtering) forwards variables to commands and to `decision.evaluate`. It is not enough for `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent), which do not read their key from it.
+- **`env_passthrough`:** This [server setting](/writing-workflows/environment-variables#host-variables) forwards variables to commands and to `decision.evaluate`. It is not enough for `chat.completion`, browser and computer steps, `xlsx.extract`, and [Agent DAGs](/writing-workflows/agent), which do not read their key from it.
 
 ### Keep the Key on the Server {#model-connections}
 
@@ -149,7 +149,7 @@ A server that may need no key is different. Dagu sends it the request without a 
 
 ## Related
 
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Local Models](/step-types/llm/local-models)
 - [Reasoning & Web Search](/step-types/llm/reasoning-web-search)
 - [Secrets](/writing-workflows/secrets)

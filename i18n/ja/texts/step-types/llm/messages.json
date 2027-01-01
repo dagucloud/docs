@@ -1,0 +1,21 @@
+{
+  "Write prompts and system messages for chat.completion, continue a conversation across steps, and let a person reply.": "chat.completion のプロンプトと system メッセージを作成し、ステップ間で会話を続け、人が返信できるようにします。",
+  "A `chat.completion` step takes one `prompt`, or a list of `messages`. It can also continue the conversation of earlier steps, or wait for a person to reply.": "`chat.completion` ステップでは、1 つの `prompt` または `messages` のリストを指定します。また、前のステップの会話を続けたり、人の返信を待ったりできます。",
+  "Messages and System Prompts": "メッセージとシステムプロンプト",
+  "Use `system` for general instructions, and `messages` for a conversation with several messages:": "一般的な指示には `system` を、複数のメッセージからなる会話には `messages` を使用します。",
+  "Set `prompt` or `messages`. `prompt` becomes one `user` message. When both are set, only `prompt` counts.": "`prompt` または `messages` を指定します。`prompt` は 1 つの `user` メッセージになります。両方を指定した場合は、`prompt` だけが使われます。",
+  "`role` is `system` for general instructions, `user` for the side that asks, or `assistant` for the model. A `system` message in `messages` replaces `system`.": "`role` は、一般的な指示には `system`、質問する側には `user`、モデルには `assistant` を指定します。`messages` 内の `system` メッセージは `system` を置き換えます。",
+  "A step that sets `system`, or any other field besides `prompt` and `messages`, [ignores the `llm` block](L1) of the DAG, except a `connection` there. Without one, it needs its own `provider` and `model`.": "ステップで `system` または `prompt` と `messages` 以外のフィールドを指定すると、DAG の [`llm` ブロックを無視します](L1)。ただし、そのブロックの `connection` は例外です。`connection` がない場合は、ステップ独自の `provider` と `model` が必要です。",
+  "Continue a Conversation in a Later Step": "後続のステップで会話を続ける",
+  "A `chat.completion` step continues the conversation of each `chat.completion` step in its `depends` list. Here, `follow_up` knows the first question and its answer:": "`chat.completion` ステップは、`depends` リストにある各 `chat.completion` ステップの会話を続けます。ここでは、`follow_up` が最初の質問とその回答を把握しています。",
+  "With the run, Dagu saves the session of each step: the messages from earlier steps, its own messages, and the answer. It also saves the provider, the model, and the token usage.": "実行時に、Dagu は各ステップのセッションを保存します。これには、前のステップのメッセージ、自身のメッセージ、回答が含まれます。プロバイダー、モデル、トークン使用量も保存します。",
+  "When `depends` lists several steps, their messages come in this order. The model gets only one system message: the one of the step itself, or else the first one of the earlier steps.": "`depends` に複数のステップが指定されている場合、それらのメッセージはこの順序で並びます。モデルが受け取るシステムメッセージは 1 つだけです。ステップ自身のメッセージがあればそれを使い、なければ前のステップのうち最初のものを使います。",
+  "A retry continues the saved session.": "リトライでは保存済みのセッションを続けます。",
+  "When an [approval push-back](L1) or a [human-task change request](L2) reruns a `chat.completion` step, Dagu restores the conversation and adds the feedback as the next user message.": "[承認の差し戻し](L1)や[人間タスクの変更リクエスト](L2)によって `chat.completion` ステップが再実行されると、Dagu は会話を復元し、フィードバックを次のユーザーメッセージとして追加します。",
+  "Let a Person Reply": "人が返信できるようにする",
+  "`chat: true` makes the step wait for a person after each answer. Such a step is called a [chat step](L1). The person's message is the next user message, and the step succeeds when the person ends the chat. `ask_user: true` instead gives the model the tool `ask_user`, and the step waits only when the model asks.": "`chat: true` を指定すると、各回答の後にステップが人からの入力を待ちます。このようなステップを[チャットステップ](L1)と呼びます。人のメッセージは次のユーザーメッセージになり、人がチャットを終了するとステップは成功します。一方、`ask_user: true` を指定すると、モデルに `ask_user` ツールが渡され、モデルが質問した場合にだけステップが待機します。",
+  "A later `chat.completion` step that depends on a chat step continues its conversation, as [above](L1).": "チャットステップに依存する後続の `chat.completion` ステップは、[上記](L1)のように会話を続けます。",
+  "The model gets the message as the person wrote it. The saved message names its sender in `metadata.sentBy`.": "モデルには、人が書いたとおりのメッセージが渡されます。保存されたメッセージでは、送信者が `metadata.sentBy` に記録されます。",
+  "`chat` and `ask_user` are not valid in the `llm` block of the DAG.": "`chat` と `ask_user` は、DAG の `llm` ブロックでは使用できません。",
+  "A step with `chat: true` or `ask_user: true` cannot set `output_schema`.": "`chat: true` または `ask_user: true` を指定したステップでは、`output_schema` を指定できません。"
+}

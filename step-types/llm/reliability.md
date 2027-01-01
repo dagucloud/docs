@@ -16,17 +16,22 @@ flowchart TD
 
 ## Automatic Retries {#retries-and-availability}
 
-Dagu repeats a failed request when the problem can pass by itself. You do not have to configure this. For each model, it works in two layers:
+Dagu sends a failed request again when waiting can help. You do not have to configure this. How often depends on whether the provider may already have processed the request, and billed it:
 
-| Layer | Retries | Waits | Retries on |
-|-------|---------|-------|------------|
-| HTTP | Up to 3 after the first try | 1 s, 2 s, 4 s | Network errors, `429`, `500`, `502`, `503`, `504`, `529` |
-| Request, around the HTTP layer | Up to 3 attempts | 1 s, 2 s | The same, an empty answer, and an OpenRouter error with a rate-limit or server code inside a `200` response |
+| Situation | Examples | Sends |
+|-----------|----------|-------|
+| The provider refused the request, or no connection was made | `429`, `500`, `502`, `503`, `529` | Up to 6 in all |
+| The provider may have processed the request | A timeout, a connection lost after the request was sent, `504`, a `timeout_error` with any status, an answer cut off, an empty answer, an OpenRouter error with a rate-limit or server code inside a `200` response | One more, whatever failed before, so 2 when it fails first |
+| Waiting cannot help | `400`, `401`, `403`, `404`, an invalid certificate, a `429` for a spent quota or spend limit | None more |
 
-- **Rate limits:** Dagu does not read `Retry-After` headers. If a rate limit lasts longer than about 25 seconds, the model fails. Dagu then tries the next model, or the step fails.
+- **Waits:** Dagu waits as long as the provider's `Retry-After` asks. Without it, Dagu waits 1, 2, 4, 8, and 16 seconds.
+- **Limit:** The waits of one request add up to at most 2 minutes. When another model in the `model` list takes over if the request fails, the limit is 30 seconds. If the next wait would pass this limit or the step's timeout (in a browser step, also the operation's `timeout`), the model fails at once, and the next model or the step's `retry_policy` takes over.
+- **Random part:** Dagu adds a small random part to each wait, but only as much as the limit and the timeout still allow. It never makes a `Retry-After` wait shorter.
+- **`x-should-retry`:** Dagu never repeats an answer with `x-should-retry: false`. With `x-should-retry: true`, it repeats an answer that waiting could not help, as if the provider had refused the request. A spent quota or spend limit is still not repeated, and a request that the provider may have processed still gets only one more send.
+- **Log:** Each retry writes one line to the step's stderr, such as `model request: 429; retrying in 42s (2/6)`. The line never contains the provider's message.
 - **Permanent errors:** Dagu does not repeat a request after a missing or rejected key, an invalid request, an unknown model, or a request that is too long for the model.
 - **Streamed answers:** Dagu does not repeat a request when a part of the answer is already in the log.
-- **Slow answers:** Each request times out after 5 minutes.
+- **Slow answers:** A request times out after 1 hour in all, and the error says so. Silence of the provider does not end a request: an answer that does not stream starts only when it is complete, and a stream can pause while the model thinks, so either can take many minutes. A lost connection ends the request. Dagu pings a silent HTTP/2 connection, so it finds one that stopped carrying data within about a minute; on HTTP/1.1, which local servers use, this takes a few minutes. The step's timeout can end a request sooner.
 
 ## Try Another Model {#model-fallback}
 
@@ -90,6 +95,6 @@ Agent DAG Internals has the details: [When a Model Request Fails](/writing-workf
 
 ## Related
 
-- [LLM Steps](/step-types/llm/)
+- [LLM API](/step-types/llm/)
 - [Providers & Endpoints](/step-types/llm/providers)
 - [Automatic Retries](/writing-workflows/durable-execution)

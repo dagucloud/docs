@@ -1,0 +1,14 @@
+{
+  "Write an Agent Skill with a SKILL.md file, a description that tells the model when to use it, and reference files.": "Rédigez une compétence d’agent avec un fichier SKILL.md, une description qui indique au modèle quand l’utiliser et des fichiers de référence.",
+  "A skill is a folder named after the skill. Only `SKILL.md` is required:": "Une compétence est un dossier qui porte son nom. Seul `SKILL.md` est obligatoire :",
+  "`SKILL.md` starts with YAML front matter. The instructions follow it:": "`SKILL.md` commence par un en-tête YAML. Les instructions suivent :",
+  "**`name`** must match the folder name. Use lower case letters and digits joined by single hyphens, such as `refund-policy`.": "**`name`** doit correspondre au nom du dossier. Utilisez des lettres minuscules et des chiffres séparés par des traits d’union simples, par exemple `refund-policy`.",
+  "**`description`** says what the skill does and when to use it. Until the model loads a skill, the description is all it knows about it, so this line decides when the skill is used.": "**`description`** indique ce que fait la compétence et quand l’utiliser. Tant que le modèle n’a pas chargé une compétence, il ne connaît que sa description. Cette ligne détermine donc quand la compétence est utilisée.",
+  "**The instructions** are Markdown. Keep them short, and move detail into files under `references/` that the instructions link to.": "**Les instructions** sont au format Markdown. Gardez-les courtes et placez les détails dans des fichiers du répertoire `references/`, vers lesquels les instructions pointent.",
+  "**Optional keys** are `license`, `compatibility`, `metadata`, and `allowed-tools`. Dagu shows `allowed-tools` but never applies it: a skill gives a step no tool and no permission.": "**Les clés facultatives** sont `license`, `compatibility`, `metadata` et `allowed-tools`. Dagu affiche `allowed-tools`, mais ne l’applique jamais : une compétence n’accorde à une étape aucun outil ni aucune autorisation.",
+  "Skills follow the [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Les compétences suivent le format [Compétences d’agent](L1). Une compétence écrite pour Claude Code, Codex ou un autre outil qui prend en charge ce format fonctionne donc aussi ici.",
+  "Next Steps": "Étapes suivantes",
+  "[Add the skill](L1) on the **Skills** page.": "[Ajoutez la compétence](L1) sur la page **Skills**.",
+  "[Use it in a step](L1).": "[Utilisez-la dans une étape](L1).",
+  "[Errors and Warnings](L1) lists what Dagu checks.": "[Erreurs et avertissements](L1) répertorie les vérifications effectuées par Dagu."
+}

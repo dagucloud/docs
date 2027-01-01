@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "Что такое навык, как модель или агент для программирования использует его на шаге рабочего процесса и как добавить первый навык.",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "Навык — это папка с инструкциями, которая учит модель или агента для программирования выполнять одну задачу вашим способом, например применять правила возврата средств, соблюдать контрольный список проверки или писать в стиле компании. Создайте навык один раз — и его смогут использовать все шаги, в которых он указан.",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "Без навыка инструкции копируются в промпт каждого шага, которому они нужны. С навыком они хранятся в одном месте, а изменение применяется во всех рабочих процессах.",
+  "How It Works": "Как это работает",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "Сначала модель видит только название и описание каждого навыка. Она читает инструкции, когда этого требует задача, поэтому шаг может предлагать несколько навыков, не перегружая промпт.",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "Файл `SKILL.md` содержит название, описание и инструкции:",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "Навык даёт знания, но не доступ: он не добавляет шагу инструменты или разрешения. Чтобы модель могла действовать, предоставьте ей [инструменты](L1).",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Навыки соответствуют открытому формату [Навыки агентов](L1), поэтому здесь также работают навыки, созданные для Claude Code, Codex или другого инструмента, поддерживающего этот формат.",
+  "Add Your First Skill": "Добавление первого навыка",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "Откройте **Resources** › **Skills**, выберите **Add skill**, затем **Create from scratch**.",
+  "Enter the name `refund-policy` and select **Create**.": "Введите имя `refund-policy` и выберите **Create**.",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "Замените начальный текст на приведённый выше `SKILL.md` и выберите **Save**.",
+  "Name the skill in a step:": "Укажите навык в шаге:",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "Шагу также нужен API-ключ провайдера. См. раздел [Передача API-ключа шагу](L1).",
+  "In This Section": "В этом разделе",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[Создание навыка](L1): файлы навыка и описание, которое поможет сделать его качественным.",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[Добавление навыков и управление ими](L1): импорт из папки, ZIP-файла или GitHub, редактирование, скачивание и настройка прав на изменение.",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[Использование навыков в шагах](L1): указание навыков в шагах `chat.completion` и `harness.run`.",
+  "[Reference](L1): errors, warnings, and limits.": "[Справочник](L1): ошибки, предупреждения и ограничения.",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "На этих страницах описаны навыки, которые используют шаги рабочих процессов. Чтобы научить инструмент для программирования, например Claude Code или Codex, создавать YAML-файлы рабочих процессов, см. раздел [Навык для инструментов программирования](L1)."
+}

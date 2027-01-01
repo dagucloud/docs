@@ -1,6 +1,9 @@
 import DefaultTheme from 'vitepress/theme'
-import { nextTick, onMounted, onUnmounted, watch } from 'vue'
+import { h, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import CopyMarkdown from './components/CopyMarkdown.vue'
+import NavTabs from './components/NavTabs.vue'
+import { expandMenus } from '../menu.js'
 import './style.css'
 
 // Detect user's OS and select appropriate tab in code groups
@@ -48,8 +51,23 @@ function selectedCodeGroupTab(group) {
 
 export default {
   extends: DefaultTheme,
-  enhanceApp({ app }) {
-    // Register custom components here if needed
+  Layout: () =>
+    h(DefaultTheme.Layout, null, {
+      'layout-top': () => h(NavTabs),
+      'aside-top': () => h(CopyMarkdown),
+    }),
+  enhanceApp({ router, siteData }) {
+    siteData.value = expandMenus(siteData.value)
+
+    // The site of each language is a build of its own, so changing to another
+    // one loads the page anew. The enterprise pages exist only in Japanese, so
+    // changing the language there opens the home page.
+    router.onBeforeRouteChange = (to) => {
+      const languageOf = (path) => Object.keys(siteData.value.locales).find((code) => path.startsWith(`/${code}/`))
+      if (typeof window === 'undefined' || languageOf(to) === languageOf(window.location.pathname)) return
+      window.location.assign(to.startsWith('/ja/') ? to : to.replace(/\/enterprise(\/.*)?$/, '/'))
+      return false
+    }
   },
   setup() {
     const route = useRoute()
@@ -111,6 +129,7 @@ export default {
     }
 
     onMounted(() => {
+      document.documentElement.classList.add('menu-ready')
       selectOSTab()
       document.addEventListener('click', trackGitHubStarClick)
       document.addEventListener('click', trackOverviewInstallClick)

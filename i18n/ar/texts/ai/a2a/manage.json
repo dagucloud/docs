@@ -1,0 +1,23 @@
+{
+  "Manage A2A Agents": "إدارة وكلاء A2A",
+  "List the A2A agents a key may run, see the runs they started, and retire or remove an agent.": "اعرض وكلاء A2A الذين يمكن لمفتاح تشغيلهم، واطّلع على عمليات التشغيل التي بدأوها، وأخرج وكيلاً من الخدمة أو أزله.",
+  "List published agents, see the runs that callers started, and take an agent out of service. `A2A_CURL` and `DAGU_URL` in the commands come from [Call the Agent](L1).": "اعرض الوكلاء المنشورين، واطّلع على عمليات التشغيل التي بدأتها الجهات المستدعية، وأخرج وكيلاً من الخدمة. تأتي قيمتا `A2A_CURL` و`DAGU_URL` في الأوامر من [استدعاء الوكيل](L1).",
+  "Find Published Agents": "العثور على الوكلاء المنشورين",
+  "The AI Catalog lists every agent the key may run, with a link to each Agent Card:": "يعرض كتالوج AI كل وكيل يمكن للمفتاح تشغيله، مع رابط إلى بطاقة كل وكيل:",
+  "Invalid publishing files and retired agents are left out. Run `dagu validate` on the folder to see why a file is not listed. The server log also names each invalid file.": "لا تظهر ملفات النشر غير الصالحة والوكلاء الذين أُخرجوا من الخدمة. شغّل `dagu validate` على المجلد لمعرفة سبب عدم ظهور ملف. ويذكر سجل الخادم أيضاً كل ملف غير صالح.",
+  "See the Runs": "الاطّلاع على عمليات التشغيل",
+  "Runs started over A2A show **A2A** in the **Trigger** column of **Executions**, with the caller's name. The run ID is the task ID.": "تظهر عمليات التشغيل التي بدأت عبر A2A مع **A2A** في عمود **Trigger** ضمن **Executions**، ومع اسم الجهة المستدعية. ومعرّف التشغيل هو معرّف المهمة.",
+  "![Executions list with two runs of summarize, each triggered by A2A from agent-gateway](L1)": "![قائمة Executions تعرض عمليتي تشغيل لـ summarize، بدأ كل منهما عبر A2A من agent-gateway](L1)",
+  "When [audit logging](L1) is on and licensed, `SendMessage` and `CancelTask` are recorded as `a2a_send_message` and `a2a_cancel_task`. Each entry names the caller and the key.": "عند تفعيل [تسجيل التدقيق](L1) ووجود الترخيص، تُسجّل `SendMessage` و`CancelTask` باسمَي `a2a_send_message` و`a2a_cancel_task`. ويذكر كل إدخال الجهة المستدعية والمفتاح.",
+  "Retire or Remove an Agent": "إخراج وكيل من الخدمة أو إزالته",
+  "Goal": "الهدف",
+  "Do this": "الإجراء",
+  "Effect": "الأثر",
+  "Stop new work, keep old tasks": "إيقاف العمل الجديد مع الإبقاء على المهام القديمة",
+  "Set `retired: true` in the publishing file": "عيّن `retired: true` في ملف النشر",
+  "New messages are refused. The Agent Card and catalog entry disappear. Existing tasks stay readable with `GetTask`.": "تُرفض الرسائل الجديدة. وتختفي بطاقة الوكيل وإدخاله في الكتالوج. وتظل المهام الحالية قابلة للقراءة باستخدام `GetTask`.",
+  "Remove the agent": "إزالة الوكيل",
+  "Delete the publishing file": "احذف ملف النشر",
+  "Every agent URL answers `404`, for tasks too. Runs stay in history.": "تجيب كل عناوين URL الخاصة بالوكيل بالرمز `404`، بما في ذلك عناوين المهام. وتظل عمليات التشغيل في السجل.",
+  "Neither change deletes a run. The `a2a.get_task` step reads the Agent Card first, so it cannot read the tasks of a retired agent. Call `GetTask` directly instead.": "لا يؤدي أي من التغييرين إلى حذف تشغيل. تقرأ خطوة `a2a.get_task` بطاقة الوكيل أولاً، لذا لا يمكنها قراءة مهام وكيل أُخرج من الخدمة. استدعِ `GetTask` مباشرةً بدلاً من ذلك."
+}

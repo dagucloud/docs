@@ -1,0 +1,19 @@
+{
+  "Get validated JSON from a chat.completion step with output_schema, and read each property as a step output.": "chat.completion ステップで output_schema を使って検証済みの JSON を取得し、各プロパティをステップ出力として読み取ります。",
+  "With `output_schema`, the model answers with a JSON object in a shape that you define, and each field becomes an output of the step. Use it when later steps need values, such as a category or an amount, instead of text.": "`output_schema` を指定すると、モデルは定義した形式の JSON オブジェクトで回答し、各フィールドがステップの出力になります。後続のステップでテキストではなくカテゴリや金額などの値が必要な場合に使用します。",
+  "`output_schema` is a JSON Schema. It stands next to `with`:": "`output_schema` は JSON Schema です。`with` の隣に配置します。",
+  "The step writes one line of JSON to its stdout, such as `{\"amount\":12.5,\"category\":\"refund\"}`. The answer is never streamed.": "ステップは `{\"amount\":12.5,\"category\":\"refund\"}` のような JSON 1 行を標準出力に書き込みます。回答はストリーミングされません。",
+  "Dagu checks the shape of the answer, but cannot check whether it is true. When the text may not contain a value, leave its field out of `required`. Otherwise, the model can invent one.": "Dagu は回答の形式を検証しますが、内容が正しいかどうかは確認できません。テキストに値が含まれない可能性がある場合は、そのフィールドを `required` から外します。そうしないと、モデルが値を作り出すことがあります。",
+  "Rules for the Schema": "スキーマのルール",
+  "The top level has `type: object` and at least one entry in `properties`.": "トップレベルには `type: object` を指定し、`properties` に 1 つ以上のエントリを含めます。",
+  "Every name in `required` is also in `properties`.": "`required` の各名前は `properties` にも含まれている必要があります。",
+  "The step cannot use `web_search`, and none of its [tools](L1) can have the name `respond`.": "ステップでは `web_search` を使用できません。また、[ツール](L1)の名前に `respond` を指定することもできません。",
+  "Dagu removes every field that `properties` does not list from the answer. When a later step refers to such a field, `dagu validate` prints a warning.": "Dagu は、`properties` にないフィールドを回答からすべて削除します。後続のステップがそのようなフィールドを参照すると、`dagu validate` が警告を出力します。",
+  "When the Answer Does Not Match": "回答が一致しない場合",
+  "Dagu tells the model what is wrong, and asks it once more.": "Dagu はモデルに問題点を伝え、もう一度回答するよう求めます。",
+  "If the second answer does not match either, Dagu asks the next model of the [`model` list](L1).": "2 回目の回答も一致しない場合、Dagu は[`model` リスト](L1)の次のモデルに問い合わせます。",
+  "If no model gives a usable answer, the step fails with `the model gave no answer that matches output_schema`.": "使用できる回答を返すモデルがない場合、ステップは `the model gave no answer that matches output_schema` で失敗します。",
+  "The stderr of the step shows each rejected answer.": "ステップの stderr に、却下された回答がそれぞれ表示されます。",
+  "Use It With Tools": "ツールと併用する",
+  "The model answers by calling a tool with the name `respond`, which Dagu adds to the request. Dagu also accepts an answer in text, if it is a JSON object. When the step has other [tools](L1), the model can call them first. If it reaches `max_tool_iterations` without an answer, this model has failed, and Dagu asks the next one.": "モデルは、Dagu がリクエストに追加する `respond` という名前のツールを呼び出して回答します。回答が JSON オブジェクトであれば、Dagu はテキストでの回答も受け付けます。ステップに他の[ツール](L1)がある場合、モデルは先にそれらを呼び出せます。回答せずに `max_tool_iterations` に達すると、そのモデルは失敗したと見なされ、Dagu は次のモデルに問い合わせます。"
+}

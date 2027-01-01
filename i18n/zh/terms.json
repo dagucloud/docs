@@ -1,0 +1,39 @@
+{
+  "workflow": "工作流",
+  "step": [
+    "步骤",
+    "一步",
+    " 步",
+    "第一步",
+    "第二步"
+  ],
+  "worker": "Worker",
+  "scheduler": [
+    "调度器",
+    "调度程序"
+  ],
+  "coordinator": "协调器",
+  "queue": [
+    "队列",
+    "排队"
+  ],
+  "secret": [
+    "机密",
+    "密钥"
+  ],
+  "server": "服务器",
+  "user": "用户",
+  "container": "容器",
+  "parameter": "参数",
+  "workspace": "工作区",
+  "repository": [
+    "仓库",
+    "存储库"
+  ],
+  "browser": "浏览器",
+  "approval": [
+    "审批",
+    "批准"
+  ],
+  "human task": "人工任务"
+}

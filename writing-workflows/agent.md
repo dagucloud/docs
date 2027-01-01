@@ -292,6 +292,20 @@ dagu human-task complete release-notes --run-id <id> --step approve \
 
 Put human tasks in the Agent DAG itself. A workflow that another one calls cannot contain them.
 
+### Approvals and Chats {#approvals-and-chats}
+
+An action also waits for a person when it has an [`approval`](/writing-workflows/approval), when it is a [chat step](/writing-workflows/chat-steps), or when it called a workflow whose run waits. The agent gets the report only when the action is done:
+
+| What the person does | What happens |
+| --- | --- |
+| Approves, or ends the chat | The agent gets the report and continues. |
+| Pushes back an approval | The action runs again with the feedback and the same inputs from the agent, and then waits again. |
+| Sends a message to a chat | The next turn of the chat runs, and the action waits again. |
+| Acts on a step of the called workflow | That workflow continues. |
+| Rejects an approval | The run ends `rejected`. |
+
+Work that a person sends back does not count toward the 5 runs of an action.
+
 ## Asking a Person {#asking-a-person}
 
 The agent can also ask a question of its own, with the tool `ask_user`. The run waits as for a human task, and the agent gets the reply as its next report:

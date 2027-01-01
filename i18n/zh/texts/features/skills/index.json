@@ -1,0 +1,22 @@
+{
+  "What a skill is, how a model or a coding agent in a workflow step uses one, and how to add your first skill.": "了解技能是什么、工作流步骤中的模型或编程智能体如何使用技能，以及如何添加你的第一个技能。",
+  "A skill is a folder of instructions that teaches a model or a coding agent how to do one job your way, such as applying a refund policy, following a review checklist, or writing in a house style. Write it once, and every step that names it can use it.": "技能是一个指令文件夹，用于教会模型或编程智能体按你的方式完成一项工作，例如执行退款政策、遵循审查清单或采用统一的写作风格。只需编写一次，所有指定该技能的步骤都可以使用它。",
+  "Without a skill, those instructions are copied into the prompt of every step that needs them. With one, they live in a single place, and an edit reaches every workflow.": "不使用技能时，需要把这些指令复制到每个需要它们的步骤的提示词中。使用技能后，指令只需保存在一个位置；修改后会应用到每个工作流。",
+  "How It Works": "工作原理",
+  "The model first sees only each skill's name and description. It reads the instructions when the task needs them, so a step can offer several skills without filling the prompt.": "模型最初只能看到每个技能的名称和描述。任务需要时，模型才会读取指令，因此一个步骤可以提供多个技能，而不会填满提示词。",
+  "A `SKILL.md` file holds the name, the description, and the instructions:": "`SKILL.md` 文件包含名称、描述和指令：",
+  "A skill gives knowledge, not access: it adds no tool and no permission to the step. To let a model act, give it [tools](L1).": "技能提供知识，而不提供访问权限：它不会向步骤添加工具或权限。要让模型执行操作，请为其提供[工具](L1)。",
+  "Skills follow the open [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "技能遵循开放的[智能体技能](L1)格式，因此为 Claude Code、Codex 或其他支持该格式的工具编写的技能也能在这里使用。",
+  "Add Your First Skill": "添加你的第一个技能",
+  "Open **Resources** › **Skills**, select **Add skill**, then **Create from scratch**.": "打开 **Resources** › **Skills**，选择 **Add skill**，然后选择 **Create from scratch**。",
+  "Enter the name `refund-policy` and select **Create**.": "输入名称 `refund-policy`，然后选择 **Create**。",
+  "Replace the starter text with the `SKILL.md` above, and select **Save**.": "将起始文本替换为上面的 `SKILL.md`，然后选择 **Save**。",
+  "Name the skill in a step:": "在步骤中指定技能名称：",
+  "The step also needs the provider's API key. See [Give a Step the API Key](L1).": "此步骤还需要提供商的 API 密钥。请参阅[为步骤提供 API 密钥](L1)。",
+  "In This Section": "本节内容",
+  "[Write a Skill](L1): the files of a skill, and what makes a good description.": "[编写技能](L1)：技能文件的组成，以及如何编写好的描述。",
+  "[Add and Manage Skills](L1): import from a folder, a ZIP file, or GitHub, then edit, download, and control who can change them.": "[添加和管理技能](L1)：从文件夹、ZIP 文件或 GitHub 导入，然后编辑、下载并管理谁可以修改技能。",
+  "[Use Skills in Steps](L1): name skills in `chat.completion` and `harness.run` steps.": "[在步骤中使用技能](L1)：在 `chat.completion` 和 `harness.run` 步骤中指定技能名称。",
+  "[Reference](L1): errors, warnings, and limits.": "[参考](L1)：错误、警告和限制。",
+  "These pages cover the skills that workflow steps use. To teach your coding tool, such as Claude Code or Codex, to write workflow YAML, see [Skill for Coding Tools](L1).": "这些页面介绍工作流步骤使用的技能。要教会 Claude Code 或 Codex 等编程工具编写工作流 YAML，请参阅[编程工具技能](L1)。"
+}

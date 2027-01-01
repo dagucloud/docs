@@ -1,0 +1,11 @@
+{
+  "tags is the deprecated name for labels. It takes the same formats and still loads, but a DAG cannot set both. Use labels in new workflows.": "tags est le nom obsolète de labels. Il accepte les mêmes formats et reste chargé, mais un DAG ne peut pas définir les deux. Utilisez labels dans les nouveaux workflows.",
+  "`tags` is the old name for [`labels`](L1). Dagu reads it as `labels`, with the same formats, lowercase normalization, and filter behavior. Existing YAML keeps working. Use `labels` in new workflows.": "`tags` est l’ancien nom de [`labels`](L1). Dagu le lit comme `labels`, avec les mêmes formats, la même normalisation en minuscules et le même comportement de filtrage. Les fichiers YAML existants continuent de fonctionner. Utilisez `labels` dans les nouveaux workflows.",
+  "Deprecated": "Obsolète",
+  "Use instead": "À utiliser à la place",
+  "`tags:` in DAG YAML": "`tags:` dans le YAML du DAG",
+  "`--tags` on `dagu start`, `dagu enqueue`, `dagu history`": "`--tags` avec `dagu start`, `dagu enqueue`, `dagu history`",
+  "`tags` query parameter and request field in the REST API": "Paramètre de requête `tags` et champ de requête dans l’API REST",
+  "To migrate, rename the key. The value does not change:": "Pour migrer, renommez la clé. La valeur ne change pas :",
+  "A DAG that sets both `labels` and `tags` fails to load with `labels and deprecated tags cannot both be set`. The REST API answers `400` when a request sets both. Editors that use the Dagu JSON schema mark `tags` as deprecated.": "Un DAG qui définit à la fois `labels` et `tags` ne se charge pas et renvoie `labels and deprecated tags cannot both be set`. L’API REST renvoie `400` lorsqu’une requête définit les deux. Les éditeurs qui utilisent le schéma JSON de Dagu signalent `tags` comme obsolète."
+}

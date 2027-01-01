@@ -10,6 +10,8 @@ Give development, staging, and production each their own Dagu deployment. Git ca
 [Namespaces](/web-ui/namespaces) organize and authorize workflows inside one installation. They share its scheduler, workers, storage, and encryption key, and do not isolate workflow code.
 :::
 
+To separate teams or customers instead of environments, see [Multi-Tenancy](/server-admin/multi-tenancy/).
+
 ```mermaid
 flowchart LR
   D["development branch"] --> DD["Development Dagu"] --> DX[("Development data")]

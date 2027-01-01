@@ -1,5 +1,5 @@
 ---
-description: Copyable workflows for retrying transient failures, alerting and cleaning up with lifecycle handlers, tolerating optional steps and known exit codes, and retrying a whole run.
+description: Copyable workflows for retrying transient failures, getting through a lost connection, alerting and cleaning up with lifecycle handlers, tolerating optional steps and known exit codes, and retrying a whole run.
 ---
 
 # Reliability Examples
@@ -9,6 +9,7 @@ Complete workflows that recover from transient failures and report the ones they
 | Example | Field |
 | --- | --- |
 | [Retry transient errors, then alert](#retry-on-failure) | `retry_policy`, `handler_on` |
+| [Get through a lost connection](#lost-connection) | `wait_for`, `on_timeout` |
 | [Keep going when an optional step fails](#continue-on-failure) | `continue_on: failed` |
 | [Accept a known exit code](#continue-on-exit-code) | `continue_on.exit_code`, `mark_success` |
 | [Retry the whole run later](#retry-the-whole-run) | root `retry_policy` |
@@ -46,7 +47,31 @@ In this run, `fetch` failed twice with exit code 22 and succeeded on the third a
 
 ![Run graph: fetch succeeded after 2 retries, load failed, and the onFailure and onExit handlers ran](/examples-retry-handlers-graph.png)
 
-Retries wait 10, 20, 40, 80, then 120 seconds. Any other exit code fails `fetch` at once. An attempt still running after 300 seconds is stopped with exit code 124, which this policy does not retry. See [Step `retry_policy`](/writing-workflows/durable-execution#step-retry-policy) and [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
+Retries wait 10, 20, 40, 80, then 120 seconds. Any other exit code fails `fetch` at once. An attempt still running after 300 seconds is stopped with exit code 124, which this policy does not retry. The next example does. See [Step `retry_policy`](/writing-workflows/durable-execution#step-retry-policy) and [Lifecycle Handlers](/writing-workflows/lifecycle-handlers).
+
+## Get Through a Lost Connection {#lost-connection}
+
+An upload from a laptop that sleeps and changes networks. It waits while the connection is gone, and tries again when an attempt hangs or fails.
+
+```yaml
+working_dir: .
+
+steps:
+  - id: build_report
+    run: ./build-report.sh
+
+  - id: upload
+    depends: [build_report]
+    run: ./upload-report.sh
+    wait_for: https://storage.example.com
+    timeout_sec: 300
+    retry_policy:
+      limit: 3
+      interval_sec: 60
+      on_timeout: true
+```
+
+`build_report` needs no network and runs at once. `upload` starts when `storage.example.com` answers. When the connection drops during the upload, the attempt ends after 300 seconds at the latest, and the next one waits for the service again. The time offline uses up no retry. See [Wait Before Each Attempt](/writing-workflows/wait-for).
 
 ## Keep Going When an Optional Step Fails {#continue-on-failure}
 

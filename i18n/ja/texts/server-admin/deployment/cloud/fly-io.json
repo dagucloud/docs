@@ -1,0 +1,19 @@
+{
+  "Run one persistent Dagu Machine on Fly.io with a Fly Volume for its data and HTTPS at fly.dev.": "Fly Volume にデータを保存する永続的な Dagu Machine を Fly.io で 1 台実行し、fly.dev で HTTPS を提供します。",
+  "Run Dagu on one Fly Machine with a Fly Volume for its data. Fly serves it over HTTPS at `https://<app-name>.fly.dev`.": "データ用の Fly Volume を使用して、Fly Machine 1 台で Dagu を実行します。Fly は `https://<app-name>.fly.dev` で HTTPS 経由のアクセスを提供します。",
+  "Prerequisites": "必要なもの",
+  "`flyctl` installed and signed in to your Fly.io account.": "`flyctl` がインストールされ、Fly.io アカウントにサインインしていること",
+  "Deploy": "デプロイ",
+  "Create the app without deploying it:": "デプロイせずにアプリを作成します。",
+  "Replace the generated `fly.toml` with this file. Keep the app name and region that `fly launch` chose:": "生成された `fly.toml` をこのファイルに置き換えます。`fly launch` が選択したアプリ名とリージョンはそのままにします。",
+  "`auto_stop_machines = \"off\"` keeps the scheduler running between requests. Fly creates the Volume from `[[mounts]]` on the first deploy.": "`auto_stop_machines = \"off\"` により、リクエストの間もスケジューラーが動き続けます。Fly は初回デプロイ時に `[[mounts]]` から Volume を作成します。",
+  "Stage the admin password and deploy one Machine:": "管理者パスワードを設定し、Machine を 1 台デプロイします。",
+  "Sign In": "サインイン",
+  "Open `https://<app-name>.fly.dev` and sign in as `admin`.": "`https://<app-name>.fly.dev` を開き、`admin` としてサインインします。",
+  "Remove `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` from `[env]`, then remove the password and deploy both changes together:": "`[env]` から `DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME` を削除し、パスワードも削除して、両方の変更をまとめてデプロイします。",
+  "Platform Limits": "プラットフォームの制限",
+  "**Root user:** `PUID=0` and `PGID=0` run Dagu and its workflows as root so the Fly Volume is writable. To run as UID `1000`, build a custom image that fixes the Volume's ownership.": "**ルートユーザー:** `PUID=0` と `PGID=0` を指定すると、Dagu とそのワークフローが root として実行され、Fly Volume に書き込みできるようになります。UID `1000` で実行するには、Volume の所有権を修正するカスタムイメージをビルドします。",
+  "**One Machine:** a Fly Volume attaches to one Machine and is not replicated. Do not clone or scale the app, since a second Machine would not see Dagu's data.": "**One Machine:** Fly Volume は 1 台の Machine に接続され、複製されません。2 台目の Machine から Dagu のデータにアクセスできないため、アプリを複製またはスケールしないでください。",
+  "**Backups:** Fly Volume snapshots are not a primary backup. Configure and test your own backups of `/var/lib/dagu`; see [Backup and Restore](L1).": "**Backups:** Fly Volume のスナップショットは主要なバックアップにはなりません。`/var/lib/dagu` のバックアップを独自に設定してテストします。[バックアップと復元](L1) を参照してください。",
+  "For production, use the same [versioned image](L1) in `fly launch` and `[build]`. See Fly.io's [configuration](L2), [secrets](L3), and [Volume](L4) documentation.": "本番環境では、`fly launch` と `[build]` で同じ [バージョン指定イメージ](L1) を使用します。Fly.io の [設定](L2)、[シークレット](L3)、[Volume](L4) のドキュメントを参照してください。"
+}

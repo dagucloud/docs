@@ -244,6 +244,8 @@ Dagu replaces each non-empty secret value with `*******` in:
 
 It also masks a value in its escaped form inside JSON text, such as the error body of a provider. SSH credentials stored in Dagu are masked too.
 
+When a path takes a value from a JSON secret, such as `${DB.password}` when `DB` holds `{"user": "app", "password": "..."}`, Dagu masks this value too. It does not mask `true`, `false`, `null`, or a value with fewer than four characters. In v2.32.1 and earlier, it masks only the whole JSON text.
+
 A child run masks its own secrets and those that it inherits from its parent. When a child run fails, the error that it returns to the parent shows no secret of the child.
 
 ### What Masking Does Not Cover
@@ -259,7 +261,7 @@ Dagu shows or stores these values in plain text:
 | A variable from `env:` or `dotenv:` that no `secrets:` entry reads | An entry in `secrets:` |
 | An `env` entry built from a variable of Dagu's environment, such as `URL: postgres://app:${DB_PW}@db`. It is not masked even when a secret named `DB_PASSWORD` reads `DB_PW`. | The secret in the command of the step, such as `psql "postgres://app:${DB_PASSWORD}@db"` |
 | A param of a [sub-DAG](/writing-workflows/sub-dags) that holds a secret. The child run stores its params as they are. | A `secrets:` entry in the child DAG |
-| One field of a JSON secret, such as `${DB.password}` when `DB` holds `{"user": "app", "password": "..."}`. | An entry for each sensitive field, as in the example below |
+| A value that a step takes from a JSON secret itself, such as with `jq`. | A path such as `${DB.password}`, or an entry for each sensitive field, as in the example below |
 
 The AWS, Google Cloud, Azure, and Alibaba providers read one field of a JSON secret with `options.field`:
 
@@ -285,6 +287,8 @@ reads output "TOKEN" of step "login", which was stored masked because it holds a
 ```
 
 In a step after an approval or a human task, read the secret itself, not the output of an earlier step.
+
+A value that a path takes from a JSON secret gives no such error. A shell step in a retry, or after an approval or a human task, gets `*******` instead. So do a parent run that reads the value from the output of a child run, a file that `stdout:` writes, and a model. Use the path, such as `${DB.password}`, in the step that needs the value.
 
 ## Related
 

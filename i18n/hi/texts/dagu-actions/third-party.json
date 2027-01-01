@@ -1,0 +1,23 @@
+{
+  "Call an action package from any GitHub or Git repository with owner/repo@version, and build, test, and publish your own package.": "किसी भी GitHub या Git रिपॉज़िटरी से owner/repo@version का इस्तेमाल करके ऐक्शन पैकेज कॉल करें, और अपना पैकेज बनाएँ, टेस्ट करें और प्रकाशित करें।",
+  "A third-party action is an [action package](L1) kept outside the `dagucloud` organization: a Git repository with a `dagu-action.yaml` manifest and a workflow. Use one when a reusable unit has its own scripts, tools, or several steps, and several workflows or teams should share it at a pinned version.": "थर्ड-पार्टी ऐक्शन एक [ऐक्शन पैकेज](L1) होता है जो `dagucloud` संगठन के बाहर रखा जाता है: एक Git रिपॉज़िटरी जिसमें `dagu-action.yaml` मेनिफ़ेस्ट और एक वर्कफ़्लो होता है। इसका उपयोग तब करें जब किसी दोबारा इस्तेमाल होने वाली इकाई के अपने स्क्रिप्ट, टूल या कई स्टेप हों, और कई वर्कफ़्लो या टीमों को पिन किए गए वर्शन पर उसे साझा करना हो।",
+  "For a small wrapper around one built-in step, a [custom action](L1) in YAML is enough.": "एक बिल्ट-इन स्टेप के छोटे रैपर के लिए YAML में [कस्टम ऐक्शन](L1) काफ़ी है।",
+  "Call an Action": "ऐक्शन चलाएँ",
+  "`owner/repo@version` fetches `github.com/owner/repo`. For another Git host or a private server, use a Git URL:": "`owner/repo@version`, `github.com/owner/repo` को फ़ेच करता है। किसी दूसरे Git होस्ट या निजी सर्वर के लिए Git URL का उपयोग करें:",
+  "The version is required. Pin a tag you trust or a full commit SHA, since the package runs with the same access as any step on the host. Private repositories use the `git` credentials of the account that runs Dagu. See [Name an Action and Its Version](L1).": "वर्शन देना ज़रूरी है। किसी भरोसेमंद टैग या पूरे commit SHA को पिन करें, क्योंकि पैकेज को होस्ट पर किसी भी स्टेप जैसी ही पहुँच मिलती है। निजी रिपॉज़िटरी, Dagu चलाने वाले अकाउंट के `git` क्रेडेंशियल का उपयोग करती हैं। [ऐक्शन का नाम और उसका वर्शन तय करें](L1) देखें।",
+  "Build a Package": "पैकेज बनाएँ",
+  "The package below backs the `acme/file-checksum` call above.": "नीचे दिया गया पैकेज ऊपर दिए गए `acme/file-checksum` कॉल को चलाता है।",
+  "**Lay out the repository.**": "**रिपॉज़िटरी का लेआउट बनाएँ।**",
+  "**Write the manifest.** It names the workflow and the schemas for input and output.": "**मेनिफ़ेस्ट लिखें।** इसमें वर्कफ़्लो और इनपुट तथा आउटपुट के स्कीमा दिए जाते हैं।",
+  "**Write the workflow.** Each `with:` field arrives as a parameter. `stdout.outputs` returns stdout as the `sha256` output.": "**वर्कफ़्लो लिखें।** हर `with:` फ़ील्ड पैरामीटर के रूप में मिलता है। `stdout.outputs`, stdout को `sha256` आउटपुट के रूप में लौटाता है।",
+  "**Test it from a local checkout.** A `source:` path runs the directory as is, without a commit or tag:": "**इसे स्थानीय checkout से टेस्ट करें।** `source:` पाथ डायरेक्टरी को जस का तस चलाता है, बिना किसी commit या tag के:",
+  "**Tag and push.** Run `git tag v1.0.0` and `git push origin v1.0.0`. Callers can now use `acme/file-checksum@v1.0.0`.": "**टैग करें और पुश करें।** `git tag v1.0.0` और `git push origin v1.0.0` चलाएँ। अब कॉल करने वाले `acme/file-checksum@v1.0.0` का उपयोग कर सकते हैं।",
+  "Package Rules": "पैकेज के नियम",
+  "[Action Package Execution](L1) has the rules that a package must follow:": "[ऐक्शन पैकेज का निष्पादन](L1) में वे नियम दिए गए हैं जिनका पैकेज को पालन करना होगा:",
+  "[Manifest](L1): the keys that `dagu-action.yaml` takes.": "[मेनिफ़ेस्ट](L1): `dagu-action.yaml` में इस्तेमाल होने वाली keys।",
+  "[Inputs](L1): how the workflow reads what the caller passes in `with:`.": "[इनपुट](L1): वर्कफ़्लो, `with:` में कॉल करने वाले द्वारा दी गई वैल्यू को कैसे पढ़ता है।",
+  "[Working directory and size](L1): where the workflow runs, and how large a package can be. The workflow must not set `working_dir`.": "[वर्किंग डायरेक्टरी और आकार](L1): वर्कफ़्लो कहाँ चलता है और पैकेज का अधिकतम आकार क्या हो सकता है। वर्कफ़्लो को `working_dir` सेट नहीं करना चाहिए।",
+  "[Tools](L1): the CLIs that the package brings.": "[टूल](L1): पैकेज के साथ आने वाले CLI।",
+  "[Outputs](L1): the ways to return values to the caller.": "[आउटपुट](L1): कॉल करने वाले को वैल्यू लौटाने के तरीके।",
+  "[Failures](L1): what the caller sees when the package fails.": "[विफलताएँ](L1): पैकेज विफल होने पर कॉल करने वाले को क्या दिखता है।"
+}

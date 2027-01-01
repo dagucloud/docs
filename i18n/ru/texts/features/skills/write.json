@@ -1,0 +1,14 @@
+{
+  "Write an Agent Skill with a SKILL.md file, a description that tells the model when to use it, and reference files.": "Создание навыка агента с файлом SKILL.md, описанием, которое сообщает модели, когда его использовать, и справочными файлами.",
+  "A skill is a folder named after the skill. Only `SKILL.md` is required:": "Навык — это папка с названием навыка. Обязателен только файл `SKILL.md`:",
+  "`SKILL.md` starts with YAML front matter. The instructions follow it:": "Файл `SKILL.md` начинается с YAML-заголовка. За ним следуют инструкции:",
+  "**`name`** must match the folder name. Use lower case letters and digits joined by single hyphens, such as `refund-policy`.": "**`name`** должно совпадать с названием папки. Используйте строчные латинские буквы и цифры, разделённые одиночными дефисами, например `refund-policy`.",
+  "**`description`** says what the skill does and when to use it. Until the model loads a skill, the description is all it knows about it, so this line decides when the skill is used.": "**`description`** описывает назначение навыка и случаи его использования. Пока модель не загрузила навык, она знает о нём только из описания, поэтому эта строка определяет, когда будет использоваться навык.",
+  "**The instructions** are Markdown. Keep them short, and move detail into files under `references/` that the instructions link to.": "**Инструкции** пишутся в Markdown. Составляйте их кратко, а подробности выносите в файлы в `references/`, на которые ссылаются инструкции.",
+  "**Optional keys** are `license`, `compatibility`, `metadata`, and `allowed-tools`. Dagu shows `allowed-tools` but never applies it: a skill gives a step no tool and no permission.": "**Необязательные ключи**: `license`, `compatibility`, `metadata` и `allowed-tools`. Dagu показывает `allowed-tools`, но не применяет его: навык не предоставляет шагу инструменты или разрешения.",
+  "Skills follow the [Agent Skills](L1) format, so a skill written for Claude Code, Codex, or another tool that supports the format works here too.": "Навыки соответствуют формату [Agent Skills](L1), поэтому здесь также работают навыки, созданные для Claude Code, Codex или другого инструмента, поддерживающего этот формат.",
+  "Next Steps": "Следующие шаги",
+  "[Add the skill](L1) on the **Skills** page.": "[Добавьте навык](L1) на странице **Skills**.",
+  "[Use it in a step](L1).": "[Используйте его в шаге](L1).",
+  "[Errors and Warnings](L1) lists what Dagu checks.": "В разделе [Ошибки и предупреждения](L1) перечислены проверки Dagu."
+}

@@ -1,0 +1,22 @@
+{
+  "Name skills in chat.completion, harness.run, and agent.run steps, in YAML or in the workflow editor, and see when a step reads them.": "在 chat.completion、harness.run 和 agent.run 步骤中，通过 YAML 或工作流编辑器指定技能，并查看步骤何时读取这些技能。",
+  "Use Skills in Steps": "在步骤中使用技能",
+  "A step names the [skills](L1) that its model or agent can use. These steps take skills:": "步骤会指定其模型或智能体可以使用的[技能](L1)。以下步骤支持技能：",
+  "Step": "步骤",
+  "What the model or agent gets": "模型或智能体可获取的内容",
+  "The name and description of each skill, and the `load_skill` and `read_skill_file` tools to read one. See [Give the Model Skills](L1).": "每个技能的名称和描述，以及用于读取技能的 `load_skill` 和 `read_skill_file` 工具。请参阅[向模型提供技能](L1)。",
+  "A copy of each skill in the working directory of the step, where the agent looks for skills. `harness.run` can also install skills from GitHub. See [Skills for Coding Agents](L1).": "每个技能的副本会放在步骤的工作目录中，智能体会在此目录查找技能。`harness.run` 还可以从 GitHub 安装技能。请参阅[编程智能体的技能](L1)。",
+  "The skills, without a copy in the working directory. See [Skills in `agent.run`](L1).": "技能本身，不会复制到工作目录中。请参阅[`agent.run` 中的技能](L1)。",
+  "In the Workflow Editor": "在工作流编辑器中",
+  "The forms of `chat.completion` and `agent.run` steps have a **Skills** section. **Add a skill** lists the skills with their descriptions. You cannot pick a skill that is marked **Refused**. **Manage skills** opens the **Skills** page in a new tab.": "`chat.completion` 和 `agent.run` 步骤的表单中有一个 **Skills** 区域。**Add a skill** 会列出技能及其描述。标记为 **Refused** 的技能无法选择。**Manage skills** 会在新标签页中打开 **Skills** 页面。",
+  "In YAML": "在 YAML 中",
+  "List the names of the skills under `with.skills`:": "在 `with.skills` 下列出技能名称：",
+  "When a Step Reads Its Skills": "步骤何时读取技能",
+  "A step names at most 20 skills. `dagu validate` rejects a skill that does not exist or has an [error](L1).": "每个步骤最多指定 20 个技能。`dagu validate` 会拒绝不存在或有[错误](L1)的技能。",
+  "A step reads its skills when it starts, and again on a retry, so an edit applies to the steps that start after it. If a skill was removed or got an error in the meantime, the step fails when it starts, and the error names the skill.": "步骤启动时会读取技能，重试时也会再次读取，因此编辑会应用于之后启动的步骤。如果在此期间某个技能被移除或出现错误，步骤启动时会失败，并在错误中指出该技能。",
+  "A `chat.completion` step records the name, description, and version of each skill it read, so the run shows which instructions the model had.": "`chat.completion` 步骤会记录读取的每个技能的名称、描述和版本，因此可以在运行中查看模型收到的说明。",
+  "A step on a [worker](L1) fetches its skills from the coordinator when it starts. There is nothing to copy to the workers.": "在 [Worker](L1) 上运行的步骤会在启动时从协调器获取技能。无需将技能复制到 Worker 上。",
+  "Related": "相关内容",
+  "[Give the Model Skills](L1): how a `chat.completion` model loads skills": "[向模型提供技能](L1)：`chat.completion` 模型如何加载技能",
+  "[Skills for Coding Agents](L1): skills for coding agents, including skills from GitHub": "[编程智能体的技能](L1)：编程智能体可用的技能，包括来自 GitHub 的技能"
+}
