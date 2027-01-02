@@ -51,7 +51,7 @@ The run records who acted on each step. Acting requires permission to run DAGs.
 
 ### Approve
 
-Approving marks the step `Succeeded`. Values provided for `input` become environment variables in downstream steps:
+Approving marks the step `Succeeded`. Values provided for `input` become environment variables in downstream steps. Dagu refuses an approval with a name that `input` does not declare:
 
 ```yaml
 steps:
@@ -93,10 +93,11 @@ steps:
 
 Pushing back `draft_report` resets `prepare_report`, `draft_report`, and `publish_report`. `prepare_report` and `draft_report` run again, `draft_report` waits, and `publish_report` runs after approval.
 
-The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per feedback key, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
+The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per key in `approval.input`, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
 
 - **Feedback keys**: **Retry** in the UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
-- **Visible keys**: a step that declares `approval.input` sees only those keys from an approval push-back. A step without it sees every key.
+- **Variables**: only keys in the `approval.input` of the pushed-back step become environment variables. Without `approval.input`, the feedback is in `DAG_PUSHBACK` alone.
+- **Visible keys**: a step that runs again and declares its own `approval.input` sees only those keys.
 
 ### Reject
 

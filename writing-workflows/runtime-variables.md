@@ -261,7 +261,7 @@ When a reviewer pushes back an [approval](/writing-workflows/approval) or a [hum
 
 - `DAG_PUSHBACK`: JSON with the current `iteration`, the reviewer (`by`), a server timestamp (`at`), the latest `inputs`, and the `history` from oldest to newest.
 - `DAG_PUSHBACK_ITERATION`: the iteration as a plain number.
-- Each feedback input as its own variable, such as `FEEDBACK`.
+- Each declared feedback input as its own variable, such as `FEEDBACK`. An approval declares inputs with `approval.input`, and a human task with `push_back.form`.
 - `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`: the step's stdout log from before the rewind, when it had one.
 
 None of these is set on the first execution. A step that declares `approval.input` receives only those inputs from an approval push-back. `chat.completion` and `harness.run` steps also receive the feedback directly, with no wiring in the DAG.
