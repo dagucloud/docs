@@ -171,7 +171,7 @@ This `dagu` uses the Dagu Desktop profile. It ignores `DAGU_HOME` and the other 
 
 ### Connect an AI Client over MCP {#mcp-clients}
 
-On macOS and Linux, **Settings > Developer tools > MCP client** connects an AI client to Dagu:
+**Settings > Developer tools > MCP client** connects an AI client to Dagu:
 
 1. Choose the client. The app sets up Claude Code, Codex, Gemini CLI, Antigravity CLI, Grok Build, GitHub Copilot (the CLI and VS Code), opencode, Qwen Code, Kimi Code, Factory Droid, Amp, Kilo CLI, Cline, Kiro, pi, Cursor, Claude Desktop, and Devin Desktop. Only clients that have run in your account are listed.
 2. Choose the role of its key, from **Viewer** to **Admin**. The default is **Developer**.
