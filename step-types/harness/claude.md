@@ -159,7 +159,7 @@ Model request failed (429 rate_limit): retry 1 of 10 in 2.4s
 | `Model request failed …` | Claude Code sends the request to the model again |
 
 - Secrets of the run are hidden, as in every log.
-- To turn the progress off, add `"--output-format", "text"` to `args`. Any other `--output-format`, and a one-letter option such as `-d`, turns it off too.
+- To turn the progress off in `harness.run`, add `"--output-format", "text"` to `args`. Any other `--output-format`, and a one-letter option such as `-d`, turns it off too. In `agent.run`, it is always on.
 - `fail_on` with an `output` pattern matches these lines as well as the reply, since they are output of the step.
 - A step in a [container](./container/) shows no progress.
 

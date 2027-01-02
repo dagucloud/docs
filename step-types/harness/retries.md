@@ -66,11 +66,13 @@ flowchart LR
   C -->|"no, after limit"| X["Step fails<br/>on_limit: fail"]
 ```
 
-When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. `agent.run` adds no note. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](/ai/loops/inner-loop).
+When the check fails, Dagu saves its output and adds a note to the next prompt with the attempt number and where the output is, so the agent can read what failed. An `agent.run` step may have no tool that reads files, so its note holds the last 8 KiB of the output itself. `on_limit: fail` fails the step when the check still fails after the last attempt. See [Inner Loops](/ai/loops/inner-loop).
 
 ## Feedback From a Person {#push-back}
 
-When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a `harness.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](/ai/loops/outer-loop). A [chat step](/writing-workflows/chat-steps#the-approval-gate) instead continues its conversation with the step's prompt and the feedback. Any other `agent.run` step runs again without the feedback.
+When a [human task](/writing-workflows/human-tasks#requesting-changes) or an approval sends work back to a `harness.run` or `agent.run` step, Dagu runs the step again and adds the reviewer's feedback to its prompt. See [Outer Loops](/ai/loops/outer-loop). A [chat step](/writing-workflows/chat-steps#the-approval-gate) instead continues its conversation with the step's prompt and the feedback.
+
+The prompt of `harness.run` also names the log of the previous attempt. The prompt of `agent.run` holds the last 8 KiB of that output, unless the step runs on a [worker](/server-admin/distributed/) on another host that cannot read the log.
 
 ## Chat Steps
 

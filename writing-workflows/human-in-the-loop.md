@@ -166,7 +166,7 @@ The feedback of one push-back, as a JSON object, must fit in 16 KiB. Dagu refuse
 These AI steps get the feedback even if their prompt does not mention it:
 
 - A [`chat.completion`](/step-types/llm/) step continues its previous conversation, with the feedback as the next user message.
-- A [`harness.run`](/step-types/harness/) step gets the feedback at the end of its prompt, with the path of a file that holds its previous stdout. A [chat step](/writing-workflows/chat-steps) with a coding agent gets no such path, because the agent remembers the earlier turns.
+- A [`harness.run`](/step-types/harness/) step gets the feedback at the end of its prompt, with the path of a file that holds its previous stdout. An [`agent.run`](/step-types/harness/agent-run) step gets the last 8 KiB of that stdout instead of the path. A [chat step](/writing-workflows/chat-steps) with a coding agent gets neither, because the agent remembers the earlier turns.
 
 An AI step that runs for the first time after a push-back has nothing to revise, so its prompt stays as written. If the model needs the feedback there, put it into the prompt, such as `${FEEDBACK}`.
 

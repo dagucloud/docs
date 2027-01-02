@@ -133,7 +133,7 @@ Open the step while it runs, and select **Log**. Claude Code and Codex tell ther
 
 ![The Log tab of a running step: the agent says that it runs the tests, npm test fails, it reads and edits src/total.js, runs npm test again, and says that the tests pass](/harness-live-log.png)
 
-This works with `harness.run`. The progress is the step's **stderr**. Its **stdout**, `output:`, and the next steps get the final reply alone. Other agents print what their CLI prints, which for most is only the reply at the end.
+This works with `harness.run` and `agent.run`. The progress is the step's **stderr**. Its **stdout**, `output:`, and the next steps get the final reply alone. Other agents print what their CLI prints, which for most is only the reply at the end.
 
 The lines above are those of Claude Code. [Follow Claude Code](./claude#live) explains them.
 

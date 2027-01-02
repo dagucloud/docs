@@ -50,6 +50,8 @@ What happens:
    The work is done only when this check passes. Read the output and fix what it reports, even if the task above does not mention it.
    ```
 
+   For an [`agent.run`](/step-types/harness/agent-run) step, which may have no tool that reads files, the block holds the last 8 KiB of the output instead of the path.
+
 4. `limit: 5` allows at most five attempts. With `on_limit: fail`, Dagu checks once more after the fifth, and the step fails with `repeat limit 5 reached; condition not met` if the tests still fail.
 
 | How the loop ends | `fix` | Run |
@@ -75,7 +77,7 @@ Codex also has a sandbox of its own, `workspace-write` in the example above. The
 Each repeat starts a new agent process. Nothing carries over in the agent's memory, so each attempt starts with a fresh context window, the core of the [Ralph](https://ghuntley.com/ralph/) technique. What carries over is on disk:
 
 - **The working tree.** The previous attempt's edits are still there. The next attempt continues from them.
-- **The failed check's output.** Named in the `## Repeat Context` block. The first attempt gets no block.
+- **The failed check's output.** In the `## Repeat Context` block, or in the file that it names. The first attempt gets no block.
 - **The prompt, resolved again.** Dagu resolves `with`, `stdin`, and step `env` again for every repeat, so `${context.step.repeat_index}` counts up. The condition sees the index of the attempt that has finished.
 - **The account's agent config.** Agent CLIs load user-level instructions and hooks, such as a global `CLAUDE.md`, so a personal rule like "keep diffs minimal" steers the workflow's agents too. Run workflows under a dedicated account when that matters.
 
@@ -95,7 +97,7 @@ Short notes in a file are cheaper and more reliable than a long session that has
 
 Sending the failure back is not enough. The prompt also has to say what to do with it. Given "Implement the change described in TASK.md" and a test failure that TASK.md does not mention, an agent can read the failure, decide it is out of scope, and leave it, attempt after attempt, until the limit runs out.
 
-On a repeating `harness.run` step, the `## Repeat Context` block says it for you. When the loop body is a child workflow, which gets no such block, state the goal as the check in the prompt, and tell the agent to act on what it reports:
+On a repeating `harness.run` or `agent.run` step, the `## Repeat Context` block says it for you. When the loop body is a child workflow, which gets no such block, state the goal as the check in the prompt, and tell the agent to act on what it reports:
 
 ```text
 Implement the change described in TASK.md. The work is done only when

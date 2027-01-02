@@ -117,7 +117,7 @@ steps:
 
 | Closed by | Signal | Route back | Limit | Guide |
 |---|---|---|---|---|
-| A command | The exit code of `repeat_policy.condition` | `harness.run` gets the check's output in `## Repeat Context`. A `dag.run` child reads a file the check writes | `repeat_policy.limit` | [Inner Loops](./inner-loop) |
+| A command | The exit code of `repeat_policy.condition` | `harness.run` and `agent.run` get the check's output in `## Repeat Context`. A `dag.run` child reads a file the check writes | `repeat_policy.limit` | [Inner Loops](./inner-loop) |
 | A reviewer agent | A verdict that `output_schema` validates | A `review.json` that the next round reads | `repeat_policy.limit` on a `dag.run` step | [When the Check Needs Judgment](./inner-loop#when-the-check-needs-judgment) |
 | A person | Completing or pushing back a `human.task` | `with.push_back` appends the feedback to the prompt | The person completes the task or stops the run | [Outer Loops](./outer-loop) |
 

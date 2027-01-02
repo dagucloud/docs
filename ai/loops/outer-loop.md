@@ -107,7 +107,7 @@ The reviewer opens the run from **Cockpit**, reads `change.diff` and `test.log` 
 
 4. `evidence` saves a new diff, and `review` opens again with the iteration count and the earlier feedback shown on the task.
 
-No wiring carries the feedback: `harness.run` steps receive it automatically. The previous stdout is passed as a path, not inlined, because agent output can be large. Other steps receive it as environment variables; see [Use the Feedback in a Step](/writing-workflows/human-in-the-loop#push-back-context).
+No wiring carries the feedback: `harness.run` and `agent.run` steps receive it automatically. `harness.run` gets the previous stdout as a path, because agent output can be large. `agent.run` gets its last 8 KiB in the prompt, because its agent may have no tool that reads files. Other steps receive it as environment variables; see [Use the Feedback in a Step](/writing-workflows/human-in-the-loop#push-back-context).
 
 ## Review the Plan First
 

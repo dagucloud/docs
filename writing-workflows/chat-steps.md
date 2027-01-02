@@ -84,7 +84,7 @@ Open the run and select **Reply**, or select the waiting step in the graph. The 
 
 - **To send a message,** type it and press Enter, or select **Send**. Shift+Enter starts a new line.
 - **To accept the last reply,** select the button above the message field. This ends the chat. The button says what comes next: **Continue to record** when one step depends on the chat, **Continue** when several do, and **Finish chat** when none does or when the step needs an approval. If the step has an `output`, the line beside the button names the variable that gets the last reply.
-- **While the agent works,** a reply of `chat.completion` appears as the model writes it. A turn of `harness.run` or `agent.run` shows how long it has taken, and its log under **Show log**. For Claude Code and Codex in `harness.run`, the log shows [what the agent does](/step-types/harness/#live). You can already type the next message and send it after the reply.
+- **While the agent works,** a reply of `chat.completion` appears as the model writes it. A turn of `harness.run` or `agent.run` shows how long it has taken, and its log under **Show log**. For Claude Code and Codex, the log shows [what the agent does](/step-types/harness/#live). You can already type the next message and send it after the reply.
 
 The **Chat** tab under the graph keeps the conversation of every chat step. A chat whose run failed or was stopped stays there, but takes no more messages. An image in a reply shows as a link, so that a reply cannot make your browser contact another site.
 

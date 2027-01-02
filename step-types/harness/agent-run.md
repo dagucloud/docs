@@ -178,8 +178,6 @@ The pages about custom harnesses and ACP agents describe `harness.run`. In `agen
 ## What Works Only in `harness.run` {#limits}
 
 - **Containers.** `agent.run` can use a [sandbox](#where) instead.
-- **Progress in the log.** The log does not show what the agent does while it works.
-- **Feedback in the prompt.** After a failed check or a push-back, the step runs again with the same prompt. Only a [chat step](/writing-workflows/chat-steps) gets the feedback of the push-back. See [Fallbacks and Loops](./retries#repeating-until-a-check-passes).
 - **Defaults of the workflow.** The top-level `harness:` does not apply. Set `provider` on the step, as a name and not as a `${...}` reference.
 - **Places.** The step cannot be in `foreach.steps`, or in a workflow with `type: agent`.
 - **Goose on Windows.** `agent.run` cannot run Goose there.
