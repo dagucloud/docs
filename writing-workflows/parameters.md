@@ -231,7 +231,7 @@ steps:
   - run: ./deploy.sh "${params.environment}"
 ```
 
-With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and so are names outside `properties`, unless `additionalProperties` or a `patternProperties` entry admits them. A schema that declares its properties through `$ref` or `allOf` at the root decides names itself: add `unevaluatedProperties: false` to reject other names. The UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
+With a schema, overrides must be named (`environment=prod`). Positional overrides are rejected, and so are names outside `properties`, unless `additionalProperties` or a `patternProperties` entry admits them. The `properties` of a schema that the root brings in through `$ref`, `allOf`, or another composition keyword count too. The UI builds a form when every property is a scalar (`string`, `integer`, `number`, `boolean`) or a fixed choice. Other schemas are still validated, and the dialog shows a raw parameter editor instead.
 
 ::: details How Dagu decides that params is a schema
 - `type: object` together with `properties` makes a top-level schema. `properties` alone is a plain map of parameters.

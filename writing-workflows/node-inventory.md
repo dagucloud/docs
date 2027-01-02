@@ -4,7 +4,7 @@ description: Define SSH hosts as labeled nodes in named inventories, manage thei
 
 # Node Inventory
 
-A **node** is a machine on which a workflow can run steps. A node inventory is a named list of nodes that Dagu reaches over SSH, with labels such as `web` or `env=prod`. A workflow selects nodes by these labels, so you can add or replace a machine without a change to the workflow. [Workers](#workers-as-nodes) that set a valid ID are nodes too.
+A **node** is a machine on which a workflow can run steps. A node inventory is a named list of nodes that Dagu reaches over SSH, with labels such as `web` or `env=prod`. A workflow selects nodes by these labels, so you can add or replace a machine without a change to the workflow. [Workers](#workers-as-nodes) that set a valid ID are nodes too. Each [namespace](/web-ui/namespaces) has its own inventories and trusted host keys, and all namespaces share the workers.
 
 This page shows how to define and manage nodes. To run steps on them, see [Node Targeting](/writing-workflows/node-targeting).
 

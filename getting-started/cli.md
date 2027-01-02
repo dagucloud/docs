@@ -58,6 +58,9 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | --- | --- | --- |
 | [`context`](#context) | Add and select remote servers for the CLI | |
 | [`config`](#config) | Show resolved paths and settings | |
+| [`namespace`](#namespace) | Create, list, and delete namespaces | |
+| [`migrate workspaces`](#migrate-workspaces) | Preview the upgrade of a v2 install to namespaces | |
+| [`migrate undo`](#migrate-undo), [`migrate redo`](#migrate-redo) | Go back to v2 after the upgrade, or upgrade again | |
 | [`profile`](#profile) | Manage runtime profiles | |
 | [`secret`](#secret) | Print a secret's value | |
 | [`nodes`](#nodes) | Manage SSH node inventories and worker nodes | yes |
@@ -90,13 +93,25 @@ The `dagu` binary runs workflows, inspects their runs, serves the UI, and manage
 | `--context <name>` | CLI context to use (default: the current context, or `local`) |
 | `-c, --config <file>` | Configuration file (default: `~/.config/dagu/config.yaml`) |
 | `--dagu-home <dir>` | Use this directory as `DAGU_HOME` for this command |
+| `--namespace <name>` | [Namespace](/web-ui/namespaces) the command addresses (default: `DAGU_NAMESPACE`, else the namespace whose DAG directory holds the current directory, else `default`) |
 | `-q, --quiet` | Suppress output |
 | `--cpu-profile` | Write a CPU profile to `cpu.pprof` |
 | `-h, --help` | Show help |
 
-`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet`.
+`version`, `schema`, `completion`, `peer init`, `xlsx inspect`, and `xlsx read` do not take `--config`, `--dagu-home`, `--namespace`, `--quiet`, or `--cpu-profile`. `example` takes no `--quiet` or `--namespace`, and the `migrate` commands take no `--namespace`, `--quiet`, or `--cpu-profile`. `sync` works on the default namespace only, and fails when another one is addressed. `start-all`, `server`, `scheduler`, `coordinator`, and `worker` serve every namespace and refuse `--namespace`.
 
-A DAG argument is the name of a DAG in the DAGs directory, or a path to a YAML file. `restart` and `human-task` take the DAG name only.
+A DAG argument is the name of a DAG in the addressed namespace, or a path to a YAML file. `human-task` takes the DAG name only. A file of another namespace is refused, except by [`test`](#test), which runs each test file in the namespace of its DAG. A file in the [library](/web-ui/namespaces#library), or outside every namespace, runs in the addressed namespace.
+
+A DAG name that the addressed namespace lacks fails the command. When other namespaces have a DAG of that name, a command that loads the DAG, such as `start`, `enqueue`, `validate`, or `stop` without `--run-id`, names them and the `--namespace` to pass. When the library has one, it names the library DAG's file:
+
+```text
+$ dagu start slow
+Error: failed to load DAG from slow: DAG slow not found in namespace default; namespaces with a DAG of that name: weather. Run the command with --namespace weather
+```
+
+Commands that read run history, such as `status` and `retry`, give no such hint.
+
+A namespace name that no namespace has fails the command too, and the error says whether `--namespace` or `DAGU_NAMESPACE` named it, so a stale `DAGU_NAMESPACE` is easy to spot. Run [`dagu namespace list`](#namespace) to see the namespaces.
 
 ## Remote Contexts
 
@@ -115,6 +130,7 @@ dagu --context staging status nightly-backup
 
 - `--server` is the API base URL, not the UI URL. With `base_path: /dagu` on the server, use `https://example.com/dagu/api/v1`.
 - Remote commands act on DAGs that exist on that server. Pass the DAG's file name or unique name; a local path such as `./job.yaml` is rejected.
+- `--namespace`, else `DAGU_NAMESPACE`, names a [namespace](/web-ui/namespaces) of that server, else the command addresses `default`. The current directory does not choose. When the server does not have the namespace, or the context's API key cannot see it, the command fails before it changes anything.
 - `--profile` on `start` and `enqueue`, and `--recursive-output` on `start`, work only in the local context. To pick a profile on a remote server, use the UI or the REST API `profile` field.
 - Contexts are stored under `paths.contexts_dir`, with API keys encrypted at rest. Manage them with [`context`](#context).
 
@@ -270,7 +286,7 @@ dagu stop etl
 dagu stop --run-id 0358hGcngBQM7KuBv8W6h3 etl
 ```
 
-With `--run-id`, it also cancels a pending automatic retry of that run. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
+With `--run-id`, it also cancels a pending automatic retry of that run, and ends a queued run of a DAG that runs on [workers](/server-admin/distributed/) that no worker has taken yet, as `aborted`. A root run that waits for an [approval](/writing-workflows/approval) or a [human task](/writing-workflows/human-tasks) ends as `aborted`, and its unstarted steps do not run. A [retry](#retry) of it opens its human tasks again.
 
 ### `restart`
 
@@ -346,7 +362,7 @@ The run must be running or waiting. `release` continues a waiting run in the for
 
 ### `dequeue`
 
-Remove a queued run, or the oldest item of a queue.
+Remove a queued run, or the addressed namespace's next run in a queue.
 
 ```bash
 dagu dequeue [--dag-run <dag>:<run-id>] <queue>
@@ -354,13 +370,13 @@ dagu dequeue [--dag-run <dag>:<run-id>] <queue>
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the oldest queued item is removed |
+| `-d, --dag-run` | The run to remove, as `<dag-name>:<run-id>`. Without it, the next queued run of the addressed namespace is removed. A [remote context](#remote-contexts) looks for that run among the first 101 of the queue, and past them asks for this flag |
 
 ```bash
 dagu dequeue default --dag-run etl:batch-001
 ```
 
-A removed run that never started is deleted, so it leaves no entry in the run history.
+A removed run that never started is deleted, so it leaves no entry in the run history. A dequeued retry leaves the run as its earlier attempt ended. A run that a [service's](/writing-workflows/services) restart policy queued stays in the history as `aborted`. An `unless-stopped` service then stays stopped, and an `always` service starts a new run after the wait. A queued run of a DAG that runs on [workers](/server-admin/distributed/) is dropped at the coordinator too, so no worker starts it later.
 
 ### `backfill`
 
@@ -512,18 +528,18 @@ dagu status hello
 Succeeded - 2026-12-04T15:15:04.416+09:00
 
 dag: hello (151ms)
-├─log: ~/.dagu/logs/hello/dag-run_.../dag-run_....log
+├─log: ~/.dagu/data/namespaces/default/logs/hello/dag-run_.../dag-run_....log
 │
 ├─hello (60ms) [succeeded]
 │ ├─echo "Hello from Dagu!"
 │ │
-│ └─stdout: ~/.dagu/logs/hello/dag-run_.../hello....out
+│ └─stdout: ~/.dagu/data/namespaces/default/logs/hello/dag-run_.../hello....out
 │     Hello from Dagu!
 │
 └─step_2 (29ms) [succeeded]
   ├─echo "Running step 2"
   │
-  └─stdout: ~/.dagu/logs/hello/dag-run_.../step_2....out
+  └─stdout: ~/.dagu/data/namespaces/default/logs/hello/dag-run_.../step_2....out
       Running step 2
 
 Result: Succeeded
@@ -570,7 +586,7 @@ Run IDs are never truncated. JSON output has `name`, `dagRunId`, `status`, `star
 
 ### `ps`
 
-List the runs in progress on this host, which are those whose process still reports that it is alive.
+List the runs in progress on this host, which are those whose process still reports that it is alive. The list has the runs of every namespace, and the runs of the [library](/web-ui/namespaces#library) DAGs that each namespace started. `--namespace` or `DAGU_NAMESPACE` narrows it to one namespace and its library runs; the current directory does not.
 
 ```bash
 dagu ps [flags]
@@ -586,11 +602,17 @@ dagu ps [flags]
 dagu ps --dag etl
 ```
 
-The table has `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. The group is the DAG's queue, or the DAG name when it has none.
+The table has `NAMESPACE`, `DAG`, `RUN_ID`, `ATTEMPT`, `STARTED` (UTC), `GROUP`, and `FRESH`. A library DAG's run reads `<DAG> (library)`. The group is the DAG's queue, or the DAG name when it has none. With `--format json`, each item carries `namespace`, and `library: true` for a library DAG's run.
+
+```text
+NAMESPACE  DAG                RUN_ID                  ATTEMPT  STARTED               GROUP    FRESH
+teamx      libslow (library)  035DKieC3lSC3b02ppCEpf  5ee8c2   2026-12-12T09:36:38Z  libslow  yes
+weather    slow               035DKieC3lZFcHHct18jh7  7d73d7   2026-12-12T09:36:38Z  slow     yes
+```
 
 ### `ls`
 
-List the DAG definitions in the DAGs directory. A pattern filters by a substring of the name or file name.
+List the DAG definitions of the addressed namespace. A pattern filters by a substring of the name or file name.
 
 ```bash
 dagu ls [flags] [pattern]
@@ -664,7 +686,7 @@ dagu test --init workflows/release.yaml
 dagu test --format junit workflows/ > dagu-test.xml
 ```
 
-- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the DAGs directory is used.
+- A DAG file or name runs the `.test.yaml` or `.test.yml` file beside it. A directory runs every test file under it and also loads each DAG without tests, so a DAG that fails to load fails the command. Without arguments, the addressed namespace's DAG directory is used, with the test files beside its DAG files that run in place. Each test file runs in the namespace of the DAG it tests.
 - Exit code: `0` when every case passed, `1` when a case failed, `2` when a test file, case, DAG without tests, or argument is invalid. With `--update`, a test file edited during the run is left unwritten and the command exits `1`.
 - See [Running Tests in CI](/writing-workflows/workflow-tests#running-tests-in-ci).
 
@@ -707,7 +729,8 @@ dagu start-all [flags]
 | --- | --- |
 | `-s, --host` | UI bind address (default `127.0.0.1`) |
 | `-p, --port` | UI port (default `8080`) |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default namespace |
+| `--namespaces-dir` | Directory that holds the DAG directories of the other [namespaces](/web-ui/namespaces) |
 | `--coordinator.host` | Coordinator bind address (default `127.0.0.1`) |
 | `--coordinator.port` | Coordinator gRPC port (default `50055`) |
 | `--coordinator.advertise` | Address workers use to reach the coordinator (default: the host name) |
@@ -732,7 +755,8 @@ dagu server [flags]
 | --- | --- |
 | `-s, --host` | Bind address (default `127.0.0.1`) |
 | `-p, --port` | Port (default `8080`) |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default namespace |
+| `--namespaces-dir` | Directory that holds the DAG directories of the other namespaces |
 | `-t, --tunnel` | Turn on [tunnel mode](/server-admin/tunnel) for remote access |
 | `--tunnel-token` | Tailscale auth key for headless sign-in |
 | `--tunnel-https` | Use HTTPS on Tailscale (HTTPS must be enabled in the Tailscale admin console) |
@@ -747,12 +771,13 @@ dagu server --host 0.0.0.0 --port 9000
 Run the scheduler in the foreground. It starts runs on their schedules, and starts the runs that wait in queues.
 
 ```bash
-dagu scheduler [-d <dags-dir>]
+dagu scheduler [-d <dags-dir>] [--namespaces-dir <dir>]
 ```
 
 | Flag | Description |
 | --- | --- |
-| `-d, --dags` | DAGs directory |
+| `-d, --dags` | DAGs directory of the default namespace |
+| `--namespaces-dir` | Directory that holds the DAG directories of the other namespaces |
 
 ### `coordinator`
 
@@ -771,7 +796,7 @@ dagu coordinator [flags]
 | `--peer.cert-file`, `--peer.key-file` | TLS certificate and key |
 | `--peer.client-ca-file` | CA that verifies worker certificates (mutual TLS) |
 | `--peer.ca-cert-file`, `--peer.ca-key-file` | Peer CA for built-in TLS, from [`peer init`](#peer-init) |
-| `--peer.insecure` | How this process connects to a coordinator: `true` never uses TLS, `false` always does. Unset tries built-in TLS when its CA is known, else connects without TLS (h2c) |
+| `--peer.insecure` | How this process connects to a coordinator: `true` never uses TLS, `false` always does. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else plaintext |
 | `--peer.skip-tls-verify` | Skip certificate verification |
 
 ```bash
@@ -806,7 +831,7 @@ dagu worker --worker.coordinators 192.168.1.20:50055 --worker.invite 'dagu1.<pin
 dagu worker --worker.coordinators coordinator-1:50055 --worker.labels gpu=true,region=us-east-1
 ```
 
-`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes; see [Troubleshoot Worker Connections](/server-admin/distributed/troubleshooting#check-worker-connections).
+`GET /ready` answers `503` until the first heartbeat succeeds. `--check` registers nothing and exits `0` when every coordinator passes. It fails a coordinator older than v3.0, from which the worker takes no task. See [Troubleshoot Worker Connections](/server-admin/distributed/troubleshooting#check-worker-connections).
 
 ### `worker invite`
 
@@ -874,7 +899,7 @@ dagu context test prod
 
 ### `config`
 
-Print the paths that Dagu uses, or every setting with its value and source.
+Print the paths that Dagu uses, with those of the addressed namespace, or every setting with its value and source.
 
 ```bash
 dagu config [--values [--format table|json]]
@@ -887,20 +912,85 @@ dagu config [--values [--format table|json]]
 
 ```text
 $ dagu config --dagu-home ~/.dagu
+Config file:              ~/.dagu/config.yaml
+Namespace:                default
 Base config:              ~/.dagu/base.yaml
 DAGs directory:           ~/.dagu/dags
+Namespaces directory:     ~/.dagu/namespaces
 Wiki directory:           ~/.dagu/dags/wiki
-DAG runs:                 ~/.dagu/data/dag-runs
-DAG-run work directory:   ~/.dagu/data/dag-run-work
+DAG runs:                 ~/.dagu/data/namespaces/default/runs
+DAG-run work directory:   ~/.dagu/data/namespaces/default/state/dag-run-work
 Data directory:           ~/.dagu/data
 ...
 ```
 
 Values are shown before Dagu derives its own, so a derived setting can be empty. See [Check Effective Settings](/server-admin/configuration#check-effective-settings).
 
+### `namespace`
+
+Create, list, and delete [namespaces](/web-ui/namespaces) on this host's installation.
+
+| Subcommand | What it does |
+| --- | --- |
+| `list` | List each namespace with its display name, state, and DAG directory. A `missing` namespace's DAG directory is gone; a `deleting` namespace's delete is running or stopped partway |
+| `create <name>` | Register a namespace and create its DAG directory, `<paths.namespaces_dir>/<name>/`, when it does not exist. Every server, scheduler, and coordinator starts using it without a restart |
+| `delete <name>` | Remove the namespace's DAG directory, runs, logs, settings, and role grants, and each API key and service account left with no role, once every server, scheduler, and coordinator has let go of it. It names what it removes and asks `Continue? [y/N]` first. `-y, --yes` deletes without asking, and is required without a terminal. Deleting a `deleting` namespace finishes its delete |
+
+```bash
+dagu namespace create billing
+dagu namespace list
+```
+
+```text
+NAME     DISPLAY NAME  STATE   DAG DIRECTORY
+default  default       active  /var/lib/dagu/dags
+billing  billing       active  /var/lib/dagu/namespaces/billing
+```
+
+In a script, pass `--yes`:
+
+```bash
+dagu namespace delete --yes billing
+```
+
+A name is 1 to 64 ASCII letters, digits, `-`, and `_`, starting with a letter or digit, and never changes. See [Names](/web-ui/namespaces#names). Delete is refused, changing nothing, for the default namespace and in the cases [Delete a Namespace](/web-ui/namespaces#delete-a-namespace) lists.
+
+### `migrate workspaces`
+
+Print what the first start of v3.0 does to a v2 install: the namespace each workspace becomes, the DAG files that run in place, the paths of state that move, and each item that needs attention, with what to do.
+
+```bash
+dagu migrate workspaces [--config <file>] [--dagu-home <dir>]
+```
+
+It changes nothing on disk and takes no lock, so it can run while v2 still serves the install, or against a copy of it. Once the install is migrated, it prints the report that the migration recorded, and until when [`migrate undo`](#migrate-undo) can be used. It exits `0` whether or not items need attention, and non-zero when it cannot read the install or a migration has started and not finished. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#preview-the-migration).
+
+### `migrate undo`
+
+Give the state of an install that v3.0 migrated back to v2, with the runs that v3.0 made. It works for 30 days after the migration.
+
+```bash
+dagu migrate undo [--dry-run] [--yes] [--config <file>] [--dagu-home <dir>]
+```
+
+| Flag | Description |
+| --- | --- |
+| `--dry-run` | Show what goes back, and change nothing |
+| `-y, --yes` | Do not ask. Without a terminal, `--yes` or `--dry-run` is required |
+
+It changes nothing, and names what is active, while a server, scheduler, coordinator, or run on this host uses the state. It cannot detect a server on another host. If it stops partway, run it again. Afterwards, v3.0 commands leave the state alone until [`migrate redo`](#migrate-redo). See [Go Back to v2](/server-admin/upgrade-to-v3#roll-back) for the whole procedure and what goes back.
+
+### `migrate redo`
+
+After `migrate undo`, let the next start of v3.0 migrate the state again.
+
+```bash
+dagu migrate redo [--config <file>] [--dagu-home <dir>]
+```
+
 ### `profile`
 
-Manage [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the UI](/web-ui/profiles) or the REST API.
+Manage the addressed namespace's [runtime profiles](/writing-workflows/runtime-profiles) in this host's data directory. For a remote server, use [Profiles in the UI](/web-ui/profiles) or the REST API.
 
 | Subcommand | What it does |
 | --- | --- |
@@ -920,21 +1010,17 @@ printf '%s\n' "$PROD_API_TOKEN" | dagu profile set-secret prod API_TOKEN --value
 
 ### `secret`
 
-Print the value of a [secret ref](/web-ui/secrets) from this host's data directory.
+Print the value of the addressed namespace's [secret ref](/web-ui/secrets) from this host's data directory, as the namespace's runs resolve it.
 
 ```bash
-dagu secret resolve <ref> [--workspace <name>]
+dagu secret resolve <ref>
 ```
-
-| Flag | Description |
-| --- | --- |
-| `--workspace` | Look in this workspace first, then Global, as a run does (default: Global) |
 
 ```bash
-export OPENAI_API_KEY="$(dagu secret resolve prod/openai-api-key)"
+export OPENAI_API_KEY="$(dagu secret resolve --namespace billing prod/openai-api-key)"
 ```
 
-The value is printed without a trailing newline. The command fails for an unknown workspace and for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The UI and REST API never return secret values.
+The value is printed without a trailing newline. The command fails for a disabled, missing, or empty secret. With [audit logging](/server-admin/server#audit-logging) on, each read is recorded, and the value is not printed if the entry cannot be written. The UI and REST API never return secret values.
 
 ### `nodes`
 
@@ -996,13 +1082,13 @@ See [Manage Sandboxes](/writing-workflows/sandbox/manage).
 
 ### `sync`
 
-Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). Requires `git_sync.enabled: true`.
+Pull and publish DAGs, Wiki pages, calendars, and other files tracked by [Git Sync](/server-admin/git-sync). It works on the Git Sync of the default namespace, which `git_sync` in `config.yaml` or the **Files** page of the UI turns on. When the addressed namespace is another one, the command fails: use the UI or REST API for that namespace.
 
 | Subcommand | What it does |
 | --- | --- |
 | `status` | Repository, branch, last sync, counts per state, and the items not in sync |
 | `pull` | Pull from the remote. Unchanged local items deleted remotely are removed; locally edited ones become conflicts. After a rename, the output names each suspended DAG that is not suspended under its new name, and each webhook that kept the old name |
-| `publish <item> \| --all` | Commit and push an item, or every modified and untracked item. `-m` sets the message; `-f, --force` publishes over a conflict |
+| `publish <item> \| --all` | Commit and push an item, or every modified and untracked item, [new files](/server-admin/git-sync#new-files) such as scripts included. It never deletes a file from the remote. `-m` sets the message; `-f, --force` publishes over a conflict |
 | `discard <item>` | Throw away local changes to an item |
 | `forget <item>...` | Drop state entries of missing, untracked, or conflicting items. Files are not touched |
 | `cleanup` | Drop every missing entry from the state. Files are not touched |
@@ -1108,12 +1194,12 @@ dagu upgrade [flags]
 | Flag | Description |
 | --- | --- |
 | `--check` | Only report whether an update is available |
-| `-v, --version` | Version to install, such as `v2.32.0` |
+| `-v, --version` | Version to install, such as `v3.0.0` |
 | `--dry-run` | Show what would happen |
 | `--backup` | Keep a copy of the current binary |
 | `--pre-release` | Include pre-releases |
 | `-f, --force` | Allow a downgrade |
-| `-y, --yes` | Skip prompts |
+| `-y, --yes` | Skip prompts. A new major version also needs `--version` |
 
 ```bash
 dagu upgrade --check
@@ -1122,13 +1208,15 @@ dagu upgrade
 
 It refuses Homebrew, Snap, `go install`, and container installs and prints their upgrade command instead. When Dagu runs as the service an installer set up, it offers to restart the service; with `--yes` it prints the commands. See [Upgrade](/server-admin/upgrades).
 
+A new major version can convert the data so that the old version cannot read it. `dagu upgrade` then says what to do first, and `--yes` installs it only when `--version` names it.
+
 ### `version`
 
 Print the version.
 
 ```text
 $ dagu version
-2.32.0
+3.0.0
 ```
 
 ### `schema`
@@ -1487,10 +1575,11 @@ dagu --dagu-home /tmp/dagu-ci start etl.yaml
 ```text
 $DAGU_HOME/
 ├── config.yaml   # server configuration
-├── base.yaml     # defaults shared by every DAG
-├── dags/         # DAG files
-├── data/         # run history, queues, and state
-└── logs/         # run and admin logs
+├── base.yaml     # base config of the default namespace
+├── dags/         # DAG files of the default namespace
+├── namespaces/   # DAG directories of the other namespaces
+├── data/         # runs, logs, queues, and state
+└── logs/         # admin logs
 ```
 
 Settings resolve in this order: command-line flags, then environment variables, then the configuration file. Run [`dagu config`](#config) to see the result. Every setting and its variable is in [Configuration](/server-admin/configuration).

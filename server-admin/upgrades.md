@@ -6,6 +6,10 @@ description: Upgrade a Dagu server with one command, with an AI agent, or from t
 
 Back up, install the new version, and restart.
 
+::: warning From 2.x to 3.0
+Follow [Upgrade to v3.0](/server-admin/upgrade-to-v3) instead. The first start of v3.0 moves the data into namespaces, and every v2 server, scheduler, and coordinator has to stop before it. For 30 days, [`dagu migrate undo`](/server-admin/upgrade-to-v3#migrate-undo) gives the data back to v2.
+:::
+
 ## Upgrade a Server {#upgrade-a-server}
 
 1. [Back up your data](/server-admin/backup-restore), and check the [release notes](https://github.com/dagucloud/dagu/releases) for required actions.
@@ -45,7 +49,7 @@ Back up, install the new version, and restart.
 3. Restart the server. `dagu upgrade` offers to do it, and apt, dnf, and Docker Compose do it for you.
 4. Run `dagu version` to confirm the new version.
 
-To install a specific version, run `dagu upgrade --version v2.x.y`. See [all options](/getting-started/cli#upgrade).
+To install a specific version, run `dagu upgrade --version v3.x.y`. See [all options](/getting-started/cli#upgrade).
 
 ## Upgrade With an AI Agent {#upgrade-with-an-ai-agent}
 

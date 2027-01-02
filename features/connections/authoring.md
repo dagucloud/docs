@@ -25,13 +25,13 @@ The page of an MCP connection lists the tools of its server. To try a tool and u
       state: open
 ```
 
-This needs the role `developer` or above in the workspace. If the MCP server asks for a confirmation, its form appears below the tool, and only you can answer it. The copied step escapes each `$` in the arguments, so that Dagu does not read it as a reference.
+This needs the role `developer` or above in the namespace. If the MCP server asks for a confirmation, its form appears below the tool, and only you can answer it. The copied step escapes each `$` in the arguments, so that Dagu does not read it as a reference.
 
 ### From the CLI
 
 ```bash
-dagu connection tools tracker --workspace ops
-dagu connection call tracker --workspace ops --tool create_issue --args '{"title": "Disk full"}'
+dagu connection tools tracker --namespace ops
+dagu connection call tracker --namespace ops --tool create_issue --args '{"title": "Disk full"}'
 ```
 
 `dagu connection call` prints the result as JSON. It asks before it calls a tool that is not marked read-only. `--yes` skips this question.
@@ -40,7 +40,7 @@ A confirmation form of the MCP server always needs a person. Without a terminal,
 
 ## Visual Editor {#step-forms}
 
-The form of a step offers the connections of the DAG's workspace that the step can use:
+The form of a step offers the connections of the DAG's namespace that the step can use:
 
 - **`mcp.call`:** Pick the connection, then one of its tools. The form then shows a field for each argument of the tool.
 - **`http.request`:** Pick the connection whose token the request sends.
@@ -68,7 +68,7 @@ The form shows a warning in these cases, but you can still save and run the DAG:
 
 ### Editor Completion
 
-The editor completes connection fields from the workspace that the DAG's `workspace` label names, or from `global` without the label:
+The editor completes connection fields from the connections of the DAG's namespace:
 
 | Field | Suggestions |
 | --- | --- |
@@ -85,14 +85,13 @@ The editor also checks the connections that a DAG names. You can save a DAG that
 
 | Warning | Cause |
 | --- | --- |
-| `connection "x" is not in workspace "ops"; a run fails before its first step` | The workspace of the DAG has no connection with this name. For a mail account or `smtp`, the warning says that mail sent through it fails |
+| `connection "x" is not in namespace "ops"; a run fails before its first step` | The namespace of the DAG has no connection with this name. For a mail account or `smtp`, the warning says that mail sent through it fails |
 | `connection "x" is an mcp connection, whose token is only for its MCP server; use an oauth2 connection` | `http.request`, a mail account, or `smtp` names an `mcp` connection |
 | `http.request URL ... is not HTTPS`, or its host `is not one of its bound hosts` | The step has a written-out URL that the connection does not send its token to. A URL from a reference, such as `${params.URL}`, gets no warning, and fails the step instead |
 | `takes no server`, or `server "..." is not one of its services` | An `mcp.call` sets `server` with an `mcp` or `oauth2` connection |
-| `the DAG's workspace labels name no single valid workspace` | The `workspace` label is malformed, or the DAG names two workspaces |
 | `the oauth block is deprecated, and keeps working; ...` | A mail account or `smtp` has an `oauth` block. See [Move From `oauth` Blocks](/features/connections/import#the-editor-warning) |
 
-The other [checks before a run](/features/connections/steps#checks-before-the-run) appear as warnings too. The editor does not check whether a connection is signed in. It shows these warnings only to users with a role in the workspace of the DAG.
+The other [checks before a run](/features/connections/steps#checks-before-the-run) appear as warnings too. The editor does not check whether a connection is signed in. It shows these warnings only to users with a role in the namespace of the DAG.
 
 ## Starter DAG
 
@@ -137,9 +136,9 @@ The REST API returns it at `GET /connection-templates?connection=tracker`.
 An AI client that uses [Dagu's MCP server](/mcp/) can look up connections while it writes a DAG:
 
 - `dagu_read` with `target=connections` lists them, 50 per page by default.
-- `dagu_read` with `target=connection` and a `name` shows one connection. It includes the tools of its MCP server for the role `developer` or above.
+- `dagu_read` with `target=connection` and a `name` shows one connection. It includes the tools of its MCP server for the role `developer` or above in the namespace.
 
-Both return names, providers, hosts, and status, and never a token or a secret.
+Both read the namespace that `namespace` names, or the default namespace without it. They return names, providers, hosts, and status, and never a token or a secret.
 
 ## Limits of Try It
 

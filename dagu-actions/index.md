@@ -47,7 +47,7 @@ flowchart LR
 | [Built-in action](/step-types/) | `action: http.request` | Dagu itself | A step in the same run |
 | [Official action](/dagu-actions/official) | `action: python-script@v1` | A `github.com/dagucloud/*` repository | A child run, a separate run of the package's workflow |
 | [Third-party action](/dagu-actions/third-party) | `action: acme/notify@v1.2.0` | Any Git repository with a `dagu-action.yaml` | A child run of the package's workflow |
-| [Custom action](/dagu-actions/custom) | `action: release.announce` | `actions:` in the DAG file, or in the [base config](/server-admin/base-config) that all DAGs share | One built-in step in the same run |
+| [Custom action](/dagu-actions/custom) | `action: release.announce` | `actions:` in the DAG file, or in the [base config](/server-admin/base-config) that the DAGs of a namespace share | One built-in step in the same run |
 
 Official actions cover Node.js and Python scripts, dbt, DuckDB, FFmpeg, the GitHub CLI, and file transfer with rclone.
 

@@ -56,6 +56,8 @@ curl -X POST http://localhost:8080/api/v1/webhooks/deploy-app \
 
 Dagu queues the run with trigger type `webhook` and answers at once. Follow the run in the UI or with the returned `dagRunId`.
 
+This URL starts a workflow of the default namespace. For another [namespace](/web-ui/namespaces), put its name before the workflow, as in `/api/v1/webhooks/billing/deploy-app`. The **Endpoint** in the panel shows the right URL.
+
 ## Payload Handling
 
 The run receives the request body in three variables:

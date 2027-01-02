@@ -19,10 +19,10 @@ A badge beside the ID marks what needs a look:
 | `Late heartbeat` | The last [heartbeat](#health-monitoring) is 5 to 15 seconds old |
 | `Not responding` | No heartbeat for 15 seconds |
 | `Older version`, `Newer version` | The worker runs another Dagu version than the server |
-| `Default namespace only` | The worker gets only runs of the default namespace |
+| `Default namespace only` | The worker is older than v3.0, and gets only runs of the default [namespace's](/web-ui/namespaces) own DAGs |
 | `Plaintext` | The worker connects without TLS. See [Plaintext Connections](../troubleshooting#plaintext-connections-on-system-status). |
 
-Click a worker to see its running runs, version, connection, and last heartbeat.
+Click a worker to see its running runs, version, connection, and last heartbeat. A run of another namespace than the selected one shows its namespace and opens there. Runs of namespaces in which you have no role are left out.
 
 Admins also find **Add worker** there, the **Invites** list below the workers, and **Remove** in the `...` menu of workers that joined with an invite. See [Add and Remove Workers](./add-and-remove).
 
@@ -43,7 +43,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
       "busyPollers": 1,
       "healthStatus": "healthy",
       "lastHeartbeatAt": "2026-12-04T06:00:00Z",
-      "version": "2.32.0",
+      "version": "3.0.0",
       "versionDrift": "none",
       "connection": "certificate",
       "environment": "host",
@@ -51,6 +51,7 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
         {
           "dagName": "train-model",
           "dagRunId": "20261204_060000",
+          "namespace": "ml",
           "rootDagRunName": "train-model",
           "startedAt": "2026-12-04T06:00:00Z"
         }
@@ -65,6 +66,8 @@ curl -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/workers
 - `connection` is `certificate`, `tls`, or `plaintext`. A `plaintext` worker also has `plaintextReason`.
 - A `certificate` worker has `certificateId` and `inviteId`, and `removing` while its removal waits for its runs.
 - `environment` is `host`, `container`, or `kubernetes`.
+- Each running task's `namespace` names the namespace of its run. Tasks of namespaces the caller has no role in are left out.
+- `defaultNamespaceOnly` is `true` for a worker older than v3.0, which gets only runs of the default namespace's own DAGs.
 :::
 
 ## How a Worker Runs

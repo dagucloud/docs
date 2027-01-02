@@ -99,7 +99,7 @@ The mailbox decides which sign-in works:
 | Microsoft 365, Outlook.com | `provider: microsoft`, and [`connection`](#connection) or [`oauth`](#oauth). They do not accept passwords over IMAP. |
 | Any other mail server | `password` or [`connection`](#connection), and the server in `imap` and `smtp`. See [Mail Servers](#providers-and-servers). |
 
-To use an account in every DAG, define it in the [base config](/server-admin/base-config#mail-accounts), the file with the settings that all DAGs share. An entry in a DAG replaces the whole base entry for the same address.
+To use an account in every DAG of a [namespace](/web-ui/namespaces), define it in the namespace's [base config](/server-admin/base-config#mail-accounts), the file with the settings that its DAGs share. An entry in a DAG replaces the whole base entry for the same address.
 
 ## Find Email
 

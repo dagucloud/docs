@@ -112,7 +112,7 @@ A start schedule entry in object form accepts two more keys:
 | `calendar` | The calendar whose business days the entry runs on, or `none` |
 | `business_days` | Integers from 1 to 23 or -23 to -1: the business days of the month to keep. `1` is the first, `-1` the last. |
 
-A DAG-level `calendar` applies to every start schedule entry that names none, plain strings included. A [base config](/server-admin/base-config) may set it for every DAG.
+A DAG-level `calendar` applies to every start schedule entry that names none, plain strings included. A [base config](/server-admin/base-config) may set it for every DAG of its namespace.
 
 ```yaml
 calendar: weekdays
@@ -145,7 +145,7 @@ The page also lists the workflows that use the calendar and the calendars it inc
 
 - A calendar cannot be deleted while a start schedule uses it, directly or through an include, or while another calendar includes it.
 - The built-in `weekdays` is read-only.
-- Creating, saving, and deleting need `permissions.write_dags` and, where roles apply, the developer role or above. Calendars serve every workspace, so the user's global role decides.
+- Creating, saving, and deleting need `permissions.write_dags` and, where roles apply, the developer role or above. Calendars serve every namespace, so the user's server-wide role decides.
 
 ## Preview and Check {#preview-and-check}
 
@@ -176,11 +176,11 @@ The page also lists the workflows that use the calendar and the calendars it inc
 | `DELETE /api/v1/calendars/{name}` | Delete a calendar nothing uses; `409` otherwise |
 | `POST /api/v1/calendars/{name}/preview` | Apply unsaved content to a year and mark the dates that differ |
 
-Writes need the same permissions as in the UI. Usage counts and dependents list only DAGs in workspaces the caller can see.
+Writes need the same permissions as in the UI. Usage counts and dependents list only DAGs in namespaces the caller can see.
 
 ## Git Sync {#git-sync}
 
-[Git Sync](/server-admin/git-sync) syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. With `push_enabled: false`, calendar changes in the UI and API are refused, as DAG changes are.
+The [Git Sync](/server-admin/git-sync) of the default namespace syncs each `calendars/<name>.yaml` in the repository with `paths.calendars_dir`, so calendars are reviewed and promoted with the DAGs that use them. The Git Sync of any other namespace brings no calendars. With `push_enabled: false`, calendar changes in the UI and API are refused, as DAG changes are.
 
 ## Errors {#errors}
 

@@ -27,6 +27,7 @@ dagu://runs/etl-daily/035ISBqRCtTcXN38ppUhl4/steps/load/logs?tail=50
 ```
 
 - **Query:** each address takes the parameters of its `dagu_read` target, listed in [Query Parameters](/mcp/tools#query-parameters). Without one, a step log returns its last 1000 lines.
+- **Namespace:** the address of a DAG or a run reads the `default` [namespace](/web-ui/namespaces). Add `?namespace=<name>` for another one, and `library=true` for the DAGs of the [library](/web-ui/namespaces#library) and their runs. The addresses in a result already have them.
 - **Logs:** a log address needs the run's own ID, not `latest`. The run's result gives it as `dagRunId`.
 - **Errors:** a malformed address fails with `invalid_resource_uri` or `unsupported_resource`, and a missing run, step, or page with `resource_not_found`.
 
@@ -36,7 +37,7 @@ dagu://runs/etl-daily/035ISBqRCtTcXN38ppUhl4/steps/load/logs?tail=50
 
 Clients that support MCP resources read the same addresses with `resources/read`, and list the fixed ones, such as `dagu://runs` and the [agent guides](#built-in-references). Attach one to a prompt to give the model its content. In Claude Code, type `@` and pick it, or write `@dagu:dagu://runs`.
 
-Through `resources/read`, a query works on `dagu://dags` and `dagu://runs`. To bound a log or filter the Wiki, read it with `dagu_read`.
+`resources/read` takes the same queries as `dagu_read`.
 
 ## Get Notified When a Run Changes {#run-subscriptions}
 
@@ -74,8 +75,10 @@ Your client lists the prompts in its prompt or command menu. In Claude Code, run
 | `dagu_create_dag` | `goal` | Drafts a DAG and previews it |
 | `dagu_edit_dag` | `name`, `change` | Reads the DAG, makes only that change, and previews it |
 | `dagu_debug_failed_run` | `name`, `dagRunId` | Reads the run and its logs, explains the failure, and proposes the next step |
-| `dagu_create_wiki_page` | `workspace`, `path`, `goal` | Drafts a Wiki page and previews it |
-| `dagu_edit_wiki_page` | `workspace`, `path`, `change` | Reads the page, makes only that change, and previews it |
+| `dagu_create_wiki_page` | `path`, `goal` | Drafts a Wiki page and previews it |
+| `dagu_edit_wiki_page` | `path`, `change` | Reads the page, makes only that change, and previews it |
+
+Every prompt also takes an optional `namespace`, which defaults to `default`.
 
 ## See a Run in the Chat {#mcp-app-run-inspector}
 
@@ -114,7 +117,7 @@ Ask your agent to report a bug in the server. The `feedback` guide has it rule o
 
 ## Addresses {#uri-map}
 
-In the run rows, `…` stands for a run's address, `dagu://runs/{name}/{dagRunId}`. DAG YAML and Wiki pages come back as text, and everything else as JSON.
+In the run rows, `…` stands for a run's address, `dagu://runs/{name}/{dagRunId}`. DAG YAML and Wiki pages come back as text, and everything else as JSON. The addresses of DAGs and runs also take [`namespace` and `library`](#read-a-resource) as a query.
 
 | Address | Returns |
 | --- | --- |
@@ -128,9 +131,9 @@ In the run rows, `…` stands for a run's address, `dagu://runs/{name}/{dagRunId
 | `…/steps/{step}/foreach/{item}` | One item, with the status of each body step |
 | `…/foreach/{item}/steps/{step}/logs` | One body step's stdout and stderr |
 | `…/sub/{subRunId}` | A child run. It takes the same `/logs`, `/steps`, and `/foreach` paths as a run. |
-| `dagu://wiki` | The Wiki page tree of each workspace the key can see |
-| `dagu://wiki/{workspace}` | One workspace's page tree. Use `default` for the default workspace. |
-| `dagu://wiki/{workspace}/{path}` | One page, as Markdown. Encode the slashes in `path`, as in `runbooks%2Frestart`. |
+| `dagu://wiki` | The Wiki page tree of the default namespace |
+| `dagu://wiki/{namespace}` | One namespace's page tree |
+| `dagu://wiki/{namespace}/{path}` | One page, as Markdown. Encode the slashes in `path`, as in `runbooks%2Frestart`. |
 | `dagu://reference/{topic}` | One [agent guide](#built-in-references) |
 
 The server also lists `skill://dagu/` files for the skill and a `ui://dagu/run-inspector/` page for the run view. Clients load these themselves.

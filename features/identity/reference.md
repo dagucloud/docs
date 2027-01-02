@@ -71,7 +71,7 @@ Dagu hands the credentials to a process that it starts. A step whose work happen
 
 ### Base Config
 
-`identity` in the [base config](/server-admin/base-config) applies to every DAG. A DAG's own `identity` replaces it whole; the two are never merged. `defaults` does not take `identity`.
+`identity` in the [base config](/server-admin/base-config) applies to every DAG of its [namespace](/web-ui/namespaces). A DAG's own `identity` replaces it whole; the two are never merged. `defaults` does not take `identity`.
 
 Every run whose steps inherit it then needs a server that is connected to Dagu Cloud.
 
@@ -119,14 +119,14 @@ An [`s3.*`](/step-types/s3) step with an `aws` identity works with the credentia
 | `scope` | `sub` | DAGs that can use a target that trusts it |
 |---|---|---|
 | `dag`, the default | `server:<server-id>:namespace:default:dag:etl/daily` | One DAG file |
-| `namespace`, the default of `azure` | `server:<server-id>:namespace:default` | Every DAG without a `workspace` label, or every DAG of one workspace |
+| `namespace`, the default of `azure` | `server:<server-id>:namespace:default` | Every DAG of one [namespace](/web-ui/namespaces) |
 | `server` | `server:<server-id>` | Every DAG of the server |
 
 - No scope separates the people who can write DAGs on the server. See the [Security Model](/features/identity/security).
-- The path is that of the file in the DAGs directory, without `.yaml`. A `.yml` file keeps its extension.
+- The path is that of the file in the DAGs directory of the namespace, without `.yaml`. A `.yml` file keeps its extension.
 - **With the scope `dag`, moving or renaming the file changes the `sub`.** Run `dagu identity setup` again, and [remove the old one](/features/identity/trust-policies#what-breaks-a-trust). A retry of an earlier run keeps the old `sub`.
 - A file behind a symbolic link has the path that the DAGs directory shows, as in a mounted Kubernetes ConfigMap. The path stays when the link is pointed elsewhere.
-- For a DAG with the label `workspace=ops`, the `sub` has `namespace:ops` in place of `namespace:default`.
+- For a DAG of the namespace `ops`, the `sub` has `namespace:ops` in place of `namespace:default`. A `workspace` label does not change the `sub`.
 - A DAG in the library directory has `library:` in place of `dag:`. A DAG that is in neither directory, or a spec sent to the API, has `inline:` and its name.
 - A path may hold only letters, digits, `-`, `_`, `.`, and `/`. Another character means no token.
 - Google Cloud takes a `sub` of at most 127 bytes. Shorten the path, or use a wider scope.
@@ -171,7 +171,7 @@ The commands ask the running server, over the API. Add `--context <name>` for a 
 |---|---|
 | `--format` | `setup` only: `cli`, the default, `terraform`, or `keys`. `keys` sends only the server's public keys, to Google Cloud or Vault |
 | `--identity <name>` | Which identity, when the DAG has several: a connection, or a target such as the ARN of a role. Without a DAG: a connection with the scope `namespace` or `server` |
-| `--workspace <name>` | The workspace that owns the connection |
+| `--namespace <name>` | The namespace of the DAG or the connection. The default is `default` |
 | `--library` | The DAG is one of the library |
 
 The document goes to stdout, and everything else to stderr, so `dagu identity setup etl > setup.sh` saves only the script.

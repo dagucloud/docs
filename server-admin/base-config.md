@@ -50,6 +50,8 @@ Select the namespace at the top of the navigation, and open **Base Config** unde
 
 The page needs the `developer` role or above in the namespace. With [`permissions.write_dags: false`](/server-admin/server#permissions), the editor is read-only.
 
+When a namespace other than `default` uses [Git Sync](/server-admin/git-sync), its `base.yaml` syncs too. When publishing is off there, a save is refused, and the file changes only with a pull.
+
 ## File Location
 
 | Namespace | Path |
@@ -66,6 +68,8 @@ Dagu writes no file for other namespaces. Until you add one, their DAGs use the 
 The file accepts DAG fields only. A server key such as `auth` makes every DAG fail to load with `unknown field`.
 
 A DAG from the [library](/server-admin/namespaces#library) runs with the base config of the namespace that calls it.
+
+For a namespace made from a v2 workspace, the upgrade writes a `base.yaml` with the settings that the DAGs of the workspace had on v2. See [`copied-base-config`](/server-admin/upgrade-to-v3#copied-base-config).
 
 ## What a DAG File Overrides {#how-inheritance-works}
 

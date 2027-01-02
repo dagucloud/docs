@@ -21,7 +21,7 @@ curl -s http://localhost:8090/health # dagu scheduler only, not start-all
 | Logs | Where |
 | --- | --- |
 | Server and scheduler | The service manager: `journalctl -u dagu`, `docker logs`, or the console that started Dagu |
-| A run and its steps | `logs/<dag name>/` under `DAGU_HOME`, or the run's page in the UI |
+| A run and its steps | `data/namespaces/<namespace>/logs/<dag name>/` under `DAGU_HOME`, or the run's page in the UI |
 | Audit log | `logs/admin/audit/` |
 
 Set `debug: true` (or `DAGU_DEBUG=true`) for `DEBUG` messages while you diagnose. See [Logs](/server-admin/logs).

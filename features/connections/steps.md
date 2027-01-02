@@ -39,9 +39,6 @@ The run page shows the connection and the account that each step used.
 With an `mcp` connection, `connection` replaces `url` and the `Authorization` header. The step calls the connection's own MCP server:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: open_issues
     action: mcp.call
@@ -81,9 +78,6 @@ The output and the other fields are those of [MCP Call](/step-types/mcp).
 With `connection`, the request carries the connection's token as `Authorization: Bearer <token>`:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: me
     action: http.request
@@ -134,7 +128,7 @@ sequenceDiagram
 
 Before its first step, and before it reads its secrets, a run checks the connections that its DAG names:
 
-- The workspace of the run has a connection of this name.
+- The namespace of the run has a connection of this name.
 - A `server` is one of the connection's services.
 - A URL that is written out in `http.request` is HTTPS and on the connection's bound hosts.
 - A model connection serves a protocol of each step that names it. Otherwise, the check fails with `protocol_mismatch`. See [Which Protocol a Step Uses](/features/connections/models#which-protocol-a-step-uses).

@@ -52,7 +52,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.32.0
+       image: ghcr.io/dagucloud/dagu:3.0.0
        ports:
          - "127.0.0.1:8080:8080"
        environment:
@@ -62,7 +62,7 @@ This runs the server and a pool of workers on one Compose network. Workers reach
          - dagu-data:/var/lib/dagu
 
      dagu-worker:
-       image: ghcr.io/dagucloud/dagu:2.32.0
+       image: ghcr.io/dagucloud/dagu:3.0.0
        command: ["dagu", "worker"]
        environment:
          - DAGU_WORKER_COORDINATORS=dagu:50055
@@ -115,7 +115,7 @@ spec:
     spec:
       containers:
         - name: dagu
-          image: ghcr.io/dagucloud/dagu:2.32.0
+          image: ghcr.io/dagucloud/dagu:3.0.0
           args:
             - "dagu"
             - "start-all"
@@ -163,7 +163,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: ghcr.io/dagucloud/dagu:2.32.0
+          image: ghcr.io/dagucloud/dagu:3.0.0
           args:
             - "dagu"
             - "worker"
@@ -231,9 +231,9 @@ A broken log stream does not fail the step. The worker keeps output the coordina
 
 ### Persistent State
 
-`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it under `paths.dag_state_dir`, `{data_dir}/dag-state` by default.
+`state.*` actions run through the coordinator, so workers write no DAG state to their own disks. The coordinator stores it in the state directory of the run's [namespace](/web-ui/namespaces), as [Persistent State](/writing-workflows/persistent-state#storage) describes.
 
-With several coordinators, the values of one state scope and store always go to the same coordinator, so every worker sees the same values. Keep `paths.dag_state_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
+With several coordinators, the values of one state scope and store always go to the same coordinator, so every worker sees the same values. Keep the coordinator's `paths.data_dir` on persistent storage wherever coordinator pods or VMs can be replaced.
 
 ### Packaged Actions
 

@@ -188,7 +188,7 @@ dagu version
 ```
 
 ```text
-2.32.0
+3.0.0
 ```
 
 If the script installer or a package set up a service, check it:

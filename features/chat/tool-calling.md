@@ -180,7 +180,7 @@ steps:
           unattended: [search, read_page]
 ```
 
-- **`connection`** is the name of an `mcp` connection in the run's workspace.
+- **`connection`** is the name of an `mcp` connection in the run's namespace.
 - **`tools`** lists the tools that the model sees. Without it, the model sees every tool of the server. With an empty list, it sees none.
 - **`unattended`** lists the tools that the model can call. A tool can change something on the server, so Dagu treats every other tool as one that needs the approval of a person. A `chat.completion` step cannot ask for approval. It refuses the call with `approval_required`, and the server never receives it.
 

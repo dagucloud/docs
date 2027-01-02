@@ -73,7 +73,7 @@ $daguInstaller = [scriptblock]::Create(
 & $daguInstaller -Service yes -AdminUsername admin -AdminPassword "change-me-now" -NoPrompt
 ```
 
-The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v2.32.0`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
+The CMD launcher downloads the same script and accepts the same parameters, for example `.\installer.cmd -Version v3.0.0`. All parameters are listed in [Installer Flags](/getting-started/installation/#installer-flags).
 
 ## Desktop App (Beta) {#desktop-app}
 
@@ -92,7 +92,7 @@ dagu version
 ```
 
 ```text
-2.32.0
+3.0.0
 ```
 
 If you installed the service, check it with `Get-Service Dagu` and open <http://127.0.0.1:8080>.

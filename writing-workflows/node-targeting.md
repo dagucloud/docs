@@ -330,7 +330,6 @@ A run that you start on a worker node records the worker as `boundWorker`. Queue
 
 It rejects a `node: required` DAG that sets `ssh`, `container`, or `worker_selector` (`local` included), or that has a step with `nodes`.
 
-A DAG with a `workspace` label can use neither `nodes` nor `node: required`.
 
 ### Start Errors
 

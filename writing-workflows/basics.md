@@ -263,21 +263,31 @@ A step-level `with.shell` turns off the automatic `-e`, so add it to `with.shell
 
 ## Working Directory {#working-directory}
 
-Without `working_dir`, each run's steps start in a fresh per-run work directory, exposed as `DAG_RUN_WORK_DIR`. Set `working_dir` when steps call scripts or read files from a project folder. A relative value resolves from the directory that holds the DAG file.
+Without `working_dir`, each run's steps start in a fresh per-run work directory, exposed as `DAG_RUN_WORK_DIR`. So two runs never write over each other's files.
+
+To run a script stored beside the DAG file, name it through [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir), always in quotes:
 
 ```yaml
-working_dir: .               # the folder that holds this YAML file
+steps:
+  - id: load
+    run: sh "$DAG_DIR/scripts/load.sh" > out.csv
+```
+
+Set `working_dir` when steps work in a project folder. A relative value resolves from the directory that holds the DAG file.
+
+```yaml
+working_dir: /srv/shop
 
 steps:
-  - id: process
-    run: ./process.sh
+  - id: build
+    run: make build
 
   - id: inspect_input
     working_dir: /data/input  # this step only
     run: ls -la
 ```
 
-To send DAG-local scripts to distributed workers, use [`dependencies`](/writing-workflows/file-dependencies). It is a different field from `depends`.
+To send the files beside the DAG to distributed workers, use [`dependencies`](/writing-workflows/file-dependencies). It is a different field from `depends`.
 
 ## Environment Variables
 

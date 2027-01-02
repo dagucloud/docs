@@ -71,6 +71,7 @@ At its first start, the coordinator makes a certificate authority (CA) of its ow
 - **Any address works.** Clients check a fixed name, `coordinator.dagu.invalid`, and not the address that they dial. An IP address, a DNS name, an SSH forward, and a TCP load balancer all verify.
 - **One port** serves TLS and plaintext until you set `require_tls`. TLS is always version 1.3.
 - **Keep the data directory.** A coordinator that starts with an empty one makes a new CA, and every worker has to join again. The CA has no expiry date.
+- **TLS never becomes plaintext.** When TLS fails, the call fails. See [When TLS Fails](./troubleshooting#when-tls-fails).
 - **Proxies must pass TCP through.** The TLS server name (SNI) is the host name that the client dials, so a passthrough proxy can route several coordinators by name. A client that dials an IP address sends none.
 
 A process on the same host finds the CA in the shared data directory, together with the registry entry that says that the coordinator serves TLS.

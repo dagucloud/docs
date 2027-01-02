@@ -119,7 +119,7 @@ Once approved, the project entry replaces your user-scope `dagu` entry in this r
 | `HTTP 403`: `API key is not allowed for this surface` | The key does not accept MCP calls. In the key's menu, select **Edit**, and check **MCP** under **Accepted Surfaces**. |
 | `⏸ Pending approval` | Start `claude` in the repository, and approve `dagu`. If you declined it, run `claude mcp reset-project-choices`, then start `claude` again. |
 | `has a "url" but no "type"` | Add `"type": "http"` to the entry in `.mcp.json`. |
-| A tool call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A tool call fails with `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 
 To disconnect Claude Code, run `claude mcp remove --scope user dagu`, then revoke the key on **Administration** › **API Keys**.
 

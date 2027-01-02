@@ -65,7 +65,7 @@ An AI client connected over [MCP](/mcp/) can convert crontab lines too: it previ
 | `cmd1 && cmd2` | Steps linked with `depends` |
 | `>> job.log 2>&1` | A log per step, kept with the run's history for 30 days by default (`hist_retention_days`) |
 | `flock -n` against overlapping runs | Built in: a scheduled run is skipped while the previous run is running or queued |
-| Variables at the top of the crontab | `env` or `dotenv` in the DAG, or in `base.yaml` for every DAG |
+| Variables at the top of the crontab | `env` or `dotenv` in the DAG, or in `base.yaml` for every DAG of the [namespace](/web-ui/namespaces) |
 | `MAILTO` | [Email on failure](#email-on-failure), UI [Notifications](/web-ui/notifications), or [Dagu Console alerts](#monitor-from-dagu-console) |
 | anacron, for runs missed while the host was down | [`catchup_window`](/writing-workflows/scheduling) replays them when the scheduler starts |
 | `crontab -l` | The **Workflows** list in the UI, or `dagu ls -n` |
@@ -100,7 +100,7 @@ To run the same script at several times with different arguments, give `schedule
 
 ## Environment and Secrets
 
-Steps receive a fixed set of the scheduler's environment variables, such as `PATH`, `HOME`, `LANG`, `TZ`, and names that start with `DAGU_`, `DAG_`, or `LC_`. Declare everything else the job needs, as you would at the top of a crontab. `base.yaml` applies to every DAG:
+Steps receive a fixed set of the scheduler's environment variables, such as `PATH`, `HOME`, `LANG`, `TZ`, and names that start with `DAGU_`, `DAG_`, or `LC_`. Declare everything else the job needs, as you would at the top of a crontab. `base.yaml` applies to every DAG of the default namespace:
 
 ```yaml
 # ~/.config/dagu/base.yaml
@@ -117,7 +117,7 @@ Dagu masks secret values in its logs and captured outputs. See [Environment Vari
 
 ## Email on Failure
 
-With [SMTP configured](/writing-workflows/email-notifications), these lines in `base.yaml` replace `MAILTO` for every DAG:
+With [SMTP configured](/writing-workflows/email-notifications), these lines in `base.yaml` replace `MAILTO` for every DAG of the default namespace:
 
 ```yaml
 # ~/.config/dagu/base.yaml
@@ -169,7 +169,7 @@ dagu exec [flags] -- <command> [args...]
 | `--dotenv` | Dotenv file to load; a relative path starts from the current directory. Repeatable |
 | `--workdir` | Working directory. Default: the current directory |
 | `--shell` | Shell that runs the command |
-| `--base` | File to use in place of `~/.config/dagu/base.yaml` |
+| `--base` | File to use in place of the namespace's `base.yaml` |
 | `--worker-label` | `key=value` label of the [distributed worker](/server-admin/distributed/) to run on. Repeatable. Needs queues on and a coordinator |
 | `-q`, `--quiet` | Print no progress |
 
@@ -183,7 +183,7 @@ dagu exec \
 
 ### Settings From `base.yaml` {#base-config-applies}
 
-`base.yaml` holds settings for every DAG on the server. It also applies to `dagu exec` runs, so its `env`, `secrets`, `handler_on`, and mail settings cover wrapped commands. Use `--base` to pick another file per environment:
+A namespace's `base.yaml` holds settings for each of its DAGs. It also applies to `dagu exec` runs, so its `env`, `secrets`, `handler_on`, and mail settings cover wrapped commands. Use `--base` to pick another file per environment:
 
 ```bash
 dagu exec --base ~/configs/prod-base.yaml -- ./deploy.sh

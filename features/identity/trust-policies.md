@@ -14,17 +14,17 @@ sub  server:01a2a6c1-6296-7acd-93df-e82be1f00761:namespace:default:dag:etl
 ```
 
 - **`iss`** names one Dagu server, so a trust never lets in someone else's.
-- **`sub`** names the DAG by the path of its file in the DAGs directory, without `.yaml`. It does not say what the file contains, who changed it, or who started the run.
+- **`sub`** names the DAG by its [namespace](/web-ui/namespaces) and the path of its file in the namespace's DAGs directory, without `.yaml`. It does not say what the file contains, who changed it, or who started the run.
 
 The `scope` in the DAG sets how much the `sub` names. A trust for one scope refuses the tokens of another:
 
 | `scope` | `sub` | Lets in |
 |---|---|---|
 | `dag`, the default | `server:<id>:namespace:default:dag:etl` | One DAG file |
-| `namespace`, the default of Azure | `server:<id>:namespace:default` | Every DAG without a `workspace` label |
+| `namespace`, the default of Azure | `server:<id>:namespace:default` | Every DAG of the namespace |
 | `server` | `server:<id>` | Every DAG of the server |
 
-A DAG with the label `workspace=ops` has `namespace:ops` in its `sub`. The label is text in the DAG, so any author can write it.
+A DAG of the namespace `ops` has `namespace:ops` in its `sub`.
 
 ## AWS
 
@@ -84,7 +84,7 @@ A federated credential holds `issuer`, `subject`, and `audiences`, and Azure com
 The cloud refuses the DAG after a change to its `iss` or `sub`. Run `dagu identity setup <dag>` again when:
 
 - **the DAG file is moved or renamed**, with the scope `dag`
-- **the `workspace` label changes**, with the scope `dag` or `namespace`
+- **the DAG moves to another namespace**, with the scope `dag` or `namespace`
 - **the server ID or `license.cloud_url` changes.** This breaks every trust. A lost data directory means a new server ID, so [back it up](/server-admin/backup-restore). See [The Data Directory Is Lost](/features/identity/operate#lost).
 
 The setup adds the new trust and leaves the old one.

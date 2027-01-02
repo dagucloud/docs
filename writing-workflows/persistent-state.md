@@ -175,7 +175,7 @@ Every entry is identified by `scope`, `store`, and `key`. `scope` defaults to `d
 | --- | --- | --- |
 | `dag` | The current DAG's name | State private to one DAG. A sub-DAG gets its own. |
 | `root_dag` | The root run's DAG name | State shared by a DAG and every sub-DAG it calls |
-| `global` | `_` | State shared across every DAG |
+| `global` | `_` | State shared across every DAG of the [namespace](/web-ui/namespaces) |
 | `custom` | None: `store` is required | A named contract shared by several DAGs |
 
 For state that several DAGs share on purpose, prefer `custom` with a versioned name:
@@ -242,17 +242,11 @@ A missing key has no version, so create it once first, for example with `create_
 
 ## Storage
 
-State lives under `paths.dag_state_dir`, or the `DAGU_DAG_STATE_DIR` environment variable, and defaults to `{paths.data_dir}/dag-state`:
-
-```yaml
-# config.yaml
-paths:
-  dag_state_dir: /var/lib/dagu/dag-state
-```
+State lives in the state directory of the run's [namespace](/web-ui/namespaces), `<paths.data_dir>/namespaces/<name>/state/dag-state`. A [library](/web-ui/namespaces#library) DAG's `dag` state lives in `library/state/dag-state` there, apart from the namespace's own DAGs; its `root_dag` state is that of its root run's DAG, and `global` and `custom` state is the namespace's. `paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) only tells the [upgrade from v2](/server-admin/upgrade-to-v3) where v2 kept it.
 
 The file store is safe for concurrent processes on the same host. File names are encoded so that hierarchical keys, characters Windows rejects, and keys differing only in case do not collide. See [Configuration](/server-admin/configuration#persistent-state-directory).
 
-**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it under its own `paths.dag_state_dir`. Requests for one scope and store always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
+**Distributed workers** do not keep their own copies. They read and write state through the coordinator, which stores it in the run's namespace under its own `paths.data_dir`. Requests for one scope and store always go to the same coordinator. Put that directory on persistent storage when a coordinator can be replaced.
 
 ## Related Pages
 

@@ -21,7 +21,7 @@ The child run has its own run ID, status, logs, and work directory, and it stays
 
 ## Call a Child DAG
 
-The child can live in the same file after `---`, or in its own file in the DAGs directory:
+The child can live in the same file after `---`, or in its own file in the DAG directory of the parent's [namespace](/web-ui/namespaces):
 
 ```yaml
 steps:
@@ -59,9 +59,10 @@ steps:
 Dagu looks for `with.dag` in this order:
 
 1. A document in the same file whose `name` matches.
-2. A DAG in the DAGs directory, by name (`data-processor`) or by path relative to the directory (`etl/data-processor.yaml`).
+2. A DAG in the DAG directory of the parent's namespace, by name (`data-processor`) or by path relative to the directory (`etl/data-processor.yaml`).
+3. A DAG in the [library](/web-ui/namespaces#library), `paths.alt_dags_dir`, which all namespaces share.
 
-When Dagu finds no DAG with the name, the step fails with `failed to find DAG "<name>"`. A document after `---` can be called only from its own file. It cannot be started, scheduled, or listed on its own, so move it to its own file once other workflows need it.
+When Dagu finds no DAG with the name, the step fails with `failed to find DAG "<name>"`. A DAG of another namespace does not count, also not by its path. The child runs in the parent's namespace, with the base config, secrets, and profiles of that namespace. A document after `---` can be called only from its own file. It cannot be started, scheduled, or listed on its own, so move it to its own file once other workflows need it.
 
 A child DAG cannot contain a `human.task` step. Human tasks work only in the run at the top, which no other run started.
 

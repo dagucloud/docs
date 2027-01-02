@@ -14,7 +14,7 @@ How the GPL applies depends on how your program uses Dagu:
 | Import the [Go API](/embedding/go-api) in a program you run only in your organization, modified or not | Nothing to publish. This is not conveying (GPLv3 section 2) |
 | Give others a program that imports the Go API | License the whole program under the GPL (GPLv3 section 5), and provide its corresponding source (GPLv3 section 6) |
 
-The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v2` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.
+The last row applies because a program that imports the Go package `github.com/dagucloud/dagu/v3` forms one combined work with Dagu. Conveying is the GPL's word for giving others a copy, or letting them make one.
 
 ## Example Programs {#embedded-go-api}
 

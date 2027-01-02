@@ -48,7 +48,7 @@ Flags answer the setup questions ahead of time. With `--no-prompt`, or when no t
 
 | `installer.sh` | `installer.ps1` / `installer.cmd` | Purpose |
 | --- | --- | --- |
-| `--version <tag>` | `-Version <tag>` | Install a release such as `v2.32.0` instead of the latest. |
+| `--version <tag>` | `-Version <tag>` | Install a release such as `v3.0.0` instead of the latest. |
 | `--install-dir <path>` | `-InstallDir <path>` | Install directory. `--prefix` is an alias. |
 | `--service yes\|no` | `-Service yes\|no` | Run Dagu as a background service. |
 | `--host <host>` | `-HostAddress <host>` | UI address. Default `127.0.0.1`. |
@@ -73,8 +73,8 @@ By default, Dagu keeps your workflows and settings in one folder of your user ac
 
 | What | Linux | macOS | Windows |
 | --- | --- | --- | --- |
-| Workflows (`dags/`), server settings (`config.yaml`), defaults for all workflows (`base.yaml`) | `~/.config/dagu/` | `~/.config/dagu/` | `%USERPROFILE%\.config\dagu\` |
-| Run history (`data/`) and logs (`logs/`) | `~/.local/share/dagu/` | `~/Library/Application Support/dagu/` | `%LOCALAPPDATA%\dagu\` |
+| Workflows (`dags/`, and `namespaces/` for the other [namespaces](/web-ui/namespaces)), server settings (`config.yaml`), defaults for the workflows in `dags/` (`base.yaml`) | `~/.config/dagu/` | `~/.config/dagu/` | `%USERPROFILE%\.config\dagu\` |
+| Run history and logs (`data/`), audit logs (`logs/`) | `~/.local/share/dagu/` | `~/Library/Application Support/dagu/` | `%LOCALAPPDATA%\dagu\` |
 
 A background service set up by an installer keeps everything in one directory instead, with workflows in `dags/`:
 
@@ -96,7 +96,7 @@ dagu version
 ```
 
 ```text
-2.32.0
+3.0.0
 ```
 
 Then follow the [Quickstart](/getting-started/quickstart) to run a first workflow. To remove Dagu later, see [Uninstall](/getting-started/installation/uninstall).

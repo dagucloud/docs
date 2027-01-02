@@ -100,7 +100,7 @@ Codex shows the error in a warning when the session starts. Its last part names 
 | `duplicate key` at `[mcp_servers.dagu]` | `config.toml` has two `dagu` tables, and Codex does not start. Delete the old one. |
 | `codex mcp login dagu` fails with `Registration failed` | Your server takes API keys, not OAuth sign-in. Skip `codex mcp login`, and add the key as shown above. |
 | A call fails with `requires approval, but approval policy is never` | Codex runs without approval prompts, so it refuses tools that need one. Set `approval_mode = "approve"` for the tool, as in [Control Approvals](#approvals). |
-| A call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A call fails with `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 
 To disconnect Codex, run `codex mcp remove dagu`, then revoke the key on **Administration** › **API Keys**.
 

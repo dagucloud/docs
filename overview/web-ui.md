@@ -99,7 +99,7 @@ The **Cockpit** tab shows the runs as a board, one column per status. See [Cockp
 
 ## Other Pages {#main-areas}
 
-The navigation shows only the pages your role allows. **Search...** at its top, or `Ctrl`/`Cmd`+`K`, finds workflows, pages, and actions. The workspace selector above it narrows the pages to one [workspace](/web-ui/workspaces).
+The navigation shows only the pages your role allows. **Search...** at its top, or `Ctrl`/`Cmd`+`K`, finds workflows, pages, and actions. The namespace selector above it switches the pages to another [namespace](/web-ui/namespaces). It appears for admins, and for users who can see more than one namespace.
 
 | Page | Use it to |
 | --- | --- |
@@ -107,17 +107,19 @@ The navigation shows only the pages your role allows. **Search...** at its top, 
 | **Queues** | See each queue's capacity, why its runs wait, and dequeue them. See [Queues](/server-admin/queues). |
 | **Artifacts** | Find files that runs produced. See [Artifacts](/writing-workflows/artifacts). |
 | **Wiki** | Keep Markdown runbooks next to the workflows. See [Wiki](/web-ui/wiki). |
+| **Library** | See the child DAGs that every namespace can call. See [Library](/web-ui/namespaces#library). |
 | **Skills** | Keep the instructions that AI steps load. See [Skills](#skills). |
 | **Sandboxes** | Open, stop, and delete the [sandboxes](/writing-workflows/sandbox/manage#web-ui) that steps run in, and change the [settings of each host](/writing-workflows/sandbox/resources#change). In beta. |
-| **Git Sync** | Pull workflows from a repository, and publish edits back. See [Git Sync](/server-admin/git-sync). |
+| **Files** | Edit the scripts and other files beside the workflows, and sync them with a Git repository. See [Files](/web-ui/files) and [Git Sync](/server-admin/git-sync). |
 | **Events** | Follow every run's status changes, and on **Audit Logs**, who changed or ran what. See [Events and Audit Logs](/web-ui/events). |
 | **Notifications** | Send run events to Slack, Teams, email, or webhooks. See [Notifications](/web-ui/notifications). |
 | **Profiles & Secrets** | Manage the [runtime profiles](/web-ui/profiles) and [secret refs](/web-ui/secrets) that runs select. |
 | **Integrations** | Connect an [AI agent over MCP](/mcp/quickstart#connect-from-the-ui), and manage [connections](/features/connections/), [workload identities](/features/identity/web-ui), [webhooks](/server-admin/authentication/webhooks), and the [REST API](/web-ui/api). |
 | **Calendars** | Edit the [business calendars](/writing-workflows/business-calendars) that schedules follow. |
-| **Base Config** | Edit the defaults every DAG inherits. See [Base Configuration](/server-admin/base-config). |
+| **Base Config** | Edit the defaults that the namespace's DAGs inherit. See [Base Configuration](/server-admin/base-config). |
 | **System Status** | Check the scheduler, workers, and host. See [System Status](#system-status). |
-| **Users**, **API Keys**, **Settings** | Manage accounts, keys, the license, and [remote nodes](/server-admin/remote-nodes). Admins only. See [User Management](/server-admin/authentication/user-management). |
+| **Namespaces** | Create and delete [namespaces](/web-ui/namespaces). Admins only. |
+| **Users**, **API Keys**, **Settings** | Manage accounts, keys, the license, and [remote nodes](/server-admin/remote-nodes). Admins only, except that a namespace manager finds **API Keys** under **Configure**, for the keys of the namespaces they manage. See [User Management](/server-admin/authentication/user-management). |
 
 ### Skills
 
@@ -173,7 +175,7 @@ remote_nodes:          # other servers to manage from this UI
 ## Related
 
 - [Authentication](/server-admin/authentication/): users, roles, and single sign-on
-- [Workspaces](/web-ui/workspaces)
+- [Namespaces](/web-ui/namespaces)
 - [Cockpit](/web-ui/cockpit)
 - [Notifications](/web-ui/notifications)
 - [REST API](/web-ui/api)

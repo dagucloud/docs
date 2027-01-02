@@ -295,7 +295,7 @@ extraEnv: []
 
 Builtin authentication is on by default. The chart also configures [basic](/server-admin/authentication/basic), [OIDC](/server-admin/authentication/oidc), and [proxy](/server-admin/authentication/proxy) authentication from values.
 
-- OIDC creates first-time users and gives unmatched users viewer access to every named workspace. Set `auth.oidc.roleMapping.defaultWorkspaceAccess: none` to isolate workspaces, and limit sign-in with `allowedDomains`, `whitelist`, or mappings.
+- OIDC creates first-time users and gives unmatched users the `viewer` role in every namespace. Set `auth.oidc.roleMapping.defaultNamespaceAccess: none` with `namespaceMappings` to keep namespaces apart, and limit sign-in with `allowedDomains`, `whitelist`, or mappings.
 - OIDC client secrets and the license key come from existing Secrets: `auth.oidc.clientSecret.existingSecret` and `license.existingSecret`.
 - The UI pod reads those Secrets at start. After you rotate one, run `kubectl --namespace dagu rollout restart deployment/dagu-ui`.
 
@@ -374,6 +374,8 @@ shutdown:
 - A worker pod's grace period is the drain, plus `worker.shutdownTimeoutSeconds` (Dagu's default is 60), plus 15 seconds.
 
 Run `helm show chart dagu/dagu | grep appVersion` to see which Dagu version a chart installs, and check its [release notes](https://github.com/dagucloud/dagu/releases).
+
+An upgrade from Dagu 2.x to 3.0 needs chart 3.0 or later and, in both modes, the steps in [Upgrade to v3.0](/server-admin/upgrade-to-v3#kubernetes).
 
 ## Troubleshoot
 

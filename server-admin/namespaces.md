@@ -6,7 +6,7 @@ description: Give each team of a Dagu server its own DAGs, runs, secrets, connec
 
 A namespace is a separate set of DAGs on one Dagu server, with its own runs, settings, and roles. Someone with a role only in `day-ahead` sees the DAGs and runs of `day-ahead`. The other namespaces do not appear for this person.
 
-Every server has the namespace `default`. Add others when several teams use one server.
+Every server has the namespace `default`. Add others when several teams use one server. The [Namespace Reference](/web-ui/namespaces) has the exact rules, such as for names, paths, and the API.
 
 ::: warning Namespaces separate people, not the code in DAGs
 They control what a person can do in the UI, the API, and MCP. The steps of a DAG can still read the runs and secrets of every namespace. [Multi-Tenancy](/server-admin/multi-tenancy/) says when to use separate servers instead.
@@ -157,7 +157,7 @@ Two commands differ: `dagu ps` lists the runs of all namespaces unless you name 
 
 ## Sync Each Namespace with Git {#git-sync}
 
-Each namespace can have its own [Git Sync](/server-admin/git-sync). To keep several namespaces in one repository, give each a folder in it, and set the folder on the **Git Sync** page of the namespace. The `base.yaml` in that folder syncs too, except for `default`.
+Each namespace can have its own [Git Sync](/server-admin/git-sync). To keep several namespaces in one repository, give each a folder in it, and set the folder on the [**Files**](/web-ui/files) page of the namespace. The `base.yaml` in that folder syncs too, except for `default`.
 
 ## Delete a Namespace {#delete}
 
@@ -175,4 +175,4 @@ An admin deletes a namespace on the **Namespaces** page or with `dagu namespace 
 
 ## Upgrade from Workspaces {#workspaces}
 
-Namespaces replace the workspaces of v2. The first start of v3 [makes a namespace from each workspace](/web-ui/workspaces#namespaces-in-v3-0). The DAG files of the workspace stay in `dags/`, and still belong to the new namespace. You can move them to its folder at any time.
+Namespaces replace the workspaces of v2. The first start of v3 [makes a namespace from each workspace](/server-admin/upgrade-to-v3). The DAG files of the workspace stay in `dags/`, and still belong to the new namespace. You can move them to its folder at any time.

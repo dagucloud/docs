@@ -91,7 +91,7 @@ Each check is one evaluation request. For `POST /api/v1/dag-runs/etl/r1/stop`, D
   "subject":  {"type": "user", "id": "alice"},
   "action":   {"name": "runs.stop"},
   "resource": {"type": "workflow", "id": "default/etl",
-               "properties": {"project": "default", "name": "etl", "run_id": "r1"}}
+               "properties": {"namespace": "default", "name": "etl", "run_id": "r1"}}
 }
 ```
 
@@ -99,8 +99,9 @@ The PDP answers `200` with a JSON object whose `decision` is `true` or `false`. 
 
 | Resource `type` | `id` |
 | --- | --- |
-| `workflow` | `default/<name>`, the workflow's name without `.yaml`, with `project`, `name`, and, for a run, `run_id` in `properties` |
-| `project` | `default` |
+| `workflow` | `<namespace>/<name>`, the workflow's [namespace](/web-ui/namespaces) and its name without `.yaml`. `properties` holds `namespace`, `name`, and, for a run, `run_id`. A request with `library=true` adds `library: true` |
+| `namespace` | The namespace's name, such as `default` |
+| `library_workflow` | The name of a workflow in the [library](/web-ui/namespaces#library), `paths.alt_dags_dir`, without `.yaml` |
 | `server` | `dagu` |
 | `remote_node` | The remote node's name |
 
@@ -122,38 +123,35 @@ The tables list the action and the resource that Dagu sends for each operation. 
 | `runs.delete` | workflow and run | Delete a run |
 | `logs.read` | workflow and run | Read or download logs |
 
-#### The Project
+#### The Namespace
 
 | Action | Resource | Operations |
 | --- | --- | --- |
-| `workflows.list` | project | List workflows, labels, tags, activity, service workflows, and webhooks |
-| `workflows.search` | project | Search the text of all definitions |
-| `workflows.write` | project | Validate a definition without the name of a workflow |
-| `runs.list` | project | List runs, run activity, artifacts, and backfills |
-| `runs.start_spec` | project | Run a spec that is sent with the request |
-| `runs.start` | project | Resume a backfill, or dismiss the notice of a failed one |
-| `runs.stop` | project | Cancel a backfill |
-| `queues.read` | project | Read queues and the runs they hold |
-| `stream.read` | project | Open the live-update stream of the UI |
-| `connections.use` | project | Call the tools of a connection |
-| `<area>.read`, `<area>.write` | project | Read or change one area: `secrets`, `sync`, `wiki`, `views`, `skills`, or `inventories` |
+| `workflows.list` | namespace | List workflows, labels, tags, activity, service workflows, and webhooks |
+| `workflows.write` | namespace | Validate a definition without the name of a workflow |
+| `runs.list` | namespace | List runs, run activity, artifacts, and backfills |
+| `runs.start_spec` | namespace | Run a spec that is sent with the request |
+| `runs.start` | namespace | Resume a backfill, or dismiss the notice of a failed one |
+| `runs.stop` | namespace | Cancel a backfill |
+| `queues.read` | namespace | Read queues and the runs of the namespace that they hold. A queue in `config.yaml` also counts the runs of other namespaces, without naming them |
+| `connections.use` | namespace | Call the tools of a connection |
+| `<area>.read`, `<area>.write` | namespace | Read or change one area: `base_config`, `secrets`, `profiles`, `sync`, `wiki`, `views`, `skills`, or `inventories` |
 
-#### Areas of the Project and the Server
+#### Areas of the Namespace and the Server
 
-In these areas, Dagu asks about some operations on the project and about the others on the server. To allow a whole area, allow its actions on both resources.
+In these areas, Dagu asks about some operations on the namespace and about the others on the server. To allow a whole area, allow its actions on both resources.
 
-| Action | Asked on the project | Asked on the server |
+| Action | Asked on the namespace | Asked on the server |
 | --- | --- | --- |
+| `workflows.search` | Search the text of all definitions of one namespace | Search every namespace, when the request names none |
+| `stream.read` | Open the live-update stream of the UI | Read the notices of run changes in every namespace |
+| `wiki.read` | Read pages, or search those of one namespace | Search the pages of every namespace, when the request names none |
 | `connections.read` | Read connections, their models, and their tools | Read OAuth apps, connection providers, and connection templates |
 | `connections.write` | Create, change, delete, test, or authorize a connection | Create, change, or delete an OAuth app |
-| `profiles.read` | Read profiles and the global defaults | Read the defaults of a workspace |
-| `profiles.write` | Change profiles and the global defaults | Change the defaults of a workspace |
-| `notifications.read` | Read channels, settings, the global routes, and the list of all routes | Read the routes of a workspace, or the connection that the email settings use |
-| `notifications.write` | Change the global routes | Create, change, delete, or test a channel. Change the settings, the routes of a workspace, or the connection that the email settings use |
-| `incidents.read` | Read providers, the global policies, and the list of all policies | Read the policies of a workspace |
-| `incidents.write` | Change the global policies | Create, change, delete, or test a provider. Change the policies of a workspace |
-| `base_config.read` | Read the global base configuration | Read the base configuration of a workspace |
-| `base_config.write` | Change the global base configuration | Change the base configuration of a workspace |
+| `notifications.read` | Read channels, settings, and routes | Read the connection that the email settings use |
+| `notifications.write` | Change routes | Create, change, delete, or test a channel. Change the settings, or the connection that the email settings use |
+| `incidents.read` | Read providers and policies | |
+| `incidents.write` | Change policies | Create, change, delete, or test a provider |
 
 #### The Server and Remote Nodes
 
@@ -168,7 +166,7 @@ In these areas, Dagu asks about some operations on the project and about the oth
 | `server.read` | server | Read the OpenAPI document and the status of services |
 | `server.upgrade` | server | Upgrade the server |
 | `scheduler.write` | server | Pause or resume the scheduler |
-| `<area>.read`, `<area>.write` | server | Read or change one area: `users`, `api_keys`, `remote_nodes`, `workspaces`, `calendars`, `license`, or `workers` |
+| `<area>.read`, `<area>.write` | server | Read or change one area: `users`, `api_keys`, `remote_nodes`, `namespaces`, `calendars`, `license`, or `workers` |
 
 #### Operations With More Than One Check
 
@@ -180,15 +178,16 @@ Some operations need several checks, and the PDP must allow all of them:
 | Edit and retry a run | `runs.retry` and `workflows.write` on the workflow. If the edited spec or `dagName` names another workflow, both on that workflow too |
 | Start or enqueue a run with another workflow's name in `dagName` | `runs.start` on both workflows |
 | Reschedule a run with another workflow's name in `dagName` | `runs.retry` on both workflows |
-| Copy a profile | `profiles.read` and `profiles.write` on the project |
-| List the model choices of a step | `connections.read` on the project and `workflows.write` on the workflow |
-| Create an [identity connection](/features/identity/), or change its target | `connections.write` and `workflows.write` on the project |
-| Read the setup of an identity | `connections.read` on the project. If the request names a workflow, also `workflows.read` on it |
-| Test an identity | `connections.write` on the project, and `workflows.write` and `runs.start` on the workflow that the request names. If it names none, all three on the project |
+| Change, rename, or delete a library workflow, or test its identity | The usual checks, and `workflows.write` on the resource `library_workflow`. The MCP tools ask it too |
+| Copy a profile | `profiles.read` and `profiles.write` on the namespace |
+| List the model choices of a step | `connections.read` on the namespace and `workflows.write` on the workflow |
+| Create an [identity connection](/features/identity/), or change its target | `connections.write` and `workflows.write` on the namespace |
+| Read the setup of an identity | `connections.read` on the namespace. If the request names a workflow, also `workflows.read` on it |
+| Test an identity | `connections.write` on the namespace, and `workflows.write` and `runs.start` on the workflow that the request names. If it names none, all three on the namespace |
 
 #### Operations That Are Not Listed
 
-When the tables do not list an operation, Dagu builds the action from the first segment of the API path, with `-` written as `_`. A `GET` needs `.read`, and every other method needs `.write`. The resource is the project if the operation has the query parameter `namespace` in the [API reference](/web-ui/api#interactive-reference), and the server if it does not.
+When the tables do not list an operation, Dagu builds the action from the first segment of the API path, with `-` written as `_`. A `GET` needs `.read`, and every other method needs `.write`. The resource is the namespace if the operation has the parameter `namespace`, in the query or the path, in the [API reference](/web-ui/api#interactive-reference), and the server if it does not.
 
 | Request | Action | Resource |
 | --- | --- | --- |
@@ -199,12 +198,17 @@ Paths of one workflow or run use the actions from the first table: `workflows.re
 
 A later release can add operations. A policy that allows only listed actions denies them until you add their names.
 
+### What an Allowed Request Sees
+
+- **Allowed on a namespace**, or on a workflow or run of it: the request sees that namespace alone. When the namespace has no workflow of the requested name, the `404` does not say which other namespaces have one.
+- **Allowed on the server**: the request sees every namespace. This includes every MCP request, through `mcp.use`.
+
 ### Grants That Cover More Than They Name
 
 - **`workflows.write`, `runs.start_spec`, and edit and retry** set the commands that a run executes. These commands have Dagu's access to every workflow and run on their host. Grant them only to people you trust with that access.
-- **`mcp.use`** grants everything that the MCP tools do: read, edit, and run workflows, read runs and logs, and add workers. An upgrade of the server also needs `server.upgrade`. In v2.32.1 and earlier, `mcp.use` alone grants it once you set `allow_web_upgrade: true`. The Git Sync tools also need `sync.read`, and for changes and pulls also `sync.write`.
+- **`mcp.use`** grants everything that the MCP tools do in every namespace: read, edit, and run workflows, read runs and logs, and add workers. An upgrade of the server also needs `server.upgrade`. The Git Sync tools also need `sync.read` on the namespace, and for changes and pulls also `sync.write`.
 - **`remote_nodes.use`** grants every operation on that node, because the node does not ask the PDP.
-- **`stream.read`** grants the live data of every workflow and run.
+- **`stream.read`** grants the live data of every workflow and run of the namespace. Asked on the server instead of a namespace, it grants the notices of run changes in every namespace.
 
 ## Responses
 
@@ -220,7 +224,7 @@ A PDP outage gets `503` rather than `403`, so it is not mistaken for a denial. T
 ## What the Hook Covers
 
 - **REST API**: every operation, checked after the token.
-- **Live updates**: the stream asks `stream.read` when it opens and again at each heartbeat, every `sse.heartbeat_interval` (`10s` by default). It closes once the PDP denies it or gives no decision. An open stream outlives the token it opened with, so this check is what ends it after a grant is revoked.
+- **Live updates**: the stream asks `stream.read` when it opens and again at each heartbeat, every `sse.heartbeat_interval` (`10s` by default). It closes once the PDP denies it or gives no decision. An open stream outlives the token it opened with, so this check is what ends it after a grant is revoked. The topic `dagrunnotices:allnamespaces` also asks `stream.read` on the server, when a stream subscribes to it and at each heartbeat. A denial ends that topic alone, with the code `unauthorized`.
 - **MCP**: each request needs a valid token and `mcp.use`.
 - **Remote nodes**: a request with `?remoteNode=` needs `remote_nodes.use` on that node before it is forwarded.
 - **No token needed**: `/api/v1/health`, `/api/v1/auth/login`, `/api/v1/auth/setup`, webhook triggers under `/api/v1/webhooks/`, and `/api/v1/metrics` when `metrics: public`. The PDP is not asked about them.
@@ -231,25 +235,10 @@ Dagu's own switches still apply after the PDP allows a request: `permissions.wri
 [Remote MCP](/overview/cloud-remote-access) calls reach the MCP tools over Dagu's own connection to Dagu Cloud, not through the gateway, and the hook does not check them. `cloud.remote_access` alone limits them. Set it to `off` unless those callers may act on the server.
 :::
 
-## Names With Namespaces On
-
-[Namespaces](/web-ui/workspaces#namespaces-in-v3-0) are a preview of v3.0 and off by default. When you turn them on, the PDP gets other names:
-
-| Namespaces off | Namespaces on |
-| --- | --- |
-| Resource type `project` | Resource type `namespace` |
-| Property `project` | Property `namespace` |
-
-Let your policies match both names before you turn namespaces on.
-
-Dagu then also asks about:
-
-- **Namespaces:** `namespaces.read` and `namespaces.write` on the server, to read or change namespaces.
-- **Library DAGs:** `workflows.write` on a resource of the type `library_workflow`, whose `id` is the name of the workflow. Dagu asks this, in addition to the usual checks, before someone changes, renames, or deletes a DAG in `paths.alt_dags_dir`, or tests its identity. It also applies to the MCP tools.
-
 ## Related
 
 - [Authentication](/server-admin/authentication/)
+- [Update External Authorization Policies](/server-admin/upgrade-to-v3#update-external-authorization-policies) for an upgrade from v2
 - [Proxy Authentication](/server-admin/authentication/proxy)
 - [Remote Nodes Authentication](/server-admin/authentication/remote-nodes)
 - [Server Configuration](/server-admin/server)

@@ -8,7 +8,7 @@ Dagu deletes old runs by itself. Deleting a run removes its status, log, step ou
 
 ## Set How Long a DAG Keeps Runs {#history-retention}
 
-Each DAG keeps its runs for `hist_retention_days` days, 30 by default. Set it in a DAG, or in [`base.yaml`](/server-admin/base-config) for every DAG:
+Each DAG keeps its runs for `hist_retention_days` days, 30 by default. Set it in a DAG, or in [`base.yaml`](/server-admin/base-config) for every DAG of a namespace:
 
 ```yaml
 hist_retention_days: 7

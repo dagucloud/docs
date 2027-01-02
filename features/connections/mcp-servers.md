@@ -7,9 +7,6 @@ description: Connect a remote MCP server by its URL, with a sign-in, a token, or
 Connect a remote MCP server to call its tools from a workflow. You give the URL of the server and sign in, or you enter a token. After a sign-in, an `mcp.call` step needs only the name of the connection:
 
 ```yaml
-labels:
-  - workspace=ops
-
 steps:
   - id: open_issues
     action: mcp.call
@@ -28,7 +25,7 @@ What a step can use depends on the credential:
 
 ## From the UI {#from-the-web-ui}
 
-1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
 2. Pick **Any MCP server**.
 3. Enter the name and the **MCP server URL**. Leave **Credential** at **Sign in**.
 4. Click **Create and sign in**, allow the access in the popup, and [confirm the account](/features/connections/#sign-in).
@@ -45,7 +42,7 @@ To check the connection, open a tool on its page and click [**Try it**](/feature
 ## From the CLI
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp
 ```
 
 | Flag | Meaning |
@@ -59,8 +56,8 @@ dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mc
 Then list the tools of the server, and call one to check the connection:
 
 ```bash
-dagu connection tools tracker --workspace ops
-dagu connection call tracker --workspace ops --tool list_issues --args '{"state": "open"}'
+dagu connection tools tracker --namespace ops
+dagu connection call tracker --namespace ops --tool list_issues --args '{"state": "open"}'
 ```
 
 ## Static Token or Headers
@@ -69,7 +66,7 @@ A static connection holds a fixed token, fixed headers, or no credential. Only `
 
 ### Add a Static Connection
 
-1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
 2. Pick **Any MCP server**, and enter the name and the **MCP server URL**.
 3. Under **Credential**, pick **Token**, **Headers**, or **None**.
 4. Enter the token, or a name and a value for each header, then click **Create**.
@@ -77,7 +74,7 @@ A static connection holds a fixed token, fixed headers, or no credential. Only `
 The CLI cannot add a static connection. The REST API can:
 
 ```bash
-curl -X POST "https://dagu.example.com/api/v1/connections?workspace=ops" \
+curl -X POST "https://dagu.example.com/api/v1/connections?namespace=ops" \
   -H "Authorization: Bearer $DAGU_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -160,7 +157,7 @@ Dagu checks only whether the authorization server accepts CIMD, not whether it c
 - **In the CLI:** Remove the connection if it exists, and add it with `--client dcr`:
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp --client dcr
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp --client dcr
 ```
 
 ### Add an MCP App
@@ -186,7 +183,7 @@ curl -X POST "https://dagu.example.com/api/v1/oauth-apps" \
 Name the scopes when you use the app:
 
 ```bash
-dagu connection add mcp tracker --workspace ops --url https://mcp.example.com/mcp \
+dagu connection add mcp tracker --namespace ops --url https://mcp.example.com/mcp \
   --app tracker-client --scopes read,offline_access
 ```
 

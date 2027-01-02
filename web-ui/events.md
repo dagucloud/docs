@@ -9,7 +9,7 @@ description: Follow every run's status changes on the Events page, and see who c
 - **Events:** what happened to runs, such as which runs failed today or which wait for approval.
 - **Audit Logs:** who did what, such as who edited a workflow, who started a run, or which MCP tools an agent called.
 
-Both need the `manager` or `admin` role for all workspaces. Audit logs also need a Team or Pro license, or a [trial](/overview/self-host-license#trial).
+Both need the server-wide `manager` or `admin` role. Audit logs also need a Team or Pro license, or a [trial](/overview/self-host-license#trial).
 
 ## Events
 
@@ -30,7 +30,7 @@ The event store keeps today and the previous day by default, so **Last 7 days** 
 Open **Events**, then the **Audit Logs** tab. Each row is one action: who, when, from where, and its result.
 
 - **Quick filters** cover the common searches: **MCP** for agent activity, **REST** for actions in the UI and the API, and **Failed** and **Denied** for sign-ins and requests that failed or were refused.
-- **Filters** narrows by category, action, workspace, credential, or resource. Text filters match exact values, such as `dag_update`.
+- **Filters** narrows by category, action, credential, or resource. Text filters match exact values, such as `dag_update`.
 - **Select a row** to see every field of the entry, and **Copy JSON** to copy it.
 
 To see everything one request did, such as an agent's MCP call and the run it started, copy its correlation ID into the **Correlation ID** filter. See [MCP Auditability](/mcp/auditability).
@@ -50,9 +50,8 @@ The page does not refresh on its own: select the refresh button to load new entr
 | `mcp` | MCP tool calls, resource reads, and refused MCP requests |
 | `secret` | Secret refs and profiles, and values read with `dagu secret resolve` |
 | `connection` | Connections and OAuth apps |
-| `workspace` | Workspaces |
 | `terminal` | Terminal sessions, and each command entered |
-| `system` | Server and license settings, nodes, workers, skills, saved views, upgrades, and refused credentials |
+| `system` | Server and license settings, namespaces, nodes, workers, skills, saved views, upgrades, and refused credentials |
 
 Actions in the UI go through the REST API, so they are recorded with source `rest`, as a script's calls are. The server records them only while its license includes audit logs.
 :::

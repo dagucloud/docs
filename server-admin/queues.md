@@ -26,13 +26,13 @@ Two runs of the DAGs with `queue: batch` can now execute at once: the queue has 
 | `queues.config[].name` | none | Name that DAGs set in `queue:` |
 | `queues.config[].max_concurrency` | `1` | Runs of this queue that execute at once |
 
-See the [Configuration Reference](/server-admin/reference#queues) for the queue directory and deprecated keys.
+See the [Configuration Reference](/server-admin/reference#queues) for deprecated keys and where queued runs are kept.
 
 ## Which Runs Use a Queue
 
-A queue defined in `config.yaml` is a **global queue**. Scheduled, catch-up, and enqueued runs of its DAGs, and their automatic retries, wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait).
+A queue defined in `config.yaml` is a **global queue**, shared by every [namespace](/web-ui/namespaces) under its one limit. Scheduled, catch-up, and enqueued runs of its DAGs, and their automatic retries, wait for its slots. See [Which Runs Wait](/writing-workflows/queues#which-runs-wait).
 
-A DAG without `queue:`, or with a name that `config.yaml` does not define, gets a **local queue** of its own. It admits one run at a time. Scheduled runs on the server start directly instead of waiting in it. Scheduled runs for [workers](/server-admin/distributed/) wait in it.
+A DAG without `queue:`, or with a name that `config.yaml` does not define, gets a **local queue** of its own. It belongs to the DAG's namespace, so two namespaces that use the same queue name have two queues. It admits one run at a time. Scheduled runs on the server start directly instead of waiting in it. Scheduled runs for [workers](/server-admin/distributed/) wait in it.
 
 [Backfill](/writing-workflows/backfill) runs wait behind every other run of the queue.
 
@@ -70,7 +70,7 @@ dagu dequeue batch --dag-run=etl-daily:my-run-id
 dagu dequeue batch
 ```
 
-`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` without `--dag-run` removes the run next in line. In the UI, **Start** on a workflow page enqueues the run by default. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
+`--queue` overrides the DAG's `queue:` for that run. `dagu dequeue` without `--dag-run` removes the run of the addressed namespace that is next in line. In the UI, **Start** on a workflow page enqueues the run by default. See [`enqueue`](/getting-started/cli#enqueue) and [`dequeue`](/getting-started/cli#dequeue).
 
 ## Reasons a Run Stays Queued {#queued-runtime-conditions}
 

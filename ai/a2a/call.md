@@ -11,7 +11,7 @@ The calling server needs [the caller's key](/ai/a2a/publish#_3-create-a-key-for-
 
 ```yaml
 env:
-  - A2A_URL: https://dagu.example.com/a2a/agents/summarize
+  - A2A_URL: https://dagu.example.com/a2a/agents/default/summarize
 
 secrets:
   - name: A2A_TOKEN

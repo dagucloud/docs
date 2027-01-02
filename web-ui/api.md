@@ -64,7 +64,7 @@ Send credentials in the `Authorization` header. Which methods work depends on th
 
 A server with `auth.mode: none` needs no header. On every server, `GET /health`, `POST /auth/login`, and `POST /auth/setup` need no credentials, and neither does `GET /metrics` when the server sets `metrics: public`.
 
-A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management) or workspace access does not allow the call get `403`.
+A request without valid credentials gets `401` with an empty body and a `WWW-Authenticate` header. Valid credentials whose [role](/server-admin/authentication/user-management), server-wide or in the namespace, does not allow the call get `403`, and credentials with no role in the namespace get `404`.
 
 ### Errors
 
@@ -74,13 +74,17 @@ An error response carries a machine-readable `code` and a `message`:
 {"code": "bad_request", "message": "failed to build DAG: field 'params': unknown parameter(s): \"nope\"; accepted parameters are: date, env"}
 ```
 
-Some errors add a `details` object, such as the [resume errors](#retry-human-task-resume-queue) that say what was saved.
+Some errors add a `details` object, such as the [resume errors](#retry-human-task-resume-queue) that say what was saved, and the `404` for a DAG that the [namespace](/web-ui/namespaces) lacks, whose `details.namespaces` names the other namespaces the caller can see that have a DAG of that name, when there are any:
+
+```json
+{"code": "not_found", "message": "DAG forecast not found in namespace default; namespaces with a DAG of that name: weather", "details": {"namespaces": ["weather"]}}
+```
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
 | `400` | `bad_request`, `not_running` | Invalid body, parameters, or YAML, or the run is not in a state that allows the action |
 | `401` | `unauthorized` | Wrong username or password at sign-in. A missing or invalid credential gets an empty body |
-| `403` | `forbidden` | The role, a server permission, or workspace access does not allow the call |
+| `403` | `forbidden` | The role, server-wide or in the namespace, or a server permission does not allow the call |
 | `404` | `not_found` | The DAG, run, or step does not exist, or the caller cannot see it |
 | `409` | `already_exists`, `conflict` | A singleton or service DAG is already running, the run ID exists, or the run changed meanwhile |
 | `429` | `rate_limited` | Too many sign-in attempts |
@@ -99,11 +103,12 @@ List endpoints page their results in one of two ways:
 "pagination": {"totalRecords": 14, "currentPage": 1, "totalPages": 14, "nextPage": 2, "prevPage": 1, "hasNextPage": true}
 ```
 
-### Workspace and Remote Node Parameters
+### Namespace and Remote Node Parameters
 
 | Parameter | Applies to | Meaning |
 | --- | --- | --- |
-| `workspace` | List and search endpoints, Wiki, secrets | `all` (the default), `default` for resources without a workspace label, or a [workspace](/web-ui/workspaces) name. |
+| `namespace` | Endpoints for DAGs, runs, backfills, queues, webhooks, secrets, profiles, connections, notification routes, incident policies, base config, saved views, Wiki pages, skills, files, nodes, inventories, host keys, and git sync | The name of the [namespace](/web-ui/namespaces), matched without regard to case. Omitted means the default namespace; on `/search/dags` and `/search/wiki`, every namespace the caller can see. A namespace the caller cannot see answers `404`, as a missing one does. |
+| `library` | DAG and run endpoints that list it | `true` addresses the [library](/web-ui/namespaces#library) DAG of the name, and the runs of library DAGs in the namespace. A library run started this way runs on this server: a request that would queue it, send it to a worker, or rename it gets `400`, and a start gets `409` when the namespace has a DAG of the same name. |
 | `remoteNode` | Most endpoints | Serve the request on a [remote node](/server-admin/remote-nodes) configured on this server. Omitted or `local` serves it here. |
 
 With `remoteNode`, the server checks the caller's local role first, then forwards the request with the node's stored credentials. An unknown node name returns `400`.
@@ -183,7 +188,7 @@ curl -s "$DAGU_URL/dags?labels=team%3Ddata&perPage=20" -H "$AUTH"
 | `labels` | Comma-separated terms that all must match: `key`, `key=value`, globs with `*` and `?`, and `!` to negate |
 | `active` | Only DAGs that are not suspended and have a schedule or a restart policy |
 | `sort`, `order` | `name`, `nextRun`, `status`, or `lastRun`; `asc` or `desc` |
-| `workspace`, `page`, `perPage` | See [Basics](#basics) |
+| `namespace`, `page`, `perPage` | See [Basics](#basics) |
 
 DAG endpoints (`/dags/{fileName}`) take the file name without `.yaml`. Run endpoints (`/dag-runs/{name}`) take the DAG name. Both are the same unless the YAML sets `name:`.
 
@@ -379,7 +384,8 @@ What a stop does depends on the state of the run:
 | Is running | It ends `aborted`. |
 | Waits for an approval or a human task | It ends `aborted`, and its remaining steps do not run. A waiting sub DAG run cannot be stopped alone: stop its root run. |
 | Failed, and waits for an automatic retry of the DAG | The retry is cancelled. |
-| Is queued | Use [`dequeue`](#enqueue-a-run) instead. |
+| Is queued, and its DAG runs on [workers](/server-admin/distributed/) | It ends `aborted`, as long as no worker has taken it. |
+| Is queued in any other way | Use [`dequeue`](#enqueue-a-run) instead. |
 | Failed, and waits for no automatic retry | `400` with code `bad_request` |
 | Has ended in any other way | `400` with code `not_running` |
 
@@ -455,7 +461,7 @@ curl -s -X POST "$STEP/reject" -H "$AUTH" -H "Content-Type: application/json" \
 
 | Call | Body | Result |
 | --- | --- | --- |
-| `…/steps/{stepName}/approve` | Optional `inputs`: values for the step's `approval.input` | The step succeeds, and the run goes on. |
+| `…/steps/{stepName}/approve` | Optional `inputs`: values for names that the step's `approval.input` lists | The step succeeds, and the run goes on. |
 | `…/steps/{stepName}/reject` | Optional `reason` | The step ends `rejected`, and the steps after it do not run. Other running steps finish, and then the run ends `rejected`. |
 | `…/steps/{stepName}/push-back` | Optional `inputs` as feedback | The step runs again and then waits again. With `approval.rewind_to`, everything from that step on runs again. The response has the new `approvalIteration`. |
 | `/dag-runs/{name}/{dagRunId}/resume` | None | A run whose approval is saved resumes. See [When the Run Cannot Resume](#when-the-run-cannot-resume). |
@@ -464,7 +470,7 @@ In the response to an approval, `resumed: true` means that the run was running o
 
 These requests are refused:
 
-- Approving without a value that `approval.required` lists, or deciding a step that is not waiting, returns `400`.
+- Approving without a value that `approval.required` lists or with a name that `approval.input` does not list, or deciding a step that is not waiting, returns `400`.
 - A push-back is refused while a step that would run again is still running.
 - With the query parameter `expectedIteration`, a decision on an outdated result returns `409`, and nothing changes. Pass the step's `approvalIteration` from the run details, or `0` when it is absent. The UI always sends it.
 
@@ -514,7 +520,7 @@ curl -s -X POST "$DAGU_URL/dag-runs" -H "$AUTH" \
 
 Inline YAML has no source directory, so it cannot carry [file dependencies](/writing-workflows/file-dependencies). A distributed run of inline YAML that declares `dependencies` is refused before dispatch; save the workflow as a DAG file and start that instead.
 
-To check YAML without running it, use `POST /dags/validate`. It needs permission to write DAGs in the YAML's workspace, since loading YAML reads the files and environment variables it names.
+To check YAML without running it, use `POST /dags/validate`. It needs permission to write DAGs in the namespace, since loading YAML reads the files and environment variables it names.
 
 ### Suspend Scheduling {#suspend-resume-dag-scheduling}
 
@@ -531,7 +537,7 @@ Send `{"suspend": false}` to resume it. To pause the schedules of every DAG at o
 
 ### Human Tasks {#human-task-endpoints}
 
-These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks) steps of a root run. They need permission to run DAGs in the run's workspace.
+These endpoints decide the [`action: human.task`](/writing-workflows/human-tasks) steps of a root run. They need permission to run DAGs in the run's namespace.
 
 | Call | Body | Does |
 | --- | --- | --- |
@@ -653,7 +659,7 @@ For a [build workflow](/writing-workflows/incremental-workflows), the run detail
 
 ### Service DAGs {#list-service-dags}
 
-`GET /service-dags` lists the [DAGs that set `restart_policy`](/writing-workflows/services), each with its state. The list has no pages and takes `workspace`. `excludeServiceDAGRuns=true` on `GET /dag-runs` keeps their runs out of run lists.
+`GET /service-dags` lists the [DAGs that set `restart_policy`](/writing-workflows/services), each with its state. The list has no pages and takes `namespace`. `excludeServiceDAGRuns=true` on `GET /dag-runs` keeps their runs out of run lists.
 
 | `state` | Meaning |
 | --- | --- |
@@ -732,15 +738,46 @@ A webhook can get a [public URL](/server-admin/authentication/public-webhook-url
 
 The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit it to accept anyone with the URL), `secret`, `generateSecret` for a new GitHub secret, and `events`, at most 50; empty takes every event. A secret that Dagu makes is returned once as `secret`.
 
+### Files {#files-endpoints}
+
+These endpoints list, read, and change the [files of the DAG directory](/web-ui/files) of a namespace, whether Git Sync is on or off. `path` is relative to the DAG directory, such as `scripts/load.sh`.
+
+| Call | Body | Response |
+| --- | --- | --- |
+| `GET /files?path=<folder>` | None | `entries` of one folder with `name`, `type` (`file` or `dir`), `size`, `ignored`, and `dag` for a DAG file. Without `path`, the top folder |
+| `GET /files/content?path=<path>` | None | `hash`, `size`, `dag`, and `content` for text up to 1 MiB |
+| `PUT /files/content?path=<path>` | `content`, and `hash` to replace a file | `hash`, and `created` for a new file |
+| `DELETE /files/content?path=<path>&hash=<hash>` | None | `204` |
+
+To change or delete a file, send the `hash` that you read. This script changes one word of a file:
+
+```bash
+url="$DAGU_URL/files/content?path=scripts/load.sh"
+
+curl -fsS "$url" -H "$AUTH" |
+  jq '{hash, content: (.content | sub("staging"; "production"))}' |
+  curl -fsS -X PUT "$url" -H "$AUTH" -H "Content-Type: application/json" --data @-
+```
+
+| Status | Cause |
+| --- | --- |
+| `400` | The path is refused: a [hidden file](/web-ui/files#hidden), a symbolic link, a path outside the DAG directory, another spelling of an existing name, or a file with its own API, such as a Wiki page. Or the text is not a valid DAG in a file that Dagu loads as one. |
+| `403` | The caller may not edit DAGs, or Git Sync only pulls |
+| `404` | The file does not exist |
+| `409` | The file changed since you read it, or `hash` is missing for a file that exists. Nothing was written. Read it again. |
+| `413` | The body is over 8 MiB |
+
+Listing needs a role in the namespace. The text and every change need permission to write DAGs.
+
 ### Git Sync {#git-sync-endpoints}
 
 [Git Sync](/server-admin/git-sync) items are DAGs, Wiki pages and their assets, calendars, A2A publishing files, skill files, and supporting files. DAG, Wiki page, calendar, and A2A publishing file IDs omit `.yaml`, `.yml`, and `.md`; skill and supporting file IDs keep their full path and extension. See [Item IDs](/server-admin/git-sync#item-ids). URL-encode IDs in paths: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 | Call | Body | Response |
 | --- | --- | --- |
-| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, and `counts` |
+| `GET /sync/status` | None | `summary`, `items` with `itemId`, `kind`, and `status`, `counts`, and `newFiles` when some new files are not listed |
 | `POST /sync/pull` | None | Sync result: `success`, `synced`, `deleted`, `modified`, `conflicts`, `errors`, and for renamed DAGs `suspended`, `notSuspended`, `leftWebhooks` (`from`, `to`) |
-| `POST /sync/publish-all` | `message`, `itemIds` (omit to publish every change) | Sync result |
+| `POST /sync/publish-all` | `message`, `itemIds` to publish, and `deleteItemIds` for missing files to delete from the repository. Without both, it publishes every change and [new file](/server-admin/git-sync#new-files), and no deletion | Sync result |
 | `POST /sync/items/{itemId}/publish` | `message`, `force` | Sync result, or `409` with `remoteCommit`, `remoteAuthor`, and `remoteMessage` |
 | `POST /sync/items/{itemId}/move` | `newItemId`, `message`, `force` | `message`, which also says when a DAG is not suspended under its new name, or `409` like publish |
 | `POST /sync/items/{itemId}/delete` | `message`, `force` | `message` |
@@ -748,7 +785,7 @@ The sender body takes `sender` (`github`, `stripe`, `slack`, or `standard`; omit
 | `POST /sync/delete-missing` | `message` | `deleted`, `message` |
 | `GET /sync/items/{itemId}/diff` | None | `localContent` and `remoteContent`, or sizes for a binary file |
 
-`discard`, `forget`, and `cleanup` take no body. Reading needs access to every workspace. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
+`discard`, `forget`, and `cleanup` take no body. Reading needs a role in the namespace. Changes also need permission to write DAGs, and `PUT /sync/config` and `POST /sync/test-connection` need admin.
 
 ### Self-Upgrade {#upgrade-from-the-web-ui}
 
@@ -1010,7 +1047,7 @@ The trigger endpoints take a webhook token, not an API key. See [Webhooks](/serv
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `POST` | `/webhooks/{fileName}` | Queue a run of the DAG. See [Trigger a Webhook](#trigger-a-webhook) |
-| `POST` | `/webhooks/{namespace}/{fileName}` | Queue a run of a namespace's DAG. Answers `404` while namespaces are off |
+| `POST` | `/webhooks/{namespace}/{fileName}` | Queue a run of a [namespace's](/web-ui/namespaces) DAG |
 | `GET` | `/webhooks` | List the webhooks of every DAG |
 | `GET` | `/dags/{fileName}/webhook` | Read a DAG's webhook |
 | `POST` | `/dags/{fileName}/webhook` | Create a webhook. The response holds the token once |
@@ -1039,11 +1076,9 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | --- | --- | --- |
 | `GET` | `/notification-settings` | Notification settings, such as email delivery |
 | `PUT` | `/notification-settings` | Update notification settings |
-| `GET` | `/notification-routes` | Global and workspace routes |
-| `GET` | `/notification-routes/global` | Global routes |
-| `PUT` | `/notification-routes/global` | Replace the global routes |
-| `GET` | `/notification-routes/workspaces/{workspaceName}` | Routes of one workspace |
-| `PUT` | `/notification-routes/workspaces/{workspaceName}` | Replace the routes of one workspace |
+| `GET` | `/notification-routes` | List the namespace's route sets |
+| `GET` | `/notification-routes/namespace` | The namespace's routes |
+| `PUT` | `/notification-routes/namespace` | Replace the namespace's routes |
 | `GET` | `/notification-channels` | List channels |
 | `POST` | `/notification-channels` | Create a channel |
 | `GET` | `/notification-channels/{channelId}` | Read a channel |
@@ -1074,11 +1109,9 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | `PUT` | `/incident-providers/{providerId}` | Update an incident connection |
 | `DELETE` | `/incident-providers/{providerId}` | Delete an incident connection |
 | `POST` | `/incident-providers/{providerId}/test` | Send a test incident |
-| `GET` | `/incident-policies` | Global, workspace, and DAG routing |
-| `GET` | `/incident-policies/global` | Global routing |
-| `PUT` | `/incident-policies/global` | Replace the global routing |
-| `GET` | `/incident-policies/workspaces/{workspaceName}` | Routing of one workspace |
-| `PUT` | `/incident-policies/workspaces/{workspaceName}` | Replace the routing of one workspace |
+| `GET` | `/incident-policies` | Namespace and DAG routing |
+| `GET` | `/incident-policies/namespace` | The namespace's routing |
+| `PUT` | `/incident-policies/namespace` | Replace the namespace's routing |
 | `GET` | `/dags/{fileName}/incidents` | Routing of a DAG |
 | `PUT` | `/dags/{fileName}/incidents` | Replace a DAG's routing |
 | `DELETE` | `/dags/{fileName}/incidents` | Remove a DAG's routing |
@@ -1089,6 +1122,17 @@ The `/notification-settings/connection` endpoints are part of [connections](/fea
 | --- | --- | --- |
 | `GET` | `/audit` | Audit log entries |
 | `GET` | `/event-logs` | Operational event log entries |
+
+### Files
+
+See [Files](#files-endpoints) for request bodies and permissions.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/files` | List one folder of the DAG directory |
+| `GET` | `/files/content` | Read a file and its hash |
+| `PUT` | `/files/content` | Create or replace a file |
+| `DELETE` | `/files/content` | Delete a file |
 
 ### Git Sync
 
@@ -1114,7 +1158,7 @@ See [Git Sync](#git-sync-endpoints) for request bodies and permissions.
 
 ### Wiki
 
-Page paths are relative to the workspace and omit `.md`. See [Wiki](/web-ui/wiki).
+Page paths are relative to the namespace's Wiki and omit `.md`. See [Wiki](/web-ui/wiki).
 
 | Method | Path | Purpose |
 | --- | --- | --- |
@@ -1174,16 +1218,11 @@ Secret values are never returned. See [Profiles](/web-ui/profiles).
 | `PUT` | `/profiles/{profileName}/variables/{key}` | Set a variable |
 | `PUT` | `/profiles/{profileName}/secrets/{key}` | Set a secret |
 | `DELETE` | `/profiles/{profileName}/entries/{key}` | Delete a variable or secret |
-| `GET` | `/profiles/_global` | Global defaults |
-| `PATCH` | `/profiles/_global` | Update the global defaults |
-| `PUT` | `/profiles/_global/variables/{key}` | Set a global default variable |
-| `PUT` | `/profiles/_global/secrets/{key}` | Set a global default secret |
-| `DELETE` | `/profiles/_global/entries/{key}` | Delete a global default entry |
-| `GET` | `/profiles/_workspaces/{workspaceName}` | Defaults of one workspace |
-| `PATCH` | `/profiles/_workspaces/{workspaceName}` | Update a workspace's defaults |
-| `PUT` | `/profiles/_workspaces/{workspaceName}/variables/{key}` | Set a workspace default variable |
-| `PUT` | `/profiles/_workspaces/{workspaceName}/secrets/{key}` | Set a workspace default secret |
-| `DELETE` | `/profiles/_workspaces/{workspaceName}/entries/{key}` | Delete a workspace default entry |
+| `GET` | `/profiles/_defaults` | The namespace's defaults |
+| `PATCH` | `/profiles/_defaults` | Update the namespace's defaults |
+| `PUT` | `/profiles/_defaults/variables/{key}` | Set a default variable |
+| `PUT` | `/profiles/_defaults/secrets/{key}` | Set a default secret |
+| `DELETE` | `/profiles/_defaults/entries/{key}` | Delete a default entry |
 
 ### Connections
 
@@ -1283,37 +1322,32 @@ See [Distributed Execution](/server-admin/distributed/).
 | `GET` | `/license/remote-access` | How far calls from Dagu Cloud may go on this server |
 | `PUT` | `/license/remote-access` | Set how far calls from Dagu Cloud may go |
 
-### Workspaces and Namespaces
+### Namespaces
 
-Namespaces are a preview of v3.0. The `/namespaces` endpoints answer `404` while namespaces are off. See [Workspaces](/web-ui/workspaces).
+See [Namespaces](/web-ui/namespaces). Every endpoint but the list is for admins.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/workspaces` | List workspaces |
-| `POST` | `/workspaces` | Create a workspace |
-| `GET` | `/workspaces/{workspaceId}` | Read a workspace |
-| `PATCH` | `/workspaces/{workspaceId}` | Rename or describe a workspace |
-| `DELETE` | `/workspaces/{workspaceId}` | Delete a workspace record |
-| `GET` | `/workspaces/deprecation` | Workspace settings that v3.0 moves into namespaces |
-| `GET` | `/namespaces` | List namespaces |
+| `GET` | `/namespaces` | Namespaces the caller can see, with the caller's role in each |
 | `POST` | `/namespaces` | Create a namespace |
 | `PATCH` | `/namespaces/{namespaceName}` | Change a namespace's display name |
 | `DELETE` | `/namespaces/{namespaceName}` | Delete a namespace |
+| `GET` | `/namespaces/migration-report` | The [report](/server-admin/upgrade-to-v3#read-the-migration-report) of the upgrade from v2 |
+| `POST` | `/namespaces/unattached/{unattachedNamespaceName}/restore` | Register again the namespace that unattached state directories record |
+| `DELETE` | `/namespaces/unattached/{unattachedNamespaceName}` | Delete unattached state directories |
 
 ### Base Configuration, Views, and Skills
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/settings/base-config` | Read the base DAG configuration |
-| `PUT` | `/settings/base-config` | Validate and save the base DAG configuration |
-| `GET` | `/settings/workspaces/{workspaceName}/base-config` | Read a workspace's base configuration |
-| `PUT` | `/settings/workspaces/{workspaceName}/base-config` | Save a workspace's base configuration |
+| `GET` | `/settings/base-config` | Read the namespace's base DAG configuration |
+| `PUT` | `/settings/base-config` | Validate and save the namespace's base DAG configuration |
 | `GET` | `/views` | Saved views |
 | `POST` | `/views` | Create a saved view |
 | `GET` | `/views/{viewId}` | Read a saved view |
 | `PUT` | `/views/{viewId}` | Update a saved view |
 | `DELETE` | `/views/{viewId}` | Delete a saved view |
-| `GET` | `/skills` | Skills in the DAGs directory |
+| `GET` | `/skills` | Skills in the namespace's DAG directory |
 | `GET` | `/skills/{name}` | A skill's SKILL.md, files, and errors |
 | `PUT` | `/skills/{name}` | Create or replace SKILL.md |
 | `DELETE` | `/skills/{name}` | Delete a skill |

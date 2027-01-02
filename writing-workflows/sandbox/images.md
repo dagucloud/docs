@@ -84,12 +84,12 @@ export DOCKER_AUTH_CONFIG="{\"auths\":{\"ghcr.io\":{\"auth\":\"$AUTH\"}}}"
 | Login | Applies to | Do commands see it? |
 | --- | --- | --- |
 | `registry_auths` in a workflow | The steps of that workflow | No, with `{ secret: <ref> }` |
-| `registry_auths` in [Base Config](/server-admin/base-config) | The steps of all workflows | The same |
+| `registry_auths` in [Base Config](/server-admin/base-config) | The steps of all workflows of the [namespace](/web-ui/namespaces) | The same |
 | `DOCKER_AUTH_CONFIG` | All workflows, shells, and **New sandbox**, on that host | No |
 
 `registry_auths` comes first. `DOCKER_AUTH_CONFIG` applies to a registry that it does not name.
 
-- With a secret in Base Config, every run reads it when it starts, so a missing or disabled secret stops them all.
+- With a secret in Base Config, every run of the namespace reads it when it starts, so a missing or disabled secret stops them all.
 - A [worker](./workers) pulls the image on its own host, so set `DOCKER_AUTH_CONFIG` there.
 - `dagu sandbox shell` reads the variable from the terminal where you run it.
 - Dagu does not read the login that `docker login` saved.

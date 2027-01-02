@@ -45,7 +45,7 @@ dagu version
 ```
 
 ```text
-2.32.0
+3.0.0
 ```
 
 With Docker, run `docker run --rm ghcr.io/dagucloud/dagu:latest dagu version`.

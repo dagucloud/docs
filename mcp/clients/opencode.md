@@ -117,7 +117,7 @@ Each person then:
 | `ECONNREFUSED` | OpenCode cannot reach the URL. Check the host and port from the machine that runs OpenCode. In a container or on another machine, `localhost` is not your server. |
 | `Invalid content type, expected "text/event-stream"`, or `Non-200 status code (400)` | The path is wrong. Use the server's URL followed by `/mcp`, with no trailing slash. A server with `base_path: /dagu` serves `/dagu/mcp`. |
 | A call fails with `MCP error -32001: Request timed out` after 60 seconds | The entry has no `timeout`. Add `"timeout": 310000` to the `dagu` entry, and restart OpenCode. |
-| A call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A call fails with `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 
 To disconnect OpenCode, delete the `dagu` entry from `opencode.json`, then revoke the key on **Administration** › **API Keys**.
 

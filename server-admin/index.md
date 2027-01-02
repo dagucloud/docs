@@ -38,7 +38,7 @@ One `dagu start-all` process is a complete server and keeps all state in files. 
 | Learn where settings come from: `config.yaml`, `DAGU_*` variables, flags, `DAGU_HOME` | [Configuration](/server-admin/configuration) |
 | Set the listen address, public URL, reverse-proxy path, timezone, and UI | [Server Configuration](/server-admin/server) |
 | Look up any key, its environment variable, and its default | [Configuration Reference](/server-admin/reference) |
-| Share defaults such as `env`, handlers, and SMTP across all workflows | [Base Configuration](/server-admin/base-config) |
+| Share defaults such as `env`, handlers, and SMTP across the workflows of a namespace | [Base Configuration](/server-admin/base-config) |
 | Limit how many runs execute at once | [Queues](/server-admin/queues) |
 | <a id="environment-variable-filtering"></a>See which environment variables reach your steps | [Host Variables](/writing-workflows/environment-variables#host-variables) |
 | Keep workflows in a Git repository | [Git Sync](/server-admin/git-sync) |

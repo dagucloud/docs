@@ -115,7 +115,7 @@ DAG discovery skips every `*.test.yaml` and `*.test.yml` file, so the DAG list a
 | A DAG file, such as `release.yaml` | The test files beside it. |
 | A DAG name, such as `release` | The test files beside that DAG in the DAGs directory. |
 | A directory | Every test file under it, and a load check of every DAG in it. |
-| Nothing | The DAGs directory, as a directory argument. |
+| Nothing | The DAGs directory of the [namespace](/web-ui/namespaces#choose-a-namespace), as a directory argument. |
 
 ```bash
 dagu test workflows/release.test.yaml         # one test file

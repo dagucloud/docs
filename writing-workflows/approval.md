@@ -67,7 +67,7 @@ steps:
     run: ./migrate.sh --approver "${env.APPROVED_BY}" --window "${env.MAINTENANCE_WINDOW}"
 ```
 
-The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. In the UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
+The reviewer must provide `APPROVED_BY`. `MAINTENANCE_WINDOW` is optional. An approval with a name that `input` does not list is refused. In the UI, **Approve** asks for the `input` values when at least one is `required`; otherwise it approves without inputs.
 
 ### Push Back
 
@@ -93,10 +93,11 @@ steps:
 
 Pushing back `draft_report` resets `prepare_report`, `draft_report`, and `publish_report`. `prepare_report` and `draft_report` run again, `draft_report` waits, and `publish_report` runs after approval.
 
-The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per feedback key, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
+The rerun steps receive the [push-back context](/writing-workflows/human-in-the-loop#push-back-context): one environment variable per feedback key that `approval.input` lists, plus `DAG_PUSHBACK`, `DAG_PUSHBACK_ITERATION`, and `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE`. `chat.completion` and `harness.run` steps receive the feedback automatically.
 
-- **Feedback keys**: **Retry** in the UI asks for the keys in `approval.input`. The REST API and MCP accept any keys.
-- **Visible keys**: a step that declares `approval.input` sees only those keys from an approval push-back. A step without it sees every key.
+- **With `approval.input`**: **Retry** in the UI asks for these keys. Dagu drops any other key that the REST API or MCP sends.
+- **Without `approval.input`**: the REST API and MCP accept any keys. The steps find them in `DAG_PUSHBACK` only, not as environment variables.
+- **Visible keys**: a step that declares `approval.input` of its own sees only those keys from an approval push-back.
 
 ### Reject
 

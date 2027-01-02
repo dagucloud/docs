@@ -10,16 +10,16 @@ Clients that connect through [Dagu Cloud](/mcp/dagu-cloud) sign in with OAuth in
 
 ## Create a Key for a Client {#create-a-key}
 
-The **AI agents** dialog in the [Quickstart](/mcp/quickstart#connect-from-the-ui) creates a key for you, owned by you and valid in every workspace. Create the key yourself to limit it to some workspaces, to give it to a teammate, or to run a shared agent under a service account.
+The **AI agents** dialog in the [Quickstart](/mcp/quickstart#connect-from-the-ui) creates a key for you, owned by you and valid in every namespace. Create the key yourself to limit it to some namespaces, to give it to a teammate, or to run a shared agent under a service account.
 
-1. Open **Administration** › **API Keys**, and select **Create API Key**.
+1. Open **Administration** › **API Keys**, and select **Create API Key**. A namespace manager who is not an admin finds **API Keys** under **Configure**.
 2. Under **Owner**, keep **User owned** for one person's client. Choose **Service account** for a shared bot or CI runner.
 3. Enter a **Name** that says which client holds the key, such as `claude-code`.
-4. Choose the **Role** and **Workspace Access**. Pick the lowest [role](#roles) that covers the job. A service account key takes the account's role instead.
+4. Choose a **Server-wide role**, which counts in every namespace, or **Namespace roles** for only the [namespaces](/web-ui/namespaces) that the client needs. Pick the lowest [role](#roles) that covers the job. A service account key takes the account's roles instead.
 5. <span id="api-key-surfaces"></span>Under **Accepted Surfaces**, clear **REST API** so only **MCP** stays checked. The key then works on `/mcp` and nowhere else.
 6. Select **Create key**, and copy the key. It is shown only once.
 
-![Create API Key dialog for a user owned key named claude-code, with the Operator role, all workspaces, and only MCP checked under Accepted Surfaces](/mcp-authentication-create-key.png)
+![Create API Key dialog for a user owned key named claude-code, with the server-wide role Operator, no namespace roles, and only MCP checked under Accepted Surfaces](/mcp-authentication-create-key.png)
 
 **Owner User ID** defaults to you. To create a key for a teammate, enter their user ID, which `GET /api/v1/users` lists. The audit log then names them on every call the key makes.
 
@@ -53,11 +53,11 @@ The key's role limits what a client can do through MCP, as a user's role does in
 | --- | --- |
 | `viewer` | Read DAGs, runs, logs, and Wiki pages with `dagu_read`, and wait for a change with `dagu_watch` |
 | `operator` | Start, retry, and stop runs, backfill, approve or reject waiting steps, and stop [sandboxes](/mcp/tools#sandboxes) with `dagu_execute` |
-| `developer` | Create, edit, and delete DAGs, Wiki pages, and skills with `dagu_change`, run YAML that is not saved as a DAG, and publish Git Sync changes with `dagu_sync` |
+| `developer` | Create, edit, and delete DAGs, Wiki pages, skills, and files such as scripts with `dagu_change`, run YAML that is not saved as a DAG, and publish Git Sync changes with `dagu_sync` |
 | `manager` | Set a DAG's default [runtime profile](/writing-workflows/runtime-profiles) with `dagu_change`, unless the profile is protected |
-| `admin` | Set a protected profile as a DAG's default, and add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
+| `admin` | Change DAGs of the [library](/web-ui/namespaces#library), set a protected profile as a DAG's default, and add workers, delete sandboxes, and upgrade the server with `dagu_execute` |
 
-Workspace access applies as well: the client sees only the DAGs in the key's workspaces. A call outside the key's role or workspaces fails with `Insufficient permissions`, and the client reports it.
+A role counts in every namespace, or only in the [namespaces](/web-ui/namespaces#access) that the key names. A call beyond the key's role in the namespace fails with `Insufficient permissions`, and the client reports it. A namespace in which the key has no role is not found.
 
 A user owned key never has more access than its owner has now. Disable or delete the owner, and the key stops working.
 
@@ -69,7 +69,7 @@ DAG steps run commands on the server's host, so a `developer` key can run any co
 
 On **Administration** › **API Keys**, open the key's menu:
 
-- **Edit** changes the surfaces, and a user owned key's role and workspaces.
+- **Edit** changes the surfaces, and a user owned key's roles.
 - **Revoke** deletes the key. The client's next call fails with `401 Unauthorized`.
 - **Rotate**, on a service account key, creates a new key and sets the old one to expire, so you can update the client before the old key stops.
 
@@ -98,7 +98,8 @@ To check every MCP call against your identity provider instead, run the server w
 | --- | --- |
 | `401 Unauthorized`, or the client asks you to sign in to your server | The request has no valid key: the header is missing, the key is mistyped, revoked, or expired, or its environment variable was unset when the client started. Fix the header, or create a new key. |
 | `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept MCP. Select **Edit** in the key's menu, and check **MCP** under **Accepted Surfaces**. |
-| A tool call fails with `Insufficient permissions` | The key's role or workspaces do not cover the call. Raise the key's [role](#roles). For a user owned key, the owner needs that access too. |
+| A tool call fails with `Insufficient permissions` | The key's role in the namespace does not cover the call. Raise the key's [role](#roles). For a user owned key, the owner needs that access too. |
+| A namespace, or a DAG in it, is not found | The key has no role in the namespace, or the call names no `namespace` and so reads `default`. See [Choose a Namespace](/mcp/tools#namespaces). |
 
 ## Next Steps
 

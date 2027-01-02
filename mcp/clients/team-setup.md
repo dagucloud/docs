@@ -26,8 +26,8 @@ An admin [creates the keys](/mcp/authentication#create-a-key), one per person, w
 | Setting | Choose |
 | --- | --- |
 | **Owner** | **User owned**, with the person's user ID. Use a service account only for a shared bot or CI runner. |
-| **Role** | The lowest role the person's work needs: `viewer` to read runs, `operator` to also run and stop workflows, `developer` to also edit them |
-| **Workspace Access** | The workspaces the person works in. The client sees only what its key may see, as in the UI. |
+| **Server-wide role** | **None, namespace roles only**, unless the person works in every namespace |
+| **Namespace roles** | The lowest role the person's work needs, in each [namespace](/web-ui/namespaces) the person works in: `viewer` to read runs, `operator` to also run and stop workflows, `developer` to also edit them. The client sees only what its key may see, as in the UI. |
 | **Accepted Surfaces** | **MCP** only |
 
 Each person exports their key as `DAGU_MCP_API_KEY` in their own shell profile.

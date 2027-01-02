@@ -6,7 +6,7 @@ description: How Dagu reads its settings from config.yaml, DAGU_ environment var
 
 A Dagu process takes its settings from four sources: built-in defaults, `config.yaml`, `DAGU_*` environment variables, and command-line flags. Each source overrides the ones before it. This page explains how the sources combine and where Dagu keeps its files.
 
-Every key is listed in the [Configuration Reference](/server-admin/reference). Defaults shared by all workflows, such as `env` and failure handlers, go in `base.yaml`; see [Base Configuration](/server-admin/base-config).
+Every key is listed in the [Configuration Reference](/server-admin/reference). Defaults shared by the workflows of a [namespace](/web-ui/namespaces), such as `env` and failure handlers, go in its `base.yaml`; see [Base Configuration](/server-admin/base-config).
 
 ```mermaid
 flowchart LR
@@ -48,7 +48,7 @@ Dagu reads `config.yaml` once when a process starts. Restart the process after y
 | Listen address, authentication, paths, queues, scheduler, coordinator, workers | `config.yaml` |
 | One value that differs per host or container, or a secret | A `DAGU_*` environment variable |
 | A value for one command invocation | A command-line flag |
-| `env`, handlers, SMTP, timeouts, and other defaults inherited by every DAG | [`base.yaml`](/server-admin/base-config) |
+| `env`, handlers, SMTP, timeouts, and other defaults inherited by every DAG of a namespace | [`base.yaml`](/server-admin/base-config) |
 | Steps and settings of one workflow | The DAG file |
 
 `base.yaml` accepts DAG fields only. A server key such as `paths` or `auth` in `base.yaml` is an unknown field, and every DAG then fails to load.
@@ -65,7 +65,7 @@ dagu start-all --port 9000   # listens on 9000
 
 Without the flag, the server listens on `8080`; without the variable too, on `7000`; with nothing set, on the default `8080`.
 
-Only a few settings have flags: `--host`, `--port`, `--dags`, and the `--coordinator.*`, `--peer.*`, `--worker.*`, and `--tunnel*` flags of the commands that use them. See the [CLI Reference](/getting-started/cli).
+Only a few settings have flags: `--host`, `--port`, `--dags`, `--namespaces-dir`, and the `--coordinator.*`, `--peer.*`, `--worker.*`, and `--tunnel*` flags of the commands that use them. See the [CLI Reference](/getting-started/cli).
 
 ### Check Effective Settings
 
@@ -90,7 +90,7 @@ paths.wiki_dir              default
 - `--format json` prints the same rows as JSON objects with `key`, `value`, and `source`.
 - The keys of the [`ai` block](/server-admin/reference#ai) have no environment variable. They are listed too, with the source `file` or `default`.
 
-`dagu config` without `--values` prints the resolved paths: config file, DAGs, Wiki, data, logs, queue, and others.
+`dagu config` without `--values` prints the resolved paths: config file, DAGs, Wiki, data, logs, queue, and others. They are those of the default namespace, or of the one given with `--namespace`.
 
 ## File Locations
 
@@ -108,10 +108,11 @@ With the last row, `$XDG_DATA_HOME` defaults to `~/.local/share` on Linux, `~/Li
 | File or directory | Default |
 | --- | --- |
 | `config.yaml` | `<config dir>/config.yaml`, or the file given with `--config` |
-| `base.yaml` | `<config dir>/base.yaml` |
-| DAG definitions | `<config dir>/dags` |
-| Logs | `<data dir>/logs` |
-| Runtime data: run history, queue, users, state | `<data dir>/data` |
+| `base.yaml` of the default namespace | `<config dir>/base.yaml` |
+| DAG definitions of the default namespace | `<config dir>/dags` |
+| DAG definitions and `base.yaml` of the other namespaces | `<config dir>/namespaces/<name>` |
+| Audit logs | `<data dir>/logs/admin` |
+| Runtime data: runs, run logs, artifacts, queues, users, state | `<data dir>/data` |
 
 ### `DAGU_HOME`
 
@@ -131,15 +132,17 @@ dagu start-all
 |   |-- etl-daily.yaml
 |   |-- scripts/
 |   `-- wiki/
+|-- namespaces/
+|   `-- billing/        # DAG files of namespace billing
 |-- logs/
-|   `-- admin/          # audit and event logs
+|   `-- admin/          # audit logs
 `-- data/
-    |-- artifacts/
-    |-- dag-runs/
-    |-- dag-run-work/
-    |-- dag-state/
-    |-- proc/
-    |-- queue/
+    |-- namespaces/
+    |   |-- default/    # each namespace's runs, logs, artifacts, and state
+    |   `-- billing/
+    |-- namespaces.json
+    |-- server/
+    |   `-- queues/
     `-- users/
 ```
 
@@ -151,17 +154,21 @@ Each key under `paths:` sets the place of one directory or file. These are the o
 
 | Key | Default | Holds |
 | --- | --- | --- |
-| `paths.dags_dir` | `<config dir>/dags` | DAG files, and the scripts and templates next to them |
-| `paths.data_dir` | `<data dir>/data` | Run history, queue, users, and all other runtime data |
-| `paths.log_dir` | `<data dir>/logs` | Run logs |
-| `paths.artifact_dir` | `<data dir>/data/artifacts` | Run artifacts |
+| `paths.dags_dir` | `<config dir>/dags` | The default namespace's DAG files, and the scripts and templates next to them |
+| `paths.namespaces_dir` | `<config dir>/namespaces` | The DAG directory of each other [namespace](/web-ui/namespaces), in `<name>/` |
+| `paths.alt_dags_dir` | none | The [library](/web-ui/namespaces#library) of DAGs that every namespace can call |
+| `paths.data_dir` | `<data dir>/data` | The state of each namespace, in `namespaces/<name>/`, and server-wide data, such as users |
+| `paths.log_dir` | in the state of each namespace | Run logs |
+| `paths.artifact_dir` | in the state of each namespace | Run artifacts |
+| `paths.dag_runs_dir` | in the state of each namespace | Run status and history |
+| `paths.dag_run_work_dir` | in the state of each namespace | Per-run work directories |
 | `paths.admin_logs_dir` | `<data dir>/logs/admin` | Audit logs |
-| `paths.event_store_dir` | `<data dir>/logs/admin/events` | [Event store](/server-admin/server#event-store) |
 
-- **What moves with `paths.data_dir`:** all runtime data that has no row of its own here, such as `paths.dag_runs_dir` and `paths.queue_dir`.
-- **What stays:** `paths.log_dir`, `paths.admin_logs_dir`, `paths.event_store_dir`, and `paths.artifact_dir` keep their defaults when you move `paths.data_dir` or `paths.log_dir`. Set them too, to move them.
+- **What moves with `paths.data_dir`:** all runtime data, but not the audit logs. Set `paths.admin_logs_dir` too, to move them.
+- **One kind of run data elsewhere:** when you set `paths.log_dir`, `paths.artifact_dir`, `paths.dag_runs_dir`, or `paths.dag_run_work_dir`, each namespace uses `namespaces/<name>/` in that directory. The runs of library DAGs in a namespace go to `namespaces/<name>.library/` there.
+- **DAG directories hold no state:** Dagu refuses to start when `paths.dags_dir`, `paths.namespaces_dir`, or `paths.alt_dags_dir` is or contains `paths.data_dir`, overlaps a state directory, or is another of them. When `paths.data_dir` is the Dagu home, set `paths.namespaces_dir` outside `<data_dir>/namespaces`.
 
-The [Configuration Reference](/server-admin/reference#paths) lists every path key with its variable and default.
+The [Configuration Reference](/server-admin/reference#paths) lists every path key with its variable and default, including those that only the [upgrade from v2](/server-admin/upgrade-to-v3) reads.
 
 **Per-run work directories.** A step runs in its run's directory under `paths.dag_run_work_dir` when its DAG sets no `working_dir`. The directory is removed with its run, so its size is bounded by history retention. Put it on fast local storage when steps write large intermediate files. See [Per-Run Work Directory](/writing-workflows/runtime-variables#per-run-work-directory-dag-run-work-dir).
 
@@ -169,14 +176,16 @@ The [Configuration Reference](/server-admin/reference#paths) lists every path ke
 
 ### Wiki Directory
 
-`paths.wiki_dir` (`DAGU_WIKI_DIR`) is the root of the Markdown pages that the Wiki and Git Sync manage. Default-workspace pages live at the root, and each named workspace has a subdirectory:
+`paths.wiki_dir` (`DAGU_WIKI_DIR`) is the root of the default namespace's Markdown pages, which the Wiki and Git Sync manage. Every other namespace keeps its pages in `wiki/` in its DAG directory:
 
 ```text
-/srv/dagu/wiki/
-|-- shared-runbook.md        # Default workspace
-`-- finance/
-    `-- month-end-close.md   # finance workspace
+/srv/dagu/dags/wiki/
+`-- shared-runbook.md          # default namespace
+/srv/dagu/namespaces/finance/wiki/
+`-- month-end-close.md         # finance namespace
 ```
+
+A namespace made from a v2 workspace reads its pages from `<paths.wiki_dir>/<workspace>/` until its own `wiki/` exists. See [Upgrade to v3.0](/server-admin/upgrade-to-v3#after-the-upgrade).
 
 - When `paths.wiki_dir` is not set, a fresh installation uses `{dags_dir}/wiki`.
 - An existing `{dags_dir}/docs` directory is used as the root when `wiki` does not exist. Startup fails when both exist, so the two are never merged.
@@ -186,9 +195,9 @@ Workflows get the per-DAG Wiki path as `${context.paths.wiki_dir}` and `DAG_WIKI
 
 ### Persistent State Directory
 
-`paths.dag_state_dir` (`DAGU_DAG_STATE_DIR`) holds the values that workflows keep between runs with `state.get`, `state.set`, `state.list`, `state.diff`, and `state.delete`.
+Each namespace keeps the values that its workflows store between runs with `state.get`, `state.set`, `state.list`, `state.diff`, and `state.delete` in its state directory, `<paths.data_dir>/namespaces/<name>/`.
 
-Runs on distributed workers reach persistent state through the coordinator, which stores it under its own `paths.dag_state_dir`. Put that directory on persistent storage when the coordinator can be replaced. See [Persistent State](/writing-workflows/persistent-state) and [Worker Deployment](/server-admin/distributed/workers/shared-nothing#persistent-state).
+Runs on distributed workers reach persistent state through the coordinator, which stores it under its own `paths.data_dir`. Put that directory on persistent storage when the coordinator can be replaced. See [Persistent State](/writing-workflows/persistent-state) and [Worker Deployment](/server-admin/distributed/workers/shared-nothing#persistent-state).
 
 ## Environment Variables
 
@@ -258,9 +267,9 @@ dag_discovery:
   recursive: true   # DAGU_DAG_DISCOVERY_RECURSIVE=true
 ```
 
-- Discovery skips directories whose name starts with a dot, the top-level `workspaces/` directory, and symlinked directories.
-- `paths.alt_dags_dir` names a second directory, where Dagu looks for a DAG that `paths.dags_dir` does not have. Its DAGs are not listed.
-- File names without the extension must be unique across the tree, and so must DAG names. Comparison is case-sensitive.
+- Discovery skips directories whose name starts with a dot, the top-level `skills/` directory, the top-level `workspaces/` directory that v2 used, and symlinked directories.
+- The setting applies to the DAG directory of every namespace.
+- File names without the extension must be unique across the DAG directory, and so must DAG names. Comparison is case-sensitive.
 - When names conflict, every DAG in the conflict is left out of the Workflows page and the scheduler, and the Workflows page shows an error with the conflicting paths. Renaming or removing a file brings the remaining DAG back.
 
 ### DAG File Symlinks
@@ -270,13 +279,13 @@ dag_discovery:
   symlinks: true    # DAGU_DAG_DISCOVERY_SYMLINKS=true
 ```
 
-With `symlinks: true`, recursive discovery includes YAML file symlinks, and their targets can be outside `paths.dags_dir`. A DAG with an external target can be viewed, scheduled, and run, but not edited, renamed, or deleted through Dagu.
+With `symlinks: true`, recursive discovery includes YAML file symlinks. Discovery never follows a symlink out of a namespace's DAG directory or out of the library, whatever this setting says.
 
-Without it, top-level file symlinks whose targets stay inside `paths.dags_dir` still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
+Without it, top-level file symlinks whose targets stay inside the DAG directory still work in non-recursive mode, and recursive discovery skips file symlinks. Symlinked directories are never traversed. `paths.dags_dir` itself can be a symlink.
 
 ### Skipped Directories
 
-Keep directories directly under `paths.dags_dir`, such as child DAGs or build output, out of recursive discovery:
+Keep directories directly under a DAG directory, such as child DAGs or build output, out of recursive discovery:
 
 ```yaml
 dag_discovery:
@@ -316,5 +325,5 @@ flowchart LR
 
 - [Server Configuration](/server-admin/server): listen address, base path, host checks, UI, and audit settings
 - [Configuration Reference](/server-admin/reference): every key, variable, and default
-- [Base Configuration](/server-admin/base-config): defaults inherited by all DAGs
+- [Base Configuration](/server-admin/base-config): defaults inherited by a namespace's DAGs
 - [CLI Reference](/getting-started/cli#config): `dagu config` and global flags

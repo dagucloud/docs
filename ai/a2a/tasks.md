@@ -63,7 +63,7 @@ It then answers with the task as it is. To get the task back at once, send `"con
 With `SendStreamingMessage`, the caller gets each change as it happens instead of polling. It takes the same `params` as `SendMessage` and answers with server-sent events.
 
 ```bash
-curl -N -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+curl -N -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/summarize" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendStreamingMessage",
@@ -117,7 +117,7 @@ dag: slow
 Send it a message that answers at once, and keep the task ID. Each try needs a new `messageId`. This uses `jq` to read the ID:
 
 ```bash
-TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
+TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
@@ -131,7 +131,7 @@ TASK_ID=$(curl -s -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
 If no task ID came back, stop and send the message again without `jq` to read the error. Otherwise, cancel the task while it runs:
 
 ```bash
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/slow" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/slow" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{"jsonrpc": "2.0", "id": 2, "method": "CancelTask", "params": {"id": "'"${TASK_ID:?no task ID}"'"}}'
 ```
@@ -150,7 +150,7 @@ A caller can send the same `contextId` with several messages, such as those of o
 | Reference | Value |
 | --- | --- |
 | `${context.a2a.context_id}` | The `contextId` the caller sent, or the task ID without one. Also `DAGU_A2A_CONTEXT_ID` in the environment. |
-| `${context.a2a.context_key}` | A key for this caller, agent, and `contextId`. |
+| `${context.a2a.context_key}` | A key for this caller, namespace, agent, and `contextId`. |
 
 Two callers can send the same `contextId`, so use `context_key` to name stored state, such as an agent's session. It identifies the context and grants no access. In a script, read the ID as `"$DAGU_A2A_CONTEXT_ID"`, since the caller chose its text.
 
@@ -159,7 +159,7 @@ Two callers can send the same `contextId`, so use `context_key` to name stored s
 A task belongs to the caller that created it. That is the service account, or the user who owns the key.
 
 - Another key of the same service account can read and cancel the task. So you can [rotate](/server-admin/authentication/service-accounts#rotate-a-key) a caller's key without losing its tasks.
-- Reading a task also needs access to the run's workspace. It does not need permission to run the workflow.
+- Reading a task also needs a role in the agent's namespace. It does not need permission to run the workflow.
 - Canceling a task also needs permission to run the workflow.
 - Both need the agent to stay published. A retired agent still counts as published.
 - A read or cancel that fails these checks gets `TaskNotFoundError`.

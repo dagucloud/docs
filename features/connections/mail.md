@@ -28,9 +28,6 @@ Do not name an `mcp` connection for mail. Its token is only for its MCP server, 
 Name the connection in place of `password` or `oauth`:
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   support@example.com:
     imap:
@@ -54,7 +51,7 @@ steps:
 - A `google` account with `connection` reads mail over IMAP and SMTP, not the [Gmail API](/step-types/mailbox#gmail-api) that a `google` account with `oauth` uses. See [Gmail](#gmail).
 - Dagu does not check that the address belongs to the connection's account. The mail server decides which mailboxes the token opens.
 
-`mail_accounts` in a [base config](/server-admin/base-config#mail-accounts) can name a connection too. Each run then uses the connection of that name in its own workspace.
+`mail_accounts` in a [base config](/server-admin/base-config#mail-accounts) can name a connection too. Each run then uses the connection of that name in its own namespace.
 
 ### Gmail
 
@@ -65,9 +62,6 @@ Gmail's IMAP and SMTP accept only a token with the scope `https://mail.google.co
 - **Bound hosts:** `imap.gmail.com` and `smtp.gmail.com`.
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   ops@example.com:
     provider: google
@@ -90,9 +84,6 @@ Do not use a **Google Workspace** connection here. Its `gmail` service is for th
 `smtp.connection` signs in `mail.send` steps without `mailbox`, and the emails that `mail_on` sends:
 
 ```yaml
-labels:
-  - workspace=ops
-
 smtp:
   host: smtp.example.com
   username: alerts@example.com
@@ -118,30 +109,30 @@ steps:
 - `host` and `username` are required. `password` and `oauth` are not allowed.
 - `port` defaults to 587. The port picks the transport: TLS from the first byte on 465, and STARTTLS on any other port.
 - `host` must be one of the connection's bound hosts.
-- A DAG's `smtp` that names a connection replaces a base config's `smtp` as a whole, as an `oauth` block does. When a base config has `smtp.connection`, each run uses the connection of that name in its own workspace.
+- A DAG's `smtp` that names a connection replaces a base config's `smtp` as a whole, as an `oauth` block does. When a base config has `smtp.connection`, each run uses the connection of that name in its own namespace.
 
 ## Notification SMTP Settings
 
 The email channels of the UI send through the **Email delivery** settings on the Notifications page. These settings can sign in through a connection of their own, the notification connection:
 
-- It is one `oauth2` connection that belongs to no workspace. No DAG can name it.
-- Whoever may change the notification settings manages it: `developer` or above, or `admin` when namespaces are on.
-- It takes the authorization code [grant](/features/connections/oauth2#grants) or, added by an admin, the client credentials grant. It does not take the device code grant.
+- It is one `oauth2` connection that belongs to no namespace. No DAG can name it.
+- Only admins manage it, as only admins change the notification settings.
+- It takes the authorization code [grant](/features/connections/oauth2#grants) or the client credentials grant. It does not take the device code grant.
 
 To set it up:
 
 1. On **Notifications**, click **Configure** on the **Email delivery** card, and pick **Notification connection** under **SMTP authentication**.
 2. Enter the SMTP host, port, username, and default sender, all required, and save. The host must be one of the connection's bound hosts. The port picks TLS or STARTTLS as [a DAG's `smtp`](#a-dag-s-smtp) does.
-3. The **Notification connection** panel appears. Pick an `oauth2` app, enter the scopes and the bound hosts, which include the SMTP host, and click **Create**. An admin also picks the grant.
+3. The **Notification connection** panel appears. Pick an `oauth2` app and the grant, enter the scopes and the bound hosts, which include the SMTP host, and click **Create**.
 4. Click **Connect** and sign in as [Sign In](/features/connections/#sign-in) describes. A client credentials connection fetches its token on create instead.
 
 The panel shows the connection's status, account, and bound hosts:
 
-- **Reconnect** signs in again. For a client credentials connection it fetches a new token, and only an admin sees it.
+- **Reconnect** signs in again. For a client credentials connection it fetches a new token.
 - **Remove** deletes the connection and its tokens. Email notifications that sign in through it then fail until a new one is connected.
 - The **Notifications** navigation item has a badge while the connection needs a reconnect.
 
-When it breaks or works again, the global rules send **Connection needs attention** or **Connection restored** to every channel except email, since email would sign in through the broken connection. The message names the notification settings page as the place to reconnect.
+When it breaks or works again, the rules of the default namespace send **Connection needs attention** or **Connection restored** to every channel except email, since email would sign in through the broken connection. The message names the notification settings page as the place to reconnect.
 
 The REST API serves it at `/notification-settings/connection`, with `authorization` paths that work as those of `/connections/{name}`. `POST /notification-settings/connection/token` fetches a client credentials token again and needs `admin`. `dagu connection` does not manage it.
 
@@ -149,7 +140,7 @@ The REST API serves it at `/notification-settings/connection`, with `authorizati
 
 A run does not check mail connections before its first step. Dagu checks one when a step or an email signs in with it:
 
-- **No connection of that name in the run's workspace:** The step or email fails. A DAG that never sends or reads mail through the account or `smtp` runs without the connection.
+- **No connection of that name in the run's namespace:** The step or email fails. A DAG that never sends or reads mail through the account or `smtp` runs without the connection.
 - **The connection needs a sign-in:** A `pending` or `needs_reconnect` connection, or one whose app is `invalid`, fails the step with `reconnect required: connection "<name>": <reason>`, without calling the provider.
 - **The server is not on the bound hosts, or has no verified certificate:** The step fails before Dagu sends the token.
 - **The server refuses the token:** Dagu refreshes the token once, if it is still the stored one and over a minute old, and signs in again. A second refusal fails the step.

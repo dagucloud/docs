@@ -15,7 +15,7 @@ Dagu publishes its images to `ghcr.io/dagucloud/dagu`. The standard, `alpine`, a
 | `dev`, `<version>-dev` | Ubuntu 24.04 | build-essential, Python 3 and pip, OpenJDK 17, Node.js and npm, git, curl, wget, zip, unzip, jq, tzdata, Chromium | Compilers, language runtimes, and [browser steps](/step-types/browser) |
 | `desktop`, `<version>-desktop` | Ubuntu 26.04 | Those of the standard image, a virtual display, and a window manager | Workers for [computer steps](/step-types/computer#setting-up-a-desktop-host) |
 
-- `<version>` is the release without the `v`, such as `ghcr.io/dagucloud/dagu:2.32.0`. Pin it in production so a restart never changes the version.
+- `<version>` is the release without the `v`, such as `ghcr.io/dagucloud/dagu:3.0.0`. Pin it in production so a restart never changes the version.
 - `latest`, `alpine`, `dev`, and `desktop` follow the newest stable release. A prerelease gets only its version tag.
 - Every tag is built for `linux/amd64`, `linux/arm64`, and `linux/arm/v7`.
 - Every version tag carries a build provenance attestation. See [Verify Releases](/server-admin/verify-releases#container-images).
@@ -23,7 +23,7 @@ Dagu publishes its images to `ghcr.io/dagucloud/dagu`. The standard, `alpine`, a
 ```bash
 docker run -d -p 127.0.0.1:8080:8080 \
   -v dagu-data:/var/lib/dagu \
-  ghcr.io/dagucloud/dagu:2.32.0
+  ghcr.io/dagucloud/dagu:3.0.0
 ```
 
 ## Custom Images
@@ -31,7 +31,7 @@ docker run -d -p 127.0.0.1:8080:8080 \
 Build on a Dagu image to add the tools your workflows call. Packages come from the image's [base](#tags):
 
 ```dockerfile
-FROM ghcr.io/dagucloud/dagu:2.32.0
+FROM ghcr.io/dagucloud/dagu:3.0.0
 
 RUN apt-get update && apt-get install -y \
     python3 \

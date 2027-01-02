@@ -102,7 +102,7 @@ To see the error, open **Chat: Open Customizations** › **MCP Servers**, then s
 | `HTTP 405 Method Not Allowed` | The path is wrong. Use the server's URL followed by `/mcp`. A server with `base_path: /dagu` serves `/dagu/mcp`. |
 | `401`, or `OAuth discovery failed` | The entry sends no key, or the key is wrong, revoked, or replaced. If the entry reads `${DAGU_MCP_API_KEY}`, export it, then quit and reopen VS Code. Otherwise, create a new key. |
 | `403`: `API key is not allowed for this surface` | The key does not accept MCP calls. In the key's menu, select **Edit**, and check **MCP** under **Accepted Surfaces**. |
-| A call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A call fails with `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 
 To disconnect VS Code, delete the `dagu` entry from `mcp-config.json`, then revoke the key on **Administration** › **API Keys**.
 

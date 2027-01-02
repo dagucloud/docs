@@ -28,12 +28,12 @@ The action installs the latest release. To pin one, set `version`:
 ```yaml
       - uses: dagucloud/setup-dagu@v1
         with:
-          version: v2.32.0
+          version: v3.0.0
 ```
 
 | Input | Default | Description |
 | --- | --- | --- |
-| `version` | `latest` | Release tag to install, such as `v2.32.0` |
+| `version` | `latest` | Release tag to install, such as `v3.0.0` |
 
 | Output | Description |
 | --- | --- |
@@ -42,7 +42,7 @@ The action installs the latest release. To pin one, set `version`:
 
 ## Verify
 
-The `dagu version` step in the job log prints the installed version, such as `2.32.0`.
+The `dagu version` step in the job log prints the installed version, such as `3.0.0`.
 
 ## Run a DAG on a Schedule
 

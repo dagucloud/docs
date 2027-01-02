@@ -25,7 +25,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 | Question | Sample answer |
 | --- | --- |
 | Is there role-based access control? | Yes, with five roles: `admin`, `manager`, `developer`, `operator`, and `viewer`. Roles other than `admin` need a license. |
-| At what level are roles assigned? | For the whole server or per workspace. Workspaces limit who can view, run, and edit which jobs. They do not isolate the jobs from each other: whoever can write a job can reach what other jobs on the same server can, including their [workload identities](/features/identity/security). Teams that must not share access need [separate Dagu servers](/server-admin/multi-tenancy/). |
+| At what level are roles assigned? | For the whole server or per [namespace](/server-admin/namespaces). Namespaces limit who can view, run, and edit which jobs. They do not isolate the jobs from each other: whoever can write a job can reach what other jobs on the same server can, including their [workload identities](/features/identity/security). Teams that must not share access need [separate Dagu servers](/server-admin/multi-tenancy/). |
 | Which permissions do job commands run with? | Those of the OS user that runs Dagu. Create a dedicated OS user, and limit who can edit DAGs. |
 | Is there a web terminal? | A shell on the server's host is off by default. ⟨Off here⟩ A shell in a [sandbox](/writing-workflows/sandbox/security), apart from the host, needs no setting. Only the built-in `admin` role can use either, and their activity is written to the audit log. |
 
@@ -33,7 +33,7 @@ Sample answers for a self-hosted deployment, for the questions that vendor and i
 
 | Question | Sample answer |
 | --- | --- |
-| Are user actions logged? | Yes. Sign-ins, changes to users, API keys, webhooks, DAGs, secrets, and workspaces, and terminal activity are recorded with who did them and when. A license is required. |
+| Are user actions logged? | Yes. Sign-ins, changes to users, API keys, webhooks, DAGs, secrets, and namespaces, and terminal activity are recorded with who did them and when. A license is required. |
 | How long are logs kept? | 7 days by default, changed with `audit.retention_days`. `0` keeps them without limit. ⟨Set to N days here⟩ |
 | Can logs be sent to an external log platform? | Yes. Audit logs are daily JSON Lines files (`logs/admin/audit/YYYY-MM-DD.jsonl`), which a log shipper such as Fluent Bit forwards to a SIEM. |
 | How are logs protected from tampering? | By forwarding them to the log platform, which holds the protected copy. |

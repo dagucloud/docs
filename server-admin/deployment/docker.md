@@ -9,7 +9,7 @@ Run Dagu as one container on a host you control. The container runs the UI, sche
 ## Prerequisites
 
 - Docker Engine on Linux, or Docker Desktop.
-- A [Dagu image tag](./docker-images#tags). The examples pin `2.32.0`.
+- A [Dagu image tag](./docker-images#tags). The examples pin `3.0.0`.
 
 ## Start the Container
 
@@ -21,7 +21,7 @@ Run Dagu as one container on a host you control. The container runs the UI, sche
      --restart unless-stopped \
      -p 127.0.0.1:8080:8080 \
      -v dagu-data:/var/lib/dagu \
-     ghcr.io/dagucloud/dagu:2.32.0
+     ghcr.io/dagucloud/dagu:3.0.0
    ```
 
 2. Open `http://localhost:8080` and create the first admin account.
@@ -36,7 +36,7 @@ curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
 ```json
-{"status":"healthy","timestamp":"2026-12-04T06:23:35.302Z","uptime":12,"version":"2.32.0"}
+{"status":"healthy","timestamp":"2026-12-04T06:23:35.302Z","uptime":12,"version":"3.0.0"}
 ```
 
 ## Configure
@@ -46,7 +46,7 @@ Add options to the `docker run` command. Most settings have a `DAGU_*` environme
 | To | Add |
 | --- | --- |
 | Create the admin account at the first start, without the setup page | `-e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_USERNAME=admin -e DAGU_AUTH_BUILTIN_INITIAL_ADMIN_PASSWORD='<strong-password>'` |
-| Edit DAG files from the host | `-v "$PWD/dags:/var/lib/dagu/dags"`, on a directory that UID `1000` can write |
+| Edit DAG files from the host | `-v "$PWD/dags:/var/lib/dagu/dags" -v "$PWD/namespaces:/var/lib/dagu/namespaces"`, on directories that UID `1000` can write. `namespaces` holds the DAG files of each [namespace](/web-ui/namespaces) other than the default one |
 | Schedule in a time zone other than UTC | `-e DAGU_TZ=America/New_York` |
 | Let running DAG runs finish when the container stops | `-e DAGU_SIGNAL_DRAIN_TIMEOUT=5m --stop-timeout 360` |
 | Run container steps | The [socket setup](/getting-started/installation/docker#run-container-steps-when-dagu-runs-in-docker), which runs Dagu as root |

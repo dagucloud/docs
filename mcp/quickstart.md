@@ -50,7 +50,7 @@ A request beyond the key's role fails with `unauthorized`, and the agent reports
 
 ## Create the Key Yourself {#connect-with-a-key-you-create}
 
-Create the key on the **API Keys** page to limit it to some workspaces, to script the setup, or when the **AI agents** dialog is not available. A server with `none` or `basic` authentication issues no keys; see [Connect With Basic or No Authentication](/mcp/authentication#auth-modes) for what the client sends there.
+Create the key on the **API Keys** page to limit it to some [namespaces](/web-ui/namespaces), to script the setup, or when the **AI agents** dialog is not available. A server with `none` or `basic` authentication issues no keys; see [Connect With Basic or No Authentication](/mcp/authentication#auth-modes) for what the client sends there.
 
 1. Create a key that accepts only **MCP**, and copy it. [Create a Key for a Client](/mcp/authentication#create-a-key) has the steps.
 2. Export the MCP URL, which is the server's URL followed by `/mcp`, and the key in the shell that starts your client:

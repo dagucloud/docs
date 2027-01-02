@@ -89,7 +89,7 @@ sequenceDiagram
 ```
 
 - A worker keeps polling and sends a heartbeat every second. The coordinator gives a task only to a healthy worker whose labels match the DAG's `worker_selector`.
-- When no healthy worker matches, the run waits as **Queued**, and the first matching worker that connects takes it. An enqueued or scheduled run waits without a limit. Any other run fails after `coordinator.worker_wait_timeout`, `2m` by default, with an error that names the selector. With `0`, it fails at once. A run that resumes after a person acted [waits again](/writing-workflows/human-in-the-loop#no-worker) instead of failing.
+- When no healthy worker matches, the run waits as **Queued**, and the first matching worker that connects takes it. An enqueued or scheduled run waits without a limit. Any other run fails after `coordinator.worker_wait_timeout`, `2m` by default, with an error that names the selector. With `0`, it fails at once. A run that resumes after a person acted [waits again](/writing-workflows/human-in-the-loop#no-worker) instead of failing. Stopping a waiting run ends it as `aborted`, and dequeuing it removes it, so no worker starts it later.
 - When a worker stops responding, its runs are marked failed after 5 minutes. See [Worker Health](./workers/#health-monitoring).
 - When a coordinator is down, runs on workers keep going for up to 5 minutes. See [Coordinator Outages](./workers/#coordinator-outages).
 

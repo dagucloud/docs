@@ -196,9 +196,9 @@ The notification's **Restart to Update** button restarts with the update at once
 
 A stable release of the app follows the stable channel. A prerelease build follows the preview channel, which also receives stable releases. The app installs only an update whose signature verifies.
 
-After the restart, the background service runs the new version. Schedules pause for a few seconds, and runs in progress keep running. When the new version must migrate data while runs are active, the menu shows **Update waiting for N runs** until they finish.
+After the restart, the background service runs the new version. Schedules pause for a few seconds, and runs in progress keep running. When the new version must migrate data while runs are active, the menu shows **Update waiting for N runs** until they finish. To update at once, open the window and choose **Stop N runs and update**.
 
-When the new version is not ready a minute after it takes over, the menu says **The updated Dagu is not ready**. Unless the new version may have migrated the data, it also offers **Get Dagu &lt;version&gt;…**, which opens the release page of the previous version.
+When the new version is not ready a minute after it takes over, the menu says **The updated Dagu is not ready**. Unless the new version may have migrated the data, it also offers **Get Dagu &lt;version&gt;…**, which opens the release page of the previous version. To go back from v3.0 to v2 after the data was migrated, see [Go Back to v2](/server-admin/upgrade-to-v3#roll-back).
 
 ## Where Data Lives
 

@@ -141,7 +141,7 @@ curl -s -o /dev/null -w '%{http_code}\n' \
 | `curl` prints `405` or `301` | The path is wrong. Use the server's URL followed by `/mcp`, with no trailing slash. A server with `base_path: /dagu` serves `/dagu/mcp`. |
 | `curl` prints `403` | The key does not accept MCP calls. In the key's menu, select **Edit**, and check **MCP** under **Accepted Surfaces**. |
 | `curl` prints `200`, but `dagu` is `Disconnected` | `gemini mcp list` shows `(stdio)` or `(sse)` after the URL. Run `gemini mcp remove --scope user dagu`, and add it again with `--transport http`. |
-| A call fails with `Insufficient permissions` | The key's role or workspaces do not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A call fails with `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 
 To disconnect Gemini CLI, run `gemini mcp remove --scope user dagu`, then revoke the key on **Administration** › **API Keys**.
 

@@ -12,7 +12,7 @@ The steps below publish a workflow named `summarize` and call it with `curl`. Fo
 - The server uses [builtin authentication](/server-admin/authentication/builtin), the default. Callers need an API key.
 - Queues are on, the default. A2A starts runs through the queue.
 - The scheduler runs, so queued runs start. `dagu start-all` runs it. With `dagu server`, also run `dagu scheduler`.
-- The workflow is in the default namespace and passes `dagu validate`.
+- The workflow is in the default namespace and passes `dagu validate`. Another namespace publishes from [its own folder](/ai/a2a/reference#namespaces).
 - Callers outside your machine reach Dagu over HTTPS, through your HTTPS endpoint or [TLS settings](/server-admin/authentication/tls).
 
 ## 1. Turn On A2A
@@ -51,7 +51,7 @@ steps:
       - name: summary
 ```
 
-Create the publishing file in the folder that `paths.a2a_dir` names. By default it is `a2a` inside your DAGs folder:
+Create the publishing file in the folder that `paths.a2a_dir` names. By default it is `a2a` inside the default namespace's DAGs folder:
 
 ```yaml
 # dags/a2a/summarize.yaml
@@ -82,7 +82,7 @@ Use a [service account](/server-admin/authentication/service-accounts), so the c
 
 1. Open **Service Accounts** and click **Create account**.
 2. Name it `agent-gateway`.
-3. Give it **Operator**, the role that runs workflows. With namespaces on, set it under **Namespace roles** for the default namespace. Without namespaces, set **Workspace Access** to **All workspaces**, because the sample workflow has no workspace label.
+3. Give it **Operator**, the role that runs workflows. Set it under **Namespace roles** for `default`, the namespace of the agent, or as the **Server-wide role**, which counts in every namespace.
 4. Click **Create account**. The account's page opens.
 5. Click **Create key** and name the key `a2a-caller`.
 6. Under **Accepted Surfaces**, check only **A2A**.
@@ -107,16 +107,16 @@ printf 'header = "Authorization: Bearer %s"\n' "$A2A_KEY" > "$A2A_CURL"
 unset A2A_KEY
 ```
 
-**Find the agent.** Read its Agent Card:
+**Find the agent.** Read its Agent Card. The URL names the namespace, `default`, and the agent ID:
 
 ```bash
-curl -K "$A2A_CURL" "$DAGU_URL/a2a/agents/summarize/.well-known/agent-card.json"
+curl -K "$A2A_CURL" "$DAGU_URL/a2a/agents/default/summarize/.well-known/agent-card.json"
 ```
 
 **Send a message.** The text fills `TEXT`, because the publishing file sets `text_param: TEXT`:
 
 ```bash
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/summarize" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{
     "jsonrpc": "2.0", "id": 1, "method": "SendMessage",
@@ -152,7 +152,7 @@ The answer is the task. Here the run already finished. See [Answer at Once or Wa
 
 ```bash
 TASK_ID=4DFqKQFeipslIOufaVBtMS
-curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/summarize" \
+curl -K "$A2A_CURL" -X POST "$DAGU_URL/a2a/agents/default/summarize" \
   -H 'A2A-Version: 1.0' -H 'Content-Type: application/json' \
   -d '{"jsonrpc": "2.0", "id": 2, "method": "GetTask", "params": {"id": "'"$TASK_ID"'"}}'
 ```

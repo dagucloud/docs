@@ -8,7 +8,7 @@ The **Executions** page lists the runs of every workflow, newest first. Use it t
 
 ![The Executions page: the View menu and filters at the top, three failed runs selected with Retry selected, Reschedule selected, and Delete selected in the bar, the event-relay service card, and a list of succeeded, running, and failed runs](/executions-page.png)
 
-The list updates live, and shows the runs of the workspace that the selector at the top of the navigation picks. It starts with **today's runs**: if a run is missing, widen the date range first.
+The list updates live, and shows the runs of the [namespace](/web-ui/namespaces#select-a-namespace) selected at the top of the navigation. It starts with **today's runs**: if a run is missing, widen the date range first.
 
 ## Find a Run
 
@@ -57,11 +57,11 @@ The **View logs** button next to the workflow name opens the **Log** tab of the 
 A deleted run cannot be restored.
 :::
 
-Retry and Reschedule need the `operator` role, and Delete the `developer` role, in the run's workspace. See [Roles](/server-admin/authentication/user-management#roles).
+Retry and Reschedule need the `operator` role, and Delete the `developer` role, in the run's namespace. See [Roles](/server-admin/authentication/user-management#roles).
 
 ## Saved Views
 
-A saved view stores the filters under a name, for everyone who can see the workspace. The **Workflows** and **Artifacts** pages have their own views.
+A saved view stores the filters under a name, for everyone who can see the namespace. The **Workflows** and **Artifacts** pages have their own views.
 
 ![The View menu open on the Executions page: All runs, three shared views with Failed runs today selected and Edited, Update and Reset changes, Save current filters as view, and Manage views. Two starred views sit at the top of the navigation.](/executions-view-menu.png)
 

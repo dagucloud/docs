@@ -64,7 +64,7 @@ A DAG can also read Vault, Kubernetes, cloud secret managers, environment variab
 
 ## Profile Secrets
 
-Secret entries on profiles and default layers belong to the profile. Create and rotate them on the **Profiles** tab, not here. A runtime profile never reads a secret ref.
+Secret entries on profiles and profile defaults belong to the profile. Create and rotate them on the **Profiles** tab, not here. A runtime profile never reads a secret ref.
 
 ## Storage and Backups
 

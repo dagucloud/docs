@@ -44,7 +44,7 @@ Each request passes these checks in order, and stops at the first one that refus
 | Network | [`ip_access`](/server-admin/server#restrict-network-access), and `allowed_hosts` with `auth.mode: none` | `403 access denied`, or `400 host "<name>" is not allowed` |
 | Authentication | The server's [auth mode](/mcp/authentication). An API key must accept the **MCP** surface. | `401 Unauthorized`, or `403 API key is not allowed for this surface` |
 | External authorization | Your policy engine, for `mcp.use`, when [external authorization](/server-admin/authentication/external-authorization) is on | `403 Denied by the external authorization policy` |
-| Role and workspace | The key's [role](/mcp/authentication#roles) and workspaces, for each tool action | The tool fails with `unauthorized`: `Insufficient permissions` |
+| Role | The key's [role](/mcp/authentication#roles) in the [namespace](/mcp/tools#namespaces), for each tool action | The tool fails with `unauthorized`: `Insufficient permissions`. A namespace in which the key has no role is not found. |
 | Validation | The same DAG checks as the UI | `dagu_change` returns `valid: false` with the errors, and saves nothing |
 
 With a Team or Pro license, or in a trial, the [audit log](/mcp/auditability) records every tool call, the DAG and run changes it causes under the same correlation ID, and every request that authentication refuses.

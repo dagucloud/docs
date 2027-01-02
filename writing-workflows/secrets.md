@@ -30,21 +30,13 @@ For a set of variables and secrets chosen when a run starts, such as staging or 
 Create the secret on the **Profiles & Secrets** page, then name it with `ref`. See [Secrets Stored in Dagu](/web-ui/secrets) to create, rotate, and disable one.
 
 ```yaml
-labels:
-  - workspace=payments
-
 secrets:
   - name: DB_PASSWORD
     ref: prod/db-password
 ```
 
-| DAG | Looks up `prod/db-password` in |
-|---|---|
-| With a `workspace=payments` label | The `payments` workspace, then **Global** |
-| Without a workspace label | **Global** only |
-
-- A DAG never reads another named workspace. Do not put the workspace in `ref`.
-- A disabled secret fails the run. When the workspace's secret is disabled, Dagu does not fall back to a **Global** secret with the same ref.
+- A DAG looks up `prod/db-password` in its [namespace](/web-ui/namespaces) only, never in another namespace or a server-wide store. Do not put the namespace in `ref`.
+- A disabled secret fails the run.
 
 ## Use a Secret from Another Store {#direct-provider-refs}
 
@@ -237,7 +229,7 @@ A secret replaces a parameter, a DAG `env:` variable, or a dotenv variable with 
 | Stored in Dagu (`ref`) | The coordinator, which sends the value over gRPC | Nothing else |
 | From another store (`provider`) | The worker | The provider's credentials, files, and network access |
 
-- The coordinator sends only the secrets that the DAG declares or uses for SSH credentials. It looks up the refs of a child DAG in the workspace of that child.
+- The coordinator sends only the secrets that the DAG declares or uses for SSH credentials. It looks up every ref, also those of a child DAG, in the namespace of the run.
 - When steps [list their secrets](#step-secrets), the worker gets the value of a secret stored in Dagu only when a step that lists it starts. At run start, it only checks that the secret can be read, and the run fails when it cannot.
 - Outside an isolated network, protect the traffic of the coordinator with [TLS or mTLS](/server-admin/distributed/transport-security).
 

@@ -44,14 +44,14 @@ A DAG without `queue`, and without a default from `base.yaml`, has a **local que
 
 ## Set a Default Queue for Every DAG {#default-queue-via-base-config}
 
-Set `queue` in the [base configuration](/server-admin/base-config):
+Set `queue` in the [base configuration](/server-admin/base-config) of a [namespace](/web-ui/namespaces). This one is the default namespace's:
 
 ```yaml
 # ~/.config/dagu/base.yaml
 queue: default
 ```
 
-Every DAG uses this queue unless it sets its own `queue`. Define the queue in `config.yaml`.
+Every DAG of the namespace uses this queue unless it sets its own `queue`. Define the queue in `config.yaml`.
 
 ## Queue Names from Params
 

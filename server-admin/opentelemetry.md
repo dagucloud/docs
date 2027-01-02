@@ -17,7 +17,7 @@ flowchart LR
     run -- OTLP --> O[(Collector or<br/>tracing backend)]
 ```
 
-Tracing is set per DAG with the `otel` field. Put it in [`base.yaml`](/server-admin/base-config) to trace every DAG.
+Tracing is set per DAG with the `otel` field. Put it in [`base.yaml`](/server-admin/base-config) to trace every DAG of a namespace.
 
 ## Enable Tracing
 

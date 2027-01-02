@@ -247,7 +247,7 @@ When the person ends the chat of `plan`, `implement` runs one turn in the same c
 - **Retry:** A step without `chat` and `ask_user` runs its prompt again, after the last turn that was kept. The agent then repeats what the failed turn did, so the work must be safe to repeat. A chat step [answers its message again](#lifecycle). Other rules apply to [ACP agents](#acp-agents).
 - **Name:** A name has 1 to 64 letters, digits, `_`, `.`, or `-`. It cannot contain `${...}`. A step without `conversation` has a conversation of its own.
 
-`dagu chat show` and the REST API show the whole conversation for each of its steps, and name the step of every turn. The REST API leaves out the turns of runs in a [workspace](/web-ui/workspaces) that you cannot access.
+`dagu chat show` and the REST API show the whole conversation for each of its steps, and name the step of every turn.
 
 A `chat.completion` step has no `conversation`. It continues the messages of the steps in its [`depends`](/step-types/llm/messages#sessions).
 
@@ -256,7 +256,6 @@ A `chat.completion` step has no `conversation`. It continues the messages of the
 A conversation belongs to the **root run**, the run at the top that no other run called. When a step of a sub-DAG names `main`, it continues the `main` of the root run. Two root runs never share a conversation.
 
 - The root run and its sub-DAG runs can reach the conversation at the same time. One step then waits until the turn of the other ends, and its log says so. The wait counts toward `timeout_sec`.
-- The sub-DAG run must be in the same [workspace](/web-ui/workspaces) as the root run. Otherwise the step fails.
 - A secret that only the sub-DAG declares is not masked in the turns of other runs. Declare it in the root DAG when the conversation can contain it.
 
 ## Ask for Approval After the Chat {#the-approval-gate}

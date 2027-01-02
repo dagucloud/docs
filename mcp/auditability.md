@@ -9,7 +9,7 @@ Your server records every MCP tool call in its audit log: the tool, the client, 
 Before you start:
 
 - **License:** Team or Pro, or a [trial](/overview/self-host-license#trial).
-- **Role:** `manager` or `admin` to read the log.
+- **Role:** the server-wide role `manager` or `admin` to read the log.
 - **Retention:** 7 days by default. See [Keep Entries Longer](#retention).
 
 ::: warning Calls are recorded only under a license
@@ -50,14 +50,14 @@ Select **Denied**. An MCP refusal is one of two actions:
 
 | Action | Cause |
 | --- | --- |
-| `mcp.tool_call.denied` | The key's role or workspaces do not cover the call. `error` in **Details** names what was refused. |
+| `mcp.tool_call.denied` | The key's role in the namespace does not cover the call. `error` in **Details** names what was refused. |
 | `mcp.request.denied` | The server refused the request before any tool ran. `denial_reason` is `auth_failed` for a missing, wrong, or revoked key, and `api_key_surface_denied` for a key that does not accept MCP. |
 
 To fix either, see [Troubleshooting](/mcp/authentication#troubleshooting).
 
 ## Export Entries Through the API {#export}
 
-`GET /api/v1/audit` returns the same entries, newest first. Call it with a key that accepts **REST API** and has the `manager` or `admin` role. An MCP-only key is refused.
+`GET /api/v1/audit` returns the same entries, newest first. Call it with a key that accepts **REST API** and has the server-wide role `manager` or `admin`. An MCP-only key is refused.
 
 ```bash
 curl -H "Authorization: Bearer $DAGU_API_KEY" \
@@ -95,7 +95,9 @@ curl -H "Authorization: Bearer $DAGU_API_KEY" \
 | `startTime`, `endTime` | Entries in a time range, in ISO 8601, such as `2026-12-01T00:00:00Z` |
 | `limit`, `offset` | A page of entries: 100 by default, at most 1000 |
 
-`action`, `userId`, `workspace`, `resourceType`, `resourceId`, `credentialType`, and `ipAddress` filter too. Every filter matches the exact value.
+`action`, `userId`, `resourceType`, `resourceId`, `credentialType`, and `ipAddress` filter too. Every filter matches the exact value.
+
+An entry for an action in a [namespace](/web-ui/namespaces) has its name at that time in `namespace`, and its ID in `namespaceId`. No parameter filters by namespace.
 
 ## Keep Entries Longer {#retention}
 
@@ -118,7 +120,7 @@ An entry records what a call touched, not the content it wrote. A DAG change rec
 | `mcp.tool_call.started` | The tool began to run |
 | `mcp.tool_call.succeeded` | The tool finished. A started run adds `dag_run_id` and `run_uri`. |
 | `mcp.tool_call.failed` | The tool returned an error, in `error` |
-| `mcp.tool_call.denied` | The key's role or workspaces refused the call |
+| `mcp.tool_call.denied` | The key's role in the namespace refused the call |
 | `mcp.request.denied` | Authentication refused the request, with `denial_reason` |
 | `mcp.resource.read.*` | A client read a `dagu://` [resource](/mcp/resources) |
 | `mcp.resource.subscribe.*`, `mcp.resource.unsubscribe.*` | A client subscribed to a run, or unsubscribed |

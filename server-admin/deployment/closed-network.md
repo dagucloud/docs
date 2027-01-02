@@ -11,7 +11,7 @@ Dagu schedules and runs workflows without internet access. It needs no external 
 On a machine with internet access, download the archive and `checksums.txt` for your platform from https://github.com/dagucloud/dagu/releases and [verify them](/server-admin/verify-releases). Then move the archive into the closed network and install the binary:
 
 ```bash
-tar -xzf dagu_2.32.0_linux_amd64.tar.gz dagu
+tar -xzf dagu_3.0.0_linux_amd64.tar.gz dagu
 sudo install -m 0755 dagu /usr/local/bin/dagu
 dagu version
 ```
@@ -19,11 +19,11 @@ dagu version
 For containers, copy the image to your own registry or load it directly:
 
 ```bash
-docker pull ghcr.io/dagucloud/dagu:2.32.0
-docker save -o dagu-2.32.0.tar ghcr.io/dagucloud/dagu:2.32.0
+docker pull ghcr.io/dagucloud/dagu:3.0.0
+docker save -o dagu-3.0.0.tar ghcr.io/dagucloud/dagu:3.0.0
 
 # Inside the closed network
-docker load -i dagu-2.32.0.tar
+docker load -i dagu-3.0.0.tar
 ```
 
 For Kubernetes, download the chart with `helm pull dagu/dagu`, push the image to your registry, and set `image.repository`. See [Images and Private Registries](./kubernetes#images-and-private-registries).

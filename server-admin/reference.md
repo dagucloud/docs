@@ -142,7 +142,7 @@ A `_file` key and its plain key cannot both be set. See [Secrets From Files](/se
 
 ### OIDC {#oidc-auth}
 
-OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access).
+OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, `client_secret`, `client_url`, and `issuer` are all set. See [OIDC](/server-admin/authentication/oidc) and [OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -156,14 +156,14 @@ OIDC adds single sign-on to `auth.mode: builtin`. It turns on when `client_id`, 
 | `auth.oidc.allowed_domains`<br>`DAGU_AUTH_OIDC_ALLOWED_DOMAINS` | list | none | Email domains allowed to sign in. |
 | `auth.oidc.auto_signup`<br>`DAGU_AUTH_OIDC_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
 | `auth.oidc.button_label`<br>`DAGU_AUTH_OIDC_BUTTON_LABEL` | string | `Login with SSO` | Sign-in button text. |
-| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.oidc.role_mapping.default_role`<br>`DAGU_AUTH_OIDC_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_namespace_access` is `all`. |
 | `auth.oidc.role_mapping.groups_claim`<br>`DAGU_AUTH_OIDC_GROUPS_CLAIM` | string | `groups` | Claim that holds group names. |
 | `auth.oidc.role_mapping.group_mappings` | map | none | Group name to role. Set it in the file: any value of `DAGU_AUTH_OIDC_GROUP_MAPPINGS` stops startup. |
-| `auth.oidc.role_mapping.workspace_mappings`<br>`DAGU_AUTH_OIDC_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.oidc.role_mapping.default_workspace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_WORKSPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` or `none`. Required with `workspace_mappings`. |
+| `auth.oidc.role_mapping.namespace_mappings`<br>`DAGU_AUTH_OIDC_NAMESPACE_MAPPINGS` | map | none | Group name to a list of `namespace` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.oidc.role_mapping.default_namespace_access`<br>`DAGU_AUTH_OIDC_DEFAULT_NAMESPACE_ACCESS` | string | `all` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. Required with `namespace_mappings`. `default_workspace_access` is read as this key until v3.1; its `none` gives `viewer` in the default namespace, as in v2. |
 | `auth.oidc.role_mapping.role_attribute_path`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_PATH` | string | none | jq expression that reads the role from the claims. |
 | `auth.oidc.role_mapping.role_attribute_strict`<br>`DAGU_AUTH_OIDC_ROLE_ATTRIBUTE_STRICT` | bool | `false` | Deny sign-in when no mapping matches. |
-| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and workspace access at the first sign-in only. |
+| `auth.oidc.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_OIDC_SKIP_ORG_ROLE_SYNC` | bool | `false` | Set role and namespace access at the first sign-in only. |
 
 ### Proxy Authentication
 
@@ -177,10 +177,10 @@ Proxy authentication adds sign-in through an authenticating reverse proxy to `au
 | `auth.proxy.headers.user`<br>`DAGU_AUTH_PROXY_HEADERS_USER` | string | none | Header with the stable user ID. Required when enabled. |
 | `auth.proxy.headers.groups`<br>`DAGU_AUTH_PROXY_HEADERS_GROUPS` | string | none | Header with comma-separated groups. Required with mappings. |
 | `auth.proxy.auto_signup`<br>`DAGU_AUTH_PROXY_AUTO_SIGNUP` | bool | `true` | Create a user at the first sign-in. |
-| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Role when no mapping matches and workspace access is `all`. |
+| `auth.proxy.role_mapping.default_role`<br>`DAGU_AUTH_PROXY_DEFAULT_ROLE` | string | `viewer` | Server-wide role when no mapping matches and `default_namespace_access` is `all`. |
 | `auth.proxy.role_mapping.group_mappings`<br>`DAGU_AUTH_PROXY_GROUP_MAPPINGS` | map | none | Group name to role. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.workspace_mappings`<br>`DAGU_AUTH_PROXY_WORKSPACE_MAPPINGS` | map | none | Group name to workspace grants. The variable takes a JSON object. |
-| `auth.proxy.role_mapping.default_workspace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_WORKSPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` or `none`. |
+| `auth.proxy.role_mapping.namespace_mappings`<br>`DAGU_AUTH_PROXY_NAMESPACE_MAPPINGS` | map | none | Group name to a list of `namespace` and `role` grants. The variable takes a JSON object. `workspace_mappings` is read as this key until v3.1. |
+| `auth.proxy.role_mapping.default_namespace_access`<br>`DAGU_AUTH_PROXY_DEFAULT_NAMESPACE_ACCESS` | string | `none` | Access of an unmatched user: `all` gives `default_role` server-wide, `none` no role in any namespace. `default_workspace_access` is read as this key until v3.1; its `none` gives `viewer` in the default namespace, as in v2. |
 | `auth.proxy.role_mapping.require_mapping`<br>`DAGU_AUTH_PROXY_REQUIRE_MAPPING` | bool | `false` | Deny sign-in when no mapping matches. |
 | `auth.proxy.role_mapping.skip_org_role_sync`<br>`DAGU_AUTH_PROXY_SKIP_ORG_ROLE_SYNC` | bool | `false` | Keep the stored role and access on later sign-ins. |
 
@@ -207,41 +207,42 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files. Flag `--dags`. |
-| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | Second directory, searched for a DAG that `dags_dir` does not have. |
-| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | A2A publishing files. Must differ from `dags_dir` and `alt_dags_dir`. |
-| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
+| `paths.dags_dir`<br>`DAGU_DAGS_DIR` | path | `<config dir>/dags` | DAG files of the default namespace. Flag `--dags`. |
+| `paths.namespaces_dir`<br>`DAGU_NAMESPACES_DIR` | path | `<config dir>/namespaces` | DAG directories of the other [namespaces](/web-ui/namespaces), one per namespace. Flag `--namespaces-dir`. |
+| `paths.alt_dags_dir`<br>`DAGU_ALT_DAGS_DIR` | path | none | The [library](/web-ui/namespaces#library): DAGs that every namespace can call, not listed or scheduled. |
+| `paths.a2a_dir`<br>`DAGU_A2A_DIR` | path | `{dags_dir}/a2a` | The default namespace's [A2A publishing files](/ai/a2a/reference#namespaces). Other namespaces keep theirs in `a2a` in their DAG directory. Must differ from `dags_dir` and `alt_dags_dir`. |
+| `paths.wiki_dir`<br>`DAGU_WIKI_DIR` | path | `{dags_dir}/wiki` | The default namespace's Wiki pages. See [Wiki Directory](/server-admin/configuration#wiki-directory). |
 | `paths.docs_dir`<br>`DAGU_DOCS_DIR` | path | none | Deprecated name of `paths.wiki_dir`. |
-| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | [Base configuration](/server-admin/base-config). |
+| `paths.base_config`<br>`DAGU_BASE_CONFIG` | path | `<config dir>/base.yaml` | The default namespace's [base configuration](/server-admin/base-config). |
 | `paths.calendars_dir`<br>`DAGU_CALENDARS_DIR` | path | `<config dir>/calendars` | [Business calendars](/writing-workflows/business-calendars). |
 | `paths.executable`<br>`DAGU_EXECUTABLE` | path | this binary | Binary that runs DAGs. |
-| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | `<data dir>/logs` | Run logs. |
-| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. Does not move `paths.event_store_dir`. |
-| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Event store. |
-| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data. The paths below default under it. |
-| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | `<data dir>/data/artifacts` | Run artifacts. Does not follow `paths.data_dir`. |
-| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | `{data_dir}/dag-runs` | Run history. |
-| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | `{data_dir}/dag-run-work` | Per-run working directories. |
-| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | [Persistent state](/writing-workflows/persistent-state). |
-| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Queued runs. |
-| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Heartbeats of running runs. |
-| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Suspended DAGs. See [Suspend Flag Upgrades](#suspend-flag-upgrades). |
+| `paths.log_dir`<br>`DAGU_LOG_DIR` | path | each namespace's state directory | Run logs. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.admin_logs_dir`<br>`DAGU_ADMIN_LOG_DIR` | path | `<data dir>/logs/admin` | Audit logs. |
+| `paths.event_store_dir`<br>`DAGU_EVENT_STORE_DIR` | path | `<data dir>/logs/admin/events` | Where v2 kept its event store. Read only by the [upgrade from v2](/server-admin/upgrade-to-v3). |
+| `paths.data_dir`<br>`DAGU_DATA_DIR` | path | `<data dir>/data` | Runtime data: the list of namespaces, each namespace's state in `namespaces/<name>/`, and server-wide state. The paths below default under it. |
+| `paths.artifact_dir`<br>`DAGU_ARTIFACT_DIR` | path | each namespace's state directory | Run artifacts. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.dag_runs_dir`<br>`DAGU_DAG_RUNS_DIR` | path | each namespace's state directory | Run history. When set, each namespace's is in `namespaces/<name>/` under it, and that of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.dag_run_work_dir`<br>`DAGU_DAG_RUN_WORK_DIR` | path | each namespace's state directory | Per-run working directories. When set, each namespace's are in `namespaces/<name>/` under it, and those of the library DAGs it runs in `namespaces/<name>.library/`. |
+| `paths.dag_state_dir`<br>`DAGU_DAG_STATE_DIR` | path | `{data_dir}/dag-state` | Where v2 kept [persistent state](/writing-workflows/persistent-state). Read only by the upgrade from v2. |
+| `paths.queue_dir`<br>`DAGU_QUEUE_DIR` | path | `{data_dir}/queue` | Where v2 kept queued runs. Read only by the upgrade from v2. |
+| `paths.proc_dir`<br>`DAGU_PROC_DIR` | path | `{data_dir}/proc` | Where v2 kept heartbeats of running runs. Read only by the upgrade from v2. |
+| `paths.suspend_flags_dir`<br>`DAGU_SUSPEND_FLAGS_DIR` | path | `{data_dir}/suspend` | Where v2 kept suspended DAGs. Read only by the upgrade from v2. |
 | `paths.service_registry_dir`<br>`DAGU_SERVICE_REGISTRY_DIR` | path | `{data_dir}/service-registry` | Coordinator and worker registry. |
 | `paths.tools_dir`<br>`DAGU_TOOLS_DIR` | path | `{data_dir}/tools` | Managed tool cache. |
 | `paths.users_dir`<br>`DAGU_USERS_DIR` | path | `{data_dir}/users` | Builtin auth users. |
-| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Workspaces. |
+| `paths.workspaces_dir`<br>`DAGU_WORKSPACES_DIR` | path | `{data_dir}/workspaces` | Where v2 kept workspaces. Read only by the upgrade from v2. |
 | `paths.contexts_dir`<br>`DAGU_CONTEXTS_DIR` | path | `{data_dir}/contexts` | CLI contexts. |
 | `paths.api_keys_dir` | path | `{data_dir}/apikeys` | API keys. |
-| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Webhooks. |
+| `paths.webhooks_dir` | path | `{data_dir}/webhooks` | Where v2 kept webhooks. Read only by the upgrade from v2. |
 | `paths.remote_nodes_dir` | path | `{data_dir}/remote-nodes` | Remote nodes added in the UI. |
-| `paths.views_dir` | path | `{data_dir}/views` | Saved views. |
+| `paths.views_dir` | path | `{data_dir}/views` | Where v2 kept saved views. Read only by the upgrade from v2. |
 
 ### DAG Discovery
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `dag_discovery.recursive`<br>`DAGU_DAG_DISCOVERY_RECURSIVE` | bool | `false` | Load DAGs from subdirectories. See [DAGs in Subdirectories](/server-admin/configuration#recursive-dag-discovery). |
-| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks, including targets outside `dags_dir`. |
+| `dag_discovery.symlinks`<br>`DAGU_DAG_DISCOVERY_SYMLINKS` | bool | `false` | Include file symlinks. Discovery never follows one out of a namespace's DAG directory or the library. |
 | `dag_discovery.skip_directories`<br>`DAGU_DAG_DISCOVERY_SKIP_DIRECTORIES` | list | none | Top-level directories that recursive discovery skips. |
 
 ## Queues
@@ -252,7 +253,7 @@ A relative path is resolved against the directory Dagu starts in. See [Paths](/s
 | `queues.config[].name` | string | none | Queue name that DAGs set in `queue:`. |
 | `queues.config[].max_concurrency` | int | `1` | Runs of the queue that execute at once. |
 
-See [Queues](/server-admin/queues).
+Runs that wait in a queue of `config.yaml` are kept in `{data_dir}/server/queues`, and those of any other queue in its namespace's state directory. See [Queues](/server-admin/queues).
 
 ## Scheduler
 
@@ -315,7 +316,7 @@ Peer settings secure calls between the coordinator, workers, and the processes t
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
-| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext, `false` TLS only. Unset uses built-in TLS when the coordinator's CA is known, else plaintext. |
+| `peer.insecure`<br>`DAGU_PEER_INSECURE` | bool | unset | `true` uses plaintext, `false` TLS only. Unset uses TLS when peer TLS files are set or the coordinator's CA is known, else plaintext. |
 | `peer.cert_file`<br>`DAGU_PEER_CERT_FILE` | path | none | TLS certificate. |
 | `peer.key_file`<br>`DAGU_PEER_KEY_FILE` | path | none | TLS private key. |
 | `peer.client_ca_file`<br>`DAGU_PEER_CLIENT_CA_FILE` | path | none | CA that verifies the other side, for mutual TLS. |
@@ -362,12 +363,12 @@ Remote nodes are other Dagu servers that this UI can switch to. See [Remote Node
 
 ## Git Sync
 
-See [Git Sync](/server-admin/git-sync).
+These keys set the Git Sync of the default namespace. The other namespaces set theirs on the **Files** page. See [Git Sync](/server-admin/git-sync).
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
 | `git_sync.enabled`<br>`DAGU_GITSYNC_ENABLED` | bool | `false` | Turn Git Sync on. |
-| `git_sync.repository`<br>`DAGU_GITSYNC_REPOSITORY` | string | none | `github.com/org/repo`, or an `https://`, `http://`, `ssh://`, or `git@` URL. For SSH with a user other than `git`, put it in the URL. |
+| `git_sync.repository`<br>`DAGU_GITSYNC_REPOSITORY` | string | none | `github.com/org/repo`; an `https://`, `http://`, `ssh://`, `git://`, or `file://` URL; an SSH address such as `git@host:org/repo.git` or `deploy@host:org/repo.git`; or a path on the server. |
 | `git_sync.branch`<br>`DAGU_GITSYNC_BRANCH` | string | `main` | Branch to pull from and push to. |
 | `git_sync.path`<br>`DAGU_GITSYNC_PATH` | string | repository root | Subdirectory that holds the Dagu files. |
 | `git_sync.inventory_path`<br>`DAGU_GITSYNC_INVENTORY_PATH` | string | none | JSON file of node inventories, from the repository root, applied on each pull. See [Node Inventories](/server-admin/git-sync#node-inventories). |
@@ -589,16 +590,3 @@ Old names still load. The current name wins when both are set.
 | Windows | `windows-1250` to `windows-1258` (`cp1250` to `cp1258`; `ansi` is `windows-1252`) |
 | DOS | `ibm437`, `ibm850`, `ibm852`, `ibm855`, `ibm858`, `ibm860`, `ibm862`, `ibm863`, `ibm865`, `ibm866` (`cp437` and so on) |
 | Other | `koi8-r`, `koi8-u`, `macintosh` (`macroman`) |
-
-## Suspend Flag Upgrades
-
-Suspended DAGs are recorded as flag files in `paths.suspend_flags_dir`, which defaults to `{data_dir}/suspend` so that every process sharing the data directory shares suspension state. A path outside `data_dir` logs a warning.
-
-::: details Upgrading from the old default location
-With the default path, Dagu also reads flags from the previous default: `suspend/` under the Dagu home, or `$XDG_DATA_HOME/dagu/suspend` in the XDG layout. The leading scheduler copies them into the new directory before it processes runs, and keeps the originals. Suspending a DAG writes the new flag before it removes the legacy one; resuming removes both. An explicit `paths.suspend_flags_dir` turns this off.
-
-- Make the same legacy flags available to every server and scheduler, and reconcile per-host flag directories first.
-- Upgrade every process before changing suspension state. Older processes that write legacy flags must not run beside upgraded ones.
-- Keep the legacy directory in backups until the scheduler has copied it.
-- To roll back, configure the older version to use the new suspend directory.
-:::

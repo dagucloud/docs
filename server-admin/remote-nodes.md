@@ -51,7 +51,7 @@ See [Configuration Reference](/server-admin/authentication/remote-nodes#configur
 ## Limits {#how-it-behaves}
 
 - Requests to a remote node time out after 30 seconds. Log downloads and namespace deletions wait longer.
-- A user who can access only some workspaces cannot use remote nodes.
+- A user with only namespace roles, and no server-wide role, cannot use remote nodes.
 - Some requests are never forwarded and return `This operation is not available on remote nodes`: sign-in, setup, password changes, metrics, webhook triggers, worker invites and removal, node inventories, OAuth apps, and connections.
 
 For separate development, staging, and production servers that share one Git repository, see [Multi-Environment Deployments](/server-admin/deployment/multi-environment).

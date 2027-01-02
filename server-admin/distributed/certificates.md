@@ -26,14 +26,13 @@ A process that does not share the coordinator's data directory needs two things 
    peer:
      ca_cert_file: /etc/dagu/peer-ca.crt
      token: "<content of peer-token>"
-     insecure: false
    ```
 
 3. Start the process. It logs `Peer transport: built-in TLS (from peer.ca_cert_file)`.
 
 The coordinator needs no change. If it sets `peer.token` itself, use that value instead of the file.
 
-`insecure: false` keeps the process on TLS. Without it, the process can [fall back to plaintext](./troubleshooting#fallback-to-h2c) behind a proxy that breaks TLS.
+The process then calls every coordinator over TLS. It never changes to plaintext, not even [when TLS fails](./troubleshooting#when-tls-fails).
 
 A worker can connect this way too, also with the flag `--peer.ca-cert-file`, but an [invite](./workers/add-and-remove) is easier and gives it a certificate that you can revoke.
 
@@ -90,11 +89,10 @@ On each worker or other client:
 
 ```yaml
 peer:
-  insecure: false
   client_ca_file: /etc/dagu/tls/ca.crt
 ```
 
-`client_ca_file` adds your CA to the system roots. The flags are `--peer.cert-file`, `--peer.key-file`, `--peer.client-ca-file`, and `--peer.insecure=false`.
+`client_ca_file` adds your CA to the system roots. The flags are `--peer.cert-file`, `--peer.key-file`, and `--peer.client-ca-file`.
 
 ### Mutual TLS
 
@@ -111,17 +109,20 @@ On each client, add a client certificate:
 
 ```yaml
 peer:
-  insecure: false
   cert_file: /etc/dagu/tls/worker.crt
   key_file: /etc/dagu/tls/worker.key
   client_ca_file: /etc/dagu/tls/server-ca.crt
 ```
 
-`client_ca_file` always verifies the other side: client certificates on the coordinator, and the coordinator on a client. One CA can sign both.
+`client_ca_file` always verifies the other side: client certificates on the coordinator, and the coordinator on a client. One CA can sign both. `cert_file` and `key_file` work only together.
+
+### Which Calls Use the Files
+
+On a client, each of these files selects TLS, unless `peer.insecure` is `true`. A client that shares the data directory of a coordinator on Dagu's CA uses that CA for the address that this coordinator registered, and the files for every other address. With `peer.insecure: false`, it uses the files everywhere.
 
 ### With `start-all` {#start-all}
 
-`start-all` serves and also calls its own coordinator, so its settings must work for both. Set `peer.insecure: false`, and:
+`start-all` serves and also calls its own coordinator, so its settings must work for both:
 
 | | Also needed |
 | --- | --- |
@@ -140,7 +141,7 @@ The coordinator checks its certificate at start. It stops when the key does not 
 | `Coordinator certificate expires within 14 days`, or `has expired` | Renew it |
 | `Peer certificate does not allow client authentication` | `start-all` uses it under mutual TLS, and dispatch to workers fails |
 
-Do not use `peer.skip_tls_verify` in production. It turns off the check of the coordinator's certificate.
+Do not use `peer.skip_tls_verify` in production. It turns off the check of the coordinator's certificate. Without a certificate file, it selects TLS only with `peer.insecure: false`.
 
 ## Related Pages
 

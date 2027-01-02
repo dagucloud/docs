@@ -145,12 +145,11 @@ handler_on:
 
 ## Defaults for Every DAG {#base-configuration-layering}
 
-`defaults` can also stand in the [base configuration](/server-admin/base-config), for all DAGs or for the DAGs of a workspace. Dagu reads the levels in this order:
+`defaults` can also stand in the [base configuration](/server-admin/base-config) of a [namespace](/web-ui/namespaces), for all DAGs of that namespace. Dagu reads the levels in this order:
 
 ```mermaid
 flowchart LR
-    G[Global base.yaml] --> W[Workspace base.yaml]
-    W --> D[DAG defaults]
+    B[Namespace base.yaml] --> D[DAG defaults]
     D --> S[Step]
 ```
 
@@ -161,5 +160,5 @@ flowchart LR
 
 - [Error Handling](/writing-workflows/error-handling): `retry_policy` and `continue_on`
 - [Automatic Retries](/writing-workflows/durable-execution): step retry versus DAG run retry
-- [Base Configuration](/server-admin/base-config): shared settings for every DAG
+- [Base Configuration](/server-admin/base-config): shared settings for every DAG of a namespace
 - [YAML Specification](/writing-workflows/yaml-specification#defaults): field reference

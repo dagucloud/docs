@@ -12,7 +12,7 @@ Without a Team or Pro license, every user you add is an admin of every namespace
 
 ![Users page listing accounts with their role, sign-in method, and status](/auth-users.png)
 
-The **Auth** column shows how each person signs in: **Local** for a Dagu password, **SSO** for [OIDC](./oidc), and **Proxy** for [proxy authentication](./proxy).
+The **Role** column shows the server-wide role, or **Namespace roles only** for an account without one. The **Auth** column shows how each person signs in: **Local** for a Dagu password, **SSO** for [OIDC](./oidc), and **Proxy** for [proxy authentication](./proxy).
 
 ## Roles
 
@@ -88,12 +88,12 @@ Deleting an SSO user does not block them: with sign-up on, their next login crea
 
 All user endpoints need an admin session or admin API key.
 
-Without a license, a create or update must make the user an admin, or leave the roles as they are:
+Without a license, a create or update must make the user an admin of every namespace, or leave access as it is:
 
-- **Create**: send `"role": "admin"`, and leave out `namespaceGrants`.
-- **Update**: leave out `role` and `namespaceGrants`.
+- **Create**: send `"role": "admin"` without `namespaceGrants`.
+- **Update**: leave out `role`, `clearRole`, and `namespaceGrants` to keep access as it is, or send the same values as a create.
 
-Any other role returns `403`.
+Any other role or namespace role returns `403`.
 
 A change that would leave no enabled admin returns `403` with `At least one enabled admin must remain`.
 
@@ -123,7 +123,7 @@ curl -X POST http://localhost:8080/api/v1/users \
   }'
 ```
 
-`role` sets the server-wide role. In an update, `"clearRole": true` removes it. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
+Without `role`, the account has only the roles in `namespaceGrants`. For a server-wide role, send it in `role`; a create with neither gets `400`. To remove a server-wide role later, send `{"clearRole": true}` to `PATCH /api/v1/users/{userId}`; it cannot be sent with `role`. Responses, `/api/v1/auth/me` included, carry `role` only for an account with a server-wide role. A body that carries the v2 field `workspaceAccess` gets `400`. To disable an account, send `{"isDisabled": true}` to `PATCH /api/v1/users/{userId}`. To reset a password, send `{"newPassword": "..."}` to the reset endpoint.
 
 ## Related
 

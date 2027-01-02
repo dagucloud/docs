@@ -24,6 +24,7 @@ The page reloads when the new version is running. If the upgrade fails, the prev
 | v2.32.1 or earlier, or `allow_web_upgrade: false` | Set `allow_web_upgrade: true` and restart the server |
 | Installed with a package manager or in a container | Use [the command for your install](/server-admin/upgrades#upgrade-a-server) |
 | Started without the installer's service | Run `dagu upgrade` on the host, then restart |
+| The new version is a new major version, which can convert the data so that the old one cannot read it | Run `dagu upgrade` on the host. It says what to do first |
 | The service user can't replace the binary | Run `sudo dagu upgrade` on the host |
 
 ## Turn Off the Button

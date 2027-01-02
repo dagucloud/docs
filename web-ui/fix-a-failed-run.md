@@ -13,6 +13,7 @@ You do not have to wait for the run to end. Here `test` still runs while you fix
 | Situation | What to do |
 | --- | --- |
 | You fixed the cause of one failed step | [**Retry step**](#retry-step) |
+| The script of the step has a mistake | [Fix the script](#fix-a-script), then **Retry step** |
 | The run has ended with failed steps | [**Retry**](#retry-run) the run |
 | You did the work of the step yourself | [**Change status**](#set-status) to Success |
 | The workflow has a mistake | [**Edit and retry**](#edit-and-retry) |
@@ -38,6 +39,20 @@ The panel or the dialog shows the reason. While the run is going, the usual ones
 - A precondition of the step is not met now. **Bypass step preconditions** in the dialog skips the check.
 - The run is being stopped, or it waits for a person.
 :::
+
+## Fix the Script of a Step {#fix-a-script}
+
+A step that names a script beside the DAG, such as `sh "$DAG_DIR/scripts/load.sh"`, has a button with the path in its panel:
+
+1. Click the failed step, then the button `scripts/load.sh`. The script opens beside the graph.
+2. Correct it, and click **Save**.
+3. Close the panel, and click **Retry step**.
+
+![The script scripts/load.sh open in an editor over the run page, with the buttons Save and Delete](/step-script.png)
+
+The retry runs the script as you saved it. The change is in the file itself, so later runs get it too. With [Git Sync](/server-admin/git-sync) on, publish it from the [**Files**](/web-ui/files) page. Reading and editing a script need the developer role or higher.
+
+A step that names its script in another way, such as `./scripts/load.sh`, has no button. See [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir).
 
 ## Retry the Run {#retry-run}
 

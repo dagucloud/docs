@@ -38,7 +38,14 @@ steps:
 
 Dagu copies them to the work directory of the run, and the step starts in that directory. An agent that edits them changes only the copies. To let an agent work on a project, set `working_dir` to the project and list no `dependencies`.
 
-A step with its own `working_dir` finds the copies in `$DAG_RUN_WORK_DIR`.
+A step with its own `working_dir` finds the copies in `$DAG_DIR`.
+
+## Folder of the DAG {#dag-dir}
+
+The sandbox does not share the folder of the DAG file by itself. A sandboxed step that names [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir) fails the run before its first step, unless one of these holds:
+
+- **A step lists `dependencies`:** `DAG_DIR` then leads to the copies.
+- **The working directory holds the DAG file:** for example with `working_dir: .` at the top of the DAG. The command can then change every file in that folder, the DAG too.
 
 ## Excluded Folders {#exclude}
 

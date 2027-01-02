@@ -100,7 +100,7 @@ The script stops before it changes something that is not its own.
 
 | Message | What to do |
 |---|---|
-| `connection "<name>": connection not found` | Add the connection. A DAG with a `workspace` label uses the connections of that workspace |
+| `connection "<name>": connection not found` | Add the connection in the [namespace](/web-ui/namespaces) of the DAG. A DAG uses only the connections of its own namespace |
 | `the DAG "<path>" gets no identity token: its path may hold only letters, digits, ...` | Rename the file or its directory |
 | `the DAG uses an identity, so the matching workers must support it: upgrade older ones` | [Upgrade the workers](/features/identity/reference#workers), then start the run again |
 | `The DAG-run cannot start because its DAG uses an identity, which no healthy matching worker supports.` | The queued run waits. Upgrade the workers, and it starts |

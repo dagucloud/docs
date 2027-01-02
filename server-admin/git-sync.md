@@ -1,18 +1,18 @@
 ---
-description: Set up Git Sync on the Git Sync page or in config.yaml, pull workflows, scripts, Wiki pages, calendars, and skills from a Git branch, review diffs, publish edits as commits, and resolve conflicts.
+description: Set up Git Sync on the Files page or in config.yaml, pull workflows, scripts, Wiki pages, calendars, and skills from a Git branch, review diffs, publish edits as commits, and resolve conflicts.
 ---
 
 # Git Sync
 
-Git Sync keeps the server's workflows in a branch of a Git repository. **Pull** copies the repository's files into Dagu, and **Publish** commits edits made in Dagu and pushes them. A pull never overwrites an edit made in Dagu: the file becomes a conflict for you to resolve.
+Git Sync keeps the workflows of a [namespace](/web-ui/namespaces) in a branch of a Git repository. **Pull** copies the repository's files into Dagu, and **Publish** commits edits made in Dagu and pushes them. A pull never overwrites an edit made in Dagu: the file becomes a conflict for you to resolve.
 
-![The Git Sync page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 3 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
+![The Files page: files grouped into Conflicts, Modified, Untracked, Missing, and Synced on the left, with a commit message and Publish 4 files to main below them, and the conflict in nightly-etl.yaml compared side by side with the repository on the right](/git-sync.png)
 
-Use it to review workflow changes in pull requests, to keep their history, or to give staging and production the same workflows. It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, and A2A publishing files. See [Repository Layout](#repository-layout).
+Use it to review workflow changes in pull requests, to keep their history, or to give staging and production the same workflows. It syncs DAG files and the scripts they use, Wiki pages, calendars, skills, A2A publishing files, and the base config of a namespace. See [Repository Layout](#repository-layout).
 
 ## Set Up Git Sync {#set-up}
 
-An admin sets it up on the **Git Sync** page, under **Resources** in the navigation:
+Each namespace has its own Git Sync, with its own repository, or its own folder of a shared one. An admin sets it up on the [**Files**](/web-ui/files) page, for the selected namespace:
 
 1. Select **Set up Git sync**.
 2. Enter the **Repository URL**, such as `https://github.com/acme/automation.git`, and the **Branch**.
@@ -26,7 +26,7 @@ An admin sets it up on the **Git Sync** page, under **Resources** in the navigat
 - **The gear button** on the page reopens these settings. They take effect when you save, without a restart.
 - **Credentials are stored encrypted** with the server's encryption key. Back the key up with the data directory; see [Backup and Restore](/server-admin/backup-restore).
 
-To keep the settings in `config.yaml` instead, see [Set Up in `config.yaml`](#set-up-in-config-yaml). Settings there take precedence, and the dialog shows them read-only.
+To keep the settings of the default namespace in `config.yaml` instead, see [Set Up in `config.yaml`](#set-up-in-config-yaml). Settings there take precedence, and the dialog shows them read-only.
 
 ### Sync Through a GitHub Account {#github-account}
 
@@ -35,11 +35,11 @@ With **GitHub** selected instead of **Git URL**, the server signs in through the
 1. Select **GitHub**, then **Link a GitHub account** if none is linked yet. Dagu Console opens, where you link the account and choose the repositories the app may reach.
 2. Back in Dagu, pick the account and the repository, and select **Connect**.
 
-A repository missing from the list is out of the app's reach: **Choose repositories on GitHub** adds it. The account is saved as a [connection](/features/connections/) named `github-` and the account name, such as `github-acme`.
+A repository missing from the list is out of the app's reach: **Choose repositories on GitHub** adds it. The account is saved as a [connection](/features/connections/) of the namespace, named `github-` and the account name, such as `github-acme`.
 
 ## Review Changes {#review-changes}
 
-The page lists files by status, and shows the diff of the file you select against the repository:
+The **Changes** tab of the **Files** page lists files by status, and shows the diff of the file you select against the repository. The **All** tab shows and edits [every file](/web-ui/files) of the DAG directory.
 
 | Status | Meaning |
 | --- | --- |
@@ -55,7 +55,7 @@ Select **Pull**, or turn on scheduled pulls in the settings. A pull:
 
 - updates the files that were not changed here
 - keeps the edits made here, and marks a file **Conflict** when the repository changed it too
-- keeps the files deleted here as **Missing**, until you [delete them from the repository](#file-actions) or discard the deletion
+- keeps the files deleted here as **Missing**, until you [publish the deletion](#publish-a-deletion) or discard it
 - copies every file back when the DAGs directory holds none of the synced files, as on a new volume
 - treats a new DAG file with the content of one that left the repository as a rename: the DAG [keeps its settings](#renamed-dags), except its webhook
 
@@ -69,7 +69,36 @@ With publishing off, a pull copies every **Missing** file back.
 
 The files go out in one commit. If the push fails, the commit is rolled back.
 
-New DAG files, Wiki pages, calendars, and skills created in Dagu appear as **Untracked**. New supporting files, such as scripts, do not: commit them to the repository and pull.
+### New Files {#new-files}
+
+Every new file in the DAG directory and its subfolders appears as **Untracked**: a DAG, a Wiki page, a skill, and also a script, an SQL file, or a file that a run wrote there. **Publish** and `dagu sync publish --all` publish it with your other changes, so keep what does not belong in Git [out of it](#ignore).
+
+These new files are not listed:
+
+- a file that a `.gitignore` ignores, by the rules of Git
+- a [hidden file](/web-ui/files#hidden), such as `.env`. To commit one on purpose, use Git.
+- two files with the same [ID](#item-ids), such as `scripts/deploy.yaml` and `scripts/deploy`. The page names both. Rename one.
+- files past the first 1,000 new ones, or past 2,000 folders. The page then says so: add large folders, such as `node_modules`, to `.gitignore`.
+
+The page looks for new files at most every 30 seconds, so a file that a program wrote can take that long to appear.
+
+### Keep Files Out of Git {#ignore}
+
+Select an **Untracked** file and click **Ignore**, or ignore its folder. Dagu adds the path to the `.gitignore` at the top of the DAG directory. Publish that file too, so that every server ignores the same paths. You can also edit it under **All**, with any pattern that Git knows:
+
+```text
+# .gitignore
+/output/
+*.csv
+```
+
+A file that is already in the repository stays synced, also when a `.gitignore` names it.
+
+### Publish a Deletion {#publish-a-deletion}
+
+A file that you deleted here is under **Missing**, and the repository still has it. Check it to delete it from the repository in the same commit as your other changes. The page names each deletion above **Publish**.
+
+A missing file is never checked for you, because a disk that is not mounted looks the same. `dagu sync publish --all` leaves deletions out too: use `dagu sync delete`.
 
 ## Resolve a Conflict {#resolve-a-conflict}
 
@@ -109,7 +138,7 @@ git_sync:
     interval: 60
 ```
 
-The server then refuses changes to DAGs, calendars, and skills from the UI and the API, and takes new commits only by pulling. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
+The namespace then refuses changes to its DAGs and skills from the UI and the API, and takes new commits only by pulling. With publishing off in the default namespace, the server also refuses changes to calendars. Every other namespace also refuses changes to its base config. Promote reviewed commits between branches as described in [Multi-Environment Deployments](/server-admin/deployment/multi-environment).
 
 ## Repository Layout {#repository-layout}
 
@@ -128,8 +157,11 @@ repository/
         └── .attachments/…
 ```
 
-- **DAGs:** `.yaml` and `.yml` files, except `base.yaml`, which is never synced.
-- **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files.
+The right side shows the default namespace. The Git Sync of another namespace copies each file to the same place in the namespace's DAG directory, `<paths.namespaces_dir>/<name>/`.
+
+- **DAGs:** `.yaml` and `.yml` files, except `base.yaml` at the top of the folder.
+- **Base config:** `base.yaml` at the top of the folder is the [base config](/server-admin/base-config) of the namespace. The default namespace reads its base config from `paths.base_config`, so its Git Sync leaves `base.yaml` out.
+- **Calendars:** `calendars/<name>.yaml` directly under the path. Deeper files under `calendars/` are DAGs or supporting files. Every namespace uses the calendars in `paths.calendars_dir`, so keep them in the repository of the default namespace.
 - **A2A publishing files:** `a2a/<name>.yaml` directly under the path, the [publishing files](/ai/a2a/reference#publishing-file) of agents.
 - **Skills:** `skills/<name>/SKILL.md`, and the files under a skill's `references/`, `assets/`, and `scripts/`. They are the [skills](/features/skills/) of the **Skills** page, which `chat.completion` and `harness.run` steps name. The executable bit is kept. Other files under `skills/` are DAGs or supporting files.
 - **Wiki:** Markdown files under `wiki/`. A repository that has `docs/` and no `wiki/` keeps using `docs/`. A repository with both fails to pull.
@@ -139,27 +171,25 @@ repository/
 Two files with the same [ID](#item-ids), such as `report.yaml` and `report.yml`, fail the pull before anything is written.
 
 ::: warning Set the folder in a shared repository
-A pull copies every supporting file under the folder into `paths.dags_dir`. In a repository that holds other code, set **Folder in the repository** to the workflows directory.
+A pull copies every supporting file under the folder into the DAG directory. In a repository that holds other code, set **Folder in the repository** to the workflows directory.
 :::
 
 ## Supporting Files in Workflows
 
-Set `working_dir: .` so a step runs from the directory that holds the DAG file:
+A step reaches the files beside its DAG through [`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir):
 
 ```yaml
-working_dir: .
-
 steps:
   - id: generate
-    run: python scripts/generate.py --template templates/summary.html
+    run: python "$DAG_DIR/scripts/generate.py" --template "$DAG_DIR/templates/summary.html"
 ```
 
-On a [distributed worker](/server-admin/distributed/), the files are not there. List them under `dependencies` so the worker receives a copy:
+On a [distributed worker](/server-admin/distributed/), the files are not there. List them under `dependencies` so the worker receives a copy. The command stays the same:
 
 ```yaml
 steps:
   - id: generate
-    run: python scripts/generate.py --template templates/summary.html
+    run: python "$DAG_DIR/scripts/generate.py" --template "$DAG_DIR/templates/summary.html"
     dependencies:
       - scripts/generate.py
       - templates/summary.html
@@ -169,7 +199,7 @@ The worker still needs the runtime, such as Python. See [File Dependencies](/wri
 
 ## Node Inventories {#node-inventories}
 
-Set **Node inventory file**, or `git_sync.inventory_path`, to keep the server's [node inventories](/writing-workflows/node-inventory) in the repository. The path starts at the repository root, not at the synced folder. The file is a JSON array in the format that `dagu nodes export` prints.
+Set **Node inventory file**, or `git_sync.inventory_path`, to keep the [node inventories](/writing-workflows/node-inventory) of the namespace in the repository. The path starts at the repository root, not at the synced folder. The file is a JSON array in the format that `dagu nodes export` prints.
 
 ```text
 repository/
@@ -186,7 +216,7 @@ Each server names its own file, so staging and production run the same workflows
 dagu nodes export > inventories/production.json
 ```
 
-After every pull, Dagu makes the inventories on the server match the file:
+After every pull, Dagu makes the inventories of the namespace match the file:
 
 - An inventory in the file is created, or replaces the one with the same name. Upper and lower case do not matter.
 - An inventory that is not in the file is deleted.
@@ -202,10 +232,10 @@ Treat the repository as code that runs on the server. Review changes before they
 
 When authentication is on, a user needs:
 
-- **To view** the **Git Sync** page with its status, diffs, and settings: access to all workspaces.
-- **To pull:** access to all workspaces, and the developer role or higher.
+- **To view** the status, diffs, and settings: a role in the namespace. The diff of `base.yaml`, and the text of a file that was never published, need the developer role or higher.
+- **To pull:** the developer role or higher in the namespace.
 - **To publish, discard, move, delete, or stop tracking:** the same as to pull, and publishing must be on.
-- **To set up, change settings, or test the connection:** the admin role.
+- **To set up, change settings, or test the connection:** the server-wide admin role.
 
 Every action but viewing and setup also needs [`permissions.write_dags`](/server-admin/server#permissions) on. This applies in every authentication mode, so with it off the UI and API refuse pulls even without authentication. Without the permission, **Pull** is disabled and the page offers no actions on files.
 
@@ -220,11 +250,11 @@ A renamed DAG can also lose its settings:
 - **The file was renamed and edited before the pull.** Dagu recognizes a rename by the unchanged content, so it treats the file as a new DAG. The DAG starts active.
 - **Several renamed DAGs have the same content.** Dagu cannot tell which of them got which new name, so the settings and the webhooks stay under the old names. If one of the DAGs was suspended, all the renamed ones are suspended.
 - **Another DAG has the old file name,** in another folder. The settings and the webhook stay with that name.
-- **Another DAG already has the new file name,** in any folder or in another directory that Dagu searches, such as [`paths.alt_dags_dir`](/server-admin/reference#paths). The settings and the webhook stay under the old name. The two DAGs also share one suspension, so a suspended DAG can become active, or queued runs and retries of the other DAG can be held back. The result of the pull or rename says when this happens. Choose an unused file name to avoid it.
+- **Another DAG already has the new file name,** in any folder or in the [library](/web-ui/namespaces#library). The settings and the webhook stay under the old name. The two DAGs also share one suspension, so a suspended DAG can become active, or queued runs and retries of the other DAG can be held back. The result of the pull or rename says when this happens. Choose an unused file name to avoid it.
 
 ## Set Up in `config.yaml` {#set-up-in-config-yaml}
 
-`git_sync` in `config.yaml` sets the same settings as the dialog, and reads credentials from files. While it sets the repository or turns Git Sync on, the dialog shows its settings read-only.
+`git_sync` in `config.yaml` sets the same settings as the dialog, for the default namespace only, and reads credentials from files. While it sets the repository or turns Git Sync on, the dialog shows its settings read-only.
 
 1. Add `git_sync` to `config.yaml`:
 
@@ -251,7 +281,7 @@ A renamed DAG can also lose its settings:
    dagu sync status
    ```
 
-With `auto_sync.enabled`, the server pulls when it starts and then every `interval` seconds. Without it, pull from the **Git Sync** page or with `dagu sync pull`.
+With `auto_sync.enabled`, the server pulls when it starts and then every `interval` seconds. Without it, pull from the **Files** page or with `dagu sync pull`.
 
 ### Authentication
 
@@ -279,6 +309,8 @@ git_sync:
 :::
 
 Set `ssh_passphrase_file` only for a key that has a passphrase. For an SSH user other than `git`, put it in the URL: `deploy@git.example.com:acme/automation.git`.
+
+A repository on the server itself, given as a path such as `/srv/git/dags.git` or as a `file:///srv/git/dags.git` URL, is cloned as given. It needs `git` installed on the server, as the default Docker image has it. Only admins set a repository, so no namespace manager or developer can point a namespace at the server's disk.
 
 `token_file` and `ssh_passphrase_file` read the secret from a file, such as a mounted Docker or Kubernetes secret. Do not set both forms of one secret. See [Secrets From Files](/server-admin/configuration#secrets-from-files).
 
@@ -310,7 +342,7 @@ The [Configuration Reference](/server-admin/reference#git-sync) lists every `git
 dagu sync status
 dagu sync pull
 dagu sync publish daily-report -m "Update daily report"
-dagu sync publish --all -m "Update automation files"
+dagu sync publish --all -m "Update automation files"   # also every new file
 dagu sync discard scripts/generate.py
 dagu sync mv scripts/generate.py scripts/render.py
 dagu sync delete scripts/render.py -m "Remove report script"
@@ -318,7 +350,7 @@ dagu sync forget old-report   # stop tracking an item
 dagu sync cleanup             # stop tracking all missing items
 ```
 
-The commands work on the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Git Sync** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints.
+The commands work on the default namespace in the local server's directories, with the settings from `config.yaml` or, when it sets none, the settings saved on the **Files** page. Git Sync must be on. See [CLI Reference](/getting-started/cli#sync) for every flag, and [REST API](/web-ui/api#git-sync-endpoints) for the `/api/v1/sync/*` endpoints.
 
 ### Item IDs {#item-ids}
 
@@ -330,14 +362,16 @@ The commands, the REST API, and the UI name each synced file by an ID:
 | `scripts/generate.py` | `file` | `scripts/generate.py` |
 | `calendars/jp-banking.yaml` | `calendar` | `calendars/jp-banking` |
 | `a2a/summarize.yaml` | `a2a-publishing` | `a2a/summarize` |
+| `base.yaml`, except in the default namespace | `base-config` | `base` |
 | `skills/refund-policy/SKILL.md` | `skill` | `skills/refund-policy/SKILL.md` |
 | `wiki/operations/runbook.md` | `doc` | `wiki/operations/runbook` |
 | `wiki/.attachments/operations/runbook/chart.png` | `doc-asset` | `wiki/.attachments/operations/runbook/chart.png` |
 
-DAG, calendar, A2A publishing file, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. Other IDs keep the full path. In REST paths, URL-encode IDs: `scripts/report.py` becomes `scripts%2Freport.py`.
+DAG, calendar, A2A publishing file, base config, and Wiki page IDs drop the `.yaml`, `.yml`, or `.md` extension. Other IDs keep the full path. In REST paths, URL-encode IDs: `scripts/report.py` becomes `scripts%2Freport.py`.
 
 ## Related
 
+- [Files](/web-ui/files)
 - [Wiki](/web-ui/wiki)
 - [Business Calendars](/writing-workflows/business-calendars)
 - [File Dependencies](/writing-workflows/file-dependencies)

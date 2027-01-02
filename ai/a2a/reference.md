@@ -12,7 +12,7 @@ description: Settings, publishing file fields, endpoints, methods, message rules
 | `public_url` | `DAGU_PUBLIC_URL` | none | Address callers use, including any `base_path`. Required when `a2a.enabled` is `true`. |
 | `base_path` | `DAGU_BASE_PATH` | none | Path prefix where Dagu serves every route, A2A included. |
 | `a2a.max_wait` | `DAGU_A2A_MAX_WAIT` | `30s` | Longest time `SendMessage` waits after the run is queued. It returns sooner when the run ends or waits for a person. Must be greater than 0. |
-| `paths.a2a_dir` | `DAGU_A2A_DIR` | `{dags_dir}/a2a` | Folder of publishing files. Must differ from `dags_dir` and `alt_dags_dir`. |
+| `paths.a2a_dir` | `DAGU_A2A_DIR` | `{dags_dir}/a2a` | Folder of the default namespace's publishing files. Must differ from `dags_dir` and `alt_dags_dir`. Other [namespaces](#namespaces) have their own. |
 
 Behind a reverse proxy that serves Dagu under a path, set both:
 
@@ -26,7 +26,7 @@ public_url: https://example.com/dagu    # the address callers use, with the path
 | Field | Required | Meaning |
 | --- | --- | --- |
 | file name | Yes | Agent ID. Letters, digits, `_`, and `-`, up to 64 characters. Extension `.yaml`. |
-| `dag` | Yes | Name of a workflow in the default namespace. |
+| `dag` | Yes | Name of a workflow in the file's [namespace](#namespaces). |
 | `name` | No | Name shown to callers. Defaults to the workflow's name. |
 | `description` | No | Description shown to callers. Defaults to the workflow's description. |
 | `tags` | No | List of words that help callers find the agent. |
@@ -45,29 +45,35 @@ All paths are under `public_url`. Each needs an API key that accepts A2A.
 
 | Method and path | Purpose |
 | --- | --- |
-| `GET /a2a/agents/{id}/.well-known/agent-card.json` | Agent Card |
-| `POST /a2a/agents/{id}` | A2A 1.0 JSON-RPC |
+| `GET /a2a/agents/{namespace}/{id}/.well-known/agent-card.json` | Agent Card |
+| `POST /a2a/agents/{namespace}/{id}` | A2A 1.0 JSON-RPC |
 | `GET /.well-known/ai-catalog.json` | AI Catalog of the agents the key may run |
 
-While `a2a.enabled` is `false`, these paths answer `404`.
+Without `{namespace}/`, a path means the default namespace. While `a2a.enabled` is `false`, these paths answer `404`.
 
 ## Namespaces {#namespaces}
 
-With namespaces on, each namespace publishes its own agents, which run the workflows of that namespace.
+Each [namespace](/web-ui/namespaces) publishes its own agents, which run the workflows of that namespace.
 
 | Namespace | Publishing folder | Agent URL |
 | --- | --- | --- |
 | Default | `paths.a2a_dir` | `/a2a/agents/default/{id}`, and `/a2a/agents/{id}` |
-| `billing` | `a2a` in the namespace's DAG directory | `/a2a/agents/billing/{id}` |
+| Any other, such as `billing` | `<namespaces_dir>/billing/a2a`, in the namespace's DAGs folder | `/a2a/agents/billing/{id}` |
 
-- The Agent Card is at the agent URL plus `/.well-known/agent-card.json`. Its JSON-RPC URL always names the namespace.
+- The Agent Card is at the agent URL plus `/.well-known/agent-card.json`. Its JSON-RPC URL always names the namespace. Upper and lower case in the name make no difference.
 - Two namespaces can use the same agent ID. They are two agents with their own tasks.
+- A run belongs to the agent's namespace, and waits in that namespace's queue.
+- The namespace's [Git Sync](/server-admin/git-sync) syncs its `a2a` folder together with its DAGs.
 - To read a card or send a message, the caller needs a role that can run workflows in the agent's namespace. `GetTask` and `SubscribeToTask` need any role there.
-- The AI Catalog lists the agents of every namespace where the caller can run workflows.
-- A namespace that does not exist, or that the caller cannot see, answers `404`. One that is still starting answers `503`.
-- A workflow of the library, `paths.alt_dags_dir`, cannot be published.
+- The AI Catalog lists the agents of every namespace where the caller can run workflows, ordered by namespace and then by agent ID.
+- A namespace that does not exist, is being deleted, or that the caller cannot see, answers `404`. One that is still starting answers `503`.
+- A workflow of the [library](/web-ui/namespaces#library) cannot be published, because its runs cannot be queued. A publishing file that names one is invalid.
 
-With namespaces off, a URL that names a namespace answers `404`.
+`dagu validate` checks a publishing file against the workflows of the namespace whose folder holds it:
+
+```bash
+dagu validate --config /etc/dagu/config.yaml /var/lib/dagu/namespaces/billing/a2a
+```
 
 ## Methods
 
@@ -119,7 +125,8 @@ The `outputs` artifact:
 | Agent Card or `SendMessage` without permission to run the workflow | HTTP `404` |
 | Agent Card of a retired agent | HTTP `404` |
 | Request body over 1 MiB, to an agent the caller may run | HTTP `413` |
-| Catalog request while the publishing folder cannot be read | HTTP `500` |
+| Request to an agent whose publishing folder cannot be read | HTTP `500` |
+| Request to a namespace that is still starting | HTTP `503` |
 | Catalog request while the server shuts down | HTTP `503` |
 | Invalid message or params, or a `messageId` reused with other params | `InvalidParamsError` |
 | `taskId` in a message, a new message to a retired agent, or an unsupported A2A method | `UnsupportedOperationError` |

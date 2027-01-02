@@ -12,7 +12,7 @@ The `oauth` blocks keep working. They are deprecated, and the editor [warns](#th
 
 ## Import a Refresh Token
 
-You need the role `manager` or above in the workspace, and an admin for the first step. The UI has no import. For a Gmail account, first [check the scope of the token](#the-gmail-api-caveat).
+You need the role `manager` or above in the namespace, and an admin for the first step. The UI has no import. For a Gmail account, first [check the scope of the token](#the-gmail-api-caveat).
 
 ::: warning Pause the DAGs that use the token
 The import uses the refresh token once. Some providers then replace it and refuse the old one, so the `oauth` blocks that hold it fail until step 3 replaces them.
@@ -26,10 +26,10 @@ The import uses the refresh token once. Some providers then replace it and refus
 
 To reconnect later with a [device code](/features/connections/oauth2#device-code), import with `--device-code`. The app then needs a `public` client and a device authorization URL instead.
 
-**2. Import the token.** Name the app, the scopes, and the mail servers as bound hosts:
+**2. Import the token.** Name the app, the scopes, and the mail servers as bound hosts. `--namespace` names the namespace of the DAGs that hold the token:
 
 ```bash
-dagu connection import ops-mail --workspace ops --app mail-client \
+dagu connection import ops-mail --namespace ops --app mail-client \
   --scopes openid,email,https://mail.google.com/ \
   --bound-host imap.gmail.com --bound-host smtp.gmail.com \
   --refresh-token-stdin < token.txt
@@ -46,14 +46,12 @@ With a provider that revokes reused tokens, the two copies can break each other.
 ```
 
 - The provider names the account only for the scope `openid`. Without it, the first line says that the server names no account.
-- When other connections in the workspace hold the same account through the same client, the CLI adds `Warning: <names> in this workspace hold the same account through the same client.`
+- When other connections in the namespace hold the same account through the same client, the CLI adds `Warning: <names> in this namespace hold the same account through the same client.`
+- A DAG finds only the connections of its own namespace. When DAGs of several namespaces hold the token, import it into one of them. In each other namespace, [add a connection](/features/connections/#add-a-connection) with a sign-in of its own.
 
 **3. Replace every `oauth` block** that holds the token with `connection:`, and delete the token's secret:
 
 ```yaml
-labels:
-  - workspace=ops
-
 mail_accounts:
   ops@example.com:
     provider: google
@@ -74,7 +72,7 @@ steps:
 | `--bound-host` | A host that may receive the token. Repeat it, or give a comma-separated list. Required |
 | `--refresh-token-stdin` | Read the token from the first line of stdin. Without a terminal it is required. On a terminal, the CLI asks for the token without echo either way |
 | `--device-code` | Create a device code connection, which [reconnects](/features/connections/oauth2#device-code) with a code. Needs an app with a `public` client and a device authorization URL |
-| `--workspace` | The workspace that owns the connection. Default: `global` |
+| `--namespace` | The namespace that owns the connection. Default: `DAGU_NAMESPACE`, else the namespace of the current directory, else `default`. With a remote context, the current directory does not count |
 
 `POST /connections/{name}/import` does the same through the REST API.
 

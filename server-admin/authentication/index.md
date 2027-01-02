@@ -53,12 +53,12 @@ In `basic` mode, every request carries the shared username and password and acts
 | `operator` | Run, stop, retry, and approve workflow runs |
 | `viewer` | Read workflows, runs, and logs |
 
-Roles apply to users and service accounts. A service account's keys use the account's role. A user owned key has its own role, capped by its owner's current access. [User Management](./user-management) covers per-workspace roles.
+Roles apply to users and service accounts. A service account's keys use the account's roles. A user owned key has its own roles, capped by its owner's current access. [User Management](./user-management) covers server-wide and per-namespace roles.
 
 ## Related {#in-this-section}
 
 - [TLS/HTTPS](./tls): serve the UI and API over HTTPS
-- [OIDC Workspace Access](./oidc-workspace-access): give roles by the groups of your identity provider
+- [OIDC Namespace Access](./oidc-workspace-access): give roles by the groups of your identity provider
 - [Public Webhook URLs](./public-webhook-urls): receive GitHub, Stripe, or Slack events without an open port
 - [Remote Nodes](./remote-nodes): the credential that one Dagu server uses to reach another
 - [MCP Authentication](/mcp/authentication): API keys for MCP clients

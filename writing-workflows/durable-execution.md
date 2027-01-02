@@ -144,7 +144,7 @@ steps:
 
 `working_dir: .` makes the `./` scripts resolve next to the DAG file; see [Working Directory](/writing-workflows/basics#working-directory).
 
-Put `defaults.retry_policy` in [`base.yaml`](/server-admin/base-config) to apply it to every DAG.
+Put `defaults.retry_policy` in [`base.yaml`](/server-admin/base-config) to apply it to every DAG of a [namespace](/web-ui/namespaces).
 
 ## Top-Level `retry_policy` {#root-retry-policy}
 
@@ -203,7 +203,7 @@ The scheduler looks for failed runs when it starts and every 30 seconds after th
 
 `scheduler.retry_failure_window` in the [server configuration](/server-admin/reference#scheduler) sets how far back the scheduler looks for failed runs. The default is `24h`; `0` turns DAG retries off. The window counts from the original date of the run, not from its latest attempt, so a long series of retries can fall out of it.
 
-The `base.yaml` that Dagu creates on first start contains a top-level `retry_policy` as a comment. Remove the comment signs to retry the failed runs of every DAG.
+The `base.yaml` that Dagu creates on first start contains a top-level `retry_policy` as a comment. Remove the comment signs to retry the failed runs of every DAG of the default namespace.
 
 ## Related Pages
 

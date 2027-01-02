@@ -42,7 +42,7 @@ On screens narrower than 768 pixels, a click opens the workflow page directly.
 2. Select a workflow. Its workflow page opens over the board.
 3. Select **Start**, fill in the parameters, then select **Start** or **Enqueue**.
 
-The template list follows the workspace selector, and the run gets that workspace.
+The template list shows the selected namespace's workflows, and the run starts in that namespace.
 
 ## Custom Views
 
@@ -51,7 +51,6 @@ Users with write access can add boards of their own. Select **New view** on **Ov
 | Field | Effect |
 | --- | --- |
 | **Name** | The tab's title |
-| **Workspace** | One workspace, or **All workspaces** |
 | **Labels**, **DAG name filter** | Which workflows' runs appear |
 | **Interval (days per row)** | How many days each row covers |
 | **Columns** | Which columns show, and in what order |
@@ -59,17 +58,9 @@ Users with write access can add boards of their own. Select **New view** on **Ov
 
 Each view opens as its own tab on **Overview**. A view's board includes service DAG runs.
 
-## Workspaces
+## Namespaces
 
-The board follows the workspace selector at the top of the navigation:
-
-| Selection | Runs shown |
-| --- | --- |
-| **All workspaces** | Every workspace you can access |
-| **Default workspace** | Workflows without a workspace label |
-| A named workspace | That workspace only |
-
-See [Workspaces](/web-ui/workspaces).
+The board shows the runs of the namespace selected at the top of the navigation. See [Select a Namespace](/web-ui/namespaces#select-a-namespace).
 
 ## Service DAGs
 
@@ -78,5 +69,5 @@ A [service DAG](/writing-workflows/services) is a workflow that Dagu keeps runni
 ## Related
 
 - [UI Overview](/overview/web-ui)
-- [Workspaces](/web-ui/workspaces)
+- [Namespaces](/web-ui/namespaces)
 - [Workflow Page](/overview/web-ui#workflow-page)

@@ -34,7 +34,7 @@ steps:
 
 The Azure SDKs find the token by themselves. The Azure CLI does not, so the step logs in first.
 
-**By default, Azure trusts every DAG of the server that has no `workspace` label**, not only this one, because an application holds [at most 20 federated credentials](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations). To trust this DAG alone, add `scope: dag` below `client_id`.
+**By default, Azure trusts every DAG of the [namespace](/web-ui/namespaces)**, not only this one, because an application holds [at most 20 federated credentials](https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-considerations). To trust this DAG alone, add `scope: dag` below `client_id`.
 
 ## 2. Create the Trust {#trust}
 

@@ -40,7 +40,7 @@ If you want a converter for Rundeck job definitions, or a counterpart for a Rund
 | Job reference | [`dag.run`](/writing-workflows/sub-dags) step |
 | Key Storage | [Secrets](/writing-workflows/secrets). Inventory nodes name them as `{"secret": "<ref>"}` |
 | Webhook | [Webhooks](/server-admin/authentication/webhooks) |
-| Project | [Workspace](/web-ui/workspaces) |
+| Project | [Namespace](/web-ui/namespaces) |
 | Job definitions in the database | Files in Git, checked with `dagu validate` |
 
 A Rundeck `crontab` string has seconds and year fields. Drop both for `schedule`, which takes 5 fields, and write days of the week as names (`MON-FRI`), since Quartz numbers them 1 to 7 from Sunday: `0 0 2 ? * MON-FRI *` becomes `0 2 ? * MON-FRI`.
@@ -245,7 +245,7 @@ These references work in a run that is bound to a node:
 
 ## Access and Availability
 
-- **Delegate jobs to a group.** Put the jobs in their own [workspace](/web-ui/workspaces) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to workspace roles with [OIDC Workspace Access](/server-admin/authentication/oidc-workspace-access). Validation refuses a `workspace` label on a DAG that uses `nodes` or `node: required`, so keep those DAGs outside workspaces.
+- **Delegate jobs to a group.** Put the jobs in their own [namespace](/web-ui/namespaces) and give the group the `operator` role there: operators run and stop those jobs without editing them. Map identity-provider groups to namespace roles with [OIDC Namespace Access](/server-admin/authentication/oidc-workspace-access).
 - **Plugins.** Use a built-in [step type](/step-types/shell), an official or [custom action](/dagu-actions/custom), or call the same tool from a command.
 - **High availability.** A [standby scheduler on shared storage](/server-admin/deployment/high-availability) takes over when the active one stops.
 

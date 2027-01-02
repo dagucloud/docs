@@ -1,10 +1,10 @@
 ---
-description: Give CI jobs, bots, and agents their own identity with service accounts. Each account holds a role and workspace access, and its API keys prove who is calling.
+description: Give CI jobs, bots, and agents their own identity with service accounts. Each account holds a server-wide role, namespace roles, or both, and its API keys prove who is calling.
 ---
 
 # Service Accounts
 
-A service account is an identity for automation, such as a CI (continuous integration) job, a bot, or an AI agent. It holds the role and workspace access. Its [API keys](./api-keys) only prove that the caller is the account.
+A service account is an identity for automation, such as a CI (continuous integration) job, a bot, or an AI agent. It holds the access: a server-wide role, namespace roles, or both. Its [API keys](./api-keys) only prove that the caller is the account.
 
 ```text
 service account "ci-bot"      role: operator
@@ -21,9 +21,9 @@ A service account never signs in to the UI. Service accounts need [builtin authe
 ## Who Can Manage Them
 
 - **Admins** manage every account on **Administration** > **Service Accounts**.
-- **Namespace managers** open **Service Accounts** from the sidebar while namespaces are turned on. They manage accounts whose only access is on namespaces they manage.
+- **Namespace managers**, users with the `manager` role in a namespace, open **Service Accounts** under **Configure** in the sidebar. They manage accounts whose only roles are in namespaces they manage.
 
-An account with a server-wide role or workspace access needs an admin. Accounts a namespace manager cannot manage are not listed.
+An account with a server-wide role needs an admin. Accounts a namespace manager cannot manage are not listed.
 
 ## Create an Account
 
@@ -98,6 +98,8 @@ A key of a disabled account gets `401 Unauthorized`, the same answer as an unkno
 
 Runs and audit entries keep the account's ID after it is deleted.
 
+Deleting a namespace removes the account's roles in it. An account left with no role is deleted with its keys.
+
 An account [declared in the configuration](#declare-accounts-in-the-configuration) can only be disabled and enabled here.
 
 ## Declare Accounts in the Configuration
@@ -120,7 +122,7 @@ auth:
 | --- | --- |
 | `name` | Name of the account and of its key. Unique among the entries, ignoring case, and up to 64 characters. |
 | `description` | Optional, up to 500 characters. |
-| `role` | `admin`, `manager`, `developer`, `operator`, or `viewer`. It applies in every workspace and namespace. |
+| `role` | `admin`, `manager`, `developer`, `operator`, or `viewer`. It is a server-wide role, so it applies in every namespace. |
 | `allowed_surfaces` | One or more of `rest_api`, `mcp`, and `a2a`. See [Accepted Surfaces](./api-keys#accepted-surfaces). |
 | `api_key_file` | File holding the complete key. Read at startup like the other [secret files](/server-admin/configuration#secrets-from-files). |
 
@@ -172,10 +174,6 @@ Every server that shares a data directory applies its own list at each start, so
 
 A running server accepts a key that another server stored only after it restarts. After you change a key file, restart every server. A key that another server deleted stops working at once.
 
-### After a Downgrade
-
-An older Dagu does not know an account is declared. If it saves a change to the account, the mark is lost, and the next start of a current Dagu stops because an account created in the UI has the entry's name. Delete that account, which deletes its key too, then start again. Renaming it is not enough, since it keeps the entry's key.
-
 ## Audit Entries
 
 When [audit logging](/server-admin/server#audit-logging) is on and licensed, every change is recorded under the `api_key` category. No entry holds a key secret.
@@ -207,7 +205,7 @@ The endpoints need an admin, or a namespace manager for the accounts they manage
 
 `ADMIN_TOKEN` below is an admin's API key, or a session token from [`POST /api/v1/auth/login`](/web-ui/api#sign-in-for-a-token).
 
-Create an account. `name` and `role` are required:
+Create an account. `name` is required, with `role`, the server-wide role, or `namespaceGrants`, or both:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/service-accounts \
@@ -227,11 +225,12 @@ curl -X POST "http://localhost:8080/api/v1/service-accounts/$ACCOUNT_ID/keys" \
 
 - The key response holds the secret in `key`, returned only this once.
 - `expiresAt` on a key is optional. See [Key Expiry](./api-keys#key-expiry).
-- `PATCH` changes only the fields you send. Send `{"disabled": true}` to disable an account.
+- `PATCH` changes only the fields you send. Send `{"disabled": true}` to disable an account, or `{"clearRole": true}` to remove its server-wide role.
+- A body with the v2 field `workspaceAccess` gets `400`.
 
 | Answer | When |
 | --- | --- |
-| `400` | A name, role, access, or surface is invalid. |
+| `400` | A name, role, grant, or surface is invalid, or a grant names a namespace the caller cannot see. |
 | `403` | The caller may not manage accounts, or the change would leave an account the caller cannot manage. Also any change but `disabled` to a [declared account](#changes-in-the-ui-and-api) or its key. |
 | `404` | The account or key does not exist, or the caller cannot manage it. |
 | `409` | The account name or key name is taken, or the account already holds 10 keys. |

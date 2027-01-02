@@ -225,7 +225,8 @@ const fullSidebar = [
         items: [
           { text: "Wiki", link: "/web-ui/wiki" },
           { text: "Skills", link: "/features/skills/manage" },
-          { text: "Workspaces", link: "/web-ui/workspaces" },
+          { text: "Files", link: "/web-ui/files" },
+          { text: "Namespace Reference", link: "/web-ui/namespaces" },
           { text: "Profiles", link: "/web-ui/profiles" },
           { text: "Secrets", link: "/web-ui/secrets" },
         ],
@@ -570,6 +571,7 @@ const fullSidebar = [
         collapsed: true,
         items: [
           { text: "Overview", link: "/server-admin/upgrades" },
+          { text: "Upgrade to v3.0", link: "/server-admin/upgrade-to-v3" },
           { text: "From the UI", link: "/server-admin/upgrade-from-ui" },
           { text: "Pre-Releases", link: "/server-admin/upgrade-pre-releases" },
           { text: "Roll Back", link: "/server-admin/upgrade-roll-back" },
@@ -633,8 +635,8 @@ const fullSidebar = [
           { text: "Okta", link: "/server-admin/authentication/oidc-okta" },
           { text: "Entra ID", link: "/server-admin/authentication/oidc-entra" },
           { text: "Keycloak", link: "/server-admin/authentication/oidc-keycloak" },
-          { text: "Workspace Access", link: "/server-admin/authentication/oidc-workspace-access" },
-          { text: "Test Workspace Access", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
+          { text: "Namespace Access", link: "/server-admin/authentication/oidc-workspace-access" },
+          { text: "Test Namespace Access", link: "/server-admin/authentication/oidc-workspace-access-keycloak" },
           { text: "Proxy", link: "/server-admin/authentication/proxy" },
         ],
       },

@@ -76,5 +76,5 @@ Your client's MCP status or log shows the error. Find it below, in the order a c
 | A JSON parse error at `<`, or a prompt to sign in to your server | The entry sends no `Authorization` header. Add one with your API key. |
 | `401 Unauthorized` | The key is wrong, revoked, or replaced, or its variable was unset when the client started. Export the variable and restart the client, or [generate a new setup](#generate-the-setup). |
 | `403 Forbidden`: `API key is not allowed for this surface` | The key does not accept MCP calls. Create a key with **MCP** under **Accepted Surfaces**. |
-| A call fails with `unauthorized`: `Insufficient permissions` | The key's role or workspace access does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
+| A call fails with `unauthorized`: `Insufficient permissions` | The key's role in the namespace does not allow the call. Use a key with a higher [role](/mcp/authentication#roles). |
 

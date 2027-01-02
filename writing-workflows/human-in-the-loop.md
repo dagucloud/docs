@@ -94,7 +94,7 @@ You can also answer from other places:
 
 For a chat step, see [Talk to a Chat Step](/writing-workflows/chat-steps#talk-to-a-chat-step).
 
-You need permission to run DAGs in the workspace of the run. The run records who answered: the signed-in user for the UI, the REST API, and MCP, and the user of the operating system for the CLI.
+You need permission to run DAGs in the [namespace](/web-ui/namespaces) of the run. The run records who answered: the signed-in user for the UI, the REST API, and MCP, and the user of the operating system for the CLI.
 
 ## Notify Reviewers {#notifying-reviewers}
 
@@ -145,7 +145,7 @@ flowchart LR
     W -- push back with feedback --> R
 ```
 
-- **Approval gate:** The reviewer can always push back, with **Retry** in the UI. The step of the gate runs again first, or an earlier step that [`approval.rewind_to`](/writing-workflows/approval#push-back) names. The feedback can have any keys, and `approval.input` limits which of them the step sees.
+- **Approval gate:** The reviewer can always push back, with **Retry** in the UI. The step of the gate runs again first, or an earlier step that [`approval.rewind_to`](/writing-workflows/approval#push-back) names. `approval.input` lists the keys of the feedback. Without it, the feedback can have any keys, and the steps find them in `DAG_PUSHBACK` only.
 - **Human task:** The reviewer can push back when the task sets [`with.push_back`](/writing-workflows/human-tasks#requesting-changes), with **Request changes** in the UI. `with.push_back.rewind_to` names the earlier step that runs again first, and `with.push_back.form` defines the feedback.
 
 The steps that run again lose their previous results, including completed human tasks and approval decisions. Dagu counts the push-backs. This number is the **iteration**.
@@ -156,7 +156,7 @@ Every step that runs again because of a push-back receives:
 
 | Variable | Value |
 |---|---|
-| One variable per feedback key, such as `FEEDBACK` | The feedback value, as a string |
+| One variable per declared feedback key, such as `FEEDBACK` | The feedback value, as a string. `approval.input` or the form of `with.push_back` declares the key |
 | `DAG_PUSHBACK` | JSON with the iteration, latest feedback, and history, kept within 30 KiB. See [format](/writing-workflows/runtime-variables#push-back-context-dag-pushback). |
 | `DAG_PUSHBACK_ITERATION`, `${context.pushback.iteration}` | The current iteration |
 | `DAG_PUSHBACK_PREVIOUS_STDOUT_FILE` | Path to the step's previous stdout log, when it had one |

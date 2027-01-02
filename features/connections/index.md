@@ -72,7 +72,7 @@ A DAG finds a connection by its name, in its own namespace:
 - Dagu looks in no other namespace. A DAG in `ops` does not find a connection of `default`.
 - A connection cannot be shared or copied. Connect the account again in each namespace that needs it. For the API key of a model provider, an admin can add a [shared key](/features/connections/models#shared-keys) instead.
 - A DAG from the [library](/server-admin/namespaces#library) uses the connections of the namespace that calls it.
-- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. You cannot change it later.
+- A name has 1 to 63 lowercase letters, digits, and hyphens, and starts with a letter or digit, such as `work-api`. You cannot change it later. Two namespaces can each have a connection of the same name.
 - You can delete a namespace only after you remove its connections.
 
 [Git Sync](/server-admin/git-sync#github-account) can add a connection by itself. When you sync through a GitHub account linked in Dagu Cloud, Dagu saves the account in the namespace that you sync, with a name such as `github-acme`. Only Git Sync can use it.
@@ -161,7 +161,7 @@ Each role can also do what the rows above it list. A role counts in the namespac
 | `viewer` | See the name, provider, account, and status of a connection |
 | `developer` | Test a connection, reload a model list, list the tools of a connection, and call one with **Try it** |
 | `manager` | Create, sign in, reconnect, rotate, change, or remove a connection, and import a refresh token |
-| `admin` | Register, change, or delete an OAuth app. Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys). Add a [client credentials](/features/connections/oauth2#client-credentials) connection, or change its scopes or bound hosts. Allow [token export](/features/connections/oauth2#token-export) |
+| `admin` | Register, change, or delete an OAuth app. Create, rotate, share, or delete a [shared model key](/features/connections/models#shared-keys). Add a [client credentials](/features/connections/oauth2#client-credentials) connection, or change its scopes or bound hosts. Allow [token export](/features/connections/oauth2#token-export). Manage the [notification connection](/features/connections/mail#notification-smtp-settings) |
 
 - Whoever can edit a DAG can name a connection in it.
 - Only an `admin` manages the [notification connection](/features/connections/mail#notification-smtp-settings), which belongs to the server.
@@ -214,7 +214,7 @@ While connections are off:
 | `dagu connection add aws [NAME]`, or `gcp`, `azure`, `vault`, `oidc` | Adds an [identity connection](/features/identity/reference#identity-connections) for a cloud or another service that trusts this server |
 | `dagu connection import NAME` | Creates a connection from an existing refresh token. See [Import a Refresh Token](/features/connections/import#import-a-refresh-token) |
 | `dagu connection list` | Lists the connections of the namespace with account and status, and model connections in a table of their own |
-| `dagu connection show NAME` | Shows status, account, scopes, bound hosts, and whether token export is on |
+| `dagu connection show NAME` | Shows the namespace, status, account, scopes, bound hosts, and whether token export is on |
 | `dagu connection test NAME` | Checks that the connection gets a live token, or reads a model connection's model list |
 | `dagu connection reconnect NAME` | Signs in again |
 | `dagu connection rotate NAME [--key-stdin]` | Replaces the API key of a model connection |

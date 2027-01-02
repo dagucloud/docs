@@ -55,7 +55,7 @@ At every role:
 
 - No call gets `manager` or `admin`. Calls reach only the MCP tools, never the terminal, users, API keys, the license, or these settings.
 - Dagu Cloud signs each call for one request to this server. The signature expires after one minute and is accepted once. See [How a Remote Call Is Checked](/overview/security#how-a-remote-call-is-checked).
-- The role applies in every workspace on the server, also when `auth.mode` is `none` or `basic`.
+- The role applies in every [namespace](/web-ui/namespaces) on the server, also when `auth.mode` is `none` or `basic`.
 - Calls arrive over the server's own connection, so your reverse proxy, `ip_access.allowed_ips`, and [external authorization](/server-admin/authentication/external-authorization) hook do not check them.
 - Every role reads logs. What an MCP client reads goes to its model provider. See [Data](/mcp/dagu-cloud-access#data).
 

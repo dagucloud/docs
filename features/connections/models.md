@@ -70,7 +70,7 @@ Providers offer their models through different APIs, which Dagu calls *protocols
 
 ### From the UI {#from-the-web-ui}
 
-1. Open **Connections** in the workspace that will own the connection, and click **New connection**.
+1. Open **Connections** in the namespace that will own the connection, and click **New connection**.
 2. Pick **Model API**.
 3. Enter the name, and pick the **Preset**. It fills each protocol's base URL and auth form. Edit them, or clear a protocol the connection should not serve.
 4. Under **Key**, pick **Own key** and paste the API key, or **No key** for a local model. An admin also sees **Shared key**; see [Shared Keys](#shared-keys).
@@ -83,7 +83,7 @@ A model field of the step editor offers the same dialog.
 ### From the CLI
 
 ```bash
-dagu connection add model anthropic-main --workspace ops --preset anthropic --key-stdin < key.txt
+dagu connection add model anthropic-main --namespace ops --preset anthropic --key-stdin < key.txt
 ```
 
 Without `--key-stdin`, the command asks for the key without echo on a terminal. No flag takes the key as a value.
@@ -96,7 +96,7 @@ Without `--key-stdin`, the command asks for the key without echo on a terminal. 
 | `--base-url` | `PROTOCOL=URL`. Repeat it for each protocol |
 | `--auth` | `PROTOCOL=x-api-key`, `PROTOCOL=x-goog-api-key`, or `PROTOCOL=bearer`. Repeat it for each protocol |
 | `--allowed-model` | A model ID that requests may name. Repeat it for each. Without it, every model is allowed |
-| `--workspace` | The workspace that owns the connection. The default is `global` |
+| `--namespace` | The [namespace](/web-ui/namespaces) that owns the connection. The default is `default` |
 
 Once `--base-url` or `--auth` names a protocol, the connection serves only the protocols they name, each with the preset's default for what is not set.
 
@@ -126,7 +126,7 @@ steps:
 - `connection` is a literal name. A reference such as `${CONN}` fails validation.
 - A step with `connection` sets no `provider`, `base_url`, or `api_key_name`. The connection decides the request.
 - `connection` names one model. With a `model` list, name the connection in each entry instead.
-- The connection must exist in the run's workspace, as for every [connection](/features/connections/steps#checks-before-the-run). A run checks that before its first step.
+- The connection must exist in the run's namespace, as for every [connection](/features/connections/steps#checks-before-the-run). A run checks that before its first step.
 
 ### A DAG Default
 
@@ -152,7 +152,7 @@ steps:
 
 - A chat step that sets no `provider`, `connection`, or `model` list takes `llm.connection`, even when its `with` sets other fields such as `system`.
 - A step on a connection that sets no `model` takes `llm.model` when `llm.connection` names the same connection.
-- `llm.connection` in the [base config](/server-admin/base-config) gives every DAG a default connection. A DAG's own `llm` with `provider` or a `model` list replaces the inherited connection and its model, and one with `connection` replaces an inherited `provider`.
+- `llm.connection` in the [base config](/server-admin/base-config) gives every DAG of its namespace a default connection. A DAG's own `llm` with `provider` or a `model` list replaces the inherited connection and its model, and one with `connection` replaces an inherited `provider`.
 
 ### Model Fallback
 
@@ -217,18 +217,18 @@ The Connections page shows **Works with** for each model connection: the steps t
 
 ## Shared Keys
 
-A shared key is one API key that connections in several workspaces use. Only an admin creates, rotates, shares, or deletes one.
+A shared key is one API key that connections in several namespaces use. Only an admin creates, rotates, shares, or deletes one.
 
 1. On **Connections**, click **New connection**, pick **Model API**, and pick **Shared key**.
 2. Set the preset, protocols, and key, as for an own key.
-3. Under **Share with**, pick the workspaces, then click **Create and share**.
+3. Under **Share with**, pick the namespaces, or **All namespaces, and each namespace created later**. Then click **Create and share**.
 
-Share creates, in each picked workspace, a connection with the shared key's name. That connection holds no key: it takes the preset, protocols, and models URL from the shared key, and is **Connected** at once. A workspace that already has a connection of that name refuses the share, and the error names it. The key stays created, and the dialog offers **Share** again with another pick.
+Share creates, in each picked namespace, a connection with the shared key's name. That connection holds no key: it takes the preset, protocols, and models URL from the shared key, and is **Connected** at once. A namespace that already has a connection of that name refuses the share, and the error names it. The key stays created, and the dialog offers **Share** again with another pick.
 
 The **Shared keys** table of the Connections page lists each shared key, for admins only. A key's dialog shows where it is shared, and offers **Share**, **Rotate key**, and **Delete**. Delete refuses a key that connections still use, and names them.
 
 - A rotation reaches every connection on the key from its next request.
-- A connection on a shared key shows the key's name in place of its own key, and has no **Rotate key**. A manager of its workspace may set its allowed models, or remove it. The key and its other connections stay.
+- A connection on a shared key shows the key's name in place of its own key, and has no **Rotate key**. A manager of its namespace may set its allowed models, or remove it. The key and its other connections stay.
 - A provider's 401 to the shared key marks every connection on it **Key rejected**, until an admin rotates the key.
 
 ## The Model List
@@ -318,7 +318,7 @@ Silence of the provider does not count: a model can think for many minutes befor
 The key stays on the coordinator. A step on a worker sends its model requests to the coordinator, and the coordinator calls the provider.
 
 - **Local models:** A base URL with `localhost`, such as the default of `ollama`, means the Dagu host. A run on a worker cannot use it and fails before its first step. Use a host name that the coordinator can reach.
-- **Namespaces:** As on the server, a step uses the connections of the namespace of its run.
+- **Namespaces:** As on the server, a step uses the connections of the namespace of its run. A run of a [library](/server-admin/namespaces#library) DAG uses those of the namespace that calls it.
 - **Old versions:** See [Errors on Workers](/features/connections/security#errors-on-workers).
 
 ## Require Connections
@@ -406,7 +406,7 @@ The `ai` block is read from `config.yaml` only. No environment variable sets it.
 
 ## Related Pages
 
-- [Connections](/features/connections/): names, workspaces, roles, and notifications.
+- [Connections](/features/connections/): names, namespaces, roles, and notifications.
 - [LLM Completion](/step-types/llm/): every `chat.completion` field.
 - [Model Connections for Coding Agents](/step-types/harness/connections): which agent CLIs take a connection, and how.
 - [Security and Workers](/features/connections/security): what connections protect, and runs on workers.

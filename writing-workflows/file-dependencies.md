@@ -104,14 +104,16 @@ steps:
 
 The bundle is extracted into the run's work directory, available as `$DAG_RUN_WORK_DIR` and `${context.paths.work_dir}`. That directory becomes the DAG's working directory, so commands use the same relative paths as in the source directory. A DAG-level `working_dir` only tells Dagu where to find the declared files; steps still run in the work directory.
 
-A step with its own `working_dir` keeps it. Address a dependency through `$DAG_RUN_WORK_DIR`:
+[`DAG_DIR`](/writing-workflows/runtime-variables#dag-dir) holds the same path. So a step that runs `sh "$DAG_DIR/scripts/load.sh"` works on the Dagu host without `dependencies`, and on a worker or in a sandbox once you add `dependencies: [scripts]`. The command stays the same.
+
+A step with its own `working_dir` keeps it. Address a dependency through `$DAG_DIR`:
 
 ```yaml
 steps:
   - id: generate
     working_dir: /tmp
     dependencies: scripts/generate.sh
-    run: bash "$DAG_RUN_WORK_DIR/scripts/generate.sh"
+    run: bash "$DAG_DIR/scripts/generate.sh"
 ```
 
 Treat the work directory as scratch space for one run. A distributed worker deletes its copy when the task ends. Write files that people need after the run to [artifacts](/writing-workflows/artifacts).

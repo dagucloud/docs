@@ -4,7 +4,7 @@ description: Run Dagu workflows from a Go program with the embedded engine API, 
 
 # Embedded Go API
 
-The Go package `github.com/dagucloud/dagu/v2` runs Dagu workflows from inside another Go program. Use it when your application should start a DAG, wait for it, and read its outputs without calling the `dagu` CLI or the REST API.
+The Go package `github.com/dagucloud/dagu/v3` runs Dagu workflows from inside another Go program. Use it when your application should start a DAG, wait for it, and read its outputs without calling the `dagu` CLI or the REST API.
 
 ::: warning Experimental
 The package documentation marks this API as experimental. Names, options, and behavior may change before it is declared stable.
@@ -30,7 +30,7 @@ In **local** mode the engine runs the DAG in the host process and writes state t
 ## Quick Start
 
 ```sh
-go get github.com/dagucloud/dagu/v2
+go get github.com/dagucloud/dagu/v3
 ```
 
 `dagu.New` creates an engine. `RunYAML` loads a DAG, starts it in the background, and returns a `*dagu.Run`. `Wait` blocks until the run ends.
@@ -44,7 +44,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/dagucloud/dagu/v2"
+	"github.com/dagucloud/dagu/v3"
 )
 
 func main() {
@@ -272,7 +272,7 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 
 | Function or method | Description |
 | --- | --- |
-| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails when the config turns on `experimental_namespaces`, or its old name `experimental_projects`. |
+| `New(ctx, Options) (*Engine, error)` | Loads config and opens the file stores. Fails on a data directory that a Dagu server or CLI has migrated to [namespaces](#data-directory). |
 | `RunFile(ctx, path, ...RunOption) (*Run, error)` | Loads a DAG file or name and starts it. |
 | `RunYAML(ctx, yaml, ...RunOption) (*Run, error)` | Loads a DAG from bytes and starts it. |
 | `Status`, `Outputs`, `Stop` `(ctx, RunRef)` | Operate on a local run by reference. |
@@ -293,6 +293,15 @@ run, err := engine.RunFile(ctx, "/var/lib/myapp/workflows/report.yaml")
 | `Logger` | quiet logger | `*slog.Logger` for engine logs |
 | `DefaultMode` | `ExecutionModeLocal` | Mode for runs that do not pass `WithMode` |
 | `Distributed` | `nil` | `*DistributedOptions` for distributed mode |
+
+### Data Directory {#data-directory}
+
+The engine has no [namespaces](/web-ui/namespaces). It keeps its runs and settings in a data directory of its own, which no Dagu v3 server or CLI may share. When `New` refuses the directory, set `DataDir` to another one.
+
+A DAG finds its settings there:
+
+- **Secrets and profiles** come from the engine's own settings. A `workspace` label on the DAG changes nothing.
+- **[Connections](/features/connections/)** depend on that label. A DAG without one uses the `global` connections. A DAG with `workspace=<name>` uses only the connections of that workspace.
 
 ### DistributedOptions and TLSOptions
 

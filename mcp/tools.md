@@ -8,17 +8,19 @@ Your server's `/mcp` endpoint gives an agent five tools, each taking one JSON ob
 
 | Tool | Use it to | Role |
 | --- | --- | --- |
-| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, and Git Sync status | `viewer` |
+| [`dagu_read`](#dagu-read) | Read DAGs, runs, logs, Wiki pages, skills, files, and Git Sync status | `viewer` |
 | [`dagu_change`](#dagu-change) | Preview, then apply, changes to DAGs, Wiki pages, and skills | `developer` |
 | [`dagu_execute`](#dagu-execute) | Start, retry, and stop runs, decide steps that wait for a person, and hold steps or set their status | `operator` |
 | [`dagu_watch`](#dagu-watch) | Wait until a run or a DAG changes | `viewer` |
 | [`dagu_sync`](#dagu-sync) | Publish, pull, or discard Git Sync changes | `developer` |
 
-**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool. A call beyond the key's role fails with `unauthorized`. A few calls need more:
+**Role** is the lowest [role](/mcp/authentication#roles) the client's API key needs for the tool, in the [namespace](#namespaces) of the call. A change or an action beyond the key's role fails with `unauthorized`, and a read with `resource_unavailable`. A few calls need more:
 
 - `developer` to profile a workbook, or to run YAML that is not saved as a DAG
 - `manager` to set or clear a DAG's default runtime profile, or `admin` to set a protected one
-- `admin` to add a worker, upgrade the server, or delete a sandbox
+- `admin` to change a [library](/web-ui/namespaces#library) DAG, add a worker, upgrade the server, or delete a sandbox
+
+A call works in the `default` namespace unless it names another one in [`namespace`](#namespaces).
 
 ## Write, Run, and Fix a Workflow {#main-path}
 
@@ -98,7 +100,7 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 
 ## Write a Workflow {#dagu-change}
 
-`dagu_change` creates and edits DAGs, Wiki pages, and skills. `mode` decides whether it writes:
+`dagu_change` creates and edits DAGs, Wiki pages, skills, and the scripts and other files beside the DAGs. `mode` decides whether it writes:
 
 - **`preview`**, the default, validates the change and writes nothing.
 - **`apply`** validates again and writes, through the same permission checks, Git Sync write policy, and audit log as the UI.
@@ -119,7 +121,31 @@ For a step in a child run, add `subRunId`. For a foreach step, `foreach_items` l
 
 Leave a top-level `name` out of `spec`: the file name names the DAG. For a stored DAG that already has one, see [DAGs That Already Have a `name`](#dags-with-a-name).
 
-Wiki pages and skills take the same two steps with another `type`, such as `upsert_wiki_page` with `workspace`, `path`, and `content`. [Change Types](#change-types) lists every type and the fields it needs.
+Wiki pages and skills take the same two steps with another `type`, such as `upsert_wiki_page` with `path` and `content`. [Change Types](#change-types) lists every type and the fields it needs.
+
+### Change a Script {#change-a-script}
+
+A DAG often runs a script beside it, such as `sh "$DAG_DIR/scripts/load.sh"`. An agent creates that file with `upsert_file`:
+
+```json
+{
+  "mode": "apply",
+  "type": "upsert_file",
+  "path": "scripts/load.sh",
+  "content": "#!/bin/sh\npsql -f sql/load.sql\n"
+}
+```
+
+To change or delete a file that exists, read it first and send its `hash` back:
+
+1. Read it with `dagu_read` and `{"target": "file", "path": "scripts/load.sh"}`. The result has `content` and `hash`.
+2. Send `upsert_file` with the new `content`, or `delete_file`, and the `hash`.
+
+When someone else changed the file since, the call fails with `conflict` and writes nothing, also in a preview. Read the file again and repeat the change.
+
+- `path` starts at the [DAG directory](/web-ui/files) of the namespace. [Hidden files](/web-ui/files#hidden), such as `.env`, are refused.
+- A file that Dagu loads as a DAG gets the same checks as in `upsert_dag`.
+- With Git Sync on, the result lists the file under `git.items`, unless a `.gitignore` ignores it.
 
 ## Run a Workflow {#dagu-execute}
 
@@ -253,7 +279,7 @@ This call approves a step, and returns when the run ends or waits again:
 | `reject` | Rejects the step and the run, recording `reason` | Refused: a human task cannot be rejected |
 | `push_back` | Runs the step again, with `inputs` as feedback strings | Sends the task back, with `inputs` as its feedback |
 
-- Deciding needs `operator` in the run's workspace, as in the UI.
+- Deciding needs `operator` in the run's namespace, as in the UI.
 - For a step inside a sub-DAG run, add that run's ID as `subDAGRunId`.
 
 | Error | Cause and fix |
@@ -329,7 +355,7 @@ See [Hold a Step](/web-ui/hold-a-step) and [Mark a Step as Done](/web-ui/fix-a-f
 
 ## Publish Changes to Git {#dagu-sync}
 
-With [Git Sync](/server-admin/git-sync) on, `dagu_change` writes to the server's copy of the repository. `dagu_sync` commits those changes to the branch, pulls the branch, or discards local changes. Like `dagu_change`, it only previews until you send `"mode": "apply"`.
+Each [namespace](#namespaces) has its own [Git Sync](/server-admin/git-sync). With it on, `dagu_change` writes to the server's copy of the repository. `dagu_sync` commits those changes to the branch, pulls the branch, or discards local changes. Like `dagu_change`, it only previews until you send `"mode": "apply"`.
 
 1. Apply a change with `dagu_change`. Its result lists each file it changed under `git.items`, with the file's `id` and `revision`.
 2. Preview the commit. Pass the items as `dagu_change` returned them:
@@ -364,9 +390,9 @@ The other calls for Git Sync:
 | `conflict` | The file changed on both sides. Read it with `dagu_read` `sync_item`, write the merge with `dagu_change`, and publish the new revision with `resolves` set to the item's `remoteCommit`. |
 | `pull_pending` | The server has not pulled the branch yet. Pull, then send the call again. |
 | `push_rejected` | The remote refused the push, such as to a protected branch |
-| `sync_off`, `push_off` | Git Sync, or publishing, is off on this server |
+| `sync_off`, `push_off` | Git Sync, or publishing, is off for the namespace |
 
-Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Git Sync** page.
+Each action needs the same [permissions](/server-admin/git-sync#permissions) as on the **Files** page.
 
 ## Profile a Spreadsheet {#inspect-a-workbook}
 
@@ -429,6 +455,7 @@ An agent can see and clean up the named [sandboxes](/writing-workflows/sandbox/)
 | `stop_sandbox` | Ends its processes and keeps its files. The next step that names it starts it again. | `operator` |
 | `delete_sandbox` | Deletes its files, installed tools, and sign-ins. The next step that names it makes it anew. | `admin`, on the server's own endpoint |
 
+- **Namespaces:** the list covers every namespace you can see. For a sandbox of another namespace than `default`, pass its `namespace` to the action.
 - **Workers:** the same name on two hosts is two sandboxes. For one on the host of a worker, pass the `id` of that host as `host`. Without `host`, the action is on the server's host.
 - **In use:** both actions fail with `conflict` while a step or a terminal uses the sandbox. `uses` names the steps.
 - **Still ending:** a sandbox saves its files before it stops. When the output has `"ended": false`, that goes on after the call, and the sandbox has the `state` `stopping` meanwhile. A stopped sandbox with `unsaved` may lack changes of steps, and the field says why.
@@ -479,8 +506,8 @@ An address that breaks [the address rule](/server-admin/distributed/workers/add-
    ```json
    {
      "available": true,
-     "currentVersion": "2.29.4",
-     "latestVersion": "v2.30.1",
+     "currentVersion": "3.0.0",
+     "latestVersion": "v3.0.1",
      "restartStopsRuns": false,
      "state": "idle"
    }
@@ -531,10 +558,10 @@ A failed call returns an MCP tool error. Its structured content has a `code`, a 
 | `invalid_tool_input` | A field is missing, unknown, or not allowed here. `field` names it when one field is at fault. |
 | `unsupported_read_target` | `dagu_read` or `dagu_watch` got a `target` it does not know |
 | `invalid_resource_uri`, `unsupported_resource` | `uri` is malformed, or names no resource |
-| `unauthorized` | The key's role or workspaces do not allow the call |
-| `resource_not_found` | The DAG, run, step, page, or item does not exist. A close DAG name comes back in `details.didYouMean`. |
+| `unauthorized` | The key's role in the namespace does not allow the change or action |
+| `resource_not_found` | The namespace has no such DAG, run, step, page, or item, or the key has no role in the namespace. A close DAG name comes back in `details.didYouMean`, and `message` names other namespaces that have a DAG of this name. |
 | `conflict` | The call collides with current state, such as a rename to an existing name, a second singleton run, or an outdated decision |
-| `resource_unavailable` | The resource exists but cannot be read now |
+| `resource_unavailable` | The resource cannot be read now, or the key's role does not allow the read |
 | `internal_error` | The server failed unexpectedly |
 
 `dagu_sync` has codes of its own, listed in [Publish Changes to Git](#dagu-sync).
@@ -542,6 +569,15 @@ A failed call returns an MCP tool error. Its structured content has a `code`, a 
 ## Reference {#reference}
 
 The server gives agents the full contract of each tool, matched to its version. Read it with `dagu_read` and `{"target": "reference", "name": "read-tool"}`, or `change-tool`, `execute-tool`, `watch-tool`, or `sync-tool`.
+
+### Choose a Namespace {#namespaces}
+
+DAGs, runs, Wiki pages, skills, connections, and Git Sync belong to a [namespace](/web-ui/namespaces). Every tool takes the field `namespace`, and works in `default` without it. Upper and lower case make no difference.
+
+- **Without a namespace:** the read targets `references`, `reference`, `workbook`, `sandboxes`, and `upgrade`, and the actions `add_worker` and `upgrade`, refuse the field.
+- **Search:** without `namespace`, `dag_search` and `wiki_search` cover every namespace in which the key has a role. Each result names its namespace.
+- **New runs** belong to the namespace of the call.
+- **Library DAGs:** `"library": true` selects the DAGs of the [library](/web-ui/namespaces#library) and their runs in the namespace. The read targets `dags`, `dag`, `dag_spec`, and `dag_search` and all targets for runs and logs take it, and so do `start` of a stored DAG, `retry`, and `stop`. `dagu_watch` cannot watch a library DAG or its runs.
 
 ### Read Targets {#read-targets}
 
@@ -560,11 +596,12 @@ The server gives agents the full contract of each tool, matched to its version. 
 | `foreach_items` | Items of a foreach step, failed first, with counts per status | `name`, `dagRunId`, `stepName` |
 | `foreach_item` | One foreach item and its body steps | `name`, `dagRunId`, `stepName`, `item` |
 | `wiki` | The Wiki page tree, or a flat list | none |
-| `wiki_page` | The Markdown of one Wiki page | `workspace`, `path` |
+| `wiki_page` | The Markdown of one Wiki page | `path` |
 | `wiki_search` | Wiki pages that contain the text, with snippets | `search` |
 | `skills` | The [skills](/features/skills/), each with its errors and warnings | none |
 | `skill` | One skill: its `SKILL.md`, files, errors, warnings, and hash | `name` |
 | `skill_file` | The text of one file of a skill | `name`, `path` |
+| `file` | The text, up to 1 MiB, and the hash of a [file of the DAG directory](#change-a-script), such as a script. Needs `developer`. | `path` |
 | `sync` | Git Sync status, and the items that are not synced | none |
 | `sync_item` | One Git Sync item: its status, revision, and local and remote text | `item` |
 | `nodes` | [Nodes](/writing-workflows/node-inventory): inventory nodes and workers | none |
@@ -573,12 +610,11 @@ The server gives agents the full contract of each tool, matched to its version. 
 | `sandboxes` | Hosts, whether each can run a sandbox, and their named [sandboxes](#sandboxes) | none |
 | `workbook` | A [profile of an `.xlsx` file](#inspect-a-workbook) on the server. Needs `developer`. | `path` |
 | `upgrade` | Whether the server [can upgrade itself](#upgrading-dagu), and an upgrade's progress. Needs `admin`. | none |
-| `connections`, `connection` | The [connections](/features/connections/) of a workspace, while connections are on | `name` for `connection` |
+| `connections`, `connection` | The [connections](/features/connections/) of the namespace, while connections are on | `name` for `connection` |
 | `references`, `reference` | The list of built-in guides, or one guide, `authoring` by default | none |
 
 - **`subRunId`** reads a child run with `run`, `run_logs`, `step_log`, and the foreach targets. `name` and `dagRunId` stay those of the root run.
 - **`item`** is a foreach item's index, such as `3`. For a nested foreach, it is the body step's `foreachParent`, a dot, and the index, such as `2.inner.0`. For `sync_item`, it is the Git Sync item ID.
-- **`workspace`** is `all`, `default`, or a workspace name. Lists and searches default to `all`.
 - **`cursor`** continues `dag_search`, `wiki_search`, and `sync`. While a result has `hasMore: true`, pass its `nextCursor` and keep the other fields. `limit` is 1 to 50, default 20, or 50 for `sync`.
 
 ### Query Parameters {#query-parameters}
@@ -605,16 +641,17 @@ Run status numbers: `0` not started, `1` running, `2` failed, `3` aborted, `4` s
 | `rename_dag` | Rename a DAG. It keeps its settings, webhook, pin, and suspension. Its YAML and past runs keep the old name. A name that another DAG has is a `conflict`. | `name`, `newName` |
 | `delete_dag` | Delete a DAG definition | `name` |
 | `set_dag_profile` | Set the DAG's default [runtime profile](/writing-workflows/runtime-profiles), a server setting outside the YAML. Needs `manager`, or `admin` for a protected profile. | `name`, `profile` |
-| `clear_dag_profile` | Remove that setting, so the workspace default applies. Needs `manager`. | `name` |
-| `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `workspace`, `path`, `content` |
-| `rename_wiki_page` | Move a Wiki page or directory | `workspace`, `path`, `newPath` |
-| `delete_wiki_page` | Delete a Wiki page or directory | `workspace`, `path` |
+| `clear_dag_profile` | Remove that setting, so the namespace's default applies. Needs `manager`. | `name` |
+| `upsert_wiki_page` | Create or replace a Wiki page. Empty content is allowed. | `path`, `content` |
+| `rename_wiki_page` | Move a Wiki page or directory | `path`, `newPath` |
+| `delete_wiki_page` | Delete a Wiki page or directory | `path` |
 | `upsert_skill` | Create a skill, or replace its `SKILL.md` | `name`, `content` |
 | `upsert_skill_file` | Create or replace a text file of a skill under `references/`, `assets/`, or `scripts/` | `name`, `path`, `content` |
 | `delete_skill_file` | Delete one file of a skill | `name`, `path` |
 | `delete_skill` | Delete a skill and all its files | `name` |
+| `upsert_file` | Create or replace a [file of the DAG directory](#change-a-script), such as a script | `path`, `content`, and `hash` for a file that exists |
+| `delete_file` | Delete a file of the DAG directory | `path`, `hash` |
 
-- Wiki changes take `default` or a workspace name, never `all`.
 - Skill changes check `SKILL.md` against the Agent Skills format, as the **Skills** page does. An apply fails with `conflict` if someone changed the skill since the call read it.
 - A DAG whose schedules name a profile gets the warning `profile_scoped_schedule_requires_default`. Those schedules stay inactive until the DAG's default profile matches; set it with `set_dag_profile`.
 

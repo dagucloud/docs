@@ -68,7 +68,7 @@ To download several skills, check them in the list and select **Download**. The 
 
 ## Where Skills Are Stored
 
-Each skill is a folder in the `skills` folder at the top of the DAGs directory:
+Each [namespace](/web-ui/namespaces) has its own skills, and its steps use only those. Each skill is a folder in the `skills` folder at the top of the namespace's DAGs directory:
 
 ```text
 dags/
@@ -81,14 +81,14 @@ dags/
 ```
 
 - You can edit these files directly. The page and the steps read them as they are.
-- [Git Sync](/server-admin/git-sync) keeps skills in the repository with the workflows. On a server that Git Sync keeps read-only, change skills in the repository, not on the page.
+- [Git Sync](/server-admin/git-sync) keeps skills in the repository with the namespace's workflows. In a namespace that Git Sync keeps read-only, change skills in the repository, not on the page.
 - MCP clients read skills with `dagu_read` and change them with `dagu_change`. See [MCP Tools](/mcp/tools).
 - The REST API serves skills under `/api/v1/skills`. See [REST API](/web-ui/api).
 
 ## Who Can Change Skills
 
-- Every signed-in user can view and download skills.
-- Users who can edit workflows, with the `developer` role or above, create, import, edit, and delete them. Others see each skill read-only.
+- Everyone with a [role](/web-ui/namespaces#access) in the namespace can view and download its skills.
+- Users who can edit its workflows, with the `developer` role or above, create, import, edit, and delete them. Others see each skill read-only.
 - With [audit logging](/server-admin/server#audit-logging), each change and download is recorded.
 
 A skill is instructions that a model follows. Review a skill from an outside source before you import it, as you would review a script. Keep secrets out of skills: anyone who can open the page can read every file, and Dagu does not expand `${...}` in a skill. Dagu never runs a skill's scripts itself, but an agent that receives a copy of the skill can.

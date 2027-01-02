@@ -9,22 +9,22 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
 ## Prerequisites
 
 - Docker Compose v2 (`docker compose`).
-- A [Dagu image tag](./docker-images#tags). The example pins `2.32.0`.
+- A [Dagu image tag](./docker-images#tags). The example pins `3.0.0`.
 
 ## Start
 
-1. Create a project directory and a `dags` directory inside it. Creating `dags` yourself keeps it writable; Docker would create a missing one as root.
+1. Create a directory for the stack, with `dags` and `namespaces` directories inside it. Creating them yourself keeps them writable; Docker would create a missing one as root.
 
    ```bash
-   mkdir -p dagu/dags && cd dagu
+   mkdir -p dagu/dags dagu/namespaces && cd dagu
    ```
 
-2. Save this as `compose.yaml`. Set `PUID` and `PGID` to the output of `id -u` and `id -g`, so you and Dagu can both edit the files in `dags`:
+2. Save this as `compose.yaml`. Set `PUID` and `PGID` to the output of `id -u` and `id -g`, so you and Dagu can both edit the files in `dags` and `namespaces`:
 
    ```yaml
    services:
      dagu:
-       image: ghcr.io/dagucloud/dagu:2.32.0
+       image: ghcr.io/dagucloud/dagu:3.0.0
        restart: unless-stopped
        ports:
          - "127.0.0.1:8080:8080"
@@ -35,6 +35,7 @@ Keep the Dagu container's settings in one `compose.yaml`. This page runs a singl
        volumes:
          - dagu-data:/var/lib/dagu
          - ./dags:/var/lib/dagu/dags
+         - ./namespaces:/var/lib/dagu/namespaces
 
    volumes:
      dagu-data: {}
@@ -57,7 +58,7 @@ docker compose ps
 curl -fsS http://127.0.0.1:8080/api/v1/health
 ```
 
-The health check answers `{"status":"healthy",...}`. New files in `dags` appear on the **Workflows** page.
+The health check answers `{"status":"healthy",...}`. New files in `dags` appear on the **Workflows** page of the default namespace. Each other [namespace](/web-ui/namespaces) keeps its DAG files in `namespaces/<name>/`.
 
 ## Common Settings
 

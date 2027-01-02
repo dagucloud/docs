@@ -105,7 +105,7 @@ Servers older than Dagu 2.31 refuse `dagu_watch`, and the client reads with `dag
 
 ### Namespaces and Library DAGs {#namespaces}
 
-On a server with [namespaces](/web-ui/workspaces#namespaces-in-v3-0) on, a call goes to the `default` namespace unless it passes `namespace`. `dag_search` and `wiki_search` without `namespace` search every namespace the person can see.
+On a server with [namespaces](/server-admin/namespaces), a call goes to the `default` namespace unless it passes `namespace`. `dag_search` and `wiki_search` without `namespace` search every namespace the person can see.
 
 `library: true` addresses the library DAGs, those in `paths.alt_dags_dir`, instead of the namespace's own DAGs of the same name. It works for reads and for `start`, `retry`, and `stop`, not for `dagu_change` or `dagu_watch`.
 

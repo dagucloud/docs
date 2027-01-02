@@ -63,7 +63,7 @@ Each call becomes a `run` step. `backup_users` runs `pg_dump --format=custom --f
 | Location | Visible to |
 | --- | --- |
 | Top-level `actions:` in a DAG file | Steps in the same YAML document |
-| `actions:` in the [base config](/server-admin/base-config), the file with settings that all DAGs share | Every DAG |
+| `actions:` in the [base config](/server-admin/base-config) of a [namespace](/web-ui/namespaces), the file with settings that its DAGs share | Every DAG of the namespace |
 
 A DAG can use actions from both. Defining the same name in both is a validation error.
 
@@ -209,7 +209,7 @@ actions:
         message: {$input: message}
 ```
 
-Any DAG can then call it:
+Any DAG of the namespace can then call it:
 
 <!-- dagu-example: no-validate; this workflow requires the base config shown above -->
 

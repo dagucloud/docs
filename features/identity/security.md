@@ -12,7 +12,7 @@ In return, you must trust everyone who can write a DAG on the server, everyone w
 
 ### DAG Authors
 
-**All DAGs of a server share its identities.** Whoever can write a DAG, whether in the UI, through the API, in Git, or on a host, can get a token for any other DAG of that server. They can also copy the signing key and sign tokens elsewhere until you replace it. Running the DAGs on workers does not change this.
+**All DAGs of a server share its identities.** Whoever can write a DAG, whether in the UI, through the API, in Git, or on a host, can get a token for any other DAG of that server, also of another [namespace](/web-ui/namespaces). They can also copy the signing key and sign tokens elsewhere until you replace it. Running the DAGs on workers does not change this.
 
 A trust that names one DAG prevents mistakes and shows which DAG acted. It does not stop another author.
 
