@@ -18,7 +18,7 @@ To connect Claude or ChatGPT, or to reach several servers through one URL, use [
 1. In the navigation, select **Configure** › **Integrations**, then **AI agents**.
 2. Select your client. If it is not listed, select **Other MCP client**: the dialog gives you instructions to paste into a coding agent, which adds the server in your client's format.
 
-   ![The Connect an AI agent dialog. Under Coding agents it lists Claude Code, Codex, Gemini CLI, GitHub Copilot CLI, opencode, Qwen Code, Factory Droid, Amp, Kilo CLI, Cline, Goose, Kiro, pi, and DeepSeek Harness. Under Editors and apps it lists Cursor, VS Code, Claude Desktop, Devin Desktop, and Zed. Other MCP client is last.](/mcp-quickstart-clients.png)
+   ![The Connect an AI agent dialog. Under Coding agents it lists Claude Code, Codex, Gemini CLI, Antigravity CLI, Grok Build, GitHub Copilot CLI, opencode, Qwen Code, Kimi Code, Factory Droid, Amp, Kilo CLI, Cline, Goose, Kiro, pi, and DeepSeek Harness. Under Editors and apps it lists Cursor, VS Code, Claude Desktop, Devin Desktop, and Zed. Other MCP client is last.](/mcp-quickstart-clients.png)
 
 3. Choose a **Role**, and select **Create key**. Pick the lowest role that covers the job:
 

@@ -35,7 +35,7 @@ Let your server write the setup, with a new MCP-only key in it. You need an admi
 
 When the first call arrives, **Ask the agent** changes from **Waiting for the first call** to **Connected**. The [Quickstart](/mcp/quickstart#connect-from-the-ui) explains each role.
 
-The dialog lists most clients above, plus GitHub Copilot CLI, Qwen Code, Factory Droid, Amp, Kilo CLI, Goose, Kiro, pi, and DeepSeek Harness. For any other client, select **Other MCP client** to get instructions to paste into a coding agent.
+The dialog lists most clients above, plus Grok Build, GitHub Copilot CLI, Qwen Code, Kimi Code, Factory Droid, Amp, Kilo CLI, Goose, Kiro, pi, and DeepSeek Harness. For any other client, select **Other MCP client** to get instructions to paste into a coding agent.
 
 The setup holds the key itself. Keep it in your user configuration, not in a file you commit. To share an entry, see [Team Setup](./team-setup).
 
