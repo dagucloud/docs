@@ -29,6 +29,11 @@ In a [sandbox](/writing-workflows/sandbox/agents#permissions), Dagu lets most CL
 
 Each provider's page, such as [Claude Code](./claude) or [Codex](./codex), lists the options that matter. Dagu passes them as written and does not check them.
 
+A CLI that refuses a tool can still end with exit code 0, and then the step succeeds without the work. For two CLIs that have no page here:
+
+- **Antigravity CLI** runs no tool that needs an approval. Allow commands with `--settings`, such as `{"permissions":{"allow":["command(make)"]}}`. Without a sign-in, it waits one minute for one, and then the step fails.
+- **Grok Build** ends at the first tool that needs an approval. Allow commands with `--allow`, such as `Bash(make *)`.
+
 ::: details More about args
 - In `harness.run`, `args` follow the flags that Dagu builds, such as `--model`. DeepSeek Harness reads launcher options such as `--patch` only first, so its `args` come before them. In `agent.run`, `args` always come before them.
 - A `${...}` reference resolves inside an item. Nothing splits an item, so `"two words"` stays one argument. Quote an item that YAML would read as a number or a boolean.

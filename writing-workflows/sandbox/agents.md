@@ -156,12 +156,13 @@ Nobody can answer an agent that asks before it edits a file or runs a command, s
 
 | `provider` | Dagu adds |
 | --- | --- |
-| `claude` | `--dangerously-skip-permissions` |
+| `claude`, `antigravity` | `--dangerously-skip-permissions` |
 | `codex` | `--dangerously-bypass-approvals-and-sandbox` |
 | `opencode` | `--auto` |
 | `copilot` | `--allow-all` |
 | `gemini`, `qwen` | `--yolo` |
 | `cursor` | `--force` |
+| `grok` | `--always-approve` |
 | `droid` | `--skip-permissions-unsafe` |
 | `kiro` | `--trust-all-tools` |
 | `aider` | `--yes-always` |

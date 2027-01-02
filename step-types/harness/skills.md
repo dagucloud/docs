@@ -97,7 +97,7 @@ The first download on a host also needs access to the npm registry. Downloads us
 
 With skills, the agent must work in the working directory of the step. Set `working_dir` on the step to choose it.
 
-`args` cannot hold `--cd` for Codex, `--workspace` for Cursor, or `--cwd` for Oh My Pi, even to name the same directory. For these three CLIs, Dagu also refuses short options in `args`, such as `-C`, because it cannot tell what they stand for. A [deprecated key](./reference#options-as-keys) `cd`, `workspace`, or `cwd` must name the working directory of the step.
+`args` cannot hold `--cd` for Codex, `--workspace` for Cursor, or `--cwd` for Grok Build and Oh My Pi, even to name the same directory. For these four CLIs, Dagu also refuses short options in `args`, such as `-C`, because it cannot tell what they stand for. A [deprecated key](./reference#options-as-keys) `cd`, `workspace`, or `cwd` must name the working directory of the step.
 
 ## Errors
 

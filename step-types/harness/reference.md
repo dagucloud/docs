@@ -17,7 +17,9 @@ Both actions take these providers. The commands are those of `harness.run`:
 | [OpenCode](./opencode) | `opencode` | managed session, or `opencode run "<prompt>" [flags]` | piped to stdin (CLI) |
 | [Pi](./pi) | `pi` | `pi -p [flags] -- "<prompt>"` | added to the prompt |
 | Gemini CLI | `gemini` | `gemini -p "<prompt>" [flags]` | piped to stdin |
+| Antigravity CLI | `antigravity` | `agy -p "<prompt>" [flags]` | added to the prompt |
 | Cursor | `cursor` | `cursor-agent -p "<prompt>" [flags]` | added to the prompt |
+| Grok Build | `grok` | `grok --single="<prompt>" [flags]` | added to the prompt |
 | Cline | `cline` | `cline " " [flags]`, with the prompt on stdin | added to the prompt |
 | Aider | `aider` | `aider --message "<prompt>" [flags]` | added to the prompt |
 | Qwen Code | `qwen` | `qwen [flags]`, with the prompt on stdin | added to the prompt |
@@ -44,6 +46,7 @@ for other step types are left out.
 |-----|-----------|----------|--------------------|
 | `aider` | `openai-chat`, `anthropic-messages`, `gemini-generate-content` | `low`, `medium`, `high`, `xhigh`, `max`; None on `anthropic-messages`; None on `gemini-generate-content` | No |
 | `amp` | None | None | Yes |
+| `antigravity` | None | None | Yes |
 | `claude` | `anthropic-messages` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
 | `cline` | `anthropic-messages`, `openai-chat`, `gemini-generate-content` | `low`, `medium`, `high`, `xhigh` | Yes |
 | `codex` | `openai-responses` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |
@@ -53,6 +56,7 @@ for other step types are left out.
 | `droid` | `anthropic-messages`, `openai-responses`, `openai-chat` | `low`, `medium`, `high`, `xhigh` | Yes |
 | `gemini` | `gemini-generate-content` | `low`, `medium`, `high` | Yes |
 | `goose` | `anthropic-messages`, `openai-responses`, `openai-chat` | None | Yes |
+| `grok` | None | None | Yes |
 | `kilo` | `anthropic-messages`, `openai-responses`, `gemini-generate-content`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max`; `low`, `medium`, `high` on `gemini-generate-content` | Yes |
 | `kiro` | None | None | Yes |
 | `omp` | None | None | No |
