@@ -20,6 +20,7 @@ Both actions take these providers. The commands are those of `harness.run`:
 | Antigravity CLI | `antigravity` | `agy -p "<prompt>" [flags]` | added to the prompt |
 | Cursor | `cursor` | `cursor-agent -p "<prompt>" [flags]` | added to the prompt |
 | Grok Build | `grok` | `grok --single="<prompt>" [flags]` | added to the prompt |
+| Kimi Code | `kimi` | `kimi -p --stdin [flags]`, with the prompt on stdin | added to the prompt |
 | Cline | `cline` | `cline " " [flags]`, with the prompt on stdin | added to the prompt |
 | Aider | `aider` | `aider --message "<prompt>" [flags]` | added to the prompt |
 | Qwen Code | `qwen` | `qwen [flags]`, with the prompt on stdin | added to the prompt |
@@ -58,6 +59,7 @@ for other step types are left out.
 | `goose` | `anthropic-messages`, `openai-responses`, `openai-chat` | None | Yes |
 | `grok` | None | None | Yes |
 | `kilo` | `anthropic-messages`, `openai-responses`, `gemini-generate-content`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max`; `low`, `medium`, `high` on `gemini-generate-content` | Yes |
+| `kimi` | None | None | Yes |
 | `kiro` | None | None | Yes |
 | `omp` | None | None | No |
 | `opencode` | `anthropic-messages`, `openai-chat` | `low`, `medium`, `high`, `xhigh`, `max` | Yes |

@@ -202,7 +202,7 @@ A later step can still give the agent's code a secret. If the agent changed file
 
 ## Other Agents {#other-agents}
 
-`agent.run` also takes `aider`, `amp`, `antigravity`, `cursor`, `grok`, `kiro`, `omp`, a [custom harness](./custom), and an [ACP agent](./acp). They keep the tools and permissions of their own setup and work in the working directory of the step. From the table above, only the row about secrets holds.
+`agent.run` also takes `aider`, `amp`, `antigravity`, `cursor`, `grok`, `kimi`, `kiro`, `omp`, a [custom harness](./custom), and an [ACP agent](./acp). They keep the tools and permissions of their own setup and work in the working directory of the step. From the table above, only the row about secrets holds.
 
 Except for `aider`, which needs a model connection, they use their own login and take no `connection`, `model`, or `effort`. They do not take `system`, `tools`, `dags`, `max_tool_iterations`, or `max_tool_calls`. Of them, only an ACP agent on the same host takes `mcp_servers`. They publish no `tool_calls`.
 

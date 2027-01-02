@@ -69,7 +69,7 @@ A CLI and a connection work together when they share a protocol, the kind of mod
 
 These cannot use a connection:
 
-- **Amp, Antigravity CLI, Cursor, Grok Build, Kiro CLI, and Oh My Pi** have no protocols. `connection` fails validation.
+- **Amp, Antigravity CLI, Cursor, Grok Build, Kimi Code, Kiro CLI, and Oh My Pi** have no protocols. `connection` fails validation.
 - **A [custom harness](./custom)** cannot take it beside `args`, and passes it to its CLI as a flag in the [deprecated form](./reference#options-as-keys).
 - **A [remote ACP agent](./acp#remote-agent)** refuses it.
 

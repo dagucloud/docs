@@ -34,6 +34,10 @@ A CLI that refuses a tool can still end with exit code 0, and then the step succ
 - **Antigravity CLI** runs no tool that needs an approval. Allow commands with `--settings`, such as `{"permissions":{"allow":["command(make)"]}}`. Without a sign-in, it waits one minute for one, and then the step fails.
 - **Grok Build** ends at the first tool that needs an approval. Allow commands with `--allow`, such as `Bash(make *)`.
 
+::: warning Kimi Code runs every tool without asking
+Also on the host. Only `deny` rules in its own `config.toml` stop a tool, and `--yolo`, `--auto`, and `--plan` fail the step. Give the step a [`sandbox`](/writing-workflows/sandbox/agents) to protect the host.
+:::
+
 ::: details More about args
 - In `harness.run`, `args` follow the flags that Dagu builds, such as `--model`. DeepSeek Harness reads launcher options such as `--patch` only first, so its `args` come before them. In `agent.run`, `args` always come before them.
 - A `${...}` reference resolves inside an item. Nothing splits an item, so `"two words"` stays one argument. Quote an item that YAML would read as a number or a boolean.
