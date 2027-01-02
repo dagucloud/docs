@@ -333,7 +333,7 @@ ai:
 With it, these fail with `connection_required`, in `dagu validate`, in the editor's warnings, and at the start of a run:
 
 - a `chat.completion` step, or a `model` list entry, on `provider` and its API key
-- a `harness.run` step, or an entry of its `fallback`, that would use the CLI's own sign-in or a custom harness
+- a `harness.run` or `agent.run` step, or an entry of its `fallback`, that would use the CLI's own sign-in or a custom harness
 
 ```text
 step "summarize": field 'llm.connection': connection_required: ai.require_connections is on, and the step would use the provider keys; set connection

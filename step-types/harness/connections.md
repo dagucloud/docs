@@ -7,7 +7,7 @@ description: Let a coding agent use a model provider's API key that Dagu holds, 
 
 A [model connection](/features/connections/models) keeps the API key of a model provider on the Dagu server. With `connection`, an agent CLI uses that key instead of its own login. The hosts that run the step then need no login of the CLI, and the CLI never holds the key.
 
-In `harness.run`, a connection is optional. In `agent.run`, every CLI that can use a connection [needs one](#agent-run).
+In `harness.run`, a connection is optional. In `agent.run`, it is optional for Claude Code and Codex, and every other CLI that can use a connection [needs one](#agent-run).
 
 This step runs Claude Code on the connection `anthropic-main`. If it fails, Codex runs on `openai-team`:
 
@@ -75,7 +75,7 @@ These cannot use a connection:
 
 ## In `agent.run` {#agent-run}
 
-`agent.run` never uses the login of a CLI that can take a connection. Set `connection` and `model` on the step, or once for the workflow under `llm`:
+Set `connection` and `model` on the step, or once for the workflow under `llm`:
 
 ```yaml
 llm:
@@ -90,7 +90,7 @@ steps:
       prompt: List three risks of running database backups at noon.
 ```
 
-Without a connection, validation fails with `connection_required`.
+Without a connection, Claude Code and Codex use [their login](./agent-run#login) on the host. For every other CLI that can use a connection, and in a sandbox, validation fails with `connection_required`.
 
 ## Require Connections
 
@@ -132,7 +132,7 @@ The run also fails with `connection_required` when the CLI cannot use `llm.conne
 
 ## Host Configuration {#host-configuration}
 
-Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere, add tools, or run commands. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt on the CLI's own login makes no such check, and neither does one in a sandbox, where the CLI does not read these files.
+Some CLIs also read configuration files of the host, which rank above anything Dagu sets for the attempt. Such a file can send model requests elsewhere, add tools, or run commands. While the host has one, an attempt of that CLI on a connection fails before the CLI starts, and the error names the file. An attempt of `harness.run` on the CLI's own login makes no such check, and neither does one in a sandbox, where the CLI does not read these files.
 
 | CLI | Linux | macOS | Windows |
 |-----|-------|-------|---------|

@@ -507,7 +507,7 @@ The model lists of [model connections](/features/connections/models), and whethe
 | --- | --- | --- | --- |
 | `ai.models_refresh_hours` | int | `24` | Age of a model list after which a reader starts a new read in the background, `0` to `720`. `0` reads a list only on a create, a change, or a Reload. |
 | `ai.models_timeout_sec` | int | `20` | Time limit of one model list read, `1` to `300`. A value above `20` can make `dagu connection test` exceed its 30-second timeout. |
-| `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
+| `ai.require_connections` | bool | `false` | Fail a `chat.completion` step on provider keys, and a `harness.run` or `agent.run` attempt on a CLI's own sign-in, with `connection_required`. See [Require Connections](/features/connections/models#require-connections). |
 
 ## Conversations
 

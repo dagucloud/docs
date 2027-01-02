@@ -79,7 +79,7 @@ for other step types are left out.
 | `with.prompt_files` | one of `prompt` and `prompt_files` | [Prompt files](./options#prompt-files) |
 | `with.args` | no | [Options of the CLI](./options#with-to-flag-mapping) |
 | `with.model`, `with.effort` | no | The model, and with a connection, a level of the [support table](#cli-support) |
-| `with.connection` | `agent.run`: [with most CLIs](./connections#agent-run) | A [model connection](./connections) |
+| `with.connection` | `agent.run`: [with most CLIs](./connections#agent-run), but not Claude Code and Codex | A [model connection](./connections) |
 | `with.fallback` | no | [Agents to try after a failure](./retries#fallbacks) |
 | `with.skills` | no | [Skills](./skills) |
 | `with.mcp_servers` | no | MCP servers. In `harness.run`, for [Claude Code](./claude#mcp-servers) and [local ACP agents](./acp#mcp-servers). In `agent.run`, for every CLI [whose tools Dagu limits](./agent-run#dags-and-mcp-servers) and local ACP agents |
@@ -111,8 +111,8 @@ Only `agent.run` takes these:
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | The agent finished successfully |
-| `75` | `agent.run` on a model connection: the provider limits the rate of requests. See [Wait for a Rate Limit](./agent-run#rate-limits) |
-| `77` | `agent.run` on a model connection: the provider rejected the key. `retry_policy` never retries it |
+| `75` | `agent.run`: the provider limits the rate of requests, or a subscription reached its usage limit. See [Wait for a Rate Limit](./agent-run#rate-limits) |
+| `77` | `agent.run`: the provider rejected the key, or the CLI has no valid login. `retry_policy` never retries it |
 | `124` | The step timed out or was cancelled |
 | other non-zero | The agent's own exit code, or `1` when the step failed before the agent started |
 

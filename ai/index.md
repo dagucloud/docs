@@ -119,7 +119,7 @@ See [Coding Agents](/step-types/harness/) for every option.
 
 ### Limit What the Agent Can Do {#agent-run}
 
-`action: agent.run` runs Claude Code, Codex, and [ten other CLIs](/step-types/harness/agent-run#built-in-tools) with only the tools that the step names, and without the secrets of the workflow. Use it for unattended work on text that others wrote. It needs a [model connection](/features/connections/models), because it does not use the login of these CLIs. The agent runs on the host, unless the step has a [sandbox](/step-types/harness/agent-run#where). See [Limit What the Agent Can Do](/step-types/harness/agent-run).
+`action: agent.run` runs Claude Code, Codex, and [ten other CLIs](/step-types/harness/agent-run#built-in-tools) with only the tools that the step names, and without the secrets of the workflow. Use it for unattended work on text that others wrote. Claude Code and Codex can use [their login](/step-types/harness/agent-run#login). For the other CLIs and for such text, use a [model connection](/features/connections/models). The agent runs on the host, unless the step has a [sandbox](/step-types/harness/agent-run#where). See [Limit What the Agent Can Do](/step-types/harness/agent-run).
 
 ## Give Models Skills and Tools {#give-models-skills-and-tools}
 
