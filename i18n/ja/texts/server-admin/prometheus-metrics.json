@@ -3,7 +3,7 @@
   "Prometheus Metrics": "Prometheus メトリクス",
   "The server exposes Prometheus metrics at `/api/v1/metrics`: run counts and durations, queue depth, scheduler and worker health, and Go runtime metrics. `dagu server` and `dagu start-all` serve the endpoint. Metrics of workers come from the server too, so you scrape only the server.": "サーバーは `/api/v1/metrics` で Prometheus メトリクスを公開します。実行回数と実行時間、キューの深さ、スケジューラーとワーカーの状態、Go ランタイムのメトリクスを取得できます。エンドポイントは `dagu server` と `dagu start-all` が提供します。ワーカーのメトリクスもサーバーから取得できるため、スクレイプ先はサーバーだけです。",
   "Setup": "セットアップ",
-  "Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](L1). `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.": "エンドポイントにアクセスできるユーザーを選びます。`metrics: private` (既定値) では、[API キー](L1) など、API と同じ認証情報が必要です。`metrics: public` では認証情報は不要です。Prometheus と Dagu の間のネットワークが信頼できる場合にのみ使用します。",
+  "Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](L1). The key or account needs a role in all workspaces, and `viewer` is enough. One that is limited to some workspaces gets `403`. `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.": "エンドポイントにアクセスできるユーザーを選びます。`metrics: private` (既定値) では、[API キー](L1) など、API と同じ認証情報が必要です。キーまたはアカウントには、すべてのワークスペースでロールが必要です。`viewer` で十分です。一部のワークスペースに制限されている場合は、`403` が返されます。`metrics: public` では認証情報は不要です。Prometheus と Dagu の間のネットワークが信頼できる場合にのみ使用します。",
   "Add a scrape job:": "スクレイプジョブを追加します。",
   "Check the endpoint:": "エンドポイントを確認します。",
   "Metrics": "メトリクス",

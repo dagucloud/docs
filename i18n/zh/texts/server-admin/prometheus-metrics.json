@@ -3,7 +3,7 @@
   "Prometheus Metrics": "Prometheus 指标",
   "The server exposes Prometheus metrics at `/api/v1/metrics`: run counts and durations, queue depth, scheduler and worker health, and Go runtime metrics. `dagu server` and `dagu start-all` serve the endpoint. Metrics of workers come from the server too, so you scrape only the server.": "服务器在 `/api/v1/metrics` 提供 Prometheus 指标：运行次数和时长、队列深度、调度器和 Worker 的运行状况，以及 Go 运行时指标。`dagu server` 和 `dagu start-all` 会提供此端点。Worker 的指标也由服务器提供，因此只需抓取服务器。",
   "Setup": "设置",
-  "Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](L1). `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.": "选择谁可以读取该端点。`metrics: private`（默认值）要求使用与 API 相同的凭据，例如 [API 密钥](L1)。`metrics: public` 无需凭据；仅当 Prometheus 与 Dagu 之间的网络可信时才使用此设置。",
+  "Choose who can read the endpoint. `metrics: private` (the default) requires the same credentials as the API, such as an [API key](L1). The key or account needs a role in all workspaces, and `viewer` is enough. One that is limited to some workspaces gets `403`. `metrics: public` needs none; use it only when the network between Prometheus and Dagu is trusted.": "选择谁可以读取该端点。`metrics: private`（默认值）要求使用与 API 相同的凭据，例如 [API 密钥](L1)。`metrics: public` 无需凭据；仅当 Prometheus 与 Dagu 之间的网络可信时才使用此设置。该密钥或账户需要在所有工作区中拥有角色，`viewer` 角色即可。仅限部分工作区的密钥或账户会收到 `403`。",
   "Add a scrape job:": "添加抓取任务：",
   "Check the endpoint:": "检查端点：",
   "Metrics": "指标",
